@@ -117,6 +117,8 @@ Send your friends the full link the game prints after `Open`. They only need a b
 
 ## First controls
 
+![In flight: a Meridian courier seen from behind, with two Centauri warships ahead and a jump gate in the distance](assets/readme/flight.webp)
+
 | Key | Does |
 | --- | --- |
 | Mouse | Steer |
