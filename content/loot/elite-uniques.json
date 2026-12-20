@@ -1,0 +1,1142 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "lumenTurret_e",
+      "baseOutfitId": "lumenTurret",
+      "name": "Violet Hour",
+      "baseName": "Lumen tracking turret",
+      "kind": "hardware",
+      "group": "Primary weapons",
+      "choice": "A",
+      "baseline": "Lumen tracking turret with a long-focus emitter in place of Kiln's armor heating.",
+      "boost": "Full power through 2,000 m and 65% at 5,500 m.",
+      "tradeoff": "Consumes 13 charge per pulse and gives up Kiln's armor bonus.",
+      "skills": "Beam alignment, Long focus, Coherent light",
+      "art": "outfit-art/lumenTurret_e.webp",
+      "signature": {
+        "id": "lumenTurret_e",
+        "text": "The beam holds full power through 2,000 m and retains 65% at 5,500 m. Each pulse costs 13 charge.",
+        "cooldownSeconds": 0.24
+      }
+    },
+    {
+      "id": "gridTurret_e",
+      "baseOutfitId": "gridTurret",
+      "name": "Linebreaker",
+      "baseName": "Twin-grid tracking turret",
+      "kind": "hardware",
+      "group": "Primary weapons",
+      "choice": "A",
+      "baseline": "Twin-grid tracking turret with heavy pulses in place of Long Reach's rapid fire.",
+      "boost": "48 damage per pulse at 2,000 m/s. Reach 5,000 m.",
+      "tradeoff": "Fires every 0.40 s and draws 24 charge per shot.",
+      "skills": "Pulse timing, Close assault, Power conditioning",
+      "art": "outfit-art/gridTurret_e.webp",
+      "signature": {
+        "id": "gridTurret_e",
+        "text": "Heavy 48-damage pulses travel at 2,000 m/s and retain 75% damage at 5,000 m. Each 0.40 s cycle costs 24 charge.",
+        "cooldownSeconds": 0.4
+      }
+    },
+    {
+      "id": "laserHead_e",
+      "baseOutfitId": "laserHead",
+      "name": "Prism Lock",
+      "baseName": "Lumen pulse laser",
+      "kind": "hardware",
+      "group": "Primary weapons",
+      "choice": "C",
+      "baseline": "Ordinary Unique baseline, including its signature; proposed signature replaces it. Midnight at Proxima: consecutive same-target hits within 1 s add 5% each to 25%, reset after 1 s.",
+      "boost": "20 damage every 0.18 s for 4.8 charge.",
+      "tradeoff": "The damage bonus stays on one ship. Other targets take standard damage.",
+      "skills": "Beam alignment, Long focus, Coherent light",
+      "art": "outfit-art/laserHead_e.webp",
+      "signature": {
+        "id": "laserHead_e",
+        "text": "Hit one ship three times in 1 s. This mount deals +35% damage to it for 4 s and halves its shield recharge for 3 s. 10 s cooldown.",
+        "cooldownSeconds": 10
+      }
+    },
+    {
+      "id": "pulseHead_e",
+      "baseOutfitId": "pulseHead",
+      "name": "Dawn Runner",
+      "baseName": "Twin-grid pulse cannon",
+      "kind": "hardware",
+      "group": "Primary weapons",
+      "choice": "B",
+      "baseline": "Ordinary Unique baseline, including its signature; proposed signature replaces it. Double Sunrise: every sixth shot fires both grids at no extra capacitor.",
+      "boost": "40 damage per bolt at 1,850 m/s. Reach 3,750 m.",
+      "tradeoff": "Single bolts replace the free double shot. Close in to fire faster.",
+      "skills": "Pulse timing, Close assault, Power conditioning",
+      "art": "outfit-art/pulseHead_e.webp",
+      "signature": {
+        "id": "pulseHead_e",
+        "text": "Hit while closing faster than 75 m/s for +35% fire rate for 4 s. 10 s cooldown.",
+        "cooldownSeconds": 10
+      }
+    },
+    {
+      "id": "surveyLance_e",
+      "baseOutfitId": "surveyLance",
+      "name": "Far Witness",
+      "baseName": "Survey particle lance",
+      "kind": "hardware",
+      "group": "Primary weapons",
+      "choice": "A",
+      "baseline": "Ordinary Unique baseline, including its signature; proposed signature replaces it. Silent Meridian: hit marks target on wing radar 8 s, once per target per 15 s.",
+      "boost": "45 damage at full strength, 35% at 5,880 m.",
+      "tradeoff": "Slower 0.68 s cycle. Close hits cannot mark a ship.",
+      "skills": "Beam alignment, Long focus, Coherent light",
+      "art": "outfit-art/surveyLance_e.webp",
+      "signature": {
+        "id": "surveyLance_e",
+        "text": "Hit beyond 60% range to mark a ship for the wing for 10 s. This mount deals +35% damage to it for 5 s. 12 s cooldown.",
+        "cooldownSeconds": 12
+      }
+    },
+    {
+      "id": "houseEmitter_e",
+      "baseOutfitId": "houseEmitter",
+      "name": "Court Reckoning",
+      "baseName": "Rapier cycling head",
+      "kind": "hardware",
+      "group": "Primary weapons",
+      "choice": "C",
+      "baseline": "Ordinary Unique baseline, including its signature; proposed signature replaces it. Glasswing: next shot every 4 s fires a three-needle fan.",
+      "boost": "13 damage every 0.125 s for 3.6 charge.",
+      "tradeoff": "A single narrow stream with 2,400 m reach replaces the fan.",
+      "skills": "Pulse timing, Close assault, Power conditioning",
+      "art": "outfit-art/houseEmitter_e.webp",
+      "signature": {
+        "id": "houseEmitter_e",
+        "text": "Rest this mount for 1.5 s. On resuming fire, the first three shots within 2 s deal double damage. 10 s cooldown.",
+        "cooldownSeconds": 10
+      }
+    },
+    {
+      "id": "heavyParticle_e",
+      "baseOutfitId": "heavyParticle",
+      "name": "Stonewake",
+      "baseName": "Quarry accelerator",
+      "kind": "hardware",
+      "group": "Primary weapons",
+      "choice": "A",
+      "baseline": "Ordinary Unique baseline, including its signature; proposed signature replaces it. Bedrock: first hit every 3 s on a rock or disabled hull deals +50% damage.",
+      "boost": "88 damage per shot at 600 m/s.",
+      "tradeoff": "Short 1,950 m reach. Each shot costs 25 charge. Fit Reed-Switch Regulator to sustain fire.",
+      "skills": "Pulse timing, Close assault, Power conditioning",
+      "art": "outfit-art/heavyParticle_e.webp",
+      "signature": {
+        "id": "heavyParticle_e",
+        "text": "The first rock hit and subsequent rock hits for 3 s deal +70% mining damage. 10 s cooldown.",
+        "cooldownSeconds": 10
+      }
+    },
+    {
+      "id": "precisionEmitter_e",
+      "baseOutfitId": "precisionEmitter",
+      "name": "Fine Severance",
+      "baseName": "Thread collimator",
+      "kind": "hardware",
+      "group": "Primary weapons",
+      "choice": "B",
+      "baseline": "Ordinary Unique baseline, including its signature; proposed signature replaces it. Last Stitch: three burst pulses hitting one target pause its shield recharge 4 s, once per 12 s.",
+      "boost": "Three pulses of 14 damage with 6,480 m reach.",
+      "tradeoff": "A burst costs 34 charge and a missed pulse breaks the sequence.",
+      "skills": "Pulse timing, Close assault, Power conditioning",
+      "art": "outfit-art/precisionEmitter_e.webp",
+      "signature": {
+        "id": "precisionEmitter_e",
+        "text": "Land all three pulses on one ship to cut its thrust by 35% for 4 s. Fire the next burst within 4 s for +40% against that ship. 12 s cooldown.",
+        "cooldownSeconds": 12
+      }
+    },
+    {
+      "id": "closeEscort_e",
+      "baseOutfitId": "closeEscort",
+      "name": "Near Ember",
+      "baseName": "Talon heat sink and cannon",
+      "kind": "hardware",
+      "group": "Primary weapons",
+      "choice": "A",
+      "baseline": "Ordinary Unique baseline, including its signature; proposed signature replaces it. Ember Escort: after 2 s firing +20% fire rate for up to 5 s, 8 s cooldown.",
+      "boost": "28.8 damage per bolt at 700 m/s.",
+      "tradeoff": "Reach is only 975 m. Sustain the attack with extra charge recovery.",
+      "skills": "Pulse timing, Close assault, Power conditioning",
+      "art": "outfit-art/closeEscort_e.webp",
+      "signature": {
+        "id": "closeEscort_e",
+        "text": "A hit within 400 m grants +40% damage for 2 s. 10 s cooldown.",
+        "cooldownSeconds": 10
+      }
+    },
+    {
+      "id": "rangerNeutronHead_e",
+      "baseOutfitId": "rangerNeutronHead",
+      "name": "Steadfast Light",
+      "baseName": "White Star neutron projector",
+      "kind": "hardware",
+      "group": "Primary weapons",
+      "choice": "C",
+      "baseline": "Regular baseline; No existing Unique or signature; baseline regular injected gun.",
+      "boost": "212 damage per 2.6 s at 36 charge/s. Reach 6,650 m.",
+      "tradeoff": "After release the beam needs 1 s to recover.",
+      "skills": "Beam alignment, Long focus, Coherent light",
+      "art": "outfit-art/rangerNeutronHead_e.webp",
+      "signature": {
+        "id": "rangerNeutronHead_e",
+        "text": "Rest this mount for 2 s. The next beam deals +50% damage for its first 3 s. 12 s cooldown.",
+        "cooldownSeconds": 12
+      }
+    },
+    {
+      "id": "vorlonLanceHead_e",
+      "baseOutfitId": "vorlonLanceHead",
+      "name": "Silent Judgment",
+      "baseName": "Vorlon beam focus",
+      "kind": "hardware",
+      "group": "Primary weapons",
+      "choice": "C",
+      "baseline": "Regular baseline; No existing Unique or signature; baseline regular injected sustained beam.",
+      "boost": "138 damage per 2.8 s at 25 charge/s.",
+      "tradeoff": "After release the beam needs 1 s to recover.",
+      "skills": "Beam alignment, Long focus, Coherent light",
+      "art": "outfit-art/vorlonLanceHead_e.webp",
+      "signature": {
+        "id": "vorlonLanceHead_e",
+        "text": "Maintain armor contact for 0.5 s to cut thrust by 35% for 4 s. 15 s cooldown.",
+        "cooldownSeconds": 15
+      }
+    },
+    {
+      "id": "coilgun_e",
+      "baseOutfitId": "coilgun",
+      "name": "Anchor Bolt",
+      "baseName": "Coil accelerator",
+      "kind": "hardware",
+      "group": "Secondary weapons",
+      "choice": "C",
+      "baseline": "Ordinary Unique baseline, including its signature; proposed signature replaces it. Quiet Rivet: after a hit the next charge is instant, once per 6 s.",
+      "boost": "58 damage after a 0.4 s charge. Recovery takes 0.46 s.",
+      "tradeoff": "Reach is 5,000 m. Each shot requires a fresh charge.",
+      "skills": "Mass driver handling, Close assault, Capacitor banks",
+      "art": "outfit-art/coilgun_e.webp",
+      "signature": {
+        "id": "coilgun_e",
+        "text": "A ship hit cuts its thrust by 25% for 4 s. 10 s cooldown.",
+        "cooldownSeconds": 10
+      }
+    },
+    {
+      "id": "railgun_e",
+      "baseOutfitId": "railgun",
+      "name": "Long Verdict",
+      "baseName": "Tungsten railgun",
+      "kind": "hardware",
+      "group": "Secondary weapons",
+      "choice": "A",
+      "baseline": "Ordinary Unique baseline, including its signature; proposed signature replaces it. Red Mass Driver: slug that destroys fighter or missile continues to full range at 50% damage; slug speed +15%.",
+      "boost": "125 damage per shot at 13,860 m/s.",
+      "tradeoff": "Single target only. A full charge takes 1.45 s and costs 31.25.",
+      "skills": "Mass driver handling, Close assault, Capacitor banks",
+      "art": "outfit-art/railgun_e.webp",
+      "signature": {
+        "id": "railgun_e",
+        "text": "A fully charged hit beyond 4 km deals +60% damage. 12 s cooldown.",
+        "cooldownSeconds": 12
+      }
+    },
+    {
+      "id": "missileRack_e",
+      "baseOutfitId": "missileRack",
+      "name": "Afterlight",
+      "baseName": "Sparrow rack",
+      "kind": "hardware",
+      "group": "Secondary weapons",
+      "choice": "C",
+      "baseline": "Ordinary Unique baseline, including its signature; proposed signature replaces it. Morning Chorus: two racked rounds launch together on one lock, consuming two rounds.",
+      "boost": "138 damage per round, 0.3 s lock and faster turns.",
+      "tradeoff": "Six rounds. One missile per lock.",
+      "skills": "Extended range, Advanced guidance, Warhead specialist",
+      "art": "outfit-art/missileRack_e.webp",
+      "signature": {
+        "id": "missileRack_e",
+        "text": "After a hit, the next two launches within 5 s gain +50% turn rate for their first 3 s. 12 s cooldown.",
+        "cooldownSeconds": 12
+      }
+    },
+    {
+      "id": "lightLauncher_e",
+      "baseOutfitId": "lightLauncher",
+      "name": "Swallowtail",
+      "baseName": "Needle light missile launcher",
+      "kind": "hardware",
+      "group": "Secondary weapons",
+      "choice": "A",
+      "baseline": "Ordinary Unique baseline, including its signature; proposed signature replaces it. Waxwing Flight: one round fires two missiles each at 60% damage.",
+      "boost": "73 damage per round at 1,000 m/s.",
+      "tradeoff": "One missile per launch with 2,990 m reach.",
+      "skills": "Extended range, Advanced guidance, Warhead specialist",
+      "art": "outfit-art/lightLauncher_e.webp",
+      "signature": {
+        "id": "lightLauncher_e",
+        "text": "A hit on a ship moving faster than 100 m/s deals +45% damage. 8 s cooldown.",
+        "cooldownSeconds": 8
+      }
+    },
+    {
+      "id": "mediumLauncher_e",
+      "baseOutfitId": "mediumLauncher",
+      "name": "Cold Pursuit",
+      "baseName": "Pike medium missile launcher",
+      "kind": "hardware",
+      "group": "Secondary weapons",
+      "choice": "C",
+      "baseline": "Ordinary Unique baseline, including its signature; proposed signature replaces it. Second Thunder: delayed secondary explosion deals 30% damage.",
+      "boost": "147 direct damage, 0.36 s lock and faster turns.",
+      "tradeoff": "Eight rounds. No delayed second explosion.",
+      "skills": "Extended range, Advanced guidance, Warhead specialist",
+      "art": "outfit-art/mediumLauncher_e.webp",
+      "signature": {
+        "id": "mediumLauncher_e",
+        "text": "On losing lock the missile coasts. Reacquiring grants +30% turn rate for 3 s and +40% direct damage against its original target. 15 s cooldown.",
+        "cooldownSeconds": 15
+      }
+    },
+    {
+      "id": "heavyLauncher_e",
+      "baseOutfitId": "heavyLauncher",
+      "name": "Distant Bell",
+      "baseName": "Anvil Nuclear Missile launcher",
+      "kind": "hardware",
+      "group": "Secondary weapons",
+      "choice": "B",
+      "baseline": "Ordinary Unique baseline, including its signature; proposed signature replaces it. The Long Night: shrugs off first point-defense hit; regular warhead 320, existing Unique 440; nuclear blast affects allies and shooter.",
+      "boost": "11,200 m reach at 950 m/s.",
+      "tradeoff": "20% less splash damage. Four rounds. No protection from the first intercept.",
+      "skills": "Extended range, Advanced guidance, Warhead specialist",
+      "art": "outfit-art/heavyLauncher_e.webp",
+      "signature": {
+        "id": "heavyLauncher_e",
+        "text": "Each detonation sends out a blue pulse that drains shields only. Excess EMP damage dissipates.",
+        "cooldownSeconds": 6
+      }
+    },
+    {
+      "id": "nialFusion_e",
+      "baseOutfitId": "nialFusion",
+      "name": "Nial's Reach",
+      "baseName": "Minbari fusion cannon",
+      "kind": "hardware",
+      "group": "Secondary weapons",
+      "choice": "B",
+      "baseline": "Regular baseline; No existing Unique or signature; baseline regular injected gun.",
+      "boost": "Three pulses of 63 damage with 6,720 m reach.",
+      "tradeoff": "A burst costs 43 charge and cycles in 0.64 s.",
+      "skills": "Pulse timing, Close assault, Power conditioning",
+      "art": "outfit-art/nialFusion_e.webp",
+      "signature": {
+        "id": "nialFusion_e",
+        "text": "A hit beyond 60% range grants +30% damage for 5 s. 12 s cooldown.",
+        "cooldownSeconds": 12
+      }
+    },
+    {
+      "id": "rangerFusionHead_e",
+      "baseOutfitId": "rangerFusionHead",
+      "name": "Anla's Answer",
+      "baseName": "White Star fusion emitter",
+      "kind": "hardware",
+      "group": "Secondary weapons",
+      "choice": "A",
+      "baseline": "Regular baseline; No existing Unique or signature; baseline regular injected gun.",
+      "boost": "14.4 damage per bolt, up 60% over stock.",
+      "tradeoff": "Reach is limited to 1,550 m.",
+      "skills": "Pulse timing, Close assault, Power conditioning",
+      "art": "outfit-art/rangerFusionHead_e.webp",
+      "signature": {
+        "id": "rangerFusionHead_e",
+        "text": "Hit one ship three times in 2 s for +35% damage for 2 s. All copies share a 10 s cooldown.",
+        "cooldownSeconds": 10
+      },
+      "approvedReview": {
+        "signature": "Three hits in 2 s on one target grant +35% damage for 2 s; 10 s cooldown per mount."
+      }
+    },
+    {
+      "id": "vorlonSparkHead_e",
+      "baseOutfitId": "vorlonSparkHead",
+      "name": "Verdant Glint",
+      "baseName": "Vorlon petal spark",
+      "kind": "hardware",
+      "group": "Secondary weapons",
+      "choice": "B",
+      "baseline": "Regular baseline; No existing Unique or signature; baseline regular injected gun.",
+      "boost": "8 damage per bolt at 1,680 m/s.",
+      "tradeoff": "Each bolt costs 3.3 charge. The bonus applies only to shields.",
+      "skills": "Pulse timing, Close assault, Power conditioning",
+      "art": "outfit-art/vorlonSparkHead_e.webp",
+      "signature": {
+        "id": "vorlonSparkHead_e",
+        "text": "A shield hit grants +45% shield damage for 4 s. All copies share a 12 s cooldown.",
+        "cooldownSeconds": 12
+      },
+      "approvedReview": {
+        "signature": "A shield hit grants +45% shield damage for 3 s; 12 s cooldown per mount."
+      }
+    },
+    {
+      "id": "defenseLaser_e",
+      "baseOutfitId": "defenseLaser",
+      "name": "Watchfire",
+      "baseName": "Guardian point-defense laser",
+      "kind": "hardware",
+      "group": "Point defense",
+      "choice": "B",
+      "baseline": "Ordinary Unique baseline, including its signature; proposed signature replaces it. Silent Umbrella: intercepts may protect a wingmate within 600 m; range 612 m.",
+      "boost": "Intercept at 826 m for 8 charge per shot. Base cycle 0.5 s.",
+      "tradeoff": "Protects your ship only, leaving wingmates uncovered.",
+      "skills": "Power conditioning, Capacitor banks; point-defense interactions require verification",
+      "art": "outfit-art/defenseLaser_e.webp",
+      "signature": {
+        "id": "defenseLaser_e",
+        "text": "When a new incoming lock appears, acquisition time falls by 40% for 3 s. 15 s cooldown.",
+        "cooldownSeconds": 15
+      }
+    },
+    {
+      "id": "defenseMinigun_e",
+      "baseOutfitId": "defenseMinigun",
+      "name": "Iron Rain",
+      "baseName": "Cordon point-defense minigun",
+      "kind": "hardware",
+      "group": "Point defense",
+      "choice": "A",
+      "baseline": "Ordinary Unique baseline, including its signature; proposed signature replaces it. Last Hundred Metres: ship damage doubles within 200 m; intercept range 640 m.",
+      "boost": "Acquire in 0.09 s and cycle every 0.053 s for interceptions.",
+      "tradeoff": "575 m interception range. No bonus against nearby ships.",
+      "skills": "Pulse timing, Close assault; point-defense interactions require verification",
+      "art": "outfit-art/defenseMinigun_e.webp",
+      "signature": {
+        "id": "defenseMinigun_e",
+        "text": "Destroy two missiles within 2 s to earn a retry against the next threat at normal cost. 8 s cooldown.",
+        "cooldownSeconds": 8
+      }
+    },
+    {
+      "id": "compactScreen_e",
+      "baseOutfitId": "compactScreen",
+      "name": "Orion Surge Cage",
+      "baseName": "Rapid-cycle shield generator",
+      "kind": "hardware",
+      "group": "Shields",
+      "choice": "A",
+      "baseline": "Ordinary Unique: Orion Breakwater shield generator",
+      "boost": "82 shield HP and 20 HP/s rated recharge.",
+      "tradeoff": "The collapsing hit can still damage armor and hull.",
+      "skills": "Emergency field gains more working time in its low-shield band.",
+      "art": "outfit-art/compactScreen_e.webp",
+      "signature": {
+        "id": "compactScreen_e",
+        "text": "After collapse, restart at 60% shield and halve recharge delay for 5 s. 40 s cooldown.",
+        "cooldownSeconds": 40
+      }
+    },
+    {
+      "id": "courierScreen_e",
+      "baseOutfitId": "courierScreen",
+      "name": "Mailrunner Shield Cage",
+      "baseName": "Courier shield generator",
+      "kind": "hardware",
+      "group": "Shields",
+      "choice": "C",
+      "baseline": "Ordinary Unique: Last Ferry shield generator",
+      "boost": "135 shield HP and 10 HP/s rated recharge.",
+      "tradeoff": "Overdrive draws 10% more charge during the guard.",
+      "skills": "Second Wind lowers the cost of sustaining the same escape.",
+      "art": "outfit-art/courierScreen_e.webp",
+      "signature": {
+        "id": "courierScreen_e",
+        "text": "Engage overdrive below half shields to guard against up to 45% of maximum shield damage for 6 s. 35 s cooldown.",
+        "cooldownSeconds": 35
+      }
+    },
+    {
+      "id": "escortScreen_e",
+      "baseOutfitId": "escortScreen",
+      "name": "Stationkeeper Coil",
+      "baseName": "Escort shield generator",
+      "kind": "hardware",
+      "group": "Shields",
+      "choice": "A",
+      "baseline": "Ordinary Unique: Convoy Lantern shield generator",
+      "boost": "185 shield HP and 11 HP/s rated recharge.",
+      "tradeoff": "One ward at a time. Each point saved costs you 0.6 shield HP.",
+      "skills": "Shield tuning supplies a larger donor pool.",
+      "art": "outfit-art/escortScreen_e.webp",
+      "signature": {
+        "id": "escortScreen_e",
+        "text": "When your selected ally takes a hit within 1.2 km, cover up to 40% of their shield damage for 8 s. 30 s cooldown.",
+        "cooldownSeconds": 30
+      }
+    },
+    {
+      "id": "latticeShield_e",
+      "baseOutfitId": "latticeShield",
+      "name": "Facet Recirculator",
+      "baseName": "Crystal-lattice shield generator",
+      "kind": "hardware",
+      "group": "Shields",
+      "choice": "B",
+      "baseline": "Ordinary Unique: Grey Council Aegis shield generator",
+      "boost": "155 shield HP and 25 HP/s rated recharge.",
+      "tradeoff": "A concentrated attack from one side bypasses the response.",
+      "skills": "Lateral jets help break the crossfire so recovery can start.",
+      "art": "outfit-art/latticeShield_e.webp",
+      "signature": {
+        "id": "latticeShield_e",
+        "text": "On opposing hits within 3 s, cancel the second hit, restore 25% shield and double eligible recharge for 5 s. 25 s cooldown.",
+        "cooldownSeconds": 25
+      }
+    },
+    {
+      "id": "sheathShield_e",
+      "baseOutfitId": "sheathShield",
+      "name": "Living Counterweave",
+      "baseName": "Living sheath shield generator",
+      "kind": "hardware",
+      "group": "Shields",
+      "choice": "B",
+      "baseline": "Fixed Unique: Living sheath shield generator",
+      "boost": "150 shield HP and 32 HP/s rated recharge.",
+      "tradeoff": "Other damage types deal 10% extra shield damage while adapted.",
+      "skills": "Shield tuning gives more time to read the attack and adapt.",
+      "art": "outfit-art/sheathShield_e.webp",
+      "signature": {
+        "id": "sheathShield_e",
+        "text": "A hit leaving less than 75% shield grants 60% shield resistance to that damage type for 8 s. 24 s cooldown.",
+        "cooldownSeconds": 24
+      }
+    },
+    {
+      "id": "rangerScreen_e",
+      "baseOutfitId": "rangerScreen",
+      "name": "Ranger Return Circuit",
+      "baseName": "White Star defensive field",
+      "kind": "hardware",
+      "group": "Shields",
+      "choice": "C",
+      "baseline": "Current stock: White Star defensive field (proposed eligibility extension)",
+      "boost": "274 shield HP and 18 HP/s rated recharge.",
+      "tradeoff": "Diverts 20 charge from weapons or your next burn.",
+      "skills": "Power conditioning lets the next shot use less of the remaining charge.",
+      "art": "outfit-art/rangerScreen_e.webp",
+      "signature": {
+        "id": "rangerScreen_e",
+        "text": "Exit overdrive below half shields to restore 15% immediately and 30% over four seconds of eligible recharge within 8 s. 30 s cooldown.",
+        "cooldownSeconds": 30
+      }
+    },
+    {
+      "id": "vorlonSheath_e",
+      "baseOutfitId": "vorlonSheath",
+      "name": "Pericardial Fold",
+      "baseName": "Vorlon living hull sheath",
+      "kind": "hardware",
+      "group": "Shields",
+      "choice": "C",
+      "baseline": "Current stock: Vorlon living hull sheath (proposed eligibility extension)",
+      "boost": "231 shield HP and 32 HP/s rated recharge.",
+      "tradeoff": "Keep 20 charge available for the interception.",
+      "skills": "Capacitor banks preserve room for the guard and an escape reserve.",
+      "art": "outfit-art/vorlonSheath_e.webp",
+      "signature": {
+        "id": "vorlonSheath_e",
+        "text": "When hit down to 15–45% shield, spend 20 charge to cancel the next hit worth at least 20 shield HP within 6 s. 32 s cooldown.",
+        "cooldownSeconds": 32
+      }
+    },
+    {
+      "id": "fusionReactor_e",
+      "baseOutfitId": "fusionReactor",
+      "name": "Shift-Change Fusion Core",
+      "baseName": "High-flux fusion core",
+      "kind": "hardware",
+      "group": "Reactors",
+      "choice": "A",
+      "baseline": "Ordinary Unique: Orion Night Bus",
+      "boost": "18 MW added reactor output.",
+      "tradeoff": "+70 kg and 10% slower shield recharge during the boost. Facet Recirculator can cover the recharge loss under crossfire.",
+      "skills": "Power conditioning lets the recovered charge fund more ordinary fire.",
+      "art": "outfit-art/fusionReactor_e.webp",
+      "signature": {
+        "id": "fusionReactor_e",
+        "text": "Switch to weapons below half charge for 90% faster capacitor recovery for 6 s. 22 s cooldown.",
+        "cooldownSeconds": 22
+      }
+    },
+    {
+      "id": "houseReactor_e",
+      "baseOutfitId": "houseReactor",
+      "name": "Palace Isolation Core",
+      "baseName": "House twin fusion core",
+      "kind": "hardware",
+      "group": "Reactors",
+      "choice": "B",
+      "baseline": "Ordinary Unique: The Two Emperors",
+      "boost": "28.5 MW added reactor output.",
+      "tradeoff": "+100 kg. The emergency circuit needs hull damage.",
+      "skills": "Drive calibration helps use the recovered bus power to escape.",
+      "art": "outfit-art/houseReactor_e.webp",
+      "signature": {
+        "id": "houseReactor_e",
+        "text": "On a hit below 60% hull, restore 25 charge and raise total reactor output by 35% for 7 s. 30 s cooldown.",
+        "cooldownSeconds": 30
+      },
+      "approvedReview": {
+        "signature": "On a hit below 50% hull, restore 70% of output lost to damage for 7 s. 50 s cooldown."
+      }
+    },
+    {
+      "id": "crystalReactor_e",
+      "baseOutfitId": "crystalReactor",
+      "name": "Resonant Heart Core",
+      "baseName": "Harmonic crystal core",
+      "kind": "hardware",
+      "group": "Reactors",
+      "choice": "A",
+      "baseline": "Fixed Unique: Harmonic crystal core",
+      "boost": "30 MW added reactor output.",
+      "tradeoff": "Weapons still consume charge. Continuous fire delays the next boost.",
+      "skills": "Beam alignment rewards a well-spaced shot without relying on capacitor reduction.",
+      "art": "outfit-art/crystalReactor_e.webp",
+      "signature": {
+        "id": "crystalReactor_e",
+        "text": "Fire after 3 s without an energy discharge for 160% faster capacitor recovery for 6 s. 22 s cooldown.",
+        "cooldownSeconds": 22
+      }
+    },
+    {
+      "id": "courierDrive_e",
+      "baseOutfitId": "courierDrive",
+      "name": "Blue Lane Coupler",
+      "baseName": "Courier vector drive",
+      "kind": "hardware",
+      "group": "Drives",
+      "choice": "C",
+      "baseline": "Ordinary Unique: Blue Shift Express",
+      "boost": "1.36× thrust and 35% more powered forward thrust on the lane.",
+      "tradeoff": "+35 kg. Guided lock range on the lane falls by 10%.",
+      "skills": "Flight control supports manual recentering before the thrust window.",
+      "art": "outfit-art/courierDrive_e.webp",
+      "signature": {
+        "id": "courierDrive_e",
+        "text": "Steer back into Clear on the beam for 80% extra forward thrust for 7 s and 20% extra speed for 6 s on exit. 35 s cooldown.",
+        "cooldownSeconds": 35
+      },
+      "approvedReview": {
+        "signature": "On the first Clear reacquisition after being Distant, gain +45% lane thrust for 7 s. 40 s cooldown.",
+        "tradeoff": "−28% lock range and +75 kg. No changes to hops or hazard protection."
+      }
+    },
+    {
+      "id": "houseDrive_e",
+      "baseOutfitId": "houseDrive",
+      "name": "Estate Dispatch Governor",
+      "baseName": "House transit drive",
+      "kind": "hardware",
+      "group": "Drives",
+      "choice": "B",
+      "baseline": "Ordinary Unique: Imperial Dispatch Eight",
+      "boost": "1.56× thrust. Overdrive reaches 1.55× cruise speed for 22 charge/s before allocation.",
+      "tradeoff": "Pay from the start of each burn. No extra beam speed. Retroburn Induction Coil restores charge as you brake.",
+      "skills": "Retro thrust helps stop an escort at the end of the dispatch run.",
+      "art": "outfit-art/houseDrive_e.webp",
+      "signature": {
+        "id": "houseDrive_e",
+        "text": "End a burn lasting at least 2 s, then brake within 3 s for 35% more braking force for 5 s. 18 s cooldown.",
+        "cooldownSeconds": 18
+      }
+    },
+    {
+      "id": "phaseDrive_e",
+      "baseOutfitId": "phaseDrive",
+      "name": "Vanishing Step Coupler",
+      "baseName": "Veil phase drive",
+      "kind": "hardware",
+      "group": "Drives",
+      "choice": "B",
+      "baseline": "Fixed Unique: Veil phase drive",
+      "boost": "1.40× thrust and 38% more lateral acceleration.",
+      "tradeoff": "Breaks NPC missile guidance only. Other attackers can still track you.",
+      "skills": "Vector reversal helps turn the warning into a real dodge.",
+      "art": "outfit-art/phaseDrive_e.webp",
+      "signature": {
+        "id": "phaseDrive_e",
+        "text": "Strafe within 3 s of a new NPC missile lock to break guidance for 6 s. Reverse strafe to add 55% lateral force while protected. 24 s cooldown.",
+        "cooldownSeconds": 24
+      }
+    },
+    {
+      "id": "vernierJets_e",
+      "baseOutfitId": "vernierJets",
+      "name": "Cradle Twelve Verniers",
+      "baseName": "Needlepoint Verniers",
+      "kind": "hardware",
+      "group": "Thrusters",
+      "choice": "B",
+      "baseline": "Ordinary Unique: Hummingbird Verniers",
+      "boost": "+20 roll points and 50% more lateral thrust below 60% speed.",
+      "tradeoff": "Roll response falls 10% above 70% speed.",
+      "skills": "Inertial mastery helps produce the precise low-speed approach this fit favors.",
+      "art": "outfit-art/vernierJets_e.webp",
+      "signature": {
+        "id": "vernierJets_e",
+        "text": "Brake for 0.5 s below 35% speed to increase drift correction by 60% for 4 s. 12 s cooldown.",
+        "cooldownSeconds": 12
+      }
+    },
+    {
+      "id": "pivotJets_e",
+      "baseOutfitId": "pivotJets",
+      "name": "Loaded Tug Bank",
+      "baseName": "Dockhand Pivot Jets",
+      "kind": "hardware",
+      "group": "Thrusters",
+      "choice": "A",
+      "baseline": "Ordinary Unique: Tugmaster's Pirouette",
+      "boost": "+32 roll points and 45% more manual roll response.",
+      "tradeoff": "+25 kg and 10% less lateral thrust. Tight-Line Impellers offset this loss during fast strafes.",
+      "skills": "Retro thrust makes the bank and braking combination cleaner.",
+      "art": "outfit-art/pivotJets_e.webp",
+      "signature": {
+        "id": "pivotJets_e",
+        "text": "At 70% of rated fitting mass or above, brake for 0.4 s to double yaw and pitch response for 3 s. 12 s cooldown.",
+        "cooldownSeconds": 12
+      }
+    },
+    {
+      "id": "gimbalJets_e",
+      "baseOutfitId": "gimbalJets",
+      "name": "Three-Axis Crossfeed",
+      "baseName": "Kestrel Gimbal Cluster",
+      "kind": "hardware",
+      "group": "Thrusters",
+      "choice": "B",
+      "baseline": "Ordinary Unique: Mothwing Crown",
+      "boost": "+20 roll points and 45% more lateral thrust.",
+      "tradeoff": "The crossfeed reduces roll response by 10%.",
+      "skills": "Vector reversal strengthens the strafe while the nose comes around.",
+      "art": "outfit-art/gimbalJets_e.webp",
+      "signature": {
+        "id": "gimbalJets_e",
+        "text": "After 0.5 s of strafe, reverse direction for 50% more pitch and yaw response for 3 s. 12 s cooldown.",
+        "cooldownSeconds": 12
+      }
+    },
+    {
+      "id": "gateScanner_e",
+      "baseOutfitId": "gateScanner",
+      "name": "Gatepost Fast Sweep",
+      "baseName": "Gate-band scanner",
+      "kind": "hardware",
+      "group": "Scanners and beacon launchers",
+      "choice": "A",
+      "baseline": "Ordinary Unique: Ivanova Watch Receiver",
+      "boost": "Track 21 contacts per system, one hop away. Supports hatch surveys.",
+      "tradeoff": "Wake bearings capture arrival traffic only. Concealed contacts stay hidden.",
+      "skills": "Cruise tuning helps act on local traffic before the bearings age out.",
+      "art": "outfit-art/gateScanner_e.webp",
+      "signature": {
+        "id": "gateScanner_e",
+        "text": "On gate arrival, retain bearings and headings for 12 visible ships for 60 s. Champions take priority. 60 s cooldown.",
+        "cooldownSeconds": 60
+      }
+    },
+    {
+      "id": "listeningArray_e",
+      "baseOutfitId": "listeningArray",
+      "name": "Parallax Survey Rack",
+      "baseName": "Deep-watch listening array",
+      "kind": "hardware",
+      "group": "Scanners and beacon launchers",
+      "choice": "C",
+      "baseline": "Ordinary Unique: Choir of Nine",
+      "boost": "Track 20 contacts per system up to two hops away.",
+      "tradeoff": "+26 kg. Losing visibility ends the estimate.",
+      "skills": "Vector reversal helps match drift at the final approach.",
+      "art": "outfit-art/listeningArray_e.webp",
+      "signature": {
+        "id": "listeningArray_e",
+        "text": "Keep a selected contact ahead for 1.5 s. Drift, closing speed and closest approach update once a second for 20 s. 22 s cooldown.",
+        "cooldownSeconds": 22
+      }
+    },
+    {
+      "id": "navBeaconLauncher_e",
+      "baseOutfitId": "navBeaconLauncher",
+      "name": "Farpost Buoy Breech",
+      "baseName": "Pathfinder beacon launcher",
+      "kind": "hardware",
+      "group": "Scanners and beacon launchers",
+      "choice": "A",
+      "baseline": "Current stock: Pathfinder beacon launcher (proposed eligibility extension)",
+      "boost": "Five buoys with a 14.5 km Clear radius.",
+      "tradeoff": "A 3 s launch cycle. The extension requires a launch while Distant.",
+      "skills": "Flight control helps stay inside the larger recovery corridor.",
+      "art": "outfit-art/navBeaconLauncher_e.webp",
+      "signature": {
+        "id": "navBeaconLauncher_e",
+        "text": "The first launch while Distant extends that buoy to 18 km for 35 s. 55 s cooldown.",
+        "cooldownSeconds": 55
+      }
+    },
+    {
+      "id": "ablativePlating_e",
+      "baseOutfitId": "ablativePlating",
+      "name": "Debris Curtain",
+      "baseName": "Ablative hull plates",
+      "kind": "hardware",
+      "group": "Armor plating",
+      "choice": "A",
+      "baseline": "Ordinary Unique: Orion Yard Whipple Belt",
+      "boost": "75 armor HP.",
+      "tradeoff": "+45 kg and 5% less braking force. Estate Dispatch Governor covers the braking loss after a long burn.",
+      "skills": "Retro thrust offsets the weaker emergency stop.",
+      "art": "outfit-art/ablativePlating_e.webp",
+      "signature": {
+        "id": "ablativePlating_e",
+        "text": "Absorb 80% of armor damage from an asteroid impact, then 65% from further asteroid hits for 4 s. 25 s cooldown.",
+        "cooldownSeconds": 25
+      }
+    },
+    {
+      "id": "regimePlating_e",
+      "baseOutfitId": "regimePlating",
+      "name": "Stonehold Baffles",
+      "baseName": "Regime laminated armor",
+      "kind": "hardware",
+      "group": "Armor plating",
+      "choice": "C",
+      "baseline": "Ordinary Unique: Red Hill Carapace",
+      "boost": "111 armor HP.",
+      "tradeoff": "+50 kg and one less commercial hold unit. Story cargo keeps its minimum.",
+      "skills": "Second Wind helps withdraw the loaded hull while the baffles hold.",
+      "art": "outfit-art/regimePlating_e.webp",
+      "signature": {
+        "id": "regimePlating_e",
+        "text": "After 5 s without damage, restore 15% armor immediately and another 25% over 5 s. A hit stops the remaining repair. 35 s cooldown.",
+        "cooldownSeconds": 35
+      }
+    },
+    {
+      "id": "portMarines_e",
+      "baseOutfitId": "portMarines",
+      "name": "Medbay Entry Section",
+      "baseName": "Port security team",
+      "kind": "hardware",
+      "group": "Boarding teams",
+      "choice": "C",
+      "baseline": "Ordinary Unique: Cunningham Rescue Section",
+      "boost": "35 boarding points. Breach in 3 s after a hatch scan or 4 s without one.",
+      "tradeoff": "+25 kg. A rescue ends the attempt without loot or a reroll.",
+      "skills": "Capacitor banks keep charge available for an escape after triage.",
+      "art": "outfit-art/portMarines_e.webp",
+      "signature": {
+        "id": "portMarines_e",
+        "text": "If a surveyed breach fails within boarding range, recover the team and prevent the wreck from scuttling. 60 s cooldown.",
+        "cooldownSeconds": 60
+      }
+    },
+    {
+      "id": "regimeMarines_e",
+      "baseOutfitId": "regimeMarines",
+      "name": "Stone Stair Sappers",
+      "baseName": "Regime boarding squad",
+      "kind": "hardware",
+      "group": "Boarding teams",
+      "choice": "B",
+      "baseline": "Ordinary Unique: G’Kar’s Last Watch",
+      "boost": "47 boarding points and 3 s entry. Heavy prizes yield up to 8 remaining rounds per type or 2 heavy missiles.",
+      "tradeoff": "+45 kg. No extra gear draw. Boarding chance still caps at 95%.",
+      "skills": "Retro thrust settles the ship beside a heavy prize faster.",
+      "art": "outfit-art/regimeMarines_e.webp",
+      "signature": {
+        "id": "regimeMarines_e",
+        "text": "Breach a surveyed heavy or capital ship within 100 m in 1.5 s. 35 s cooldown.",
+        "cooldownSeconds": 35
+      }
+    },
+    {
+      "id": "mage_mirage_e",
+      "baseOutfitId": "mage_mirage",
+      "name": "Falling Mirror Projector",
+      "baseName": "Mirage projector",
+      "kind": "hardware",
+      "group": "Technomage equipment",
+      "choice": "B",
+      "baseline": "Current stock: Mirage projector (proposed eligibility extension)",
+      "boost": "+44% decoy displacement and 10 s of cover. Three charges, 30 s between deployments.",
+      "tradeoff": "Lateral thrust falls 10% for the first second.",
+      "skills": "Retro thrust lets you brake hard while the decoy carries on.",
+      "art": "outfit-art/mage_mirage_e.webp",
+      "signature": {
+        "id": "mage_mirage_e",
+        "text": "Deploy while braking to send the decoy along your old course for 7 s. Drift cooldown 40 s.",
+        "cooldownSeconds": 40
+      }
+    },
+    {
+      "id": "mage_veil_e",
+      "baseOutfitId": "mage_veil",
+      "name": "Silent Bell Lattice",
+      "baseName": "Veil lattice",
+      "kind": "hardware",
+      "group": "Technomage equipment",
+      "choice": "B",
+      "baseline": "Current stock: Veil lattice (proposed eligibility extension)",
+      "boost": "Three 8 s masks with a 20 s cooldown.",
+      "tradeoff": "Forward, lateral and braking thrust fall 15% while masked.",
+      "skills": "Improved drift control helps you line up the approach before masking.",
+      "art": "outfit-art/mage_veil_e.webp",
+      "signature": {
+        "id": "mage_veil_e",
+        "text": "Coast for 1 s at up to 25% of rated speed, then activate for a 13 s mask. Extended mask cooldown 45 s.",
+        "cooldownSeconds": 45
+      }
+    },
+    {
+      "id": "mage_probe_e",
+      "baseOutfitId": "mage_probe",
+      "name": "Peering Hand Drone",
+      "baseName": "Homunculus survey drone",
+      "kind": "hardware",
+      "group": "Technomage equipment",
+      "choice": "B",
+      "baseline": "Current stock: Homunculus survey drone (proposed eligibility extension)",
+      "boost": "Three readings per sortie. Search visible high-grade deposits within 2 km.",
+      "tradeoff": "Aim at a rich deposit ahead. The reading reveals existing ore and never increases the yield.",
+      "skills": "Stronger brakes help you stop at the marked deposit.",
+      "art": "outfit-art/mage_probe_e.webp",
+      "signature": {
+        "id": "mage_probe_e",
+        "text": "Mark one deposit for 60 s. Only a successful reading spends a charge and starts the 15 s cooldown.",
+        "cooldownSeconds": 15
+      }
+    },
+    {
+      "id": "mage_repair_e",
+      "baseOutfitId": "mage_repair",
+      "name": "Spindle Triage Module",
+      "baseName": "Woven repair module",
+      "kind": "hardware",
+      "group": "Technomage equipment",
+      "choice": "C",
+      "baseline": "Current stock: Woven repair module (proposed eligibility extension)",
+      "boost": "Repair 25 hull per charge. Restore 16 immediately and up to 9 more over 3 s.",
+      "tradeoff": "Forward and lateral thrust fall 30% during the delayed repair. Cannot revive a disabled ship.",
+      "skills": "Extra drive thrust offsets the slowdown during a normal repair.",
+      "art": "outfit-art/mage_repair_e.webp",
+      "signature": {
+        "id": "mage_repair_e",
+        "text": "Below 30% hull, trigger within 4 s of hull damage to restore all 25 immediately without slowing. Emergency cooldown 33 s.",
+        "cooldownSeconds": 33
+      }
+    },
+    {
+      "id": "humanBridge_e",
+      "baseOutfitId": "humanBridge",
+      "name": "Short-Throw Control Kit",
+      "baseName": "Human control interface",
+      "kind": "hardware",
+      "group": "Bridge interfaces",
+      "choice": "A",
+      "baseline": "Current stock: Human control interface (proposed eligibility extension)",
+      "boost": "+34% pitch and yaw response.",
+      "tradeoff": "−10% roll response and +24 kg interface mass.",
+      "skills": "Roll thrusters offset the loss of roll response in a hard turn.",
+      "art": "outfit-art/humanBridge_e.webp",
+      "signature": {
+        "id": "humanBridge_e",
+        "text": "Reverse steering and hold for 0.35 s to gain 55% more yaw for 3 s. Cooldown 18 s.",
+        "cooldownSeconds": 18
+      }
+    },
+    {
+      "id": "focus_e",
+      "baseOutfitId": "focus",
+      "name": "Broadside Focus Sleeve",
+      "baseName": "Emitter focus sleeve",
+      "kind": "auxiliary",
+      "group": "Auxiliaries",
+      "choice": "B",
+      "baseline": "Ordinary Unique: Dawnline Focus Sleeve",
+      "boost": "+32% weapon damage, up from 18%.",
+      "tradeoff": "A miss breaks the buildup. Each boosted hit draws 10% of the pulse’s rated energy cost from the capacitor.",
+      "skills": "Rapid pulse fire primes the bonus quickly. A stronger reactor pays for boosted hits.",
+      "art": "outfit-art/focus_e.webp",
+      "signature": {
+        "id": "focus_e",
+        "text": "Land three pulses on one ship within 3 s. Your next four pulse hits on it deal 50% more damage within 3 s if charge allows. Cooldown 14 s.",
+        "cooldownSeconds": 14
+      }
+    },
+    {
+      "id": "regulator_e",
+      "baseOutfitId": "regulator",
+      "name": "Reed-Switch Regulator",
+      "baseName": "Pulse charge regulator",
+      "kind": "auxiliary",
+      "group": "Auxiliaries",
+      "choice": "B",
+      "baseline": "Ordinary Unique: Stillwater Pulse Regulator",
+      "boost": "−32% weapon energy cost, up from an 18% discount.",
+      "tradeoff": "Winding a kinetic shot costs 10% more after the discount. No ammunition refund.",
+      "skills": "Pair a fast-charging kinetic mount with a high-drain beam or pulse bank.",
+      "art": "outfit-art/regulator_e.webp",
+      "signature": {
+        "id": "regulator_e",
+        "text": "Release a fully charged kinetic shot to halve the discounted cost of beam and pulse fire for 5 s. Cooldown 18 s.",
+        "cooldownSeconds": 18
+      }
+    },
+    {
+      "id": "screen_e",
+      "baseOutfitId": "screen",
+      "name": "Bulkhead Overcurrent Shunt",
+      "baseName": "Shield recharge regulator",
+      "kind": "auxiliary",
+      "group": "Auxiliaries",
+      "choice": "C",
+      "baseline": "Ordinary Unique: Spur Ghostshield recharge regulator",
+      "boost": "+38% shield recharge, up from 21%.",
+      "tradeoff": "Absorbing spillover delays shield recovery by 0.5 s and spends capacitor charge.",
+      "skills": "Larger capacitor banks can absorb more damage before it reaches armor.",
+      "art": "outfit-art/screen_e.webp",
+      "signature": {
+        "id": "screen_e",
+        "text": "On shield collapse, spend up to 30% of full charge to absorb overflow at 1.5 shield HP per charge. Cooldown 35 s.",
+        "cooldownSeconds": 35
+      }
+    },
+    {
+      "id": "capacitor_e",
+      "baseOutfitId": "capacitor",
+      "name": "Retroburn Induction Coil",
+      "baseName": "Capacitor recovery coil",
+      "kind": "auxiliary",
+      "group": "Auxiliaries",
+      "choice": "B",
+      "baseline": "Ordinary Unique: Wayfarer Lifeline Coil",
+      "boost": "+36% capacitor recharge, up from 21%.",
+      "tradeoff": "Braking thrust falls 15% during the refill. Brake after a long burn with Estate Dispatch Governor to regain stopping power.",
+      "skills": "Retro thrusters shorten the stop while a second firing pass charges.",
+      "art": "outfit-art/capacitor_e.webp",
+      "signature": {
+        "id": "capacitor_e",
+        "text": "Brake for 0.4 s above 45% of rated speed to recover up to 40% charge over 3 s, even after release. Cooldown 33 s.",
+        "cooldownSeconds": 33
+      }
+    },
+    {
+      "id": "drive-speed_e",
+      "baseOutfitId": "drive-speed",
+      "name": "Tight-Line Impellers",
+      "baseName": "Drive trim governor",
+      "kind": "auxiliary",
+      "group": "Auxiliaries",
+      "choice": "B",
+      "baseline": "Ordinary Unique: Redshift Drive Governor",
+      "boost": "+32% maximum speed, up from 17%.",
+      "tradeoff": "Forward thrust falls 10% during the lateral boost.",
+      "skills": "A high-thrust drive offsets lost acceleration during a fast sidestep.",
+      "art": "outfit-art/drive-speed_e.webp",
+      "signature": {
+        "id": "drive-speed_e",
+        "text": "Strafe above 60% of rated speed to gain 65% lateral thrust for 5 s. Cooldown 22 s.",
+        "cooldownSeconds": 22
+      }
+    },
+    {
+      "id": "plunder-chance_e",
+      "baseOutfitId": "plunder-chance",
+      "name": "Soft Capture Guidance",
+      "baseName": "Breach guidance module",
+      "kind": "auxiliary",
+      "group": "Auxiliaries",
+      "choice": "B",
+      "baseline": "Ordinary Unique: Latchkey Breach Guidance",
+      "boost": "+27 boarding points, up from 20. Entry takes at most 3 s and keeps faster marine bonuses.",
+      "tradeoff": "The 95% success cap and single boarding attempt still apply. Leaving range cancels the attempt.",
+      "skills": "Fast marine teams can complete a breach before drift pulls you away.",
+      "art": "outfit-art/plunder-chance_e.webp",
+      "signature": {
+        "id": "plunder-chance_e",
+        "text": "Within 150 m, one drift above normal boarding speed is allowed for up to 2 s at up to 20 m/s. Cooldown 100 s.",
+        "cooldownSeconds": 100
+      }
+    },
+    {
+      "id": "massExpansionS_e",
+      "baseOutfitId": "massExpansionS",
+      "name": "Five-Bay Flex Frame",
+      "baseName": "Mass expansion I",
+      "kind": "hardware",
+      "group": "Mass expansions",
+      "choice": "B",
+      "baseline": "Current stock: Mass expansion I (proposed eligibility extension)",
+      "boost": "Convert 5 hold units into 820 kg fitting capacity. Gain 715 kg after frame mass.",
+      "tradeoff": "The frame weighs 105 kg. Forward thrust falls 10% while braced.",
+      "skills": "Extra fitting room can carry a heavier drive to offset lost forward thrust.",
+      "art": "outfit-art/massExpansionS_e.webp",
+      "signature": {
+        "id": "massExpansionS_e",
+        "text": "Reverse strafe after 1 s of lateral input to gain 45% lateral thrust for 4 s. Cooldown 30 s.",
+        "cooldownSeconds": 30
+      }
+    },
+    {
+      "id": "massExpansionM_e",
+      "baseOutfitId": "massExpansionM",
+      "name": "Keelbox Fifteen",
+      "baseName": "Mass expansion II",
+      "kind": "hardware",
+      "group": "Mass expansions",
+      "choice": "C",
+      "baseline": "Current stock: Mass expansion II (proposed eligibility extension)",
+      "boost": "Convert 15 hold units into 2,310 kg fitting capacity. Gain 2,085 kg after frame mass.",
+      "tradeoff": "The frame weighs 225 kg. Yaw response falls 10% while braced.",
+      "skills": "Faster yaw controls help a braced ship keep its guns on target.",
+      "art": "outfit-art/massExpansionM_e.webp",
+      "signature": {
+        "id": "massExpansionM_e",
+        "text": "Brake and strafe together for 1 s to gain 50% drift correction for 4 s. Cooldown 30 s.",
+        "cooldownSeconds": 30
+      }
+    },
+    {
+      "id": "massExpansionL_e",
+      "baseOutfitId": "massExpansionL",
+      "name": "Wide-Web Equipment Spine",
+      "baseName": "Mass expansion III",
+      "kind": "hardware",
+      "group": "Mass expansions",
+      "choice": "C",
+      "baseline": "Current stock: Mass expansion III (proposed eligibility extension)",
+      "boost": "Convert 40 hold units into 6,200 kg fitting capacity. Gain 5,550 kg after frame mass.",
+      "tradeoff": "The frame weighs 650 kg. Speed recovery requires engine priority and an active limp.",
+      "skills": "Heavy armor protects the remaining hull while you move out of danger.",
+      "art": "outfit-art/massExpansionL_e.webp",
+      "signature": {
+        "id": "massExpansionL_e",
+        "text": "Below 40% hull, recover 75% of the speed lost to limp for 8 s while engines have priority. Cooldown 45 s.",
+        "cooldownSeconds": 45
+      },
+      "approvedReview": {
+        "signature": "Switching to engine priority below 40% hull restores 60% of propulsion power lost to damage for 6 s. 45 s cooldown."
+      }
+    }
+  ]
+}

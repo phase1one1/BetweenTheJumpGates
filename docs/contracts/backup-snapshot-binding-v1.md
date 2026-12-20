@@ -1,0 +1,7 @@
+# Backup snapshot binding invariant v1
+
+**Narrow coordinator acceptance, 2026-11-21.** Do not claim that a backup recovery point is internally consistent unless its recovery-relevant metadata and database state are shown to correspond to the same consistent database snapshot of committed state or their differences have been explicitly reconciled. This does not require every row to originate in one transaction. Reading metadata on one connection and dumping later on another, while writes can occur, does not by itself establish that relationship.
+
+Validation through a restored copy must cover the recovery-relevant metadata and state and be associated with the precise archive intended for recovery; a summary, catalog listing or hash alone is insufficient. Even a correct same-snapshot association does not by itself establish an authenticated source, committed journal boundary, correct replay, external witness freshness or safe recovery.
+
+This is an evidence rule, not a selected snapshot mechanism, witness format, source-authentication method or authorization to back up or restore a campaign. Evidence: specification §§26.3 and 31.4(F), `docs/contracts/backup-snapshot-binding-candidate.md`, the independent review delivered in the working session, and `docs/reviews/backup-consistency-independent-review.md`. Existing synthetic fixtures did not establish this complete binding under concurrent writes.

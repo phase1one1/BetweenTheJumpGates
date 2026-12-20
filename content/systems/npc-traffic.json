@@ -1,0 +1,67 @@
+{
+  "seed": "2258-port-register-v1",
+  "visitSeconds": 112,
+  "npcDisableChance": 0.1,
+  "stayFactor": [1, 2],
+  "refreshAfterLegs": 3,
+  "warBudget": [0, 2, 4, 6],
+  "profiles": {
+    "capital": {"label":"Capital traffic","activity":"Naval patrols and major supply convoys","lanes":8,"shipBudget":19,"services":8,"bulkChance":0.52,"reinforce":0.35,"patrol":{"waves":2,"escorts":[2,3]},"contracts":{"supply":43,"patrol":42,"survey":11,"smuggling":4}},
+    "exchange": {"label":"Busy exchange","activity":"Bonded freight, merchant escorts and arriving cargo","lanes":7,"shipBudget":16,"services":6,"bulkChance":0.48,"reinforce":0.2,"patrol":{"waves":1,"escorts":[2,3]},"contracts":{"supply":66,"patrol":13,"survey":10,"smuggling":11}},
+    "industry": {"label":"Industrial port","activity":"Ore haulers, survey crews and yard deliveries","lanes":4,"shipBudget":10,"services":2,"bulkChance":0.33,"reinforce":0.1,"patrol":{"waves":1,"escorts":[1,2]},"contracts":{"supply":57,"patrol":12,"survey":22,"smuggling":7,"piracy":2}},
+    "border": {"label":"Border crossing","activity":"Customs patrols, supply convoys and blockade runners","lanes":4,"shipBudget":9,"services":2,"bulkChance":0.12,"reinforce":0.3,"patrol":{"waves":1,"escorts":[2,3]},"contracts":{"supply":23,"patrol":47,"survey":8,"smuggling":15,"piracy":7}},
+    "regional": {"label":"Regional port","activity":"Regional freight and local patrols","lanes":3,"shipBudget":7,"services":1,"bulkChance":0.16,"reinforce":0.1,"patrol":{"waves":1,"escorts":[1,2]},"contracts":{"supply":43,"patrol":22,"survey":20,"smuggling":11,"piracy":4}},
+    "frontier": {"label":"Frontier traffic","activity":"Occasional supply runs, prospectors and smugglers","lanes":2,"shipBudget":4,"services":1,"bulkChance":0.06,"reinforce":0,"patrol":{"waves":1,"escorts":[1,1]},"contracts":{"supply":25,"patrol":15,"survey":28,"smuggling":20,"piracy":12}},
+    "isolated": {"label":"Sparse traffic","activity":"Scattered survey crews and unregistered ships","lanes":2,"shipBudget":4,"services":1,"serviceSize":1,"bulkChance":0.025,"reinforce":0,"patrol":{"waves":1,"escorts":[1,1]},"contracts":{"supply":12,"patrol":9,"survey":42,"smuggling":23,"piracy":14}}
+  },
+  "patrols": {
+    "factionCultures": ["earth", "centauri", "narn", "minbari"],
+    "security": {
+      "epsilon": {"navy": "earth", "escorts": [2, 2], "capital": false, "visitor": {"hullId": "omega", "everySeconds": 900, "chance": 0.4, "staySeconds": 420}},
+      "new_harbor": {"navy": "earth", "escorts": [2, 2], "capital": false},
+      "wayfarer": {"navy": "narn", "escorts": [1, 2], "capital": false},
+      "riftwatch": {"navy": "minbari", "escorts": [1, 1], "capital": false},
+      "copper_exchange": {"navy": "earth", "escorts": [1, 2], "capital": false}
+    },
+    "reserveSecurity": 3,
+    "respawnSeconds": {"capital": 420, "escort": 180},
+    "disabledLingerSeconds": 300,
+    "orbit": {"radius": 1150, "height": 420, "speed": 38}
+  },
+  "clashes": {
+    "intervalSeconds": {"1": [420, 700], "2": [260, 420], "3": [160, 260]},
+    "durationSeconds": {"1": [90, 150], "2": [120, 200], "3": [150, 240]},
+    "retreatAfterSeconds": 260,
+    "watchGraceSeconds": 30,
+    "watchSeconds": 12,
+    "separation": 1300,
+    "minPilotDistance": 3000,
+    "minSiteDistance": 1200,
+    "leaders": {
+      "1": {"frigate": 55, "fighter": 30, "cruiser": 15},
+      "2": {"cruiser": 45, "frigate": 35, "capital": 20},
+      "3": {"capital": 45, "cruiser": 40, "frigate": 15}
+    },
+    "guards": {
+      "1": {"count": [1, 2], "roles": {"fighter": 75, "frigate": 25}},
+      "2": {"count": [2, 3], "roles": {"fighter": 60, "frigate": 40}},
+      "3": {"count": [3, 4], "roles": {"fighter": 50, "frigate": 40, "cruiser": 10}}
+    }
+  },
+  "contracts": {
+    "supply": {"motivation":"Deliver bonded stores", "plan":"station", "role":"civilian", "leaders":{"freighter":1}, "escorts":[48,35,14,3], "guards":{"fighter":60,"frigate":40}},
+    "patrol": {"motivation":"Inspect the shipping lane", "plan":"station", "role":"civilian", "leaders":{"fighter":14,"frigate":46,"cruiser":28,"capital":12}, "escorts":[0,26,34,26,10,4],
+      "guards":{"fighter":58,"frigate":34,"cruiser":8},
+      "warLeaders":{"frigate":25,"cruiser":40,"capital":35}, "warEscorts":[0,10,30,35,20,5]},
+    "survey": {"motivation":"Map the planetary approach", "plan":"planet", "role":"civilian", "leaders":{"freighter":40,"fighter":48,"frigate":12}, "escorts":[75,22,3], "guards":{"fighter":1}},
+    "smuggling": {"motivation":"Run undeclared cargo past customs", "plan":"planet", "role":"smuggler", "leaders":{"freighter":1}, "escorts":[69,26,5], "guards":{"fighter":95,"frigate":5}},
+    "piracy": {"motivation":"Intercept outbound traffic", "plan":"planet", "role":"pirate", "leaders":{"corsair":70,"frigate":30}, "escorts":[0,45,38,14,3], "guards":{"fighter":1}}
+  },
+  "navies": {
+    "earth":{"capital":{"omega":60,"nova":40},"cruiser":"hyperion","frigate":{"artemis":70,"olympus":30},"fighter":{"starfury":70,"thunderbolt":{"weight":30,"fromYear":2261}}},
+    "narn":{"capital":"gquan","cruiser":"tloth","frigate":{"thentus":60,"dagkar":40},"fighter":"frazi"},
+    "centauri":{"capital":{"octurion":100},"cruiser":"vorchan","frigate":"maximus","fighter":"sentri"},
+    "minbari":{"capital":"sharlin","cruiser":"tinashi","frigate":"torotha","fighter":"nial"},
+    "rangers":{"capital":"white-star","cruiser":"white-star","frigate":"white-star","fighter":"white-star"}
+  }
+}

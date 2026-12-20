@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "mission": {"Regular": 65, "Rare": 30, "Unique": 5},
+  "namedChampion": {"Regular": 60, "Rare": 32.5, "Unique": 7.5},
+  "boardingPools": {
+    "freighter": ["courierDrive", "courierScreen", "gateScanner", "fusionReactor", "ablativePlating", "defenseLaser"],
+    "runner": ["courierDrive", "gimbalJets", "compactScreen", "listeningArray", "lightLauncher"],
+    "survey": ["surveyLance", "gateScanner", "listeningArray", "fusionReactor", "courierDrive"],
+    "heavy": ["heavyLauncher", "mediumLauncher", "regimePlating", "regimeMarines", "escortScreen", "railgun", "houseReactor", "lumenTurret", "gridTurret"],
+    "fighter": ["pulseHead", "laserHead", "lightLauncher", "compactScreen", "gimbalJets", "railgun"]
+  },
+  "containers": [
+    {"id": "bonded", "name": "Bonded shipping container", "price": 600, "odds": {"Regular": 70, "Rare": 29, "Unique": 1}},
+    {"id": "priority", "name": "Priority shipping container", "price": 1800, "odds": {"Regular": 35, "Rare": 60, "Unique": 5}},
+    {"id": "vault", "name": "Vault shipping container", "price": 5000, "odds": {"Regular": 0, "Rare": 85, "Unique": 15}}
+  ]
+}

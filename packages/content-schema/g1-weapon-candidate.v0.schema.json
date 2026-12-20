@@ -1,0 +1,24 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "$id":"https://free-captain.invalid/draft/g1-weapon-candidate.v0.json",
+  "title":"Unapproved G1 pulse weapon candidate shape",
+  "description":"Review-only shape for the existing projectile placeholder; not an implemented weapon or accepted rules.",
+  "type":"object",
+  "additionalProperties":false,
+  "required":["id","kind","status","candidatePrimitive","candidateShotEnergyJ","candidateShotsPerSecond","candidateDamagePerHit","candidateProjectileSpeedMps","candidateProjectileLifetimeS","ammoPolicy","damageType","collisionAndMuzzle","cooldownAndHeat"],
+  "properties":{
+    "id":{"$ref":"https://free-captain.invalid/schema/content-id.v1.json"},
+    "kind":{"const":"weapon"},
+    "status":{"const":"invented_placeholder_not_implemented"},
+    "candidatePrimitive":{"const":"projectile"},
+    "candidateShotEnergyJ":{"type":"number","minimum":0,"maximum":1000000000000},
+    "candidateShotsPerSecond":{"type":"number","exclusiveMinimum":0,"maximum":1000000},
+    "candidateDamagePerHit":{"type":"number","exclusiveMinimum":0,"maximum":1000000000},
+    "candidateProjectileSpeedMps":{"type":"number","exclusiveMinimum":0,"maximum":1000000000},
+    "candidateProjectileLifetimeS":{"type":"number","exclusiveMinimum":0,"maximum":1000000},
+    "ammoPolicy":{"const":"unresolved"},
+    "damageType":{"const":"unresolved"},
+    "collisionAndMuzzle":{"const":"unresolved"},
+    "cooldownAndHeat":{"const":"unresolved"}
+  }
+}

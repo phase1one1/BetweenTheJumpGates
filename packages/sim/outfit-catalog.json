@@ -1,0 +1,1630 @@
+{
+  "laserHead": {
+    "name": "Lumen pulse laser",
+    "socket": "gun",
+    "size": 1,
+    "massKg": 320,
+    "volumeM3": 1.6,
+    "weapon": "lumen",
+    "price": 40,
+    "category": "weapon",
+    "quality": {
+      "property": "damage",
+      "label": "Beam damage",
+      "unit": " HP",
+      "rareBonuses": [
+        2,
+        3,
+        4
+      ],
+      "uniqueBonus": 8,
+      "uniqueName": "Midnight at Proxima"
+    },
+    "weaponProfile": {
+      "name": "Lumen pulse laser",
+      "primitive": "beam",
+      "damageType": "thermal",
+      "damage": 10,
+      "energyCost": 7,
+      "cooldown": 0.24,
+      "range": 4500,
+      "falloffRange": 1080,
+      "falloffDamage": 0.38,
+      "fullRange": 360,
+      "endDamage": 0.15,
+      "radius": 0.55,
+      "playerRadius": 1.5,
+      "flashSeconds": 0.14,
+      "color": "#ff6451"
+    },
+    "model": "laser",
+    "color": "58dce8",
+    "origin": "Earth Alliance civilian suppliers",
+    "description": "A courier’s sealed optical head fires short thermal pulses. Close to the target, the beam delivers its full punch.",
+    "quote": {
+      "text": "Point it at trouble and keep it there. That's the whole manual.",
+      "by": "Red Sector dock chief"
+    },
+    "art": "outfit-art/laserHead.webp",
+    "uniqueArt": "outfit-art/laserHead-signature.webp",
+    "uniqueDescription": "A second coolant loop lets the Proxima lens deliver more energy in each pulse.",
+    "faction": "Earth Alliance"
+  },
+  "lumenTurret": {
+    "name": "Lumen tracking turret",
+    "socket": "gun",
+    "size": 1,
+    "massKg": 640,
+    "volumeM3": 3.2,
+    "weapon": "lumenTracking",
+    "price": 120,
+    "ports": [
+      "station"
+    ],
+    "category": "weapon",
+    "quality": {
+      "property": "armorPower",
+      "label": "Armor damage",
+      "unit": "%",
+      "rareBonuses": [10, 20, 30],
+      "uniqueBonus": 60,
+      "uniqueName": "Kiln",
+      "fixedUnique": true
+    },
+    "weaponProfile": {
+      "name": "Lumen tracking turret",
+      "armorPower": 100,
+      "primitive": "beam",
+      "damageType": "thermal",
+      "damage": 10,
+      "energyCost": 8,
+      "cooldown": 0.24,
+      "range": 4500,
+      "falloffRange": 1080,
+      "falloffDamage": 0.38,
+      "fullRange": 360,
+      "endDamage": 0.15,
+      "radius": 0.55,
+      "playerRadius": 1.5,
+      "flashSeconds": 0.14,
+      "color": "#ff6451",
+      "trackingTurret": true
+    },
+    "model": "laser",
+    "color": "58dce8",
+    "origin": "Earth Alliance escort yards",
+    "description": "A powered yoke turns the Lumen beam through a full circle. Select a ship and hold the primary trigger to fire. Cannot intercept missiles.",
+    "art": "outfit-art/lumenTurret.webp",
+    "uniqueArt": "outfit-art/lumenTurret-signature.webp",
+    "uniqueDescription": "A heat lens concentrates repeated pulses on the same hull. Hold primary fire on one ship for two seconds to scorch its armor.",
+    "faction": "Earth Alliance"
+  },
+  "gridTurret": {
+    "name": "Twin-grid tracking turret",
+    "socket": "gun",
+    "size": 2,
+    "massKg": 1020,
+    "volumeM3": 5.2,
+    "weapon": "gridTracking",
+    "price": 180,
+    "ports": [
+      "station"
+    ],
+    "category": "weapon",
+    "quality": {
+      "property": "range",
+      "label": "Range",
+      "unit": " m",
+      "rareBonuses": [250, 500, 750],
+      "uniqueBonus": 1200,
+      "uniqueName": "Long Reach",
+      "fixedUnique": true,
+      "uniqueWeapon": {"speed": 1650, "energyCost": 16}
+    },
+    "weaponProfile": {
+      "name": "Twin-grid tracking turret",
+      "primitive": "projectile",
+      "damageType": "thermal",
+      "damage": 20,
+      "energyCost": 14,
+      "cooldown": 0.2,
+      "range": 3000,
+      "fullRange": 480,
+      "endDamage": 0.5,
+      "radius": 2.3,
+      "playerRadius": 4,
+      "speed": 1170,
+      "color": "#70e4ff",
+      "trackingTurret": true
+    },
+    "model": "pulse",
+    "color": "71e6ff",
+    "origin": "Earth Alliance escort yards",
+    "description": "Twin pulse grids lead a moving ship even as it crosses your stern. Select a ship and hold the primary trigger to fire. Cannot intercept missiles.",
+    "art": "outfit-art/gridTurret.webp",
+    "uniqueArt": "outfit-art/gridTurret-signature.webp",
+    "uniqueDescription": "Extended acceleration rails launch faster pulses at ships up to 4.2 km away. Each shot draws 16 charge.",
+    "faction": "Earth Alliance"
+  },
+  "pulseHead": {
+    "name": "Twin-grid pulse cannon",
+    "socket": "gun",
+    "size": 2,
+    "massKg": 510,
+    "volumeM3": 2.6,
+    "weapon": "pulse",
+    "price": 60,
+    "category": "weapon",
+    "quality": {
+      "property": "damage",
+      "label": "Pulse damage",
+      "unit": " HP",
+      "rareBonuses": [
+        3,
+        5,
+        6
+      ],
+      "uniqueBonus": 12,
+      "uniqueName": "Double Sunrise"
+    },
+    "weaponProfile": {
+      "name": "Twin-grid pulse cannon",
+      "primitive": "projectile",
+      "damageType": "thermal",
+      "damage": 20,
+      "energyCost": 12,
+      "cooldown": 0.34,
+      "range": 3000,
+      "fullRange": 480,
+      "endDamage": 0.5,
+      "radius": 2.3,
+      "playerRadius": 4,
+      "speed": 1170,
+      "color": "#70e4ff"
+    },
+    "model": "pulse",
+    "color": "71e6ff",
+    "origin": "Earth Alliance escort yards",
+    "description": "Paired accelerator grids throw bright bolts ahead of the ship. Lead a crossing target to put both grids to work.",
+    "quote": {
+      "text": "Two grids, one very bad day for whoever's in front of them.",
+      "by": "Earth Alliance convoy gunner"
+    },
+    "art": "outfit-art/pulseHead.webp",
+    "uniqueArt": "outfit-art/pulseHead-signature.webp",
+    "uniqueDescription": "An Earthforce convoy electrician synchronized both grids on the same capacitor cycle. Each paired pulse lands harder.",
+    "faction": "Earth Alliance"
+  },
+  "surveyLance": {
+    "name": "Survey particle lance",
+    "socket": "gun",
+    "size": 2,
+    "massKg": 680,
+    "volumeM3": 3,
+    "weapon": "lance",
+    "price": 45,
+    "category": "weapon",
+    "quality": {
+      "property": "damage",
+      "label": "Particle damage",
+      "unit": " HP",
+      "rareBonuses": [
+        3,
+        5,
+        6
+      ],
+      "uniqueBonus": 13,
+      "uniqueName": "The Silent Meridian"
+    },
+    "weaponProfile": {
+      "name": "Survey particle lance",
+      "primitive": "beam",
+      "damageType": "particle",
+      "damage": 26,
+      "energyCost": 19,
+      "cooldown": 0.66,
+      "range": 4200,
+      "falloffRange": 1520,
+      "falloffDamage": 0.6,
+      "fullRange": 760,
+      "endDamage": 0.2,
+      "radius": 0.85,
+      "playerRadius": 1.5,
+      "flashSeconds": 0.17,
+      "color": "#8be9c6"
+    },
+    "model": "lance",
+    "color": "6aefb5",
+    "origin": "Independent survey yards",
+    "description": "Survey crews use a narrow particle beam to sample distant rock. This refit cuts through armor along the same sightline.",
+    "quote": {
+      "text": "We built it to read rock. Turns out armour reads just the same.",
+      "by": "Independent survey engineer, Ganymede"
+    },
+    "art": "outfit-art/surveyLance.webp",
+    "uniqueArt": "outfit-art/surveyLance-signature.webp",
+    "uniqueDescription": "A survey crew etched its last Meridian survey coordinates into the focusing ring. The resulting narrower particle stream punches deeper into armor.",
+    "faction": "Independent"
+  },
+  "compactScreen": {
+    "name": "Rapid-cycle shield generator",
+    "socket": "internal",
+    "size": 1,
+    "massKg": 495,
+    "volumeM3": 3.1,
+    "shield": 53,
+    "recharge": 13,
+    "price": 54,
+    "category": "shield",
+    "quality": {
+      "property": "shield",
+      "label": "Shield capacity",
+      "unit": " HP",
+      "rareBonuses": [
+        8,
+        12,
+        16
+      ],
+      "uniqueBonus": 30,
+      "uniqueName": "Orion Breakwater shield generator"
+    },
+    "model": "screen",
+    "color": "9beafb",
+    "origin": "Independent salvage suppliers",
+    "description": "Fast-cycle field coils recover quickly between debris strikes.",
+    "art": "outfit-art/compactScreen.webp",
+    "uniqueArt": "outfit-art/compactScreen-signature.webp",
+    "uniqueDescription": "Salvagers rebuilt the generator from a breaker yard’s spare coils. An extra field layer absorbs more punishment before collapse.",
+    "faction": "Independent"
+  },
+  "courierScreen": {
+    "name": "Courier shield generator",
+    "socket": "internal",
+    "size": 1,
+    "massKg": 560,
+    "volumeM3": 3.4,
+    "shield": 65,
+    "recharge": 8,
+    "price": 32,
+    "category": "shield",
+    "quality": {
+      "property": "shield",
+      "label": "Shield capacity",
+      "unit": " HP",
+      "rareBonuses": [
+        7,
+        11,
+        14
+      ],
+      "uniqueBonus": 27,
+      "uniqueName": "Last Ferry shield generator"
+    },
+    "model": "screen",
+    "color": "e7c68b",
+    "origin": "Earth Alliance civilian suppliers",
+    "description": "A compact field cage protects cabins and cargo compartments.",
+    "art": "outfit-art/courierScreen.webp",
+    "uniqueArt": "outfit-art/courierScreen-signature.webp",
+    "uniqueDescription": "A relief pilot kept the ferry’s rear cabin inside a second field during an evacuation. The surviving coil design now protects the entire hull.",
+    "faction": "Earth Alliance"
+  },
+  "escortScreen": {
+    "name": "Escort shield generator",
+    "socket": "internal",
+    "size": 2,
+    "massKg": 710,
+    "volumeM3": 4.1,
+    "shield": 90,
+    "recharge": 10,
+    "price": 70,
+    "category": "shield",
+    "quality": {
+      "property": "shield",
+      "label": "Shield capacity",
+      "unit": " HP",
+      "rareBonuses": [
+        10,
+        15,
+        20
+      ],
+      "uniqueBonus": 38,
+      "uniqueName": "Convoy Lantern shield generator"
+    },
+    "model": "screen",
+    "color": "82d9f2",
+    "origin": "Earth Alliance escort yards",
+    "description": "A reinforced cage and thicker windings prioritize field capacity on escort hulls.",
+    "art": "outfit-art/escortScreen.webp",
+    "uniqueArt": "outfit-art/escortScreen-signature.webp",
+    "uniqueDescription": "Earth Alliance convoy escorts coupled two reserve banks to keep the shield standing through a first strike.",
+    "faction": "Earth Alliance"
+  },
+  "railgun": {
+    "name": "Tungsten railgun",
+    "socket": "gun",
+    "size": 1,
+    "massKg": 480,
+    "volumeM3": 2.3,
+    "weapon": "tungstenRail",
+    "group": "secondary",
+    "magazine": 32,
+    "price": 220,
+    "ports": [
+      "narn-port"
+    ],
+    "category": "weapon",
+    "quality": {
+      "property": "damage",
+      "label": "Rod damage",
+      "unit": " HP",
+      "rareBonuses": [
+        5,
+        8,
+        10
+      ],
+      "uniqueBonus": 20,
+      "uniqueWeapon": {
+        "speed": 9900
+      },
+      "uniqueName": "Red Mass Driver"
+    },
+    "weaponProfile": {
+      "name": "Tungsten railgun",
+      "primitive": "charged_projectile",
+      "damageType": "penetrator",
+      "damage": 80,
+      "rockDamage": 1.6,
+      "chargeSeconds": 1.5,
+      "cooldown": 0.7,
+      "range": 11250,
+      "fullRange": 11250,
+      "endDamage": 1,
+      "radius": 0.65,
+      "playerRadius": 2.5,
+      "speed": 8625,
+      "ammo": "sabot",
+      "color": "#ffe6a1"
+    },
+    "model": "coilgun",
+    "color": "e8c789",
+    "origin": "Regime rail works",
+    "description": "A charged linear accelerator launches tungsten rods at high velocity.",
+    "quote": {
+      "text": "This thing will slice through a ship hull like butter.",
+      "by": "Narn armourer, G'Khamazad"
+    },
+    "art": "outfit-art/railgun.webp",
+    "uniqueArt": "outfit-art/railgun-signature.webp",
+    "uniqueDescription": "A Narn dock cooperative rebuilt the magnetic stages around a single tungsten rod. The longer acceleration bed raises impact damage and launches the rod about 15 percent faster.",
+    "faction": "Narn Regime"
+  },
+  "lightLauncher": {
+    "name": "Needle light missile launcher",
+    "socket": "rack",
+    "size": 1,
+    "massKg": 300,
+    "volumeM3": 2.6,
+    "weapon": "lightGuided",
+    "group": "secondary",
+    "magazine": 13,
+    "price": 50,
+    "ports": [
+      "station"
+    ],
+    "category": "weapon",
+    "quality": {
+      "property": "damage",
+      "label": "Warhead damage",
+      "unit": " HP",
+      "rareBonuses": [
+        4,
+        6,
+        8
+      ],
+      "uniqueBonus": 15,
+      "uniqueName": "Waxwing Flight"
+    },
+    "weaponProfile": {
+      "name": "Needle light missile",
+      "primitive": "guided_projectile",
+      "damageType": "fragmentation",
+      "damage": 27,
+      "energyCost": 3,
+      "cooldown": 0.65,
+      "range": 6118,
+      "fullRange": 1140,
+      "endDamage": 0.8,
+      "radius": 1.25,
+      "playerRadius": 2.5,
+      "speed": 880,
+      "turnRate": 1.75,
+      "acquisitionCos": 0.79,
+      "lockSeconds": 0.25,
+      "armingRange": 30,
+      "ammo": "lightMissile",
+      "interceptHealth": 1,
+      "color": "#f9df80"
+    },
+    "model": "launcher",
+    "color": "8bd8ee",
+    "origin": "Earth Alliance civilian suppliers",
+    "description": "A light rack carries thirteen Needle rounds. Its seeker acquires quickly for close escort work.",
+    "quote": {
+      "text": "Light, quick and cheap. Like my brother-in-law's promises.",
+      "by": "Zocalo arms trader"
+    },
+    "art": "outfit-art/lightLauncher.webp",
+    "uniqueArt": "outfit-art/lightLauncher-signature.webp",
+    "uniqueDescription": "Babylon 5 escort pilots nicknamed the split-fin light warheads waxwings. They retain the short lock time and hit exposed hull harder.",
+    "faction": "Earth Alliance"
+  },
+  "mediumLauncher": {
+    "name": "Pike medium missile launcher",
+    "socket": "rack",
+    "size": 2,
+    "massKg": 395,
+    "volumeM3": 3.2,
+    "weapon": "mediumGuided",
+    "group": "secondary",
+    "magazine": 8,
+    "price": 70,
+    "ports": [
+      "centauri_prime-port"
+    ],
+    "category": "weapon",
+    "quality": {
+      "property": "damage",
+      "label": "Warhead damage",
+      "unit": " HP",
+      "rareBonuses": [
+        7,
+        11,
+        14
+      ],
+      "uniqueBonus": 25,
+      "uniqueName": "Second Thunder"
+    },
+    "weaponProfile": {
+      "name": "Pike medium missile",
+      "primitive": "guided_projectile",
+      "damageType": "blast",
+      "damage": 54,
+      "energyCost": 6,
+      "cooldown": 1.15,
+      "range": 8113,
+      "fullRange": 1460,
+      "endDamage": 0.88,
+      "radius": 1.7,
+      "playerRadius": 2.5,
+      "speed": 810,
+      "turnRate": 1.12,
+      "acquisitionCos": 0.86,
+      "lockSeconds": 0.46,
+      "armingRange": 50,
+      "ammo": "mediumMissile",
+      "interceptHealth": 1,
+      "color": "#ffc579"
+    },
+    "model": "launcher",
+    "color": "efc77e",
+    "origin": "Centauri house arsenals",
+    "description": "Eight sealed launch cells carry guided Pike rounds. Each hits harder than a Needle, but the rack carries fewer rounds.",
+    "quote": {
+      "text": "Six Pikes, my friend. Five to make the point, one for emphasis.",
+      "by": "Centauri arms merchant"
+    },
+    "art": "outfit-art/mediumLauncher.webp",
+    "uniqueArt": "outfit-art/mediumLauncher-signature.webp",
+    "uniqueDescription": "A Centauri court armorer nested a second charge behind the nose of each Pike. Both charges arrive on the same firing solution.",
+    "faction": "Centauri Republic"
+  },
+  "heavyLauncher": {
+    "name": "Anvil Nuclear Missile launcher",
+    "socket": "rack",
+    "size": 2,
+    "massKg": 510,
+    "volumeM3": 3.7,
+    "weapon": "heavyGuided",
+    "group": "secondary",
+    "magazine": 4,
+    "price": 110,
+    "ports": [
+      "narn-port"
+    ],
+    "category": "weapon",
+    "quality": {
+      "property": "damage",
+      "label": "Warhead damage",
+      "unit": " HP",
+      "rareBonuses": [
+        30,
+        45,
+        60
+      ],
+      "uniqueBonus": 120,
+      "uniqueName": "The Long Night"
+    },
+    "weaponProfile": {
+      "name": "Anvil Nuclear Missile",
+      "primitive": "guided_projectile",
+      "damageType": "nuclear",
+      "damage": 320,
+      "energyCost": 12,
+      "cooldown": 6,
+      "range": 10640,
+      "fullRange": 1740,
+      "endDamage": 0.93,
+      "radius": 2.5,
+      "playerRadius": 2.5,
+      "speed": 725,
+      "turnRate": 0.72,
+      "acquisitionCos": 0.9,
+      "lockSeconds": 0.75,
+      "armingRange": 250,
+      "ammo": "heavyMissile",
+      "interceptHealth": 2,
+      "color": "#ff8765"
+    },
+    "model": "launcher",
+    "color": "e89467",
+    "origin": "Narn fleet ordnance depots",
+    "description": "Three armored cells carry Anvil Nuclear Missiles. Hold the target in the seeker until it locks, and leave room for the warhead to arm. The warhead arms only after 250 m of flight; the blast reaches 650 m, so keep clear of your own shot.",
+    "quote": {
+      "text": "Three rounds. You will need one. Bring the other two home.",
+      "by": "Narn fleet ordnance sergeant"
+    },
+    "art": "outfit-art/heavyLauncher.webp",
+    "uniqueArt": "outfit-art/heavyLauncher-signature.webp",
+    "uniqueDescription": "Regime ordnance crews reserved this reinforced rack for siege work. Its heavy warhead is devastating once past point defense.",
+    "faction": "Narn Regime"
+  },
+  "defenseLaser": {
+    "name": "Guardian point-defense laser",
+    "socket": "gun",
+    "size": 1,
+    "massKg": 345,
+    "volumeM3": 1.55,
+    "weapon": "laserPointDefense",
+    "group": "secondary",
+    "price": 67,
+    "ports": [
+      "station"
+    ],
+    "category": "weapon",
+    "quality": {
+      "property": "range",
+      "label": "Interception envelope",
+      "unit": " m",
+      "rareBonuses": [
+        29,
+        44,
+        59
+      ],
+      "uniqueBonus": 122,
+      "uniqueName": "Silent Umbrella"
+    },
+    "weaponProfile": {
+      "name": "Guardian point-defense laser",
+      "primitive": "beam",
+      "damageType": "thermal",
+      "damage": 1,
+      "shipDamage": 8,
+      "shipRange": 1200,
+      "shipFullRange": 500,
+      "shipEndDamage": 0.5,
+      "energyCost": 11,
+      "cooldown": 0.2,
+      "interceptCooldown": 0.6,
+      "acquireSeconds": 0.6,
+      "interceptChance": 0.45,
+      "range": 490,
+      "fullRange": 270,
+      "endDamage": 1,
+      "radius": 0.25,
+      "flashSeconds": 0.1,
+      "pointDefense": true,
+      "color": "#97faff"
+    },
+    "model": "laser",
+    "color": "92dfdb",
+    "origin": "Earth Alliance defensive systems suppliers",
+    "description": "A close-range tracker automatically engages incoming missiles. Select a ship and hold the primary trigger to fire at it out to about 1.2 km. Missiles take priority; every shot draws heavily on the weapon capacitor.",
+    "quote": {
+      "text": "It doesn't sleep, doesn't blink, and it hates missiles more than I do.",
+      "by": "Earthforce picket engineer"
+    },
+    "art": "outfit-art/defenseLaser.webp",
+    "uniqueArt": "outfit-art/defenseLaser-signature.webp",
+    "uniqueDescription": "Earth Alliance picket crews extended the optical baseline with two folding mirrors, buying another interception opportunity against an incoming salvo.",
+    "faction": "Earth Alliance"
+  },
+  "defenseMinigun": {
+    "name": "Cordon point-defense minigun",
+    "socket": "gun",
+    "size": 1,
+    "massKg": 365,
+    "volumeM3": 1.75,
+    "weapon": "minigunPointDefense",
+    "group": "secondary",
+    "magazine": 240,
+    "price": 44,
+    "ports": [
+      "station"
+    ],
+    "category": "weapon",
+    "quality": {
+      "property": "range",
+      "label": "Interception envelope",
+      "unit": " m",
+      "rareBonuses": [
+        56,
+        84,
+        112
+      ],
+      "uniqueBonus": 220,
+      "uniqueName": "The Last Hundred Metres"
+    },
+    "weaponProfile": {
+      "name": "Cordon point-defense minigun",
+      "primitive": "burst_projectile",
+      "damageType": "fragmentation",
+      "damage": 1,
+      "shipDamage": 4,
+      "shipRange": 900,
+      "shipFullRange": 450,
+      "shipEndDamage": 0.5,
+      "energyCost": 0.3,
+      "cooldown": 0.08,
+      "interceptCooldown": 0.08,
+      "shipCooldown": 0.16,
+      "acquireSeconds": 0.15,
+      "interceptChance": 0.25,
+      "missileReserveRounds": 60,
+      "range": 420,
+      "fullRange": 240,
+      "endDamage": 1,
+      "radius": 0.4,
+      "speed": 760,
+      "flashSeconds": 0.09,
+      "pointDefense": true,
+      "ammo": "pointDefenseRounds",
+      "color": "#ffe4a3"
+    },
+    "model": "rotary",
+    "color": "deab76",
+    "origin": "Earth Alliance defensive systems suppliers",
+    "description": "The rotary tracker automatically engages incoming missiles. Select a ship and hold the primary trigger to rake it with fire out to about 900 m, at more than twice the laser's rate. Every shot spends one round and almost no energy; missiles take priority.",
+    "quote": {
+      "text": "Two hundred and forty reasons that missile never reaches your cockpit.",
+      "by": "Cobra Bay deck technician"
+    },
+    "art": "outfit-art/defenseMinigun.webp",
+    "uniqueArt": "outfit-art/defenseMinigun-signature.webp",
+    "uniqueDescription": "A New Harbor machinist fitted a wider tracking yoke to the rotary barrels. The gun opens fire farther out, provided its belt is loaded.",
+    "faction": "Earth Alliance"
+  },
+  "portMarines": {
+    "name": "Port security team",
+    "category": "marines",
+    "faction": "Earth Alliance",
+    "tier": "Regular",
+    "price": 45,
+    "ports": [
+      "station",
+      "harbor"
+    ],
+    "massKg": 60,
+    "volumeM3": 0.18,
+    "marineBonusPoints": 12,
+    "socket": "marines",
+    "size": 1,
+    "quality": {
+      "property": "marineBonusPoints",
+      "label": "Marine boarding bonus",
+      "unit": " pts",
+      "rareBonuses": [
+        2,
+        3,
+        4
+      ],
+      "uniqueBonus": 15,
+      "uniqueName": "Cunningham Rescue Section"
+    },
+    "model": "marines",
+    "color": "91c7db",
+    "origin": "Earth Alliance port security",
+    "description": "A small detachment with sealed entry tools and a standard boarding kit.",
+    "art": "outfit-art/portMarines.webp",
+    "uniqueArt": "outfit-art/portMarines-signature.webp",
+    "uniqueDescription": "Veterans of Babylon 5 breach drills carry their own pressure seals and practice boarding through a dark hatch."
+  },
+  "regimeMarines": {
+    "name": "Regime boarding squad",
+    "category": "marines",
+    "faction": "Narn Regime",
+    "tier": "Regular",
+    "price": 125,
+    "ports": [
+      "narn-port",
+      "zhabar-port"
+    ],
+    "massKg": 90,
+    "volumeM3": 0.22,
+    "marineBonusPoints": 25,
+    "socket": "marines",
+    "size": 1,
+    "quality": {
+      "property": "marineBonusPoints",
+      "label": "Marine boarding bonus",
+      "unit": " pts",
+      "rareBonuses": [
+        3,
+        4,
+        5
+      ],
+      "uniqueBonus": 10,
+      "uniqueName": "G’Kar’s Last Watch"
+    },
+    "model": "marines",
+    "color": "d98d68",
+    "origin": "Narn Regime",
+    "description": "Veteran breach crews bring their own cutting equipment and ship-clearance drills.",
+    "art": "outfit-art/regimeMarines.webp",
+    "uniqueArt": "outfit-art/regimeMarines-signature.webp",
+    "uniqueDescription": "This Narn volunteer team drills in silence until every marine can identify the next handhold by touch. It excels at securing disabled prizes."
+  },
+  "ablativePlating": {
+    "name": "Ablative hull plates",
+    "category": "plating",
+    "faction": "Earth Alliance",
+    "tier": "Regular",
+    "price": 50,
+    "ports": [
+      "station",
+      "harbor",
+      "spur"
+    ],
+    "massKg": 100,
+    "volumeM3": 0.18,
+    "armor": 22,
+    "socket": "plating",
+    "size": 1,
+    "quality": {
+      "property": "armor",
+      "label": "Armor capacity",
+      "unit": " HP",
+      "rareBonuses": [
+        6,
+        9,
+        12
+      ],
+      "uniqueBonus": 24,
+      "uniqueName": "Orion Yard Whipple Belt"
+    },
+    "model": "plating",
+    "color": "a6c2d7",
+    "origin": "Earth Alliance",
+    "description": "Layered plates break away under fire to protect the frame and equipment behind them.",
+    "art": "outfit-art/ablativePlating.webp",
+    "uniqueArt": "outfit-art/ablativePlating-signature.webp",
+    "uniqueDescription": "The Orion yard spaced the leading plates on replaceable standoffs. More layers can fail before the hull takes damage."
+  },
+  "regimePlating": {
+    "name": "Regime laminated armor",
+    "category": "plating",
+    "faction": "Narn Regime",
+    "tier": "Regular",
+    "price": 115,
+    "ports": [
+      "narn-port",
+      "zhabar-port"
+    ],
+    "massKg": 175,
+    "volumeM3": 0.25,
+    "armor": 48,
+    "socket": "plating",
+    "size": 1,
+    "quality": {
+      "property": "armor",
+      "label": "Armor capacity",
+      "unit": " HP",
+      "rareBonuses": [
+        8,
+        12,
+        16
+      ],
+      "uniqueBonus": 30,
+      "uniqueName": "Red Hill Carapace"
+    },
+    "model": "plating",
+    "color": "de9268",
+    "origin": "Narn Regime",
+    "description": "Thick bonded layers and staggered seams increase protection at a sizable mass cost.",
+    "art": "outfit-art/regimePlating.webp",
+    "uniqueArt": "outfit-art/regimePlating-signature.webp",
+    "uniqueDescription": "Regime armorers laminated recovered carrier plating around a flexible core. Each extra layer protects the hull after the shield fails."
+  },
+  "massExpansionS": {
+    "name": "Mass expansion I",
+    "category": "hold",
+    "faction": "Independent",
+    "tier": "Regular",
+    "price": 70,
+    "ports": ["station", "harbor", "spur", "sol-port", "centauri_prime-port", "narn-port", "minbar-port"],
+    "massKg": 40,
+    "volumeM3": 0.2,
+    "holdUnits": 5,
+    "socket": "hold",
+    "size": 1,
+    "model": "marines",
+    "color": "a6c2d7",
+    "origin": "Independent freight yards",
+    "description": "Strips five hold units down to load-bearing frame and rebuilds them as fitting capacity. Only about half of the freed mass becomes usable fitting capacity.",
+    "art": "outfit-art/ablativePlating.webp"
+  },
+  "massExpansionM": {
+    "name": "Mass expansion II",
+    "category": "hold",
+    "faction": "Independent",
+    "tier": "Regular",
+    "price": 190,
+    "ports": ["station", "harbor", "spur", "sol-port", "centauri_prime-port", "narn-port", "minbar-port"],
+    "massKg": 110,
+    "volumeM3": 0.4,
+    "holdUnits": 15,
+    "socket": "hold",
+    "size": 1,
+    "model": "marines",
+    "color": "a6c2d7",
+    "origin": "Independent freight yards",
+    "description": "Converts fifteen hold units into reinforced mounting frame. The hold shrinks by fifteen units; the fitting capacity grows by about half the mass of the cargo space given up.",
+    "art": "outfit-art/ablativePlating.webp"
+  },
+  "massExpansionL": {
+    "name": "Mass expansion III",
+    "category": "hold",
+    "faction": "Independent",
+    "tier": "Regular",
+    "price": 560,
+    "ports": ["station", "harbor", "spur", "sol-port", "centauri_prime-port", "narn-port", "minbar-port"],
+    "massKg": 290,
+    "volumeM3": 0.8,
+    "holdUnits": 40,
+    "socket": "hold",
+    "size": 1,
+    "model": "marines",
+    "color": "a6c2d7",
+    "origin": "Independent freight yards",
+    "description": "A yard rebuild of forty hold units into a load-bearing spine. Only a freighter has the hold to give up, and the fitting capacity gained is well under the cargo mass lost.",
+    "art": "outfit-art/ablativePlating.webp"
+  },
+  "gateScanner": {
+    "name": "Gate-band scanner",
+    "category": "scanner",
+    "faction": "Earth Alliance",
+    "tier": "Regular",
+    "price": 45,
+    "ports": [
+      "station",
+      "harbor"
+    ],
+    "massKg": 32,
+    "volumeM3": 0.12,
+    "scanHops": 1,
+    "socket": "scanner",
+    "size": 1,
+    "quality": {
+      "property": "scanLimit",
+      "label": "Tracked contacts per system",
+      "unit": "",
+      "rareBonuses": [
+        2,
+        3,
+        4
+      ],
+      "uniqueBonus": 9,
+      "uniqueName": "Ivanova Watch Receiver"
+    },
+    "scanLimit": 5,
+    "model": "scanner",
+    "color": "92cacc",
+    "origin": "Earth Alliance",
+    "description": "A narrow-band receiver identifies contacts in nearby systems. The watch display sorts separate signatures in each system.",
+    "art": "outfit-art/gateScanner.webp",
+    "uniqueArt": "outfit-art/gateScanner-signature.webp",
+    "uniqueDescription": "A relay tender preserved several overlapping watch channels in the receiver. Its operator can separate more ships in a crowded system."
+  },
+  "listeningArray": {
+    "name": "Deep-watch listening array",
+    "category": "scanner",
+    "faction": "Minbari Federation",
+    "tier": "Regular",
+    "price": 115,
+    "ports": [
+      "minbar-port"
+    ],
+    "massKg": 64,
+    "volumeM3": 0.22,
+    "scanHops": 2,
+    "socket": "scanner",
+    "size": 1,
+    "quality": {
+      "property": "scanLimit",
+      "label": "Tracked contacts per system",
+      "unit": "",
+      "rareBonuses": [
+        2,
+        3,
+        4
+      ],
+      "uniqueBonus": 9,
+      "uniqueName": "Choir of Nine"
+    },
+    "scanLimit": 5,
+    "model": "scanner",
+    "color": "c0a5ee",
+    "origin": "Minbari Federation",
+    "description": "Military passive receivers distinguish distant convoy signatures several gate transits from the ship.",
+    "art": "outfit-art/listeningArray.webp",
+    "uniqueArt": "outfit-art/listeningArray-signature.webp",
+    "uniqueDescription": "Minbari listeners tuned nine crystal banks against each other. Weak neighboring signatures stay distinct even in convoy traffic."
+  },
+  "vernierJets": {
+    "name": "Needlepoint Verniers",
+    "category": "thrusters",
+    "faction": "Independent",
+    "tier": "Regular",
+    "price": 52,
+    "ports": [
+      "station",
+      "harbor"
+    ],
+    "massKg": 38,
+    "volumeM3": 0.14,
+    "turnBonusPercent": 9,
+    "rollBonusPercent": 0,
+    "socket": "thrusters",
+    "size": 1,
+    "model": "drive",
+    "origin": "Earth Alliance civilian yards",
+    "description": "Precision microjets at the bow and stern sharpen every steering axis on a tight mass budget.",
+    "art": "outfit-art/vernierJets.webp",
+    "quality": {
+      "property": "turnBonusPercent",
+      "label": "All-axis turn bonus",
+      "unit": "%",
+      "rareBonuses": [
+        2,
+        3,
+        4
+      ],
+      "uniqueBonus": 8,
+      "uniqueName": "Hummingbird Verniers"
+    },
+    "uniqueArt": "outfit-art/vernierJets-signature.webp",
+    "uniqueDescription": "Jeweller-cut nozzles with an iridescent blue-green finish sharpen every steering axis beyond any production thruster."
+  },
+  "pivotJets": {
+    "name": "Dockhand Pivot Jets",
+    "category": "thrusters",
+    "faction": "Independent",
+    "tier": "Regular",
+    "price": 73,
+    "ports": [
+      "harbor",
+      "spur"
+    ],
+    "massKg": 78,
+    "volumeM3": 0.3,
+    "turnBonusPercent": 6,
+    "rollBonusPercent": 15,
+    "socket": "thrusters",
+    "size": 1,
+    "model": "drive",
+    "origin": "Earth Alliance civilian yards",
+    "description": "Opposed roll jets give a laden tug a brisk bank when aligning a cargo cradle.",
+    "art": "outfit-art/pivotJets.webp",
+    "quality": {
+      "property": "turnBonusPercent",
+      "label": "All-axis turn bonus",
+      "unit": "%",
+      "rareBonuses": [
+        2,
+        3,
+        4
+      ],
+      "uniqueBonus": 8,
+      "uniqueName": "Tugmaster's Pirouette"
+    },
+    "uniqueArt": "outfit-art/pivotJets-signature.webp",
+    "uniqueDescription": "Years of dock work polished these hazard-striped tug jets to a brass shine. The dock master swears nothing banks or rolls a laden hull as briskly."
+  },
+  "gimbalJets": {
+    "name": "Kestrel Gimbal Cluster",
+    "category": "thrusters",
+    "faction": "Independent",
+    "tier": "Regular",
+    "price": 128,
+    "ports": [
+      "station",
+      "spur"
+    ],
+    "massKg": 130,
+    "volumeM3": 0.54,
+    "turnBonusPercent": 16,
+    "rollBonusPercent": 0,
+    "socket": "thrusters",
+    "size": 1,
+    "model": "drive",
+    "origin": "Earth Alliance civilian yards",
+    "description": "Three swiveling nozzles share a pressure manifold. They redirect thrust across all three steering axes.",
+    "art": "outfit-art/gimbalJets.webp",
+    "quality": {
+      "property": "turnBonusPercent",
+      "label": "All-axis turn bonus",
+      "unit": "%",
+      "rareBonuses": [
+        3,
+        5,
+        7
+      ],
+      "uniqueBonus": 12,
+      "uniqueName": "Mothwing Crown"
+    },
+    "uniqueArt": "outfit-art/gimbalJets-signature.webp",
+    "uniqueDescription": "Built for a courier who threaded the transfer gate during an evacuation, its ring of feathered nozzles meters each firing independently."
+  },
+  "courierDrive": {
+    "name": "Courier vector drive",
+    "category": "drive",
+    "faction": "Earth Alliance",
+    "tier": "Regular",
+    "price": 80,
+    "ports": [
+      "station",
+      "harbor",
+      "spur",
+      "sol-port",
+      "carthage_reach-port",
+      "centauri_prime-port",
+      "silaris_foundry-port",
+      "narn-port",
+      "gorash-port",
+      "kar_desh_belt-port",
+      "minbar-port",
+      "zhabar-port",
+      "green_anvil-port",
+      "copper_exchange-port"
+    ],
+    "massKg": 85,
+    "volumeM3": 0.25,
+    "thrustMultiplier": 1.12,
+    "speedMultiplier": 1.1,
+    "overdrive": {"speed": 0.5, "thrust": 0.35, "drain": 48},
+    "jumpHops": 2,
+    "hyperRating": 1.5,
+    "hyperTraits": {"beamSurge":{"bonus":0.25,"seconds":8}},
+    "socket": "drive",
+    "size": 1,
+    "quality": {
+      "property": "speedMultiplier",
+      "label": "Top speed multiplier",
+      "unit": "×",
+      "rareBonuses": [
+        0.06,
+        0.08,
+        0.1
+      ],
+      "uniqueBonus": 0.14,
+      "uniqueName": "Blue Shift Express"
+    },
+    "model": "drive",
+    "color": "8de7ee",
+    "origin": "Earth Alliance",
+    "description": "A civilian vector assembly with higher thrust and improved transit performance.",
+    "art": "outfit-art/courierDrive.webp",
+    "uniqueArt": "outfit-art/courierDrive-signature.webp",
+    "uniqueDescription": "A dispatch pilot commissioned a balanced impeller from an Earth Alliance yard. It holds a higher powered top speed between gate approaches."
+  },
+  "houseDrive": {
+    "name": "House transit drive",
+    "category": "drive",
+    "faction": "Centauri Republic",
+    "tier": "Regular",
+    "price": 160,
+    "ports": [
+      "centauri_prime-port",
+      "silaris_foundry-port"
+    ],
+    "massKg": 140,
+    "volumeM3": 0.36,
+    "thrustMultiplier": 1.22,
+    "speedMultiplier": 1.18,
+    "overdrive": {"speed": 0.4, "thrust": 0.25, "drain": 35},
+    "jumpHops": 3,
+    "hyperRating": 2,
+    "hyperTraits": {"stormLockFactor":0.75},
+    "socket": "drive",
+    "size": 1,
+    "quality": {
+      "property": "speedMultiplier",
+      "label": "Top speed multiplier",
+      "unit": "×",
+      "rareBonuses": [
+        0.07,
+        0.1,
+        0.13
+      ],
+      "uniqueBonus": 0.18,
+      "uniqueName": "Imperial Dispatch Eight"
+    },
+    "model": "drive",
+    "color": "f6b87b",
+    "origin": "Centauri Republic",
+    "description": "An estate-yard assembly built for longer journeys and faster powered transit.",
+    "art": "outfit-art/houseDrive.webp",
+    "uniqueArt": "outfit-art/houseDrive-signature.webp",
+    "uniqueDescription": "An imperial courier house commissioned this balanced drive for its dispatch fleet. The governor sustains a higher powered speed, and its Dispatch Burn lets the first 2 seconds of every overdrive run without drawing energy."
+  },
+  "phaseDrive": {
+    "name": "Veil phase drive",
+    "category": "drive",
+    "faction": "Shadow",
+    "boardingSalvage": true,
+    "tier": "Unique",
+    "price": 310,
+    "ports": [
+      "zhadum-port"
+    ],
+    "permit": "shadow",
+    "massKg": 150,
+    "volumeM3": 0.36,
+    "thrustMultiplier": 1.36,
+    "speedMultiplier": 1.3,
+    "overdrive": {"speed": 0.6, "thrust": 0.45, "drain": 56},
+    "jumpHops": 4,
+    "hyperRating": 3,
+    "hyperTraits": {"hopSkips":{"count":1,"leanCost":3}},
+    "socket": "drive",
+    "size": 1,
+    "model": "drive",
+    "color": "e9acdb",
+    "origin": "Shadow service yards",
+    "description": "A covert transit assembly rebuilt around a phase chamber with reinforced field vanes.",
+    "uniqueArt": "outfit-art/phaseDrive-signature.webp",
+    "art": "outfit-art/phaseDrive-signature.webp"
+  },
+  "fusionReactor": {
+    "name": "High-flux fusion core",
+    "category": "reactor",
+    "faction": "Earth Alliance",
+    "tier": "Regular",
+    "price": 70,
+    "ports": [
+      "station",
+      "spur"
+    ],
+    "massKg": 65,
+    "volumeM3": 0.24,
+    "reactorBonusW": 6000000,
+    "socket": "reactor",
+    "size": 1,
+    "quality": {
+      "property": "reactorBonusW",
+      "label": "Additional reactor power",
+      "unit": " W",
+      "rareBonuses": [
+        1500000,
+        2250000,
+        3000000
+      ],
+      "uniqueBonus": 7000000,
+      "uniqueName": "Orion Night Bus"
+    },
+    "model": "reactor",
+    "color": "8bd3ed",
+    "origin": "Earth Alliance",
+    "description": "A high-flux civilian core supplies additional power to the ship’s shared bus.",
+    "art": "outfit-art/fusionReactor.webp",
+    "uniqueArt": "outfit-art/fusionReactor-signature.webp",
+    "uniqueDescription": "An Orion night crew rewired the reserve bus to carry continuous output. More power remains available during simultaneous shield and engine demand."
+  },
+  "houseReactor": {
+    "name": "House twin fusion core",
+    "category": "reactor",
+    "faction": "Centauri Republic",
+    "tier": "Regular",
+    "price": 145,
+    "ports": [
+      "centauri_prime-port"
+    ],
+    "massKg": 110,
+    "volumeM3": 0.34,
+    "reactorBonusW": 12000000,
+    "socket": "reactor",
+    "size": 1,
+    "quality": {
+      "property": "reactorBonusW",
+      "label": "Additional reactor power",
+      "unit": " W",
+      "rareBonuses": [
+        2000000,
+        3000000,
+        4000000
+      ],
+      "uniqueBonus": 9000000,
+      "uniqueName": "The Two Emperors"
+    },
+    "model": "reactor",
+    "color": "edbe86",
+    "origin": "Centauri Republic",
+    "description": "Two coupled fusion chambers increase the power margin on escort and long-haul fits.",
+    "art": "outfit-art/houseReactor.webp",
+    "uniqueArt": "outfit-art/houseReactor-signature.webp",
+    "uniqueDescription": "Centauri engineers coupled two synchronized cores beneath one gilt shell. Both feed the power bus under sustained flight load."
+  },
+  "crystalReactor": {
+    "name": "Harmonic crystal core",
+    "category": "reactor",
+    "faction": "Vorlon",
+    "tier": "Unique",
+    "price": 300,
+    "ports": [
+      "vorlon_homeworld-port"
+    ],
+    "permit": "vorlon",
+    "massKg": 100,
+    "volumeM3": 0.3,
+    "reactorBonusW": 22000000,
+    "socket": "reactor",
+    "size": 1,
+    "model": "reactor",
+    "color": "8ff2be",
+    "origin": "Vorlon service yards",
+    "description": "A harmonic crystal core cradled inside a living containment frame.",
+    "uniqueArt": "outfit-art/crystalReactor-signature.webp",
+    "art": "outfit-art/crystalReactor-signature.webp"
+  },
+  "latticeShield": {
+    "name": "Crystal-lattice shield generator",
+    "category": "shield",
+    "faction": "Minbari Federation",
+    "tier": "Regular",
+    "price": 130,
+    "ports": [
+      "minbar-port"
+    ],
+    "massKg": 680,
+    "volumeM3": 3.8,
+    "shield": 112,
+    "recharge": 16,
+    "socket": "internal",
+    "size": 1,
+    "quality": {
+      "property": "shield",
+      "label": "Shield capacity",
+      "unit": " HP",
+      "rareBonuses": [
+        12,
+        18,
+        24
+      ],
+      "uniqueBonus": 50,
+      "uniqueName": "Grey Council Aegis shield generator"
+    },
+    "model": "screen",
+    "color": "baabf0",
+    "origin": "Minbari Federation",
+    "description": "A crystal lattice spreads a strike across a deeper, more stable defensive field.",
+    "art": "outfit-art/latticeShield.webp",
+    "uniqueArt": "outfit-art/latticeShield-signature.webp",
+    "uniqueDescription": "Minbari crystal workers grew a linked inner lattice under the original shield. Its additional field capacity buys time against concentrated fire."
+  },
+  "sheathShield": {
+    "name": "Living sheath shield generator",
+    "category": "shield",
+    "faction": "Vorlon",
+    "tier": "Unique",
+    "price": 275,
+    "ports": [
+      "vorlon_homeworld-port"
+    ],
+    "permit": "vorlon",
+    "massKg": 725,
+    "volumeM3": 4.1,
+    "shield": 150,
+    "recharge": 22,
+    "socket": "internal",
+    "size": 1,
+    "model": "screen",
+    "color": "8be0ba",
+    "origin": "Vorlon service yards",
+    "description": "A living sheath supports a deep defensive field. Its charged fibers rebuild the shield once incoming fire lets up.",
+    "uniqueArt": "outfit-art/sheathShield-signature.webp",
+    "art": "outfit-art/sheathShield-signature.webp"
+  },
+  "sabot": {
+    "name": "Tungsten rail rod",
+    "massKg": 2,
+    "volumeM3": 0.002,
+    "price": 2,
+    "model": "rod",
+    "color": "debc79",
+    "origin": "Narn Regime ordnance suppliers",
+    "description": "A tungsten penetrator in a disposable launch sleeve. A railgun strips the sleeve away as the rod leaves its magnetic rails.",
+    "category": "ammunition",
+    "faction": "Narn Regime",
+    "art": "outfit-art/sabot.webp"
+  },
+  "sparrow": {
+    "name": "Sparrow telemetry round",
+    "massKg": 54,
+    "volumeM3": 0.11,
+    "price": 3,
+    "model": "missile",
+    "color": "e5c772",
+    "origin": "Earth Alliance training ranges",
+    "description": "A compact practice missile with an active seeker and limited blast load.",
+    "category": "ammunition",
+    "faction": "Earth Alliance",
+    "art": "outfit-art/sparrow.webp"
+  },
+  "lightMissile": {
+    "name": "Needle light missile",
+    "massKg": 30,
+    "volumeM3": 0.06,
+    "price": 4,
+    "model": "missile",
+    "color": "a7d7c9",
+    "origin": "Earth Alliance ordnance suppliers",
+    "description": "A maneuverable guided round compact enough for a light rack.",
+    "category": "ammunition",
+    "faction": "Earth Alliance",
+    "art": "outfit-art/lightMissile.webp"
+  },
+  "mediumMissile": {
+    "name": "Pike medium missile",
+    "massKg": 62,
+    "volumeM3": 0.12,
+    "price": 8,
+    "model": "missile",
+    "color": "f5ca7a",
+    "origin": "Centauri Republic ordnance suppliers",
+    "description": "A longer-bodied guided round for standard escort launch racks.",
+    "category": "ammunition",
+    "faction": "Centauri Republic",
+    "art": "outfit-art/mediumMissile.webp"
+  },
+  "heavyMissile": {
+    "name": "Anvil Nuclear Missile",
+    "massKg": 115,
+    "volumeM3": 0.22,
+    "price": 100,
+    "model": "missile",
+    "color": "e69963",
+    "origin": "Narn Regime ordnance suppliers",
+    "description": "A guided round with a nuclear warhead and a high-thrust motor. The blast reaches 650 m and hits every ship in it, friend or foe, the launching ship included.",
+    "blast": {
+      "radius": 650,
+      "fullRadius": 0
+    },
+    "category": "ammunition",
+    "faction": "Narn Regime",
+    "art": "outfit-art/heavyMissile.webp"
+  },
+  "pointDefenseRounds": {
+    "name": "Cordon intercept burst",
+    "massKg": 0.1,
+    "volumeM3": 0.0005,
+    "price": 1,
+    "model": "rounds",
+    "color": "b9cad1",
+    "origin": "Earth Alliance defensive systems suppliers",
+    "description": "One feed-linked round for the Cordon’s tracker. Each interception attempt or ship-fire shot consumes one.",
+    "category": "ammunition",
+    "faction": "Earth Alliance",
+    "art": "outfit-art/pointDefenseRounds.webp"
+  },
+  "focus": {
+    "name": "Emitter focus sleeve",
+    "model": "lance",
+    "color": "efbd73",
+    "origin": "Independent salvage workshops",
+    "description": "A lens sleeve concentrates the output of the auxiliary weapons interface.",
+    "category": "auxiliary",
+    "componentCategory": "weapon",
+    "effect": "focus",
+    "faction": "Independent",
+    "baseStat": 5,
+    "statLabel": "weapon damage",
+    "statUnit": "%",
+    "namedId": "dawnline-focus-sleeve",
+    "quality": {
+      "uniqueName": "Dawnline Focus Sleeve",
+      "rareBonuses": [
+        3,
+        4,
+        5
+      ],
+      "uniqueBonus": 13
+    },
+    "signatureName": "Dawnline lens stack",
+    "uniqueDescription": "Machined on the night shift, the Dawnline lens keeps the emitter tight through the full pulse.",
+    "art": "outfit-art/focus.webp",
+    "uniqueArt": "outfit-art/dawnline-focus-sleeve.webp"
+  },
+  "regulator": {
+    "name": "Pulse charge regulator",
+    "model": "reactor",
+    "color": "e19983",
+    "origin": "Independent salvage workshops",
+    "description": "A staged regulator trims the capacitor cost of firing the ship’s weapons.",
+    "category": "auxiliary",
+    "componentCategory": "weapon",
+    "effect": "regulator",
+    "faction": "Independent",
+    "baseStat": 5,
+    "statLabel": "energy economy",
+    "statUnit": "%",
+    "namedId": "stillwater-pulse-regulator",
+    "quality": {
+      "uniqueName": "Stillwater Pulse Regulator",
+      "rareBonuses": [
+        3,
+        4,
+        5
+      ],
+      "uniqueBonus": 13
+    },
+    "signatureName": "Stillwater regulator bank",
+    "uniqueDescription": "A bank of phased capacitors recovers energy between pulses, reducing the draw each time the pilot fires.",
+    "art": "outfit-art/regulator.webp",
+    "uniqueArt": "outfit-art/stillwater-pulse-regulator.webp"
+  },
+  "screen": {
+    "name": "Shield recharge regulator",
+    "model": "screen",
+    "color": "7fceec",
+    "origin": "Independent salvage workshops",
+    "description": "A recovery shunt diverts power back into the shield coils between incoming hits.",
+    "category": "auxiliary",
+    "componentCategory": "outfit",
+    "effect": "screen",
+    "faction": "Independent",
+    "baseStat": 8,
+    "statLabel": "shield recharge",
+    "statUnit": "%",
+    "namedId": "spur-ghostscreen-relay",
+    "quality": {
+      "uniqueName": "Spur Ghostshield recharge regulator",
+      "rareBonuses": [
+        3,
+        4,
+        5
+      ],
+      "uniqueBonus": 13
+    },
+    "signatureName": "Spur shield shunt",
+    "uniqueDescription": "Spur salvage crews fitted a bypass around the shield coils to rebuild a collapsed field faster.",
+    "art": "outfit-art/screen.webp",
+    "uniqueArt": "outfit-art/spur-ghostscreen-relay.webp"
+  },
+  "capacitor": {
+    "name": "Capacitor recovery coil",
+    "model": "reactor",
+    "color": "75ced9",
+    "origin": "Independent salvage workshops",
+    "description": "A compact coil pack increases the rate at which the weapon capacitor accepts power.",
+    "category": "auxiliary",
+    "componentCategory": "outfit",
+    "effect": "capacitor",
+    "faction": "Independent",
+    "baseStat": 8,
+    "statLabel": "capacitor recharge",
+    "statUnit": "%",
+    "namedId": "wayfarer-lifeline-coil",
+    "quality": {
+      "uniqueName": "Wayfarer Lifeline Coil",
+      "rareBonuses": [
+        3,
+        4,
+        5
+      ],
+      "uniqueBonus": 13
+    },
+    "signatureName": "Lifeboat busbar",
+    "uniqueDescription": "A Wayfarer lifeboat busbar feeds the weapon capacitor between firing cycles.",
+    "art": "outfit-art/capacitor.webp",
+    "uniqueArt": "outfit-art/wayfarer-lifeline-coil.webp"
+  },
+  "drive-speed": {
+    "name": "Drive trim governor",
+    "model": "drive",
+    "color": "edab80",
+    "origin": "Independent salvage workshops",
+    "description": "A governor balances drive output near the hull’s powered speed limit.",
+    "category": "auxiliary",
+    "componentCategory": "outfit",
+    "effect": "drive-speed",
+    "faction": "Independent",
+    "baseStat": 4,
+    "statLabel": "maximum speed",
+    "statUnit": "%",
+    "namedId": "redshift-drive-governor",
+    "quality": {
+      "uniqueName": "Redshift Drive Governor",
+      "rareBonuses": [
+        3,
+        4,
+        5
+      ],
+      "uniqueBonus": 13
+    },
+    "signatureName": "Redshift impellers",
+    "uniqueDescription": "A rebuilt impeller collar keeps the drive stable beyond the original governor setting.",
+    "art": "outfit-art/drive-speed.webp",
+    "uniqueArt": "outfit-art/redshift-drive-governor.webp"
+  },
+  "plunder-chance": {
+    "name": "Breach guidance module",
+    "model": "scanner",
+    "color": "96d6bd",
+    "origin": "Independent salvage workshops",
+    "description": "A ranging array helps an assault team line up with a disabled ship’s access hatch.",
+    "category": "auxiliary",
+    "componentCategory": "outfit",
+    "effect": "plunder-chance",
+    "faction": "Independent",
+    "baseStat": 10,
+    "statLabel": "boarding chance",
+    "statUnit": " pts",
+    "namedId": "latchkey-breach-guidance",
+    "quality": {
+      "uniqueName": "Latchkey Breach Guidance",
+      "rareBonuses": [
+        1,
+        2,
+        4
+      ],
+      "uniqueBonus": 10
+    },
+    "signatureName": "Latchkey docking array",
+    "uniqueDescription": "A salvage-yard hatch array gives the boarding team a precise fix on the target airlock.",
+    "art": "outfit-art/plunder-chance.webp",
+    "uniqueArt": "outfit-art/latchkey-breach-guidance.webp"
+  },
+  "navBeaconLauncher": {
+    "name": "Pathfinder beacon launcher",
+    "category": "scanner",
+    "faction": "Earth Alliance",
+    "tier": "Regular",
+    "price": 90,
+    "ports": [
+      "station",
+      "harbor"
+    ],
+    "massKg": 28,
+    "volumeM3": 0.1,
+    "socket": "scanner",
+    "size": 1,
+    "navBeacons": true,
+    "model": "scanner",
+    "color": "92cacc",
+    "origin": "Earth Alliance survey service",
+    "description": "Fits the scanner slot and replaces your scanner while fitted. A breech of spring-loaded buoys. In hyperspace it drops a nav beacon where the ship floats; within 10 km of one of your beacons you count as Clear, however far the beam is. Beacons last the trip and your wingmates see them.",
+    "art": "outfit-art/gateScanner.webp"
+  },
+  "navBeacon": {
+    "name": "Pathfinder nav beacon",
+    "massKg": 2,
+    "volumeM3": 0.01,
+    "price": 60,
+    "model": "rounds",
+    "color": "92cacc",
+    "origin": "Earth Alliance survey service",
+    "description": "One self-powered nav buoy for the Pathfinder launcher. A ship carries at most five; a launched beacon marks its place on the beam lane until the trip ends.",
+    "category": "ammunition",
+    "faction": "Earth Alliance",
+    "art": "outfit-art/pointDefenseRounds.webp"
+  }
+}

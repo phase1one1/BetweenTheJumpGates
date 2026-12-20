@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "outfit.human.fusion_reactor_mk1",
+  "kind": "reactor",
+  "massKg": 5000,
+  "size": 2,
+  "outputW": 30000000,
+  "essentialReserveW": 5000000,
+  "capacitorJ": 40000000,
+  "capacitorChargeMaxW": 5000000,
+  "capacitorDischargeMaxW": 10000000,
+  "thermal": {"heatPerSecond": 4, "maxHeat": 100},
+  "assetId": "asset.outfit.human.reactor_mk1"
+}

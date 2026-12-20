@@ -1,0 +1,12 @@
+{
+  "custodyFeeCr": 1,
+  "resaleFraction": 0.5,
+  "maxItems": 500,
+  "classCapacityKg": {"small":4000,"medium":8000,"heavy":16000,"freighter":20000,"capital":20000},
+  "hullCapacityKg": {
+    "meridian":4000,"kestrel":4000,"sentri":4000,"frazi":4000,"flyer":4000,
+    "sky_serpent":4000,"nial":4000,"aurora":4000,"swift":4000,
+    "white-star":8000,"lantern":8000,"gantry":20000,"frontier":20000,"caravan":20000,
+    "technomage":8000,"sun-hawk":16000,"vorlon-fighter":4000,"shadow-fighter":4000
+  }
+}

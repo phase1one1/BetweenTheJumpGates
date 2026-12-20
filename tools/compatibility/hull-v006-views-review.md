@@ -1,0 +1,7 @@
+# Meridian v006 eight-view review
+
+On 2026-11-21 the separate `hull-v006-views-review.spec.mjs` test captured eight v006 orthographic views in Ubuntu headless Chromium/WebGL 2; I inspected all eight. The front and side views show a box-like cockpit, hull and paired cargo blocks; the bottom shows four cargo rails. The rear and rear-three-quarter images distinguish the two contrasting outlet plates. The outcome is diagnostic WIP evidence, not an art/reference/rights approval. Images are ignored/transient under `test-results/hull-v006-views-review-cap-05a9e--views-of-the-v006-WIP-hull/`.
+
+No additional objective geometry defect is established by these views. The already measured interface concern remains: each engine socket sits on a plate's forward face, and its local +Z centerline crosses about 0.12 m of plate. The existing v005 padded draft envelope also misses the plates; the separate v006 envelope contains the 128 static visual vertices with a provisional margin. Three associated geometry/bounds tests passed. Neither finding proves actual effect clipping or physical collision behavior.
+
+The top/bottom diagnostic frames have little margin at the forward end; this limits presentation, not evidence of a hull defect. Fixed orthographic projection and simplified lights/materials do not establish perspective-scale readability, full collision/fit, effect clearance, WebGPU or hardware performance. No new geometry revision is recommended solely from these captures; review the effect attachment contract and the art brief before further changes.

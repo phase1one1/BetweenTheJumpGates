@@ -1,0 +1,166 @@
+{
+ "ch1-chrysalis": {
+  "version": 16,
+  "hash": "a0b1a7b52308d5e5"
+ },
+ "ch1-firing-line": {
+  "version": 12,
+  "hash": "42d426a4e4878e71"
+ },
+ "ch1-mind-war": {
+  "version": 17,
+  "hash": "76763cd9d3664988"
+ },
+ "ch2-coming-of-shadows": {
+  "version": 21,
+  "hash": "6c4dc0bd68966813"
+ },
+ "ch2-geometry": {
+  "version": 20,
+  "hash": "d371d13e25826b86"
+ },
+ "ch2-twilight": {
+  "version": 52,
+  "hash": "d4a2fe4aaa767eaa"
+ },
+ "ch3-severed-dreams": {
+  "version": 31,
+  "hash": "475029437e1c08c2"
+ },
+ "ch3-shadow-dancing": {
+  "version": 44,
+  "hash": "be77b2988e797843"
+ },
+ "ch3-ship-of-tears": {
+  "version": 28,
+  "hash": "d511a5e85320cd1d"
+ },
+ "ch4-apotheosis": {
+  "version": 14,
+  "hash": "8f83c723db8b6bce"
+ },
+ "ch4-darkness-light": {
+  "version": 9,
+  "hash": "2efdfe7b3b46ce24"
+ },
+ "ch4-endgame": {
+  "version": 17,
+  "hash": "dc53d5b2d78c7cc3"
+ },
+ "ch4-into-the-fire": {
+  "version": 26,
+  "hash": "7e615da1da82e7e1"
+ },
+ "ch4-long-night": {
+  "version": 12,
+  "hash": "187185513f47b6ec"
+ },
+ "ch5-fall": {
+  "version": 12,
+  "hash": "b8507e89d69ac244"
+ },
+ "ch5-movements": {
+  "version": 16,
+  "hash": "893810835652178a"
+ },
+ "ch5-objects-at-rest": {
+  "version": 8,
+  "hash": "339b607234b04105"
+ },
+ "ch5-ragged-edge": {
+  "version": 6,
+  "hash": "741021fae9ed7d21"
+ },
+ "ch5-tragedy": {
+  "version": 17,
+  "hash": "c86c93b0745c824f"
+ },
+ "compact-shadow": {
+  "version": 8,
+  "hash": "c4fe3d96d4d657f8"
+ },
+ "compact-shadow-break": {
+  "version": 5,
+  "hash": "ce48818ea2bde45a"
+ },
+ "compact-vorlon": {
+  "version": 8,
+  "hash": "3fe53830c9e0630a"
+ },
+ "compact-vorlon-break": {
+  "version": 6,
+  "hash": "1710b9cb7be216f6"
+ },
+ "compact-vorlon-quill": {
+  "version": 5,
+  "hash": "b6062ad24abc94bd"
+ },
+ "compact-vorlon-quill-break": {
+  "version": 3,
+  "hash": "2577d187e449c87f"
+ },
+ "convoy-clinic-stock": {
+  "version": 13,
+  "hash": "8ef9537543af45e3"
+ },
+ "convoy-valens-ledger": {
+  "version": 13,
+  "hash": "5fcfa61ee5d0df67"
+ },
+ "convoy-zagros": {
+  "version": 15,
+  "hash": "91ea903870338985"
+ },
+ "corps-stand-down": {
+  "version": 10,
+  "hash": "d2ed5cbeca4bf7eb"
+ },
+ "culture-house": {
+  "version": 14,
+  "hash": "100527d6388dfaf3"
+ },
+ "ranger-long-watch": {
+  "version": 5,
+  "hash": "30b59c6edc00e0ce"
+ },
+ "ranger-quiet-cargo": {
+  "version": 3,
+  "hash": "5e4b97b6c53d90c6"
+ },
+ "side-body": {
+  "version": 15,
+  "hash": "0052ee55835b49e7"
+ },
+ "side-elder": {
+  "version": 9,
+  "hash": "a72d7a60f4cc8df4"
+ },
+ "side-endgame": {
+  "version": 9,
+  "hash": "aaac5fa263ab4567"
+ },
+ "side-foundry": {
+  "version": 8,
+  "hash": "3a41285201c88581"
+ },
+ "side-kindness": {
+  "version": 8,
+  "hash": "b9e3c7634abcf86d"
+ },
+ "side-missing": {
+  "version": 20,
+  "hash": "a8d55d8af71df090"
+ },
+ "side-pier": {
+  "version": 9,
+  "hash": "57e377e716c443b0"
+ },
+ "side-proxima": {
+  "version": 21,
+  "hash": "8b12bcc6c686f8cd"
+ },
+ "side-remembrance": {
+  "version": 7,
+  "hash": "3e53a4f2aed899c3"
+ }
+}

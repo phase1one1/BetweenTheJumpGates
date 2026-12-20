@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "ship.human.meridian_light_freighter",
+  "displayName": "Meridian light freighter",
+  "provenance": {"tier": "inspired", "note": "Original civilian tutorial hull"},
+  "factionId": "faction.earth",
+  "role": "light_freighter",
+  "dryMassKg": 60000,
+  "cargo": {"maxMassKg": 50000, "maxVolumeM3": 80},
+  "hull": {"integrity": 1200, "armorRating": 20},
+  "powerBusMaxW": 50000000,
+  "driveEnvelopeMaxMps": 1100,
+  "slots": [
+    {"id": "reactor", "kind": "reactor", "maxSize": 2},
+    {"id": "drive", "kind": "drive", "maxSize": 2},
+    {"id": "utility_a", "kind": "utility", "maxSize": 1}
+  ],
+  "mounts": [
+    {"id": "nose_a", "socket": "mount_nose_a", "kind": "fixed_weapon", "maxSize": 1},
+    {"id": "rack_a", "socket": "mount_rack_a", "kind": "missile_rack", "maxSize": 1}
+  ],
+  "assetId": "asset.ship.human.meridian",
+  "collisionId": "collision.ship.human.meridian",
+  "defaultLoadoutId": "loadout.human.meridian_trader",
+  "acquisition": {"minimumStanding": 0, "licenseIds": ["license.civilian_pilot"]}
+}

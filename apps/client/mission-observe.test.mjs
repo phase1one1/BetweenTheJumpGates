@@ -1,0 +1,38 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {flightObservation} from './mission-observe.mjs';
+
+test('flight observation selects a ready or owned active new scan only for flying members',()=>{
+ const ready={action:'interact',flightObserve:true,enabled:true,objectiveId:'optional'},active={action:'interact',flightObserve:true,observing:true,enabled:false,objectiveId:'0.0'};
+ const row={joined:true,status:'active',actions:[{action:'interact',enabled:true},ready,active]},pilot={docked:false};
+ assert.equal(flightObservation(row,pilot),active);
+ assert.equal(flightObservation({...row,actions:[ready]},pilot),ready);
+ assert.equal(flightObservation({...row,actions:[{...ready,enabled:false}]},pilot),null);
+ assert.equal(flightObservation({...row,joined:false},pilot),null);
+ assert.equal(flightObservation(row,{...pilot,docked:true}),null);
+ assert.equal(flightObservation(row,{...pilot,jump:{}}),null);
+ assert.equal(flightObservation({...row,status:'success'},pilot),null);
+ assert.equal(flightObservation({...row,actions:[{action:'interact',enabled:true}]},pilot),null);
+});
+
+import {observeReadout,createObserveTracker} from './mission-observe.mjs';
+const scanRow={id:'0',kind:'scan',subject:'the contact',duration:5,radius:1000,maxSpeed:100,elapsed:0};
+test('the observation readout says what to do, counts down, says why it stopped and when it is done',()=>{
+ const near=observeReadout({...scanRow,state:'near',distance:1800,speed:140,blocked:'range'});
+ assert.equal(near.state,'obs-near');assert.match(near.text,/move within 1 km and slow to 100 m\/s/);assert.match(near.text,/1\.8 km away · 140 m\/s/);
+ assert.match(observeReadout({...scanRow,state:'near',distance:600,speed:140,blocked:'speed'}).text,/^To scan the contact: slow to 100 m\/s/);
+ const going=observeReadout({...scanRow,state:'scanning',elapsed:2,mine:true});
+ assert.equal(going.text,'Scanning the contact · 3 s left');assert.equal(going.state,'obs-scanning');assert.equal(going.progress,.4);
+ assert.equal(observeReadout({...scanRow,state:'stopped',reason:'speed'}).text,'Scan stopped: too fast');
+ assert.equal(observeReadout({...scanRow,state:'stopped',reason:'range'}).text,'Scan stopped: too far away');
+ assert.equal(observeReadout({...scanRow,state:'complete',elapsed:5}).text,'Scan complete');
+ assert.match(observeReadout({...scanRow,state:'near',distance:900,speed:50,blocked:null,optionalFirst:'Make a close pass'}).text,/Press 0 to scan now.*Make a close pass/);
+ assert.match(observeReadout({kind:'hold',id:'0',subject:'position',duration:60,radius:300,elapsed:12,state:'scanning',mine:true}).text,/Holding position · 48 s left/);
+ assert.equal(observeReadout(null),null);
+});
+test('the tracker shows Scan complete after the last scan ends the mission, but not after a failed one',()=>{
+ const track=createObserveTracker(),row=elapsed=>({...scanRow,state:'scanning',elapsed,mine:true});
+ assert.equal(track('r',[row(2)],0).state,'obs-scanning');assert.equal(track('r',[row(4.5)],100).state,'obs-scanning');
+ assert.equal(track('r',[],200).text,'Scan complete');assert.equal(track('r',undefined,3000).text,'Scan complete');assert.equal(track(undefined,undefined,4300),null);
+ const fail=createObserveTracker();fail('r',[row(1)],0);assert.equal(fail('r',[],100),null);
+});

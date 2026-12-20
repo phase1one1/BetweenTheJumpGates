@@ -1,0 +1,3 @@
+# Spur ore field prototype
+
+Original low-poly asteroid cluster and seam geometry authored procedurally in `apps/client/mining-view.js`; no external assets or textures. The 30-crate reserve, 115 m range, 90 tick cooldown, 14-credit ore price and tool rates are provisional prototype values. Simulation tests cover competing extraction, shared depletion, range, cooldown, capacity and replayed sale. Browser appearance and multiplayer network behavior require live review. Shared reserve persistence depends on the sortie-save adapter; it is not evidence of the specification's full persistent campaign or mining contract acceptance.

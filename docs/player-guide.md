@@ -1,0 +1,47 @@
+# Player guide
+
+How to start a game: [README](../README.md).
+
+## Campaigns, saves and friends
+
+LAN launches default to the persistent `between-jumpgates` campaign on port 2570. Use `--temporary` for a disposable LAN playtest. The launcher reads the PostgreSQL connection from `B5_PILOT_DATABASE_URL` or `DATABASE_URL` in the host environment or project `.env`. Keep the save name for the next session. For the first move from an existing SQLite sortie, stop its host and add `--import-sqlite`. The host takes a consistent backup beside the old save before importing.
+
+Open the full invite link printed by the host. The first pilot to join a new campaign becomes its coordinator. On your first visit, enter your pilot name and choose your starter. On return, select a saved pilot and press **Resume pilot**. Each friend has a private roster and can use the **Pilot recovery key** on another browser. Keep that key private. If you flew here before the database migration, use the original browser profile and host address to claim your earlier pilot. Each host restart generates a new session invite.
+
+If this PC has several private network adapters, choose one with `--host <your-PC-LAN-IPv4>`. Stop the host with Ctrl-C. Use `node scripts/play.mjs --build` for a temporary solo flight or add `--save <name>` for a persistent solo campaign. Subsequent runs can omit `--build` until the client changes.
+
+Launch from Babylon 5 in 2258, investigate the Wayfarer transmission, and decide what to recover. Hold G + W for an assisted approach to the selected waypoint. The ship steers and brakes on arrival. Press X to contact a site in range. Return to the station below 30 m/s to dock. Controls includes selectable 720p, 1080p and native rendering, audio mute, and the remaining flight bindings. Start with 720p on a base M1 Mac laptop. Each player uses their own ship, and all see the same mission decision and response traffic.
+
+One host can open a named campaign at a time. An undocked pilot resumes at rest at their saved position. Docked pilots return to their berth with their ship, inventory and progress.
+
+In a named sortie, open Star chart → Wing gifts and deposits to reach pilots who have flown with you before. Credit gifts arrive in their account even while they are offline. Deposit freight or eligible stored equipment at an open public berth. The recipient can pick it up there or decline it for you to collect.
+
+The campaign and milestone requirements are in `../Babylon5_Free_Captain_Design_Spec.md`. The owner approved accepting the interfaces each feature needs in sequence, starting with `contracts/epsilon-flight-session.md`. See `status.md` for measured results and remaining milestones.
+
+## Shared campaign
+
+Press **I** aboard ship or at a berth for your combat rank, legal record, faction licenses, inventory and fitted ship performance. **H** opens the hail channel. Select another captain to invite them to trade or duel, a freighter to discuss cargo, or a hostile ship to ask for withdrawal terms.
+
+Complete the Wayfarer recovery and the Missing Consignment charter, then begin Opening the Books at New Harbor Exchange. The first pilot to join owns chapter confirmation for that sortie. Press N for the Journal. Missions shows accepted work and the current wing objective. Campaign shows the current year, proposed orders and recorded outcomes. The first accepted job guides the wing. Later jobs stay in the list until the wing lead or mission owner selects Track for wing. A wingmate can suggest a personal job for the lead to select. Follow the green diamond in flight or on the star chart (M). Select a system to see its route. Docking records local services, restrictions and one-unit commodity quotes with the observation time. Use the berth selector to compare Babylon 5 and Kilo. Plot campaign destinations from the Star chart. Pilots can opt into the active operation, take readings at its field contact, and file individual debriefs at dispatch. A proposed order needs the concurrence of every participating pilot online when the owner proposes it. An explicit refusal cancels the order. The owner can withdraw an order if a voter disconnects.
+
+The owner confirms each new chapter after filing their own debrief. Other pilots can collect an earned debrief after advancement. Guest assistance pays credits. Standing and the 2260 sponsor commitment require sequential qualifying debriefs. Markab restricts commerce during quarantine and closes docking later. Its gate remains open.
+
+## Talking to people in port
+
+Choose the named social area in the port directory. Click a name marker in the scene or select the resident from the list using Tab and Enter. Questions reveal local dialogue. A separate action accepts a job or advances an available campaign briefing. At the Zócalo, Sera Imani knows about the Wayfarer and Daro Sek handles the Kilo sounding run. At Weather Station Kilo, Nessa Boyd also offers field work to pilots who arrive without a logger. Press Escape inside a conversation to close it and return focus to the selected resident.
+
+## Flight, exploration and earning a ship
+
+Move the mouse left/right to turn or up/down to pitch. Resting the mouse or trackpad centers steering within half a second. Escape releases flight controls and shows the cursor for HUD buttons. Click open space to fly again; that first click only takes control. A/D strafe and R/F rise or descend. In assisted flight, release W to maintain cruise speed and steer to bend your course. Release strafe to settle sideways motion. B brakes. Z switches to inertial drift, which preserves world-space velocity through a turn. Use the arrow keys to yaw and pitch and Q/E to roll. T selects the nearest hostile, Tab the next ship, and left-clicking selects a ship under the targeting sight and fires the primary weapon. The gold waypoint bracket becomes a directional arrow at the edge of the view.
+
+The star chart plots a course over the public jump lanes and shows dispatch destinations in the captain’s log. Select a destination, plot the course, hold G to face the gate, approach with W, brake below 30 m/s and press X inside the perimeter. The flight computer lines up with the gate, waits for the aperture and flies through. For a group crossing, each accompanying pilot checks “Allow the wing lead to include me” near the gate. The lead selects “Jump with wing.” Each gate crossing advances a plotted multi-hop route.
+
+For an early upgrade, carry bonded drill seals from New Harbor Exchange to Spur Drillworks and buy ordinary pressure seals for resale on the same run. A courier carrying two purchased crates and one bonded case can afford the 250-credit Frontier on its first delivery. The Spur also has a mineable ore field. Ask at faction anchorages for licensed ships, and check the Journal for the next story lead. Open Player trade to offer inventory and credits, inspect the items and approve the same terms with another pilot. The wing gift service handles separate deliveries.
+
+In a named save, wingmates who have already joined can also receive gifts while offline. Credits go straight to their account. For a physical item, choose a public berth and tell the recipient where to collect it. They need enough room aboard to claim it.
+
+## Cockpit, outfitting and ports
+
+Choose a Meridian courier or survey fit, or a Kestrel escort, at departure. C switches between chase and the selected hull’s instrument panel. Q/E bank, arrow keys yaw and pitch, moving the mouse off center steers, and each tap of 1/2/3 transfers up to ten percentage points to engines/shields/weapons. The other two systems supply the transfer equally while they have power. Keys 5, 6, Shift+7 and Shift+8 select balanced, engine, shield or weapon power. Press the 0, 9, 8 or 7 shown beside a flight option to activate it. Shift+9 targets under the reticle. Station and menu buttons show their keyboard shortcuts. Hail and command-list actions use Shift+1 through Shift+6. Plain 1/2/3 still change power with the radio open. At port, choose Hail contact to start a trade. The courier fires a short laser beam with Space, J or left click. The Kestrel fires pulse bolts and carries seeker rounds. Hold Ctrl, Command, K or right click with a training drone inside the forward cone to lock and launch. Hitting a drone can draw return fire. The colorful shield arc and the armor and hull displays show the result. For a physical joystick on the LAN, see the optional browser-trusted HTTPS setup in `docs/adr/lan-hosting.md`.
+
+Use **V** to cycle forward through waypoints and **Shift+V** to cycle backward. The Meridian reaches about 191 m/s on balanced power or 250 m/s on engine priority. The HUD estimates the distance needed to stop at your current speed and engine allocation. In assisted flight, hold G + W to steer toward the waypoint and slow for arrival. Press X to dock below 30 m/s. In drift mode G aligns the nose and B brakes. Landing opens the port news. Visit the Zócalo for conversations, the Trading post for local freight, or the Mission computer for the weather logger dispatch. The Outfitter sells and installs compatible weapons and shields. The Shipyard quotes separate prices for buying a second hull and trading in your active ship. Board a parked ship at its berth. Booked passengers must disembark before a swap, and your cargo must fit. Kilo offers a crew mess, telemetry and survey stores.

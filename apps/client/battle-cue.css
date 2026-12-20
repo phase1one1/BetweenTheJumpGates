@@ -1,0 +1,42 @@
+#battleCue {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 3;
+  pointer-events: none;
+  color: #ffd49b;
+  font: 600 .78rem/1.3 Consolas, monospace;
+}
+#battleCue > i {
+  position: absolute;
+  inset: -7px auto auto -7px;
+  width: 14px;
+  height: 14px;
+  background: currentColor;
+  clip-path: polygon(10% 0, 40% 0, 90% 50%, 40% 100%, 10% 100%, 60% 50%);
+}
+#battleCue > div {
+  position: absolute;
+  top: .65rem;
+  left: 50%;
+  transform: translateX(-50%);
+  color: inherit;
+  background: #08131ee8;
+  padding: .15rem .4rem;
+  text-align: center;
+  white-space: nowrap;
+}
+#battleCue.on-screen > div {
+  top: 0;
+  left: .65rem;
+  transform: translateY(-50%);
+  text-align: left;
+}
+#battleCue.on-screen.label-left > div { left: auto; right: .65rem; }
+#battleCue small {
+  display: block;
+  color: #deceae;
+  font: inherit;
+  font-size: .68rem;
+}
+#battleCue small[hidden] { display: none; }

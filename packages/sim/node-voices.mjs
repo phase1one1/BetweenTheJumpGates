@@ -1,0 +1,13 @@
+// Pure formatter for mission node voices (presentation only). A voice is {speaker,text}; a canon speaker's header ends in
+// " · Original adaptation" (the shared label, kept in step with canon-speakers.mjs by a test). The client renders the result
+// as attributed lines in the mission dialog and the choice panel; the comms log stores the same header and text.
+const label='Original adaptation',suffix=' · '+label;
+export const voiceLabel=label;
+export function formatVoice(voice){
+  if(!voice||typeof voice.speaker!=='string'||typeof voice.text!=='string'||!voice.speaker||!voice.text)return null;
+  // The per-line label is no longer shown (spec 3.1(4), owner 2026-11-29). Headers saved with the old suffix (run snapshots, the comms
+  // log) still parse: the suffix is dropped from the name and from the header.
+  const canon=voice.speaker.endsWith(suffix),name=canon?voice.speaker.slice(0,-suffix.length):voice.speaker;
+  return {name,label:null,text:voice.text,header:name};
+}
+export const formatVoices=voices=>(Array.isArray(voices)?voices:[]).slice(0,3).map(formatVoice).filter(Boolean);

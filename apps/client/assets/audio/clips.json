@@ -1,0 +1,462 @@
+[
+ {
+  "name": "weapon_railgun_shot",
+  "source": "freesound 162260",
+  "nominalSeconds": 2,
+  "loop": false,
+  "channels": 1,
+  "sampleRate": 44100,
+  "lufsM": -14,
+  "files": [
+   "ogg",
+   "m4a"
+  ]
+ },
+ {
+  "name": "weapon_coilgun_shot",
+  "source": "freesound 588268",
+  "nominalSeconds": 0.8,
+  "loop": false,
+  "channels": 1,
+  "sampleRate": 44100,
+  "lufsM": -17,
+  "files": [
+   "ogg",
+   "m4a"
+  ]
+ },
+ {
+  "name": "weapon_pulse_bolt",
+  "source": "freesound 241827",
+  "nominalSeconds": 0.32,
+  "loop": false,
+  "channels": 1,
+  "sampleRate": 44100,
+  "lufsM": -20,
+  "files": [
+   "ogg",
+   "m4a"
+  ],
+  "provisional": true
+ },
+ {
+  "name": "weapon_particle_zap",
+  "source": "freesound 881254",
+  "nominalSeconds": 0.7,
+  "loop": false,
+  "channels": 1,
+  "sampleRate": 44100,
+  "lufsM": -17,
+  "files": [
+   "ogg",
+   "m4a"
+  ]
+ },
+ {
+  "name": "weapon_missile_light_launch",
+  "source": "freesound 51469",
+  "nominalSeconds": 2.2,
+  "loop": false,
+  "channels": 1,
+  "sampleRate": 44100,
+  "lufsM": -20,
+  "files": [
+   "ogg",
+   "m4a"
+  ],
+  "provisional": true
+ },
+ {
+  "name": "weapon_missile_heavy_launch",
+  "source": "freesound 428360",
+  "nominalSeconds": 3.2,
+  "loop": false,
+  "channels": 1,
+  "sampleRate": 44100,
+  "lufsM": -14,
+  "files": [
+   "ogg",
+   "m4a"
+  ]
+ },
+ {
+  "name": "weapon_missile_flight_loop",
+  "source": "freesound 515123",
+  "nominalSeconds": 8,
+  "loop": true,
+  "loopStart": 0,
+  "loopEnd": 8,
+  "channels": 1,
+  "sampleRate": 44100,
+  "lufsM": -30,
+  "files": [
+   "ogg",
+   "m4a"
+  ]
+ },
+ {
+  "name": "weapon_missile_detonation",
+  "source": "freesound 490266",
+  "nominalSeconds": 2.6,
+  "loop": false,
+  "channels": 1,
+  "sampleRate": 44100,
+  "lufsM": -17,
+  "files": [
+   "ogg",
+   "m4a"
+  ]
+ },
+ {
+  "name": "weapon_pd_burst",
+  "source": "freesound 163119",
+  "nominalSeconds": 0.55,
+  "loop": false,
+  "channels": 1,
+  "sampleRate": 44100,
+  "lufsM": -20,
+  "files": [
+   "ogg",
+   "m4a"
+  ]
+ },
+ {
+  "name": "weapon_beam_heavy_loop",
+  "source": "freesound 651108",
+  "nominalSeconds": 8,
+  "loop": true,
+  "loopStart": 0,
+  "loopEnd": 8,
+  "channels": 1,
+  "sampleRate": 44100,
+  "lufsM": -14,
+  "files": [
+   "ogg",
+   "m4a"
+  ]
+ },
+ {
+  "name": "weapon_beam_shadow_loop",
+  "source": "freesound 831471",
+  "nominalSeconds": 4.6,
+  "loop": true,
+  "loopStart": 0,
+  "loopEnd": 4.6,
+  "channels": 1,
+  "sampleRate": 44100,
+  "lufsM": -22,
+  "files": [
+   "ogg",
+   "m4a"
+  ]
+ },
+ {
+  "name": "weapon_overheat_hiss",
+  "source": "freesound 881270",
+  "nominalSeconds": 1.7,
+  "loop": false,
+  "channels": 1,
+  "sampleRate": 44100,
+  "lufsM": -26,
+  "files": [
+   "ogg",
+   "m4a"
+  ]
+ },
+ {
+  "name": "impact_shield_hit",
+  "source": "freesound 138489",
+  "nominalSeconds": 0.11,
+  "loop": false,
+  "channels": 1,
+  "sampleRate": 44100,
+  "lufsM": -23,
+  "files": [
+   "ogg",
+   "m4a"
+  ]
+ },
+ {
+  "name": "impact_armor_hit",
+  "source": "freesound 879267",
+  "nominalSeconds": 2.5,
+  "loop": false,
+  "channels": 1,
+  "sampleRate": 44100,
+  "lufsM": -19,
+  "files": [
+   "ogg",
+   "m4a"
+  ]
+ },
+ {
+  "name": "impact_hull_breach",
+  "source": "freesound 669692",
+  "nominalSeconds": 5,
+  "loop": false,
+  "channels": 1,
+  "sampleRate": 44100,
+  "lufsM": -16,
+  "files": [
+   "ogg",
+   "m4a"
+  ]
+ },
+ {
+  "name": "impact_debris",
+  "source": "freesound 848472",
+  "nominalSeconds": 2.6,
+  "loop": false,
+  "channels": 1,
+  "sampleRate": 44100,
+  "lufsM": -23,
+  "files": [
+   "ogg",
+   "m4a"
+  ]
+ },
+ {
+  "name": "explosion_fighter",
+  "source": "freesound 446625",
+  "nominalSeconds": 2.2,
+  "loop": false,
+  "channels": 1,
+  "sampleRate": 44100,
+  "lufsM": -16,
+  "files": [
+   "ogg",
+   "m4a"
+  ]
+ },
+ {
+  "name": "explosion_medium",
+  "source": "freesound 490266",
+  "nominalSeconds": 3.8,
+  "loop": false,
+  "channels": 1,
+  "sampleRate": 44100,
+  "lufsM": -14,
+  "files": [
+   "ogg",
+   "m4a"
+  ]
+ },
+ {
+  "name": "explosion_capital",
+  "source": "freesound 760509",
+  "nominalSeconds": 10,
+  "loop": false,
+  "channels": 2,
+  "sampleRate": 44100,
+  "lufsM": -10,
+  "files": [
+   "ogg",
+   "m4a"
+  ]
+ },
+ {
+  "name": "explosion_distant",
+  "source": "freesound 879283",
+  "nominalSeconds": 8,
+  "loop": false,
+  "channels": 1,
+  "sampleRate": 44100,
+  "lufsM": -20,
+  "files": [
+   "ogg",
+   "m4a"
+  ]
+ },
+ {
+  "name": "ship_engine_fighter_loop",
+  "source": "freesound 407540",
+  "nominalSeconds": 5.34,
+  "loop": true,
+  "loopStart": 0,
+  "loopEnd": 5.34,
+  "channels": 1,
+  "sampleRate": 44100,
+  "lufsM": -30,
+  "files": [
+   "ogg",
+   "m4a"
+  ]
+ },
+ {
+  "name": "ship_engine_freighter_loop",
+  "source": "freesound 725828",
+  "nominalSeconds": 8,
+  "loop": true,
+  "loopStart": 0,
+  "loopEnd": 8,
+  "channels": 1,
+  "sampleRate": 44100,
+  "lufsM": -30,
+  "files": [
+   "ogg",
+   "m4a"
+  ]
+ },
+ {
+  "name": "ship_thruster_puff",
+  "source": "freesound 879512",
+  "nominalSeconds": 1.92,
+  "loop": false,
+  "channels": 1,
+  "sampleRate": 44100,
+  "lufsM": -30,
+  "files": [
+   "ogg",
+   "m4a"
+  ]
+ },
+ {
+  "name": "ship_carrier_launch",
+  "source": "Approved mix of place_docking_clamps, ship_thruster_puff, ship_afterburner and ship_engine_fighter_loop",
+  "nominalSeconds": 2.1,
+  "loop": false,
+  "channels": 1,
+  "sampleRate": 44100,
+  "lufsM": -26,
+  "files": ["ogg","m4a"]
+ },
+ {
+  "name": "ship_afterburner",
+  "source": "freesound 162242",
+  "nominalSeconds": 8.2,
+  "loop": false,
+  "channels": 1,
+  "sampleRate": 44100,
+  "lufsM": -26,
+  "files": [
+   "ogg",
+   "m4a"
+  ]
+ },
+ {
+  "name": "ship_hull_creak",
+  "source": "freesound 172411",
+  "nominalSeconds": 7.2,
+  "loop": false,
+  "channels": 1,
+  "sampleRate": 44100,
+  "lufsM": -34,
+  "files": [
+   "ogg",
+   "m4a"
+  ]
+ },
+ {
+  "name": "ship_damage_alarm_loop",
+  "source": "freesound 828620",
+  "nominalSeconds": 7.34,
+  "loop": true,
+  "loopStart": 0,
+  "loopEnd": 7.34,
+  "channels": 1,
+  "sampleRate": 44100,
+  "lufsM": -22,
+  "files": [
+   "ogg",
+   "m4a"
+  ]
+ },
+ {
+  "name": "place_jumpgate_vortex_loop",
+  "source": "freesound 322059",
+  "nominalSeconds": 4.36,
+  "loop": true,
+  "loopStart": 0,
+  "loopEnd": 4.36,
+  "channels": 2,
+  "sampleRate": 44100,
+  "lufsM": -16,
+  "files": [
+   "ogg",
+   "m4a"
+  ]
+ },
+ {
+  "name": "place_hyperspace_drone_loop",
+  "source": "freesound 188831",
+  "nominalSeconds": 16,
+  "loop": true,
+  "loopStart": 0,
+  "loopEnd": 16,
+  "channels": 2,
+  "sampleRate": 44100,
+  "lufsM": -28,
+  "files": [
+   "ogg",
+   "m4a"
+  ]
+ },
+ {
+  "name": "place_docking_clamps",
+  "source": "freesound 663499",
+  "nominalSeconds": 4,
+  "loop": false,
+  "channels": 1,
+  "sampleRate": 44100,
+  "lufsM": -28,
+  "files": [
+   "ogg",
+   "m4a"
+  ]
+ },
+ {
+  "name": "place_station_ambience_loop",
+  "source": "freesound 686237",
+  "nominalSeconds": 20,
+  "loop": true,
+  "loopStart": 0,
+  "loopEnd": 20,
+  "channels": 2,
+  "sampleRate": 44100,
+  "lufsM": -32,
+  "files": [
+   "ogg"
+  ]
+ },
+ {
+  "name": "comms_hail_open",
+  "source": "freesound 842282",
+  "nominalSeconds": 0.68,
+  "loop": false,
+  "channels": 1,
+  "sampleRate": 44100,
+  "lufsM": -26,
+  "files": [
+   "ogg",
+   "m4a"
+  ]
+ },
+ {
+  "name": "comms_radio_static_loop",
+  "source": "freesound 235431",
+  "nominalSeconds": 7.2,
+  "loop": true,
+  "loopStart": 0,
+  "loopEnd": 7.2,
+  "channels": 1,
+  "sampleRate": 44100,
+  "lufsM": -38,
+  "files": [
+   "ogg",
+   "m4a"
+  ]
+ },
+ {
+  "name": "comms_kill_confirm",
+  "source": "freesound 541985",
+  "nominalSeconds": 1.59,
+  "loop": false,
+  "channels": 1,
+  "sampleRate": 44100,
+  "lufsM": -30,
+  "files": [
+   "ogg",
+   "m4a"
+  ]
+ }
+]

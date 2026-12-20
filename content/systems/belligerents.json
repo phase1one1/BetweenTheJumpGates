@@ -1,0 +1,37 @@
+{
+  "note": "Who fights whom, by campaign year (graph.year). A row is active when any of its windows matches the year and flags. Clashes also need the canon envelope war level (content/consequences/envelope.json) to be 1 or more in the system, and never start at a neutral system (Babylon 5 / epsilon). `b` may be a list. `clashes:false` rows only decide hostility between ships that meet (no staged battles). `theaters` adds systems beyond those whose home culture is `a` or `b`.",
+  "neutral": ["epsilon"],
+  "capitals": ["narn", "centauri_prime"],
+  "border": {
+    "note": "The border is where the two sides' space comes closest (jump distance over galaxy-sortie neighbors). Clash frequency is multiplied by factors[rank]: rank 0 at the border, 1 one jump further in, 2 and deeper after that. A rank 0 system is never below war level 1 while its row is active. Capitals stage no clashes in a `war` row.",
+    "factors": [3, 1.5, 0.5]
+  },
+  "rows": [
+    {
+      "id": "centauri-narn-skirmish", "a": "centauri", "b": "narn", "kind": "skirmish",
+      "borderOnly": true, "maxSide": 2, "intervalScale": 2, "theaters": ["ragesh"],
+      "windows": [{"from": 2258, "to": 2258}],
+      "cite": "Midnight on the Firing Line (2258): the Narn raid the Centauri agricultural colony Ragesh 3; before the war opens, raiding parties trade fire along the border."
+    },
+    {
+      "id": "centauri-narn-war", "a": "centauri", "b": "narn", "kind": "war",
+      "windows": [{"from": 2259, "to": 2259, "noFlag": "canon.narnSurrender"}],
+      "cite": "The Coming of Shadows (2259): the Centauri strike on a Narn outpost in Quadrant 14 opens the war; it ends when Narn surrenders in The Long, Twilight Struggle (canon-check rows 12-13)."
+    },
+    {
+      "id": "centauri-narn-occupation", "a": "centauri", "b": "narn", "kind": "occupation",
+      "windows": [{"from": 2259, "to": 2259, "flag": "canon.narnSurrender"}, {"from": 2260, "to": 2260}],
+      "cite": "After the surrender in The Long, Twilight Struggle (2259) Centauri forces occupy Narn space and Narn resistance fights on through 2260; the Narn are liberated in early 2261 (The Long Night), so no occupation row runs in 2261."
+    },
+    {
+      "id": "earth-loyalist-alliance", "a": "earth", "b": "rangers", "kind": "war",
+      "windows": [{"from": 2261, "to": 2261, "noFlag": "canon.earthLiberated"}],
+      "cite": "Clark's loyalist Earthforce against Sheridan's alliance in 2261 (No Surrender, No Retreat at Proxima III, Endgame; canon-check rows 31-32); Sheridan's White Stars stand for the alliance fleet."
+    },
+    {
+      "id": "shadow-hostile", "a": "shadow", "b": ["earth", "minbari", "narn", "rangers"], "kind": "war", "clashes": false, "needsShadowWar": true,
+      "windows": [{"from": 2260, "to": 2261}],
+      "cite": "The Shadows strike openly from 2260 until the Giants mission closes the Shadow war (campaign-era.mjs shadowWarActive; The Long Night, canon-check rows 14 and 28)."
+    }
+  ]
+}

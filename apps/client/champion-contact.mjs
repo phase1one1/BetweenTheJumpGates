@@ -1,0 +1,18 @@
+// Keep the contact finder local and bounded so distant traffic does not crowd flight controls.
+export const CHAMPION_NOTICE_RANGE=12000;
+export function visibleChampions(contacts,pilot){
+  if(!pilot || pilot.docked || pilot.jump || pilot.trainingRecoverySeconds)return [];
+  return (contacts??[]).filter(({entity})=>(entity.captainTier==='champion'||entity.championKey)&&!entity.destroyed&&entity.hp!==0&&entity.hull!==0)
+    .map(contact=>({...contact,meters:Math.hypot(contact.entity.x-pilot.x,contact.entity.y-pilot.y,contact.entity.z-pilot.z)}))
+    .filter(contact=>Number.isFinite(contact.meters)&&contact.meters<=CHAMPION_NOTICE_RANGE)
+    .sort((a,b)=>a.meters-b.meters||a.key.localeCompare(b.key));
+}
+export function championRegistration(entity){
+  if(entity.bountyContract)return 'Bounty hunter';
+  if(entity.hostileNavy)return 'Hostile navy';
+  return ({civilian:'Protected',pirate:'Pirate',smuggler:'Smuggler'})[entity.legalRole] ?? (entity.championKey?'Pirate':'Unknown status');
+}
+export function nextChampion(contacts,selectedKey){
+  const index=contacts.findIndex(row=>row.key===selectedKey);
+  return contacts.length?contacts[(index+1)%contacts.length]:undefined;
+}

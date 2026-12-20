@@ -1,0 +1,271 @@
+{
+  "calibrated": false,
+  "note": "Uncalibrated defaults: the SKILLS table of packages/sim/pilot-model.mjs applies. Run `node tools/balance/calibrate.mjs` after the owner's playtest log has combat lines (logs/playtest/<save>.jsonl) to write measured parameters here.",
+  "source": "used 1510 fights from captain-v7.jsonl (1510); skipped temporary.jsonl (disposable test hosts)",
+  "parameters": {},
+  "notes": [
+    "parameters among the shipped tiers: errorDeg between average and skilled, 33% of the way from average toward skilled (1.60 deg; average 1.8, skilled 1.2); fireDeg at or worse than novice (4.00 deg vs 1.56); holdDeg at or better than skilled (14.00 deg vs 22); holdSeconds between novice and average, 100% of the way from novice toward average (1.20 deg; novice 1.6, average 1.2)"
+  ],
+  "measured": {
+    "source": "used 1510 fights from captain-v7.jsonl (1510); skipped temporary.jsonl (disposable test hosts)",
+    "fights": 1510,
+    "files": [
+      {
+        "file": "captain-v7.jsonl",
+        "fights": 1510
+      }
+    ],
+    "runs": 2,
+    "window": 12,
+    "referenceEnemies": [
+      "salt-jackal",
+      "starfury",
+      "sentri"
+    ],
+    "classes": {
+      "beam": {
+        "label": "beam",
+        "logged": 0.403,
+        "loggedN": 5008,
+        "model": 0.431,
+        "se": 0.031,
+        "modelN": 650,
+        "residual": 0.028,
+        "within5": true
+      },
+      "heavyBeam": {
+        "label": "heavy beam",
+        "logged": 0.424,
+        "loggedN": 6809,
+        "model": 0.067,
+        "se": 0.052,
+        "modelN": 119,
+        "residual": -0.357,
+        "within5": false,
+        "fitted": false,
+        "reason": "the model fired 119 heavyBeam samples per evaluation (needs 150): the model fires its kinetic secondary only inside the fire cone and within 90% of its range, about once a duel"
+      },
+      "pulse": {
+        "label": "pulse",
+        "logged": 0.341,
+        "loggedN": 5623,
+        "model": 0.265,
+        "se": 0.04,
+        "modelN": 344,
+        "residual": -0.077,
+        "within5": false
+      },
+      "kinetic": {
+        "label": "kinetic",
+        "logged": 0.698,
+        "loggedN": 410,
+        "model": 0.723,
+        "se": 0.092,
+        "modelN": 47,
+        "residual": 0.026,
+        "within5": true
+      }
+    },
+    "unknownWeaponIds": 0,
+    "excluded": {
+      "pointDefence": {
+        "fired": 4128
+      },
+      "guided": {
+        "fired": 129,
+        "note": "missile hits depend on the seeker, not on aim"
+      }
+    },
+    "scenarios": [
+      {
+        "key": "aurora-standard [railgun+closeEscort]",
+        "via": "logged fit",
+        "enemies": [
+          "salt-jackal",
+          "starfury",
+          "sentri"
+        ],
+        "enemySource": "reference",
+        "weapons": 3
+      },
+      {
+        "key": "aurora-standard [pulseHead]",
+        "via": "logged fit",
+        "enemies": [
+          "salt-jackal",
+          "starfury",
+          "sentri"
+        ],
+        "enemySource": "reference",
+        "weapons": 2
+      },
+      {
+        "key": "vorlon-fighter-envoy [vorlonLance+tungstenRail]",
+        "via": "logged fit",
+        "enemies": [
+          "salt-jackal",
+          "starfury",
+          "sentri"
+        ],
+        "enemySource": "reference",
+        "weapons": 2
+      },
+      {
+        "key": "meridian-courier [laserHead+coilgun]",
+        "via": "logged fit",
+        "enemies": [
+          "salt-jackal",
+          "starfury",
+          "sentri"
+        ],
+        "enemySource": "reference",
+        "weapons": 3
+      }
+    ],
+    "droppedEnemyHulls": {},
+    "tierUsed": false,
+    "method": "joint fit of errorDeg, fireDeg, holdDeg, holdSeconds over every aim class, on the model's fight() path (as mission-combat-flight.mjs fly() flies it)",
+    "path": "fight",
+    "baseTier": "skilled",
+    "topUp": "targets refilled every tick; the pilot when under half health",
+    "fitted": false,
+    "vector": {
+      "errorDeg": 1.6,
+      "fireDeg": 4,
+      "holdDeg": 14,
+      "holdSeconds": 1.2
+    },
+    "scoredClasses": [
+      "beam",
+      "pulse",
+      "kinetic"
+    ],
+    "quality": {
+      "maxResidual": 0.077,
+      "score": 0.013,
+      "allWithin5": false,
+      "rule": "fitted when every scored class is within 5 points and its model standard error (per duel) is under 5 points"
+    },
+    "sensitivity": {
+      "errorDeg": {
+        "down": 1.07,
+        "up": 2.4,
+        "pinned": true,
+        "delta": {
+          "beam": -0.235,
+          "pulse": -0.284,
+          "kinetic": -0.202
+        }
+      },
+      "fireDeg": {
+        "down": 2.5,
+        "up": 6.4,
+        "pinned": true,
+        "delta": {
+          "beam": 0.099,
+          "pulse": -0.055,
+          "kinetic": 0.093
+        }
+      },
+      "holdDeg": {
+        "down": 6,
+        "up": 22,
+        "pinned": false,
+        "delta": {
+          "beam": -0.011,
+          "pulse": 0,
+          "kinetic": 0
+        }
+      },
+      "holdSeconds": {
+        "down": 0.8,
+        "up": 1.6,
+        "pinned": false,
+        "delta": {
+          "beam": 0,
+          "pulse": 0,
+          "kinetic": 0
+        }
+      }
+    },
+    "reactor": {
+      "model": {
+        "engines": 0.332,
+        "defenses": 0.151,
+        "weapons": 0.517
+      },
+      "logged": {
+        "fights": 1184,
+        "engines": 0.405,
+        "defenses": 0.216,
+        "weapons": 0.378
+      }
+    },
+    "placement": {
+      "text": "parameters among the shipped tiers: errorDeg between average and skilled, 33% of the way from average toward skilled (1.60 deg; average 1.8, skilled 1.2); fireDeg at or worse than novice (4.00 deg vs 1.56); holdDeg at or better than skilled (14.00 deg vs 22); holdSeconds between novice and average, 100% of the way from novice toward average (1.20 deg; novice 1.6, average 1.2)",
+      "perParameter": {
+        "errorDeg": "between average and skilled, 33% of the way from average toward skilled (1.60 deg; average 1.8, skilled 1.2)",
+        "fireDeg": "at or worse than novice (4.00 deg vs 1.56)",
+        "holdDeg": "at or better than skilled (14.00 deg vs 22)",
+        "holdSeconds": "between novice and average, 100% of the way from novice toward average (1.20 deg; novice 1.6, average 1.2)"
+      }
+    },
+    "health": {
+      "logged": {
+        "fights": 1149,
+        "median": 1,
+        "p10": 0.837
+      },
+      "model": {
+        "duels": 12,
+        "won": 12,
+        "median": 1,
+        "p10": 0.979,
+        "limitSeconds": 60
+      },
+      "note": "model: ordinary 1v1 duels of the scenario fits against the reference fighters (a loss or timeout counts 0); logged: healthEnd/healthStart of the same hulls' real fights"
+    },
+    "locks": {
+      "logged": {
+        "attempts": 195,
+        "completions": 141,
+        "rate": 0.7230769230769231
+      },
+      "studied": true,
+      "ship": "kestrel-interceptor",
+      "rows": [
+        {
+          "variant": "fitted",
+          "attempts": 13,
+          "completions": 13,
+          "rate": 1
+        },
+        {
+          "variant": "evades more (aimedSeconds .5, evadeSeconds 3, evadeReact .2)",
+          "attempts": 13,
+          "completions": 13,
+          "rate": 1
+        },
+        {
+          "variant": "slower hand (tracking .6)",
+          "attempts": 17,
+          "completions": 17,
+          "rate": 1
+        },
+        {
+          "variant": "wider aim (errorDeg x2)",
+          "attempts": 9,
+          "completions": 9,
+          "rate": 1
+        }
+      ],
+      "reproducible": false,
+      "verdict": "no tested behaviour reproduces 72.3% (model 100.0% / 100.0% / 100.0% / 100.0%): the model holds the seeker trigger only while the target is in the acquisition cone and never lets go early, so a lock fails only when the cone is lost"
+    },
+    "failedDuels": 0,
+    "evaluations": 28,
+    "date": "2026-12-12",
+    "seconds": 1258,
+    "delayMs": null
+  }
+}

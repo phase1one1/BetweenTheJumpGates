@@ -1,0 +1,837 @@
+{
+  "version": 1,
+  "note": "Item boosts (affixes) for Rare and Unique hardware. Spec 27.2; design docs/reviews/item-affix-design-20261127.md. Ranges are budget / weight, snapped to 0.5 below 10 and to 1 from 10; a Unique pool larger than three boosts has its per-boost Unique budget scaled by 3 / pool size, never below 0.75, so a full pool of five stays within 1.25 times the secondary budget of three full boosts (power-bound trim, reviewed 2026-11-27).",
+  "rareExtraChancePercent": 30,
+  "maxRareBoosts": 3,
+  "valueStep": 0.5,
+  "uniqueMainBandPercent": 5,
+  "marginMaxRareOverMinUnique": 1.05,
+  "budgetPoints": {
+    "rare": [
+      3,
+      8
+    ],
+    "unique": [
+      6,
+      12
+    ],
+    "uniqueSecondaryTotalCap": 3
+  },
+  "price": {
+    "rareMultiplierByBoosts": {
+      "1": 1.6,
+      "2": 2.2,
+      "3": 3.5
+    },
+    "buybackPerExtraBoost": 0.15
+  },
+  "attributes": {
+    "fireRate": {
+      "code": "fr",
+      "label": "fire rate",
+      "unit": "%",
+      "sign": "+",
+      "prefix": "Quickcycle",
+      "suffix": "of Quick Hands"
+    },
+    "chargeTime": {
+      "code": "ct",
+      "label": "charge time",
+      "unit": "%",
+      "sign": "-",
+      "prefix": "Snap-charge",
+      "suffix": "of the Quick Coil"
+    },
+    "capCost": {
+      "code": "cc",
+      "label": "capacitor cost",
+      "unit": "%",
+      "sign": "-",
+      "prefix": "Cold-run",
+      "suffix": "of Lean Watts"
+    },
+    "farDamage": {
+      "code": "fd",
+      "label": "far-end damage",
+      "unit": " pts",
+      "sign": "+",
+      "prefix": "Clean-lens",
+      "suffix": "of the Clear Glass"
+    },
+    "range": {
+      "code": "rg",
+      "label": "range",
+      "unit": "%",
+      "sign": "+",
+      "prefix": "Long-focus",
+      "suffix": "of the Far Lane"
+    },
+    "projectileSpeed": {
+      "code": "ps",
+      "label": "bolt speed",
+      "unit": "%",
+      "sign": "+",
+      "prefix": "Fast-bore",
+      "suffix": "of the Straight Line"
+    },
+    "fullReach": {
+      "code": "fl",
+      "label": "full-damage reach",
+      "unit": "%",
+      "sign": "+",
+      "prefix": "Tight-beam",
+      "suffix": "of the Steady Hand"
+    },
+    "rockDamage": {
+      "code": "rk",
+      "label": "rock damage",
+      "unit": "%",
+      "sign": "+",
+      "prefix": "Drill-rated",
+      "suffix": "of the Drillworks"
+    },
+    "magazine": {
+      "code": "mg",
+      "label": "magazine",
+      "unit": "%",
+      "sign": "+",
+      "prefix": "Deep-rack",
+      "suffix": "of the Full Rack"
+    },
+    "missileSpeed": {
+      "code": "ms",
+      "label": "missile speed",
+      "unit": "%",
+      "sign": "+",
+      "prefix": "Fast-flight",
+      "suffix": "of the Long Burn"
+    },
+    "lockTime": {
+      "code": "lt",
+      "label": "lock time",
+      "unit": "%",
+      "sign": "-",
+      "prefix": "Quick-lock",
+      "suffix": "of the Keen Eye"
+    },
+    "turnRate": {
+      "code": "tr",
+      "label": "missile turn rate",
+      "unit": "%",
+      "sign": "+",
+      "prefix": "Hound-nosed",
+      "suffix": "of the Hound"
+    },
+    "shipDamage": {
+      "code": "sd",
+      "label": "ship damage",
+      "unit": "%",
+      "sign": "+",
+      "prefix": "Biting",
+      "suffix": "of Sharp Teeth"
+    },
+    "recharge": {
+      "code": "rc",
+      "label": "shield recharge",
+      "unit": "%",
+      "sign": "+",
+      "prefix": "Fast-mend",
+      "suffix": "of the Second Wind"
+    },
+    "thrust": {
+      "code": "th",
+      "label": "thrust",
+      "unit": "%",
+      "sign": "+",
+      "prefix": "Hard-push",
+      "suffix": "of the Strong Arm"
+    },
+    "roll": {
+      "code": "rl",
+      "label": "roll rate",
+      "unit": " pts",
+      "sign": "+",
+      "prefix": "Spin-trimmed",
+      "suffix": "of the Barrel Roll"
+    }
+  },
+  "pools": {
+    "trackingCannon": [
+      {"key":"fireRate","weight":1,"rare":[3,8],"unique":[4.5,9]},
+      {"key":"capCost","weight":0.5,"rare":[6,16],"unique":[9,18]},
+      {"key":"projectileSpeed","weight":0.3,"rare":[10,27],"unique":[15,30]},
+      {"key":"fullReach","weight":0.25,"rare":[12,32],"unique":[18,36]}
+    ],
+    "pulseBolt": [
+      {
+        "key": "fireRate",
+        "weight": 1,
+        "rare": [
+          3,
+          8
+        ],
+        "unique": [
+          4.5,
+          9
+        ]
+      },
+      {
+        "key": "capCost",
+        "weight": 0.5,
+        "rare": [
+          6,
+          16
+        ],
+        "unique": [
+          9,
+          18
+        ]
+      },
+      {
+        "key": "range",
+        "weight": 0.4,
+        "rare": [
+          7.5,
+          20
+        ],
+        "unique": [
+          11,
+          23
+        ]
+      },
+      {
+        "key": "projectileSpeed",
+        "weight": 0.3,
+        "rare": [
+          10,
+          27
+        ],
+        "unique": [
+          15,
+          30
+        ]
+      },
+      {
+        "key": "fullReach",
+        "weight": 0.25,
+        "rare": [
+          12,
+          32
+        ],
+        "unique": [
+          18,
+          36
+        ]
+      }
+    ],
+    "beam": [
+      {
+        "key": "fireRate",
+        "weight": 1,
+        "rare": [
+          3,
+          8
+        ],
+        "unique": [
+          4.5,
+          9
+        ]
+      },
+      {
+        "key": "capCost",
+        "weight": 0.5,
+        "rare": [
+          6,
+          16
+        ],
+        "unique": [
+          9,
+          18
+        ]
+      },
+      {
+        "key": "farDamage",
+        "weight": 0.5,
+        "rare": [
+          6,
+          16
+        ],
+        "unique": [
+          9,
+          18
+        ]
+      },
+      {
+        "key": "range",
+        "weight": 0.4,
+        "rare": [
+          7.5,
+          20
+        ],
+        "unique": [
+          11,
+          23
+        ]
+      },
+      {
+        "key": "fullReach",
+        "weight": 0.25,
+        "rare": [
+          12,
+          32
+        ],
+        "unique": [
+          18,
+          36
+        ]
+      }
+    ],
+    "railgun": [
+      {
+        "key": "chargeTime",
+        "weight": 0.7,
+        "rare": [
+          4.5,
+          11
+        ],
+        "unique": [
+          6.5,
+          13
+        ]
+      },
+      {
+        "key": "fireRate",
+        "weight": 0.3,
+        "rare": [
+          10,
+          27
+        ],
+        "unique": [
+          15,
+          30
+        ]
+      },
+      {
+        "key": "projectileSpeed",
+        "weight": 0.3,
+        "rare": [
+          10,
+          27
+        ],
+        "unique": [
+          15,
+          30
+        ]
+      },
+      {
+        "key": "rockDamage",
+        "weight": 0.2,
+        "rare": [
+          15,
+          40
+        ],
+        "unique": [
+          23,
+          45
+        ]
+      }
+    ],
+    "coil": [
+      {
+        "key": "chargeTime",
+        "weight": 0.55,
+        "rare": [
+          5.5,
+          15
+        ],
+        "unique": [
+          8,
+          16
+        ]
+      },
+      {
+        "key": "fireRate",
+        "weight": 0.45,
+        "rare": [
+          6.5,
+          18
+        ],
+        "unique": [
+          10,
+          20
+        ]
+      },
+      {
+        "key": "projectileSpeed",
+        "weight": 0.3,
+        "rare": [
+          10,
+          27
+        ],
+        "unique": [
+          15,
+          30
+        ]
+      },
+      {
+        "key": "rockDamage",
+        "weight": 0.2,
+        "rare": [
+          15,
+          40
+        ],
+        "unique": [
+          23,
+          45
+        ]
+      },
+      {
+        "key": "range",
+        "weight": 0.4,
+        "rare": [
+          7.5,
+          20
+        ],
+        "unique": [
+          11,
+          23
+        ]
+      }
+    ],
+    "missile": [
+      {
+        "key": "fireRate",
+        "weight": 1,
+        "rare": [
+          3,
+          8
+        ],
+        "unique": [
+          4.5,
+          9
+        ]
+      },
+      {
+        "key": "magazine",
+        "weight": 0.5,
+        "rare": [
+          6,
+          16
+        ],
+        "unique": [
+          9,
+          18
+        ]
+      },
+      {
+        "key": "missileSpeed",
+        "weight": 0.5,
+        "rare": [
+          6,
+          16
+        ],
+        "unique": [
+          9,
+          18
+        ]
+      },
+      {
+        "key": "lockTime",
+        "weight": 0.4,
+        "rare": [
+          7.5,
+          20
+        ],
+        "unique": [
+          11,
+          23
+        ]
+      },
+      {
+        "key": "turnRate",
+        "weight": 0.4,
+        "rare": [
+          7.5,
+          20
+        ],
+        "unique": [
+          11,
+          23
+        ]
+      }
+    ],
+    "pointDefense": [
+      {
+        "key": "fireRate",
+        "weight": 0.8,
+        "rare": [
+          4,
+          10
+        ],
+        "unique": [
+          7.5,
+          15
+        ]
+      },
+      {
+        "key": "capCost",
+        "weight": 0.4,
+        "rare": [
+          7.5,
+          20
+        ],
+        "unique": [
+          15,
+          30
+        ]
+      },
+      {
+        "key": "shipDamage",
+        "weight": 0.3,
+        "rare": [
+          10,
+          27
+        ],
+        "unique": [
+          20,
+          40
+        ]
+      }
+    ],
+    "shield": [
+      {
+        "key": "recharge",
+        "weight": 1,
+        "rare": [
+          3,
+          8
+        ],
+        "unique": [
+          6,
+          12
+        ]
+      }
+    ],
+    "drive": [
+      {
+        "key": "thrust",
+        "weight": 0.5,
+        "rare": [
+          6,
+          16
+        ],
+        "unique": [
+          12,
+          24
+        ]
+      }
+    ],
+    "thrusters": [
+      {
+        "key": "roll",
+        "weight": 0.5,
+        "rare": [
+          6,
+          16
+        ],
+        "unique": [
+          12,
+          24
+        ]
+      }
+    ],
+    "none": []
+  },
+  "items": {
+    "laserHead": "beam",
+    "lumenTurret": "beam",
+    "gridTurret": "trackingCannon",
+    "pulseHead": "pulseBolt",
+    "surveyLance": "beam",
+    "railgun": "railgun",
+    "lightLauncher": "missile",
+    "mediumLauncher": "missile",
+    "heavyLauncher": "missile",
+    "missileRack": "missile",
+    "defenseLaser": "pointDefense",
+    "defenseMinigun": "pointDefense",
+    "coilgun": "coil",
+    "houseEmitter": "pulseBolt",
+    "heavyParticle": "pulseBolt",
+    "precisionEmitter": "beam",
+    "closeEscort": "pulseBolt",
+    "compactScreen": "shield",
+    "courierScreen": "shield",
+    "escortScreen": "shield",
+    "latticeShield": "shield",
+    "portMarines": "none",
+    "regimeMarines": "none",
+    "ablativePlating": "none",
+    "regimePlating": "none",
+    "gateScanner": "none",
+    "listeningArray": "none",
+    "vernierJets": "thrusters",
+    "pivotJets": "thrusters",
+    "gimbalJets": "thrusters",
+    "courierDrive": "drive",
+    "houseDrive": "drive",
+    "fusionReactor": "none",
+    "houseReactor": "none"
+  },
+  "deferred": {
+    "note": "Boosts whose sim hook does not exist yet; they join their pools when the hook ships.",
+    "shield": [
+      "restartDelay"
+    ],
+    "plating": [
+      "blastResistance",
+      "repairCost"
+    ],
+    "reactor": [
+      "capacitorRecovery",
+      "shieldRecharge"
+    ],
+    "drive": [
+      "hyperspaceLockRange"
+    ],
+    "scanner": [
+      "surveyReading"
+    ],
+    "marines": [],
+    "auxiliary": "Auxiliary modules keep their single rolled stat for now."
+  },
+  "signatures": {
+    "lumenTurret": {
+      "name": "Kiln",
+      "text": "after 2 s of uninterrupted hits on one ship, deal +60% armor damage until you lose or switch targets or release primary fire",
+      "look": "fires hot amber beams",
+      "implemented": true
+    },
+    "gridTurret": {
+      "name": "Long Reach",
+      "text": "fire at 1,650 m/s out to 4,200 m for 16 charge per shot",
+      "look": "fires blue-white bolts",
+      "implemented": true
+    },
+    "laserHead": {
+      "name": "Cold lens",
+      "text": "each hit on the same target within 1 s adds +5 % damage, up to +25 %; 1 s without a hit resets",
+      "look": "fires deep blue pulses with a white core",
+      "implemented": true
+    },
+    "pulseHead": {
+      "name": "Second grid",
+      "text": "every 6th shot fires both grids at once for no extra capacitor",
+      "look": "fires paired gold-white bolts",
+      "implemented": true
+    },
+    "closeEscort": {
+      "name": "Heat sink",
+      "text": "after 2 s of firing, bolts turn amber and fire rate is +20 % for up to 5 s; 8 s cooldown",
+      "look": "fires green bolts that turn amber",
+      "implemented": true
+    },
+    "houseEmitter": {
+      "name": "Fan",
+      "text": "once every 4 s, the next shot fires a three-needle fan",
+      "look": "fires thin pale-gold needles",
+      "implemented": true
+    },
+    "heavyParticle": {
+      "name": "Breaker",
+      "text": "the first hit every 3 s on a rock or disabled hull does +50 % damage",
+      "look": "fires a rust-red orb with a dust tail",
+      "implemented": true
+    },
+    "surveyLance": {
+      "name": "Survey mark",
+      "text": "a hit marks the target on the whole wing's radar for 8 s; once per target per 15 s",
+      "look": "fires a near-white beam with a green sheath",
+      "implemented": true
+    },
+    "precisionEmitter": {
+      "name": "Stitch",
+      "text": "if all three pulses of one burst hit the same target, a blue thread pins it and its shield recharge pauses for 4 s; once per 12 s",
+      "look": "fires a blue beam that lingers",
+      "implemented": true
+    },
+    "railgun": {
+      "name": "Overpenetration",
+      "text": "a slug that destroys a fighter or missile carries on to full range at 50 % damage; slugs also fly faster",
+      "look": "fires a crimson contrail with red collars",
+      "implemented": true
+    },
+    "coilgun": {
+      "name": "Quick follow-up",
+      "text": "after a hit, the next charge is instant; once per 6 s",
+      "look": "fires a faint white contrail",
+      "implemented": true
+    },
+    "lightLauncher": {
+      "name": "Pair",
+      "text": "one round fires two missiles at 60 % damage each",
+      "look": "launches missiles with pale split feather trails",
+      "implemented": true
+    },
+    "mediumLauncher": {
+      "name": "Second blast",
+      "text": "a delayed secondary explosion at 30 % damage",
+      "look": "launches missiles with a violet ignition flare",
+      "implemented": true
+    },
+    "heavyLauncher": {
+      "name": "Hardened",
+      "text": "shrugs off the first point-defence hit with a visible ember flare",
+      "look": "launches near-black smoking missiles",
+      "implemented": true
+    },
+    "missileRack": {
+      "name": "Chorus",
+      "text": "two racked rounds launch together on one lock",
+      "look": "launches missiles with a bright white shimmering trail",
+      "implemented": true
+    },
+    "defenseLaser": {
+      "name": "Umbrella",
+      "text": "intercepts can protect a wingmate within 600 m",
+      "look": "fires pale lavender beams",
+      "implemented": true
+    },
+    "defenseMinigun": {
+      "name": "Close guard",
+      "text": "ship damage doubles inside 200 m",
+      "look": "fires gold tracer rounds",
+      "implemented": true
+    },
+    "compactScreen": {
+      "name": "Quick restart",
+      "text": "once per 60 s, a collapsed shield restarts at 25 % at once",
+      "implemented": true
+    },
+    "courierScreen": {
+      "name": "Second wind",
+      "text": "after 4 s without firing, shield recharge doubles and the shield shimmers white until you fire",
+      "implemented": true
+    },
+    "escortScreen": {
+      "name": "Convoy lantern",
+      "text": "when your shield collapses, wingmates within 1.5 km regain 15 shield HP in an amber pulse; once per 30 s",
+      "implemented": true
+    },
+    "latticeShield": {
+      "name": "Absorb",
+      "text": "the first hit on a full shield is absorbed completely with a visible flare; once per 20 s",
+      "implemented": true
+    },
+    "ablativePlating": {
+      "name": "Shed plate",
+      "text": "the first missile hit every 20 s does 75 % less armour damage and sheds a visible plate",
+      "implemented": true
+    },
+    "regimePlating": {
+      "name": "Regrowth",
+      "text": "regains 25 % armour after 8 s without damage; once per 90 s",
+      "implemented": true
+    },
+    "fusionReactor": {
+      "name": "Night bus",
+      "text": "when the capacitor empties, 10 s of full recovery; once per 45 s",
+      "implemented": true
+    },
+    "houseReactor": {
+      "name": "Two emperors",
+      "text": "when shields collapse, both cores feed the shield for 5 s: +100 % shield recharge; once per 45 s",
+      "implemented": true
+    },
+    "courierDrive": {
+      "name": "Blue shift",
+      "text": "blue-shifted engine glow; +30 % speed for 6 s after a jump exit",
+      "implemented": true
+    },
+    "houseDrive": {
+      "name": "Slipstream",
+      "text": "+25 % hyperspace beam speed while riding the beam",
+      "implemented": true
+    },
+    "gimbalJets": {
+      "name": "Wing flare",
+      "text": "after taking a hit, 2 s of +50 % turn with a wing-flare trail; once per 8 s",
+      "implemented": true
+    },
+    "vernierJets": {
+      "name": "Hummingbird",
+      "text": "after 1 s of a hard turn, 2 s of +40 % turn with a thruster flare; once per 10 s",
+      "implemented": true
+    },
+    "pivotJets": {
+      "name": "Pirouette",
+      "text": "braking above 60 m/s gives 1.2 s of double turn rate to flip the ship, with a thruster flare; once per 12 s",
+      "implemented": true
+    },
+    "gateScanner": {
+      "name": "Champion watch",
+      "text": "shows any champion captain in the system on radar for 2 min after you arrive, and names them",
+      "implemented": true
+    },
+    "listeningArray": {
+      "name": "Dark listening",
+      "text": "marks an unidentified dark contact on radar for 10 s the first time it appears",
+      "implemented": true
+    },
+    "portMarines": {
+      "name": "Rescue section",
+      "text": "when a breach fails, the team gets out and the ship does not scuttle: it stays a disabled, salvageable wreck with no second attempt, shown as \"Team recovered\"; once per 3 min",
+      "implemented": true
+    },
+    "regimeMarines": {
+      "name": "Prize crew",
+      "text": "a successful boarding takes one extra loot roll from the prize, shown as a gold line in the boarding result; once per 3 min",
+      "implemented": true
+    },
+    "crystalReactor": {
+      "name": "Held light",
+      "text": "after 6 s without firing, your next 3 s of fire cost no capacitor, with a green core glow; once per 20 s",
+      "implemented": true
+    },
+    "sheathShield": {
+      "name": "Quiet mending",
+      "text": "after 5 s without taking damage, the sheath glows green and shield recharge doubles until you are hit",
+      "implemented": true
+    },
+    "phaseDrive": {
+      "name": "Phase slip",
+      "text": "when a hostile missile locks on, the drive slips out of phase: for 4 s hostiles lose you and their missiles lose lock, with a violet shimmer; once per 45 s",
+      "implemented": true
+    },
+    "focus": {
+      "name": "Dawnline lens stack",
+      "text": "the first shot after 3 s idle does +50 % damage, with a bright flash",
+      "implemented": true
+    },
+    "regulator": {
+      "name": "Stillwater bank",
+      "text": "no capacitor cost for 3 s after a kill, weapons glow; once per 20 s",
+      "implemented": true
+    },
+    "screen": {
+      "name": "Ghostshield relay",
+      "text": "when the shield collapses, a 4 s relay restart brings it back to 50 %; a hit interrupts it; once per 90 s",
+      "implemented": true
+    },
+    "capacitor": {
+      "name": "Lifeline",
+      "text": "the capacitor refills 50 % when hull drops below 25 %; once per sortie",
+      "implemented": true
+    },
+    "drive-speed": {
+      "name": "Redshift wake",
+      "text": "a red-shifted wake and +15 % speed for 5 s after breaking a missile lock; once per 12 s",
+      "implemented": true
+    },
+    "plunder-chance": {
+      "name": "Latchkey survey",
+      "text": "the first boarding survey of a target counts double",
+      "implemented": true
+    }
+  }
+}

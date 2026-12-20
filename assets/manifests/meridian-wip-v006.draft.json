@@ -1,0 +1,20 @@
+{
+  "status": "draft_not_approved_not_runtime",
+  "candidateAssetId": "asset.ship.human.meridian",
+  "revision": "blockout.v006",
+  "source": {"path":"assets/source/human/meridian/generate-blockout-v006.mjs","sha256":"75e64003cb9d89a1eb3806e94b7f5b38eb79b88a112e1f0a97dfa54be960f275"},
+  "runtime": {"path":"assets/runtime/human/meridian_light_freighter.blockout.v006.glb","sha256":"82f5b7bc9f65d7c59f59f6035d4de97dbf34c4947f74daaa1712ca1fe3bed74e"},
+  "provenance": {"tier":"inspired","description":"Original procedural WIP derived from this project's Meridian v005; not a screen-canon model.","rightsReview":"unreviewed","approvalOwner":null},
+  "coordinates": {"units":"meters","handedness":"right","up":"+Y","forward":"-Z","rootAdapter":"identity"},
+  "root": {"node":"meridian_root","translationM":[0,0,0],"rotationXyzw":[0,0,0,1],"scale":[1,1,1]},
+  "sockets": [
+    {"node":"mount_nose_a","translationM":[0,-1,-15]},
+    {"node":"mount_rack_a","translationM":[4.5,-1,-4]},
+    {"node":"cockpit_view","translationM":[0,2,-14]},
+    {"node":"engine_01","translationM":[-3.2,0,14]},
+    {"node":"engine_02","translationM":[3.2,0,14]}
+  ],
+  "collision": {"status":"unimplemented_not_for_runtime","proxyAssetPath":null,"note":"Separate v006 visual bounds draft is not collision geometry."},
+  "lods": {"status":"unimplemented","renderLevels":[]},
+  "review": {"productionArtAccepted":false,"runtimeManifestAccepted":false,"collisionAccepted":false,"lodAccepted":false}
+}

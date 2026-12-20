@@ -1,0 +1,7 @@
+# Social venue art briefs
+
+The scene brief combines the interior direction from each `venue(...)` entry with its cast. The first argument is the artwork ID and matches the berth ID. Each contact carries species, appearance, occupation, dialogue and a normalized conversation target on the painted scene. The public catalog includes Babylon 5's Zócalo and the crew mess at Weather Station Kilo, each with its own artwork ID. [Public catalog](../../content/systems/social-venues.mjs) · [Host-only catalog](../../apps/server/private-social-venues.mjs)
+
+Compose a wide, eye-level interior that places the named resident at their work. The game draws accessible name markers over the plate. Set the final anchor by inspecting the delivered 16:9 crop. NPC likenesses and civilian occupations are original. The artwork uses OpenAI ImageGen with the local set brief, cast direction and television stills as visual references. The JPEGs distributed with the game are generated artwork. [Species reference index](species-reference.md)
+
+Babylon 5's Zócalo uses the show's central marketplace as the setting anchor. The Red Sector curve, shops and lunch counter form an original composition. The Last Transfer counter, contacts and dialogue are original game material. Set reference is production designer John Iacovelli's account of designing the station marketplace. [Art Directors Guild, Perspective, July/August 2014](https://assets.adg.org/media/perspective/pdf/Perspective_2014_Jul_Aug.pdf)

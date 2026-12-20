@@ -1,0 +1,9 @@
+packages:
+  - 'apps/*'
+  - 'packages/*'
+# Setup owns dependency installation and platform checks; pnpm must not install
+# automatically before setup:dev can inspect node_modules.
+verifyDepsBeforeRun: warn
+allowBuilds:
+  esbuild: true
+  msgpackr-extract: false

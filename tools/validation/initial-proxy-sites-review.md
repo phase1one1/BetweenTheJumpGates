@@ -1,0 +1,7 @@
+# Initial proxy-site identity review
+
+Specification §32.5 names seven locations for potential proxy milestones: Crestfall Estate, Silaris Foundry, G'Thar Approach, Thorn Pass, Teshar Gate, Luminous Reach and Carthage Reach. The isolated static review fixture maps those names to their exact §32.2 system keys/IDs and checks the actual launch roster. Tests detect missing, duplicated, renamed and swapped site records. Run `node --test tools/validation/initial-proxy-sites-review.test.mjs`.
+
+These are **potential** authored milestone locations, not initially patron-aligned worlds, guaranteed changes, event definitions or permission grants. The test does not implement world alignment, history, story outcomes, access control, content compilation or runtime state. Other systems may have separately authored future events as described by the specification; this small fixture is not an exhaustive world-alignment registry or an accepted contract.
+
+The lookup checks uniqueness of each candidate's numeric key and ID across the supplied records. An independent counterexample (`initial-proxy-sites-independent.test.mjs`) confirms a duplicate site ID on a different key is rejected. It does not establish global uniqueness of unrelated IDs or names; full roster and schema validation must still be performed separately. Section 32.5 also specifies intrinsic patron ownership for homeworlds 37/38 and neutral recovery access; this fixture does not validate those rules.

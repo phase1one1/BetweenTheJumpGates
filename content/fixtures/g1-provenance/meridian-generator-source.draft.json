@@ -1,0 +1,11 @@
+{
+  "status": "draft_not_approved",
+  "id": "source.g1.meridian_blockout_generator_v003",
+  "kind": "local_generator_review_candidate",
+  "sourcePath": "assets/source/human/meridian/generate-blockout.mjs",
+  "sha256": "96f1b841ddacf0926717e35a63a4228bdb239b996bc61ce29536dde97bdf8960",
+  "visualAssetId": "asset.ship.human.meridian",
+  "manifestPath": "assets/manifests/meridian-wip-v003.draft.json",
+  "rightsReview": "unreviewed",
+  "sourceClaim": "local_artifact_only_not_lore_evidence"
+}

@@ -1,0 +1,40 @@
+.env
+node_modules/
+.toolchain/
+backups/
+dist/
+coverage/
+playwright-report/
+test-results/
+__pycache__/
+*.log
+# Local playtest logs written by the host (apps/server/playtest-log.mjs)
+logs/
+# Local Vite builds used by disposable playtests
+/apps/client/.play-build-*/
+/apps/client/.*-stage/
+/apps/client/.coop-station-final/
+/apps/client/.coop-station-short/
+/apps/client/.mining-qa/
+/apps/client/.npc-staging/
+/apps/client/.release-review/
+/apps/client/.coop-kilo-model/
+/apps/client/.coop-title-check/
+/apps/client/.coop-kilo-before/
+/apps/client/.coop-kilo-after/
+
+# Review evidence (screenshots, frame sequences, captures, raw results) stays local, out of git (owner 2026-12-01).
+# Keep text reviews (*.md) in docs/reviews; put evidence under docs/reviews/evidence/ or .tmp/.
+docs/reviews/evidence/*
+# The game loads these sounds (apps/client/sample-player.js).
+!docs/reviews/evidence/sound-library/
+!docs/reviews/evidence/sound-inventory/
+docs/reviews/evidence/sound-inventory/*
+!docs/reviews/evidence/sound-inventory/sound-levels.json
+docs/**/*.png
+docs/**/*.jpg
+docs/**/*.jpeg
+docs/**/*.webp
+docs/**/*.gif
+docs/**/*.mp4
+docs/**/*.webm

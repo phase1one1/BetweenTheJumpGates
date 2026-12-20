@@ -1,0 +1,14 @@
+import {createHash} from 'node:crypto';
+
+// Engine-raised hail delivery, moved out of mission-hails.mjs so mission-scenarios.mjs can post hails without an import cycle (code moved unchanged).
+// How long a flight hail stays deliverable and on screen (it can be dismissed sooner). Every hail also goes to the comms log.
+export const hailVisibleMs=20000;
+export const sessionDigest=id=>createHash('sha256').update(id).digest('hex');
+
+// Engine-raised transmission (not authored in a node): delivered to the given pilots in the same way as a node hail.
+// `lifetimeMs` is how long the hail stays deliverable (default hailVisibleMs). `now` is always the real time, so pruning never drops other live hails.
+// urgent: the client shows the line ahead of ordinary ones waiting in its queue (mission-hail-queue.mjs).
+export function announceMissionHail(run,id,speaker,text,systemId,pilots,now=Date.now(),lifetimeMs=hailVisibleMs,{urgent=false,logOnly=false}={}){
+  (run.hailEvents??=[]).push({id:run.id+':'+id,speaker,text,systemId,expiresAt:now+lifetimeMs,audience:pilots.map(p=>sessionDigest(p.id)),...(urgent===true&&{urgent:true}),...(logOnly===true&&{logOnly:true})});
+  run.hailEvents=run.hailEvents.filter(event=>event.expiresAt>now).slice(-8);
+}

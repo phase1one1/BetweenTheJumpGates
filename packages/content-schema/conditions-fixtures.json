@@ -1,0 +1,19 @@
+{
+  "valid": [
+    {"op":"all","version":1,"conditions":[{"op":"hasFlag","version":1,"flagId":"flag.example.ready","scope":"run"},{"op":"not","version":1,"condition":{"op":"hasLicense","version":1,"licenseId":"license.example.restricted","scope":"character"}}]},
+    {"op":"any","version":1,"conditions":[{"op":"compare","version":1,"metricId":"metric.example.standing","scope":"character","operator":"gte","value":5},{"op":"hasCargo","version":1,"itemId":"item.example.ore","scope":"character","quantity":2}]}
+  ],
+  "invalid": [
+    {"op":"all","version":1,"conditions":[]},
+    {"op":"any","version":1,"conditions":[]},
+    {"op":"not","version":1,"condition":{"op":"unknown","version":1}},
+    {"op":"hasFlag","version":2,"flagId":"flag.example.ready","scope":"run"},
+    {"op":"hasFlag","version":1,"flagId":"flag.example.ready","scope":"run","script":"evil()"},
+    {"op":"hasLicense","version":1,"licenseId":"license.example.restricted","scope":"campaign"},
+    {"op":"hasCargo","version":1,"itemId":"item.example.ore","scope":"character","quantity":0},
+    {"op":"hasCargo","version":1,"itemId":"item.example.ore","scope":"character","quantity":1.5},
+    {"op":"compare","version":1,"metricId":"metric.example.standing","scope":"character","operator":"gte","value":"5"},
+    {"op":"compare","version":1,"metricId":"metric.example.standing","scope":"character","operator":"execute","value":5},
+    {"op":"hasFlag","version":1,"flagId":"flag.example.ready\n","scope":"run"}
+  ]
+}

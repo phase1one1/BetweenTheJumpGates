@@ -1,0 +1,77 @@
+{
+  "status": "draft-not-approved",
+  "source": "Design specification v1.3 sections 6.2-6.3 and 26.1; proposed choices in docs/contracts/tick-energy-draft.md",
+  "units": "watts, seconds and joules; output tolerance is absolute joules",
+  "absoluteToleranceJ": 0.000001,
+  "common": {
+    "tickRateHz": 30,
+    "reactorAvailableW": 30000000,
+    "essentialW": 5000000,
+    "shares": { "engines": 0.4, "defenses": 0.3, "weapons": 0.3 },
+    "driveRatedW": 20000000,
+    "idleFraction": 0.1,
+    "normalizedThrustDemand": 0.5,
+    "defenseDemandW": 2000000,
+    "continuousWeaponDemandW": 0,
+    "capacitorCapacityJ": 400000,
+    "capacitorDischargeMaxW": 9000000,
+    "capacitorChargeMaxW": 3000000
+  },
+  "cases": [
+    {
+      "id": "ordered-two-weapons-then-boost",
+      "input": { "startCapJ": 300000, "jump": null, "weapons": [{ "id": "a", "costJ": 200000 }, { "id": "b", "costJ": 200000 }], "boostCostJ": 250000 },
+      "expected": {
+        "actions": [{ "id": "a", "outcome": "admitted", "directJ": 200000, "capacitorJ": 0 }, { "id": "b", "outcome": "admitted", "directJ": 50000, "capacitorJ": 150000 }, { "id": "boost", "outcome": "admitted", "directJ": 150000, "capacitorJ": 100000 }],
+        "reactorJ": 1000000, "essentialSuppliedJ": 166666.66666666666, "driveDirectJ": 183333.33333333334, "defenseDirectJ": 66666.66666666667, "actionDirectJ": 400000, "chargedJ": 0, "dischargedJ": 250000, "endCapJ": 50000, "unusedReactorJ": 183333.33333333334
+      }
+    },
+    {
+      "id": "no-discharge-charges-capacitor",
+      "input": { "startCapJ": 300000, "jump": null, "weapons": [], "boostCostJ": null },
+      "expected": {
+        "actions": [], "reactorJ": 1000000, "essentialSuppliedJ": 166666.66666666666, "driveDirectJ": 183333.33333333334, "defenseDirectJ": 66666.66666666667, "actionDirectJ": 0, "chargedJ": 100000, "dischargedJ": 0, "endCapJ": 400000, "unusedReactorJ": 483333.3333333333
+      }
+    },
+    {
+      "id": "jump-admitted-excludes-weapon-and-boost",
+      "input": { "startCapJ": 300000, "jump": { "costJ": 300000, "directChannel": "weapons" }, "weapons": [{ "id": "a", "costJ": 200000 }], "boostCostJ": 250000 },
+      "expected": {
+        "actions": [{ "id": "jump", "outcome": "admitted", "directJ": 250000, "capacitorJ": 50000 }, { "id": "a", "outcome": "excluded_by_jump", "directJ": 0, "capacitorJ": 0 }, { "id": "boost", "outcome": "excluded_by_jump", "directJ": 0, "capacitorJ": 0 }],
+        "reactorJ": 1000000, "essentialSuppliedJ": 166666.66666666666, "driveDirectJ": 183333.33333333334, "defenseDirectJ": 66666.66666666667, "actionDirectJ": 250000, "chargedJ": 0, "dischargedJ": 50000, "endCapJ": 250000, "unusedReactorJ": 333333.3333333333
+      }
+    },
+    {
+      "id": "failed-boost-preflight-has-no-partial-direct-debit",
+      "input": { "startCapJ": 200000, "jump": null, "weapons": [{ "id": "a", "costJ": 200000 }, { "id": "b", "costJ": 200000 }], "boostCostJ": 250000 },
+      "expected": {
+        "actions": [{ "id": "a", "outcome": "admitted", "directJ": 200000, "capacitorJ": 0 }, { "id": "b", "outcome": "admitted", "directJ": 50000, "capacitorJ": 150000 }, { "id": "boost", "outcome": "insufficient_energy", "directJ": 0, "capacitorJ": 0 }],
+        "reactorJ": 1000000, "essentialSuppliedJ": 166666.66666666666, "driveDirectJ": 183333.33333333334, "defenseDirectJ": 66666.66666666667, "actionDirectJ": 250000, "chargedJ": 0, "dischargedJ": 150000, "endCapJ": 50000, "unusedReactorJ": 333333.3333333333
+      }
+    },
+    {
+      "id": "rejected-discharge-allows-charging",
+      "input": { "startCapJ": 0, "jump": null, "weapons": [{ "id": "a", "costJ": 200000 }, { "id": "b", "costJ": 200000 }], "boostCostJ": 250000 },
+      "expected": {
+        "actions": [{ "id": "a", "outcome": "admitted", "directJ": 200000, "capacitorJ": 0 }, { "id": "b", "outcome": "insufficient_energy", "directJ": 0, "capacitorJ": 0 }, { "id": "boost", "outcome": "insufficient_energy", "directJ": 0, "capacitorJ": 0 }],
+        "reactorJ": 1000000, "essentialSuppliedJ": 166666.66666666666, "driveDirectJ": 183333.33333333334, "defenseDirectJ": 66666.66666666667, "actionDirectJ": 200000, "chargedJ": 100000, "dischargedJ": 0, "endCapJ": 100000, "unusedReactorJ": 283333.3333333333
+      }
+    },
+    {
+      "id": "admitted-jump-suppresses-continuous-beam",
+      "input": { "startCapJ": 300000, "continuousWeaponDemandW": 3000000, "beamMinimumSupplyW": 3000000, "jump": { "costJ": 300000, "directChannel": "weapons" }, "weapons": [{ "id": "a", "costJ": 200000 }], "boostCostJ": 250000 },
+      "expected": {
+        "actions": [{ "id": "jump", "outcome": "admitted", "directJ": 250000, "capacitorJ": 50000 }, { "id": "beam", "kind": "continuous", "outcome": "excluded_by_jump", "directJ": 0, "capacitorJ": 0 }, { "id": "a", "outcome": "excluded_by_jump", "directJ": 0, "capacitorJ": 0 }, { "id": "boost", "outcome": "excluded_by_jump", "directJ": 0, "capacitorJ": 0 }],
+        "reactorJ": 1000000, "essentialSuppliedJ": 166666.66666666666, "driveDirectJ": 183333.33333333334, "defenseDirectJ": 66666.66666666667, "actionDirectJ": 250000, "chargedJ": 0, "dischargedJ": 50000, "endCapJ": 250000, "unusedReactorJ": 333333.3333333333
+      }
+    },
+    {
+      "id": "failed-jump-permits-eligible-continuous-beam",
+      "input": { "startCapJ": 0, "continuousWeaponDemandW": 3000000, "beamMinimumSupplyW": 3000000, "jump": { "costJ": 300000, "directChannel": "weapons" }, "weapons": [{ "id": "a", "costJ": 200000 }], "boostCostJ": null },
+      "expected": {
+        "actions": [{ "id": "jump", "outcome": "insufficient_energy", "directJ": 0, "capacitorJ": 0 }, { "id": "beam", "kind": "continuous", "outcome": "admitted", "directJ": 100000, "capacitorJ": 0 }, { "id": "a", "outcome": "insufficient_energy", "directJ": 0, "capacitorJ": 0 }],
+        "reactorJ": 1000000, "essentialSuppliedJ": 166666.66666666666, "driveDirectJ": 183333.33333333334, "defenseDirectJ": 66666.66666666667, "actionDirectJ": 100000, "chargedJ": 100000, "dischargedJ": 0, "endCapJ": 100000, "unusedReactorJ": 383333.3333333333
+      }
+    }
+  ]
+}

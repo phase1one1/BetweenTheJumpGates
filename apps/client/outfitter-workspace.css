@@ -1,0 +1,86 @@
+.outfitter-workspace{display:grid;gap:1rem}
+.outfitter-training-toggle{display:flex;gap:.35rem;align-items:center}
+.outfitter-training-toggle button[aria-pressed=true]{border-color:#e6b877;color:#ffe1a8;background:#27343b}
+.outfitter-source-tabs{display:flex;gap:.45rem;position:sticky;top:0;z-index:3;background:#101e2a;padding:.5rem 0}
+.outfitter-source-tabs button{flex:1;min-height:2.7rem}
+.outfitter-source-tabs [aria-selected=true]{border-color:#edb877;color:#ffd39b;box-shadow:inset 0 -2px #edb877}
+.outfitter-source-tabs button:focus-visible{outline:2px solid #ffdc9f;outline-offset:2px}
+.outfitter-source-panel[hidden]{display:none}
+.dealer-standing{grid-column:1/-1;display:flex;align-items:center;flex-wrap:wrap;gap:.35rem .55rem;padding:.4rem 0;color:#b2dfd9;font-size:.78rem}
+.dealer-standing span{margin-right:auto}
+.dealer-standing button{padding:.28rem .5rem;font-size:.75rem}
+.dealer-standing button[aria-pressed=true]{border-color:#edb877;color:#ffd39b;background:#27343b}
+.dealer-honor-status{flex-basis:100%;color:#ffd39b;font-size:inherit}
+.outfitter-slot-filter[hidden]{display:none}
+.outfitter-slot-filter{display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex-wrap:wrap;padding:.4rem .6rem;border:1px solid #96784d;background:#18252a;color:#ffe2bd;font-size:.8rem}
+.outfitter-slot-filter button{padding:.3rem .7rem;font-size:.78rem}
+.outfitter-slot-filter button:focus-visible{outline:2px solid #ffdc9f;outline-offset:2px}
+.outfitter-fitted{padding:.6rem;border:1px solid #40535d;background:#0c1922;min-width:0}
+.outfitter-owned-panel.bonded-inline{width:auto;max-height:none;padding:.75rem;border:1px solid #40535d;border-radius:3px;background:#0b1d29;color:#e4edf1;overflow:visible}
+.outfitter-owned-panel .bonded-chrome{position:static;top:auto}
+.outfitter-owned-panel .bonded-chrome>header{display:none}
+.outfitter-owned-panel .bonded-summary{position:static;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.5rem}
+.outfitter-owned-panel .bonded-summary label{grid-column:1/-1;margin:0}
+.outfitter-owned-panel .bonded-summary input{max-width:none}
+.outfitter-owned-panel .bonded-tabs{display:none}
+.outfitter-owned-panel .bonded-grid{display:block;margin:.35rem 0}
+.outfitter-owned-panel[data-tab=ship] .bonded-grid>[data-source=bonded],.outfitter-owned-panel[data-tab=bonded] .bonded-grid>[data-source=ship]{display:none}
+.outfitter-owned-panel .bonded-grid>[data-source]>h3{margin:.35rem 0 .65rem}
+.outfitter-owned-panel button:focus-visible{outline:2px solid #ffdc9f;outline-offset:2px}
+@media(max-width:650px){
+.outfitter-source-tabs{top:0}
+.outfitter-source-tabs button{padding:.55rem .3rem;font-size:.8rem}
+.outfitter-owned-panel.bonded-inline{padding:.55rem}
+.outfitter-owned-panel .bonded-summary{grid-template-columns:1fr}
+.outfitter-owned-panel .bonded-summary>button{width:100%}
+}
+@media(min-width:851px){
+.outfitter-workspace{grid-template-columns:minmax(0,1fr);align-items:start;gap:.65rem}
+.outfitter-source-tabs{margin:0;padding:.2rem 0}
+}
+@media(max-width:850px){
+.outfitter-workspace{grid-template-columns:minmax(0,1fr)}
+}
+.outfitter-retrofit[hidden]{display:none}
+.outfitter-retrofit{display:grid;gap:.35rem;margin:.55rem 0;padding:.55rem;border:1px solid #96784d;background:#18252a}
+.outfitter-retrofit h4{margin:0;color:#ffe2bd;font-size:.86rem}
+.outfitter-retrofit p,.outfitter-retrofit small{margin:.1rem 0;font-size:.72rem;line-height:1.35}
+.outfitter-retrofit fieldset{display:grid;gap:.35rem;margin:.2rem 0;padding:.4rem;border:1px solid #405b69}
+.outfitter-retrofit legend{font-size:.72rem;color:#d5e2e5}
+.outfitter-retrofit-options label{display:flex;align-items:center;gap:.35rem;font-size:.7rem}
+.outfitter-retrofit-options input{accent-color:#edb877;display:inline-block;width:auto;margin:0}
+.outfitter-retrofit select{width:100%;min-width:0}
+.outfitter-retrofit button{justify-self:start;margin:.2rem 0}
+
+/* Bonded Storage inside the Outfitter: same toolbar rhythm as Dealer and Ship locker, without the standalone dialog headings. */
+.outfitter-owned-panel .bonded-grid>[data-source]>h3{display:none}
+.outfitter-owned-panel.bonded-inline{padding:0;border:0;background:none;border-radius:0}
+.outfitter-owned-panel .bonded-summary{grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:.35rem .75rem;padding-bottom:.4rem}
+.outfitter-owned-panel .bonded-summary>p{margin:0;font-size:.82rem;color:#d5e2e5}
+.outfitter-owned-panel .bonded-summary>small{grid-column:1/-1;margin:0;font-size:.72rem;color:#a9bdc6}
+.outfitter-owned-panel .bonded-summary>label{grid-column:1;display:grid;gap:.25rem;max-width:14rem;color:#c1d3db;font-size:.75rem;line-height:1.15}
+.outfitter-owned-panel .bonded-summary>label input{margin:0;max-width:none}
+.outfitter-owned-panel .bonded-summary>button{grid-column:2;align-self:end}
+@media(max-width:650px){
+.outfitter-owned-panel .bonded-summary{grid-template-columns:1fr}
+.outfitter-owned-panel .bonded-summary>label,.outfitter-owned-panel .bonded-summary>button{grid-column:1;max-width:none}
+}
+@media(max-width:850px){
+.outfitter-owned-panel .eq-grid,.outfitter-catalog .eq-grid{max-height:min(26rem,60dvh);overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
+}
+
+/* Outfitter page grid: the ship view column sits under the port art and is about twice the old width. */
+@media(min-width:851px){
+.social-layout.port-desk-layout.outfitter-layout{grid-template-columns:minmax(24rem,38%) minmax(0,1fr)}
+.outfitter-layout .port-desk-scene{aspect-ratio:16/6}
+}
+.outfitter-layout .outfitter-fitted{padding:.6rem}
+
+/* Desktop: keep the ship view in view beside the tile grid. The sidebar stretches to the panel's height so the sticky column has room to travel. */
+@media(min-width:851px){
+.outfitter-layout .outfitter-services{align-self:stretch;align-content:start}
+.outfitter-layout .outfitter-fitted{position:sticky;top:.5rem;align-self:start;max-height:calc(100dvh - 12.1rem);overflow-y:auto;overscroll-behavior:contain}
+}
+@media(min-width:851px){
+#serviceDesk .outfitter-layout .ship-stage{max-width:max(22rem,min(36rem,calc(100dvh - 35rem)))}
+}

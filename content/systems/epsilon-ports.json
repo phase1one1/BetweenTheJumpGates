@@ -1,0 +1,36 @@
+{
+  "systemId": "epsilon",
+  "ports": [
+    {
+      "id": "station", "name": "Babylon 5", "kind": "station", "berth": "Civilian arrivals", "arrivalReport":"Civilian traffic cleared you into the arrivals bay.",
+      "approach": {"x":0,"y":0,"z":-110,"radius":72,"departure":[0,0.35,1]},
+      "batteries": [
+        {"id":"grid-1","weapon":"b5GridLaser","offset":[ 140,   0, -300],"range":6150,"fullRange":3100,"damageScale":2.02,"cooldown":2.4},
+        {"id":"grid-2","weapon":"b5GridLaser","offset":[-140,   0, -300],"range":6150,"fullRange":3100,"damageScale":2.02,"cooldown":2.4},
+        {"id":"grid-3","weapon":"b5GridHeavyLaser","offset":[  70, 121, -450],"range":6150,"fullRange":3100,"damageScale":2.2,"cooldown":2.8},
+        {"id":"grid-4","weapon":"b5GridHeavyLaser","offset":[ -70,-121, -450],"range":6150,"fullRange":3100,"damageScale":2.2,"cooldown":2.8},
+        {"id":"grid-5","weapon":"b5GridLaser","offset":[ -70, 121, -300],"range":6150,"fullRange":3100,"damageScale":2.2,"cooldown":3.0},
+        {"id":"grid-6","weapon":"b5GridLaser","offset":[  70,-121, -450],"range":6150,"fullRange":3100,"damageScale":2.2,"cooldown":3.0},
+        {"id":"grid-pulse-port","weapon":"b5GridPulse","offset":[-105,  42, -325]},
+        {"id":"grid-pulse-starboard","weapon":"b5GridPulse","offset":[105,  42, -325]}
+      ],
+      "services": {
+        "missions": {"name":"Contracts terminal"},
+        "market": {"name":"Dock exchange","buy":32,"sell":23,"tradeNote":"Pressure seals are packed here for survey crews."},
+        "bar": {"name":"Zócalo"},
+        "hangar": {"name":"Line maintenance","repair":28,"rearm":18,"refit":40,"shipyard":{"stock":["meridian","kestrel","frontier","swift","gantry","lantern","aurora","caravan"]},"outfitter":{"stock":["laserHead","pulseHead","surveyLance","courierScreen","compactScreen","escortScreen","lightLauncher","defenseLaser","defenseMinigun"]}}
+      }
+    },
+    {
+      "id":"surface","name":"Epsilon III","kind":"planet","berth":"Weather station Kilo", "arrivalReport":"The weather mast turns in the wind. The telemetry uplink is online.",
+      "approach":{"x":-3130,"y":-904,"z":3130,"radius":105,"departure":[0.693,0.200,-0.693]},
+      "services":{
+        "missions":{"name":"Contracts terminal"},
+        "market":{"name":"Survey stores","buy":61,"sell":51,"tradeNote":"Automated stores need pressure seals for the next sensor deployment."},
+        "bar":{"name":"Kilo Crew Mess"}
+      }
+    }
+  ],
+  "commodity":{"name":"Pressure seals","unit":"crate"},
+  "provenance":"Babylon 5, the Zócalo and Epsilon III are setting anchors. The weather platform, exchanges, lunch counter and dispatch run are original adaptations."
+}

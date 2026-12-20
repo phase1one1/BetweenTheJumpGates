@@ -1,0 +1,17 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "$id":"https://free-captain.invalid/draft/g1-collision-candidate.v0.json",
+  "title":"Unapproved G1 collision placeholder shape",
+  "description":"Review-only form for the existing missing-proxy record, not a collision manifest or implementation.",
+  "type":"object",
+  "additionalProperties":false,
+  "required":["id","kind","status","broadPhase","physicalProxy","hitRegions"],
+  "properties":{
+    "id":{"$ref":"https://free-captain.invalid/schema/content-id.v1.json"},
+    "kind":{"const":"collision"},
+    "status":{"const":"no_physical_proxy_unapproved"},
+    "broadPhase":{"const":"unresolved"},
+    "physicalProxy":{"const":"unresolved"},
+    "hitRegions":{"const":"unresolved"}
+  }
+}

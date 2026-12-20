@@ -1,0 +1,7 @@
+# Jumpgate and port audio
+
+The gate model uses the three television reference frames supplied by the player for the proportions of its four parallel booms, swept vanes and terminal lamps. The square plasma plate in `apps/client/gate-vortex.jpg` is an original ImageGen rendering guided by the supplied blue vortex frame. It depicts the turbulent funnel face-on for mapping onto the moving field in the game.
+
+The gate cue is original procedural audio. A low carrier underlies ten banks of four staggered electrical discharges at progressively shorter intervals during the 0.9-second rail sweep. Filtered turbulence and a lower resonance mark the opening of the vortex. The renderer and audio use the same 5.1-second departure clock, including two seconds of alignment and 2.2 seconds of open transit. A late observer starts at the corresponding point in the cue. Nearby ships hear it at reduced gain. Arrival at a berth plays a short terminal wake-up sound.
+
+Greg Hartwig's archive lists station computer lines, a doorbell and a monitor power-on click. The monitor click informed the choice of a short arrival cue. The gate activation scene provides a broadcast reference for the event. Both game sounds are synthesized locally and follow the player's mute setting. [Greg Hartwig’s sound index](https://greghartwig.com/sounds/babylon5.html) · [Gate activation scene](https://clip.cafe/babylon-5-1994/y-i-jumpgate-activated/) · [Audition the game cue](../../docs/reviews/evidence/flight-effects/gate-activation.wav)

@@ -1,0 +1,7 @@
+# Candidate condition AST shape
+
+**Unapproved draft; no parser, evaluator, registry lookup or authorization.** Section 14 lists operation families but does not define example AST shapes. `conditions.v1.schema.json` proposes strict shape for `all`, `any`, `not`, `compare`, `hasFlag`, `hasLicense` and `hasCargo`; `conditions-fixtures.json` has illustrative positive and negative examples. Its nonempty combinators, fanout 32 and integer limits are proposed test bounds, not approved balance or protocol rules. All IDs and metric examples are illustrative, not registered content.
+
+Run `node --test packages/content-schema/conditions-schema.test.mjs` with the coordinator-pinned AJV dependency. Schema validation alone cannot reject duplicate keys already lost during parsing, cap total AST depth/node count, verify references, scope capability, typed metric units, trusted subject, epoch or live policy, or ensure `not` propagates runtime errors rather than negating them. It does not define effects, execute scripts or establish gameplay permissions. Registry semantics, finite resource limits, numeric bounds and server-side authorization require separate coordinator acceptance and tests.
+
+`validate-condition-draft.mjs` composes the provisional iterative depth/node guard with AJV for already-parsed values. It is a review prototype, not a parser, compiler or evaluator. A future input boundary must cap bytes and reject duplicate keys before parsing, and resolve references and permissions after shape validation.

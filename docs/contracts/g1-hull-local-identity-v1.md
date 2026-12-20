@@ -1,0 +1,7 @@
+# G1 hull-local identity v1
+
+**Narrow coordinator acceptance, 2026-11-21.** Within one selected, immutable hull definition, declared slot IDs must be unique among that hull's slots, and mount IDs must be unique among that hull's mounts. Compare already-validated local IDs by exact, case-sensitive string equality without normalization; their allowed grammar remains open. Slots and mounts are separate namespaces: the same spelling may occur once in each. A loadout assignment's `slotId` or `mountId` resolves in its selected hull and its declared namespace; a match on another hull or in the other namespace does not resolve it. This uniqueness requirement is a coordinator choice for unambiguous G1 lookup, not a verbatim specification requirement.
+
+This rule establishes unambiguous local identity only. It does not decide whether multiple equipment assignments can occupy one location, the scope of shared sockets, weapon-group uniqueness or membership, fitting, equipment-instance ownership, hull revisions, or authorization. These remain open and no gameplay implementation follows from this acceptance.
+
+Evidence: `docs/reviews/g1-local-identity-decision-draft.md`, `docs/reviews/g1-local-identity-candidate-self-review.md`, `docs/reviews/g1-local-identity-independent-review.md`, and their schema/reference tests. The current draft schema's whole-object `uniqueItems` does not enforce this rule.

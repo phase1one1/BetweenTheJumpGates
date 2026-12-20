@@ -1,0 +1,261 @@
+{
+  "id": "galaxy.free_captain.system_bodies",
+  "schemaVersion": 1,
+  "note": "Gates (owner 2026-12-05): each system's gate sits on a radius from the system centre with its axis pointing outward along it (gate: yaw radians, 0 = +z, and position), turned so the axis clears every body both ways by the BODY_RULE angles. Bodies (owner 2026-12-05): canon systems show only the bodies canon gives them. Epsilon has Epsilon III alone; Sol has Earth, Luna and Mars; canon homeworlds and canon places (Centauri Prime, Narn, Minbar, Brakir, Markab, Zhabar, the Vorlon and Shadow systems and the rest) have only their primary. Non-canon systems keep only their primary too, except a handful where an extra body adds something (Tau Ceti f, Proxima c, Vega IV, Procyon II-a, Gamma Pavonis IV). The Centauri Prime moon is fixed for the chapter 5.4 battle. Placement of an extra: a moon lies within 12 km of the primary, any other planet at least 21 km from the origin and 22.5 km from the primary. Every extra body's orbital shell lies inside the 30 km system boundary. Mars is centred 27 km from the origin. Basis says where the body comes from. Per system: one configured star (spectral class, temperature K, radius in solar radii, distanceAu = apparent sky distance, direction = unit vector from the pilot toward the star) and its bodies. Exactly one body per system is primary and keeps the legacy planet position, radius and clearance (planetBody in planet-flight.mjs) so every port, mission, encounter site and save stays valid. look: system = the system's own planet rendering; every other look (luna, mars, rock, ice, desert, gas-*) is drawn by the same planet renderer (apps/client/planet-body.js).",
+  "systems": [
+    {"id":"epsilon",
+     "gate":{"yaw":0.646,"position":[2167,0,2875]},
+     "star":{"name":"Epsilon Eridani","spectralClass":"K2V","temperatureK":5084,"radiusSolar":0.74,"distanceAu":1,"direction":[0.538,0.754,-0.377],"basis":"real star; the canon B5 sun"},
+     "bodies":[
+      {"id":"epsilon-primary","name":"Epsilon III","kind":"planet","primary":true,"x":-2312,"y":-1709,"z":6868,"radius":3800,"clearance":78,"look":"system"}
+     ]},
+    {"id":"new_harbor",
+     "gate":{"yaw":1.204,"position":[3361,0,1290]},
+     "star":{"name":"Ross 128","spectralClass":"M4V","temperatureK":3192,"radiusSolar":0.2,"distanceAu":0.35,"direction":[0.07,0.098,-0.993],"basis":"real star"},
+     "bodies":[
+      {"id":"new_harbor-primary","name":"Ross 128 b","kind":"planet","primary":true,"x":-2312,"y":-1709,"z":6868,"radius":3800,"clearance":78,"look":"system"}
+     ]},
+    {"id":"wayfarer",
+     "gate":{"yaw":0.716,"position":[2108,0,2425]},
+     "star":{"name":"Tau Ceti","spectralClass":"G8V","temperatureK":5344,"radiusSolar":0.79,"distanceAu":1,"direction":[0.488,-0.245,-0.837],"basis":"real star"},
+     "bodies":[
+      {"id":"wayfarer-primary","name":"Tau Ceti e","kind":"planet","primary":true,"x":-2312,"y":-1709,"z":6868,"radius":3800,"clearance":78,"look":"system"},
+      {"id":"wayfarer-tau-ceti-f","name":"Tau Ceti f","kind":"planet","primary":false,"x":20040,"y":-7647,"z":-4252,"radius":2349,"clearance":114,"look":"ice","basis":"real candidate planet, cold super-Earth far out"}
+     ]},
+    {"id":"riftwatch",
+     "gate":{"yaw":4.381,"position":[-3085,0,-1062]},
+     "star":{"name":"Sector 14 Primary","spectralClass":"F7V","temperatureK":6300,"radiusSolar":1.25,"distanceAu":1.2,"direction":[-0.87,0.321,-0.375],"basis":"fictional frontier F star"},
+     "bodies":[
+      {"id":"riftwatch-primary","name":"Sector 14 II","kind":"planet","primary":true,"x":-2312,"y":-1709,"z":6868,"radius":3800,"clearance":78,"look":"system"}
+     ]},
+    {"id":"sol",
+     "gate":{"yaw":1.641,"position":[3303,0,-231]},
+     "star":{"name":"Sol","spectralClass":"G2V","temperatureK":5772,"radiusSolar":1,"distanceAu":1,"direction":[0.621,0.421,-0.661],"basis":"real star"},
+     "bodies":[
+      {"id":"earth","name":"Earth","kind":"planet","primary":true,"x":-2312,"y":-1709,"z":6868,"radius":3800,"clearance":78,"look":"system"},
+      {"id":"luna","name":"Luna","kind":"moon","primary":false,"x":-13606,"y":-2087,"z":9640,"radius":1000,"clearance":60,"look":"luna","basis":"real moon of Earth, about 11.6 km from it in game scale"},
+      {"id":"mars","name":"Mars","kind":"planet","primary":false,"x":-23297.145326920425,"y":1803.6499607938392,"z":-13527.374705953795,"radius":2000,"clearance":70,"look":"mars","basis":"real planet, 27 km from the origin on the far side from Earth and the gate"}
+     ]},
+    {"id":"proxima",
+     "gate":{"yaw":4.817,"position":[-3052,0,321]},
+     "star":{"name":"Proxima Centauri","spectralClass":"M5.5V","temperatureK":3042,"radiusSolar":0.15,"distanceAu":0.3,"direction":[-0.192,-0.393,-0.899],"basis":"real star; small red dwarf"},
+     "bodies":[
+      {"id":"proxima-primary","name":"Proxima b","kind":"planet","primary":true,"x":-2312,"y":-1709,"z":6868,"radius":3800,"clearance":78,"look":"system"},
+      {"id":"proxima-proxima-c","name":"Proxima c","kind":"planet","primary":false,"x":-20013,"y":-2098,"z":-16186,"radius":2042,"clearance":106,"look":"ice","basis":"real candidate planet, cold and far out"}
+     ]},
+    {"id":"arcturus",
+     "gate":{"yaw":0.716,"position":[2044,0,2352]},
+     "star":{"name":"Deneb","spectralClass":"A2Ia","temperatureK":8525,"radiusSolar":203,"distanceAu":60,"direction":[-0.372,0.128,-0.919],"basis":"real star; blue-white supergiant, huge but far"},
+     "bodies":[
+      {"id":"arcturus-primary","name":"Deneb IV","kind":"planet","primary":true,"x":-2312,"y":-1709,"z":6868,"radius":3800,"clearance":78,"look":"system"}
+     ]},
+    {"id":"carthage_reach",
+     "gate":{"yaw":4.363,"position":[-2974,0,-1082]},
+     "star":{"name":"Bellatrix","spectralClass":"B2III","temperatureK":21800,"radiusSolar":6,"distanceAu":8,"direction":[0.822,-0.234,-0.519],"basis":"real Orion star; hot blue giant"},
+     "bodies":[
+      {"id":"carthage_reach-primary","name":"Orion III","kind":"planet","primary":true,"x":-2312,"y":-1709,"z":6868,"radius":3800,"clearance":78,"look":"system"}
+     ]},
+    {"id":"meridian_spur",
+     "gate":{"yaw":0.611,"position":[2065,0,2949]},
+     "star":{"name":"Vega","spectralClass":"A0V","temperatureK":9602,"radiusSolar":2.36,"distanceAu":2.2,"direction":[-0.777,0.339,-0.531],"basis":"real star; blue-white and big"},
+     "bodies":[
+      {"id":"meridian_spur-primary","name":"Vega II","kind":"planet","primary":true,"x":-2312,"y":-1709,"z":6868,"radius":3800,"clearance":78,"look":"system"},
+      {"id":"meridian_spur-vega-iv","name":"Vega IV","kind":"planet","primary":false,"x":17354,"y":-4366,"z":-16017,"radius":3269,"clearance":137,"look":"ice","basis":"invented; Vega has a debris disc and suspected outer worlds"}
+     ]},
+    {"id":"farpoint_relay",
+     "gate":{"yaw":0.628,"position":[1918,0,2640]},
+     "star":{"name":"Procyon","spectralClass":"F5IV-V","temperatureK":6530,"radiusSolar":2.05,"distanceAu":1.8,"direction":[0.344,-0.028,-0.938],"basis":"real star; yellow-white subgiant"},
+     "bodies":[
+      {"id":"farpoint_relay-primary","name":"Procyon II","kind":"planet","primary":true,"x":-2312,"y":-1709,"z":6868,"radius":3800,"clearance":78,"look":"system"},
+      {"id":"farpoint_relay-procyon-ii-a","name":"Procyon II-a","kind":"moon","primary":false,"x":-11656,"y":-3387,"z":10940,"radius":746,"clearance":74,"look":"luna","basis":"invented"}
+     ]},
+    {"id":"centauri_prime",
+     "gate":{"yaw":0.663,"position":[2006,0,2568]},
+     "star":{"name":"Primus","spectralClass":"F3V","temperatureK":6700,"radiusSolar":1.4,"distanceAu":1.2,"direction":[0.224,-0.366,-0.903],"basis":"fictional; bright white-gold sun for the Republic seat"},
+     "bodies":[
+      {"id":"centauri_prime-primary","name":"Centauri Prime","kind":"planet","primary":true,"x":-2312,"y":-1709,"z":6868,"radius":3800,"clearance":78,"look":"system"},
+      {"id":"centauri_prime-moon","name":"Centauri Prime's moon","kind":"moon","primary":false,"x":2589,"y":3865,"z":7428,"radius":850,"clearance":60,"look":"luna","basis":"invented; canon is uncertain about the Prime's moons. Placed 8 km sunward of the chapter 5.4 battle point above the night side, so a ship can hide in its shadow"}
+     ]},
+    {"id":"ragesh",
+     "gate":{"yaw":5.044,"position":[-2855,0,983]},
+     "star":{"name":"Ragesh","spectralClass":"M0V","temperatureK":3750,"radiusSolar":0.53,"distanceAu":0.5,"direction":[-0.744,0.167,-0.646],"basis":"fictional; dim orange-red dwarf"},
+     "bodies":[
+      {"id":"ragesh-primary","name":"Ragesh","kind":"planet","primary":true,"x":-2312,"y":-1709,"z":6868,"radius":3800,"clearance":78,"look":"system"}
+     ]},
+    {"id":"vesari_gate",
+     "gate":{"yaw":0.75,"position":[2092,0,2243]},
+     "star":{"name":"Beta Hydri","spectralClass":"G2IV","temperatureK":5872,"radiusSolar":1.8,"distanceAu":1,"direction":[0.883,-0.209,-0.42],"basis":"real star; ageing sun-like subgiant"},
+     "bodies":[
+      {"id":"vesari_gate-primary","name":"Beta Hydri II","kind":"planet","primary":true,"x":-2312,"y":-1709,"z":6868,"radius":3800,"clearance":78,"look":"system"}
+     ]},
+    {"id":"selari_crossing",
+     "gate":{"yaw":4.52,"position":[-3061,0,-595]},
+     "star":{"name":"Delta Pavonis","spectralClass":"G8IV","temperatureK":5604,"radiusSolar":1.2,"distanceAu":1.1,"direction":[-0.445,0.345,-0.827],"basis":"real star; golden subgiant"},
+     "bodies":[
+      {"id":"selari_crossing-primary","name":"Delta Pavonis II","kind":"planet","primary":true,"x":-2312,"y":-1709,"z":6868,"radius":3800,"clearance":78,"look":"system"}
+     ]},
+    {"id":"crestfall_estate",
+     "gate":{"yaw":0.995,"position":[2655,0,1724]},
+     "star":{"name":"Gamma Pavonis","spectralClass":"F9V","temperatureK":6150,"radiusSolar":1.1,"distanceAu":1,"direction":[-0.103,0,-0.995],"basis":"real star; pale yellow-white"},
+     "bodies":[
+      {"id":"crestfall_estate-primary","name":"Gamma Pavonis II","kind":"planet","primary":true,"x":-2312,"y":-1709,"z":6868,"radius":3800,"clearance":78,"look":"system"},
+      {"id":"crestfall_estate-gamma-pavonis-iv","name":"Gamma Pavonis IV","kind":"planet","primary":false,"x":11831,"y":3554,"z":-19957,"radius":1786,"clearance":100,"look":"desert","basis":"invented outer desert world"}
+     ]},
+    {"id":"silaris_foundry",
+     "gate":{"yaw":0.663,"position":[1977,0,2530]},
+     "star":{"name":"Capella","spectralClass":"G8III","temperatureK":4970,"radiusSolar":12,"distanceAu":5,"direction":[0.608,-0.354,-0.711],"basis":"real star; golden giant"},
+     "bodies":[
+      {"id":"silaris_foundry-primary","name":"Capella III","kind":"planet","primary":true,"x":-2312,"y":-1709,"z":6868,"radius":3800,"clearance":78,"look":"system"}
+     ]},
+    {"id":"narn",
+     "gate":{"yaw":4.381,"position":[-3080,0,-1061]},
+     "star":{"name":"Narn Primary","spectralClass":"K0III","temperatureK":4800,"radiusSolar":6,"distanceAu":5,"direction":[-0.937,0.217,-0.273],"basis":"fictional; orange giant over an arid, hard homeworld"},
+     "bodies":[
+      {"id":"narn-primary","name":"Narn","kind":"planet","primary":true,"x":-2312,"y":-1709,"z":6868,"radius":3800,"clearance":78,"look":"system"}
+     ]},
+    {"id":"gorash",
+     "gate":{"yaw":5.044,"position":[-2855,0,983]},
+     "star":{"name":"Gorash","spectralClass":"K7V","temperatureK":4000,"radiusSolar":0.62,"distanceAu":0.55,"direction":[0.588,-0.161,-0.793],"basis":"fictional; deep orange dwarf"},
+     "bodies":[
+      {"id":"gorash-primary","name":"Gorash","kind":"planet","primary":true,"x":-2312,"y":-1709,"z":6868,"radius":3800,"clearance":78,"look":"system"}
+     ]},
+    {"id":"sigma_957",
+     "gate":{"yaw":0.768,"position":[2167,0,2244]},
+     "star":{"name":"Sigma 957","spectralClass":"F1V","temperatureK":7150,"radiusSolar":1.5,"distanceAu":1.3,"direction":[-0.034,0.364,-0.931],"basis":"fictional catalogue star; white"},
+     "bodies":[
+      {"id":"sigma_957-primary","name":"Sigma 957 II","kind":"planet","primary":true,"x":-2312,"y":-1709,"z":6868,"radius":3800,"clearance":78,"look":"system"}
+     ]},
+    {"id":"kar_desh_belt",
+     "gate":{"yaw":1.012,"position":[2644,0,1652]},
+     "star":{"name":"Ventari","spectralClass":"K4V","temperatureK":4550,"radiusSolar":0.72,"distanceAu":0.8,"direction":[-0.533,0.029,-0.846],"basis":"fictional; amber dwarf"},
+     "bodies":[
+      {"id":"kar_desh_belt-primary","name":"Ventari","kind":"planet","primary":true,"x":-2312,"y":-1709,"z":6868,"radius":3800,"clearance":78,"look":"system"}
+     ]},
+    {"id":"gthar_approach",
+     "gate":{"yaw":0.942,"position":[2559,0,1859]},
+     "star":{"name":"Quadrant 14","spectralClass":"A7V","temperatureK":7900,"radiusSolar":1.7,"distanceAu":1.5,"direction":[0.872,-0.355,-0.337],"basis":"fictional; cold white"},
+     "bodies":[
+      {"id":"gthar_approach-primary","name":"Quadrant 14 II","kind":"planet","primary":true,"x":-2312,"y":-1709,"z":6868,"radius":3800,"clearance":78,"look":"system"}
+     ]},
+    {"id":"minbar",
+     "gate":{"yaw":1.239,"position":[3116,0,1073]},
+     "star":{"name":"Minbar Primary","spectralClass":"F9V","temperatureK":5950,"radiusSolar":1.05,"distanceAu":1,"direction":[-0.689,0.225,-0.689],"basis":"fictional; gold-white, steady like the Minbari"},
+     "bodies":[
+      {"id":"minbar-primary","name":"Minbar","kind":"planet","primary":true,"x":-2312,"y":-1709,"z":6868,"radius":3800,"clearance":78,"look":"system"}
+     ]},
+    {"id":"valens_passage",
+     "gate":{"yaw":5.079,"position":[-3123,0,1199]},
+     "star":{"name":"Valen's Light","spectralClass":"K1V","temperatureK":5200,"radiusSolar":0.85,"distanceAu":0.9,"direction":[0.175,-0.126,-0.976],"basis":"fictional; warm gold"},
+     "bodies":[
+      {"id":"valens_passage-primary","name":"Valen's Passage II","kind":"planet","primary":true,"x":-2312,"y":-1709,"z":6868,"radius":3800,"clearance":78,"look":"system"}
+     ]},
+    {"id":"luminous_reach",
+     "gate":{"yaw":4.363,"position":[-2921,0,-1063]},
+     "star":{"name":"Sigma Draconis","spectralClass":"K0V","temperatureK":5300,"radiusSolar":0.78,"distanceAu":0.7,"direction":[0.373,0.399,-0.838],"basis":"real star; orange-yellow, close and bright"},
+     "bodies":[
+      {"id":"luminous_reach-primary","name":"Sigma Draconis II","kind":"planet","primary":true,"x":-2312,"y":-1709,"z":6868,"radius":3800,"clearance":78,"look":"system"}
+     ]},
+    {"id":"teshar_gate",
+     "gate":{"yaw":0.663,"position":[1942,0,2486]},
+     "star":{"name":"Psi Draconis","spectralClass":"F5V","temperatureK":6420,"radiusSolar":1.9,"distanceAu":1.6,"direction":[-0.863,0.063,-0.502],"basis":"real star; pale yellow-white"},
+     "bodies":[
+      {"id":"teshar_gate-primary","name":"Psi Draconis II","kind":"planet","primary":true,"x":-2312,"y":-1709,"z":6868,"radius":3800,"clearance":78,"look":"system"}
+     ]},
+    {"id":"silent_spire",
+     "gate":{"yaw":0.663,"position":[1971,0,2522]},
+     "star":{"name":"Sector 83 Primary","spectralClass":"M2V","temperatureK":3600,"radiusSolar":0.45,"distanceAu":0.45,"direction":[0.766,-0.307,-0.565],"basis":"fictional; faint red dwarf"},
+     "bodies":[
+      {"id":"silent_spire-primary","name":"Sector 83 II","kind":"planet","primary":true,"x":-2312,"y":-1709,"z":6868,"radius":3800,"clearance":78,"look":"system"}
+     ]},
+    {"id":"zhabar",
+     "gate":{"yaw":1.152,"position":[2889,0,1286]},
+     "star":{"name":"Zhabar","spectralClass":"K6V","temperatureK":4200,"radiusSolar":0.65,"distanceAu":0.7,"direction":[-0.304,0.24,-0.922],"basis":"fictional; dull orange"},
+     "bodies":[
+      {"id":"zhabar-primary","name":"Zhabar","kind":"planet","primary":true,"x":-2312,"y":-1709,"z":6868,"radius":3800,"clearance":78,"look":"system"}
+     ]},
+    {"id":"zagros",
+     "gate":{"yaw":1.257,"position":[3054,0,992]},
+     "star":{"name":"Zagros","spectralClass":"F1V","temperatureK":7000,"radiusSolar":1.5,"distanceAu":1.3,"direction":[-0.272,-0.099,-0.957],"basis":"fictional; blue-white"},
+     "bodies":[
+      {"id":"zagros-primary","name":"Zagros","kind":"planet","primary":true,"x":-2312,"y":-1709,"z":6868,"radius":3800,"clearance":78,"look":"system"}
+     ]},
+    {"id":"green_anvil",
+     "gate":{"yaw":4.381,"position":[-3106,0,-1069]},
+     "star":{"name":"Fendamir","spectralClass":"K2III","temperatureK":4400,"radiusSolar":9,"distanceAu":5,"direction":[0.694,0.452,-0.56],"basis":"fictional; orange giant"},
+     "bodies":[
+      {"id":"green_anvil-primary","name":"Fendamir","kind":"planet","primary":true,"x":-2312,"y":-1709,"z":6868,"radius":3800,"clearance":78,"look":"system"}
+     ]},
+    {"id":"split_crest",
+     "gate":{"yaw":0.681,"position":[1902,0,2349]},
+     "star":{"name":"Krindar","spectralClass":"M3V","temperatureK":3450,"radiusSolar":0.36,"distanceAu":0.4,"direction":[-0.882,0.096,-0.461],"basis":"fictional; red dwarf"},
+     "bodies":[
+      {"id":"split_crest-primary","name":"Krindar","kind":"planet","primary":true,"x":-2312,"y":-1709,"z":6868,"radius":3800,"clearance":78,"look":"system"}
+     ]},
+    {"id":"thorn_pass",
+     "gate":{"yaw":1.274,"position":[2933,0,897]},
+     "star":{"name":"D'Grn","spectralClass":"G7V","temperatureK":5450,"radiusSolar":0.92,"distanceAu":0.95,"direction":[0.429,-0.258,-0.866],"basis":"fictional; hard yellow"},
+     "bodies":[
+      {"id":"thorn_pass-primary","name":"D'Grn","kind":"planet","primary":true,"x":-2312,"y":-1709,"z":6868,"radius":3800,"clearance":78,"look":"system"}
+     ]},
+    {"id":"brakir",
+     "gate":{"yaw":5.061,"position":[-2973,0,1082]},
+     "star":{"name":"Brakir","spectralClass":"A4V","temperatureK":8800,"radiusSolar":2,"distanceAu":2,"direction":[0.131,0.266,-0.955],"basis":"fictional; white-blue"},
+     "bodies":[
+      {"id":"brakir-primary","name":"Brakir","kind":"planet","primary":true,"x":-2312,"y":-1709,"z":6868,"radius":3800,"clearance":78,"look":"system"}
+     ]},
+    {"id":"markab",
+     "gate":{"yaw":4.381,"position":[-3038,0,-1046]},
+     "star":{"name":"Markab","spectralClass":"B9III","temperatureK":10000,"radiusSolar":4.7,"distanceAu":4,"direction":[-0.674,-0.075,-0.735],"basis":"real star; blue-white giant"},
+     "bodies":[
+      {"id":"markab-primary","name":"Markab","kind":"planet","primary":true,"x":-2312,"y":-1709,"z":6868,"radius":3800,"clearance":78,"look":"system"}
+     ]},
+    {"id":"vreetan",
+     "gate":{"yaw":5.061,"position":[-3066,0,1116]},
+     "star":{"name":"Vreetan","spectralClass":"DA","temperatureK":14000,"radiusSolar":0.013,"distanceAu":0.02,"direction":[0.839,-0.467,-0.28],"basis":"fictional; a white dwarf, tiny and blue-white"},
+     "bodies":[
+      {"id":"vreetan-primary","name":"Vreetan","kind":"planet","primary":true,"x":-2312,"y":-1709,"z":6868,"radius":3800,"clearance":78,"look":"system"}
+     ]},
+    {"id":"copper_exchange",
+     "gate":{"yaw":0.698,"position":[2128,0,2536]},
+     "star":{"name":"Mokafa","spectralClass":"K3V","temperatureK":4750,"radiusSolar":0.7,"distanceAu":0.8,"direction":[-0.564,0.117,-0.817],"basis":"fictional; rust-orange dwarf"},
+     "bodies":[
+      {"id":"copper_exchange-primary","name":"Mokafa","kind":"planet","primary":true,"x":-2312,"y":-1709,"z":6868,"radius":3800,"clearance":78,"look":"system"}
+     ]},
+    {"id":"vorlon_approach",
+     "gate":{"yaw":5.061,"position":[-3025,0,1101]},
+     "star":{"name":"Vorlon Approach Primary","spectralClass":"B8V","temperatureK":12000,"radiusSolar":3,"distanceAu":3,"direction":[0.004,-0.224,-0.975],"basis":"fictional; hot blue-white, Vorlon space"},
+     "bodies":[
+      {"id":"vorlon_approach-primary","name":"Vorlon Approach II","kind":"planet","primary":true,"x":-2312,"y":-1709,"z":6868,"radius":3800,"clearance":78,"look":"system"}
+     ]},
+    {"id":"vorlon_homeworld",
+     "gate":{"yaw":4.468,"position":[-2662,0,-664]},
+     "star":{"name":"Vorlon Primary","spectralClass":"B3V","temperatureK":18000,"radiusSolar":4,"distanceAu":4,"direction":[0.534,0.305,-0.788],"basis":"fictional; very hot blue"},
+     "bodies":[
+      {"id":"vorlon_homeworld-primary","name":"Vorlon Homeworld","kind":"planet","primary":true,"x":-2312,"y":-1709,"z":6868,"radius":3800,"clearance":78,"look":"system"}
+     ]},
+    {"id":"zhadum",
+     "gate":{"yaw":4.869,"position":[-2484,0,393]},
+     "star":{"name":"Z'ha'dum Primary","spectralClass":"M0III","temperatureK":3800,"radiusSolar":40,"distanceAu":12,"direction":[-0.945,-0.05,-0.325],"basis":"fictional; an ancient dim red giant over a dead world"},
+     "bodies":[
+      {"id":"zhadum-primary","name":"Z'ha'dum","kind":"planet","primary":true,"x":-2312,"y":-1709,"z":6868,"radius":3800,"clearance":78,"look":"system"}
+     ]},
+    {"id":"outer_veil",
+     "gate":{"yaw":0.576,"position":[1694,0,2608]},
+     "star":{"name":"The Rim","spectralClass":"M7V","temperatureK":2800,"radiusSolar":0.12,"distanceAu":0.2,"direction":[0.625,-0.4,-0.671],"basis":"fictional; faint ember at the galaxy rim"},
+     "bodies":[
+      {"id":"outer_veil-primary","name":"Rim I","kind":"planet","primary":true,"x":-2312,"y":-1709,"z":6868,"radius":3800,"clearance":78,"look":"system"}
+     ]},
+    {"id":"silent_archive",
+     "gate":{"yaw":0.803,"position":[2097,0,2025]},
+     "star":{"name":"Ikarra","spectralClass":"F8V","temperatureK":6000,"radiusSolar":1.1,"distanceAu":0.7,"direction":[-0.142,0.14,-0.98],"basis":"fictional; pale yellow-white"},
+     "bodies":[
+      {"id":"silent_archive-primary","name":"Ikarra","kind":"planet","primary":true,"x":-2312,"y":-1709,"z":6868,"radius":3800,"clearance":78,"look":"system"}
+     ]},
+    {"id":"coriana",
+     "gate":{"yaw":1.204,"position":[3361,0,1290]},
+     "star":{"name":"Coriana","spectralClass":"K5V","temperatureK":4350,"radiusSolar":0.68,"distanceAu":0.75,"direction":[-0.428,-0.2,-0.881],"basis":"fictional; amber dwarf"},
+     "bodies":[
+      {"id":"coriana-primary","name":"Coriana","kind":"planet","primary":true,"x":-2312,"y":-1709,"z":6868,"radius":3800,"clearance":78,"look":"system"}
+     ]}
+  ]
+}

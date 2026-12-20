@@ -1,0 +1,16 @@
+{
+  "weights": {
+    "civilian": {"standard": 82, "veteran": 15, "champion": 3},
+    "smuggler": {"standard": 66, "veteran": 28, "champion": 6},
+    "pirate": {"standard": 71, "veteran": 23, "champion": 6}
+  },
+  "trafficChampionMultiplier": {"capital": 0.8, "exchange": 1, "industry": 1, "regional": 1.1, "border": 1.2, "frontier": 1.25, "isolated": 1.1},
+  "tierOrder": ["green", "standard", "veteran", "elite", "champion"],
+  "tiers": {
+    "green": {"label": "Green crew", "throttle": 0.8, "turn": 0.8, "weave": 0.4, "cooldown": 1.0,"structure": 0.6, "shield": 0.6, "weaponDamage": 0.75, "creditBonus": 0, "rarePercent": 8},
+    "standard": {"label": "Standard crew", "throttle": 0.9, "turn": 0.9, "weave": 0.85, "cooldown": 1.0,"structure": 1, "shield": 1, "weaponDamage": 1, "creditBonus": 0, "rarePercent": 15.5, "uniquePercent": 0.5},
+    "veteran": {"label": "Veteran crew", "throttle": 1.0, "turn": 1.0, "cooldown": 0.92,"structure": 1.2, "shield": 1.15, "weaponDamage": 1.12, "creditBonus": 18, "rarePercent": 20.5, "uniquePercent": 1.5},
+    "elite": {"label": "Elite crew", "throttle": 1.0, "turn": 1.0, "cooldown": 0.85,"structure": 1.35, "shield": 1.25, "weaponDamage": 1.2, "creditBonus": 30, "rarePercent": 26, "uniquePercent": 3},
+    "champion": {"label": "Champion captain", "throttle": 1.0, "turn": 1.0, "cooldown": 0.85,"structure": 1.5, "shield": 1.4, "weaponDamage": 1.3, "creditBonus": 48, "rarePercent": 32, "uniquePercent": 5}
+  }
+}

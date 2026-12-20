@@ -1,0 +1,1298 @@
+{
+  "damageTypes": {
+    "thermal": {
+      "shield": 1.25,
+      "armor": 0.7,
+      "hull": 1
+    },
+    "particle": {
+      "shield": 0.8,
+      "armor": 1.2,
+      "hull": 1
+    },
+    "impact": {
+      "shield": 0.65,
+      "armor": 1.45,
+      "hull": 1.1
+    },
+    "penetrator": {
+      "shield": 0.65,
+      "armor": 1,
+      "hull": 2.4
+    },
+    "blast": {
+      "shield": 0.95,
+      "armor": 1.1,
+      "hull": 1.3
+    },
+    "nuclear": {
+      "shield": 1.5,
+      "armor": 1.1,
+      "hull": 1.3
+    },
+    "fragmentation": {
+      "shield": 0.85,
+      "armor": 0.55,
+      "hull": 1.55
+    }
+  },
+  "weapons": {
+    "rail": {
+      "name": "Flank coilgun",
+      "primitive": "charged_projectile",
+      "damageType": "impact",
+      "damage": 38,
+      "cooldown": 0.6,
+      "range": 5000,
+      "fullRange": 5000,
+      "endDamage": 1,
+      "radius": 1.05,
+      "playerRadius": 2.5,
+      "speed": 6375,
+      "ammo": "sabot",
+      "color": "#ffe6a1",
+      "chargeSeconds": 0.7,
+      "rockDamage": 2.2
+    },
+    "seeker": {
+      "name": "Sparrow training launcher",
+      "primitive": "guided_projectile",
+      "damageType": "blast",
+      "damage": 37,
+      "energyCost": 5,
+      "cooldown": 1.35,
+      "range": 5320,
+      "fullRange": 1520,
+      "endDamage": 0.9,
+      "radius": 1.7,
+      "playerRadius": 2.5,
+      "speed": 680,
+      "turnRate": 1.3,
+      "acquisitionCos": 0.87,
+      "lockSeconds": 0.4,
+      "armingRange": 35,
+      "ammo": "sparrow",
+      "color": "#ffc579"
+    },
+    "trainer": {
+      "name": "Range transponder pulse",
+      "primitive": "beam",
+      "damageType": "thermal",
+      "damage": 12,
+      "energyCost": 8.4,
+      "cooldown": 1.1,
+      "range": 2300,
+      "fullRange": 320,
+      "falloffRange": 1150,
+      "falloffDamage": 0.32,
+      "endDamage": 0.08,
+      "radius": 0.45,
+      "playerRadius": 1.5,
+      "flashSeconds": 0.14,
+      "color": "#eda3fa"
+    },
+    "rapier": {
+      "name": "Rapier rapid emitter",
+      "primitive": "projectile",
+      "damageType": "particle",
+      "damage": 8,
+      "energyCost": 5,
+      "cooldown": 0.16,
+      "range": 2400,
+      "fullRange": 420,
+      "endDamage": 0.55,
+      "radius": 1.2,
+      "playerRadius": 4,
+      "speed": 1305,
+      "color": "#ffd285"
+    },
+    "quarry": {
+      "name": "Quarry heavy particle gun",
+      "primitive": "projectile",
+      "damageType": "particle",
+      "damage": 43,
+      "energyCost": 25,
+      "cooldown": 0.97,
+      "range": 3000,
+      "fullRange": 640,
+      "endDamage": 0.68,
+      "radius": 2.9,
+      "playerRadius": 4.5,
+      "speed": 470,
+      "color": "#f69873"
+    },
+    "thread": {
+      "name": "Thread precision projector",
+      "primitive": "beam",
+      "damageType": "particle",
+      "damage": 18,
+      "energyCost": 20,
+      "cooldown": 0.62,
+      "range": 4800,
+      "fullRange": 1800,
+      "endDamage": 0.27,
+      "radius": 0.23,
+      "playerRadius": 1.5,
+      "flashSeconds": 0.13,
+      "color": "#84bcff"
+    },
+    "threadBurst": {
+      "name": "Thread precision projector",
+      "primitive": "beam",
+      "damageType": "particle",
+      "damage": 7.5,
+      "energyCost": 40,
+      "cooldown": 0.62,
+      "burstShots": 3,
+      "burstSeconds": 0.1,
+      "range": 4800,
+      "fullRange": 1800,
+      "endDamage": 0.27,
+      "radius": 0.23,
+      "playerRadius": 1.5,
+      "flashSeconds": 0.13,
+      "color": "#84bcff"
+    },
+    "fusionBurst": {
+      "name": "Minbari fusion cannon",
+      "primitive": "beam",
+      "damageType": "particle",
+      "damage": 61,
+      "energyCost": 40,
+      "cooldown": 0.62,
+      "burstShots": 3,
+      "burstSeconds": 0.1,
+      "range": 4800,
+      "fullRange": 1800,
+      "endDamage": 0.27,
+      "radius": 0.23,
+      "playerRadius": 1.5,
+      "flashSeconds": 0.13,
+      "color": "#84bcff"
+    },
+    "talon": {
+      "name": "Talon close escort cannon",
+      "primitive": "projectile",
+      "damageType": "thermal",
+      "damage": 12,
+      "energyCost": 6,
+      "cooldown": 0.13,
+      "range": 1500,
+      "fullRange": 230,
+      "endDamage": 0.24,
+      "radius": 2.1,
+      "playerRadius": 4,
+      "speed": 575,
+      "color": "#b2f084"
+    },
+    "laneMissile": {
+      "name": "Lane pursuit missile",
+      "primitive": "guided_projectile",
+      "damageType": "blast",
+      "damage": 6,
+      "energyCost": 5,
+      "cooldown": 1.35,
+      "range": 4256,
+      "fullRange": 320,
+      "endDamage": 0.9,
+      "radius": 1.7,
+      "speed": 610,
+      "turnRate": 1.05,
+      "acquisitionCos": 0.87,
+      "lockSeconds": 0.4,
+      "armingRange": 25,
+      "ammo": "sparrow",
+      "color": "#ff9966"
+    }
+  },
+  "heritage": {
+    "tungstenRail": {
+      "faction": "Narn inspired",
+      "notes": "Hold secondary to charge the magnetic rails, then release to fire a tungsten rod."
+    },
+    "lightGuided": {
+      "faction": "Independent",
+      "notes": "An agile guided round for fast, lightly armored contacts."
+    },
+    "mediumGuided": {
+      "faction": "Centauri inspired",
+      "notes": "A balanced midrange guided round."
+    },
+    "heavyGuided": {
+      "faction": "Narn inspired",
+      "notes": "A long-range heavy warhead with a wide turning circle and reinforced casing."
+    },
+    "laserPointDefense": {
+      "faction": "Earth civilian",
+      "notes": "Automatically intercepts incoming missiles using capacitor energy."
+    },
+    "minigunPointDefense": {
+      "faction": "Earth civilian",
+      "notes": "Uses one ammunition burst for each automatic interception attempt."
+    },
+    "lumen": {
+      "faction": "Earth civilian",
+      "notes": "Short work-laser pulses adapted for close defense."
+    },
+    "rail": {
+      "faction": "Earth civilian",
+      "notes": "Hold secondary until the coils are charged. Release to launch one sabot."
+    },
+    "pulse": {
+      "faction": "Earth Alliance inspired",
+      "notes": "Fast discrete energy bolts for convoy escort."
+    },
+    "seeker": {
+      "faction": "Earth civilian",
+      "notes": "A finite six-round training rack. Hold secondary to acquire a drone."
+    },
+    "lance": {
+      "faction": "Independent",
+      "notes": "Survey equipment refitted for a focused particle discharge."
+    },
+    "rapier": {
+      "faction": "Centauri inspired",
+      "notes": "A light dueling adaptation inspired by rapid Centauri fire. Low energy per shot rewards tracking."
+    },
+    "quarry": {
+      "faction": "Narn inspired",
+      "notes": "An original heavy particle adaptation. Slow bolts hit armor hard and leave time to evade."
+    },
+    "thread": {
+      "faction": "Minbari inspired",
+      "notes": "A civilian training interpretation of a precise neutron-style beam. Narrow aim, long reach, high draw."
+    },
+    "talon": {
+      "faction": "Drazi inspired",
+      "notes": "A brawler's rapid, short-range pulse stream. Brief trigger bursts conserve the capacitor."
+    }
+  },
+  "outfits": {
+    "coilgun": {
+      "name": "Coil accelerator",
+      "art": "outfit-art/coilgun.webp",
+      "origin": "Earth Alliance civilian suppliers",
+      "description": "A charged linear accelerator launches tungsten rods from the flank mount. Hold to wind the coils, release to fire.",
+      "quote": {
+        "text": "Wind it, hold it, let it go. Their paint job never stood a chance.",
+        "by": "Freighter pilot on the Io run"
+      },
+      "socket": "gun",
+      "size": 1,
+      "massKg": 425,
+      "volumeM3": 2.1,
+      "weapon": "rail",
+      "magazine": 30,
+      "group": "secondary",
+      "quality": {
+        "property": "damage",
+        "label": "Rod damage",
+        "unit": " HP",
+        "rareBonuses": [
+          2,
+          3,
+          5
+        ],
+        "uniqueBonus": 10,
+        "uniqueName": "Quiet Rivet"
+      },
+      "uniqueArt": "outfit-art/coilgun-signature.webp",
+      "uniqueDescription": "A gunsmith wrapped every stage in sound-dampening ribbon and re-timed the coils by hand. Each rod lands harder."
+    },
+    "missileRack": {
+      "name": "Sparrow rack",
+      "art": "outfit-art/missileRack.webp",
+      "origin": "Earth Alliance civilian suppliers",
+      "description": "An eight-cell rack of guided Sparrow rounds. Hold the secondary trigger to acquire a lock.",
+      "quote": {
+        "text": "Six birds. Make every one count, or start practising your apology.",
+        "by": "Earthforce reserve flight instructor"
+      },
+      "socket": "rack",
+      "size": 2,
+      "massKg": 380,
+      "volumeM3": 3.2,
+      "weapon": "seeker",
+      "magazine": 8,
+      "group": "secondary",
+      "quality": {
+        "property": "damage",
+        "label": "Warhead damage",
+        "unit": " HP",
+        "rareBonuses": [
+          8,
+          13,
+          16
+        ],
+        "uniqueBonus": 32,
+        "uniqueName": "Morning Chorus"
+      },
+      "uniqueArt": "outfit-art/missileRack-signature.webp",
+      "uniqueDescription": "A civilian pilot tuned every cell of the rack to the same pale dawn frequency. The warheads are packed denser."
+    },
+    "houseEmitter": {
+      "name": "Rapier cycling head",
+      "art": "outfit-art/houseEmitter.webp",
+      "origin": "Centauri house armouries",
+      "description": "A rapid-cycling particle head adapted from Centauri dueling fire. Low energy per shot rewards steady tracking.",
+      "quote": {
+        "text": "My house has duelled with grace for nine centuries. This merely makes grace faster.",
+        "by": "Centauri house armourer"
+      },
+      "socket": "gun",
+      "size": 1,
+      "massKg": 390,
+      "volumeM3": 2,
+      "weapon": "rapier",
+      "quality": {
+        "property": "damage",
+        "label": "Particle damage",
+        "unit": " HP",
+        "rareBonuses": [
+          1,
+          1.5,
+          2
+        ],
+        "uniqueBonus": 4,
+        "uniqueName": "Glasswing"
+      },
+      "uniqueArt": "outfit-art/houseEmitter-signature.webp",
+      "uniqueDescription": "A Centauri artisan fanned pale-gold crystal vanes around the emitter. Each needle hits harder."
+    },
+    "heavyParticle": {
+      "name": "Quarry accelerator",
+      "art": "outfit-art/heavyParticle.webp",
+      "origin": "Narn mining yards",
+      "description": "A heavy particle accelerator. Slow bolts hit armour hard and leave time to evade.",
+      "quote": {
+        "text": "It cracked asteroids for thirty years. Raiders are softer than asteroids.",
+        "by": "Narn mining foreman"
+      },
+      "socket": "gun",
+      "size": 2,
+      "massKg": 670,
+      "volumeM3": 3,
+      "weapon": "quarry",
+      "quality": {
+        "property": "damage",
+        "label": "Particle damage",
+        "unit": " HP",
+        "rareBonuses": [
+          3,
+          4,
+          6
+        ],
+        "uniqueBonus": 12,
+        "uniqueName": "Bedrock"
+      },
+      "uniqueArt": "outfit-art/heavyParticle-signature.webp",
+      "uniqueDescription": "Rebuilt from a mining accelerator that spent decades cracking ore. Its rust-stained throat hits with the weight of the rock it was made to break."
+    },
+    "precisionEmitter": {
+      "name": "Thread collimator",
+      "art": "outfit-art/precisionEmitter.webp",
+      "origin": "Minbari-pattern training works",
+      "description": "A narrow collimator fires three-pulse bursts at long reach for a high capacitor draw.",
+      "quote": {
+        "text": "Be patient. The beam goes exactly where a steady hand sends it, and nowhere else.",
+        "by": "Minbari worker-caste engineer"
+      },
+      "socket": "gun",
+      "size": 2,
+      "massKg": 515,
+      "volumeM3": 2.7,
+      "weapon": "threadBurst",
+      "quality": {
+        "property": "damage",
+        "label": "Beam damage per pulse",
+        "unit": " HP",
+        "rareBonuses": [
+          1,
+          1.5,
+          2
+        ],
+        "uniqueBonus": 3.5,
+        "uniqueName": "The Last Stitch"
+      },
+      "uniqueArt": "outfit-art/precisionEmitter-signature.webp",
+      "uniqueDescription": "Fine wire wraps the collimator like a stitched seam, and a cool blue light shows through its slots. Each pulse of the burst carries more energy to the same point."
+    },
+    "closeEscort": {
+      "name": "Talon heat sink and cannon",
+      "art": "outfit-art/closeEscort.webp",
+      "origin": "Drazi escort yards",
+      "description": "A heat-sunk rapid cannon. Brief bursts conserve the capacitor and reward closing with the target.",
+      "quote": {
+        "text": "Get close. Closer. Now you fight like a Drazi.",
+        "by": "Drazi escort pilot"
+      },
+      "socket": "gun",
+      "size": 1,
+      "massKg": 405,
+      "volumeM3": 2.4,
+      "weapon": "talon",
+      "quality": {
+        "property": "damage",
+        "label": "Pulse damage",
+        "unit": " HP",
+        "rareBonuses": [
+          1,
+          2,
+          3
+        ],
+        "uniqueBonus": 6,
+        "uniqueName": "Ember Escort"
+      },
+      "uniqueArt": "outfit-art/closeEscort-signature.webp",
+      "uniqueDescription": "A heat-treated barrel and enlarged radiator fins let the Talon run hotter than its makers intended. The glowing fins give it away at a glance."
+    },
+    "mage_mirage": {
+      "name": "Mirage projector",
+      "art": "outfit-art/mage_mirage.webp",
+      "socket": "internal",
+      "size": 1,
+      "massKg": 120,
+      "volumeM3": 0.7
+    },
+    "mage_veil": {
+      "name": "Veil lattice",
+      "art": "outfit-art/mage_veil.webp",
+      "socket": "internal",
+      "size": 1,
+      "massKg": 120,
+      "volumeM3": 0.7
+    },
+    "mage_probe": {
+      "name": "Homunculus survey drone",
+      "art": "outfit-art/mage_probe.webp",
+      "socket": "internal",
+      "size": 1,
+      "massKg": 120,
+      "volumeM3": 0.7
+    },
+    "mage_repair": {
+      "name": "Woven repair module",
+      "art": "outfit-art/mage_repair.webp",
+      "socket": "internal",
+      "size": 1,
+      "massKg": 120,
+      "volumeM3": 0.7
+    }
+  },
+  "hulls": {
+    "meridian": {
+      "name": "Meridian shuttle",
+      "cockpitId": "meridian",
+      "dryMassKg": 98639,
+      "outfitMassKg": 1950,
+      "outfitVolumeM3": 11,
+      "armor": 62,
+      "hull": 80,
+      "cargoCrates": 14,
+      "drive": {
+        "reactorAvailableW": 30000000,
+        "essentialW": 5000000,
+        "driveRatedW": 18000000,
+        "driveRatedThrustN": 20500000,
+        "driveSupportedSpeedMps": 250,
+        "thrustHealthFactor": 1,
+        "driveHealthFactor": 1,
+        "idleFraction": 0.1,
+        "weaponRatedW": 18000000
+      },
+      "mounts": [
+        {
+          "id": "chin",
+          "socket": "gun",
+          "size": 2,
+          "offset": [
+            0,
+            -1.5,
+            15.6
+          ]
+        },
+        {
+          "id": "flank",
+          "socket": "gun",
+          "size": 1,
+          "offset": [
+            4.65,
+            -1.03,
+            6.5
+          ]
+        },
+        {
+          "id": "utility",
+          "socket": "internal",
+          "size": 1
+        },
+        {
+          "id": "mage-utility",
+          "socket": "internal",
+          "size": 1
+        }
+      ]
+    },
+    "kestrel": {
+      "name": "Kestrel escort",
+      "cockpitId": "kestrel",
+      "dryMassKg": 74000,
+      "outfitMassKg": 2150,
+      "outfitVolumeM3": 12,
+      "armor": 78,
+      "hull": 68,
+      "cargoCrates": 6,
+      "drive": {
+        "reactorAvailableW": 28000000,
+        "essentialW": 5000000,
+        "driveRatedW": 16500000,
+        "driveRatedThrustN": 17500000,
+        "driveSupportedSpeedMps": 290,
+        "thrustHealthFactor": 1,
+        "driveHealthFactor": 1,
+        "idleFraction": 0.08,
+        "weaponRatedW": 16000000
+      },
+      "mounts": [
+        {
+          "id": "keel",
+          "socket": "gun",
+          "size": 2,
+          "offset": [
+            0,
+            -0.85,
+            15.1
+          ]
+        },
+        {
+          "id": "rack",
+          "socket": "rack",
+          "size": 2,
+          "offset": [
+            3.3,
+            -0.38,
+            3
+          ]
+        },
+        {
+          "id": "systems",
+          "socket": "internal",
+          "size": 2
+        },
+        {
+          "id": "mage-utility",
+          "socket": "internal",
+          "size": 1
+        }
+      ]
+    },
+    "frontier": {
+      "name": "Frontier cargo lighter",
+      "cockpitId": "frontier",
+      "dryMassKg": 150000,
+      "outfitMassKg": 1950,
+      "outfitVolumeM3": 11,
+      "armor": 85,
+      "hull": 110,
+      "cargoCrates": 40,
+      "drive": {
+        "reactorAvailableW": 30000000,
+        "essentialW": 5000000,
+        "driveRatedW": 18000000,
+        "driveRatedThrustN": 18000000,
+        "driveSupportedSpeedMps": 210,
+        "thrustHealthFactor": 1,
+        "driveHealthFactor": 1,
+        "idleFraction": 0.1,
+        "weaponRatedW": 18000000
+      },
+      "mounts": [
+        {
+          "id": "chin",
+          "socket": "gun",
+          "size": 2,
+          "offset": [
+            0,
+            -2.12,
+            14.45
+          ]
+        },
+        {
+          "id": "flank",
+          "socket": "gun",
+          "size": 1,
+          "offset": [
+            5.9,
+            -2.72,
+            6.5
+          ]
+        },
+        {
+          "id": "utility",
+          "socket": "internal",
+          "size": 1
+        },
+        {
+          "id": "mage-utility",
+          "socket": "internal",
+          "size": 1
+        }
+      ]
+    }
+  },
+  "loadouts": [
+    {
+      "id": "meridian-courier",
+      "name": "Meridian · courier",
+      "hullId": "meridian",
+      "description": "A forgiving relief shuttle with a close-range pulse laser and kinetic backup.",
+      "fit": [
+        {
+          "mount": "chin",
+          "outfit": "laserHead",
+          "trigger": "primary"
+        },
+        {
+          "mount": "flank",
+          "outfit": "coilgun",
+          "trigger": "secondary",
+          "rounds": 30
+        },
+        {
+          "mount": "utility",
+          "outfit": "courierScreen"
+        }
+      ]
+    },
+    {
+      "id": "kestrel-interceptor",
+      "name": "Kestrel · escort",
+      "hullId": "kestrel",
+      "description": "Fast convoy escort with a pulse cannon and six guided telemetry rounds.",
+      "fit": [
+        {
+          "mount": "keel",
+          "outfit": "pulseHead",
+          "trigger": "primary"
+        },
+        {
+          "mount": "rack",
+          "outfit": "missileRack",
+          "trigger": "secondary",
+          "rounds": 8
+        },
+        {
+          "mount": "systems",
+          "outfit": "escortScreen"
+        }
+      ]
+    },
+    {
+      "id": "meridian-surveyor",
+      "name": "Meridian · survey",
+      "hullId": "meridian",
+      "description": "Field-ionization equipment trades rate of fire for longer reach and armor damage.",
+      "fit": [
+        {
+          "mount": "chin",
+          "outfit": "surveyLance",
+          "trigger": "primary"
+        },
+        {
+          "mount": "flank",
+          "outfit": "coilgun",
+          "trigger": "secondary",
+          "rounds": 14
+        },
+        {
+          "mount": "utility",
+          "outfit": "courierScreen"
+        }
+      ],
+      "miningYield": 2
+    },
+    {
+      "id": "meridian-rapier",
+      "name": "Meridian · Rapier",
+      "hullId": "meridian",
+      "hangarOnly": true,
+      "description": "Rapid Centauri-inspired particles for close tracking.",
+      "fit": [
+        {
+          "mount": "chin",
+          "outfit": "houseEmitter",
+          "trigger": "primary"
+        },
+        {
+          "mount": "flank",
+          "outfit": "coilgun",
+          "trigger": "secondary",
+          "rounds": 30
+        },
+        {
+          "mount": "utility",
+          "outfit": "courierScreen"
+        }
+      ]
+    },
+    {
+      "id": "meridian-thread",
+      "name": "Meridian · Thread",
+      "hullId": "meridian",
+      "hangarOnly": true,
+      "description": "A narrow, long-reaching Minbari-inspired training beam.",
+      "fit": [
+        {
+          "mount": "chin",
+          "outfit": "precisionEmitter",
+          "trigger": "primary"
+        },
+        {
+          "mount": "flank",
+          "outfit": "coilgun",
+          "trigger": "secondary",
+          "rounds": 30
+        },
+        {
+          "mount": "utility",
+          "outfit": "courierScreen"
+        }
+      ]
+    },
+    {
+      "id": "kestrel-quarry",
+      "name": "Kestrel · Quarry",
+      "hullId": "kestrel",
+      "hangarOnly": true,
+      "description": "A Narn-inspired heavy particle fitting for deliberate firing passes.",
+      "fit": [
+        {
+          "mount": "keel",
+          "outfit": "heavyParticle",
+          "trigger": "primary"
+        },
+        {
+          "mount": "rack",
+          "outfit": "missileRack",
+          "trigger": "secondary",
+          "rounds": 8
+        },
+        {
+          "mount": "systems",
+          "outfit": "escortScreen"
+        }
+      ]
+    },
+    {
+      "id": "kestrel-talon",
+      "name": "Kestrel · Talon",
+      "hullId": "kestrel",
+      "hangarOnly": true,
+      "description": "A Drazi-inspired rapid cannon that rewards closing with the target.",
+      "fit": [
+        {
+          "mount": "keel",
+          "outfit": "closeEscort",
+          "trigger": "primary"
+        },
+        {
+          "mount": "rack",
+          "outfit": "missileRack",
+          "trigger": "secondary",
+          "rounds": 8
+        },
+        {
+          "mount": "systems",
+          "outfit": "escortScreen"
+        }
+      ]
+    },
+    {
+      "id": "frontier-hauler",
+      "name": "Frontier · cargo",
+      "hullId": "frontier",
+      "description": "A heavy lighter with a large hold and a modest defensive fit.",
+      "fit": [
+        {
+          "mount": "chin",
+          "outfit": "laserHead",
+          "trigger": "primary"
+        },
+        {
+          "mount": "flank",
+          "outfit": "coilgun",
+          "trigger": "secondary",
+          "rounds": 30
+        },
+        {
+          "mount": "utility",
+          "outfit": "courierScreen"
+        }
+      ],
+      "hangarOnly": true,
+      "miningYield": 2
+    },
+    {
+      "id": "vorlon-service-fit",
+      "name": "Ordered shield fit",
+      "hullId": "meridian",
+      "description": "Bound service configuration using registered civilian equipment.",
+      "fit": [
+        {
+          "mount": "chin",
+          "outfit": "surveyLance",
+          "trigger": "primary"
+        },
+        {
+          "mount": "flank",
+          "outfit": "coilgun",
+          "trigger": "secondary",
+          "rounds": 14
+        },
+        {
+          "mount": "utility",
+          "outfit": "courierScreen"
+        }
+      ],
+      "miningYield": 2,
+      "hangarOnly": true,
+      "requiredEarned": "vorlon-service-fit"
+    },
+    {
+      "id": "shadow-service-fit",
+      "name": "Leverage fit",
+      "hullId": "meridian",
+      "hangarOnly": true,
+      "description": "Bound service configuration using registered civilian equipment.",
+      "fit": [
+        {
+          "mount": "chin",
+          "outfit": "houseEmitter",
+          "trigger": "primary"
+        },
+        {
+          "mount": "flank",
+          "outfit": "coilgun",
+          "trigger": "secondary",
+          "rounds": 30
+        },
+        {
+          "mount": "utility",
+          "outfit": "courierScreen"
+        }
+      ],
+      "requiredEarned": "shadow-service-fit"
+    },
+    {
+      "id": "mage-service-fit",
+      "name": "Pilgrim survey fit",
+      "hullId": "meridian",
+      "description": "Bound service configuration using registered civilian equipment.",
+      "fit": [
+        {
+          "mount": "chin",
+          "outfit": "surveyLance",
+          "trigger": "primary"
+        },
+        {
+          "mount": "flank",
+          "outfit": "coilgun",
+          "trigger": "secondary",
+          "rounds": 14
+        },
+        {
+          "mount": "utility",
+          "outfit": "courierScreen"
+        }
+      ],
+      "miningYield": 2,
+      "hangarOnly": true,
+      "requiredEarned": "mage-service-fit"
+    },
+    {
+      "id": "mage-mirage",
+      "name": "Pilgrim · Mirage projector",
+      "hullId": "meridian",
+      "description": "Bound technomage support configuration.",
+      "fit": [
+        {
+          "mount": "chin",
+          "outfit": "surveyLance",
+          "trigger": "primary"
+        },
+        {
+          "mount": "flank",
+          "outfit": "coilgun",
+          "trigger": "secondary",
+          "rounds": 14
+        },
+        {
+          "mount": "utility",
+          "outfit": "courierScreen"
+        },
+        {
+          "mount": "mage-utility",
+          "outfit": "mage_mirage"
+        }
+      ],
+      "miningYield": 2,
+      "hangarOnly": true,
+      "requiredEarned": "mage-service-fit",
+      "mageTool": "mirage"
+    },
+    {
+      "id": "mage-veil",
+      "name": "Pilgrim · Veil lattice",
+      "hullId": "meridian",
+      "description": "Bound technomage support configuration.",
+      "fit": [
+        {
+          "mount": "chin",
+          "outfit": "surveyLance",
+          "trigger": "primary"
+        },
+        {
+          "mount": "flank",
+          "outfit": "coilgun",
+          "trigger": "secondary",
+          "rounds": 14
+        },
+        {
+          "mount": "utility",
+          "outfit": "courierScreen"
+        },
+        {
+          "mount": "mage-utility",
+          "outfit": "mage_veil"
+        }
+      ],
+      "miningYield": 2,
+      "hangarOnly": true,
+      "requiredEarned": "mage-service-fit",
+      "mageTool": "veil"
+    },
+    {
+      "id": "mage-probe",
+      "name": "Pilgrim · Homunculus survey drone",
+      "hullId": "meridian",
+      "description": "Bound technomage support configuration.",
+      "fit": [
+        {
+          "mount": "chin",
+          "outfit": "surveyLance",
+          "trigger": "primary"
+        },
+        {
+          "mount": "flank",
+          "outfit": "coilgun",
+          "trigger": "secondary",
+          "rounds": 14
+        },
+        {
+          "mount": "utility",
+          "outfit": "courierScreen"
+        },
+        {
+          "mount": "mage-utility",
+          "outfit": "mage_probe"
+        }
+      ],
+      "miningYield": 2,
+      "hangarOnly": true,
+      "requiredEarned": "mage-service-fit",
+      "mageTool": "probe"
+    },
+    {
+      "id": "mage-repair",
+      "name": "Pilgrim · Woven repair module",
+      "hullId": "meridian",
+      "description": "Bound technomage support configuration.",
+      "fit": [
+        {
+          "mount": "chin",
+          "outfit": "surveyLance",
+          "trigger": "primary"
+        },
+        {
+          "mount": "flank",
+          "outfit": "coilgun",
+          "trigger": "secondary",
+          "rounds": 14
+        },
+        {
+          "mount": "utility",
+          "outfit": "courierScreen"
+        },
+        {
+          "mount": "mage-utility",
+          "outfit": "mage_repair"
+        }
+      ],
+      "miningYield": 2,
+      "hangarOnly": true,
+      "requiredEarned": "mage-service-fit",
+      "mageTool": "repair"
+    },
+    {
+      "id": "mage-kestrel-mirage",
+      "name": "Kestrel · Mirage projector",
+      "hullId": "kestrel",
+      "description": "Bound technomage support configuration.",
+      "fit": [
+        {
+          "mount": "keel",
+          "outfit": "pulseHead",
+          "trigger": "primary"
+        },
+        {
+          "mount": "rack",
+          "outfit": "missileRack",
+          "trigger": "secondary",
+          "rounds": 8
+        },
+        {
+          "mount": "systems",
+          "outfit": "escortScreen"
+        },
+        {
+          "mount": "mage-utility",
+          "outfit": "mage_mirage"
+        }
+      ],
+      "hangarOnly": true,
+      "requiredEarned": "mage-service-fit",
+      "mageTool": "mirage"
+    },
+    {
+      "id": "mage-kestrel-veil",
+      "name": "Kestrel · Veil lattice",
+      "hullId": "kestrel",
+      "description": "Bound technomage support configuration.",
+      "fit": [
+        {
+          "mount": "keel",
+          "outfit": "pulseHead",
+          "trigger": "primary"
+        },
+        {
+          "mount": "rack",
+          "outfit": "missileRack",
+          "trigger": "secondary",
+          "rounds": 8
+        },
+        {
+          "mount": "systems",
+          "outfit": "escortScreen"
+        },
+        {
+          "mount": "mage-utility",
+          "outfit": "mage_veil"
+        }
+      ],
+      "hangarOnly": true,
+      "requiredEarned": "mage-service-fit",
+      "mageTool": "veil"
+    },
+    {
+      "id": "mage-kestrel-probe",
+      "name": "Kestrel · Homunculus survey drone",
+      "hullId": "kestrel",
+      "description": "Bound technomage support configuration.",
+      "fit": [
+        {
+          "mount": "keel",
+          "outfit": "pulseHead",
+          "trigger": "primary"
+        },
+        {
+          "mount": "rack",
+          "outfit": "missileRack",
+          "trigger": "secondary",
+          "rounds": 8
+        },
+        {
+          "mount": "systems",
+          "outfit": "escortScreen"
+        },
+        {
+          "mount": "mage-utility",
+          "outfit": "mage_probe"
+        }
+      ],
+      "hangarOnly": true,
+      "requiredEarned": "mage-service-fit",
+      "mageTool": "probe"
+    },
+    {
+      "id": "mage-kestrel-repair",
+      "name": "Kestrel · Woven repair module",
+      "hullId": "kestrel",
+      "description": "Bound technomage support configuration.",
+      "fit": [
+        {
+          "mount": "keel",
+          "outfit": "pulseHead",
+          "trigger": "primary"
+        },
+        {
+          "mount": "rack",
+          "outfit": "missileRack",
+          "trigger": "secondary",
+          "rounds": 8
+        },
+        {
+          "mount": "systems",
+          "outfit": "escortScreen"
+        },
+        {
+          "mount": "mage-utility",
+          "outfit": "mage_repair"
+        }
+      ],
+      "hangarOnly": true,
+      "requiredEarned": "mage-service-fit",
+      "mageTool": "repair"
+    },
+    {
+      "id": "mage-frontier-mirage",
+      "name": "Frontier · Mirage projector",
+      "hullId": "frontier",
+      "description": "Bound technomage support configuration.",
+      "fit": [
+        {
+          "mount": "chin",
+          "outfit": "laserHead",
+          "trigger": "primary"
+        },
+        {
+          "mount": "flank",
+          "outfit": "coilgun",
+          "trigger": "secondary",
+          "rounds": 30
+        },
+        {
+          "mount": "utility",
+          "outfit": "courierScreen"
+        },
+        {
+          "mount": "mage-utility",
+          "outfit": "mage_mirage"
+        }
+      ],
+      "hangarOnly": true,
+      "miningYield": 2,
+      "requiredEarned": "mage-service-fit",
+      "mageTool": "mirage"
+    },
+    {
+      "id": "mage-frontier-veil",
+      "name": "Frontier · Veil lattice",
+      "hullId": "frontier",
+      "description": "Bound technomage support configuration.",
+      "fit": [
+        {
+          "mount": "chin",
+          "outfit": "laserHead",
+          "trigger": "primary"
+        },
+        {
+          "mount": "flank",
+          "outfit": "coilgun",
+          "trigger": "secondary",
+          "rounds": 30
+        },
+        {
+          "mount": "utility",
+          "outfit": "courierScreen"
+        },
+        {
+          "mount": "mage-utility",
+          "outfit": "mage_veil"
+        }
+      ],
+      "hangarOnly": true,
+      "miningYield": 2,
+      "requiredEarned": "mage-service-fit",
+      "mageTool": "veil"
+    },
+    {
+      "id": "mage-frontier-probe",
+      "name": "Frontier · Homunculus survey drone",
+      "hullId": "frontier",
+      "description": "Bound technomage support configuration.",
+      "fit": [
+        {
+          "mount": "chin",
+          "outfit": "laserHead",
+          "trigger": "primary"
+        },
+        {
+          "mount": "flank",
+          "outfit": "coilgun",
+          "trigger": "secondary",
+          "rounds": 30
+        },
+        {
+          "mount": "utility",
+          "outfit": "courierScreen"
+        },
+        {
+          "mount": "mage-utility",
+          "outfit": "mage_probe"
+        }
+      ],
+      "hangarOnly": true,
+      "miningYield": 2,
+      "requiredEarned": "mage-service-fit",
+      "mageTool": "probe"
+    },
+    {
+      "id": "mage-frontier-repair",
+      "name": "Frontier · Woven repair module",
+      "hullId": "frontier",
+      "description": "Bound technomage support configuration.",
+      "fit": [
+        {
+          "mount": "chin",
+          "outfit": "laserHead",
+          "trigger": "primary"
+        },
+        {
+          "mount": "flank",
+          "outfit": "coilgun",
+          "trigger": "secondary",
+          "rounds": 30
+        },
+        {
+          "mount": "utility",
+          "outfit": "courierScreen"
+        },
+        {
+          "mount": "mage-utility",
+          "outfit": "mage_repair"
+        }
+      ],
+      "hangarOnly": true,
+      "miningYield": 2,
+      "requiredEarned": "mage-service-fit",
+      "mageTool": "repair"
+    }
+  ],
+  "shipSales": [
+    {
+      "hullId": "meridian",
+      "loadoutId": "meridian-courier",
+      "price": 165
+    },
+    {
+      "hullId": "kestrel",
+      "loadoutId": "kestrel-interceptor",
+      "price": 470
+    },
+    {
+      "hullId": "frontier",
+      "loadoutId": "frontier-hauler",
+      "price": 180
+    }
+  ]
+}

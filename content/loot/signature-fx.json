@@ -1,0 +1,146 @@
+{
+  "version": 1,
+  "note": "Weapon Unique signature fire looks (client only) and trait ids. Keyed by base outfit id; design docs/reviews/item-affix-design-20261127.md 3.1. A Unique's weapon profile gets signatureTrait, signatureFx and fx.color as its colour. Trail colours are linear 0..1 rgb. impact.rings is the number of shock rings, impact.end the cooled colour. sound.pitch multiplies the recorded fire clip's rate. hot is the look while the trait is in its active state (shot.fx).",
+  "lumenTurret": {
+    "trait": "kiln",
+    "fx": {"color":"#ff8d36","coreColor":"#fff9da","sound":{"pitch":0.85}}
+  },
+  "gridTurret": {
+    "trait": "longReach",
+    "fx": {"color":"#5fbaff","coreColor":"#f6fcff","sound":{"pitch":1.1}}
+  },
+  "laserHead": {
+    "trait": "coldLens",
+    "fx": {
+      "color": "#2f5bff", "coreColor": "#ffffff",
+      "impact": {"color": "#3d63ff", "end": "#9a58ff", "rings": 1},
+      "sound": {"pitch": 0.82}
+    }
+  },
+  "pulseHead": {
+    "trait": "secondGrid",
+    "fx": {
+      "color": "#ffd77a", "coreColor": "#fff8e0",
+      "trail": {"color": [1, 0.82, 0.42], "end": [1, 0.5, 0.2], "life": 0.5, "width0": 0.35, "width1": 1.1, "alpha": 0.55, "spacing": 5, "twin": 0.7},
+      "impact": {"color": "#ffe29a", "end": "#ff9a4a", "rings": 2},
+      "sound": {"pitch": 1.14}
+    }
+  },
+  "closeEscort": {
+    "trait": "heatSink",
+    "fx": {
+      "color": "#8ef066", "coreColor": "#eaffd8", "hot": "#ffb13d",
+      "trail": {"color": [0.55, 1, 0.4], "end": [1, 0.62, 0.18], "life": 0.3, "width0": 0.18, "width1": 0.5, "alpha": 0.45, "spacing": 5},
+      "impact": {"color": "#b4ff7a", "end": "#ff9a2a", "rings": 0, "sparks": 10},
+      "sound": {"pitch": 1.06}
+    }
+  },
+  "houseEmitter": {
+    "trait": "fan",
+    "fx": {
+      "color": "#ffe9a8", "coreColor": "#ffffff",
+      "trail": {"color": [1, 0.92, 0.62], "end": [1, 0.75, 0.35], "life": 0.28, "width0": 0.1, "width1": 0.3, "alpha": 0.5, "spacing": 5},
+      "impact": {"color": "#fff0c0", "end": "#ffd27a", "rings": 0, "glints": true},
+      "sound": {"pitch": 1.28}
+    }
+  },
+  "heavyParticle": {
+    "trait": "breaker",
+    "fx": {
+      "color": "#c8562b", "coreColor": "#ffb08a",
+      "trail": {"color": [0.72, 0.42, 0.26], "end": [0.3, 0.2, 0.16], "life": 0.8, "width0": 0.5, "width1": 1.9, "alpha": 0.4, "spacing": 5, "breakup": 0.8},
+      "impact": {"color": "#d9733f", "end": "#6d3d22", "rings": 0, "sparks": 18},
+      "sound": {"pitch": 0.7}
+    }
+  },
+  "surveyLance": {
+    "trait": "surveyMark",
+    "fx": {
+      "color": "#58e6a0", "coreColor": "#f6fff9",
+      "impact": {"color": "#c8ffe4", "end": "#58e6a0", "rings": 0, "sparks": 10},
+      "sound": {"pitch": 0.74}
+    }
+  },
+  "precisionEmitter": {
+    "trait": "stitch",
+    "fx": {
+      "color": "#4f8dff", "coreColor": "#f2f7ff", "linger": 0.3,
+      "impact": {"color": "#ffffff", "end": "#4f8dff", "rings": 0, "pin": true},
+      "sound": {"pitch": 1.2}
+    }
+  },
+  "railgun": {
+    "trait": "overpenetration",
+    "fx": {
+      "color": "#ff4a4a", "coreColor": "#ffe0d8",
+      "trail": {"color": [1, 0.17, 0.18], "end": [0.62, 0.03, 0.1], "life": 1.45, "width0": 0.9, "width1": 4.6, "alpha": 0.85, "spacing": 6, "breakup": 0.6, "wisps": 0.45,
+        "halo": {"life": 1.45, "width0": 2.2, "width1": 9, "alpha": 0.34, "color": [1, 0.15, 0.16], "end": [0.55, 0.02, 0.08]},
+        "core": {"life": 0.6, "width0": 0.45, "width1": 1.3, "alpha": 1, "color": [1, 0.9, 0.88], "end": [1, 0.45, 0.4]}},
+      "impact": {"color": "#ff5a4a", "end": "#7a1018", "rings": 2},
+      "sound": {"pitch": 0.84}
+    }
+  },
+  "coilgun": {
+    "trait": "quickFollowUp",
+    "fx": {
+      "color": "#eef2ff", "coreColor": "#ffffff",
+      "trail": {"color": [0.92, 0.95, 1], "end": [0.7, 0.78, 1], "life": 0.4, "width0": 0.2, "width1": 0.8, "alpha": 0.3, "spacing": 6,
+        "halo": {"life": 0.4, "width0": 0.5, "width1": 1.8, "alpha": 0.08, "color": [0.9, 0.94, 1], "end": [0.7, 0.78, 1]}},
+      "impact": {"color": "#ffffff", "end": "#cfd8ff", "rings": 0, "pin": true},
+      "sound": {"pitch": 0.62}
+    }
+  },
+  "lightLauncher": {
+    "trait": "pair",
+    "fx": {
+      "color": "#fff0b0", "coreColor": "#ffffff",
+      "trail": {"color": [1, 0.95, 0.7], "end": [0.8, 0.75, 0.6], "life": 1.6, "width0": 0.3, "width1": 1.6, "alpha": 0.3, "spacing": 3, "twin": 1.1},
+      "impact": {"color": "#fff0b0", "end": "#ffc86a", "rings": 0, "sparks": 6},
+      "sound": {"pitch": 1.12}
+    }
+  },
+  "mediumLauncher": {
+    "trait": "secondBlast",
+    "fx": {
+      "color": "#a56cff", "coreColor": "#f0e0ff",
+      "trail": {"color": [0.7, 0.45, 1], "end": [0.3, 0.2, 0.5], "life": 1.9, "width0": 0.5, "width1": 2.5, "alpha": 0.28, "spacing": 3},
+      "impact": {"color": "#b98aff", "end": "#4a2a8a", "rings": 2},
+      "sound": {"pitch": 0.9}
+    }
+  },
+  "heavyLauncher": {
+    "trait": "hardened",
+    "fx": {
+      "color": "#2a2220", "coreColor": "#ff7a3a",
+      "trail": {"color": [0.13, 0.11, 0.11], "end": [0.05, 0.05, 0.06], "life": 2.6, "width0": 0.8, "width1": 3.4, "alpha": 0.55, "spacing": 3, "breakup": 0.5, "wisps": 0.3,
+        "core": {"life": 0.7, "width0": 0.25, "width1": 0.7, "alpha": 0.8, "color": [1, 0.5, 0.15], "end": [0.4, 0.1, 0.04]}},
+      "impact": {"color": "#ffb070", "end": "#201010", "rings": 1, "dim": true},
+      "sound": {"pitch": 0.66}
+    }
+  },
+  "missileRack": {
+    "trait": "chorus",
+    "fx": {
+      "color": "#ffffff", "coreColor": "#ffffff",
+      "trail": {"color": [1, 1, 1], "end": [0.8, 0.85, 1], "life": 1.7, "width0": 0.35, "width1": 1.8, "alpha": 0.3, "spacing": 3, "breakup": 0.9, "wisps": 0.4},
+      "impact": {"color": "#ffffff", "end": "#bcd0ff", "rings": 0, "sparks": 14},
+      "sound": {"pitch": 1.2}
+    }
+  },
+  "defenseLaser": {
+    "trait": "umbrella",
+    "fx": {
+      "color": "#b9a2ff", "coreColor": "#d8c8ff",
+      "impact": {"color": "#d9ccff", "end": "#9a86ff", "rings": 1},
+      "sound": {"pitch": 0.8}
+    }
+  },
+  "defenseMinigun": {
+    "trait": "closeGuard",
+    "fx": {
+      "color": "#ffcc33", "coreColor": "#fff4c0",
+      "impact": {"color": "#ffd860", "end": "#ff9a20", "rings": 0, "sparks": 16},
+      "sound": {"pitch": 0.86}
+    }
+  }
+}

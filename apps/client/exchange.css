@@ -1,0 +1,48 @@
+.trade-invitation {
+  position: fixed;
+  z-index: 20;
+  right: max(1rem, env(safe-area-inset-right));
+  top: 4.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .55rem;
+  max-width: min(29rem, calc(100vw - 2rem));
+  padding: .75rem 1rem;
+  color: #e9f1f3;
+  background: #10232f;
+  border: 1px solid #709496;
+  border-left: 3px solid #75e4b3;
+}
+.trade-invitation[hidden], .merchant-stock[hidden], .trade-editor[hidden], .trade-review[hidden] { display: none; }
+.trade-invitation-actions { display:flex;flex-wrap:wrap;gap:.5rem; }
+dialog > .trade-invitation { position: static; max-width: none; margin-bottom: .75rem; }
+.merchant-stock { border-top: 1px solid #49616e; padding-top: .75rem; }
+.merchant-stock label { display: inline-flex; align-items: center; gap: .5rem; }
+.merchant-stock input { width: 5rem; }
+#playerTrade > .merchant-stock { grid-column: 1; grid-row: 4; }
+.trade-limits { display: block; margin-top: .45rem; color: #f2c68d; }
+.trade-offer-grid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,5.7rem),1fr));gap:.4rem;
+}
+.trade-item-trigger{
+  display:grid;grid-template-rows:3.8rem auto;align-content:start;gap:.35rem;
+  height:100%;width:100%;padding:.35rem;line-height:1.18;font-size:.84rem;text-align:center;
+}
+#playerTrade .trade-item-trigger .equipment-illustration{display:block;width:100%;max-width:none;height:100%;object-fit:contain;pointer-events:none}
+.trade-offer-tile .trade-item-trigger:not(:focus-visible)::after{display:none}
+.trade-item-inspector:popover-open{
+  display:block;position:fixed;inset:auto;margin:0;box-sizing:border-box;
+  width:min(21rem,calc(100vw - 1rem));max-height:min(70dvh,34rem);overflow:auto;overscroll-behavior:contain;
+  background:#10222f;color:#e5eff2;border:1px solid #7994a3;box-shadow:0 .55rem 1.5rem #0009;padding:.75rem;
+}
+.trade-item-inspector .loot-card-heading{margin:0}
+#playerTrade .trade-review > .trade-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  padding: .5rem;
+  background: #10232f;
+  border-top: 1px solid #49616e;
+}
+.trade-custody{display:flex;flex-wrap:wrap;align-items:start;gap:12px;padding:12px 0}.trade-custody label{display:grid;gap:5px;min-width:190px}.trade-custody small{flex-basis:100%;color:#b4cad2}.trade-custody select{width:100%}

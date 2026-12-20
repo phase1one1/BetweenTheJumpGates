@@ -1,0 +1,12 @@
+{
+  "wire": {
+    "rescue": {"headline":"Two Wayfarer survivors reach Babylon 5","body":"Medlab reports both survivors stable. Station sources say the recovery crew had no time to pull the ship’s archive."},
+    "survey": {"headline":"Wayfarer beacon recording recovered","body":"The station survey desk now holds the Wayfarer’s beacon recording. A rescue cutter has launched on the coordinates it gave."},
+    "open":   {"headline":"Epsilon approach open, traffic routine","body":"Babylon 5 Flight Control reports normal traffic on the Epsilon approach. Pilots are reminded to request docking inside approach range and keep to the posted lanes."}
+  },
+  "local": {
+    "epsilon":{"source":"Red Sector wire","headline":"Pressure seals running short on the docks","body":"The next Epsilon III survey can’t launch without sealed equipment. Survey stores at Weather Station Kilo are buying spares from arriving pilots."},
+    "new_harbor":{"source":"Pier circular","headline":"Exchange tenders a sealed drill case for Vega","body":"Bonded dispatch wants an independent carrier for the Vega run. Vega Drillworks is also buying ordinary pressure seals."},
+    "meridian_spur":{"source":"Shift bulletin","headline":"Freight berth held open at the transfer head","body":"Bonded cases from New Harbor are due at the ore transfer head. Visiting crews settle delivery papers with the shift foreman."}
+  }
+}

@@ -1,0 +1,5 @@
+# WIP procedural asset reproducibility
+
+`node --test assets/source/human/reproducibility-review.test.mjs` copies each of ten original standalone generator sources into two newly created independent temporary directory trees, preserves their relative source/runtime layout, runs each using the current Node executable, and compares both generated GLBs byte-for-byte with each other and the existing runtime GLB. Only the test's uniquely created temporary tree is removed afterward; the workspace runtime assets are read but never generated over or changed.
+
+The sources cover Meridian v003/v004/v005, its cockpit interior, light-pulse cannon and support, drive, reactor, and scanner v001/v002. This is local reproducibility under the executing Node version and platform, not a hermetic build, source provenance/rights proof, cross-platform guarantee, glTF semantic validation, asset quality approval, or proof that the generators contain no unreviewed dependencies. Re-run with the pinned project runtime on the target build platforms before making broader claims.

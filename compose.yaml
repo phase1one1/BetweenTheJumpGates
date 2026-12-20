@@ -1,0 +1,19 @@
+name: b5-free-captain
+services:
+  db:
+    image: postgres:17.12@sha256:b60e90042aa6b8dbecd58e224b3e36114dbf8ad754465264c2476ad58a86e45c
+    environment:
+      POSTGRES_DB: b5_dev
+      POSTGRES_USER: b5_dev
+      POSTGRES_PASSWORD: b5_local_only
+    ports:
+      - "127.0.0.1:${B5_DB_PORT:-54329}:5432"
+    volumes:
+      - b5_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U b5_dev -d b5_dev"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+volumes:
+  b5_pgdata:

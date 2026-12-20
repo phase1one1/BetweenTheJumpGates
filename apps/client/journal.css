@@ -1,0 +1,48 @@
+#campaignJournal {
+  box-sizing: border-box;
+  width: min(38rem, 94vw);
+  max-height: 86dvh;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+#campaignJournal[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.journal-page {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: .2rem .25rem;
+}
+
+#campaignJournal button:focus-visible,
+#missionAcceptance button:focus-visible {
+  outline: 2px solid #ffd484;
+  outline-offset: 2px;
+}
+
+#missionAcceptance {
+  position: absolute;
+}
+
+#missionAcceptance:has(p:not(:empty)) {
+  position: static;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .45rem .75rem;
+  padding: .35rem .65rem;
+  border-inline-start: 2px solid #e7ac61;
+  background: #142736;
+}
+
+#missionAcceptance p {
+  margin: 0;
+  font-size: .85rem;
+}
+
+#missionAcceptance button {
+  font-size: .8rem;
+}

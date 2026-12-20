@@ -1,0 +1,5 @@
+# Hull screenshot bounds experiment
+
+On 2026-11-21, `hull-capture-bounds-review.spec.mjs` passed in Ubuntu-24.04 headless Chromium/WebGL 2. For the actual v006 rear diagnostic, the canvas backing buffer and CSS/client size were 640 × 480, device-pixel ratio 1, display `inline`, no transform, and CSS zoom 1. Its page-space rectangle began at `(8, 150.875)`. Playwright's element screenshot measured 640 × 481 pixels. After a test-only 0.125 CSS-pixel vertical translation aligned its top at Y=151, the same canvas screenshot measured 640 × 480.
+
+The controlled change supports fractional page-coordinate screenshot-bound rounding as the practical explanation for the extra row in this environment. It does not inspect internal rounding code, prove the original retained screenshot's exact page layout, establish a renderer defect, or cover other device scales and browsers. Neither the stored images nor the underlying visual asset were altered. Run the test with the configured local services and ports available.

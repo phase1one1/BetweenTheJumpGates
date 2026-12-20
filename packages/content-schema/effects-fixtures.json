@@ -1,0 +1,28 @@
+{
+  "valid": [
+    {"op":"grantCredits","version":1,"scope":"character","amount":100},
+    {"op":"transferCargo","version":1,"scope":"run","itemId":"item.test.ore","quantity":2},
+    {"op":"adjustStanding","version":1,"scope":"character","factionId":"faction.test.demo","delta":-2},
+    {"op":"setFlag","version":1,"scope":"run","flagId":"flag.test.ready","value":true},
+    {"op":"spawnEncounter","version":1,"scope":"run","encounterId":"encounter.test.demo"},
+    {"op":"offerMission","version":1,"scope":"character","missionId":"mission.test.demo"},
+    {"op":"grantLicense","version":1,"scope":"character","licenseId":"license.test.civil"},
+    {"op":"changeLocalMarket","version":1,"scope":"world","marketId":"market.test.demo","changeId":"change.test.price"},
+    {"op":"extractOre","version":1,"scope":"run","extractionProfileId":"extraction.test.demo"},
+    {"op":"commitMilestone","version":1,"scope":"world","milestoneId":"milestone.test.demo"}
+  ],
+  "invalid": [
+    {"op":"grantCredits","version":1,"scope":"campaign","amount":100},
+    {"op":"grantCredits","version":1,"scope":"character","amount":-1},
+    {"op":"grantCredits","version":1,"scope":"character","amount":1.5},
+    {"op":"transferCargo","version":1,"scope":"run","itemId":"item.test.ore","quantity":0},
+    {"op":"adjustStanding","version":1,"scope":"character","factionId":"faction.test.demo","delta":0},
+    {"op":"setFlag","version":1,"scope":"world","flagId":"flag.test.ready","value":true},
+    {"op":"setFlag","version":1,"scope":"run","flagId":"flag.test.ready","value":true,"script":"run()"},
+    {"op":"grantLicense","version":2,"scope":"character","licenseId":"license.test.civil"},
+    {"op":"extractOre","version":1,"scope":"character","extractionProfileId":"extraction.test.demo"},
+    {"op":"commitMilestone","version":1,"scope":"run","milestoneId":"milestone.test.demo"},
+    {"op":"spawnEncounter","version":1,"scope":"run","encounterId":"encounter.test.demo\n"},
+    {"op":"customCode","version":1,"scope":"run","script":"run()"}
+  ]
+}

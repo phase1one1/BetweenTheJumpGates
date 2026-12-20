@@ -1,0 +1,5 @@
+# G1 WIP node-name scope review
+
+The sample's candidate hull, drive, reactor, cannon and scanner GLBs have separate node namespaces. The static fixture check finds `engine_01` in both hull and drive, `install_origin` in drive/reactor/scanner, and `bus_coupler` in reactor/scanner. Those names are unique within each examined GLB, but a global name-only lookup after multiple imports is ambiguous. The separate drive diagnostic already selects nodes from each import result; this finding does not assert an existing gameplay bug.
+
+`node --test tools/validation/g1-node-scope-review.test.mjs` reads actual GLB JSON chunks, checks the sampled overlaps and illustrates rejecting ambiguous global lookups while allowing an asset-scoped selection. It does not implement a loader, establish node transforms, verify every glTF structure, resolve draft content IDs, prove equipment fit or authorize any asset. A future accepted importer/manifest contract must define asset identity, hierarchy and duplicate-name failure behavior, and its actual implementation needs independent import and transform tests.

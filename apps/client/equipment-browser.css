@@ -1,0 +1,76 @@
+/* Shared equipment browser: Dealer, Ship locker and Bonded Storage. No sticky panels; the inspector has a fixed height. */
+.eq-browser{container-type:inline-size;min-width:0;--eq-height:clamp(26rem,calc(100dvh - 26rem),42rem)}
+.eq-browser [data-rarity=uncommon]{--rarity:#9fd1a7}
+.eq-browser [data-rarity=rare]{--rarity:var(--grade-rare,#ffe84a)}
+.eq-browser [data-rarity=epic]{--rarity:#d9b7fb}
+.eq-browser [data-rarity=relic],.eq-browser [data-rarity=unique]{--rarity:var(--grade-unique,#ff8a2a)}
+.eq-browser [data-rarity=elite]{--rarity:var(--grade-elite,#f19df5)}
+.eq-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:.75rem;align-items:start}
+.eq-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,10.5rem),1fr));gap:.55rem;grid-auto-rows:max-content;align-content:start}
+.eq-empty{grid-column:1/-1;display:grid;justify-items:start;gap:.5rem;margin:.5rem 0;color:#c1d3db}
+.eq-empty-text{margin:0}
+:is(#serviceDesk,.bonded-storage,.boarding-loot) .eq-empty-action{margin:0;padding:.45rem .7rem;border:1px solid #edb877;color:#ffd39b;background:#2b2b25;font-weight:700;cursor:pointer}
+:is(#serviceDesk,.bonded-storage,.boarding-loot) .eq-empty-action:focus-visible{outline:2px solid #ffdc9f;outline-offset:2px}
+/* Tiles outside the scrolled view skip style, layout and paint, so the 170-tile Dealer grid rebuilds quickly after every purchase. */
+.eq-grid>.eq-tile{content-visibility:auto;contain-intrinsic-size:auto 13.5rem}
+:is(#serviceDesk,.bonded-storage,.boarding-loot) .eq-tile{display:flex;flex-direction:column;align-items:stretch;gap:.28rem;min-width:0;margin:0;padding:.5rem;overflow:hidden;text-align:left;background:#112635;border:1px solid #456072;border-top:2px solid var(--rarity,#456072)}
+:is(#serviceDesk,.bonded-storage,.boarding-loot) .eq-tile:hover{border-color:#a4bec7}
+:is(#serviceDesk,.bonded-storage,.boarding-loot) .eq-tile:is([aria-pressed=true],[aria-selected=true]){background:#2c3539;border-color:#edb877;box-shadow:inset 0 -3px #edb877}
+:is(#serviceDesk,.bonded-storage,.boarding-loot) .eq-tile:focus-visible{outline:2px solid #ffdc9f;outline-offset:-3px}
+.eq-tile-art{position:relative;display:block;flex:none;width:100%;aspect-ratio:4/3;background:radial-gradient(ellipse at center,#203744,#09151e 76%)}
+.eq-art{position:relative}
+.eq-art .equipment-illustration,.eq-tile-art .equipment-illustration{position:absolute;inset:0;display:block;width:100%;height:100%;max-width:none;object-fit:contain;border:0;border-radius:0}
+.eq-tile-name{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;min-height:2.3em;line-height:1.15;font-size:.9rem;flex:none}
+:is(#serviceDesk,.bonded-storage,.boarding-loot) .eq-tile small{margin:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.eq-tile-value{margin-top:auto;min-height:1.2em;color:#ffd39b;font-weight:600;font-size:.85rem}
+:is(#serviceDesk,.bonded-storage,.boarding-loot) .eq-tile .eq-tile-badge{color:#85f3bd}
+.eq-inspector{display:flex;flex-direction:column;height:var(--eq-height);min-width:0;box-sizing:border-box;overflow:hidden;border:1px solid #456072;border-top:2px solid var(--rarity,#a9c0c9);border-radius:4px;background:linear-gradient(145deg,#223544,#101e2a 65%)}
+.eq-inspector.is-empty{align-items:center;justify-content:center;border-style:dashed;background:#0c1922}
+.eq-placeholder{max-width:18rem;margin:0;padding:1rem;text-align:center;color:#a9bdc6}
+.eq-art{flex:none;height:9.5rem;background:radial-gradient(ellipse at center,#203744,#09151e 76%)}
+.eq-head{flex:none;padding:.6rem .8rem 0;overflow-wrap:anywhere}
+:is(#serviceDesk,.bonded-storage,.boarding-loot) .eq-kicker{margin:0 0 .2rem}
+:is(#serviceDesk,.bonded-storage,.boarding-loot) .eq-placeholder{margin:0}
+.eq-kicker{margin:0 0 .2rem;color:var(--rarity,#c3d3d9);font-size:.75rem;font-weight:600}
+.eq-title{margin:0;font:500 1.25rem/1.15 Georgia,serif;color:#f2f6f7}
+:is(#serviceDesk,.bonded-storage,.boarding-loot) .eq-subtitle{margin:.25rem 0 0}
+.eq-subtitle[hidden],.eq-kicker[hidden],.eq-actions[hidden]{display:none!important}
+.eq-body{flex:1 1 0;min-height:0;overflow-y:auto;padding:.5rem .8rem;overflow-wrap:anywhere}
+.eq-body>:first-child{margin-top:0}
+.eq-actions{flex:none;display:flex;flex-wrap:wrap;gap:.4rem;padding:.6rem .8rem;border-top:1px solid #415968;background:#0c1922}
+:is(#serviceDesk,.bonded-storage,.boarding-loot) .eq-actions button{flex:1 1 auto;margin:0}
+.eq-actions .warrant-warning{flex-basis:100%;margin:0}
+.eq-actions button:disabled{cursor:not-allowed}
+@container (min-width:44rem){
+.eq-layout{grid-template-columns:minmax(0,1fr) minmax(19rem,38%)}
+.eq-grid{height:var(--eq-height);overflow-y:auto;scrollbar-gutter:stable;overscroll-behavior:contain}
+}
+@container (max-width:30rem){
+.eq-art{height:8rem}
+}
+/* Inspector stat rows: labels never wrap letter by letter; sentence values take the full width under the label. */
+.eq-inspector .loot-card-stats>div{flex-wrap:wrap;column-gap:.55rem}
+.eq-inspector .loot-card-stats dt{flex:0 0 auto;max-width:100%;white-space:nowrap}
+.eq-inspector .loot-card-stats dd{flex:1 1 0;min-width:0;margin:0;overflow-wrap:anywhere}
+.eq-inspector .loot-card-stats>div.is-long{display:block}
+.eq-inspector .loot-card-stats>div.is-long dt{margin-bottom:.1rem}
+.eq-inspector .loot-card-stats>div.is-long dd{text-align:left;white-space:normal}
+
+/* Grade in the name colour on the tiles (Regular white, Rare yellow, Unique gold) and an Installed marker. */
+.eq-tile[data-rarity=rare] .eq-tile-name{color:var(--grade-rare,#ffe84a)}
+.eq-tile[data-rarity=unique] .eq-tile-name{color:var(--grade-unique,#ff8a2a)}
+.eq-tile[data-rarity=elite] .eq-tile-name{color:var(--grade-elite,#f19df5)}
+/* Unique: soft glow on the frame and a diamond in the corner of the art. */
+.eq-tile[data-rarity=unique]{box-shadow:0 0 .7rem #ff8a2a55}
+.eq-tile[data-rarity=elite]{box-shadow:0 0 .7rem #f19df555}
+.eq-tile[data-rarity=elite] .eq-tile-mark{color:var(--grade-elite,#f19df5);text-shadow:0 0 .35rem #000,0 0 .5rem #f19df5}
+.eq-tile-mark{position:absolute;top:.2rem;right:.3rem;z-index:1;color:#ff8a2a;font-size:.85rem;line-height:1;text-shadow:0 0 .35rem #000,0 0 .5rem #ff8a2a}
+.eq-tile-ribbon{position:absolute;left:0;bottom:.35rem;z-index:1;padding:.08rem .45rem .08rem .3rem;background:#0b2230e6;border:1px solid #6fb8d4;border-left:0;color:#bfe7f6;font-size:.62rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.eq-tile[data-rarity=regular] .eq-tile-name{color:var(--grade-regular,#f2f6f7)}
+:is(#serviceDesk,.bonded-storage,.boarding-loot) .eq-tile[data-installed=true]{box-shadow:inset 0 0 0 1px #6fdc8f}
+/* The stat card replaces the old art and head: the inspector is as tall as the card and never scrolls. */
+.eq-inspector.is-card{height:auto;min-height:0;overflow:visible}
+.eq-inspector.is-card .eq-art,.eq-inspector.is-card .eq-head,.eq-inspector.is-card .eq-actions{display:none}
+.eq-inspector.is-card .eq-body{flex:none;overflow:visible;padding:0}
+.eq-inspector.is-card .eq-body>.oc-extra{padding:.1rem .7rem .6rem}
+.eq-inspector.is-card.is-empty{min-height:8rem}

@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://free-captain.invalid/schema/galaxy-source.v1.json",
+  "title": "Draft launch galaxy review-source shape",
+  "type": "object", "additionalProperties": false,
+  "required": ["id", "schemaVersion", "systems", "edges", "entryRequirements"],
+  "properties": {
+    "id": {"const": "galaxy.free_captain.launch40"},
+    "schemaVersion": {"const": 1},
+    "systems": {"type": "array", "minItems": 40, "maxItems": 40, "items": {"$ref": "#/$defs/system"}},
+    "edges": {"type": "array", "minItems": 44, "maxItems": 44, "items": {"$ref": "#/$defs/edge"}},
+    "entryRequirements": {
+      "type": "object", "additionalProperties": false, "required": ["37", "38", "39", "40"],
+      "properties": {"37": {"const": "personal_vorlon_main_story"}, "38": {"const": "personal_shadow_main_story"}, "39": {"const": "personal_technomage_token"}, "40": {"const": "personal_technomage_token"}}
+    }
+  },
+  "$defs": {
+    "system": {
+      "type": "object", "additionalProperties": false, "required": ["key", "id", "name", "source", "role"],
+      "properties": {
+        "key": {"type": "integer", "minimum": 1, "maximum": 40},
+        "id": {"type": "string", "maxLength": 120, "pattern": "^[a-z][a-z0-9_]*(?![\\s\\S])"},
+        "name": {"type": "string", "minLength": 1, "maxLength": 128},
+        "source": {"enum": ["R", "I"]}, "role": {"type": "string", "minLength": 1, "maxLength": 256}
+      }
+    },
+    "edge": {"type": "array", "prefixItems": [{"type": "integer", "minimum": 1, "maximum": 40}, {"type": "integer", "minimum": 1, "maximum": 40}], "items": false, "minItems": 2, "maxItems": 2}
+  }
+}

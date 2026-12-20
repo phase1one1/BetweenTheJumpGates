@@ -1,0 +1,330 @@
+{
+  "status": "spec_transcription_review_only_not_runtime",
+  "provenance": {
+    "source": "Babylon5_Free_Captain_Design_Spec.md v1.3 §32.2",
+    "sourceClassMeaning": "R is the specification reference-backed anchor classification; I is its original inspired classification. Neither is independent rights or screen-provenance verification.",
+    "review": "unapproved"
+  },
+  "systems": [
+    {
+      "mapKey": 1,
+      "suffix": "epsilon",
+      "label": "Epsilon",
+      "sourceClass": "R",
+      "baselineIdentity": "Neutral; B5/Epsilon III",
+      "purpose": "Opening hub, diplomacy, signal mysteries"
+    },
+    {
+      "mapKey": 2,
+      "suffix": "new_harbor",
+      "label": "Ross 128",
+      "sourceClass": "I",
+      "baselineIdentity": "Neutral commercial crossroads",
+      "purpose": "Safe early trade and shared storage"
+    },
+    {
+      "mapKey": 3,
+      "suffix": "wayfarer",
+      "label": "Tau Ceti",
+      "sourceClass": "I",
+      "baselineIdentity": "Neutral frontier interchange",
+      "purpose": "Mixed-faction contracts and rescues"
+    },
+    {
+      "mapKey": 4,
+      "suffix": "riftwatch",
+      "label": "Sector 14",
+      "sourceClass": "R",
+      "baselineIdentity": "Neutral survey boundary",
+      "purpose": "Frontier exploration and ancient rumors"
+    },
+    {
+      "mapKey": 5,
+      "suffix": "sol",
+      "label": "Sol",
+      "sourceClass": "R",
+      "baselineIdentity": "Earth Alliance",
+      "purpose": "Earth/Mars markets, heavy industry, civil politics"
+    },
+    {
+      "mapKey": 6,
+      "suffix": "proxima",
+      "label": "Proxima",
+      "sourceClass": "R",
+      "baselineIdentity": "Earth Alliance; Proxima III anchor",
+      "purpose": "Major colonial trade and later blockade work"
+    },
+    {
+      "mapKey": 7,
+      "suffix": "arcturus",
+      "label": "Deneb",
+      "sourceClass": "R",
+      "baselineIdentity": "Human routes; Deneb IV anchor",
+      "purpose": "Long-haul commerce and passenger demand"
+    },
+    {
+      "mapKey": 8,
+      "suffix": "carthage_reach",
+      "label": "Orion",
+      "sourceClass": "R",
+      "baselineIdentity": "Earth industrial frontier",
+      "purpose": "Industrial goods, ship parts and salvage"
+    },
+    {
+      "mapKey": 9,
+      "suffix": "meridian_spur",
+      "label": "Vega",
+      "sourceClass": "R",
+      "baselineIdentity": "Human freight corridor",
+      "purpose": "Starter mining belt and trading tutorial"
+    },
+    {
+      "mapKey": 10,
+      "suffix": "farpoint_relay",
+      "label": "Procyon",
+      "sourceClass": "I",
+      "baselineIdentity": "Human outer relay",
+      "purpose": "Navigation loss, remote transport, haven lead"
+    },
+    {
+      "mapKey": 11,
+      "suffix": "centauri_prime",
+      "label": "Centauri Prime",
+      "sourceClass": "R",
+      "baselineIdentity": "Centauri core",
+      "purpose": "House patronage and Sentri outfitting"
+    },
+    {
+      "mapKey": 12,
+      "suffix": "ragesh",
+      "label": "Ragesh",
+      "sourceClass": "R",
+      "baselineIdentity": "Centauri/Narn dispute; Ragesh III anchor",
+      "purpose": "Agriculture, conflict relief, disputed cargo"
+    },
+    {
+      "mapKey": 13,
+      "suffix": "vesari_gate",
+      "label": "Beta Hydri",
+      "sourceClass": "I",
+      "baselineIdentity": "Centauri trade approach",
+      "purpose": "Customs, passenger work, first house contact"
+    },
+    {
+      "mapKey": 14,
+      "suffix": "selari_crossing",
+      "label": "Delta Pavonis",
+      "sourceClass": "I",
+      "baselineIdentity": "Centauri commerce",
+      "purpose": "Luxury trade, auctions, intelligence"
+    },
+    {
+      "mapKey": 15,
+      "suffix": "crestfall_estate",
+      "label": "Gamma Pavonis",
+      "sourceClass": "I",
+      "baselineIdentity": "Centauri house holdings",
+      "purpose": "Estate contracts, debt, proxy alignment"
+    },
+    {
+      "mapKey": 16,
+      "suffix": "silaris_foundry",
+      "label": "Capella",
+      "sourceClass": "I",
+      "baselineIdentity": "Centauri industrial colony",
+      "purpose": "Plasma outfit supply and military demand"
+    },
+    {
+      "mapKey": 17,
+      "suffix": "narn",
+      "label": "Narn",
+      "sourceClass": "R",
+      "baselineIdentity": "Narn homeworld",
+      "purpose": "Frazi access, occupation/relief story states"
+    },
+    {
+      "mapKey": 18,
+      "suffix": "gorash",
+      "label": "Gorash",
+      "sourceClass": "R",
+      "baselineIdentity": "Centauri supply/Narn conflict frontier; Gorash VII",
+      "purpose": "Reconnaissance, supply attacks, war salvage"
+    },
+    {
+      "mapKey": 19,
+      "suffix": "sigma_957",
+      "label": "Sigma 957",
+      "sourceClass": "R",
+      "baselineIdentity": "Mysterious survey frontier",
+      "purpose": "Exceptional discovery and rare-ore risk; protected ancient mystery"
+    },
+    {
+      "mapKey": 20,
+      "suffix": "kar_desh_belt",
+      "label": "Ventari",
+      "sourceClass": "R",
+      "baselineIdentity": "Narn frontier",
+      "purpose": "Hazardous commercial mining and escort"
+    },
+    {
+      "mapKey": 21,
+      "suffix": "gthar_approach",
+      "label": "Quadrant 14",
+      "sourceClass": "R",
+      "baselineIdentity": "Narn border logistics",
+      "purpose": "Relief routing, cargo protection, resistance"
+    },
+    {
+      "mapKey": 22,
+      "suffix": "minbar",
+      "label": "Minbar",
+      "sourceClass": "R",
+      "baselineIdentity": "Minbari core",
+      "purpose": "Diplomatic access, Flyer/Nial commissions"
+    },
+    {
+      "mapKey": 23,
+      "suffix": "valens_passage",
+      "label": "Valen's Passage",
+      "sourceClass": "I",
+      "baselineIdentity": "Minbari religious/survey frontier",
+      "purpose": "Ranger-adjacent work and ancient-route clues"
+    },
+    {
+      "mapKey": 24,
+      "suffix": "luminous_reach",
+      "label": "Sigma Draconis",
+      "sourceClass": "I",
+      "baselineIdentity": "Minbari trade/science",
+      "purpose": "Survey instruments and precise courier work"
+    },
+    {
+      "mapKey": 25,
+      "suffix": "teshar_gate",
+      "label": "Psi Draconis",
+      "sourceClass": "I",
+      "baselineIdentity": "Minbari controlled approach",
+      "purpose": "Evidence-based border diplomacy"
+    },
+    {
+      "mapKey": 26,
+      "suffix": "silent_spire",
+      "label": "Sector 83",
+      "sourceClass": "R",
+      "baselineIdentity": "Minbari-adjacent frontier",
+      "purpose": "Quiet reconnaissance and disputed signals"
+    },
+    {
+      "mapKey": 27,
+      "suffix": "zhabar",
+      "label": "Zhabar",
+      "sourceClass": "R",
+      "baselineIdentity": "Drazi homeworld",
+      "purpose": "Sky Serpent supply and Freehold contracts"
+    },
+    {
+      "mapKey": 28,
+      "suffix": "zagros",
+      "label": "Zagros",
+      "sourceClass": "R",
+      "baselineIdentity": "Drazi border colony; Zagros VII anchor",
+      "purpose": "Blockade/evacuation and convoy work"
+    },
+    {
+      "mapKey": 29,
+      "suffix": "green_anvil",
+      "label": "Fendamir",
+      "sourceClass": "R",
+      "baselineIdentity": "Drazi industrial/mining",
+      "purpose": "Modular outfitting, cheap maintenance, ore"
+    },
+    {
+      "mapKey": 30,
+      "suffix": "split_crest",
+      "label": "Krindar",
+      "sourceClass": "R",
+      "baselineIdentity": "Drazi commercial rivalry",
+      "purpose": "Escort competition and cargo disputes"
+    },
+    {
+      "mapKey": 31,
+      "suffix": "thorn_pass",
+      "label": "D'Grn",
+      "sourceClass": "R",
+      "baselineIdentity": "Drazi contested border",
+      "purpose": "Dangerous trade, raiders, alignment pressure"
+    },
+    {
+      "mapKey": 32,
+      "suffix": "brakir",
+      "label": "Brakir",
+      "sourceClass": "R",
+      "baselineIdentity": "Brakiri commercial region",
+      "purpose": "Financing, market variety, corporate jobs"
+    },
+    {
+      "mapKey": 33,
+      "suffix": "markab",
+      "label": "Markab",
+      "sourceClass": "R",
+      "baselineIdentity": "Markab world and later historical crisis",
+      "purpose": "Aid, quarantine, later abandoned-world state"
+    },
+    {
+      "mapKey": 34,
+      "suffix": "vreetan",
+      "label": "Vreetan",
+      "sourceClass": "R",
+      "baselineIdentity": "Vree region; expanded-lore anchor",
+      "purpose": "Sensors, unusual salvage, nonhuman trade"
+    },
+    {
+      "mapKey": 35,
+      "suffix": "copper_exchange",
+      "label": "Mokafa",
+      "sourceClass": "R",
+      "baselineIdentity": "Independent League interchange",
+      "purpose": "Neutral market, gifts/trades and fallback repairs"
+    },
+    {
+      "mapKey": 36,
+      "suffix": "vorlon_approach",
+      "label": "Vorlon Approach",
+      "sourceClass": "I",
+      "baselineIdentity": "Restricted ancient border",
+      "purpose": "Warning perimeter and allegiance verification"
+    },
+    {
+      "mapKey": 37,
+      "suffix": "vorlon_homeworld",
+      "label": "Vorlon Homeworld",
+      "sourceClass": "R",
+      "baselineIdentity": "Vorlon core",
+      "purpose": "Forbidden until personal Vorlon main-story alignment"
+    },
+    {
+      "mapKey": 38,
+      "suffix": "zhadum",
+      "label": "Z'ha'dum",
+      "sourceClass": "R",
+      "baselineIdentity": "Shadow core",
+      "purpose": "Forbidden until personal Shadow main-story alignment"
+    },
+    {
+      "mapKey": 39,
+      "suffix": "outer_veil",
+      "label": "The Rim",
+      "sourceClass": "R",
+      "baselineIdentity": "Hidden technomage route",
+      "purpose": "The Veiled Refuge haven planet and exotic outfits"
+    },
+    {
+      "mapKey": 40,
+      "suffix": "silent_archive",
+      "label": "Ikarra",
+      "sourceClass": "R",
+      "baselineIdentity": "Unclaimed ancient ruins",
+      "purpose": "Mage-token-gated optional end-of-first-act exploration and loot"
+    }
+  ]
+}

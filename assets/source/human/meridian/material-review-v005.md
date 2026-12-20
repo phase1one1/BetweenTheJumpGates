@@ -1,0 +1,5 @@
+# Meridian v005 material evidence
+
+The original WIP v005 GLB contains 14 named, double-sided PBR material entries for 14 primitives. Their base-color, metallic and roughness factors are finite and within `[0,1]`; the current file declares no images, textures, samplers, extensions or external buffer URI. The fixture-specific test checks these observations and rejects altered references, out-of-range factors and added texture/external dependencies. Run `node --test assets/source/human/meridian/material-review-v005.test.mjs`.
+
+This is untextured blockout evidence, not a finished texture set. Fourteen material entries or primitives are not a measurement of GPU draw calls, texture residency, shader variants, frame time, authored material sets or compliance with the provisional §37 budgets. Repeated colors could be consolidated after profiling and art direction; no optimization is claimed here. The test is deliberately strict for this one fixture and is not a general glTF material/URI security validator, a Khronos validator replacement, a source-rights check or visual approval.

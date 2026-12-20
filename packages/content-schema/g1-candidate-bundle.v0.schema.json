@@ -1,0 +1,33 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "$id":"https://free-captain.invalid/draft/g1-candidate-bundle.v0.json",
+  "title":"Unapproved G1 candidate bundle review shape",
+  "description":"Shape of two current WIP candidate documents; not an approved compiled pack.",
+  "type":"object",
+  "additionalProperties":false,
+  "required":["status","provenance","records"],
+  "properties":{
+    "status":{"const":"draft_invented_values_not_a_runnable_pack"},
+    "provenance":{
+      "type":"object","additionalProperties":false,
+      "required":["basis","designTier","creatorAndAssetRightsReview","schemaApproval"],
+      "properties":{
+        "basis":{"type":"string","minLength":1,"maxLength":2000,"pattern":"\\S"},
+        "designTier":{"const":"inspired"},
+        "creatorAndAssetRightsReview":{"const":"unreviewed"},
+        "schemaApproval":{"const":"unapproved"}
+      }
+    },
+    "records":{
+      "type":"array","minItems":1,"maxItems":128,"uniqueItems":true,
+      "items":{"oneOf":[
+        {"$ref":"https://free-captain.invalid/draft/g1-faction-candidate.v0.json"},
+        {"$ref":"https://free-captain.invalid/draft/g1-license-candidate.v0.json"},
+        {"$ref":"https://free-captain.invalid/draft/g1-visual-candidate.v0.json"},
+        {"$ref":"https://free-captain.invalid/draft/g1-collision-candidate.v0.json"},
+        {"$ref":"https://free-captain.invalid/draft/g1-outfit-candidate.v0.json"},
+        {"$ref":"https://free-captain.invalid/draft/g1-weapon-candidate.v0.json"}
+      ]}
+    }
+  }
+}

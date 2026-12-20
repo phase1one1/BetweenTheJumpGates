@@ -1,0 +1,7 @@
+# Civilian arrival artwork
+
+New Harbor Exchange and Spur Drillworks are original frontier locations for Between Jumpgates. Built-in OpenAI ImageGen produced the PNG master for each port in November 2026. The client uses JPEG derivatives. Seeds and generator model revision were unavailable.
+
+New Harbor depicts a freight customs berth inside a pressure drum with amber cargo gantry, freight pallets and silhouettes against a planet. Meridian Spur depicts the ore-transfer head cut into a nickel-iron asteroid, miners transferring sealed crates and an ore skip outside the window. The art briefs used the working practices of the local port as the subject and left the lower-left area available for the port desk. These sets are original adaptations.
+
+Eight original ImageGen sheets cover the other 32 public destinations. Each brief pairs local culture, a named landmark and a work activity from the public station catalog. Sheet IDs, quadrant assignment and exact prompts are in public-atlas-prompts.json. The client loads an individual JPEG on arrival. Five gated berths use separate server-side JPEGs. One four-frame original covers the Vorlon border station, reception chamber, basalt landing and veiled refuge. A separate original shows the relic archive expedition camp. Only a personally cleared, docked pilot is issued the image URL for a gated berth. The complete suite of 40 arrival backgrounds decoded during the isolated Chromium walkthrough.

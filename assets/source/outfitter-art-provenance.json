@@ -1,0 +1,1916 @@
+{
+  "source": "OpenAI ImageGen, generated for Between Jumpgates. Catalog illustrations downsampled to 640 x 640 WebP. Split-panel sources identify the crop for the matching equipment variant.",
+  "pilotTrainingAtlas": {
+    "source": "exec-c177d4eb-396c-4378-b44e-e2ad92342515.png",
+    "assetDirectory": "apps/client/pilot-skills",
+    "count": 27,
+    "dimensions": [96, 96],
+    "promptDocumentation": "docs/plans/pilot-training-art.md"
+  },
+  "assets": [
+    {
+      "file": "lumenTurret.webp",
+      "source": "exec-a1996f1d-1071-44db-80ea-0948107c3968.png",
+      "panel": "left",
+      "sha256": "73ab73e5eb29fe59fa93f3fa4346220bf633e91605affc92b4015b9aaa53fb3b",
+      "kind": "stock-outfit",
+      "baseOutfitId": "lumenTurret",
+      "name": "Lumen tracking turret",
+      "tool": "OpenAI ImageGen through Codex",
+      "sourceSha256": "eb5167e4988b83f6abc0a739290447cb1bab07712e386031190a7b5b784aa911",
+      "sourceDimensions": [
+        1774,
+        887
+      ],
+      "runtimeDimensions": [
+        640,
+        640
+      ],
+      "approval": "Owner approved isolated turret concepts on December 18, 2026."
+    },
+    {
+      "file": "gridTurret.webp",
+      "source": "exec-a1996f1d-1071-44db-80ea-0948107c3968.png",
+      "panel": "right",
+      "sha256": "f77142dfb7b2f22b20fa98fcd68e5cc7a5e87f941e0391029eb996b1a545c6ba",
+      "kind": "stock-outfit",
+      "baseOutfitId": "gridTurret",
+      "name": "Twin-grid tracking turret",
+      "tool": "OpenAI ImageGen through Codex",
+      "sourceSha256": "eb5167e4988b83f6abc0a739290447cb1bab07712e386031190a7b5b784aa911",
+      "sourceDimensions": [
+        1774,
+        887
+      ],
+      "runtimeDimensions": [
+        640,
+        640
+      ],
+      "approval": "Owner approved isolated turret concepts on December 18, 2026."
+    },
+    {
+      "file": "lumenTurret-signature.webp",
+      "source": "exec-d29e6da3-c1a3-40da-961b-ee66e73536af.png",
+      "panel": "top right",
+      "sha256": "213740285e8e609a2e0d54bf06db0620292a6d7d7db6d81f5eb0780da6b120ab",
+      "kind": "unique-outfit",
+      "baseOutfitId": "lumenTurret",
+      "name": "Kiln",
+      "choice": "C",
+      "tool": "OpenAI ImageGen through Codex",
+      "sourceSha256": "453c0fe604986219e2a3b5ee5cf1c29f5370f4bd04437259841ba753e3543448",
+      "sourceDimensions": [
+        1536,
+        1024
+      ],
+      "runtimeDimensions": [
+        640,
+        640
+      ],
+      "approval": "Owner approved isolated turret concepts on December 18, 2026."
+    },
+    {
+      "file": "gridTurret-signature.webp",
+      "source": "exec-d29e6da3-c1a3-40da-961b-ee66e73536af.png",
+      "panel": "bottom left",
+      "sha256": "6919dea5737737e074fcf1b7f6c0cbd50e7be475b7b240c534e1b6b995dc8fe1",
+      "kind": "unique-outfit",
+      "baseOutfitId": "gridTurret",
+      "name": "Long Reach",
+      "choice": "A",
+      "tool": "OpenAI ImageGen through Codex",
+      "sourceSha256": "453c0fe604986219e2a3b5ee5cf1c29f5370f4bd04437259841ba753e3543448",
+      "sourceDimensions": [
+        1536,
+        1024
+      ],
+      "runtimeDimensions": [
+        640,
+        640
+      ],
+      "approval": "Owner approved isolated turret concepts on December 18, 2026."
+    },
+    {
+      "file": "lumenTurret_e.webp",
+      "source": "exec-a77672e0-e1e8-469a-a87e-4dd3d236a9a4.png",
+      "panel": "top left",
+      "sha256": "6c07b3a66b9c63d985f62d8904798a20d4346c0656dd608f5b8f4fc2f55264c5",
+      "kind": "elite-unique-outfit",
+      "baseOutfitId": "lumenTurret",
+      "name": "Violet Hour",
+      "choice": "A",
+      "tool": "OpenAI ImageGen through Codex",
+      "sourceSha256": "f098290f2c0f1038768865a4a72beaa12a4001408ce04bf4543239dd54ee5f6a",
+      "sourceDimensions": [
+        1536,
+        1024
+      ],
+      "runtimeDimensions": [
+        640,
+        640
+      ],
+      "approval": "Owner approved isolated turret concepts on December 18, 2026."
+    },
+    {
+      "file": "gridTurret_e.webp",
+      "source": "exec-a77672e0-e1e8-469a-a87e-4dd3d236a9a4.png",
+      "panel": "bottom left",
+      "sha256": "976a7c4d8b042742b1f8c080fad8d387f8f4c125bdc3c58d97a0f2fe1ebb9c1f",
+      "kind": "elite-unique-outfit",
+      "baseOutfitId": "gridTurret",
+      "name": "Linebreaker",
+      "choice": "A",
+      "tool": "OpenAI ImageGen through Codex",
+      "sourceSha256": "f098290f2c0f1038768865a4a72beaa12a4001408ce04bf4543239dd54ee5f6a",
+      "sourceDimensions": [
+        1536,
+        1024
+      ],
+      "runtimeDimensions": [
+        640,
+        640
+      ],
+      "approval": "Owner approved isolated turret concepts on December 18, 2026."
+    },
+    {
+      "file": "laserHead.webp",
+      "source": "exec-501fe5b9-dde6-41ea-b6b4-69f2d9a84c0d.png",
+      "panel": "left",
+      "sha256": "2b0c188f4b1f3fcf1fa0672c08ef0dc47ce8dcb4a0d58aebc7527b152446de6e"
+    },
+    {
+      "file": "laserHead-signature.webp",
+      "source": "exec-501fe5b9-dde6-41ea-b6b4-69f2d9a84c0d.png",
+      "panel": "right",
+      "sha256": "c822ef475ff4c60f20f6c704ebc26faa49cace95b9bbe1042b12468cb5894dde"
+    },
+    {
+      "file": "pulseHead.webp",
+      "source": "exec-d487378b-93bf-4d2a-83cb-9c1158ada57b.png",
+      "sha256": "6b3e4096235f452c5941e3fb111dd5bb607f04d56f3510e7736948123297bbbb"
+    },
+    {
+      "file": "pulseHead-signature.webp",
+      "source": "exec-4aa60f0b-7db5-4237-82a4-d86e50a9fa7d.png",
+      "sha256": "a04ee014728caba2ae3a39b2a0dd2ade51241baa10575bc4718d5b6f521b23d1"
+    },
+    {
+      "file": "surveyLance.webp",
+      "source": "exec-22f1d810-041a-4985-93a5-4eacf00e41dc.png",
+      "sha256": "7a4bd489ddc0637c2bce73195fdbc548aacbd9c993cce0c3bf62ca2f72e11a24"
+    },
+    {
+      "file": "surveyLance-signature.webp",
+      "source": "exec-4c8d50ab-407f-4669-9188-859abba881b9.png",
+      "sha256": "df94eb7444e2277f941ebaed6ee33c4af0c715c6e42bd30fb5f66bdfb2e89eef"
+    },
+    {
+      "file": "compactScreen.webp",
+      "source": "exec-115780e3-d74d-42c7-8dc6-6d17dae0b0aa.png",
+      "sha256": "9aca41061fb536b2af448c7ec0f3797642a5eff856c82cfe376743e0dbe65436"
+    },
+    {
+      "file": "compactScreen-signature.webp",
+      "source": "exec-4c97e055-636f-4c3c-a16c-302520932252.png",
+      "sha256": "0d6d03c020e9e82f53042170b3e379c505e7d64cd5469508069a3e8536f19753"
+    },
+    {
+      "file": "courierScreen.webp",
+      "source": "exec-8415aefe-77f4-4996-8112-5f80646c8fc3.png",
+      "sha256": "f94e4be36c120199bc106491436ac6b06a8052e1a10386374b346ced2b8c5757"
+    },
+    {
+      "file": "courierScreen-signature.webp",
+      "source": "exec-55481300-cce7-4442-beaa-29f4babcbdd1.png",
+      "sha256": "928866b06639d6786d6dd3216ecc7743951c2aa6923e064292f234327d22895c"
+    },
+    {
+      "file": "escortScreen.webp",
+      "source": "exec-00a40e48-11d4-4fba-920a-6614b8428c12.png",
+      "sha256": "60c7fe24201ff9376d12f7cdc16bac546982a3cb9db2a5ff3bd4483a7db39b31"
+    },
+    {
+      "file": "escortScreen-signature.webp",
+      "source": "exec-ffa7a44c-5aaf-4ee4-8e93-d311ff2e8fd0.png",
+      "sha256": "780e9a747da8c1ffef73bfa1bfb6627fa59e3abb5f54d6e13f85248f4b976c86"
+    },
+    {
+      "file": "railgun.webp",
+      "source": "exec-fc312a4f-5892-4d33-9c1a-d41cc18200c2.png",
+      "panel": "left",
+      "sha256": "060d5bd288b10510a4a9cc2b36775a4940ca2723a4ea04a34a3c3f1594a60768"
+    },
+    {
+      "file": "railgun-signature.webp",
+      "source": "exec-fc312a4f-5892-4d33-9c1a-d41cc18200c2.png",
+      "panel": "right",
+      "sha256": "afaeab31d77cf5a7887e776dbdbbbe114280d5f95cb6b1628239c6b052551210"
+    },
+    {
+      "file": "lightLauncher.webp",
+      "source": "exec-6fa68462-5e3f-43b8-a3d1-62b276d925d4.png",
+      "sha256": "0e54dd0f060d32c169715ec4fda9058d5ab1b9153b7acbc298e8be36b46cc1dc"
+    },
+    {
+      "file": "lightLauncher-signature.webp",
+      "source": "exec-13cd9490-d5df-4f07-b96b-0be6541fedb8.png",
+      "sha256": "44664ad298c6318d60fb6875bf2dceb22f449b6b1009b8f83df3f4aba4ec35d9"
+    },
+    {
+      "file": "mediumLauncher.webp",
+      "source": "exec-9ea65f2f-337b-42db-af23-0e307e00e819.png",
+      "sha256": "baf523c526d3005524f189231bd337b4314d1603f94e24749367e19ec27153e0"
+    },
+    {
+      "file": "mediumLauncher-signature.webp",
+      "source": "exec-d53411c9-8895-4145-910a-dceea326a2fe.png",
+      "sha256": "50716244b22ea0e2cca2da6b3049c53996d5301ee757eff927df115bf938205a"
+    },
+    {
+      "file": "heavyLauncher.webp",
+      "source": "exec-aa693e91-afa9-45c2-a965-4c400d7d72cd.png",
+      "sha256": "99f53edbbcce713d7e69cea23522ef3ae3df46360107562cacb2a7208c9ebdb9"
+    },
+    {
+      "file": "heavyLauncher-signature.webp",
+      "source": "exec-3579235d-6f00-45d4-889d-3cbd73f1dbf1.png",
+      "sha256": "f0b9f2c93429f1f823a0460e27910c12c0653be40ad759cf2f1ac2f0d7dfc277"
+    },
+    {
+      "file": "defenseLaser.webp",
+      "source": "exec-5d1b8bfc-ea9d-4fee-8c1b-4252503a368d.png",
+      "sha256": "52fabf85d1ed2e288cf5caffd1ca5abb0a3c491b89f2f26992e33f8bc5742d0d"
+    },
+    {
+      "file": "defenseLaser-signature.webp",
+      "source": "exec-7b255bdb-9e2b-4675-8110-bbf4a3a0f244.png",
+      "sha256": "33e5bfdaf1601ecf5fb3d785f836b9757e2c7c9dc91a04fced01385b84b8458f"
+    },
+    {
+      "file": "defenseMinigun.webp",
+      "source": "exec-a0c7b1b3-b145-4bd9-a034-a1a5be5697c4.png",
+      "sha256": "c458adc0c240f45c0c20b29b6f90df211fde7ba9e169f1d0bd57e4023619893d"
+    },
+    {
+      "file": "defenseMinigun-signature.webp",
+      "source": "exec-1acc70c2-e0cb-485c-b2c1-f83c1c7ac7c3.png",
+      "sha256": "248794ab766ada7e7c1c4d345ec916a55b06b054779a9a8bdd26d2826895195a"
+    },
+    {
+      "file": "portMarines.webp",
+      "source": "exec-ea0ae51c-4ca7-409b-babe-5dfce71ee33c.png",
+      "sha256": "8b2f24583aa4b9f710ce6b1b011775e511ab1a9c769304b6f32a4412245f1183"
+    },
+    {
+      "file": "portMarines-signature.webp",
+      "source": "exec-4b9afe02-1d14-45cd-8b72-66cf1906e890.png",
+      "sha256": "69de4a6e72bff93339c4861ec7202a89db6d8bb2dd07274afb7c79ab85bec5c6"
+    },
+    {
+      "file": "regimeMarines.webp",
+      "source": "exec-e3afe109-3fa4-4265-9ff4-53c6441eddb5.png",
+      "sha256": "57bbd96ab716266507b7e632de5538c03e397c41ba863c30f24513583a5c34de"
+    },
+    {
+      "file": "regimeMarines-signature.webp",
+      "source": "exec-d0ee00c7-453d-4143-9f78-8f209f5b1ebc.png",
+      "sha256": "a37b4bcb5085429ace62388c892e8add98ed5aaffc17d34d948d9cfe1130a3fb"
+    },
+    {
+      "file": "ablativePlating.webp",
+      "source": "exec-8380a9bd-1365-4774-8c52-db1b9c6af403.png",
+      "sha256": "6cbf977ef8c8c6f67657d944f26c052b397af19948e18b76ccfbae5958d7a630"
+    },
+    {
+      "file": "ablativePlating-signature.webp",
+      "source": "exec-31e05acd-e974-4048-bcfd-45cabdf6f20a.png",
+      "sha256": "ad444e1879edc4c52dbdb0d1c50f921f06669ff54cc9ee4e89fc7db69ba0a9a2"
+    },
+    {
+      "file": "regimePlating.webp",
+      "source": "exec-c2168fa1-ad9e-4cb7-8eed-f6db40acd7cc.png",
+      "sha256": "16446dd1494516ec72d363fa90984752d1ce1e6e40d4766b3e23c21d3ab4e438"
+    },
+    {
+      "file": "regimePlating-signature.webp",
+      "source": "exec-38da647d-a445-4f2a-a85f-f5e4b176c690.png",
+      "sha256": "1b85c57bc862ddea480b4aeb5ee001bf42dd72bc97ca1f3fb6e978495d863f2c"
+    },
+    {
+      "file": "gateScanner.webp",
+      "source": "exec-855e6078-855f-4aa7-b281-fe38bcdd9fe5.png",
+      "sha256": "8d19911b0eb32c5ff9fa8ebe4dc79a709819bf778beb27fb6deab2ea5a83966f"
+    },
+    {
+      "file": "gateScanner-signature.webp",
+      "source": "exec-a4ca0b88-33d9-4ff9-b038-bbe44c3e589c.png",
+      "sha256": "0bd2d7ac0d34ac2f5d68a1cfb23c03a4ce43e7c352d2ce2c88b1e6d8b3610ca4"
+    },
+    {
+      "file": "listeningArray.webp",
+      "source": "exec-dd1e1581-e383-4dad-a437-01e06aed96f0.png",
+      "sha256": "fcaf195aa5ca5024d33a6b1b3f95d7774d9e330d3e8f0a1cab2a2007946aff00"
+    },
+    {
+      "file": "listeningArray-signature.webp",
+      "source": "exec-232df9bc-038c-4dcb-890e-9ade798b2fc8.png",
+      "sha256": "1083aab819421c9b7a9e03c439495e8feb02f2358841b21e3e7b8033e905b033"
+    },
+    {
+      "file": "courierDrive.webp",
+      "source": "exec-22b182e4-a27a-4084-92c0-39a8e861562f.png",
+      "sha256": "d6c579c3567386d64236dcacc87f3b89222d21f460bd66340b3a2ce208eeb1e7"
+    },
+    {
+      "file": "courierDrive-signature.webp",
+      "source": "exec-67fdcfaf-7671-4f6e-aa32-fa9097444c90.png",
+      "sha256": "7dfc11998b0d09ff7ae655e0e3923680be004ecf0d810ef35631a845c65c45bc"
+    },
+    {
+      "file": "houseDrive.webp",
+      "source": "exec-d9731c3e-1035-4cbe-a8a1-3504466ada5f.png",
+      "sha256": "4b5f8f454f3025a68a4b5c4c16503403429c7c1634641481e2206a38aea19357"
+    },
+    {
+      "file": "houseDrive-signature.webp",
+      "source": "exec-e3a60052-4653-4d7e-a21f-f0cbf56bd658.png",
+      "sha256": "8f78488086221f266cff2cda6c4de8e7390fa361c74022346a6f6aadbc40b7d3"
+    },
+    {
+      "file": "phaseDrive-signature.webp",
+      "source": "exec-ad09c0c8-f1fe-437b-a452-b3e03c437011.png",
+      "sha256": "0bcfd255a8ad9a8130a0551458a18e433fca24826b5d48926a499f70970503b8"
+    },
+    {
+      "file": "fusionReactor.webp",
+      "source": "exec-b2251e3a-276f-4843-bc12-b98b0f9b4907.png",
+      "sha256": "c8f26c80ad9a4c67b27ff9239572fb5e1dc86bf109d1a45101b0bf61c03099b3"
+    },
+    {
+      "file": "fusionReactor-signature.webp",
+      "source": "exec-34b46294-498f-47db-b749-1a552c135182.png",
+      "sha256": "083d5022ad589b1c1933b673c019f3e4067144e986025955e562cc4162cf791c"
+    },
+    {
+      "file": "houseReactor.webp",
+      "source": "exec-e05b5ba2-d42e-4b59-885c-55a58d5b36f1.png",
+      "sha256": "5eede3e09c3d2e20b4414932ccbb858263395d0a282a9caf381181c7d0bd6c6d"
+    },
+    {
+      "file": "houseReactor-signature.webp",
+      "source": "exec-5fc10212-4cf8-43bc-9030-acfc15df9b09.png",
+      "sha256": "7cb2df329965a1cf08863b6d4cff6b1ff9515fe939714a63634bade699055fc4"
+    },
+    {
+      "file": "crystalReactor-signature.webp",
+      "source": "exec-12dd1ecb-b4b4-4ae9-9123-7a17caf181ec.png",
+      "sha256": "9caf882e35b7f4f96954456caf728008b2859a9bc1ac4ea11068502776cd36a3"
+    },
+    {
+      "file": "latticeShield.webp",
+      "source": "exec-26c74434-b321-4b5d-8f5f-12f4db15c580.png",
+      "sha256": "239b690dbd1ebf2652a8d181355670ea47cb5de0172b7e92f3afe77131babf25"
+    },
+    {
+      "file": "latticeShield-signature.webp",
+      "source": "exec-77a35f70-ac54-45f1-ade8-7dead8f21951.png",
+      "sha256": "7dd8c2ddae780d396ee3aacdcd24a379118b3f87ba4030fe216a4fcca94eae76"
+    },
+    {
+      "file": "sheathShield-signature.webp",
+      "source": "exec-8a87e51b-c1fb-4eca-8508-7a4e507f74e7.png",
+      "sha256": "3edc05080a756dfbd58573aa362f37ef692d5d58b8df9139ac9b257f8ea2818f"
+    },
+    {
+      "file": "sabot.webp",
+      "source": "exec-cc0ec005-336f-4022-873a-3e8fe584561e.png",
+      "panel": "left",
+      "sha256": "661a04ce2ca118d831b8af9fe04bee247f2ed23e448830ce3bcddea0c63e4446"
+    },
+    {
+      "file": "sparrow.webp",
+      "source": "exec-24b617fa-ceb3-40c0-bdc1-3c7e0a1d2e83.png",
+      "sha256": "f5a66b499734f64b4273f6e64df7e52256f4d149d3e0c8e19b3a300d9ccb3ba2"
+    },
+    {
+      "file": "lightMissile.webp",
+      "source": "exec-cc0ec005-336f-4022-873a-3e8fe584561e.png",
+      "panel": "right",
+      "sha256": "ec540f40bbfa1cf480fb45293e8141ec7b54810c1bffeef54c02f4d4eb329aa8"
+    },
+    {
+      "file": "mediumMissile.webp",
+      "source": "exec-d9f55270-81e5-450e-b369-13870a05241a.png",
+      "sha256": "ef62f839fb3e4ef578b576d14d5e7507567f143d3db28f4ffd5f72d529b3d324"
+    },
+    {
+      "file": "heavyMissile.webp",
+      "source": "exec-cc57586e-7c51-45c3-93e5-2ffb2a771389.png",
+      "sha256": "785b217a5661a87d91db575de7bf0dd2fd884a5ba322c6bcc830cb09f9cf2934"
+    },
+    {
+      "file": "pointDefenseRounds.webp",
+      "source": "exec-9d5b8d1d-b290-4c78-a9d1-af4be88d073d.png",
+      "sha256": "7ea71183e48544ae1bcbff3feeb1bc729a5ffa644463fdeef022d250d138aaef"
+    },
+    {
+      "file": "focus.webp",
+      "source": "exec-89f54c01-8995-4365-9d2d-e877a68d393f.png",
+      "sha256": "e07cfa5064168d5eec03e91906bfe9056716305663ff040edf1ada513c9223e4"
+    },
+    {
+      "file": "dawnline-focus-sleeve.webp",
+      "source": "exec-d248b417-cf59-43ca-b183-1f8ab1b7ef81.png",
+      "sha256": "e65f5208a83d22ba134d828f5128b2b328d71479ccbcf98deb0c9ba957f9a876"
+    },
+    {
+      "file": "regulator.webp",
+      "source": "exec-e151bf68-95c4-4263-9bec-1780fba9a730.png",
+      "sha256": "04cb3aac399217ebcd9efac3939ff7a406071b992309b88581de18f71f2cd8e9"
+    },
+    {
+      "file": "stillwater-pulse-regulator.webp",
+      "source": "exec-3fe309af-77e8-4b95-8f5e-d2d27b36c3e6.png",
+      "sha256": "9690519f38ebac747d59f85c8ce5c396bb9cecf59036d4ab600eaad95fee3a26"
+    },
+    {
+      "file": "screen.webp",
+      "source": "exec-b7bb8ca1-9290-43ac-994a-cb013b0d90a1.png",
+      "sha256": "c63469038872ba72e7233fc9f3ecb4613b3edec14230fe0f5a6e528504274a13"
+    },
+    {
+      "file": "spur-ghostscreen-relay.webp",
+      "source": "exec-070928e1-8c89-4bbf-b8f0-1ff043bf517b.png",
+      "sha256": "8792664d2774a1171d07d8ef462fa7a887050f7de3d34d94b10dd31a5813d0e5"
+    },
+    {
+      "file": "capacitor.webp",
+      "source": "exec-a81c938c-1c90-4bd5-9b73-86fb2223e9ff.png",
+      "sha256": "0fd0f439b0b2e5c171c738617671814dec8db169143984caf57a60963dc1cd6d"
+    },
+    {
+      "file": "wayfarer-lifeline-coil.webp",
+      "source": "exec-3c900206-7728-4bad-a973-701ccf582001.png",
+      "sha256": "321eca440a08fbbe4c5d188bf1d3c617be34a9f12a2abbbaeb75e7603def0d73"
+    },
+    {
+      "file": "drive-speed.webp",
+      "source": "exec-55421bb8-bb94-462b-ab27-8896b06d2b86.png",
+      "sha256": "2a74b94460c1466ee1261881ac321855d4c72c9cbb6fa79d9c4f6114ab054e4e"
+    },
+    {
+      "file": "redshift-drive-governor.webp",
+      "source": "exec-4faf592f-8179-4c57-93e0-394640440e10.png",
+      "sha256": "65b79d1025af6d368c94929ad82f71fb6b58974fd54ed573ec5163dc541b0ab6"
+    },
+    {
+      "file": "plunder-chance.webp",
+      "source": "exec-bb4ab842-0008-4adc-8eef-d87cb7541ef6.png",
+      "sha256": "d567decddfe95c3ed8371c338306113bc910e851e31eb64f90408f9e44cd385f"
+    },
+    {
+      "file": "latchkey-breach-guidance.webp",
+      "source": "exec-dc8627b4-16f4-41b9-96e4-f7ce85639595.png",
+      "sha256": "b829728f07d4bd601a79f9763908b614363a9f5b3b7138e98d0313f8d8db9f02"
+    },
+    {
+      "file": "laserHead_e.webp",
+      "source": "exec-d1cb7fb6-fd31-481c-923c-8409c1465249.png",
+      "sha256": "8f131334bfc7ceb627fe12827539e43e59d0010a31c0ced74b893ebcd036571e",
+      "kind": "elite-unique-outfit",
+      "baseOutfitId": "laserHead",
+      "name": "Prism Lock",
+      "choice": "C",
+      "rank": 1,
+      "tool": "OpenAI ImageGen through Codex, built-in image_gen, one original output per approved outfit.",
+      "prompt": "Single in-universe outfitter inventory photograph for a late-1990s space opera game, square product mockup. Render one original, fictional ship-mounted equipment module from a front-side three-quarter view, centered and fully visible with generous 10% safe margins. The equipment silhouette fills most of the image and reads clearly as a small store thumbnail. Match practical miniature catalogue photography: dark near-black navy seamless background, directional tungsten key and cool restrained rim, realistic panels, scuffed machined metal or faction-specific surfaces, crisp focus, subtle studio grain. Keep any light emission confined to the equipment, and avoid typography, logos, graphics, frames, people, full ships and battle scenes. Earth Alliance industrial pulse laser, a squat slate-steel optical drum in a broad square mounting saddle, with worn blue painted accents and a practical curved coolant line. Ahead of the drum is one distinctive triangular prism cage housing three tightly stacked optical facets feeding a single front aperture. Show the facets as three discrete crisp points of violet-white light with the center prism caught in cool glass reflections. Shape the cage into the silhouette, with a chamfered service cover and copper heat spreader visible on the side. The optical geometry suggests the fictional three-hit shield disruption.",
+      "reference": "Existing Between Jumpgates outfit catalogue and authored outfit-image-briefs.md. No image uploaded as a reference.",
+      "sourceSha256": "0145a265c87f01997cc3d070ba3e641ab478ed0104b7b4bebea5077f535885ea",
+      "sourceDimensions": [
+        1254,
+        1254
+      ],
+      "runtimeDimensions": [
+        640,
+        640
+      ],
+      "export": "Aspect-preserving WebP conversion with edge-color padding where required.",
+      "reviewNotes": "The triple violet prism and squat Earth drum read clearly. The base approaches the left edge but remains fully visible.",
+      "approval": "Owner approved the reviewed art on December 10, 2026."
+    },
+    {
+      "file": "pulseHead_e.webp",
+      "source": "exec-0ff71590-da3a-4b26-b211-60cd9407d3ed.png",
+      "sha256": "18ae24172db9b959dac6082840a2664396c3d1387ce47837dcb0a6a4878efbe6",
+      "kind": "elite-unique-outfit",
+      "baseOutfitId": "pulseHead",
+      "name": "Dawn Runner",
+      "choice": "B",
+      "rank": 2,
+      "tool": "OpenAI ImageGen through Codex, built-in image_gen, one original output per approved outfit.",
+      "prompt": "Single in-universe outfitter inventory photograph for a late-1990s space opera game, square product mockup. Render one original, fictional ship-mounted equipment module from a front-side three-quarter view, centered and fully visible with generous 10% safe margins. The equipment silhouette fills most of the image and reads clearly as a small store thumbnail. Match practical miniature catalogue photography: dark near-black navy seamless background, directional tungsten key and cool restrained rim, realistic panels, scuffed machined metal or faction-specific surfaces, crisp focus, subtle studio grain. Keep any light emission confined to the equipment, and avoid typography, logos, graphics, frames, people, full ships and battle scenes. Earth Alliance short twin-grid pulse cannon. Show two shallow rectangular amber accelerator gates in a streamlined forward-swept blue-grey fork, a low wedge-shaped flight mounting rail, and one visible ribbed underbarrel capacitor spine. Warm gold runs forward through the twin grids like sunrise on the leading edges. Contrast the recognizable rectangular twin mouths with a more aerodynamic top cowling, close-fit panels, worn cream nose edges and a blue flank. The equipment is a ship component with no grip or stock.",
+      "reference": "Existing Between Jumpgates outfit catalogue and authored outfit-image-briefs.md. No image uploaded as a reference.",
+      "sourceSha256": "234bee1014f6d55ccf56dde6623be5d3d0be68f6608bb58038bc374f3952cfe0",
+      "sourceDimensions": [
+        1254,
+        1254
+      ],
+      "runtimeDimensions": [
+        640,
+        640
+      ],
+      "export": "Aspect-preserving WebP conversion with edge-color padding where required.",
+      "reviewNotes": "Twin amber rectangles read clearly within a forward-swept Earth blue-grey cowling. The tips sit close to the right edge and stay in frame.",
+      "approval": "Owner approved the reviewed art on December 10, 2026."
+    },
+    {
+      "file": "surveyLance_e.webp",
+      "source": "exec-8861a119-a67d-4e6f-a344-0ac7b5aaf262.png",
+      "sha256": "3af2f2f34b692fce1d2c7f2fa7669a8eaa5de45a7e840bb24ec1651a87114b96",
+      "kind": "elite-unique-outfit",
+      "baseOutfitId": "surveyLance",
+      "name": "Far Witness",
+      "choice": "A",
+      "rank": 3,
+      "tool": "OpenAI ImageGen through Codex, built-in image_gen, one original output per approved outfit.",
+      "prompt": "Single in-universe outfitter inventory photograph for a late-1990s space opera game, square product mockup. Render one original, fictional ship-mounted equipment module from a front-side three-quarter view, centered and fully visible with generous 10% safe margins. The equipment silhouette fills most of the image and reads clearly as a small store thumbnail. Match practical miniature catalogue photography: dark near-black navy seamless background, directional tungsten key and cool restrained rim, realistic panels, scuffed machined metal or faction-specific surfaces, crisp focus, subtle studio grain. Keep any light emission confined to the equipment, and avoid typography, logos, graphics, frames, people, full ships and battle scenes. Independent frontier survey particle lance. Very long and slender segmented ivory-and-brass instrument mast on a short asymmetric equipment shoe, with a bell-like green-glass focusing ring at the nose and an offset pop-out angular signal reflector folded from the side so the silhouette reads as a ranging instrument. Open central truss section, worn utility paint, dark olive cable bundles and one concentrated pale jade glint inside the distant-looking lens. Frame the full length diagonally with safe margins.",
+      "reference": "Existing Between Jumpgates outfit catalogue and authored outfit-image-briefs.md. No image uploaded as a reference.",
+      "sourceSha256": "0005367aa3e2ff74b8ef9c6ced6e4adbfcdeb58c5b3432001548c22ce35ceaa1",
+      "sourceDimensions": [
+        1254,
+        1254
+      ],
+      "runtimeDimensions": [
+        640,
+        640
+      ],
+      "export": "Aspect-preserving WebP conversion with edge-color padding where required.",
+      "reviewNotes": "The long truss mast and green lens read as survey optics. The short dish and lens remain in frame.",
+      "approval": "Owner approved the reviewed art on December 10, 2026."
+    },
+    {
+      "file": "houseEmitter_e.webp",
+      "source": "exec-3a65de76-43c4-40d9-9809-3cfc5a3f63dc.png",
+      "sha256": "0e1b3e65b5c14637cbd62d747b6fd40d7c1a96287f0c958dc2b048757c074524",
+      "kind": "elite-unique-outfit",
+      "baseOutfitId": "houseEmitter",
+      "name": "Court Reckoning",
+      "choice": "C",
+      "rank": 4,
+      "tool": "OpenAI ImageGen through Codex, built-in image_gen, one original output per approved outfit.",
+      "prompt": "Single in-universe outfitter inventory photograph for a late-1990s space opera game, square product mockup. Render one original, fictional ship-mounted equipment module from a front-side three-quarter view, centered and fully visible with generous 10% safe margins. The equipment silhouette fills most of the image and reads clearly as a small store thumbnail. Match practical miniature catalogue photography: dark near-black navy seamless background, directional tungsten key and cool restrained rim, realistic panels, scuffed machined metal or faction-specific surfaces, crisp focus, subtle studio grain. Keep any light emission confined to the equipment, and avoid typography, logos, graphics, frames, people, full ships and battle scenes. Centauri Rapier cycling ship emitter. A wine-purple and burnished-gold rapier-shaped emitter breaks out of a low curved mounting plate, with petal-like gold cap and a very short exposed throat of red energy glass. Single larger dormant charge reservoir in dark burgundy with one bright golden pulse peeking through a scalloped aperture. Formal symmetry, restrained courtly detail, pronounced blade-shaped silhouette made of cased machinery, gently worn lacquer, no literal blade or weapon handle.",
+      "reference": "Existing Between Jumpgates outfit catalogue and authored outfit-image-briefs.md. No image uploaded as a reference.",
+      "sourceSha256": "05be53e224fc681c8328b85f27b2a6bf21e1c53cd84147c7df1ff5c12c7f3847",
+      "sourceDimensions": [
+        1254,
+        1254
+      ],
+      "runtimeDimensions": [
+        640,
+        640
+      ],
+      "export": "Aspect-preserving WebP conversion with edge-color padding where required.",
+      "reviewNotes": "Wine-purple and brass make the ornate Centauri cycling head distinct. The narrow aperture contrasts with the broad reservoir.",
+      "approval": "Owner approved the reviewed art on December 10, 2026."
+    },
+    {
+      "file": "heavyParticle_e.webp",
+      "source": "exec-55d3ce36-393e-44a3-8887-03a484211296.png",
+      "sha256": "9734c390b33382e45a5ac40e9b3f439886a2934ec778b22b2208c479f9470079",
+      "kind": "elite-unique-outfit",
+      "baseOutfitId": "heavyParticle",
+      "name": "Stonewake",
+      "choice": "A",
+      "rank": 5,
+      "tool": "OpenAI ImageGen through Codex, built-in image_gen, one original output per approved outfit.",
+      "prompt": "Single in-universe outfitter inventory photograph for a late-1990s space opera game, square product mockup. Render one original, fictional ship-mounted equipment module from a front-side three-quarter view, centered and fully visible with generous 10% safe margins. The equipment silhouette fills most of the image and reads clearly as a small store thumbnail. Match practical miniature catalogue photography: dark near-black navy seamless background, directional tungsten key and cool restrained rim, realistic panels, scuffed machined metal or faction-specific surfaces, crisp focus, subtle studio grain. Keep any light emission confined to the equipment, and avoid typography, logos, graphics, frames, people, full ships and battle scenes. Heavy frontier rock-extraction particle accelerator. Very short hexagonal ochre and charcoal industrial cannon head mounted to a low broad equipment skid, with a wide broken-rock-shaped grey refractory shroud and three unmistakable blunt safety ribs, exposed ceramic insulators and gritty scuffed yellow paint. Tight burnt-orange field held just within a deeply recessed broad aperture. An old, costly refinished quarry machine built to fracture rock at close range. Render only the machine itself, with no floating stones or beam.",
+      "reference": "Existing Between Jumpgates outfit catalogue and authored outfit-image-briefs.md. No image uploaded as a reference.",
+      "sourceSha256": "4601bc2b0e6560139262424ca9ddeb967bc99a7e096992ca4bef7870e19a8b51",
+      "sourceDimensions": [
+        1254,
+        1254
+      ],
+      "runtimeDimensions": [
+        640,
+        640
+      ],
+      "export": "Aspect-preserving WebP conversion with edge-color padding where required.",
+      "reviewNotes": "The chunky mount, orange aperture and worn quarry finish give the short accelerator a dedicated industrial profile.",
+      "approval": "Owner approved the reviewed art on December 10, 2026."
+    },
+    {
+      "file": "precisionEmitter_e.webp",
+      "source": "exec-c02fbf1d-dc04-4a90-999a-2b5a74036dbf.png",
+      "sha256": "7f3f4540cd11697c30a13e4e8c37776e1199e787f4235f70df924e94a569ca73",
+      "kind": "elite-unique-outfit",
+      "baseOutfitId": "precisionEmitter",
+      "name": "Fine Severance",
+      "choice": "B",
+      "rank": 6,
+      "tool": "OpenAI ImageGen through Codex, built-in image_gen, one original output per approved outfit.",
+      "prompt": "Single in-universe outfitter inventory photograph for a late-1990s space opera game, square product mockup. Render one original, fictional ship-mounted equipment module from a front-side three-quarter view, centered and fully visible with generous 10% safe margins. The equipment silhouette fills most of the image and reads clearly as a small store thumbnail. Match practical miniature catalogue photography: dark near-black navy seamless background, directional tungsten key and cool restrained rim, realistic panels, scuffed machined metal or faction-specific surfaces, crisp focus, subtle studio grain. Keep any light emission confined to the equipment, and avoid typography, logos, graphics, frames, people, full ships and battle scenes. Compact precision ship pulse collimator with a needle-slender midnight-blue rectangular body, a silver split collimating collar, and three tiny high-clarity teal slits closely spaced along a single finely machined nose. The long, pale, open U-frame recoil cradle floats around a much thinner central rail, giving a narrow surgical profile. Bare titanium calibration blocks and restrained teal reflections, finely worn maintenance edges, no beam firing.",
+      "reference": "Existing Between Jumpgates outfit catalogue and authored outfit-image-briefs.md. No image uploaded as a reference.",
+      "sourceSha256": "69988121ecb0e0447c1151da047ca289ca625ce5d528f53110154bac0e054c8f",
+      "sourceDimensions": [
+        1254,
+        1254
+      ],
+      "runtimeDimensions": [
+        640,
+        640
+      ],
+      "export": "Aspect-preserving WebP conversion with edge-color padding where required.",
+      "reviewNotes": "The pale open frame and three tiny teal front slits distinguish the collimator. The full side profile is visible.",
+      "approval": "Owner approved the reviewed art on December 10, 2026."
+    },
+    {
+      "file": "closeEscort_e.webp",
+      "source": "exec-3958354c-c80c-4cf9-a2bb-a527bb8a7dbc.png",
+      "sha256": "8195133de3a35c456eb6b136615394e4fcdc5910ebf1631151ee535d3d51aa27",
+      "kind": "elite-unique-outfit",
+      "baseOutfitId": "closeEscort",
+      "name": "Near Ember",
+      "choice": "A",
+      "rank": 7,
+      "tool": "OpenAI ImageGen through Codex, built-in image_gen, one original output per approved outfit.",
+      "prompt": "Single in-universe outfitter inventory photograph for a late-1990s space opera game, square product mockup. Render one original, fictional ship-mounted equipment module from a front-side three-quarter view, centered and fully visible with generous 10% safe margins on every edge, with ample visible background around brackets and corners. The equipment silhouette fills most of the image and reads clearly as a small store thumbnail. Match practical miniature catalogue photography: dark near-black navy seamless background, directional tungsten key and cool restrained rim, realistic panels, scuffed machined metal or faction-specific surfaces, crisp focus, subtle studio grain. Keep any light emission confined to the equipment, and avoid typography, logos, graphics, frames, people, full ships and battle scenes. Original Earth-industrial Talon close escort ship cannon. Very short box-set aperture tucked between an oversized stack of thick orange-red ceramic heat sink fins that fan upward and outward, looking like a compact dark ember forge. Low navy and black steel mount, scraped iron, blackened heat gradients on copper, unusually wide at the rear with stubby ports at front. Warm ember points stay deep inside the aperture. No rotary barrels.",
+      "reference": "Existing Between Jumpgates outfit catalogue and authored outfit-image-briefs.md. No image uploaded as a reference.",
+      "sourceSha256": "c9c45a9fdd63f8b87a140f10f89c7721efda42de590b18c8a8dc0ac5433ec1a7",
+      "sourceDimensions": [
+        1254,
+        1254
+      ],
+      "runtimeDimensions": [
+        640,
+        640
+      ],
+      "export": "Aspect-preserving WebP conversion with edge-color padding where required.",
+      "reviewNotes": "Rust-red heat sink fins give the squat cannon an unmistakable close-range heatsink silhouette, with the glow confined to its aperture.",
+      "approval": "Owner approved the reviewed art on December 10, 2026."
+    },
+    {
+      "file": "rangerNeutronHead_e.webp",
+      "source": "exec-7215745d-77c3-42b2-a67d-d365937f510a.png",
+      "sha256": "5edd278207320c5150b905cb12a11b875ab7e38c5abebb7e067f97f5e5175c27",
+      "kind": "elite-unique-outfit",
+      "baseOutfitId": "rangerNeutronHead",
+      "name": "Steadfast Light",
+      "choice": "C",
+      "rank": 8,
+      "tool": "OpenAI ImageGen through Codex, built-in image_gen, one original output per approved outfit.",
+      "prompt": "Single in-universe outfitter inventory photograph for a late-1990s space opera game, square product mockup. Render one original, fictional ship-mounted equipment module from a front-side three-quarter view, centered and fully visible with generous 10% safe margins on every edge, with ample visible background around brackets and corners. The equipment silhouette fills most of the image and reads clearly as a small store thumbnail. Match practical miniature catalogue photography: dark near-black navy seamless background, directional tungsten key and cool restrained rim, realistic panels, scuffed machined metal or faction-specific surfaces, crisp focus, subtle studio grain. Keep any light emission confined to the equipment, and avoid typography, logos, graphics, frames, people, full ships and battle scenes. Ranger White Star neutron projector, a long slender faceted spine nested between a single pair of off-white metallic prongs. Warm ivory pearl ceramic with thin deep-indigo seams and one column of pale sapphire light held on the centerline behind a closed-looking iris. Smooth taper into a pointed forward profile, alien seamless fittings joining a low dark blue ship attachment shoe. Elegant stretched horizontal silhouette, never a ship itself, no beam leaving the hardware.",
+      "reference": "Existing Between Jumpgates outfit catalogue and authored outfit-image-briefs.md. No image uploaded as a reference.",
+      "sourceSha256": "0007c332bc2aaddb59bb1607f3daaae04571147868e8bcbee8b4f59c82fe9751",
+      "sourceDimensions": [
+        1254,
+        1254
+      ],
+      "runtimeDimensions": [
+        640,
+        640
+      ],
+      "export": "Aspect-preserving WebP conversion with edge-color padding where required.",
+      "reviewNotes": "The pearl prongs, narrow blue centerline and small mount distinguish this as a White Star projector module.",
+      "approval": "Owner approved the reviewed art on December 10, 2026."
+    },
+    {
+      "file": "vorlonLanceHead_e.webp",
+      "source": "exec-0c0b78de-1510-415f-8204-bfd67337531d.png",
+      "sha256": "39f5994874dfd9c23fd13aadb11250b9d69f4c3c7529bcf44e66a68c7fc2b0aa",
+      "kind": "elite-unique-outfit",
+      "baseOutfitId": "vorlonLanceHead",
+      "name": "Silent Judgment",
+      "choice": "C",
+      "rank": 9,
+      "tool": "OpenAI ImageGen through Codex, built-in image_gen, one original output per approved outfit.",
+      "prompt": "Single in-universe outfitter inventory photograph for a late-1990s space opera game, square product mockup. Render one original, fictional ship-mounted equipment module from a front-side three-quarter view, centered and fully visible with generous 10% safe margins on every edge, with ample visible background around brackets and corners. The equipment silhouette fills most of the image and reads clearly as a small store thumbnail. Match practical miniature catalogue photography: dark near-black navy seamless background, directional tungsten key and cool restrained rim, realistic panels, scuffed machined metal or faction-specific surfaces, crisp focus, subtle studio grain. Keep any light emission confined to the equipment, and avoid typography, logos, graphics, frames, people, full ships and battle scenes. Single Vorlon living-metal beam focus component. Long dark olive-gold organic carapace tapers into a closed seedpod or beak around one thin amber luminous slit facing toward the side, with a few pale ribs tightly locking over the broad root and a membrane at the mount. Refined nacreous chitin, muted bronze surfaces and highly restrained glow. Heavy lower lobe rests on a ribbed interface pad. No symmetric petal flower, no claws or eye, no full ship.",
+      "reference": "Existing Between Jumpgates outfit catalogue and authored outfit-image-briefs.md. No image uploaded as a reference.",
+      "sourceSha256": "692489d7b0c2024caf7df4d669a36f00f38f5d241d8db85d458305f306c007ce",
+      "sourceDimensions": [
+        1254,
+        1254
+      ],
+      "runtimeDimensions": [
+        640,
+        640
+      ],
+      "export": "Aspect-preserving WebP conversion with edge-color padding where required.",
+      "reviewNotes": "Bronze-green layered shell and a closed amber slit give the focus a compact Vorlon organic profile.",
+      "approval": "Owner approved the reviewed art on December 10, 2026."
+    },
+    {
+      "file": "coilgun_e.webp",
+      "source": "exec-6c5baae5-3efb-4db1-a4cf-a0aa89f21c07.png",
+      "sha256": "60b90db39a8caab549a7d1e713b0234a81ee138920d4853e9a4d76b5ca450106",
+      "kind": "elite-unique-outfit",
+      "baseOutfitId": "coilgun",
+      "name": "Anchor Bolt",
+      "choice": "C",
+      "rank": 10,
+      "tool": "OpenAI ImageGen through Codex, built-in image_gen, one original output per approved outfit.",
+      "prompt": "Single in-universe outfitter inventory photograph for a late-1990s space opera game, square product mockup. Render one original, fictional ship-mounted equipment module from a front-side three-quarter view, centered and fully visible with generous 10% safe margins on every edge, with ample visible background around brackets and corners. The equipment silhouette fills most of the image and reads clearly as a small store thumbnail. Match practical miniature catalogue photography: dark near-black navy seamless background, directional tungsten key and cool restrained rim, realistic panels, scuffed machined metal or faction-specific surfaces, crisp focus, subtle studio grain. Keep any light emission confined to the equipment, and avoid typography, logos, graphics, frames, people, full ships and battle scenes. Earth-industrial mounted fictional coil accelerator with a short, heavy exposed cylinder, thick stacked copper donut-like rings and a distinctive horseshoe brace spreading out below the charged front collar in the silhouette. slate grey cast frame, matte teal paint residue, and compact bolted mounting skids. The wide torus is the design's weighty focal point. Short squat profile, no very long rail, no ammunition, no handle or stock. Tiny restrained warm light between rings.",
+      "reference": "Existing Between Jumpgates outfit catalogue and authored outfit-image-briefs.md. No image uploaded as a reference.",
+      "sourceSha256": "ddd3b2b17767dbb2d706d457c3e055962df0b685bc0cb45a4cb3f01d142e4ec2",
+      "sourceDimensions": [
+        1254,
+        1254
+      ],
+      "runtimeDimensions": [
+        640,
+        640
+      ],
+      "export": "Aspect-preserving WebP conversion with edge-color padding where required.",
+      "reviewNotes": "The exposed stacked copper rings and horseshoe frame distinguish the short accelerator from the railgun.",
+      "approval": "Owner approved the reviewed art on December 10, 2026."
+    },
+    {
+      "file": "railgun_e.webp",
+      "source": "exec-4c9b95ac-fde5-436e-9255-b814133f57d4.png",
+      "sha256": "e936f3ebcaf73b2419e3b2bb6d4d5ceaaee3a65383450e3366558f1e1d749166",
+      "kind": "elite-unique-outfit",
+      "baseOutfitId": "railgun",
+      "name": "Long Verdict",
+      "choice": "A",
+      "rank": 11,
+      "tool": "OpenAI ImageGen through Codex, built-in image_gen, one original output per approved outfit.",
+      "prompt": "Single in-universe outfitter inventory photograph for a late-1990s space opera game, square product mockup. Render one original, fictional ship-mounted equipment module from a front-side three-quarter view, centered and fully visible with generous 10% safe margins on every edge, with ample visible background around brackets and corners. The equipment silhouette fills most of the image and reads clearly as a small store thumbnail. Match practical miniature catalogue photography: dark near-black navy seamless background, directional tungsten key and cool restrained rim, realistic panels, scuffed machined metal or faction-specific surfaces, crisp focus, subtle studio grain. Keep any light emission confined to the equipment, and avoid typography, logos, graphics, frames, people, full ships and battle scenes. Narn long-standoff fictional space equipment tungsten rail accelerator. Exceptionally long separated angular rails around a shadowed center channel, heavy oxblood armored cheeks around rear skid, deep metallic tungsten and one slim gold charge line across the drawn-out spine. Strong diagonal profile from lower left to upper right with identical generous margins around nose and back. Low graphite service saddle, scuffed dark red ceramic and muted ochre corner tips. No copper donuts, no shot in flight.",
+      "reference": "Existing Between Jumpgates outfit catalogue and authored outfit-image-briefs.md. No image uploaded as a reference.",
+      "sourceSha256": "a6e871026941ba7ad4a9106b57f56c4f70bed42d3678493037b581cbb60f2e8f",
+      "sourceDimensions": [
+        1254,
+        1254
+      ],
+      "runtimeDimensions": [
+        640,
+        640
+      ],
+      "export": "Aspect-preserving WebP conversion with edge-color padding where required.",
+      "reviewNotes": "The long separated rails and oxblood rear carriage clearly distinguish the railgun from the coil accelerator.",
+      "approval": "Owner approved the reviewed art on December 10, 2026."
+    },
+    {
+      "file": "missileRack_e.webp",
+      "source": "exec-3d1a512a-7304-4521-9d9b-4c85dfe2ceff.png",
+      "sha256": "da3a897ddef063c25cf5d14e96587c1ab323ada055d0fbf0c8e22fcdffd64caa",
+      "kind": "elite-unique-outfit",
+      "baseOutfitId": "missileRack",
+      "name": "Afterlight",
+      "choice": "C",
+      "rank": 12,
+      "tool": "OpenAI ImageGen through Codex, built-in image_gen, one original output per approved outfit.",
+      "prompt": "Single in-universe outfitter inventory photograph for a late-1990s space opera game, square product mockup. Render one original, fictional ship-mounted equipment module from a front-side three-quarter view, centered and fully visible with generous 10% safe margins on every edge, with ample visible background around brackets and corners. The equipment silhouette fills most of the image and reads clearly as a small store thumbnail. Match practical miniature catalogue photography: dark near-black navy seamless background, directional tungsten key and cool restrained rim, realistic panels, scuffed machined metal or faction-specific surfaces, crisp focus, subtle studio grain. Keep any light emission confined to the equipment, and avoid typography, logos, graphics, frames, people, full ships and battle scenes. Compact Earth-industrial Sparrow ordnance rack for a fictional spacecraft. A low short blue-grey stepped asymmetric mounting rack cradles only two visibly different stages of stored fictional darts, one down low in shadow, one tucked in an offset upper launch channel with subtly luminous blue-violet guidance collar. Split charcoal magazine bearing with an empty central open-sided slot for low capacity. Chipped slate enamel, bright thin ion blue highlights only at the gimbal, titanium latch, no firing or moving parts.",
+      "reference": "Existing Between Jumpgates outfit catalogue and authored outfit-image-briefs.md. No image uploaded as a reference.",
+      "sourceSha256": "4a6e99cace8c2ec8b356076add6e939b6e8a96db929b7e5af28df2d301e06129",
+      "sourceDimensions": [
+        1254,
+        1254
+      ],
+      "runtimeDimensions": [
+        640,
+        640
+      ],
+      "export": "Aspect-preserving WebP conversion with edge-color padding where required.",
+      "reviewNotes": "The stepped rack with two stored rounds and visible guidance module reads as a reduced-magazine Sparrow retrofit.",
+      "approval": "Owner approved the reviewed art on December 10, 2026."
+    },
+    {
+      "file": "lightLauncher_e.webp",
+      "source": "exec-be6a617d-36f2-4c78-98f9-58658e4511b6.png",
+      "sha256": "7aaad7b25dbfeed65b607a044082e4c71717a7ba89ac3e74c6a5e1facab661fd",
+      "kind": "elite-unique-outfit",
+      "baseOutfitId": "lightLauncher",
+      "name": "Swallowtail",
+      "choice": "A",
+      "rank": 13,
+      "tool": "OpenAI ImageGen through Codex, built-in image_gen, one original output per approved outfit.",
+      "prompt": "Single in-universe outfitter inventory photograph for a late-1990s space opera game, square product mockup. Render one original, fictional ship-mounted equipment module from a front-side three-quarter view, centered and fully visible with generous 10% safe margins on every edge, with ample visible background around brackets and corners. The equipment silhouette fills most of the image and reads clearly as a small store thumbnail. Match practical miniature catalogue photography: dark near-black navy seamless background, directional tungsten key and cool restrained rim, realistic panels, scuffed machined metal or faction-specific surfaces, crisp focus, subtle studio grain. Keep any light emission confined to the equipment, and avoid typography, logos, graphics, frames, people, full ships and battle scenes. Earth Alliance Needle light ordnance launcher module. Slender pale-grey open flight cradle mounted flush on an aircraft-like low rail, two tiny ivory fictional guided darts visibly secured by sky-blue quick-release latches. Each dart has an unmistakable delicate swallowtail forked tail with a yellow end cap. Compact narrow foreground and an airy fork-shaped silhouette, scuffed ceramic paint, no wing or airframe, no launch, no exposed internals.",
+      "reference": "Existing Between Jumpgates outfit catalogue and authored outfit-image-briefs.md. No image uploaded as a reference.",
+      "sourceSha256": "f93ea111308e4def66a9c72ca5444b285a41afac77e5884412f903a464f051a4",
+      "sourceDimensions": [
+        1254,
+        1254
+      ],
+      "runtimeDimensions": [
+        640,
+        640
+      ],
+      "export": "Aspect-preserving WebP conversion with edge-color padding where required.",
+      "reviewNotes": "The open pale rack and paired yellow-tipped forks distinguish the light launcher from the other launcher silhouettes.",
+      "approval": "Owner approved the reviewed art on December 10, 2026."
+    },
+    {
+      "file": "mediumLauncher_e.webp",
+      "source": "exec-b0e4c9c2-618c-462a-bcd1-692f5d801c16.png",
+      "sha256": "928eb2b37b968c4af027f5bbbc6515437827618288950e072db2a687e18a7fcb",
+      "kind": "elite-unique-outfit",
+      "baseOutfitId": "mediumLauncher",
+      "name": "Cold Pursuit",
+      "choice": "C",
+      "rank": 14,
+      "tool": "OpenAI ImageGen through Codex, built-in image_gen, one original output per approved outfit.",
+      "prompt": "Single in-universe outfitter inventory photograph for a late-1990s space opera game, square product mockup. Render one original, fictional ship-mounted equipment module from a front-side three-quarter view, centered and fully visible with generous 10% safe margins on every edge, with ample visible background around brackets and corners. The equipment silhouette fills most of the image and reads clearly as a small store thumbnail. Match practical miniature catalogue photography: dark near-black navy seamless background, directional tungsten key and cool restrained rim, realistic panels, scuffed machined metal or faction-specific surfaces, crisp focus, subtle studio grain. Keep any light emission confined to the equipment, and avoid typography, logos, graphics, frames, people, full ships and battle scenes. Centauri Pike medium ordnance module. Long arched wine-purple and dark brass single launch cradle rides on a visibly round tracking yoke, with one pearl grey fictional dart nestled inside. Strong semicircular gimbal silhouette, an offset ice-blue sapphire guidance dome at the forward edge, smooth formal scalloped panels, little points of rubbing on antique gold fittings, cool glass against purple lacquer. Tracking hardware is the focal shape, no fire.",
+      "reference": "Existing Between Jumpgates outfit catalogue and authored outfit-image-briefs.md. No image uploaded as a reference.",
+      "sourceSha256": "c221c2dd32bca61d5f4a9c857e7a97679dc0004352b2348e6c8fc6e4f5fbb1f8",
+      "sourceDimensions": [
+        1254,
+        1254
+      ],
+      "runtimeDimensions": [
+        640,
+        640
+      ],
+      "export": "Aspect-preserving WebP conversion with edge-color padding where required.",
+      "reviewNotes": "The exposed arched gimbal and ice-blue forward optic give the purple Centauri cradle a distinct tracking silhouette.",
+      "approval": "Owner approved the reviewed art on December 10, 2026."
+    },
+    {
+      "file": "heavyLauncher_e.webp",
+      "source": "exec-34e66a95-74c4-4e13-940a-147602e041f3.png",
+      "sha256": "062921bbe3e9b37ca16971678f6ae41000a1cbfbaf54e5ebc61ba33349f649dd",
+      "kind": "elite-unique-outfit",
+      "baseOutfitId": "heavyLauncher",
+      "name": "Distant Bell",
+      "choice": "B",
+      "rank": 15,
+      "tool": "OpenAI ImageGen through Codex, built-in image_gen, one original output per approved outfit.",
+      "prompt": "Single in-universe outfitter inventory photograph for a late-1990s space opera game, square product mockup. Render one original, fictional ship-mounted equipment module from a front-side three-quarter view, centered and fully visible with generous 10% safe margins on every edge, with ample visible background around brackets and corners. The equipment silhouette fills most of the image and reads clearly as a small store thumbnail. Match practical miniature catalogue photography: dark near-black navy seamless background, directional tungsten key and cool restrained rim, realistic panels, scuffed machined metal or faction-specific surfaces, crisp focus, subtle studio grain. Keep any light emission confined to the equipment, and avoid typography, logos, graphics, frames, people, full ships and battle scenes. Narn Anvil heavy fictional spacecraft ordnance launcher module. One massive oxblood-and-graphite sci-fi cylindrical capsule sits in a very sturdy open triangular cradle underneath a prominent deep bell-shaped reverse-taper collar. Three thick bronze tension brackets and worn ochre hazard triangles that are unlettered. Dark heavy profile, intense rim light defining the bell and reinforced saddle, no payload design, no schematic, no firing, no symbols associated with real-world weapons.",
+      "reference": "Existing Between Jumpgates outfit catalogue and authored outfit-image-briefs.md. No image uploaded as a reference.",
+      "sourceSha256": "0d612dd3b866dbfd00706de2409786d4a4659cf3048b37ac1d6150550fc7ecdd",
+      "sourceDimensions": [
+        1254,
+        1254
+      ],
+      "runtimeDimensions": [
+        640,
+        640
+      ],
+      "export": "Aspect-preserving WebP conversion with edge-color padding where required.",
+      "reviewNotes": "The deep bell collar and triangular red Narn support frame present a visibly heavy external launcher module.",
+      "approval": "Owner approved the reviewed art on December 10, 2026."
+    },
+    {
+      "file": "nialFusion_e.webp",
+      "source": "exec-0c7f43d7-0054-455f-8319-b29b8b64567e.png",
+      "sha256": "58d270b9c723310239445a3db53a7c7fbfee03447e58a3d6056e0866707ca30b",
+      "kind": "elite-unique-outfit",
+      "baseOutfitId": "nialFusion",
+      "name": "Nial's Reach",
+      "choice": "B",
+      "rank": 16,
+      "tool": "OpenAI ImageGen through Codex, built-in image_gen, one original output per approved outfit.",
+      "prompt": "Single in-universe outfitter inventory photograph for a late-1990s space opera game, square product mockup. Render one original, fictional ship-mounted equipment module from a front-side three-quarter view, centered and fully visible with generous 10% safe margins on every edge, with ample visible background around brackets and corners. The equipment silhouette fills most of the image and reads clearly as a small store thumbnail. Match practical miniature catalogue photography: dark near-black navy seamless background, directional tungsten key and cool restrained rim, realistic panels, scuffed machined metal or faction-specific surfaces, crisp focus, subtle studio grain. Keep any light emission confined to the equipment, and avoid typography, logos, graphics, frames, people, full ships and battle scenes. Minbari Nial long-focus fusion cannon module. Elegantly stretched ivory-teal assembly like a slender fluted ceramic shaft, its slim turquoise faceted centerline emerging from a saucer-shaped ceramic mounting shoe and tapering into one extended lance-like focusing sleeve. Pearl white and pale jade enamel, edged flutes, a small icy cyan aperture, restrained bright rim light. Minbari precision, very narrow and light silhouette. Single object, no ship wings, no literal spear or external beam.",
+      "reference": "Existing Between Jumpgates outfit catalogue and authored outfit-image-briefs.md. No image uploaded as a reference.",
+      "sourceSha256": "318df5ca5bfa84e989e179f0465634fd4d0aaff8a875d127a10c489e759ff4b5",
+      "sourceDimensions": [
+        1254,
+        1254
+      ],
+      "runtimeDimensions": [
+        640,
+        640
+      ],
+      "export": "Aspect-preserving WebP conversion with edge-color padding where required.",
+      "reviewNotes": "Pearled flutes and the extended pale-jade focus give the very long module a Minbari silhouette.",
+      "approval": "Owner approved the reviewed art on December 10, 2026."
+    },
+    {
+      "file": "rangerFusionHead_e.webp",
+      "source": "exec-8f6fdc44-74c5-4d6c-be1e-5c7af41381dc.png",
+      "sha256": "f548aefe057266d93241a55027db9908d57de480e29073e07bfe0ce29186e9a1",
+      "kind": "elite-unique-outfit",
+      "baseOutfitId": "rangerFusionHead",
+      "name": "Anla's Answer",
+      "choice": "A",
+      "rank": 17,
+      "tool": "OpenAI ImageGen through Codex, built-in image_gen, one original output per approved outfit.",
+      "prompt": "Single in-universe outfitter inventory photograph for a late-1990s space opera game, square product mockup. Render one original, fictional ship-mounted equipment module from a front-side three-quarter view, centered and fully visible with generous 10% safe margins on every edge, with ample visible background around brackets and corners. The equipment silhouette fills most of the image and reads clearly as a small store thumbnail. Match practical miniature catalogue photography: dark near-black navy seamless background, directional tungsten key and cool restrained rim, realistic panels, scuffed machined metal or faction-specific surfaces, crisp focus, subtle studio grain. Keep any light emission confined to the equipment, and avoid typography, logos, graphics, frames, people, full ships and battle scenes. Ranger White Star compact fusion emitter module. A tight horizontal fan of three short, softly luminous lilac quartz chambers locking into a pearly indigo gun cradle, with three equal lighting points arranged as one side-on crescent on the front and overlapping petal-like hard shells. Cozy amber reflections from brushed hinge hardware at rear. Short, sculpted asymmetric profile with a broad front, no extended prongs, no full ship, no firing.",
+      "reference": "Existing Between Jumpgates outfit catalogue and authored outfit-image-briefs.md. No image uploaded as a reference.",
+      "sourceSha256": "7ecf475f04f8ff381933405a634cd6992a4425269c4452a70efb485657667b28",
+      "sourceDimensions": [
+        1254,
+        1254
+      ],
+      "runtimeDimensions": [
+        640,
+        640
+      ],
+      "export": "Aspect-preserving WebP conversion with edge-color padding where required.",
+      "reviewNotes": "Three tightly stacked lilac chambers read clearly inside the short blue-purple cradle and distinguish it from Steadfast Light.",
+      "approval": "Owner approved the reviewed art on December 10, 2026."
+    },
+    {
+      "file": "vorlonSparkHead_e.webp",
+      "source": "exec-67e4bb15-33f7-43a5-a866-69bcf535533b.png",
+      "sha256": "1d55b8d308effb5b4090e02caf8b2eddccc73fe55e5288de03346e1071a2fc53",
+      "kind": "elite-unique-outfit",
+      "baseOutfitId": "vorlonSparkHead",
+      "name": "Verdant Glint",
+      "choice": "B",
+      "rank": 18,
+      "tool": "OpenAI ImageGen through Codex, built-in image_gen, one original output per approved outfit.",
+      "prompt": "Single in-universe outfitter inventory photograph for a late-1990s space opera game, square product mockup. Render one original, fictional ship-mounted equipment module from a front-side three-quarter view, centered and fully visible with generous 10% safe margins on every edge, with ample visible background around brackets and corners. The equipment silhouette fills most of the image and reads clearly as a small store thumbnail. Match practical miniature catalogue photography: dark near-black navy seamless background, directional tungsten key and cool restrained rim, realistic panels, scuffed machined metal or faction-specific surfaces, crisp focus, subtle studio grain. Keep any light emission confined to the equipment, and avoid typography, logos, graphics, frames, people, full ships and battle scenes. Vorlon living-metal spark emitter, compact radial geometry of four open overlapping olive-black chitin petals wrapped around a tiny vivid spring-green faceted organ. The gill-like inner petal edges catch acid-green translucency contained within. Pale gold nacre veins and hard, subtly weathered carapace settle into a low smooth living-interface foot, distinctly a reactor-like module and never a literal flower or creature. Clear wide silhouette against dark tone. No bolt in flight.",
+      "reference": "Existing Between Jumpgates outfit catalogue and authored outfit-image-briefs.md. No image uploaded as a reference.",
+      "sourceSha256": "4bbea0c65a414d644bc21dab8f8af748ab798ed708b986c2e013aa76edb49b2c",
+      "sourceDimensions": [
+        1254,
+        1254
+      ],
+      "runtimeDimensions": [
+        640,
+        640
+      ],
+      "export": "Aspect-preserving WebP conversion with edge-color padding where required.",
+      "reviewNotes": "The radial open carapace and bright green center distinguish the spark head from the closed Vorlon beam focus.",
+      "approval": "Owner approved the reviewed art on December 10, 2026."
+    },
+    {
+      "file": "defenseLaser_e.webp",
+      "source": "exec-48094682-2ad1-419d-90ff-e4cd056d542f.png",
+      "sha256": "b3033e46d17d78c9994b93cad1d83d698b7393428d9544fd5384e24a7cf8288f",
+      "kind": "elite-unique-outfit",
+      "baseOutfitId": "defenseLaser",
+      "name": "Watchfire",
+      "choice": "B",
+      "rank": 19,
+      "tool": "OpenAI ImageGen through Codex, built-in image_gen, one original output per approved outfit.",
+      "prompt": "Single in-universe outfitter inventory photograph for a late-1990s space opera game, square product mockup. Render one original, fictional ship-mounted equipment module from a front-side three-quarter view, centered and fully visible with generous 10% safe margins on every edge, with ample visible background around brackets and corners. The equipment silhouette fills most of the image and reads clearly as a small store thumbnail. Match practical miniature catalogue photography: dark near-black navy seamless background, directional tungsten key and cool restrained rim, realistic panels, scuffed machined metal or faction-specific surfaces, crisp focus, subtle studio grain. Keep any light emission confined to the equipment, and avoid typography, logos, graphics, frames, people, full ships and battle scenes. Earth Alliance Guardian compact defensive optical turret. Scuffed slate and off-white shell with blue geometric paint accents, low tapered pedestal and recognizable single milky white spherical head with a pair of small apertures. Mount a distinctive raised horseshoe-shaped amber optical pickup halo above the head, preserving generous free background around the top. Tiny warm lit arc on the dual-axis cradle suggests alert tracking. No outgoing beams and no side shields.",
+      "reference": "Existing Between Jumpgates outfit catalogue and authored outfit-image-briefs.md. No image uploaded as a reference.",
+      "sourceSha256": "14e45ba18fdcec6d7200c08e57feeb440aac1a497c213d059569f952e746d7a5",
+      "sourceDimensions": [
+        1254,
+        1254
+      ],
+      "runtimeDimensions": [
+        640,
+        640
+      ],
+      "export": "Aspect-preserving WebP conversion with edge-color padding where required.",
+      "reviewNotes": "The upright Earth pedestal and amber pickup arch read as compact interception optics and differ from the broad Iron Rain disc.",
+      "approval": "Owner approved the reviewed art on December 10, 2026."
+    },
+    {
+      "file": "defenseMinigun_e.webp",
+      "source": "exec-9f55c7e7-7cd3-4e6d-b29d-cf7a5902f42b.png",
+      "sha256": "05d8f17eb9cc23287e9ae9541540d6052ad55869008ebf00d0b8e1e7721c7f2b",
+      "kind": "elite-unique-outfit",
+      "baseOutfitId": "defenseMinigun",
+      "name": "Iron Rain",
+      "choice": "A",
+      "rank": 20,
+      "tool": "OpenAI ImageGen through Codex, built-in image_gen, one original output per approved outfit.",
+      "prompt": "Single in-universe outfitter inventory photograph for a late-1990s space opera game, square product mockup. Render one original, fictional ship-mounted equipment module from a front-side three-quarter view, centered and fully visible with generous 12% safe margins around all edges. The equipment silhouette fills most of the image and reads clearly as a small store thumbnail. Match practical miniature catalogue photography: dark near-black navy seamless background, directional tungsten key and cool restrained rim, realistic panels, scuffed machined metal or faction-specific surfaces, crisp focus, subtle studio grain. Keep any light emission confined to the equipment, and avoid typography, logos, graphics, frames, people, full ships and battle scenes. Iron Rain is a fictional spacecraft close-in screen pod for a space opera game. Create a rounded, nearly spherical grey reinforced machine on a low octagonal turntable with two symmetrical brass-rimmed energy cell modules recessed into its sides. The entire face of the sphere is a smooth, dark glass disc sheltering five tiny cyan optical points in a circular pattern, evoking a rotating array through graphic rhythm; the mechanism is enclosed. A little burnt-orange paint on each side cell catches the rim light. Wide squat silhouette, single intact object, visibly imaginary technology.",
+      "reference": "Existing Between Jumpgates outfit catalogue and authored outfit-image-briefs.md. No image uploaded as a reference.",
+      "sourceSha256": "5ef80092fe3f82366bb4045dffb5468e1da10c89cbf7412605f56ea0313a808d",
+      "sourceDimensions": [
+        1254,
+        1254
+      ],
+      "runtimeDimensions": [
+        640,
+        640
+      ],
+      "export": "Aspect-preserving WebP conversion with edge-color padding where required.",
+      "reviewNotes": "The broad dark disc and paired amber-edged side cells read as a fictional defense module. The enclosure conceals the rotary kinetic mechanism, so the image reads more optical than the stock Cordon. The approved gameplay design remains kinetic. This is the second built-in generation after output moderation rejected the first.",
+      "approval": "Owner approved the reviewed art on December 10, 2026."
+    },
+    {
+      "file": "compactScreen_e.webp",
+      "source": "exec-287ce00b-c68a-4fab-b7dc-f534097497f7.png",
+      "sha256": "814c91a680c41f3efb43b715efab178d8839c053bbd07be54d333a3692ceb94d",
+      "kind": "elite-unique-outfit",
+      "baseOutfitId": "compactScreen",
+      "name": "Orion Surge Cage",
+      "choice": "A",
+      "rank": 21,
+      "tool": "OpenAI ImageGen built-in, independently generated for Between Jumpgates",
+      "prompt": "Product-mockup for the Between Jumpgates in-game outfitter, Babylon 5 late-1990s industrial science fiction. Square, cinematic realistic practical miniature product plate, centered on uniform near-black midnight-navy, neutral key with cool blue edge and restrained warm bounce. Full silhouette and all extremities within a 9% safe margin. Single working piece of installable shipboard equipment in a three-quarter angle, authentic machined materials, compact clear readable form at thumbnail size. Orion Surge Cage, an elite rapid-cycle shield generator for a small Earth civilian ship. A short open octagonal graphite cage protects a copper-wound barrel and visibly separate ceramic restart cartridge, with two chunky silver compression clamps and worn ivory and ochre service panels. A single restrained arc of violet-blue power jumps from the cartridge into an inner segmented ring, a freeze-frame of field reboot. Practical skid and connector plates. No text, symbols, lettering, watermarks, logos, UI, decorative border, visible floor, crew, ship or extra objects.",
+      "reference": "Existing Between Jumpgates outfitter assets and mission art bible, inspected for style. No image uploaded as a reference.",
+      "sourceSha256": "2f2a6147f7744d96231b35d8a694b3c1dd511675e25cda203f24af4c8344ab0e",
+      "sourceDimensions": [
+        1254,
+        1254
+      ],
+      "runtimeDimensions": [
+        640,
+        640
+      ],
+      "export": "Aspect-preserving WebP conversion with edge-color padding where required.",
+      "reviewNotes": "Distinct industrial reboot cage, copper coil and a clearly contained blue restart arc.",
+      "approval": "Owner approved the reviewed art on December 10, 2026."
+    },
+    {
+      "file": "courierScreen_e.webp",
+      "source": "exec-492bd762-d2c4-48da-8bc0-3acb2632f7d5.png",
+      "sha256": "f9fbd25d97b034573b327681017e8fc5123e1f389ee00a9d6eeb1328d3b81bff",
+      "kind": "elite-unique-outfit",
+      "baseOutfitId": "courierScreen",
+      "name": "Mailrunner Shield Cage",
+      "choice": "C",
+      "rank": 22,
+      "tool": "OpenAI ImageGen built-in, independently generated for Between Jumpgates",
+      "prompt": "Product-mockup for the Between Jumpgates in-game outfitter, Babylon 5 late-1990s science fiction. Square, cinematic realistic practical miniature product plate, centered on uniform near-black midnight-navy, neutral key with cool blue edge and restrained warm bounce. Full silhouette with clear margins. Single working piece of installable shipboard equipment in a three-quarter angle, authentic materials, compact readable form at thumbnail size. Mailrunner Shield Cage, elite courier ship shield generator. The unmistakable form of a compact squat square industrial electrical transformer riveted into a blunt rectangular overdrive enclosure, no nose cone, flight surfaces, windows, wings or thruster ports. Inside its broad open lattice of rails, a two-layer laminated field block on stiff coils has a bright cyan forward shield pane that stays lit as two blue power buses enter the block from one side. White enamel struts, oxblood industrial panels, blue-gray terminals, visible screw feet. Subtly used civilian construction. Square frame. No text, symbols, lettering, watermarks, logos, UI, decorative border, visible floor, crew, ship or extra objects.",
+      "reference": "Existing Between Jumpgates outfitter assets and mission art bible, inspected for style. No image uploaded as a reference.",
+      "sourceSha256": "cbf378f056ce5a5f449f9dda9f9e2031989646dfe32db11361ac404cb6b88f99",
+      "sourceDimensions": [
+        1254,
+        1254
+      ],
+      "runtimeDimensions": [
+        640,
+        640
+      ],
+      "export": "Aspect-preserving WebP conversion with edge-color padding where required.",
+      "reviewNotes": "Revised as a squat ivory-and-oxblood transformer with a cyan shield pane. The earlier long fuselage silhouette was discarded.",
+      "approval": "Owner approved the reviewed art on December 10, 2026.",
+      "generationHistory": [
+        {
+          "source": "exec-68197333-1c1f-4798-84a1-8a8e6442e5c9.png",
+          "prompt": "Product-mockup for the Between Jumpgates in-game outfitter, Babylon 5 late-1990s science fiction. Square, cinematic realistic practical miniature product plate, centered on uniform near-black midnight-navy, neutral key with cool blue edge and restrained warm bounce. Full silhouette with clear margins. Single working piece of installable shipboard equipment in a three-quarter angle, authentic materials, compact readable form at thumbnail size. Mailrunner Shield Cage, elite courier ship shield generator. A long flat white enamel and oxblood commercial-packet module with a broad bullet-shaped guarded fore end, titanium carry rails and recessed shield laminates. Slender translucent cyan ceramic runners sustain a narrow protective light envelope along both edges, integrated into the device. Dense rear connector assembly, service wear and utilitarian craft construction. Low, aerodynamic silhouette unlike the rounded generators. No text, symbols, lettering, watermarks, logos, UI, decorative border, visible floor, crew, ship or extra objects.",
+          "reason": "The initial silhouette resembled a complete spacecraft; selected a subsequent standalone equipment render."
+        }
+      ]
+    },
+    {
+      "file": "escortScreen_e.webp",
+      "source": "exec-a850c976-7045-4692-9611-04b282b748a9.png",
+      "sha256": "9fca88763bbf6e20176e1752d6104a9249094c7d6266f04547f43882a4a32464",
+      "kind": "elite-unique-outfit",
+      "baseOutfitId": "escortScreen",
+      "name": "Stationkeeper Coil",
+      "choice": "A",
+      "rank": 23,
+      "tool": "OpenAI ImageGen built-in, independently generated for Between Jumpgates",
+      "prompt": "Product-mockup for the Between Jumpgates in-game outfitter, Babylon 5 late-1990s science fiction. Square, cinematic realistic practical miniature product plate, centered on uniform near-black midnight-navy, neutral key with cool blue edge and restrained warm bounce. Full silhouette with clear margins. Single working piece of installable shipboard equipment in a three-quarter angle, authentic materials, compact readable form at thumbnail size. Stationkeeper Coil, elite dedicated ward-defense shield generator. Heavy fleet-gray dual-aperture module whose large horizontal main ring tips toward the viewer, and whose smaller satellite ring is physically joined alongside it by a solid copper split manifold. Both are thick machines within one triangular mount, blue donor pulse visible traveling through the manifold to light the smaller aperture, contrasting mustard-gray rubberized bumpers and conventional navy paint. Asymmetrical, wide industrial silhouette. No text, symbols, lettering, watermarks, logos, UI, decorative border, visible floor, crew, ship or extra objects.",
+      "reference": "Existing Between Jumpgates outfitter assets and mission art bible, inspected for style. No image uploaded as a reference.",
+      "sourceSha256": "dfd6066bdbe4c89dd1b5a452a23ca008753879b5a1c1a64f72f05f41ccd102b9",
+      "sourceDimensions": [
+        1254,
+        1254
+      ],
+      "runtimeDimensions": [
+        640,
+        640
+      ],
+      "export": "Aspect-preserving WebP conversion with edge-color padding where required.",
+      "reviewNotes": "Two differently sized field apertures and a copper donor manifold read clearly inside one armored mount.",
+      "approval": "Owner approved the reviewed art on December 10, 2026."
+    },
+    {
+      "file": "latticeShield_e.webp",
+      "source": "exec-f905e69b-8c0d-4b4e-92e5-e872744a0af6.png",
+      "sha256": "071e34815b9a8fe7e870b9ca40222b28d6fdfc8b6400cb58f78b80e22f3875a3",
+      "kind": "elite-unique-outfit",
+      "baseOutfitId": "latticeShield",
+      "name": "Facet Recirculator",
+      "choice": "B",
+      "rank": 24,
+      "tool": "OpenAI ImageGen built-in, independently generated for Between Jumpgates",
+      "prompt": "Product-mockup for the Between Jumpgates in-game outfitter, Babylon 5 late-1990s science fiction. Square, cinematic realistic practical miniature product plate, centered on uniform near-black midnight-navy, neutral key with cool blue edge and restrained warm bounce. Full silhouette with clear margins. Single working piece of installable shipboard equipment in a three-quarter angle, authentic materials, compact readable form at thumbnail size. Facet Recirculator, elite Minbari crystal-lattice shield generator. Iconic opposing lens fans like two silver-blue splayed half-moons on opposite sides of a narrow silver keel, each holding faceted gauzy lavender crystal tiles in a silver frame. The opposing fans feed an exposed bright violet recirculating crystal loop in the negative space at the center. Long sweeping silhouette, slight diagonally inclined angle. Smooth elegant silver filigree with small attachment lugs and precise facets. No text, symbols, lettering, watermarks, logos, UI, decorative border, visible floor, crew, ship or extra objects.",
+      "reference": "Existing Between Jumpgates outfitter assets and mission art bible, inspected for style. No image uploaded as a reference.",
+      "sourceSha256": "c83683f2d312a893259c1955eecafcb13e8c29b6b054ba9999f50feed8e54016",
+      "sourceDimensions": [
+        1254,
+        1254
+      ],
+      "runtimeDimensions": [
+        640,
+        640
+      ],
+      "export": "Aspect-preserving WebP conversion with edge-color padding where required.",
+      "reviewNotes": "Opposed silver-and-violet crystal fans form a distinct recirculating geometry with a visible central loop.",
+      "approval": "Owner approved the reviewed art on December 10, 2026."
+    },
+    {
+      "file": "sheathShield_e.webp",
+      "source": "exec-d9faa028-b879-4ba4-87b2-64bb03abc5fa.png",
+      "sha256": "bfa42a46d7d85c94a3533583a86b0273faee18f0b847d9ec7da3cd2c6b9d641b",
+      "kind": "elite-unique-outfit",
+      "baseOutfitId": "sheathShield",
+      "name": "Living Counterweave",
+      "choice": "B",
+      "rank": 25,
+      "tool": "OpenAI ImageGen built-in, independently generated for Between Jumpgates",
+      "prompt": "Product-mockup for the Between Jumpgates in-game outfitter, Babylon 5 late-1990s science fiction. Square, cinematic realistic practical miniature product plate, centered on uniform near-black midnight-navy, neutral key with cool blue edge and restrained warm bounce. Full silhouette with clear margins. Single working piece of installable shipboard equipment in a three-quarter angle, authentic materials, compact readable form at thumbnail size. Living Counterweave, elite Vorlon living sheath shield generator. Alien biomechanical toroid of interlaced amber living fiber laminae, like overlapping curved woven leaf ribbons around a flattened, medallion-like olive-green organ. A warm point of incoming energy causes one localized patch of fibers to gather into brightly illuminated protective cells, with faint connected veins. Semi-translucent material, pale bronze outside and copper-gold veins, unmistakably living, subtle dark mounting roots underneath. Low flattened square silhouette, broad layered weave rather than a flower or a heart. No text, symbols, lettering, watermarks, logos, UI, decorative border, visible floor, crew, ship or extra objects.",
+      "reference": "Existing Between Jumpgates outfitter assets and mission art bible, inspected for style. No image uploaded as a reference.",
+      "sourceSha256": "20639e54c19aa393ec793cb7de0aa09e7db1350abad1168b9ebfe7b1638a566b",
+      "sourceDimensions": [
+        1254,
+        1254
+      ],
+      "runtimeDimensions": [
+        640,
+        640
+      ],
+      "export": "Aspect-preserving WebP conversion with edge-color padding where required.",
+      "reviewNotes": "Amber protective weave surrounds a flattened living organ, with a localized brighter patch for adaptation.",
+      "approval": "Owner approved the reviewed art on December 10, 2026."
+    },
+    {
+      "file": "rangerScreen_e.webp",
+      "source": "exec-e49a8385-8816-45c6-93bb-785fa0691d4e.png",
+      "sha256": "d4ad64152395e5d6346d9f4b09d204b29e0ded57cfc72500cff66f52fe54f30e",
+      "kind": "elite-unique-outfit",
+      "baseOutfitId": "rangerScreen",
+      "name": "Ranger Return Circuit",
+      "choice": "C",
+      "rank": 26,
+      "tool": "OpenAI ImageGen built-in, independently generated for Between Jumpgates",
+      "prompt": "Product-mockup for the Between Jumpgates in-game outfitter, Babylon 5 late-1990s science fiction. Square, cinematic realistic practical miniature product plate, centered on uniform near-black midnight-navy, neutral key with cool blue edge and restrained warm bounce. Full silhouette with clear margins. Single working piece of installable shipboard equipment in a three-quarter angle, authentic materials, compact readable form at thumbnail size. Ranger Return Circuit, elite White Star defensive field module. A short squat freestanding power conversion assembly with a large obvious rectangular three-foot bolt-down service pedestal, a pearlescent lavender central electrical accumulator and a short horseshoe converter tube holding a small rectangular crystal stack. The polished conduit carries a linear warm amber pulse into the blue-violet storage unit. Off-white armor hoops, fine Minbari brushed silver structural ribs, hints of green Vorlon biomaterial at the heat exchanger seams. Visible thick blind-mate power terminals and mechanically legible connection interfaces. Hardware including pedestal fits a square silhouette, no tapered nose, wings, tail or nozzle. No text, symbols, lettering, watermarks, logos, UI, decorative border, visible floor, crew, ship or extra objects.",
+      "reference": "Existing Between Jumpgates outfitter assets and mission art bible, inspected for style. No image uploaded as a reference.",
+      "sourceSha256": "f6e6330f4e25254f14c4884ea6ae82dc99c60772f135cc63e13304ed2ec4496b",
+      "sourceDimensions": [
+        1254,
+        1254
+      ],
+      "runtimeDimensions": [
+        640,
+        640
+      ],
+      "export": "Aspect-preserving WebP conversion with edge-color padding where required.",
+      "reviewNotes": "Revised as a lavender storage assembly with large terminal couplings, visible amber return line, and a bolt-down base. The earlier fighter-like outline was discarded.",
+      "approval": "Owner approved the reviewed art on December 10, 2026.",
+      "generationHistory": [
+        {
+          "source": "exec-f67e3144-1367-4ae0-93e2-162533473956.png",
+          "prompt": "Product-mockup for the Between Jumpgates in-game outfitter, Babylon 5 late-1990s science fiction. Square, cinematic realistic practical miniature product plate, centered on uniform near-black midnight-navy, neutral key with cool blue edge and restrained warm bounce. Full silhouette with clear margins. Single working piece of installable shipboard equipment in a three-quarter angle, authentic materials, compact readable form at thumbnail size. Ranger Return Circuit, elite White Star defensive field module. An elegant silver-lavender, elongated Minbari engineering unit with swept twin recurved prongs, interlocking ivory shell and lilac crystalline shuttle; narrow green umbilical graft and two restrained amber-to-blue conduit strips curve backward through the body into the center like a return circuit. Open space between the prongs, exactly one continuous unit with integrated mounting feet. Clean, slim, diagonal silhouette, specialist hand-finished White Star hardware, organic and artificial elements in balance. No text, symbols, lettering, watermarks, logos, UI, decorative border, visible floor, crew, ship or extra objects.",
+          "reason": "The initial silhouette resembled a complete spacecraft; selected a subsequent standalone equipment render."
+        }
+      ]
+    },
+    {
+      "file": "vorlonSheath_e.webp",
+      "source": "exec-265e96b6-e87a-488f-921e-a08a9f1a7c9a.png",
+      "sha256": "5e4489da36cb58d91a3ebdafa43b97286d47096d30a7cc955a45de3da0baca5a",
+      "kind": "elite-unique-outfit",
+      "baseOutfitId": "vorlonSheath",
+      "name": "Pericardial Fold",
+      "choice": "C",
+      "rank": 27,
+      "tool": "OpenAI ImageGen built-in, independently generated for Between Jumpgates",
+      "prompt": "Product-mockup for the Between Jumpgates in-game outfitter, Babylon 5 late-1990s science fiction. Square, cinematic realistic practical miniature product plate, centered on uniform near-black midnight-navy, neutral key with cool blue edge and restrained warm bounce. Full silhouette with clear margins. Single working piece of installable shipboard equipment in a three-quarter angle, authentic materials, compact readable form at thumbnail size. Pericardial Fold, elite Vorlon living hull sheath. Tall alien protective organ in two near-closed offset asymmetric crescent petals, honey-amber translucent leathery outer tissue with leaf-thin scalloped edges, deep green-black resin collar. Outer petal folds visibly inward over a small luminous emerald organ, with a single cool stored charge pulse concentrated at the overlap. Rich layered semi-translucent material, one vertical partially closed bud silhouette with small organic mounting tendons, no blood, gore, literal anatomy or recognizable organism. No text, symbols, lettering, watermarks, logos, UI, decorative border, visible floor, crew, ship or extra objects.",
+      "reference": "Existing Between Jumpgates outfitter assets and mission art bible, inspected for style. No image uploaded as a reference.",
+      "sourceSha256": "a110811315d4cd01a99f31b35a707686b633b3b862df1e04d41ba1e8dad6ce8d",
+      "sourceDimensions": [
+        1254,
+        1254
+      ],
+      "runtimeDimensions": [
+        640,
+        640
+      ],
+      "export": "Aspect-preserving WebP conversion with edge-color padding where required.",
+      "reviewNotes": "Tall closing amber folds and the small green overlap pulse distinguish this unit from Counterweave.",
+      "approval": "Owner approved the reviewed art on December 10, 2026."
+    },
+    {
+      "file": "fusionReactor_e.webp",
+      "source": "exec-03ebe577-c02d-48c7-b69a-dda635443dae.png",
+      "sha256": "cd8cc7badd4750c1e3b3a19f9c13b956ff4b918dacb3f379d9e27f2223081d5a",
+      "kind": "elite-unique-outfit",
+      "baseOutfitId": "fusionReactor",
+      "name": "Shift-Change Fusion Core",
+      "choice": "A",
+      "rank": 28,
+      "tool": "OpenAI ImageGen built-in, independently generated for Between Jumpgates",
+      "prompt": "Product-mockup for the Between Jumpgates in-game outfitter, Babylon 5 late-1990s science fiction. Square, cinematic realistic practical miniature product plate, centered on uniform near-black midnight-navy, neutral key with cool blue edge and restrained warm bounce. Full silhouette with clear margins. Single working piece of installable shipboard equipment in a three-quarter angle, authentic materials, compact readable form at thumbnail size. Shift-Change Fusion Core, elite Earth civilian high-flux reactor built as a rugged diagonal horizontal dark steel flask. A central elongated ceramic pressure vessel with an exposed orange fusion window sits inside an I-beam frame, flanked by a cobalt power-transfer bus and a copper one, joined by a conspicuous hinged ceramic commutator halfway between them. Burnished heat sinks, gray iron, deep orange light, little hanging cable. Wide tapering industrial core with bolted pressure flanges, not a ring or a jet engine. No text, symbols, lettering, watermarks, logos, UI, decorative border, visible floor, crew, ship or extra objects.",
+      "reference": "Existing Between Jumpgates outfitter assets and mission art bible, inspected for style. No image uploaded as a reference.",
+      "sourceSha256": "4701d82c98cd32bd544db08d42a75e19a1d9951a4e5a3ec3da98afd259ca4ccd",
+      "sourceDimensions": [
+        1254,
+        1254
+      ],
+      "runtimeDimensions": [
+        640,
+        640
+      ],
+      "export": "Aspect-preserving WebP conversion with edge-color padding where required.",
+      "reviewNotes": "Low restrained industrial core with an orange containment window and a visible two-color power path.",
+      "approval": "Owner approved the reviewed art on December 10, 2026."
+    },
+    {
+      "file": "houseReactor_e.webp",
+      "source": "exec-f734e6fa-12de-43d5-a3b5-506cac70350b.png",
+      "sha256": "d6ce36b46cb74778a898b5bc10d5aa1bc267a7167d4f9936782ad40b01100a0d",
+      "kind": "elite-unique-outfit",
+      "baseOutfitId": "houseReactor",
+      "name": "Palace Isolation Core",
+      "choice": "B",
+      "rank": 29,
+      "tool": "OpenAI ImageGen built-in, independently generated for Between Jumpgates",
+      "prompt": "Product-mockup for the Between Jumpgates in-game outfitter, Babylon 5 late-1990s science fiction. Square, cinematic realistic practical miniature product plate, centered on uniform near-black midnight-navy, neutral key with cool blue edge and restrained warm bounce. Full silhouette with clear margins. Single working piece of installable shipboard equipment in a three-quarter angle, authentic materials, compact readable form at thumbnail size. Palace Isolation Core, elite Centauri house twin fusion reactor. Two tall offset amber containment chambers within a bold regal polished brass and burgundy enamel enclosure, like two stepped art-deco towers joined by a compact mounting shoe. One isolated chamber is dim behind an armored iris; the other is luminous and bypasses it through a raised golden insulated bridge. Fine Centauri style angular fluting, tasteful violet light and worn brass, actual pressure valves and chassis hardware. Majestic but useful. Irregular stepped silhouette. No text, symbols, lettering, watermarks, logos, UI, decorative border, visible floor, crew, ship or extra objects.",
+      "reference": "Existing Between Jumpgates outfitter assets and mission art bible, inspected for style. No image uploaded as a reference.",
+      "sourceSha256": "a40b91e747f0c589e2ef1fa076ef950aa6d50421285a253f727f2f83833a7761",
+      "sourceDimensions": [
+        1254,
+        1254
+      ],
+      "runtimeDimensions": [
+        640,
+        640
+      ],
+      "export": "Aspect-preserving WebP conversion with edge-color padding where required.",
+      "reviewNotes": "Two asymmetrical amber and burgundy pressure towers with one muted iris and a raised bypass bridge.",
+      "approval": "Owner approved the reviewed art on December 10, 2026."
+    },
+    {
+      "file": "crystalReactor_e.webp",
+      "source": "exec-1401e216-67dd-4c4a-9036-d505bb01dd9a.png",
+      "sha256": "6baee94b23dd75ac086bdafaf3e50bed90a049aa632358e72213c82ea0713be0",
+      "kind": "elite-unique-outfit",
+      "baseOutfitId": "crystalReactor",
+      "name": "Resonant Heart Core",
+      "choice": "A",
+      "rank": 30,
+      "tool": "OpenAI ImageGen built-in, independently generated for Between Jumpgates",
+      "prompt": "Product-mockup for the Between Jumpgates in-game outfitter, Babylon 5 late-1990s science fiction. Square, cinematic realistic practical miniature product plate, centered on uniform near-black midnight-navy, neutral key with cool blue edge and restrained warm bounce. Full silhouette with clear margins. Single working piece of installable shipboard equipment in a three-quarter angle, authentic materials, compact readable form at thumbnail size. Resonant Heart Core, elite Vorlon harmonic crystal reactor: an upright narrow point-to-point cluster of overlapping long lime and smoky-lilac translucent crystal prisms suspended in a gently twisting clamp of living amber-green ribs. A bright pulse radiates through internal crystalline seams and diminishes at tips. A wide low chitin pedestal and discrete fused connectors ground it as installable equipment. Smooth organic surfaces with finely figured structure, elegant slender emerald tuning-fork silhouette, no jewel setting. No text, symbols, lettering, watermarks, logos, UI, decorative border, visible floor, crew, ship or extra objects.",
+      "reference": "Existing Between Jumpgates outfitter assets and mission art bible, inspected for style. No image uploaded as a reference.",
+      "sourceSha256": "01f00c9c76464ad6972141132458c698be2b8299a2d230abfa7713dcf58c7a5b",
+      "sourceDimensions": [
+        1254,
+        1254
+      ],
+      "runtimeDimensions": [
+        640,
+        640
+      ],
+      "export": "Aspect-preserving WebP conversion with edge-color padding where required.",
+      "reviewNotes": "Slender Vorlon tuning-fork form encloses the illuminated crystal core and tapers to a low mounting foot.",
+      "approval": "Owner approved the reviewed art on December 10, 2026."
+    },
+    {
+      "file": "courierDrive_e.webp",
+      "source": "exec-cd5b6c37-eefe-43b0-a82f-eec5f0102f0d.png",
+      "sha256": "4c090061d8c641a0430c84920111d92544fbe8570cd559b295555cd9a202b742",
+      "kind": "elite-unique-outfit",
+      "baseOutfitId": "courierDrive",
+      "name": "Blue Lane Coupler",
+      "choice": "C",
+      "rank": 31,
+      "tool": "OpenAI ImageGen built-in, independently generated for Between Jumpgates",
+      "prompt": "Product-mockup for the Between Jumpgates in-game outfitter, Babylon 5 late-1990s science fiction. Square, cinematic realistic practical miniature product plate, centered on uniform near-black midnight-navy, neutral key with cool blue edge and restrained warm bounce. Full silhouette with clear margins. Single working piece of installable shipboard equipment in a three-quarter angle, authentic materials, compact readable form at thumbnail size. Blue Lane Coupler, elite fast courier vector drive, an elongated lightweight propulsion module with twin offset navy-blue half-shells and a distinctive longitudinal split exposing a straight ice-blue alignment bar. One decisive narrow rear nozzle set with converging steel vanes; a forward tapered light-silver heat shield and oval bolt mounts. From the aft three-quarter view the two half-shells and run of the central drive channel are obvious. Satin steel and richly pigmented worn cobalt, modest electric blue activation at the center. One continuous horizontal device. No text, symbols, lettering, watermarks, logos, UI, decorative border, visible floor, crew, ship or extra objects.",
+      "reference": "Existing Between Jumpgates outfitter assets and mission art bible, inspected for style. No image uploaded as a reference.",
+      "sourceSha256": "9a6648ca0237c230d6765dfb83d3d94d46ae9f228c8055f51c03ba46d382e5bb",
+      "sourceDimensions": [
+        1536,
+        1024
+      ],
+      "runtimeDimensions": [
+        640,
+        640
+      ],
+      "export": "Aspect-preserving WebP conversion with edge-color padding where required.",
+      "reviewNotes": "Intact landscape source (1536 × 1024). Present with contain or pad to square for runtime, keeping both ends of the blue drive visible.",
+      "approval": "Owner approved the reviewed art on December 10, 2026."
+    },
+    {
+      "file": "houseDrive_e.webp",
+      "source": "exec-2ef60b3a-8523-43d3-89dc-401f29c09123.png",
+      "sha256": "bad10d694ca454c7197587a47bd9683c6b1aa22343e589acbec0fc65aaa715e5",
+      "kind": "elite-unique-outfit",
+      "baseOutfitId": "houseDrive",
+      "name": "Estate Dispatch Governor",
+      "choice": "B",
+      "rank": 32,
+      "tool": "OpenAI ImageGen built-in, independently generated for Between Jumpgates",
+      "prompt": "Product-mockup for the Between Jumpgates in-game outfitter, Babylon 5 late-1990s science fiction. Square, cinematic realistic practical miniature product plate, centered on uniform near-black midnight-navy, neutral key with cool blue edge and restrained warm bounce. Full silhouette with clear margins. Single working piece of installable shipboard equipment in a three-quarter angle, authentic materials, compact readable form at thumbnail size. Estate Dispatch Governor, elite Centauri House transit drive. Broad amber-brass and plum art-deco body, long forward cone ending in a reverse-thrust governor with a pair of clearly open, backward-facing fluted braking vents near the sides. Multiple short curved plumes kept completely within the vehicle silhouette, seen as a warm glow deep in the vents. Long sculpted rib and stepped bronze thrust cradle carry the load, clean sculptural and robust mechanical design. Unmistakable wedge silhouette, no ornament independent of the propulsion unit. No text, symbols, lettering, watermarks, logos, UI, decorative border, visible floor, crew, ship or extra objects.",
+      "reference": "Existing Between Jumpgates outfitter assets and mission art bible, inspected for style. No image uploaded as a reference.",
+      "sourceSha256": "cc304a500c6258c269cd6fe215183792ada965e7944691df183981b426f8b11f",
+      "sourceDimensions": [
+        1254,
+        1254
+      ],
+      "runtimeDimensions": [
+        640,
+        640
+      ],
+      "export": "Aspect-preserving WebP conversion with edge-color padding where required.",
+      "reviewNotes": "Bronze-and-plum wedge with obvious reverse-thrust openings and substantial bolted drive feet.",
+      "approval": "Owner approved the reviewed art on December 10, 2026."
+    },
+    {
+      "file": "phaseDrive_e.webp",
+      "source": "exec-34c7e062-49bc-430c-9ca5-f6f37b80a285.png",
+      "sha256": "84f1aa8284f3a228438b597c507012c4c51d98037a2d57abe04e033a7d92ba8f",
+      "kind": "elite-unique-outfit",
+      "baseOutfitId": "phaseDrive",
+      "name": "Vanishing Step Coupler",
+      "choice": "B",
+      "rank": 33,
+      "tool": "OpenAI ImageGen built-in, independently generated for Between Jumpgates",
+      "prompt": "Product-mockup for the Between Jumpgates in-game outfitter, Babylon 5 late-1990s science fiction. Square, cinematic realistic practical miniature product plate, centered on uniform near-black midnight-navy, neutral key with cool blue edge and restrained warm bounce. Full silhouette with clear margins. Single working piece of installable shipboard equipment in a three-quarter angle, authentic materials, compact readable form at thumbnail size. Vanishing Step Coupler, elite Shadow-aligned phase drive, a physically solid small monolithic drive with three asymmetric graphite blade-like shells offset laterally around a frosted dusk-violet core. The sharp dark ceramic shells are edged with low-key red-violet reflections and an exposed small blue-gray mounting root. At the tip of a lateral evasion port only, the local edge appears faintly refracted into thin offset glints within the object area, while all materials and silhouette remain clear against navy. Original Shadow-derived technology, no alien ship shape, no ghost duplicate, legible black materials. No text, symbols, lettering, watermarks, logos, UI, decorative border, visible floor, crew, ship or extra objects.",
+      "reference": "Existing Between Jumpgates outfitter assets and mission art bible, inspected for style. No image uploaded as a reference.",
+      "sourceSha256": "ae91451e1776905ce80ac7b540021453c6a08e625858eda7e6b706a8bb81478d",
+      "sourceDimensions": [
+        1254,
+        1254
+      ],
+      "runtimeDimensions": [
+        640,
+        640
+      ],
+      "export": "Aspect-preserving WebP conversion with edge-color padding where required.",
+      "reviewNotes": "Asymmetric graphite blades and a violet phase cell remain readable against navy.",
+      "approval": "Owner approved the reviewed art on December 10, 2026."
+    },
+    {
+      "file": "vernierJets_e.webp",
+      "source": "exec-df653b00-f575-4002-98f7-5aeff7d0b282.png",
+      "sha256": "163ff79075cfe486e56be94691548a1bb7d4f9d2d631939109beb55afd7a2e2a",
+      "kind": "elite-unique-outfit",
+      "baseOutfitId": "vernierJets",
+      "name": "Cradle Twelve Verniers",
+      "choice": "B",
+      "rank": 34,
+      "tool": "OpenAI ImageGen built-in, independently generated for Between Jumpgates",
+      "prompt": "Product-mockup for the Between Jumpgates in-game outfitter, Babylon 5 late-1990s science fiction. Square, cinematic realistic practical miniature product plate, centered on uniform near-black midnight-navy, neutral key with cool blue edge and restrained warm bounce. Full silhouette with clear margins. Single working piece of installable shipboard equipment in a three-quarter angle, authentic materials, compact readable form at thumbnail size. Cradle Twelve Verniers, elite ultra-precise close maneuvering thrusters. A thin flared titanium U-cradle with two orthogonal banks of little burnished brass and heat-blued titanium exhaust nozzles, compact like a two-handed machine, mechanically substantial polished yoke and opposed feed manifolds clearly visible. Tiny turquoise flame pilots point sideways in opposing directions within the cradled shape. Galvanized tooling, fasteners, brushed brass rings, deep aquamarine beneath. Compact vertical three-quarter assembly with an open center. No text, symbols, lettering, watermarks, logos, UI, decorative border, visible floor, crew, ship or extra objects.",
+      "reference": "Existing Between Jumpgates outfitter assets and mission art bible, inspected for style. No image uploaded as a reference.",
+      "sourceSha256": "9613f99cebe73c04fd6d248cc3d2a6d99c79a134bac87ff849e2e1541fdac2ed",
+      "sourceDimensions": [
+        1254,
+        1254
+      ],
+      "runtimeDimensions": [
+        640,
+        640
+      ],
+      "export": "Aspect-preserving WebP conversion with edge-color padding where required.",
+      "reviewNotes": "Fine opposing brass nozzle rows and the open precision cradle distinguish this from the other thruster clusters.",
+      "approval": "Owner approved the reviewed art on December 10, 2026."
+    },
+    {
+      "file": "pivotJets_e.webp",
+      "source": "exec-a5550701-2081-4333-a752-5952a4cf6d3f.png",
+      "sha256": "b33d569521fcc2427c7607ab341c761595bb79f35e6a7c3d6d07e9fd96cfbbd0",
+      "kind": "elite-unique-outfit",
+      "baseOutfitId": "pivotJets",
+      "name": "Loaded Tug Bank",
+      "choice": "A",
+      "rank": 35,
+      "tool": "OpenAI ImageGen built-in, independently generated for Between Jumpgates",
+      "prompt": "Product-mockup for the Between Jumpgates in-game outfitter, Babylon 5 late-1990s science fiction. Square, cinematic realistic practical miniature product plate, centered on uniform near-black midnight-navy, neutral key with cool blue edge and restrained warm bounce. Full silhouette with clear margins. Single working piece of installable shipboard equipment in a three-quarter angle, authentic materials, compact readable form at thumbnail size. Loaded Tug Bank, elite dockhand pivot thruster module for heavy freighters. Low, asymmetric bulky steel corner frame, two broad blackened thrust bells set at ninety degrees and anchored with ribbed hydraulic elbows and iron brace, a squat counterweight and shock dampers behind them. Scuffed mustard-yellow and coal dockyard finish, subdued orange within the primary reverse nozzle, tiny cool-blue status dot. Silhouette squat with one snarled protruding elbow, every part bolted together. No text or printed hazard sign. No text, symbols, lettering, watermarks, logos, UI, decorative border, visible floor, crew, ship or extra objects.",
+      "reference": "Existing Between Jumpgates outfitter assets and mission art bible, inspected for style. No image uploaded as a reference.",
+      "sourceSha256": "2956c551cd99d4e44ebb2a9f3a5add15b9969705e2c72847230f9ef2f0e1129b",
+      "sourceDimensions": [
+        1254,
+        1254
+      ],
+      "runtimeDimensions": [
+        640,
+        640
+      ],
+      "export": "Aspect-preserving WebP conversion with edge-color padding where required.",
+      "reviewNotes": "Hefty ochre frame and large orthogonal thrust bells read as heavy-freighter hardware.",
+      "approval": "Owner approved the reviewed art on December 10, 2026."
+    },
+    {
+      "file": "gimbalJets_e.webp",
+      "source": "exec-6cdb1804-3f07-4af1-bf94-2e60aa554817.png",
+      "sha256": "629332fa292071814ae162501a5e14bffc9ba3f2ccf9a34bc947867861e43a2b",
+      "kind": "elite-unique-outfit",
+      "baseOutfitId": "gimbalJets",
+      "name": "Three-Axis Crossfeed",
+      "choice": "B",
+      "rank": 36,
+      "tool": "OpenAI ImageGen built-in, independently generated for Between Jumpgates",
+      "prompt": "Product-mockup for the Between Jumpgates in-game outfitter, Babylon 5 late-1990s science fiction. Square, cinematic realistic practical miniature product plate, centered on uniform near-black midnight-navy, neutral key with cool blue edge and restrained warm bounce. Full silhouette with clear margins. Single working piece of installable shipboard equipment in a three-quarter angle, authentic materials, compact readable form at thumbnail size. Three-Axis Crossfeed, elite Kestrel gimbal thruster cluster. One central three-way flow manifold with three crisp blue-titanium nozzles on pivot brackets, each pointed along a different axis, obvious elbow-shaped copper bypass line between side and vertical controls. Compact high-performance steel cluster, balanced triangular shape, red ochre machined mounting roots and tiny distinct amethyst highlights inside each bell. Bare industrial metal and brushed ceramic, differing from the tug's heavily square frame. No text, symbols, lettering, watermarks, logos, UI, decorative border, visible floor, crew, ship or extra objects.",
+      "reference": "Existing Between Jumpgates outfitter assets and mission art bible, inspected for style. No image uploaded as a reference.",
+      "sourceSha256": "71243664b64df5780f584da162c4f01626ee45bd9a8e39aec573e79ebec62909",
+      "sourceDimensions": [
+        1254,
+        1254
+      ],
+      "runtimeDimensions": [
+        640,
+        640
+      ],
+      "export": "Aspect-preserving WebP conversion with edge-color padding where required.",
+      "reviewNotes": "Three clearly separate nozzle directions and an exposed copper crossfeed line.",
+      "approval": "Owner approved the reviewed art on December 10, 2026."
+    },
+    {
+      "file": "gateScanner_e.webp",
+      "source": "exec-68508f27-298e-4797-bfbd-0deb69ac852d.png",
+      "sha256": "4813c991cbb79ca88185de06c4cf5d226d2d19b3d0edc64b89ba5bde69377a4f",
+      "kind": "elite-unique-outfit",
+      "baseOutfitId": "gateScanner",
+      "name": "Gatepost Fast Sweep",
+      "choice": "A",
+      "rank": 37,
+      "tool": "OpenAI ImageGen built-in, independently generated for Between Jumpgates",
+      "prompt": "Product-mockup for the Between Jumpgates in-game outfitter, Babylon 5 late-1990s science fiction. Square, cinematic realistic practical miniature product plate, centered on uniform near-black midnight-navy, neutral key with cool blue edge and restrained warm bounce. Full silhouette with clear margins. Single working piece of installable shipboard equipment in a three-quarter angle, authentic materials, compact readable form at thumbnail size. Gatepost Fast Sweep, elite short-range gate scanner. Broad fan-shaped rigid scan head with a shallow row of eight segmented gray-green receiving facets on a small pivot on a generous angular rectangular pedestal. Frontal triangular radar sweep face with restrained teal luminous edge interrupted by darker facet divisions, gold receiver pins, a single very short whip aerial, worn technical gray navy casing. Product photograph of an array with wide flared silhouette, no hologram or screen graphics. Aim for square image. No text, symbols, lettering, watermarks, logos, UI, decorative border, visible floor, crew, ship or extra objects.",
+      "reference": "Existing Between Jumpgates outfitter assets and mission art bible, inspected for style. No image uploaded as a reference.",
+      "sourceSha256": "ee4cafcb30b597ed5465ec039c3a7cbd5c3850a22ee26f13a6c85e8d554910fa",
+      "sourceDimensions": [
+        1254,
+        1254
+      ],
+      "runtimeDimensions": [
+        640,
+        640
+      ],
+      "export": "Aspect-preserving WebP conversion with edge-color padding where required.",
+      "reviewNotes": "Wide segmented green fan and compact pedestal read as local sweep hardware.",
+      "approval": "Owner approved the reviewed art on December 10, 2026."
+    },
+    {
+      "file": "listeningArray_e.webp",
+      "source": "exec-5fd72778-fc00-4c3e-946a-59e7f600cd09.png",
+      "sha256": "3a37fb69e6010127edda54c8a54aa3f11c2ccd8b3bc5c5aaa62c1a4529fca3d4",
+      "kind": "elite-unique-outfit",
+      "baseOutfitId": "listeningArray",
+      "name": "Parallax Survey Rack",
+      "choice": "C",
+      "rank": 38,
+      "tool": "OpenAI ImageGen built-in, independently generated for Between Jumpgates",
+      "prompt": "Product-mockup for the Between Jumpgates in-game outfitter, Babylon 5 late-1990s science fiction. Square, cinematic realistic practical miniature product plate, centered on uniform near-black midnight-navy, neutral key with cool blue edge and restrained warm bounce. Full silhouette with clear margins. Single working piece of installable shipboard equipment in a three-quarter angle, authentic materials, compact readable form at thumbnail size. Parallax Survey Rack, elite deep-watch listening array. Rigid open vertical survey rail with three staggered receiver heads placed far apart for triangulation, two prismatic ice-white and violet receiver lenses with protective rail bridges, a small brass interferometer drum at center, and matched gray steel crossbracing of an aerospace instrument. Slant the upright long assembly diagonally and maintain generous margins; finish in industrial titanium, pale khaki and restrained magenta-lilac. Clear three distinct optical heads and long baseline, no single parabolic dish. No text, symbols, lettering, watermarks, logos, UI, decorative border, visible floor, crew, ship or extra objects.",
+      "reference": "Existing Between Jumpgates outfitter assets and mission art bible, inspected for style. No image uploaded as a reference.",
+      "sourceSha256": "69bdaba549316e70b5920ab8e37ee2772c1c4e2d52aae955d57e92a20aadd560",
+      "sourceDimensions": [
+        1254,
+        1254
+      ],
+      "runtimeDimensions": [
+        640,
+        640
+      ],
+      "export": "Aspect-preserving WebP conversion with edge-color padding where required.",
+      "reviewNotes": "Staggered optical heads are distinct along the long survey rail and fit within the frame.",
+      "approval": "Owner approved the reviewed art on December 10, 2026."
+    },
+    {
+      "file": "navBeaconLauncher_e.webp",
+      "source": "exec-ee5cb72b-549a-47a2-b56e-c08abdaef6ba.png",
+      "sha256": "0d5a0922b0a64ab03165a305ba21597a3e819a2b53511c41ab99fed29c6ab5b6",
+      "kind": "elite-unique-outfit",
+      "baseOutfitId": "navBeaconLauncher",
+      "name": "Farpost Buoy Breech",
+      "choice": "A",
+      "rank": 39,
+      "tool": "OpenAI ImageGen built-in, independently generated for Between Jumpgates",
+      "prompt": "Product-mockup for the Between Jumpgates in-game outfitter, Babylon 5 late-1990s science fiction. Square, cinematic realistic practical miniature product plate, centered on uniform near-black midnight-navy, neutral key with cool blue edge and restrained warm bounce. Full silhouette with clear margins. Single working piece of installable shipboard equipment in a three-quarter angle, authentic materials, compact readable form at thumbnail size. Farpost Buoy Breech, elite Pathfinder nav beacon launcher. Single installable wide open loading breech in a scuffed blue-gray cabinet with sturdy external rails, gold feed collar and deliberately open claw exposing one distinctive navigational buoy physically seated and locked into the bore. Buoy is a copper and white ceramic sensor spool with a restrained wide amber beacon light and visibly sensor-like folded legs. Substantial square breech chassis without gun barrel, realistic wear, and generous safe margins. No floating extras, antenna diagram or labels. No text, symbols, lettering, watermarks, logos, UI, decorative border, visible floor, crew, ship or extra objects.",
+      "reference": "Existing Between Jumpgates outfitter assets and mission art bible, inspected for style. No image uploaded as a reference.",
+      "sourceSha256": "d0ea8f7e8e24e34adf71e014d7c4cde4f90e93a47ea716e10e10eb732f360885",
+      "sourceDimensions": [
+        1254,
+        1254
+      ],
+      "runtimeDimensions": [
+        640,
+        640
+      ],
+      "export": "Aspect-preserving WebP conversion with edge-color padding where required.",
+      "reviewNotes": "Open blue-gray breech exposes exactly one amber navigation buoy seated in its clamp.",
+      "approval": "Owner approved the reviewed art on December 10, 2026."
+    },
+    {
+      "file": "ablativePlating_e.webp",
+      "source": "exec-7c144ad7-bcf4-49c4-a1e6-495bce221810.png",
+      "sha256": "bda655cc693b766d2b7021b8802092bba871533c31b0e3687e211b2f0487581a",
+      "kind": "elite-unique-outfit",
+      "baseOutfitId": "ablativePlating",
+      "name": "Debris Curtain",
+      "choice": "A",
+      "rank": 40,
+      "tool": "OpenAI ImageGen built-in, independently generated for Between Jumpgates",
+      "prompt": "Product-mockup for the Between Jumpgates in-game outfitter, Babylon 5 late-1990s science fiction. Square, cinematic realistic practical miniature product plate, centered on uniform near-black midnight-navy, neutral key with cool blue edge and restrained warm bounce. Full silhouette with clear margins. Single working piece of installable shipboard equipment in a three-quarter angle, authentic materials, compact readable form at thumbnail size. Debris Curtain, elite Earth Alliance ablative hull plate assembly for asteroid miners. One thick slightly curved nested armor panel with clearly visible sections of sacrificial dark ceramic hex tiles joined with practical quick release rails over a yellow buffer mesh. A corner has chipped away to expose the buff repeating shock cells and strong rolled-steel frame underneath. Diagonal three-quarter view shows a flat plate's edge and underside together, scuffed ash white with a flaked ochre safety stripe, no lettering. All chips retained within its assembly. Distinct recognizable protective layer stack and square frame. No text, symbols, lettering, watermarks, logos, UI, decorative border, visible floor, crew, ship or extra objects.",
+      "reference": "Existing Between Jumpgates outfitter assets and mission art bible, inspected for style. No image uploaded as a reference.",
+      "sourceSha256": "4b81910986fdc03e2d4a4f1a75728bfa16b7401f3ea2ac55c1872d59d98d8a75",
+      "sourceDimensions": [
+        1254,
+        1254
+      ],
+      "runtimeDimensions": [
+        640,
+        640
+      ],
+      "export": "Aspect-preserving WebP conversion with edge-color padding where required.",
+      "reviewNotes": "Flat scuffed hex tile plate with one chipped corner clearly exposing the ochre shock-absorbing cells.",
+      "approval": "Owner approved the reviewed art on December 10, 2026."
+    },
+    {
+      "file": "regimePlating_e.webp",
+      "source": "exec-fb67efb0-8fb0-49d5-b558-c82c9888b3f3.png",
+      "sha256": "cc0838a15668ef0898add49772b0c053aa16d0f496449b220499159786b9edde",
+      "kind": "elite-unique-outfit",
+      "baseOutfitId": "regimePlating",
+      "name": "Stonehold Baffles",
+      "choice": "C",
+      "rank": 41,
+      "tool": "OpenAI ImageGen built-in, independently generated for Between Jumpgates",
+      "prompt": "Product-mockup for the Between Jumpgates in-game outfitter, Babylon 5 late-1990s science fiction. Square, cinematic realistic practical miniature product plate, centered on uniform near-black midnight-navy, neutral key with cool blue edge and restrained warm bounce. Full silhouette with clear margins. Single working piece of installable shipboard equipment in a three-quarter angle, authentic materials, compact readable form at thumbnail size. Stonehold Baffles, elite Narn Regime laminated hull armor. One broad bowed armored hull segment made of deep red and umber staggered overlapping iron baffles, dark rough-cast laminates, like four rows of heavy staggered masonry in flushed welded edge retainers. Close view from above and oblique. A thin bonded seam with restrained glowing orange polymer at the lower center suggests a crack sealing and the adjacent baffles settling back. Heavy maroon and iron color palette, asymmetric return rivets, no glowing sci-fi shield. Visibly no handheld scale. No text, symbols, lettering, watermarks, logos, UI, decorative border, visible floor, crew, ship or extra objects.",
+      "reference": "Existing Between Jumpgates outfitter assets and mission art bible, inspected for style. No image uploaded as a reference.",
+      "sourceSha256": "26ec6e01182cb3c44263d57aadec913f30f18b9c6c5b20648a35a2780b10448d",
+      "sourceDimensions": [
+        1254,
+        1254
+      ],
+      "runtimeDimensions": [
+        640,
+        640
+      ],
+      "export": "Aspect-preserving WebP conversion with edge-color padding where required.",
+      "reviewNotes": "Maroon overlapping Narn baffles and a restrained amber seam suggest local armor recovery.",
+      "approval": "Owner approved the reviewed art on December 10, 2026."
+    },
+    {
+      "file": "portMarines_e.webp",
+      "source": "exec-682f8072-72a1-4b10-9a1e-fcd6b5c9440d.png",
+      "sha256": "ed39bcf5ceba9deb53cbcd44d95a1c0138d93d4f5043e6f4b4da013ab6711d6c",
+      "kind": "elite-unique-outfit",
+      "baseOutfitId": "portMarines",
+      "name": "Medbay Entry Section",
+      "choice": "C",
+      "rank": 42,
+      "tool": "OpenAI ImageGen built-in, independently generated for Between Jumpgates",
+      "prompt": "Medbay Entry Section. A product-catalog character plate for an elite Earth Alliance port rescue detachment in realistic Babylon 5 late-1990s television practical costuming. Two original human rescue specialists standing in three-quarter position: foreground woman in graphite-blue and cream pressure rescue suit with faded burnt-orange utility flashes, clear neutral face and a sealed helmet, holding a chunky compact yellow life support pack designed for extracting a stranded person. Second responder behind her braces the folded dark metal rescue stretcher with oxygen hookups. Both fully in frame inside square composition, deep near-black navy backdrop with cool rim and warm lamp accent. Grounded stoic rescue mood, realistic practical material, no real actor likeness, no text or readable marks, no weapons, blood, injuries, medical symbols, UI, floor or backdrop detail.",
+      "reference": "Existing Between Jumpgates outfitter assets and mission art bible, inspected for style. No image uploaded as a reference.",
+      "sourceSha256": "36aa9eed4ec0261445510c50ac50f1d841da1b01b82d298b4ae4b1de7885185e",
+      "sourceDimensions": [
+        1254,
+        1254
+      ],
+      "runtimeDimensions": [
+        640,
+        640
+      ],
+      "export": "Aspect-preserving WebP conversion with edge-color padding where required.",
+      "reviewNotes": "Original human rescue pair with pressure helmets, folded stretcher and a high-visibility life-support case. Muted floor detail suits the portrait composition.",
+      "approval": "Owner approved the reviewed art on December 10, 2026."
+    },
+    {
+      "file": "regimeMarines_e.webp",
+      "source": "exec-593c3919-1d7c-446e-91b3-ec9d19075b55.png",
+      "sha256": "4cd2ed72cef3d7a7ccbb256471b31688e8f320b7009fb562623dd77cb4353460",
+      "kind": "elite-unique-outfit",
+      "baseOutfitId": "regimeMarines",
+      "name": "Stone Stair Sappers",
+      "choice": "B",
+      "rank": 43,
+      "tool": "OpenAI ImageGen built-in, independently generated for Between Jumpgates",
+      "prompt": "Stone Stair Sappers. A product-catalog character plate for two elite Narn Regime rescue-capable sappers in Babylon 5 late-1990s practical television makeup and industrial pressure gear. Two original Narn figures with hairless bronze-brown ridged heads and dark mottled reptilian markings, not lookalikes of series actors. Front veteran in umber graphite EVA armor and dark dried-red accents steadies a compact fictional glowing industrial cutter against an upright ribbed rescue bulkhead training frame while second sapper braces the frame. Posing for an outfitter card, no attack, injuries, figures beyond these two or weapons. Full bodies and all of the single compact bulkhead prop within square near-black midnight-navy backdrop, cool rim and restrained tungsten highlights, no lettering, flags, labels, UI, badges or visible floor.",
+      "reference": "Existing Between Jumpgates outfitter assets and mission art bible, inspected for style. No image uploaded as a reference.",
+      "sourceSha256": "e6fd2850f4c98eb833512a1ca651da2f1855951e5afd8bd5fa4c5c6fd61bb955",
+      "sourceDimensions": [
+        1254,
+        1254
+      ],
+      "runtimeDimensions": [
+        640,
+        640
+      ],
+      "export": "Aspect-preserving WebP conversion with edge-color padding where required.",
+      "reviewNotes": "Two original practical-makeup Narn sappers in textured armor and one braced training bulkhead. Full figures survive the thumbnail view.",
+      "approval": "Owner approved the reviewed art on December 10, 2026."
+    },
+    {
+      "file": "mage_mirage_e.webp",
+      "source": "exec-6e12fed3-6dd2-4655-baae-6ded7a6728a2.png",
+      "sha256": "d187c2451c926b3c622ecee01cbbc32ec3a013c6f159e295887b2fd229e6a509",
+      "kind": "elite-unique-outfit",
+      "baseOutfitId": "mage_mirage",
+      "name": "Falling Mirror Projector",
+      "choice": "B",
+      "rank": 44,
+      "tool": "OpenAI ImageGen built-in, independently generated for Between Jumpgates",
+      "prompt": "Product-mockup for the Between Jumpgates in-game outfitter, Babylon 5 late-1990s science fiction. Square, cinematic realistic practical miniature product plate, centered on uniform near-black midnight-navy, neutral key with cool blue edge and restrained warm bounce. Full silhouette with clear margins. Single working piece of installable shipboard equipment in a three-quarter angle, authentic materials, compact readable form at thumbnail size. Falling Mirror Projector, elite technomage mirage projector. A physically solid, horizontally oval cut-glass mirror lens at pronounced cant within one vertical blackened pewter yoke. The lens has three closely spaced progressive semi-transparent internal reflections along one direction entirely contained within its glass; jewel-toned plum and violet, polished obsidian-metal fittings, thin amber circuit etches and practical dark mounting pedestal. Style feels enigmatic and engineered. One deliberate angled mirror silhouette, no externally projected ship, second object, smoke or text. No text, symbols, lettering, watermarks, logos, UI, decorative border, visible floor, crew, ship or extra objects.",
+      "reference": "Existing Between Jumpgates outfitter assets and mission art bible, inspected for style. No image uploaded as a reference.",
+      "sourceSha256": "efc0c074cfc21c6a10afb1a0734e369d617888415102cf646bbd82eb16be65d3",
+      "sourceDimensions": [
+        1254,
+        1254
+      ],
+      "runtimeDimensions": [
+        640,
+        640
+      ],
+      "export": "Aspect-preserving WebP conversion with edge-color padding where required.",
+      "reviewNotes": "Canted amethyst lens retains the echo within its glass and reads against a blackened triangular mount.",
+      "approval": "Owner approved the reviewed art on December 10, 2026."
+    },
+    {
+      "file": "mage_veil_e.webp",
+      "source": "exec-e8b5293b-695d-4278-9230-40c4859b70ec.png",
+      "sha256": "cce3dc76fe55a02e4bbdc8bcf4ace5fc6dc628e99e25c710be138368d502dd8d",
+      "kind": "elite-unique-outfit",
+      "baseOutfitId": "mage_veil",
+      "name": "Silent Bell Lattice",
+      "choice": "B",
+      "rank": 45,
+      "tool": "OpenAI ImageGen built-in, independently generated for Between Jumpgates",
+      "prompt": "Product-mockup for the Between Jumpgates in-game outfitter, Babylon 5 late-1990s science fiction. Square, cinematic realistic practical miniature product plate, centered on uniform near-black midnight-navy, neutral key with cool blue edge and restrained warm bounce. Full silhouette with clear margins. Single working piece of installable shipboard equipment in a three-quarter angle, authentic materials, compact readable form at thumbnail size. Silent Bell Lattice, elite technomage masking field generator. One bent arched bell-shaped hollow shroud made of smoky purple-black metamaterial with an open diagonal lattice under the lip, on a short three-point pewter stanchion with service connectors. Under the open skirt, rich translucent purple microfilaments fade out toward its edges in two graded layers, illustrating its quiet masking field. Texture of obsidian alloy with slightly brushed bronze hinge pins, dark luster, cool safety rim and restrained warm bounce. Compact form like a square inverted acoustic bell with the interior visible, no glyphs or ethereal ghost. No text, symbols, lettering, watermarks, logos, UI, decorative border, visible floor, crew, ship or extra objects.",
+      "reference": "Existing Between Jumpgates outfitter assets and mission art bible, inspected for style. No image uploaded as a reference.",
+      "sourceSha256": "45666f0fd4ae0bffb9c91cfe7b38bd62773d489cbbb887ee7486a35df395884d",
+      "sourceDimensions": [
+        1254,
+        1254
+      ],
+      "runtimeDimensions": [
+        640,
+        640
+      ],
+      "export": "Aspect-preserving WebP conversion with edge-color padding where required.",
+      "reviewNotes": "Open lattice under a violet bell-shaped masking shroud with subtle falloff.",
+      "approval": "Owner approved the reviewed art on December 10, 2026."
+    },
+    {
+      "file": "mage_probe_e.webp",
+      "source": "exec-6e7868cc-317a-45b7-9b42-19d40d7bed7e.png",
+      "sha256": "e04e08604c78023ed8cf7597b441c96b586302e94c7e614c01a9ec202b226b42",
+      "kind": "elite-unique-outfit",
+      "baseOutfitId": "mage_probe",
+      "name": "Peering Hand Drone",
+      "choice": "B",
+      "rank": 46,
+      "tool": "OpenAI ImageGen built-in, independently generated for Between Jumpgates",
+      "prompt": "Product-mockup for the Between Jumpgates in-game outfitter, Babylon 5 late-1990s science fiction. Square, cinematic realistic practical miniature product plate, centered on uniform near-black midnight-navy, neutral key with cool blue edge and restrained warm bounce. Full silhouette with clear margins. Single working piece of installable shipboard equipment in a three-quarter angle, authentic materials, compact readable form at thumbnail size. Peering Hand Drone, elite technomage ore survey homunculus. Small uncrewed tripod-crawler device whose three curved graphite knuckles sweep out from above a blunt central camera-sensor body on brass and obsidian joints, distinct from a weapon or complete spacecraft. Its fourth motionless forward fine probe finger points beneath the concave main amethyst gem lens, with subtle amber ring of sampled mineral light inside the aperture. Exposed hinges and lit irises, wire-free nanomaterial cladding, original buildable prop silhouette. No loose rocks, stand, hands, faces or projected diagram. No text, symbols, lettering, watermarks, logos, UI, decorative border, visible floor, crew, ship or extra objects.",
+      "reference": "Existing Between Jumpgates outfitter assets and mission art bible, inspected for style. No image uploaded as a reference.",
+      "sourceSha256": "fbf2ddc32f27495c134b06dd035c6965bfbe63f8b20c5410b5e267b90c09e156",
+      "sourceDimensions": [
+        1254,
+        1254
+      ],
+      "runtimeDimensions": [
+        640,
+        640
+      ],
+      "export": "Aspect-preserving WebP conversion with edge-color padding where required.",
+      "reviewNotes": "Tripod survey drone has a readable peering eye and compact probe finger.",
+      "approval": "Owner approved the reviewed art on December 10, 2026."
+    },
+    {
+      "file": "mage_repair_e.webp",
+      "source": "exec-2a838065-52e7-466a-9b72-dff0a184d52b.png",
+      "sha256": "83d4479534489a1a1bb8fc6b1b779f10a6dff13995071adf995e96baa9fc2c1e",
+      "kind": "elite-unique-outfit",
+      "baseOutfitId": "mage_repair",
+      "name": "Spindle Triage Module",
+      "choice": "C",
+      "rank": 47,
+      "tool": "OpenAI ImageGen built-in, independently generated for Between Jumpgates",
+      "prompt": "Product-mockup for the Between Jumpgates in-game outfitter, Babylon 5 late-1990s science fiction. Square, cinematic realistic practical miniature product plate, centered on uniform near-black midnight-navy, neutral key with cool blue edge and restrained warm bounce. Full silhouette with clear margins. Single working piece of installable shipboard equipment in a three-quarter angle, authentic materials, compact readable form at thumbnail size. Spindle Triage Module, elite technomage woven emergency ship repair module. Long oblique spindle of fine luminous copper-orange filament spooled around a dark pewter oblong chassis with protective angular prongs, violet-gray wire-feed rollers and one open crescent repair nozzle at the upper end. A short tightly bundled glowing strand bridges the tip of the nozzle to internal ceramic catch plate. Engineered, esoteric and compact, recognizable as a repair-thread dispenser. Closed mount and runners, scratch-worn obsidian, bronze and maroon accents, no marks on housing. No text, symbols, lettering, watermarks, logos, UI, decorative border, visible floor, crew, ship or extra objects.",
+      "reference": "Existing Between Jumpgates outfitter assets and mission art bible, inspected for style. No image uploaded as a reference.",
+      "sourceSha256": "2637030695f34b2249240dcb44dfeb63d926a1a50a231f3d1f00a43bb61c4df9",
+      "sourceDimensions": [
+        1254,
+        1254
+      ],
+      "runtimeDimensions": [
+        640,
+        640
+      ],
+      "export": "Aspect-preserving WebP conversion with edge-color padding where required.",
+      "reviewNotes": "Copper thread spindle and visible repair-nozzle strand form a distinct upward diagonal.",
+      "approval": "Owner approved the reviewed art on December 10, 2026."
+    },
+    {
+      "file": "humanBridge_e.webp",
+      "source": "exec-aaeef2b4-d201-4c98-95a4-59142b44455c.png",
+      "sha256": "e3de4562b3d2663be2dfc6b38d6447db0d43389bc9281b64a6fa99711f7f316b",
+      "kind": "elite-unique-outfit",
+      "baseOutfitId": "humanBridge",
+      "name": "Short-Throw Control Kit",
+      "choice": "A",
+      "rank": 48,
+      "tool": "OpenAI ImageGen built-in, independently generated for Between Jumpgates",
+      "prompt": "Product-mockup for the Between Jumpgates in-game outfitter, Babylon 5 late-1990s science fiction. Square, cinematic realistic practical miniature product plate, centered on uniform near-black midnight-navy, neutral key with cool blue edge and restrained warm bounce. Full silhouette with clear margins. Single working piece of installable shipboard equipment in a three-quarter angle, authentic materials, compact readable form at thumbnail size. Short-Throw Control Kit, elite Earth civilian flight-control retrofit. One integrated panel module with a short, muscular dark molded-gray aircraft control grip emerging from a visible offset underhung gimbal anchored to a cream and slate gray avionics cradle. Mechanical breakaway and dual pistons readable in miniature, very short throw grip tilted slightly like active countersteer, narrow blue pivot illumination, two dull amber sample buttons, real industrial worn polymer and exposed brushed stainless, visible cutaway service fasteners, low broad silhouette. Hands absent, playable in-game equipment art. No text, symbols, lettering, watermarks, logos, UI, decorative border, visible floor, crew, ship or extra objects.",
+      "reference": "Existing Between Jumpgates outfitter assets and mission art bible, inspected for style. No image uploaded as a reference.",
+      "sourceSha256": "5cd3144aba76cc8d4c12120252c28208129743474cef75f5a01a652d9e1ac7ab",
+      "sourceDimensions": [
+        1254,
+        1254
+      ],
+      "runtimeDimensions": [
+        640,
+        640
+      ],
+      "export": "Aspect-preserving WebP conversion with edge-color padding where required.",
+      "reviewNotes": "Low avionics base, short throw stick and exposed gimbal are readable on a dark background.",
+      "approval": "Owner approved the reviewed art on December 10, 2026."
+    },
+    {
+      "file": "focus_e.webp",
+      "source": "exec-cd4b50d0-5779-4545-8f60-33e2c24454f3.png",
+      "sha256": "25529b89a0f6d1f9bf783fd3f24886afd6e6e5f46059d980beccff5fce09eb66",
+      "kind": "elite-unique-outfit",
+      "baseOutfitId": "focus",
+      "name": "Broadside Focus Sleeve",
+      "choice": "B",
+      "rank": 49,
+      "tool": "OpenAI ImageGen built-in, independently generated for Between Jumpgates",
+      "prompt": "Product-mockup for the Between Jumpgates in-game outfitter, Babylon 5 late-1990s science fiction. Square, cinematic realistic practical miniature product plate, centered on uniform near-black midnight-navy, neutral key with cool blue edge and restrained warm bounce. Full silhouette with clear margins. Single working piece of installable shipboard equipment in a three-quarter angle, authentic materials, compact readable form at thumbnail size. Broadside Focus Sleeve, elite emitter tuning sleeve. A short chunky horizontal ferrule with unmistakably open polygonal optical bore, a guilloche steel and dusty black heat-resistant housing, and five thin copper alignment stations fixed into ribs along the short outer tube. A purple-blue focal stripe is visible in the opening and coherent pulse impression across the innermost rings. Machined three-quarter front view on two integration brackets, no extended barrel, complete weapon, projectile or aiming furniture. Compact square-fit silver, bronze and violet lens cylinder. No text, symbols, lettering, watermarks, logos, UI, decorative border, visible floor, crew, ship or extra objects.",
+      "reference": "Existing Between Jumpgates outfitter assets and mission art bible, inspected for style. No image uploaded as a reference.",
+      "sourceSha256": "158870dc7a63445e3240c42e428a9e40f698c31b4bc1b75a96a2e3dd68887c22",
+      "sourceDimensions": [
+        1254,
+        1254
+      ],
+      "runtimeDimensions": [
+        640,
+        640
+      ],
+      "export": "Aspect-preserving WebP conversion with edge-color padding where required.",
+      "reviewNotes": "Short open optical ferrule with distinct visible alignment elements and a purple focal line.",
+      "approval": "Owner approved the reviewed art on December 10, 2026."
+    },
+    {
+      "file": "regulator_e.webp",
+      "source": "exec-cf9316a1-9ecd-4ebe-aa1c-2c372b7b1ed4.png",
+      "sha256": "3b0c50eaf9dcb84845024ffc0e47800d204b74222bddd365f92007e7bbc79e0b",
+      "kind": "elite-unique-outfit",
+      "baseOutfitId": "regulator",
+      "name": "Reed-Switch Regulator",
+      "choice": "B",
+      "rank": 50,
+      "tool": "OpenAI ImageGen built-in, independently generated for Between Jumpgates",
+      "prompt": "Product-mockup for the Between Jumpgates in-game outfitter, Babylon 5 late-1990s science fiction. Square, cinematic realistic practical miniature product plate, centered on uniform near-black midnight-navy, neutral key with cool blue edge and restrained warm bounce. Full silhouette with clear margins. Single working piece of installable shipboard equipment in a three-quarter angle, authentic materials, compact readable form at thumbnail size. Reed-Switch Regulator, elite pulse charge conditioning module. One long low wide mechanical avionics assembly on a rust-red and matte gunmetal open bracket featuring three tall glass reed capsules in a three-in-line copper bus. Inside one capsule viewer can see touching spring contacts and subtle cyan glow, paired bus bars broadly lead into a deep navy stacked shielded transformer on one end. Clear asymmetrical boxy instrument, milled relay retainers, brass clamp screws, grounded science-fiction electrical hardware, centered within square frame. No text, symbols, lettering, watermarks, logos, UI, decorative border, visible floor, crew, ship or extra objects.",
+      "reference": "Existing Between Jumpgates outfitter assets and mission art bible, inspected for style. No image uploaded as a reference.",
+      "sourceSha256": "b29936e644c52c9baf34dd6db4168196892336152ae79e532d99b8bb6075ef0d",
+      "sourceDimensions": [
+        1254,
+        1254
+      ],
+      "runtimeDimensions": [
+        640,
+        640
+      ],
+      "export": "Aspect-preserving WebP conversion with edge-color padding where required.",
+      "reviewNotes": "Separated glass reeds and a clear copper bus distinguish this conditioning device.",
+      "approval": "Owner approved the reviewed art on December 10, 2026."
+    },
+    {
+      "file": "screen_e.webp",
+      "source": "exec-9ac93a80-1562-4a51-ae15-49f96671b2f2.png",
+      "sha256": "4ddde8e240cf6f71d99161313ccde28d7359c7d9d2a177bf4238f567481db2c1",
+      "kind": "elite-unique-outfit",
+      "baseOutfitId": "screen",
+      "name": "Bulkhead Overcurrent Shunt",
+      "choice": "C",
+      "rank": 51,
+      "tool": "OpenAI ImageGen through Codex, built-in image_gen, one original output per approved outfit.",
+      "prompt": "Single in-universe outfitter inventory photograph for a late-1990s space opera game, square product mockup. Render one original, fictional ship-mounted equipment module from a front-side three-quarter view, centered and fully visible with generous 10% safe margins on every edge around the entire standalone part. The equipment silhouette fills most of the image and reads clearly as a small store thumbnail. Match practical miniature catalogue photography: dark near-black navy seamless background, directional tungsten key and cool restrained rim, realistic panels, scuffed machined metal or faction-specific surfaces, crisp focus, subtle studio grain. Keep any light emission confined to the equipment, and avoid typography, logos, graphics, frames, people, full ships and battle scenes. Independent ship shield-recharge regulator. A squat salvage-blue rectangular relay and one massive polished copper U-shaped bypass bridge that arcs over an unmistakable chipped slate ceramic backup circuit, both mounted on insulated steel bulkhead feet. A clear service cutaway under the arch exposes a pale blue glass energy arrestor and large gold contacts. Contrast clean aftermarket brass with faded chipped blue coats and a dark insulating underside. Bold arch silhouette and visible open space below it.",
+      "reference": "Existing Between Jumpgates outfit catalogue and authored outfit-image-briefs.md. No image uploaded as a reference.",
+      "sourceSha256": "97cb74a4d4755903017f8c31e31412965c4b02231040f848ee163b5ef26e173f",
+      "sourceDimensions": [
+        1254,
+        1254
+      ],
+      "runtimeDimensions": [
+        640,
+        640
+      ],
+      "export": "Aspect-preserving WebP conversion with edge-color padding where required.",
+      "reviewNotes": "Large U-shaped copper bypass, faded salvage-blue enclosure and visible surge arrestor closely follow the shield regulator art family.",
+      "approval": "Owner approved the reviewed art on December 10, 2026."
+    },
+    {
+      "file": "capacitor_e.webp",
+      "source": "exec-070fd5de-267f-4dd7-b0a6-50197a407476.png",
+      "sha256": "8c2961fb10c2e7a954175082a8faf2fbf3a7cfa0df20b8f7a3d6a9262d0e444b",
+      "kind": "elite-unique-outfit",
+      "baseOutfitId": "capacitor",
+      "name": "Retroburn Induction Coil",
+      "choice": "B",
+      "rank": 52,
+      "tool": "OpenAI ImageGen through Codex, built-in image_gen, one original output per approved outfit.",
+      "prompt": "Single in-universe outfitter inventory photograph for a late-1990s space opera game, square product mockup. Render one original, fictional ship-mounted equipment module from a front-side three-quarter view, centered and fully visible with generous 10% safe margins on every edge around the entire standalone part. The equipment silhouette fills most of the image and reads clearly as a small store thumbnail. Match practical miniature catalogue photography: dark near-black navy seamless background, directional tungsten key and cool restrained rim, realistic panels, scuffed machined metal or faction-specific surfaces, crisp focus, subtle studio grain. Keep any light emission confined to the equipment, and avoid typography, logos, graphics, frames, people, full ships and battle scenes. Independent spacecraft capacitor recovery coil built as a compact industrial retrofit. A low side-profile exposed flat elliptical pack of bright copper windings mounted edgewise within a thick turquoise ceramic C-frame. A squat orange regenerative manifold and two chunky brass terminal horns connect to the pack, with short black return leads. Suggest reverse energy feed through a copper route that turns back visibly into the coil. Quiet steel blue and copper, mechanically credible, distinct flat oval coil against dark background.",
+      "reference": "Existing Between Jumpgates outfit catalogue and authored outfit-image-briefs.md. No image uploaded as a reference.",
+      "sourceSha256": "492a1905c864b35cd0bf1eb62d9f890172937e30d673e412a60d38308c8d8748",
+      "sourceDimensions": [
+        1254,
+        1254
+      ],
+      "runtimeDimensions": [
+        640,
+        640
+      ],
+      "export": "Aspect-preserving WebP conversion with edge-color padding where required.",
+      "reviewNotes": "Flat copper winding, turquoise frame and orange manifold give the regulator a distinct spent-energy recovery profile.",
+      "approval": "Owner approved the reviewed art on December 10, 2026."
+    },
+    {
+      "file": "drive-speed_e.webp",
+      "source": "exec-13d078c4-4167-4eee-9d56-316bc69b7697.png",
+      "sha256": "0a201d33bde1395524700e3a792d15a6cb53fb1c8466b409d1e755c322e135a1",
+      "kind": "elite-unique-outfit",
+      "baseOutfitId": "drive-speed",
+      "name": "Tight-Line Impellers",
+      "choice": "B",
+      "rank": 53,
+      "tool": "OpenAI ImageGen through Codex, built-in image_gen, one original output per approved outfit.",
+      "prompt": "Single in-universe outfitter inventory photograph for a late-1990s space opera game, square product mockup. Render one original, fictional ship-mounted equipment module from a front-side three-quarter view, centered and fully visible with generous 10% safe margins on every edge around the entire standalone part. The equipment silhouette fills most of the image and reads clearly as a small store thumbnail. Match practical miniature catalogue photography: dark near-black navy seamless background, directional tungsten key and cool restrained rim, realistic panels, scuffed machined metal or faction-specific surfaces, crisp focus, subtle studio grain. Keep any light emission confined to the equipment, and avoid typography, logos, graphics, frames, people, full ships and battle scenes. Independent spacecraft drive trim governor. One small cross-shaped assembly with two compact bronze fan races facing sideways from a central grey mechanical transmission, held by a rugged elliptical coupling saddle. Show the paired silver three-lobed rotor forms clearly from slightly elevated front-side three-quarter angle, with left and right housings branching laterally from the same chassis. Chipped brick-red service stripes and restrained polished brass highlights, fine radial clearances. Compact exposed inboard part, no engine exhaust or wing.",
+      "reference": "Existing Between Jumpgates outfit catalogue and authored outfit-image-briefs.md. No image uploaded as a reference.",
+      "sourceSha256": "85a1c1dc4ca56fc0c14c5f5c40f0743fa973f1516a6c0c1913fd9be0dea412a0",
+      "sourceDimensions": [
+        1254,
+        1254
+      ],
+      "runtimeDimensions": [
+        640,
+        640
+      ],
+      "export": "Aspect-preserving WebP conversion with edge-color padding where required.",
+      "reviewNotes": "Two exposed impeller races are perpendicular to the central housing and clearly readable from the front-side angle.",
+      "approval": "Owner approved the reviewed art on December 10, 2026."
+    },
+    {
+      "file": "plunder-chance_e.webp",
+      "source": "exec-268137ba-3e00-41d3-ac0c-476a4494e4ad.png",
+      "sha256": "4cafa4e9ad11430d6e1e53176ef117d9b314a850c3042355f5af2e95de26167c",
+      "kind": "elite-unique-outfit",
+      "baseOutfitId": "plunder-chance",
+      "name": "Soft Capture Guidance",
+      "choice": "B",
+      "rank": 54,
+      "tool": "OpenAI ImageGen through Codex, built-in image_gen, one original output per approved outfit.",
+      "prompt": "Single in-universe outfitter inventory photograph for a late-1990s space opera game, square product mockup. Render one original, fictional ship-mounted equipment module from a front-side three-quarter view, centered and fully visible with generous 10% safe margins on every edge around the entire standalone part. The equipment silhouette fills most of the image and reads clearly as a small store thumbnail. Match practical miniature catalogue photography: dark near-black navy seamless background, directional tungsten key and cool restrained rim, realistic panels, scuffed machined metal or faction-specific surfaces, crisp focus, subtle studio grain. Keep any light emission confined to the equipment, and avoid typography, logos, graphics, frames, people, full ships and battle scenes. Independent spacecraft docking and boarding alignment sensor, a small ruggedized hinged optical module. Three soft pale-mint green optical windows illuminate a triangular sensor head nearly enclosed by a big U-shaped cream padded alignment hoop. Small amber rubber shock isolators at the hoop hinges, scuffed desaturated brick-red casing with metal connector at rear. Heavy hinged bracket canted slightly so the three lenses face a common point. Readable standalone detector, no people, no hatch interior, no projection.",
+      "reference": "Existing Between Jumpgates outfit catalogue and authored outfit-image-briefs.md. No image uploaded as a reference.",
+      "sourceSha256": "12837b51aabe0d6159fea1e5bc5402a139e9eba66eb0041cd2772aa1aad5f2b5",
+      "sourceDimensions": [
+        1254,
+        1254
+      ],
+      "runtimeDimensions": [
+        640,
+        640
+      ],
+      "export": "Aspect-preserving WebP conversion with edge-color padding where required.",
+      "reviewNotes": "The three pale green optics and padded alignment hoop read as a precision docking sensor with compliant mounting.",
+      "approval": "Owner approved the reviewed art on December 10, 2026."
+    },
+    {
+      "file": "massExpansionS_e.webp",
+      "source": "exec-a96f56ee-a833-4432-995c-73c3d6a62ae8.png",
+      "sha256": "0e2126dd65d5feaace3a05bd52b1ce6de702d9128edfa13881c83071ef7e8947",
+      "kind": "elite-unique-outfit",
+      "baseOutfitId": "massExpansionS",
+      "name": "Five-Bay Flex Frame",
+      "choice": "B",
+      "rank": 55,
+      "tool": "OpenAI ImageGen through Codex, built-in image_gen, one original output per approved outfit.",
+      "prompt": "Single in-universe outfitter inventory photograph for a late-1990s space opera game, square product mockup. Render one original, fictional ship-mounted equipment module from a front-side three-quarter view, centered and fully visible with generous 10% safe margins on every edge around the entire standalone part. The equipment silhouette fills most of the image and reads clearly as a small store thumbnail. Match practical miniature catalogue photography: dark near-black navy seamless background, directional tungsten key and cool restrained rim, realistic panels, scuffed machined metal or faction-specific surfaces, crisp focus, subtle studio grain. Keep any light emission confined to the equipment, and avoid typography, logos, graphics, frames, people, full ships and battle scenes. Independent freight-yard small hold conversion. Render one compact low open structural fitting rack made from exactly five visibly repeated rectangular light-duty bay openings along its width, cutouts connected by a grippy pale blue steel spine and a single folded yellow X-style brace with an obvious articulated lateral pivot below. Industrial bolted skid frame, five empty grey hardware seats, light grey scuffed rails and small worn cobalt accents. Low long squat silhouette, viewed from slightly above to see the open internal bracing, no cargo, no attached spacecraft.",
+      "reference": "Existing Between Jumpgates outfit catalogue and authored outfit-image-briefs.md. No image uploaded as a reference.",
+      "sourceSha256": "2daf094ea40cbd83c05bf5e9f1d87e65450843a2b93defa7f5a2559c757ac624",
+      "sourceDimensions": [
+        1254,
+        1254
+      ],
+      "runtimeDimensions": [
+        640,
+        640
+      ],
+      "export": "Aspect-preserving WebP conversion with edge-color padding where required.",
+      "reviewNotes": "Five distinct unoccupied bays and a yellow X-brace are visible at full resolution. The low rack shape differentiates it from the larger conversions.",
+      "approval": "Owner approved the reviewed art on December 10, 2026."
+    },
+    {
+      "file": "massExpansionM_e.webp",
+      "source": "exec-afbf0603-3a4e-4ede-b07b-ab07103bce7c.png",
+      "sha256": "633e0178282d2c0f5755d03dc37ddae676031e8e0daee017238a5bccfab5dcd5",
+      "kind": "elite-unique-outfit",
+      "baseOutfitId": "massExpansionM",
+      "name": "Keelbox Fifteen",
+      "choice": "C",
+      "rank": 56,
+      "tool": "OpenAI ImageGen through Codex, built-in image_gen, one original output per approved outfit.",
+      "prompt": "Single in-universe outfitter inventory photograph for a late-1990s space opera game, square product mockup. Render one original, fictional ship-mounted equipment module from a front-side three-quarter view, centered and fully visible with generous 10% safe margins on every edge around the entire standalone part. The equipment silhouette fills most of the image and reads clearly as a small store thumbnail. Match practical miniature catalogue photography: dark near-black navy seamless background, directional tungsten key and cool restrained rim, realistic panels, scuffed machined metal or faction-specific surfaces, crisp focus, subtle studio grain. Keep any light emission confined to the equipment, and avoid typography, logos, graphics, frames, people, full ships and battle scenes. Independent freight-yard medium hold conversion. One rigid blocky reinforced three-tier steel keel box with three rows of five rectangular equipment fit bays, visibly hollow like an open-frame machine rack. A pair of blue-grey deep side cheeks and gold lateral guide tracks contrast with the black rail sockets. Heavy crossed bracing on single leading side and gold short-stroke stabilizer piston on each lower flank suggest stable braking and handling. Short cuboid silhouette, two sides visible, bolted domestic shipyard fabrication, no cargo, no ship.",
+      "reference": "Existing Between Jumpgates outfit catalogue and authored outfit-image-briefs.md. No image uploaded as a reference.",
+      "sourceSha256": "09802f26bd1005b23499bbe17aa50fc6151405f4655ed309a1fa9fbd17ddbd83",
+      "sourceDimensions": [
+        1254,
+        1254
+      ],
+      "runtimeDimensions": [
+        640,
+        640
+      ],
+      "export": "Aspect-preserving WebP conversion with edge-color padding where required.",
+      "reviewNotes": "Three rows of five bays are visible at full resolution, with heavy outer cheeks and gold stabilizer pistons.",
+      "approval": "Owner approved the reviewed art on December 10, 2026."
+    },
+    {
+      "file": "massExpansionL_e.webp",
+      "source": "exec-935c29d9-cd06-40f4-94e4-0954403c9707.png",
+      "sha256": "2c2af099cf4dbadbb04015a36ee1424ffbea0531c1fbec06a2e789798bd079ca",
+      "kind": "elite-unique-outfit",
+      "baseOutfitId": "massExpansionL",
+      "name": "Wide-Web Equipment Spine",
+      "choice": "C",
+      "rank": 57,
+      "tool": "OpenAI ImageGen through Codex, built-in image_gen, one original output per approved outfit.",
+      "prompt": "Single in-universe outfitter inventory photograph for a late-1990s space opera game, square product mockup. Render one original, fictional ship-mounted equipment module from a front-side three-quarter view, centered and fully visible with generous 10% safe margins on every edge around the entire standalone part. The equipment silhouette fills most of the image and reads clearly as a small store thumbnail. Match practical miniature catalogue photography: dark near-black navy seamless background, directional tungsten key and cool restrained rim, realistic panels, scuffed machined metal or faction-specific surfaces, crisp focus, subtle studio grain. Keep any light emission confined to the equipment, and avoid typography, logos, graphics, frames, people, full ships and battle scenes. Independent heavy freighter hold conversion assembly. One very wide and long wedge-profile open girder spine with distinct deep intersecting steel diagonal webs, densely repeated small empty mount bays along both sides, and a few lateral mounting beams projecting into a broad waist. Copper-gray metal, scuffed quiet rust-orange service paint, a clearly visible blue propulsion bypass conduit along the outside lower edge that terminates in a compact busbox. Length and broad low stance distinguish it from a cubic rack. Photograph the whole independent structure, no ship shell, no seats or scenery.",
+      "reference": "Existing Between Jumpgates outfit catalogue and authored outfit-image-briefs.md. No image uploaded as a reference.",
+      "sourceSha256": "2e20f723bfccea0ea499f454fb1e5b1d1b089359826daaff84a771d97430de45",
+      "sourceDimensions": [
+        1254,
+        1254
+      ],
+      "runtimeDimensions": [
+        640,
+        640
+      ],
+      "export": "Aspect-preserving WebP conversion with edge-color padding where required.",
+      "reviewNotes": "The heavy open web girder is visibly wider and lower than the other conversions. The exposed blue bypass conduit follows the side.",
+      "approval": "Owner approved the reviewed art on December 10, 2026."
+    }
+  ]
+}

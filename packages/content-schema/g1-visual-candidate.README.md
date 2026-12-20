@@ -1,0 +1,7 @@
+# WIP G1 visual-candidate shape — draft
+
+The existing unapproved G1 candidate data has five `visual_asset` records: hull, drive, reactor, cannon and scanner. This is the smallest current family sharing an explicit five-field shape; a narrowly scoped draft JSON Schema validates those actual records and refuses unknown fields, a fake accepted status and unsafe-looking candidate paths. `node --test packages/content-schema/g1-visual-candidate.test.mjs` requires the project's pinned AJV environment.
+
+The narrow relative-path spelling rejects Windows device basenames (including before extensions), traversal, alternate-stream colons, trailing dots/spaces and non-ASCII path syntax. These checks are portability aids, not an exhaustive filesystem policy.
+
+This is **not** an approved or versioned asset manifest, a rights/provenance check, a secure filesystem resolver or content compiler. Path syntax does not defend against symlinks, races or malicious filesystem state. The shape does not bind a source/GLB hash, assert ID-category namespace, verify files or sockets, or authorize renderer/gameplay use. Its candidate path grammar is intentionally narrower than a future general asset contract. The fixture records also lack the shared `recordType`/`schemaVersion`/`contentVersion`/provenance envelope required by the separate draft G1 schema; classifying them globally by `kind` still needs an approved category and version policy. Other missing shapes include faction, license, collision, outfits, weapon and ammo; this file does not purport to complete the sample pack.

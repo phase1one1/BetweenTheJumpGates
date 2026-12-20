@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://free-captain.invalid/draft/g1-records.v0.json",
+  "title": "DRAFT G1 hull/reactor/drive/loadout record shapes only",
+  "oneOf": [ { "$ref": "#/$defs/hull" }, { "$ref": "#/$defs/reactor" }, { "$ref": "#/$defs/drive" }, { "$ref": "#/$defs/loadout" } ],
+  "$defs": {
+    "id": { "$ref": "https://free-captain.invalid/schema/content-id.v1.json" },
+    "localId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-z][a-z0-9_]*(?![\\s\\S])" },
+    "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+    "nonnegative": { "type": "number", "minimum": 0, "maximum": 1000000000000000 },
+    "positive": { "type": "number", "exclusiveMinimum": 0, "maximum": 1000000000000000 },
+    "fraction": { "type": "number", "minimum": 0, "maximum": 1 },
+    "provenance": {
+      "type": "object", "additionalProperties": false, "required": ["tier", "note", "sourceRecordIds"],
+      "properties": { "tier": { "enum": ["screen", "production", "licensed", "inspired", "adapted"] }, "note": { "type": "string", "minLength": 1, "maxLength": 1000 }, "sourceRecordIds": { "type": "array", "maxItems": 32, "uniqueItems": true, "items": { "$ref": "#/$defs/id" } } },
+      "allOf": [{ "if": { "properties": { "tier": { "enum": ["screen", "production", "licensed", "adapted"] } }, "required": ["tier"] }, "then": { "properties": { "sourceRecordIds": { "type": "array", "minItems": 1 } } } }]
+    },
+    "thermalReactor": { "type": "object", "additionalProperties": false, "required": ["heatPerSecond", "maxHeat"], "properties": { "heatPerSecond": { "$ref": "#/$defs/nonnegative" }, "maxHeat": { "$ref": "#/$defs/positive" } } },
+    "thermalDrive": { "type": "object", "additionalProperties": false, "required": ["heatPerSecondAtRated", "maxHeat"], "properties": { "heatPerSecondAtRated": { "$ref": "#/$defs/nonnegative" }, "maxHeat": { "$ref": "#/$defs/positive" } } },
+    "size": { "type": "integer", "minimum": 1, "maximum": 16 },
+    "slot": { "type": "object", "additionalProperties": false, "required": ["id", "kind", "maxSize"], "properties": { "id": { "$ref": "#/$defs/localId" }, "kind": { "enum": ["reactor", "drive", "utility"] }, "maxSize": { "$ref": "#/$defs/size" } } },
+    "mount": { "type": "object", "additionalProperties": false, "required": ["id", "socket", "kind", "maxSize"], "properties": { "id": { "$ref": "#/$defs/localId" }, "socket": { "$ref": "#/$defs/localId" }, "kind": { "enum": ["fixed_weapon", "missile_rack"] }, "maxSize": { "$ref": "#/$defs/size" } } },
+    "assignment": {
+      "type": "object", "additionalProperties": false, "required": ["outfitId"],
+      "properties": { "slotId": { "$ref": "#/$defs/localId" }, "mountId": { "$ref": "#/$defs/localId" }, "outfitId": { "$ref": "#/$defs/id" } },
+      "oneOf": [ { "properties": { "slotId": true }, "required": ["slotId"] }, { "properties": { "mountId": true }, "required": ["mountId"] } ]
+    },
+    "hull": {
+      "type": "object", "additionalProperties": false,
+      "required": ["recordType", "schemaVersion", "contentVersion", "id", "displayName", "provenance", "factionId", "role", "dryMassKg", "cargo", "hull", "powerBusMaxW", "driveEnvelopeMaxMps", "slots", "mounts", "assetId", "collisionId", "defaultLoadoutId", "acquisition"],
+      "properties": {
+        "recordType": { "const": "hull" }, "schemaVersion": { "const": 0 }, "contentVersion": { "$ref": "#/$defs/name" }, "id": { "$ref": "#/$defs/id" }, "displayName": { "$ref": "#/$defs/name" }, "provenance": { "$ref": "#/$defs/provenance" }, "factionId": { "$ref": "#/$defs/id" }, "role": { "$ref": "#/$defs/localId" }, "dryMassKg": { "$ref": "#/$defs/positive" },
+        "cargo": { "type": "object", "additionalProperties": false, "required": ["maxMassKg", "maxVolumeM3"], "properties": { "maxMassKg": { "$ref": "#/$defs/nonnegative" }, "maxVolumeM3": { "$ref": "#/$defs/nonnegative" } } },
+        "hull": { "type": "object", "additionalProperties": false, "required": ["integrity", "armorRating"], "properties": { "integrity": { "$ref": "#/$defs/positive" }, "armorRating": { "$ref": "#/$defs/nonnegative" } } },
+        "powerBusMaxW": { "$ref": "#/$defs/positive" }, "driveEnvelopeMaxMps": { "type": "number", "exclusiveMinimum": 0, "maximum": 1000000000 }, "slots": { "type": "array", "minItems": 2, "maxItems": 64, "uniqueItems": true, "items": { "$ref": "#/$defs/slot" } }, "mounts": { "type": "array", "maxItems": 64, "uniqueItems": true, "items": { "$ref": "#/$defs/mount" } },
+        "assetId": { "$ref": "#/$defs/id" }, "collisionId": { "$ref": "#/$defs/id" }, "defaultLoadoutId": { "$ref": "#/$defs/id" },
+        "acquisition": { "type": "object", "additionalProperties": false, "required": ["minimumStanding", "licenseIds"], "properties": { "minimumStanding": { "type": "number", "minimum": -100, "maximum": 100 }, "licenseIds": { "type": "array", "maxItems": 32, "uniqueItems": true, "items": { "$ref": "#/$defs/id" } } } }
+      }
+    },
+    "reactor": {
+      "type": "object", "additionalProperties": false,
+      "required": ["recordType", "schemaVersion", "contentVersion", "id", "provenance", "kind", "massKg", "size", "outputW", "essentialReserveW", "capacitorJ", "capacitorChargeMaxW", "capacitorDischargeMaxW", "thermal", "assetId"],
+      "properties": { "recordType": { "const": "reactor" }, "schemaVersion": { "const": 0 }, "contentVersion": { "$ref": "#/$defs/name" }, "id": { "$ref": "#/$defs/id" }, "provenance": { "$ref": "#/$defs/provenance" }, "kind": { "const": "reactor" }, "massKg": { "$ref": "#/$defs/nonnegative" }, "size": { "$ref": "#/$defs/size" }, "outputW": { "$ref": "#/$defs/nonnegative" }, "essentialReserveW": { "$ref": "#/$defs/nonnegative" }, "capacitorJ": { "$ref": "#/$defs/nonnegative" }, "capacitorChargeMaxW": { "$ref": "#/$defs/nonnegative" }, "capacitorDischargeMaxW": { "$ref": "#/$defs/nonnegative" }, "thermal": { "$ref": "#/$defs/thermalReactor" }, "assetId": { "$ref": "#/$defs/id" } }
+    },
+    "drive": {
+      "type": "object", "additionalProperties": false,
+      "required": ["recordType", "schemaVersion", "contentVersion", "id", "provenance", "kind", "massKg", "size", "ratedInputW", "ratedForwardThrustN", "reverseThrustFraction", "lateralThrustFraction", "supportedSpeedMps", "thrustCurve", "speedCurve", "angularAccelerationRadS2", "maxAngularSpeedRadS", "thermal", "assetId"],
+      "properties": { "recordType": { "const": "drive" }, "schemaVersion": { "const": 0 }, "contentVersion": { "$ref": "#/$defs/name" }, "id": { "$ref": "#/$defs/id" }, "provenance": { "$ref": "#/$defs/provenance" }, "kind": { "const": "drive" }, "massKg": { "$ref": "#/$defs/nonnegative" }, "size": { "$ref": "#/$defs/size" }, "ratedInputW": { "$ref": "#/$defs/positive" }, "ratedForwardThrustN": { "$ref": "#/$defs/nonnegative" }, "reverseThrustFraction": { "$ref": "#/$defs/fraction" }, "lateralThrustFraction": { "$ref": "#/$defs/fraction" }, "supportedSpeedMps": { "type": "number", "minimum": 0, "maximum": 1000000000 },
+        "thrustCurve": { "type": "object", "additionalProperties": false, "required": ["kind", "exponent"], "properties": { "kind": { "const": "power" }, "exponent": { "const": 1 } } },
+        "speedCurve": { "type": "object", "additionalProperties": false, "required": ["kind", "exponent"], "properties": { "kind": { "const": "power" }, "exponent": { "const": 0.5 } } },
+        "angularAccelerationRadS2": { "$ref": "#/$defs/nonnegative" }, "maxAngularSpeedRadS": { "$ref": "#/$defs/nonnegative" }, "thermal": { "$ref": "#/$defs/thermalDrive" }, "assetId": { "$ref": "#/$defs/id" }
+      }
+    },
+    "loadout": {
+      "type": "object", "additionalProperties": false,
+      "required": ["recordType", "schemaVersion", "contentVersion", "id", "provenance", "hullId", "installed", "powerAllocation", "weaponGroups", "ammo"],
+      "properties": { "recordType": { "const": "loadout" }, "schemaVersion": { "const": 0 }, "contentVersion": { "$ref": "#/$defs/name" }, "id": { "$ref": "#/$defs/id" }, "provenance": { "$ref": "#/$defs/provenance" }, "hullId": { "$ref": "#/$defs/id" }, "installed": { "type": "array", "minItems": 2, "maxItems": 128, "uniqueItems": true, "items": { "$ref": "#/$defs/assignment" } },
+        "powerAllocation": { "type": "object", "additionalProperties": false, "required": ["engines", "defenses", "weapons"], "properties": { "engines": { "$ref": "#/$defs/fraction" }, "defenses": { "$ref": "#/$defs/fraction" }, "weapons": { "$ref": "#/$defs/fraction" } } },
+        "weaponGroups": { "type": "array", "maxItems": 4, "uniqueItems": true, "items": { "type": "object", "additionalProperties": false, "required": ["group", "mountIds"], "properties": { "group": { "type": "integer", "minimum": 1, "maximum": 4 }, "mountIds": { "type": "array", "minItems": 1, "maxItems": 64, "uniqueItems": true, "items": { "$ref": "#/$defs/localId" } } } } },
+        "ammo": { "type": "array", "maxItems": 64, "uniqueItems": true, "items": { "type": "object", "additionalProperties": false, "required": ["ammoId", "quantity"], "properties": { "ammoId": { "$ref": "#/$defs/id" }, "quantity": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 } } } }
+      }
+    }
+  }
+}

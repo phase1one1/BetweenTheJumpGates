@@ -1,0 +1,58 @@
+body.title-screen>header,body.title-screen>#space{display:none}
+body.title-screen{background:#03070c url('./epsilon-title-desktop.jpg') center/cover no-repeat}
+#titleSpace{position:fixed;inset:0;width:100%;height:100dvh;pointer-events:none}
+#serverMenu{position:fixed;z-index:1;inset:0;overflow:auto;display:grid;align-items:center;padding:clamp(2rem,7vw,8rem);
+  background:linear-gradient(90deg,#040a12d9,#07111d8c 30%,transparent 58%)}
+.title-column{width:min(100%,32rem)}
+#gameTitle{margin:0 0 clamp(2.5rem,7vh,5rem);line-height:1}
+#gameTitle span{display:block;font:700 clamp(3.5rem,7.4vw,7rem)/.95 Georgia,serif;letter-spacing:-.06em;color:#fff5e0}
+#gameTitle em{display:block;margin-top:.7rem;color:#eac38e;font:500 clamp(1rem,2vw,1.7rem)/1.3 Georgia,serif;letter-spacing:.16em;text-transform:uppercase}
+#connectForm,#recentServers,#serverMessage{max-width:26rem}
+#connectForm input{padding:.73rem .9rem;font-size:1rem;background:#071421d9}
+#connectServer{font-size:1rem;min-height:2.9rem}
+#serverMessage:empty{display:none}
+#serverMessage{color:#eaceab;font-size:.92rem}
+#recentServers{margin-top:2rem}
+#recentHeading{font:600 .83rem/1.4 'Segoe UI',sans-serif;letter-spacing:.11em;text-transform:uppercase;color:#c4d5dc}
+#serverList{display:grid;gap:.35rem}
+#serverList button{display:flex;align-items:baseline;justify-content:space-between;gap:.65rem;text-align:left;padding:.6rem .75rem;background:#0a1622df}
+#serverList strong,.server-context span{overflow-wrap:anywhere}
+#serverList span{font-size:.8rem;color:#b7cbd4}
+.server-context{display:flex;justify-content:space-between;align-items:baseline;gap:1rem;font-size:.85rem}
+.server-context a,#openDirect{color:#f0c588}
+#brief h1{font-size:clamp(2.4rem,4vw,3.4rem)}
+@media(max-aspect-ratio:19/20){
+  body.title-screen{background-image:url('./epsilon-title-phone.jpg')}
+  #serverMenu{align-items:end;padding:42dvh 6vw max(1.5rem,env(safe-area-inset-bottom));background:linear-gradient(0deg,#050c16f5,#050c16e8 25%,transparent 66%)}
+  #gameTitle{margin-bottom:1.65rem}
+  #recentServers{margin-top:1.2rem}
+}
+
+.world-picker {max-width:860px;margin:auto}
+.world-list {display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:24px 0}
+.world-list button {display:grid;text-align:left;gap:8px;padding:20px}
+.world-list button strong {font-size:1.3rem}
+.world-list button span {font-size:.9rem;color:#b7c9d2}
+.world-picker form {display:grid;gap:12px;max-width:540px;margin-top:24px}
+.world-picker label {display:grid;gap:6px}
+.world-picker form p {font-size:.9rem}
+.world-picker form[hidden] {display:none}
+.server-context {display:flex;gap:16px;flex-wrap:wrap}
+
+#brief:has(.world-picker) {width:min(900px,90vw);left:50%;top:50%;transform:translate(-50%,-46%);max-height:82dvh}
+.world-picker {display:grid;grid-template-columns:1.1fr 1fr;column-gap:30px}
+.world-picker > h1,.world-picker > p {grid-column:1/-1}
+#brief .world-picker h1 {font-size:2.4rem;margin:0 0 10px}
+#brief .world-picker > p {max-width:none;margin:4px 0}
+.world-picker .world-list {grid-column:1;align-self:start;grid-template-columns:1fr;margin:18px 0}
+.world-picker form {grid-column:2;margin:18px 0;align-self:start}
+.world-picker form h2 {font-size:1.2rem;margin:0 0 4px}
+#brief .world-picker form p {max-width:none;margin:0}
+.world-picker form label {gap:2px}
+.world-picker input,.world-picker select {margin:0}
+.world-picker .world-list kbd {width:auto;justify-self:start}
+@media(max-width:650px){
+  .world-picker {grid-template-columns:1fr;gap:10px}
+  .world-picker .world-list,.world-picker form {grid-column:1}
+  #brief:has(.world-picker) {top:85px;transform:translateX(-50%);max-height:calc(100dvh - 110px);padding:20px}
+}

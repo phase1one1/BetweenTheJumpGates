@@ -1,0 +1,209 @@
+{
+  "id": "campaign-orders",
+  "version": 3,
+  "resolutionYear": 2259,
+  "kind": "campaign",
+  "title": "03 · Orders after midnight",
+  "contact": {
+    "name": "Tomas Rusk",
+    "role": "Customs officer",
+    "systemId": "epsilon",
+    "portId": "station"
+  },
+  "premise": "A customs officer needs a defective-seal manifest corroborated at New Harbor. As the clerk hands over the record, President Santiago’s assassination changes the meaning of an ordinary inspection.",
+  "stakes": "One hold unit on the return journey. 150 cr per participating pilot. An undeclared evidentiary copy risks confiscation; registering it preserves lawful passage but exposes witnesses during Clark’s succession.",
+  "requirements": {
+    "resolved": [
+      "campaign-passenger"
+    ],
+    "minYear": 2258,
+    "maxYear": 2259
+  },
+  "start": "collect",
+  "rewards": {
+    "credits": 150,
+    "failureCredits": 0
+  },
+  "nodes": {
+    "collect": {
+      "title": "Collect the original dock record",
+      "text": "Rusk wants the physical maintenance record held at New Harbor Exchange. “A clean database entry is not proof the seal was replaced.” Dock there; the clerk will release the sealed original into one free hold unit.",
+      "objective": {
+        "type": "dock",
+        "systemId": "new_harbor",
+        "portId": "harbor"
+      },
+      "onSuccess": "news"
+    },
+    "news": {
+      "title": "Santiago is dead",
+      "text": "The clerk hands over the authenticated record as the port wire confirms President Santiago has been killed. Vice President Clark assumes the presidency. Rusk receives a new preservation order demanding the names behind disputed records. This copy contains Jessa’s testimony and other workers’ identities; he still trusts the official seal.",
+      "objective": {
+        "type": "choice"
+      },
+      "choices": [
+        {
+          "id": "register",
+          "label": "Register the full record for lawful delivery",
+          "consequence": "No customs-evasion requirement. Witness names enter the official case; Rusk owes you a properly documented hearing.",
+          "next": "declared",
+          "effects": [
+            {
+              "type": "cargo",
+              "id": "orders-record",
+              "register": true
+            },
+            {
+              "type": "flag",
+              "key": "rusk-record",
+              "value": "official"
+            }
+          ]
+        },
+        {
+          "id": "independent",
+          "label": "Carry an undeclared copy to independent counsel",
+          "consequence": "Return to Babylon 5 without the shipment being detected. Confiscation ends the delivery; counsel can preserve witnesses outside the new order.",
+          "next": "quiet",
+          "effects": [
+            {
+              "type": "flag",
+              "key": "rusk-record",
+              "value": "independent"
+            }
+          ]
+        },
+        {
+          "id": "surrender",
+          "label": "Surrender the copy and refuse the new terms",
+          "consequence": "No charter payment. You keep your permits but lose the local evidence; later resistance begins without it.",
+          "next": "failure",
+          "effects": [
+            {
+              "type": "flag",
+              "key": "rusk-record",
+              "value": "surrendered"
+            },
+            {
+              "type": "year",
+              "value": 2259
+            }
+          ]
+        }
+      ],
+      "enter": [
+        {
+          "type": "cargo",
+          "id": "orders-record",
+          "name": "Authenticated dock safety records",
+          "quantity": 1,
+          "contraband": true,
+          "inspection": "patrol"
+        }
+      ]
+    },
+    "declared": {
+      "title": "File the record at Babylon 5",
+      "text": "Return to Epsilon and dock at Babylon 5. Rusk receives the registered evidence through the station office. The preservation order becomes part of his own paper trail.",
+      "objective": {
+        "type": "deliver",
+        "cargo": "orders-record",
+        "systemId": "epsilon",
+        "portId": "station"
+      },
+      "onSuccess": "settle",
+      "onFailure": "seized"
+    },
+    "quiet": {
+      "title": "Bring the undeclared evidence to counsel",
+      "text": "Return to Epsilon and dock at Babylon 5. Ordinary customs detection remains a real risk. Wingmates can protect the carrier, but cannot erase a checkpoint’s detection by flying ahead. A marked inspection cutter covers the direct arrival lane. Stay more than 420 m from it with the undeclared shipment; take a wider route to the berth.",
+      "objective": {
+        "type": "smuggle",
+        "cargo": "orders-record",
+        "systemId": "epsilon",
+        "portId": "station",
+        "mustAvoidDetection": true,
+        "detectorGroup": "record-customs",
+        "detectionRadius": 420
+      },
+      "onSuccess": "settle",
+      "onFailure": "seized",
+      "enter": [
+        {
+          "type": "spawn",
+          "group": "record-customs",
+          "systemId": "epsilon",
+          "position": [
+            200,
+            80,
+            1500
+          ],
+          "ships": [
+            {
+              "hullId": "starfury",
+              "name": "Preservation-order records inspector",
+              "role": "customs-checkpoint",
+              "faction": "civilian",
+              "stock": 0,
+              "credits": 0
+            }
+          ],
+          "hostile": false,
+          "formation": "loose"
+        }
+      ]
+    },
+    "settle": {
+      "title": "The order outlives the signature",
+      "text": "The recipient accepts the authenticated record. Rusk quietly retains the order authorizing the demand. Months pass into 2259: Clark’s government is now an enduring fact, and your first choice about its authority has been recorded.",
+      "objective": {
+        "type": "choice"
+      },
+      "choices": [
+        {
+          "id": "continue",
+          "label": "Keep Rusk’s receipt and move on",
+          "consequence": "150 cr per participating pilot. The record’s route will matter when Rusk is asked to inspect a sanctuary.",
+          "next": "success",
+          "effects": [
+            {
+              "type": "flag",
+              "key": "rusk-evidence-survived",
+              "value": true
+            },
+            {
+              "type": "year",
+              "value": 2259
+            }
+          ]
+        }
+      ]
+    },
+    "seized": {
+      "title": "An evidence chain broken",
+      "text": "The record was lost or detected before delivery. Rusk records the failed handoff rather than inventing a complete case. The new government’s demand still stands.",
+      "objective": {
+        "type": "choice"
+      },
+      "choices": [
+        {
+          "id": "acknowledge",
+          "label": "Accept the failed delivery and preserve the receipt",
+          "consequence": "No fee. Rusk can later testify about the order, but not corroborate this lost evidence.",
+          "next": "failure",
+          "effects": [
+            {
+              "type": "flag",
+              "key": "rusk-evidence-survived",
+              "value": false
+            },
+            {
+              "type": "year",
+              "value": 2259
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

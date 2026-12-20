@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://free-captain.invalid/draft/g1-visual-candidate.v0.json",
+  "title": "Unapproved G1 visual candidate record shape",
+  "description": "Review-only shape for existing WIP candidates; not a production asset manifest or path authorization.",
+  "type": "object",
+  "$defs": {
+    "portableRelativePath": {
+      "type":"string",
+      "description":"Narrow portable path spelling only; does not resolve files or prevent symlink/race attacks.",
+      "not": {"pattern":"(?:^|/)(?:[cC][oO][nN]|[pP][rR][nN]|[aA][uU][xX]|[nN][uU][lL]|[cC][oO][mM][1-9]|[lL][pP][tT][1-9])(?:[./]|(?![\\s\\S]))"}
+    }
+  },
+  "additionalProperties": false,
+  "required": ["id", "kind", "candidateRuntimePath", "provenanceRecord", "status"],
+  "properties": {
+    "id": {"$ref": "https://free-captain.invalid/schema/content-id.v1.json"},
+    "kind": {"const": "visual_asset"},
+    "candidateRuntimePath": {"$ref":"#/$defs/portableRelativePath", "type":"string", "maxLength":240, "pattern":"^assets/runtime/human/[a-z0-9_-]+(?:\\.[a-z0-9_-]+)*\\.glb(?![\\s\\S])"},
+    "provenanceRecord": {"$ref":"#/$defs/portableRelativePath", "type":"string", "maxLength":240, "pattern":"^assets/(?:source/human|manifests)/(?:[a-z0-9_-]+/)*[A-Za-z0-9_-]+(?:\\.[A-Za-z0-9_-]+)*\\.(?:md|json)(?![\\s\\S])"},
+    "status": {"const": "wip_not_accepted"}
+  }
+}

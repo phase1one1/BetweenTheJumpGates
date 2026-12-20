@@ -1,0 +1,43 @@
+.shipyard-catalog{display:grid;gap:.7rem;min-width:0}
+.shipyard-status{display:flex;flex-wrap:wrap;gap:.35rem 1.1rem;justify-content:space-between;color:#b8cdd2}
+.ranger-commission{display:grid;grid-template-columns:clamp(5rem,18%,11rem) minmax(0,1fr);align-items:center;gap:.8rem;padding:.65rem;border:1px solid #47616c;background:#0e202b}
+.ranger-commission h4{margin:0;color:#ffe2bd}
+#serviceDesk .ranger-commission p{margin:.25rem 0;max-width:67ch}
+#serviceDesk .shipyard-picker{display:flex;align-items:center;flex-wrap:wrap;gap:.3rem .8rem;margin:.15rem 0}
+#serviceDesk .shipyard-picker select{margin:0;width:min(100%,18rem)}
+.shipyard-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,8.25rem),1fr));gap:.45rem}
+#serviceDesk .shipyard-grid button{display:grid;grid-template-rows:auto 1fr auto;gap:.15rem;margin:0;padding:.22rem .35rem .36rem;text-align:left;background:#112431;border-color:#47616c;min-width:0}
+#serviceDesk .shipyard-grid button[aria-pressed="true"]{background:#2b3335;border-color:#efc087}
+#serviceDesk .shipyard-grid strong{font-size:.77rem;line-height:1.15;margin-top:.12rem}
+#serviceDesk .shipyard-grid small{color:#ffdbab;letter-spacing:0;margin:0}
+.shipyard-model{overflow:hidden;min-width:0;background:radial-gradient(ellipse at 50% 56%,#315261,#142b3b 64%,#0d202d)}
+.shipyard-model img{display:block;width:100%;height:auto;aspect-ratio:1.8;object-fit:contain}
+.shipyard-selection{display:grid;gap:.8rem;padding:.75rem;border:1px solid #47616c;background:#0e202b;min-width:0}
+.shipyard-selection h4,.shipyard-fleet h4{margin:.05rem 0 .44rem;color:#ffe2bd;font:500 1.22rem/1.2 Georgia,serif}
+.shipyard-selection h5{margin:0 0 .32rem;font-size:.87rem;color:#e6edf0}
+.shipyard-preview .shipyard-model{border:1px solid #47616c;border-radius:2px}
+.shipyard-checkout{display:flex;align-items:start;flex-wrap:wrap;gap:.35rem;margin-bottom:.48rem}
+#serviceDesk .shipyard-checkout button{margin:0}
+#serviceDesk .shipyard-checkout button:first-child:not(:disabled){color:#ffe6c1;border-color:#a48359}
+#serviceDesk .shipyard-preview p{color:#c4d5db;margin:.48rem 0 0}
+.shipyard-stats{display:grid;grid-template-columns:minmax(0,1fr);gap:0;margin:.15rem 0;font-size:.79rem}
+.shipyard-stats div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:.35rem;align-items:baseline;padding:.26rem 0;border-bottom:1px solid #35505f}
+.shipyard-stats dt{color:#b4c8d0}
+.shipyard-stats dd{margin:0;text-align:right;color:#edf3f4;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.shipyard-actions{display:grid;grid-column:1/-1;gap:.55rem;border-top:1px solid #47616c;padding-top:.6rem}
+.shipyard-deal{padding:.5rem;border:1px solid #395666;background:#142633;min-width:0}
+#serviceDesk .shipyard-constraint{color:#ffd29f;font-size:.77rem}
+#serviceDesk .shipyard-trade-note{color:#b4c8d0;font-size:.77rem;margin:.1rem 0 .3rem}
+#serviceDesk .shipyard-trade-warning{font-weight:600}
+.shipyard-parked{display:grid;grid-template-columns:7.8rem minmax(0,1fr);gap:.5rem;padding:.45rem;margin-top:.4rem;background:#122432;border:1px solid #395666}
+.shipyard-parked .shipyard-model{align-self:start}
+.shipyard-parked small{margin:.2rem 0;letter-spacing:0}
+@container (min-width:32rem) {
+  .shipyard-selection{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
+  .shipyard-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .shipyard-preview .shipyard-model img{max-height:11rem}
+}
+@media(max-width:540px) {
+  .shipyard-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .shipyard-selection{padding:.5rem}
+}

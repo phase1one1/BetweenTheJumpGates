@@ -1,0 +1,363 @@
+.social-venue {
+  margin-block: .35rem .7rem;
+}
+.social-description {
+  max-width: 80ch;
+}
+.social-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(15rem, 28%);
+  align-items: start;
+  gap: 1rem;
+}
+.social-scene {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  isolation: isolate;
+  background: #111d25;
+  box-shadow: 0 0 0 1px #52626a;
+}
+/* The whole room fits above the panel's bottom row, so the page needs no scrollbar. */
+.social-venue:not(.social-open) .social-scene { max-width: max(24rem, calc((100dvh - 19.8rem) * 16 / 9)); }
+.social-scene > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+}
+.social-scene[hidden] ~ .social-panel {
+  grid-column: 1 / -1;
+}
+#serviceDesk .social-hotspot {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: grid;
+  justify-items: center;
+  align-items: end;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  background: transparent;
+}
+.social-hotspot::before {
+  content: '';
+  align-self: center;
+  grid-area: 1 / 1;
+  width: .58rem;
+  height: .58rem;
+  border: 2px solid white;
+  border-radius: 50%;
+  background: #15232b;
+  box-shadow: 0 0 0 3px #18232cd9;
+}
+.social-hotspot::after {
+  content: attr(data-name);
+  grid-area: 1 / 1;
+  position: absolute;
+  left: calc(50% + .65rem);
+  top: calc(50% + .65rem);
+  white-space: nowrap;
+  padding: .18rem .4rem;
+  color: #fcf7ec;
+  background: #121c24e8;
+  border: 1px solid #687780;
+  border-radius: 2px;
+}
+.social-hotspot:hover,
+.social-hotspot:focus-visible {
+  z-index: 1;
+}
+.social-hotspot.label-before::after {
+  left: auto;
+  right: calc(50% + .65rem);
+}
+.social-hotspot[aria-expanded='true']::before,
+.social-hotspot:hover::before,
+.social-hotspot:focus-visible::before {
+  background: #ffd484;
+  border-color: #ffd484;
+}
+.social-roster {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem;
+}
+#serviceDesk .social-invitation {flex-basis:100%;margin:0;color:#c2d8df}
+#serviceDesk .social-roster button {
+  flex: 1 1 9rem;
+  margin: 0;
+  min-height: 2.75rem;
+  text-align: left;
+}
+.social-roster span {
+  display: block;
+  color: #bdd2d5;
+  font-size: .75rem;
+}
+.social-dialogue {
+  position: relative;
+  margin-block-start: .65rem;
+  padding-block-start: .65rem;
+  border-block-start: 1px solid #456071;
+}
+.social-dialogue h4 {
+  color: #ffdeaf;
+  margin: 0 0 .25rem;
+  font: 500 1.25rem/1.15 Georgia, serif;
+  padding-inline-end: 4rem;
+}
+#serviceDesk .social-close {
+  position: absolute;
+  top: .48rem;
+  right: 0;
+  margin: 0;
+}
+.social-dialogue button {
+  margin: .18rem .25rem .18rem 0;
+  text-align: left;
+}
+.social-venue button[aria-pressed='true'],
+.social-venue button[aria-expanded='true'] {
+  border-color: #f2bc78;
+}
+.social-venue button:focus-visible {
+  outline: 2px solid #ffd484;
+  outline-offset: 2px;
+}
+/* E4: the approach card (bar and broker offers) and the "wants a word" marks. Non-modal; nothing else is blocked. */
+.social-approach {
+  margin: 0 0 .65rem;
+  padding: .65rem .8rem;
+  border: 1px solid #e7ac61;
+  border-inline-start-width: 4px;
+  background: #0d2132e6;
+}
+.social-approach p { margin: .2rem 0 .45rem; }
+.social-approach-actions button { margin: 0 .4rem 0 0; min-height: 2.5rem; }
+.social-wants-word {
+  display: block;
+  color: #ffdeaf;
+  font-size: .72rem;
+  font-style: normal;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+.social-roster button.wants-word, .social-hotspot.wants-word { border-color: #ffd484; }
+.social-offers { margin-block: .5rem; }
+.social-offers .mission-offer { margin: 0 0 .5rem; }
+/* A conversation is open: the picture shrinks to a short banner cropped around the person, and the person list, greeting and the
+   offer take the full width below it, so the decision (situation, job, steps, rewards, Accept) fits on one screen. Close restores
+   the full picture. Markers are hidden while the banner is shown (the crop no longer matches their positions); the roster stays. */
+.social-open .social-layout { grid-template-columns: minmax(0, 1fr); gap: .5rem; }
+.social-open .social-description { display: none; }
+.social-open .social-scene { aspect-ratio: auto; height: clamp(5rem, 13vh, 9rem); }
+.social-open .social-scene > img { object-fit: cover; object-position: var(--focus, 50% 50%); }
+#serviceDesk .social-open .social-hotspot { display: none; }
+/* v2 art (docs/plans/social-art-plan.md): an empty background with cut-out portraits standing in slots, drawn by depth (rear slots
+   first). A figure is a button over its portrait; the name marker sits on top at the slot's head point. */
+#serviceDesk .social-figure {
+  position: absolute;
+  transform: translateX(-50%);
+  aspect-ratio: 2 / 3;
+  z-index: 2;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  cursor: pointer;
+}
+#serviceDesk .social-figure.rear { z-index: 1; }
+.social-figure img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  filter: drop-shadow(0 .2rem .5rem #0009);
+}
+.social-figure:hover img,
+.social-figure:focus-visible img,
+.social-figure[aria-expanded='true'] img { filter: drop-shadow(0 0 .35rem #ffd484) drop-shadow(0 .2rem .5rem #0009); }
+.social-figure.wants-word img { filter: drop-shadow(0 0 .3rem #ffd484aa) drop-shadow(0 .2rem .5rem #0009); }
+.social-figure:focus-visible { outline: 2px solid #ffd484; outline-offset: -2px; }
+#serviceDesk .social-hotspot-v2 { z-index: 3; }
+/* The slots are close together: centre the name under its dot so neighbouring labels do not run into each other's dots. */
+#serviceDesk .social-hotspot-v2::after,
+#serviceDesk .social-hotspot-v2.label-before::after { left: 50%; right: auto; top: auto; bottom: calc(50% + .65rem); transform: translateX(-50%); }
+#serviceDesk .social-open .social-figure { display: none; }
+.social-speaker-portrait { display: none; }
+/* A briefing plate replaces the scene strip and the standing portrait for the open offer (social-venue.js setPlate). */
+/* v3 (owner 2026-12-06): the plate column is the picture (16:9, height capped so it never dominates) with the title over its lower edge and the whole opening quote below; no scrolling on the left. */
+.social-plate { position: relative; grid-column: 1; grid-row: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; background: #06101a; box-sizing: border-box; }
+.social-plate > img { display: block; flex: none; width: 100%; height: auto; aspect-ratio: 16 / 9; max-height: max(12rem, min(30rem, calc(100dvh - 21.4rem))); object-fit: cover; object-position: center 30%; }
+/* Bottom gradient only: a side fade would dim the faces. */
+/* The title block fades up over the bottom of the picture (no side fade: it would dim the faces). */
+.social-plate-text { position: relative; z-index: 1; margin-top: -4.6rem; padding: 1.6rem 1.2rem .9rem; display: grid; gap: .35rem; text-shadow: 0 1px 6px #000; background: linear-gradient(to bottom, #06101a00 0, #06101ae6 2.6rem, #06101a 4rem); }
+.social-plate-text > small { display: block; margin: 0; font: .75rem/1.2 Consolas, monospace; letter-spacing: .12em; text-transform: uppercase; color: #c3d3d7; }
+.social-plate-text > h3 { margin: 0; font: 500 clamp(1.5rem, 2.4vw, 2.1rem)/1.1 Georgia, serif; color: #ffe1bb; }
+.social-plate-text > .mission-opening { padding-inline-start: .75rem; border-inline-start: 2px solid #c9a35c; font-size: .86rem; color: #e6eef0; }
+.social-plate-text > .mission-opening .mission-opening-title { display: none; }
+.social-plate-text > .mission-opening p { margin: .2rem 0; }
+.social-plate[hidden] { display: none; }
+.social-open .social-layout.social-plated .social-scene { display: none !important; }
+.social-open .social-layout.social-plated .social-speaker-portrait { display: none !important; }
+.social-venue.social-plated .social-approach { display: none; } /* the open conversation is that approach */
+.social-open .social-v2.social-plated.social-has-portrait { grid-template-columns: minmax(0, 1fr); }
+.social-open .social-v2.social-plated.social-has-portrait .social-panel { grid-column: 1; grid-row: auto; }
+.social-open .social-v2.social-has-portrait { grid-template-columns: clamp(11rem, 26vw, 30rem) minmax(0, 1fr); align-items: start; }
+.social-open .social-v2.social-has-portrait .social-scene { grid-column: 1 / -1; }
+.social-open .social-v2.social-has-portrait .social-speaker-portrait {
+  display: block;
+  grid-column: 1;
+  grid-row: 2;
+  width: 100%;
+  max-width: 480px;
+  max-height: 720px;
+  aspect-ratio: 2 / 3;
+  object-fit: contain;
+  align-self: start;
+  filter: drop-shadow(0 .3rem .8rem #000a);
+}
+.social-open .social-v2.social-has-portrait .social-speaker-portrait[hidden] { display: none; }
+.social-open .social-v2.social-has-portrait .social-panel { grid-column: 2; grid-row: 2; }
+.social-open .social-roster span { display: none; }
+#serviceDesk .social-open .social-roster button { flex: 0 1 auto; min-height: 2rem; padding-block: .2rem; }
+#serviceDesk .social-open .social-invitation { display: none; }
+.social-open .social-offer-right > .mission-reward { order: -2; }
+.social-open .social-offer-right > .mission-actions { order: -1; }
+.social-open .social-dialogue { margin-block-start: .25rem; padding-block-start: .4rem; }
+.social-open .social-dialogue h4 { margin-inline-end: 0; padding-inline-end: 0; }
+.social-open .social-offers { margin-block: .4rem; }
+.social-open .social-offers .mission-offer { padding: 12px 16px; gap: 6px 24px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.social-open .social-offers .mission-offer > small,
+.social-open .social-offers .mission-offer > h3 { grid-column: 1 / -1; }
+.social-open .social-offers .mission-offer > h3 { font-size: 1.25rem; }
+.social-open .social-offers .mission-offer > .mission-brief-block { grid-column: 1; }
+.social-offer-right { display: grid; gap: 6px; align-content: start; min-width: 0; }
+.social-open .social-offer-right { grid-column: 2; grid-row: 3 / span 3; }
+.social-open .social-offers .mission-brief-block p,
+.social-open .social-offers .mission-brief-block li { line-height: 1.35; }
+@media (max-width: 850px) {
+  .social-open .social-offers .mission-offer { grid-template-columns: minmax(0, 1fr); }
+  .social-open .social-offer-right { grid-column: 1; grid-row: auto; }
+}
+@media (max-width: 850px) {
+  .social-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 480px) {
+  .social-hotspot::after {
+    display: none;
+  }
+}
+/* The art dominates (owner 2026-12-06): the plate fills the left 58% of a fixed-height stage, the offer is a translucent side sheet on
+   the right (it scrolls on its own), and the roster chips sit small at the top right of the art. */
+#serviceDesk:has(.social-venue.social-plated.social-open) > h3 { display: none; }
+#portScroll:has(.social-venue.social-plated.social-open) { width: 100%; }
+.social-venue.social-open .social-layout.social-plated { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: start; position: relative; height: auto; min-height: 0; overflow: hidden; border: 1px solid #274553; background: #06101a; }
+.social-layout.social-plated .social-panel { display: contents; }
+.social-layout.social-plated .social-roster { position: absolute; z-index: 2; top: .6rem; right: calc(44.4% + .6rem); max-width: 54%; justify-content: flex-end; gap: .25rem; }
+#serviceDesk .social-open .social-layout.social-plated .social-roster button { flex: 0 1 auto; min-height: 1.6rem; padding: .1rem .45rem; font-size: .72rem; background: #0b1822cc; }
+.social-layout.social-plated .social-dialogue { position: relative; grid-column: 2; grid-row: 1; align-self: stretch; z-index: 3; width: auto; max-height: calc(100dvh - 15.8rem); min-height: 0; margin: 0; padding: .8rem 1.1rem 1rem; box-sizing: border-box; overflow: auto; background: #0b1822e8; backdrop-filter: blur(6px); border-block-start: 0; border-inline-start: 1px solid #2c4a58; }
+#serviceDesk .social-layout.social-plated .social-close { right: .7rem; top: .6rem; }
+.social-open .social-layout.social-plated .social-offers .mission-offer { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); padding: 0; border: 0; background: transparent; gap: 8px; }
+.social-open .social-layout.social-plated .social-offers .mission-offer > * { grid-column: 1 / -1; }
+/* Requires and Risks side by side, so the briefing fits beside the picture. */
+.social-open .social-layout.social-plated .social-offers .mission-offer > .mission-brief-block:is(:has(.mission-needs), :has(.mission-risk-list)) { grid-column: auto; }
+/* Solid sticky footer, so no text shows through it; the reward follows Your job so it is above the fold at 1280x720. */
+.social-layout.social-plated .social-offers .mission-actions { position: sticky; bottom: -1rem; z-index: 1; margin-inline: -1.1rem; padding: .55rem 1.1rem .9rem; background: #0b1822; border-block-start: 1px solid #2c4a58; }
+.social-open .social-layout.social-plated .social-offers .mission-offer > .mission-brief-block:not(:has(.mission-job, .mission-steps, .mission-outcome, .mission-needs, .mission-risk-list)) { order: -3; }
+.social-open .social-layout.social-plated .social-offers .mission-offer > .mission-brief-block:has(.mission-job) { order: -2; }
+.social-open .social-layout.social-plated .social-offers .mission-offer > .mission-reward { order: -1; }
+
+/* The open conversation (venue-word-ui.js, owner 2026-12-19): one speech area for everything a person says, the cards that carry a
+   consequence, then one list of questions. */
+.social-heading { display: flex; align-items: baseline; flex-wrap: wrap; gap: .1rem .7rem; }
+.social-heading { padding-inline-end: 7rem; }
+.social-role { color: #bdd2d5; font-size: .85rem; }
+.social-nameplate { display: none; }
+.social-word { display: flex; flex-direction: column; gap: .5rem; margin-top: .4rem; }
+.social-speech { padding: .7rem 1rem .8rem; min-height: 4.5rem; background: #0f202c; border-inline-start: 2px solid #e7ac61; }
+.social-speech-you { color: #a4c4cb; font-size: .86rem; margin: 0 0 .3rem; }
+.social-speech p { margin: 0 0 .4rem; font-size: 1.05rem; line-height: 1.48; max-width: 80ch; }
+.social-speech p:last-child { margin-bottom: 0; }
+#serviceDesk .social-speech p { font-size: 1rem; }
+#serviceDesk .social-speech .social-word-going { display: inline-block; margin: 0 0 0 .8rem; }
+#serviceDesk .social-word-terms { font-size: .86rem; }
+#serviceDesk .social-roster .social-wants-word { white-space: nowrap; }
+/* Beside a briefing the greeting is one quiet line: the job needs the room. */
+.social-plated .social-speech { min-height: 0; padding: 0; background: none; border: 0; }
+#serviceDesk .social-plated .social-speech p { font-size: .86rem; }
+.social-plated .social-role { display: none; }
+.social-word-rest { display: flex; flex-direction: column; gap: .3rem; }
+.social-word-group { color: #a4c4cb; font-weight: 600; margin-top: .5rem; }
+.social-word-rest > .social-word-group:first-child { margin-top: 0; }
+.social-word-questions { display: flex; flex-direction: column; gap: .3rem; }
+.social-word-who { display: grid; grid-template-columns: 1fr 1fr; }
+.social-dialogue .social-word-ask { display: flex; align-items: center; gap: .7rem; width: 100%; margin: 0; padding: .4rem .7rem; border: 1px solid #2b4552; background: #10222e; text-align: left; }
+.social-dialogue .social-word-primer { font-size: .92em; }
+.social-dialogue .social-word-ask.heard { background: none; border-color: transparent; color: #a9bcc1; }
+.social-word-ask.heard::after { content: '\2713'; margin-left: auto; color: #9fd0a8; }
+.social-dialogue .social-word-ask[aria-pressed='true'] { background: #1a3140; border-color: #3d6174; }
+.social-dialogue .social-word-ask.fresh { border-color: #c9a35c; }
+.social-word-hint { font: .8rem Consolas, monospace; color: #8fb0b9; min-width: 1ch; }
+.social-speech .social-word-why { margin: .2rem 0 0; }
+.social-word-careful { border-left: 3px solid #ffd484; padding-left: .5rem; }
+.social-word-explain { font-style: italic; }
+.social-word-reply { font-style: normal; }
+.social-word-tell { display: flex; flex-direction: column; gap: .3rem; border: 1px solid #c9a35c; background: #10222e; padding: .7rem .9rem; margin-bottom: .5rem; }
+.social-word-tell p { margin: 0; max-width: 68ch; }
+.social-word-terms { display: grid; grid-template-columns: auto 1fr; gap: .15rem .8rem; margin: 0; }
+.social-word-terms dt { color: #a4c4cb; }
+.social-word-terms dd { margin: 0; }
+.social-word-reward { color: #77deb7; }
+.social-word-cost { color: #ffb38a; }
+.social-word-tell-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem .9rem; margin-top: .2rem; }
+.social-dialogue .social-word-tell-button { margin: 0; padding: .45rem .9rem; border-color: #f2bc78; background: #f2bc7822; }
+.social-word-closes { color: #a4c4cb; }
+.social-word-lead { border-left: 3px solid #77deb7; padding: .2rem .7rem .4rem; display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .8rem; margin-bottom: .5rem; }
+.social-word-lead > p:not(.social-word-place) { flex: 1 1 100%; }
+.social-word-lead p { margin: 0; }
+.social-word-place { opacity: .8; font-size: .92em; }
+.social-word-going { color: #77deb7; }
+.social-dialogue .social-word-go { margin: .2rem 0 0; padding: .4rem .8rem; border-color: #77deb7; color: #a5efd2; }
+/* People row: a round face when there is a portrait, the name and why they are here; the one you talk to is lit. */
+.social-roster i { display: none; flex: none; width: 2.3rem; height: 2.3rem; border-radius: 50%; background: #1a2f3b center 7% / 225% no-repeat; }
+.social-roster button > div { min-width: 0; }
+.social-open .social-roster i { display: block; }
+#serviceDesk .social-open .social-roster button { display: flex; align-items: center; gap: .5rem; padding-inline-start: .3rem; }
+#serviceDesk .social-open .social-roster button:not(:has(i[style])) { padding-inline-start: .6rem; }
+.social-roster button[aria-expanded='true'] { background: #f2bc781c; }
+/* The room beside the conversation, from 851px: the scene at full height on the left (the person standing in front of it when there is a
+   cut-out; its name and role on a plate at the lower left), the people row, the speech and the scrolling rest on the right. */
+@media (min-width: 851px) {
+  .social-open .social-layout.social-split { grid-template-columns: 39% minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 0; align-items: stretch; height: clamp(24rem, calc(100dvh - 15.8rem), 50rem); overflow: hidden; border: 1px solid #274553; background: #0b1822; }
+  .social-open .social-layout.social-split .social-scene { grid-column: 1; grid-row: 1; aspect-ratio: auto; height: auto; min-height: 0; box-shadow: none; }
+  .social-open .social-layout.social-split .social-scene > img { object-fit: cover; object-position: var(--side-focus, 30%) 50%; }
+  .social-open .social-layout.social-split.social-v2 .social-scene > img { object-position: 30% 50%; }
+  .social-open .social-layout.social-split .social-scene::after { content: ''; position: absolute; inset: auto 0 0; height: 34%; background: linear-gradient(#06101a00, #06101af2 78%); z-index: 3; }
+  .social-open .social-layout.social-split .social-speaker-portrait { display: block; grid-column: 1; grid-row: 1; align-self: end; justify-self: center; z-index: 2; width: auto; height: 108%; max-width: 100%; max-height: none; aspect-ratio: 2 / 3; object-fit: contain; transform: translateY(14%); }
+  .social-open .social-layout.social-split .social-speaker-portrait[hidden] { display: none; }
+  .social-open .social-layout.social-split .social-nameplate { display: block; grid-column: 1; grid-row: 1; align-self: end; justify-self: start; z-index: 4; padding: 0 1.2rem .9rem; text-shadow: 0 1px 6px #000; pointer-events: none; }
+  .social-nameplate b { display: block; font: 500 1.7rem/1.1 Georgia, serif; color: #ffdeaf; }
+  .social-nameplate span { color: #c9d9dd; font-size: .9rem; }
+  .social-open .social-layout.social-split .social-panel { grid-column: 2; grid-row: 1; display: grid; grid-template-rows: auto minmax(0, 1fr); min-width: 0; min-height: 0; position: relative; }
+  #serviceDesk .social-open .social-layout.social-split .social-roster { gap: .4rem; padding: .6rem 6.4rem .6rem .8rem; border-bottom: 1px solid #274553; }
+  #serviceDesk .social-open .social-layout.social-split .social-roster button { flex: 0 1 auto; min-height: 2.9rem; margin: 0; }
+  #serviceDesk .social-open .social-layout.social-split .social-roster strong { font-size: .86rem; white-space: nowrap; }
+  .social-open .social-layout.social-split .social-dialogue { display: flex; flex-direction: column; position: static; min-height: 0; margin: 0; padding: 0; border: 0; }
+  .social-open .social-layout.social-split .social-heading { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  #serviceDesk .social-open .social-layout.social-split .social-close { position: absolute; top: .75rem; right: .8rem; padding: .35rem .8rem; white-space: nowrap; }
+  .social-open .social-layout.social-split .social-word-host { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+  .social-open .social-layout.social-split .social-word { flex: 1; min-height: 0; gap: 0; margin: 0; }
+  #serviceDesk:has(.social-open .social-layout.social-split) > h3 { display: none; }
+  .social-open .social-layout.social-split .social-speech { min-height: 6.5rem; padding: .9rem 1.3rem 1rem; border: 0; border-bottom: 1px solid #274553; }
+  .social-open .social-layout.social-split .social-offers { margin: 0; padding: .5rem 1.3rem; }
+  .social-open .social-layout.social-split .social-offers:empty { display: none; }
+  .social-open .social-layout.social-split .social-word-rest { flex: 1; min-height: 0; overflow: auto; padding: .75rem 1.3rem 1rem; }
+}

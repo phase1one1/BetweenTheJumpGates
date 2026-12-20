@@ -1,0 +1,11 @@
+{
+  "status": "draft_not_approved",
+  "rightsReview": "unreviewed",
+  "sourceClaim": "local_artifacts_only_not_lore_evidence",
+  "records": [
+    {"id":"source.g1.reactor_generator_v001","visualAssetId":"asset.outfit.human.reactor_mk1","sourcePath":"assets/source/human/reactor-mk1/generate.mjs","sourceSha256":"0e5f3649e55f9a2d1195b2391f2e71c9f6c2295ecc7fab507422201efc45d941","runtimePath":"assets/runtime/human/fusion_reactor_mk1.blockout.v001.glb","runtimeSha256":"5c3d2f528171423bd82bac73d03bd4bc10b0f436da4f2e3d1d4a0d10ef9f0ac7","notesPath":"assets/source/human/reactor-mk1/README.md"},
+    {"id":"source.g1.drive_generator_v001","visualAssetId":"asset.outfit.human.drive_mk1","sourcePath":"assets/source/human/drive-mk1/generate.mjs","sourceSha256":"8ee377c7e38c098849ce18d074d4356f716c6f900eccae5401aaddec066fead0","runtimePath":"assets/runtime/human/drive_mk1.blockout.v001.glb","runtimeSha256":"e81af7c932530c7d1898f01bb5768039fbe20d3f43a639ef4dd0d3b3505e3cb2","notesPath":"assets/source/human/drive-mk1/README.md"},
+    {"id":"source.g1.scanner_generator_v002","visualAssetId":"asset.outfit.human.cargo_scanner","sourcePath":"assets/source/human/cargo-scanner/generate-v002.mjs","sourceSha256":"ba1a12ac6e553391d8e4e6179b959f8a75e5f3b2e7358fdfe758b6156d5da3d9","runtimePath":"assets/runtime/human/cargo_scanner.blockout.v002.glb","runtimeSha256":"013670def4123b5944b22870bed809104d991c05d49fbe2ec44294491d67906c","notesPath":"assets/source/human/cargo-scanner/v002-review.md"},
+    {"id":"source.g1.pulse_generator_v001","visualAssetId":"asset.outfit.human.light_pulse_cannon","sourcePath":"assets/source/human/light-pulse/generate.mjs","sourceSha256":"3afd6e610405ac7ed884b5b4de6565b14eec825686c3d0a86a3beb110c2e192f","runtimePath":"assets/runtime/human/light_pulse_cannon.blockout.v001.glb","runtimeSha256":"bb2ffee7eefb078d75d3319b2b93ebbee1227497ff7ed349f85e4e9ae747e7cf","notesPath":"assets/source/human/light-pulse/README.md"}
+  ]
+}

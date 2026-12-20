@@ -1,0 +1,35 @@
+# Campaign backup consistency: candidate v0
+
+**Draft for review only.** This is not an approved backup, restore, migration, witness or production target policy. Specification §§18 and 26.3 require versioned, fixture-tested save migrations and recoverable committed state; §31.4(F) requires the campaign ledger and recorded room-event mappings to preserve their ordering. Those requirements do not select this candidate's metadata, witness or snapshot mechanism. Never reset or restore over a campaign as routine setup.
+
+## Proposed necessary boundary
+
+A backup proposed for recovery must identify its source campaign and exact database snapshot, schema/migration history, content and simulation versions, and the committed campaign and room checkpoint/frontier information needed to replay that snapshot. The archive, metadata and any related witness must be bound to the **same** observed recovery point, or the protocol must identify and reconcile their differences before use. A catalog listing or an archive hash alone is insufficient: listing does not restore or validate application invariants, and a hash authenticates neither the producer nor the source.
+
+Reading a frontier on one connection and dumping later on another does not by itself establish one recovery point while writers remain active. Candidate mechanisms include a coordinated pause, a PostgreSQL exported snapshot used by the dump, or deriving and verifying metadata from a restored isolated copy; each requires its own transaction, lock, failure and operational review. Snapshot/export lifetimes, concurrent writes, journal compaction, database version and all non-database artifacts must be covered by the chosen mechanism. No mechanism or claim of atomicity with an external witness is selected here.
+
+The destination for a restore must be a newly provisioned, positively identified isolated target with explicit database, server and operator authorization. A loopback address, database name or marker checked in a separate session is not cryptographic source or target authentication. An inspect-before-exec check is subject to a race and assumes a trusted Docker daemon and container. Do not restore untrusted archives: archive contents can cause SQL execution. Existing campaign restoration requires a separately reviewed, explicit recovery and cutover procedure, including preservation of the current data and a tested rollback plan.
+
+## Evidence, trust and unresolved decisions
+
+The current `campaign:backup` prototype writes a PostgreSQL custom archive and reports that `pg_restore --list` succeeded; it does not itself restore the archive, attest the source connection, bind an external witness or prove journal/frontier consistency. The synthetic `createBackup` restore tested two rows; the separate two-container witness experiment used in-image tools rather than that prototype. Neither establishes real-campaign recovery or authority.
+
+A future policy must decide all of the following before a real-campaign workflow is authorized:
+
+- Authenticated source/target identity, connection routing and role authority; how a dump session is bound to the verified source; and treatment of proxy, reconnect and inspect-to-exec races.
+- Snapshot acquisition, checkpoint/frontier and migration-history encoding, content/simulation version and external-asset inclusion, plus consistency and replay rules at the recovery point.
+- Witness authority, authentication, freshness and rollback protection. A marker or caller-provided digest is not a witness. An old valid witness and database rolled back together can match; independent database and witness updates cannot be assumed atomic.
+- Signed or otherwise authenticated archive/metadata binding, confidentiality, actual filesystem ACLs, encryption, retention, size, integrity checks and compatible PostgreSQL versions. `--no-owner --no-privileges` omits role/ACL restoration and must be accounted for explicitly.
+- Failure and ambiguous completion handling, verification of restoration into a fresh isolated destination, operator review, eventual cutover and rollback, and a documented response to a stale, missing, unavailable or conflicting witness. Uncertainty must not be promoted to a verified backup or automatic restore.
+
+## Required synthetic acceptance cases
+
+These cases are a test plan, not results, production authorization or a complete checklist. Use fixed synthetic data and fresh separately identified no-network/tmpfs clusters and unique artifact paths. Verify pinned image, container IDs, mounts, ports, roles and database markers before operations; use fixed commands and bounded waits. Preserve artifacts and stopped-container metadata; report that stopping destroys tmpfs data. State trusted-daemon, inspect-to-exec and separate-session assumptions. Never connect to an existing campaign, use an existing volume, or issue reset/drop/overwrite operations.
+
+1. Commit a fixed synthetic campaign fact, ordered room mappings and matching checkpoint. Capture a backup and accompanying candidate recovery metadata under the chosen snapshot boundary, restore to a separate fresh empty target, and verify the exact records, version metadata, checkpoint/frontier relationship and replay outcome. Confirm archive identity before and after restore.
+2. Advance source and an independently represented fixture witness after the earlier backup. The old restore with the later witness must produce a mismatch/refusal; the old restore with its old witness may match, explicitly demonstrating that co-rollback cannot establish freshness. This witness is a test value, not evidence of a trustworthy authority.
+3. Change only a checkpoint, recorded mapping, source identity or companion metadata in separate synthetic cases. A defined verifier must reject the mismatch before any recovery cutover. Include an inconsistent checkpoint/frontier that catalog listing and a recomputed archive hash would not detect.
+4. Test an unavailable or malformed witness, corrupted archive, wrong source/destination marker and nonempty restore target. Each must fail closed without writing to an unintended target. Inject interruptions before archive completion, between archive and metadata publication, and during isolated restore; retain partial artifacts without reporting verified recovery.
+5. Repeat using the **actual backup prototype** in a separate reviewed synthetic harness, not just image-provided tools. Verify its source-selection boundary and report what remains unverified when dump and identity checks use different connections. Test restore results and invariants independently; do not convert `pg_restore --list` success into a restore claim.
+
+Real campaign recovery additionally requires independently reviewed authorization, identity and fresh witness authority, consistent backup/restore and failure-injection evidence against representative data, and documented operator procedures. Passing these synthetic fixtures alone does not satisfy W0 or enable nonempty migrations.

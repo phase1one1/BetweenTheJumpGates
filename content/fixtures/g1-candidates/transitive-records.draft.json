@@ -1,0 +1,14 @@
+{
+  "status": "draft_invented_values_not_a_runnable_pack",
+  "provenance": {
+    "basis": "Original technical-proof candidates for unresolved dependencies of the specification v1.3 §14 loadout; not screen canon.",
+    "designTier": "inspired",
+    "creatorAndAssetRightsReview": "unreviewed",
+    "schemaApproval": "unapproved"
+  },
+  "records": [
+    {"id":"asset.outfit.human.cargo_scanner","kind":"visual_asset","candidateRuntimePath":"assets/runtime/human/cargo_scanner.blockout.v002.glb","provenanceRecord":"assets/source/human/cargo-scanner/v002-review.md","status":"wip_not_accepted"},
+    {"id":"asset.outfit.human.light_pulse_cannon","kind":"visual_asset","candidateRuntimePath":"assets/runtime/human/light_pulse_cannon.blockout.v001.glb","provenanceRecord":"assets/source/human/light-pulse/README.md","status":"wip_not_accepted"},
+    {"id":"weapon.human.light_pulse_cannon","kind":"weapon","status":"invented_placeholder_not_implemented","candidatePrimitive":"projectile","candidateShotEnergyJ":20000,"candidateShotsPerSecond":2,"candidateDamagePerHit":10,"candidateProjectileSpeedMps":800,"candidateProjectileLifetimeS":2,"ammoPolicy":"unresolved","damageType":"unresolved","collisionAndMuzzle":"unresolved","cooldownAndHeat":"unresolved"}
+  ]
+}

@@ -1,0 +1,7 @@
+# Personal claim landing invariant v1
+
+**Narrow coordinator acceptance, 2026-11-21.** For a new personal claim grant, the entitled character must personally be docked at the exact sealed destination when the authoritative claim commits. Another character's landing, a different destination in the same system, or an earlier stale docking state cannot satisfy this requirement. The check must be serialized with changes to that character's relevant docking state. This is a necessary condition, not a complete claim authorization or transaction design.
+
+Recovery of an already committed outcome is a distinct operation: after appropriate authorization, it must not grant the reward again or require a second landing merely to return the existing outcome. Exact identity, disclosure, retention, transaction and failure rules remain open.
+
+Specification evidence: §§27.4–27.5, 31.4(G), 38.1 and 38.5. Independent reviews: `docs/reviews/claim-exact-landing-independent-review.md` and `docs/reviews/claim-landing-transition-independent-review.md`; the latter's specific archive-mode counterexample was corrected in the draft sequential model. `tools/reference/claim-landing-invariant-review.test.mjs` and `claim-landing-transition-candidate.test.mjs` illustrate the rule with trusted facts, but do not prove real transaction isolation, archive routing, authentication or crash recovery. Archive eligibility and historical-proof policy are outside this acceptance.

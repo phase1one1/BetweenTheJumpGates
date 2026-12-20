@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="./outfit-rarity.css">
+<meta name="theme-color" content="#060c15"><title>Babylon 5: Between Jumpgates · Epsilon Approach</title><link rel="icon" href="data:,"><link rel="stylesheet" href="./flight.css"></head>
+<body class="title-screen">
+<canvas id="titleSpace" aria-hidden="true" hidden></canvas>
+<main id="serverMenu" aria-labelledby="gameTitle">
+  <div class="title-column">
+    <h1 id="gameTitle"><span>Babylon 5</span><em>Between Jumpgates</em></h1>
+    <form id="connectForm">
+      <label for="serverAddress">Server address or invite link</label>
+      <input id="serverAddress" required autocomplete="off" autocapitalize="none" spellcheck="false">
+      <button class="primary" id="connectServer">Connect to server</button>
+    </form>
+    <p id="serverMessage" role="status" aria-live="polite"></p>
+    <a id="openDirect" hidden>Open server directly</a>
+    <section id="recentServers" aria-labelledby="recentHeading" hidden>
+      <h2 id="recentHeading">Recent servers</h2><div id="serverList"></div>
+    </section>
+  </div>
+</main>
+<ul id="acquisitionFeed" aria-label="Acquisitions" aria-live="polite" aria-relevant="additions text" hidden></ul>
+<canvas id="space" tabindex="0" aria-label="Flight view"></canvas>
+<header><span class="brand">Babylon 5: Between Jumpgates</span><span class="sector">EPSILON SYSTEM &nbsp; / &nbsp; 2258</span>
+<span id="creditBalance" aria-label="Pilot credit balance" hidden></span>
+<button id="openHireRadio" type="button" aria-haspopup="dialog" aria-controls="hireRadio" aria-keyshortcuts="Shift+H" hidden>Hail crews <kbd aria-hidden="true">Shift+H</kbd></button>
+<small id="sortieNotice" hidden>Saved sortie</small><button id="openAtlas" aria-keyshortcuts="M" type="button" hidden><span id="atlasLabel">Star chart</span> <kbd aria-hidden="true">M</kbd></button><button id="openStory" aria-keyshortcuts="N" aria-haspopup="dialog" type="button" hidden><span id="storyLabel">Journal</span> <kbd aria-hidden="true">N</kbd></button><button id="openPilotInfo" type="button" aria-keyshortcuts="I" aria-haspopup="dialog" hidden>Pilot <span id="pilotSkillBadge" hidden></span> <kbd aria-hidden="true">I</kbd></button><button id="toggleFullscreen" type="button" aria-keyshortcuts="Shift+Enter" aria-pressed="false"><span>Fullscreen</span> <kbd>Shift + Enter</kbd></button><button id="controls" aria-keyshortcuts="/" type="button">Settings <kbd aria-hidden="true">/</kbd></button></header>
+<dialog id="pilotInformation" aria-labelledby="pilotInfoTitle">
+  <form method="dialog" class="radio-heading"><h2 id="pilotInfoTitle">Pilot information</h2><button>Close</button></form>
+  <p class="pilot-info-caption"></p>
+  <nav aria-label="Pilot information sections" class="pilot-info-tabs"><button data-pilot-page="record" type="button">Service record</button>
+    <button data-pilot-page="ship" type="button">Ship &amp; loadout</button><button data-pilot-page="inventory" type="button">Inventory</button><button data-pilot-page="skills" type="button">Skills</button></nav>
+  <div class="pilot-info-body"></div>
+</dialog>
+<p id="linkStatus" role="status" hidden>Signal lost · reconnecting to flight control…</p>
+<main id="brief" hidden>
+  <div class="server-context"><span id="connectedHost"></span><a href="./">Change server</a></div>
+  <h1><span id="entryHeading">Epsilon</span><br><em id="entrySubtitle">Approach</em></h1>
+  <p id="entryIntro">Begin at Babylon 5. Visit a bar and talk to the people there to find work, or explore with your wing. The Journal (N) points you to the next lead and tracks what you accept.</p>
+  <form id="launch">
+  <label id="inviteLabel">Session invite<input id="invite" type="password" placeholder="Paste the code from the host" autocomplete="off" spellcheck="false"></label>
+  <div id="pilotActions" hidden>
+    <button id="savedPilotMode" type="button" aria-pressed="true" aria-controls="resumePilot">Saved pilots</button>
+    <button id="newPilotMode" type="button" aria-pressed="false" aria-controls="newPilot">New pilot</button>
+  </div>
+  <fieldset id="resumePilot" hidden disabled>
+    <label>Pilot<select id="pilotChoice"></select></label>
+    <small id="pilotSummary"></small>
+    <small id="pilotLastPlayed" hidden></small>
+  </fieldset>
+  <fieldset id="newPilot" hidden disabled>
+    <label>Callsign<input id="callsign" maxlength="20" required autocomplete="off"></label>
+    <label id="loadoutLabel"><span>Ship and loadout</span><select id="loadout"></select></label><small id="fitSummary"></small>
+    <details><summary>Installed weapons</summary><p id="fitEquipment"></p></details>
+  </fieldset>
+  <p id="pilotHelp" hidden></p>
+  <button id="claimPilot" type="button" hidden>Import previous browser save</button>
+  <button class="primary" id="launchButton" disabled>Launch shuttle &nbsp; ↗</button></form>
+  <details id="pilotRecovery" hidden>
+    <summary>Pilot recovery key</summary>
+    <p>Keep this key private. Use it with the host’s invite to find your pilots on another device or browser.</p>
+    <label>Your key<input id="ownerKey" type="password" readonly autocomplete="off"></label>
+    <button id="showOwnerKey" type="button">Show key</button>
+    <button id="copyOwnerKey" type="button">Copy key</button>
+    <label>Key from another browser<input id="recoverOwnerKey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+    <button type="button" id="forgetCampaign" hidden>Require an invite on this browser</button>
+    <button type="button" id="clearMemberships" hidden>Require fresh invites for all returning browsers</button>
+    <button id="recoverPilots" type="button">Use this key</button>
+  </details>
+  <div class="status" id="status" role="status">Preparing flight deck…</div>
+</main>
+<section id="hud" hidden><small id="flightPointerHint" hidden></small><div id="stickMarker" data-active="off" aria-hidden="true"><i></i><b></b></div>
+  <div class="flight-cue waypoint-cue" id="waypointCue" aria-hidden="true" hidden><i></i><span></span></div>
+  <div class="flight-cue mission-cue" id="missionCue" aria-hidden="true" hidden><i></i><span></span></div>
+  <div class="flight-cue target-cue" id="contactCue" aria-hidden="true" hidden><i></i><span></span></div>
+  <div class="flight-cue missile-cue" id="missileCue" aria-hidden="true" hidden><i></i><span></span></div>
+  <div id="scanReadout" role="status" aria-live="polite" hidden><span></span><meter min="0" max="1" value="0" aria-label="Scan progress"></meter></div>
+  <div id="flightOrders">
+    <div class="flight-order-panels">
+    <aside id="warrantHail" hidden><strong>Incoming demand</strong><span role="status"></span><button type="button" id="replyHunter">Hail ship</button></aside>
+    <aside id="onwardTransfer" hidden aria-label="Rescue transfer"></aside>
+    <aside id="distressHail" hidden><strong></strong><span role="status"></span><div><button type="button" id="plotRescue">Set intercept course</button> <button type="button" id="respondRescue">Hail freighter</button> <button type="button" id="plotRescueAttacker" hidden>Target attacker</button></div></aside>
+    <aside id="assignment" aria-label="Operations">
+      <small id="opsLabel">OPERATIONS CHANNEL</small>
+      <strong id="objective"></strong><p id="dispatch"></p>
+      <ul id="missionChecklist" aria-label="Objectives" hidden></ul><p id="missionClock" role="timer" hidden></p>
+      <p id="chargingPlatforms" hidden></p>
+      <div id="defenseGrid" role="meter" aria-valuemin="0" aria-valuemax="100" hidden>
+        <span></span><span class="grid-bonus"></span><b></b><div><i></i></div>
+      </div>
+      <div id="battleBar" role="img" aria-label="Fleet strength" hidden><b><i data-side="allies"></i></b><b><i data-side="enemies"></i></b><span></span></div>
+      <div id="wardBar" role="img" aria-label="Ward under fire" hidden><b><i></i></b><span></span></div>
+      <p id="disableWarning" role="status" hidden></p>
+      <div id="trackedActions"></div>
+      <details id="missionOrders" class="mission-orders" hidden><summary>Review mission decision</summary><div id="missionOptions"></div></details>
+    </aside>
+    <section id="courseReadout" aria-label="Course guidance">
+      <div id="routeStrip" hidden role="status"><strong id="routeStripText"></strong> <span id="routeStripStatus"></span> <button type="button" id="cancelCourse">Cancel course</button></div>
+      <button type="button" id="oreCourse" hidden>Plot Spur mining belt</button><span id="oreReadout" hidden></span>
+      <button type="button" id="resumeObjective" hidden>Navigate to objective</button>
+      <div id="systemLimitAdvice" hidden></div>
+      <span id="bearing"></span> <span id="faceHint"><kbd>G</kbd> <span id="approachHint">+ W to approach</span></span>
+      <div id="hailWaypointNotice" role="status" hidden></div>
+      <div id="brakingAdvice" hidden></div><div id="transitNotice"></div><div id="orbitAdvice" hidden></div><button id="surfaceCourse" hidden>Plot landing approach</button>
+      <button id="dock" aria-keyshortcuts="X" hidden>Contact port · X</button>
+    </section>
+    </div>
+    <div id="pilotTrainingHud" role="group" aria-label="Pilot techniques" hidden></div>
+  </div>
+  <div id="navigation"><div class="flight-tools flight-primary">
+    <button id="navCycle" aria-keyshortcuts="V Shift+V" title="Next waypoint (V). Previous waypoint (Shift+V).">Cycle waypoint <kbd aria-hidden="true">V</kbd></button>
+    <button id="combatTarget" aria-keyshortcuts="T" hidden>Closest hostile <kbd>T</kbd></button>
+    <button type="button" id="openComms" aria-keyshortcuts="H" aria-controls="flightComms" aria-expanded="false">Hail contact <kbd>H</kbd></button>
+    <button type="button" id="answerHail" hidden></button></div>
+    <div class="sight-actions"><div id="targetViewLabel" hidden>Target view · C</div><button id="sightShip" aria-keyshortcuts="Y">Ship nearest sight <kbd>Y</kbd></button> <button id="sightPort" aria-keyshortcuts="U">Destination nearest sight <kbd>U</kbd></button></div>
+    <details id="moreFlight"><summary>More controls</summary><div class="flight-secondary">
+    <span class="targetKeys"><kbd>Tab</kbd> next ship · <kbd>T</kbd> closest hostile</span>
+    <details id="routeChart"><summary>Jump routes</summary><label>Destination<select id="routeChoice"></select></label><button id="plotGate">Plot gate approach</button> <button id="jumpFromHere" type="button">Fly to the gate and jump</button><p id="wingLocations"></p></details>
+    <button id="openActivities" type="button" aria-keyshortcuts="4" aria-haspopup="dialog">Flight actions <kbd aria-hidden="true">4</kbd></button>
+    <button id="flightKeys" type="button" aria-keyshortcuts="Shift+0" aria-pressed="false">Command keys <kbd aria-hidden="true">Shift+0</kbd></button>
+    <div id="lawControls"></div></div></details>
+  <aside id="targetCard" aria-label="Targeting display" hidden>
+    <div class="target-heading"><small>Target lock</small><span id="targetDisposition"></span></div>
+    <div class="target-nameline"><strong id="targetName"></strong><em id="targetTier" hidden></em></div>
+    <div id="targetCondition"><div id="targetInstrument">
+      <canvas id="targetModel" width="16" height="12" aria-label="Selected ship as seen from your ship, in its current orientation"></canvas>
+      <div id="targetDefenses"></div>
+    </div>
+    <div id="targetMineral"></div></div><div id="targetMotion"></div><div id="targetRegistry" hidden></div>
+    <details id="targetIntel"><summary>Contact intel</summary><div id="targetDetails"></div></details>
+    <div id="targetBoarding"></div><button type="button" id="reviewPrize" hidden>Review boarding · X</button>
+  </aside>
+  <div id="turretStatus" aria-label="Point defense" hidden></div>
+  <div id="targetStatus" role="status"></div>
+  </div>
+  <div id="combatNotice" aria-live="off"></div>
+  <div id="flightWarnings"><div id="combatWarning" role="status" hidden></div>
+  <output id="nuclearLaunchWarning" role="status" hidden><strong>Nuclear launch</strong><span></span></output>
+  <output id="blastWarning" role="status" hidden><strong></strong><span></span></output></div>
+  <output id="shipDefeatStatus" role="status" hidden></output>
+  <section id="deathReport" aria-label="What hit you" hidden><div class="death-report-head"><strong>What hit you</strong><button type="button" id="deathReportClose" aria-label="Dismiss the damage report">Hide</button></div><ol id="deathReportHits"></ol><p id="deathReportSummary"></p></section>
+  <dialog id="recoveryReceipt" aria-labelledby="recoveryTitle" aria-describedby="recoveryBill">
+    <h2 id="recoveryTitle">Pilot recovered</h2>
+    <p id="recoveryBill"></p>
+    <p id="recoveryBalance"></p>
+    <button type="button" id="confirmRecovery" aria-keyshortcuts="Enter" disabled>Return to flight in this system <kbd>Enter</kbd></button>
+  </dialog>
+  <div id="leadPip" aria-label="Estimated projectile lead" hidden><span>LEAD</span></div>
+  <p id="collisionWarningLive" class="sr-only" role="status"></p>
+  <div id="flightPaused" role="status" hidden>INPUT PAUSED &mdash; click to resume</div>
+  <div id="forwardEdgeMarker" aria-hidden="true" hidden><i></i><span>NOSE</span></div>
+  <div id="battleCue" hidden><i aria-hidden="true"></i><div><span></span><small>Hold <kbd>;</kbd> to look</small></div></div>
+  <div id="reticle" aria-hidden="true" hidden><i></i><b></b><span id="coilCharge" hidden></span><span id="dryFire" role="status" hidden></span><span id="missileLock" role="alert" hidden></span><span id="collisionWarning" hidden><span class="cw-line"></span><span class="cw-hint"></span></span><span id="reticleWeapons" role="status"><span id="labelPrimary" class="rw-label pri"></span><span id="labelSecondary" class="rw-label sec"></span><span id="activeTechnique" hidden><img alt=""><span></span></span></span></div>
+  <footer id="chaseInstruments" aria-label="Chase flight instruments">
+    <canvas id="chaseRadar" width="352" height="352" role="img" aria-label="Ship-relative radar sphere, 6 km range; solid marks are ahead, hollow marks behind"></canvas>
+    <div class="chase-instrument-body"><div id="traitCues"></div>
+      <div class="chase-flight"><strong id="speed">0 m/s</strong><span id="overdriveTag" hidden>OVERDRIVE</span><span id="speedLimit"></span><span><span id="flightMode">ASSIST</span> <kbd>Z</kbd></span><span id="hullLabel">MERIDIAN</span><span id="flightTag" role="status" hidden></span><span id="flightVector" aria-label="Velocity vector" hidden></span></div>
+      <div class="chase-reactor"><strong>Reactor</strong><div id="reactorGauges"></div></div>
+      <div class="chase-integrity"><strong>Integrity</strong><div id="integrityGauges"></div></div>
+      <div class="chase-stores"><strong>Weapons &amp; wing</strong><div class="wp-row wp-secondary"><span id="ammo" class="wp-fill">—</span><span id="secondaryCycle" class="wp-cycle"><span id="cycleIndex"></span><kbd>.</kbd><span id="cycleNext" class="wp-next"></span></span></div><div id="seekerBlock" class="wp-row wp-hint"><span id="seekerState"></span></div><div id="wpPrimary" class="wp-row"></div><div id="wpAuto" class="wp-row"></div><div id="wing" class="wp-row"></div></div>
+      <div class="chase-training"><div id="pilotXp" class="chase-xp" role="progressbar" aria-label="Pilot training progress" aria-valuemin="0" aria-valuemax="100" hidden><span aria-hidden="true"></span><span class="chase-xp-track" aria-hidden="true"><i></i></span><span aria-hidden="true"></span><span class="chase-xp-points" aria-hidden="true"></span></div><span id="pilotSkillPoints" role="status" hidden><span></span> <kbd>I</kbd></span></div>
+    </div></footer>
+</section>
+<section id="port" hidden aria-label="Babylon 5 arrivals">
+  <article><div class="port-bar"><nav id="portServices" aria-label="Port services"></nav>
+  <div class="port-actions"><div id="missionAcceptance"><p id="missionAcceptanceText" role="status"></p><button id="acceptedMissionJournal" type="button" hidden>Open Journal</button></div>
+  <button class="primary" id="undock" aria-keyshortcuts="X">Request departure <kbd aria-hidden="true">X</kbd></button></div></div>
+  <div id="portScroll"><small id="berthName">BABYLON 5 &nbsp; / &nbsp; CIVILIAN ARRIVALS</small><h2 id="portTitle"></h2>
+  <p id="portReport"></p><p id="portTraffic"></p>
+  <div id="missionDock"></div><div class="portDirectory">
+  <section id="serviceDesk" aria-label="Selected port service"></section></div><p id="receipt" role="status"></p></div>
+  <div class="port-foot"><div id="portAccount"></div><button class="primary port-depart" type="button" data-depart>Request departure <kbd aria-hidden="true">X</kbd></button></div></article>
+</section>
+<dialog id="flightActivities" aria-labelledby="activitiesTitle">
+  <form method="dialog" class="radio-heading"><h2 id="activitiesTitle">Flight actions</h2><button>Close</button></form>
+  <div id="activityControls"><div id="missionFlight"></div></div>
+  <p id="noFlightActions">No local actions available.</p>
+</dialog>
+<aside id="duelNotice" role="status" hidden><span></span> <button type="button">Review hail</button></aside>
+<dialog id="flightComms" aria-labelledby="commsTitle">
+  <form method="dialog" class="radio-heading"><h2 id="commsTitle">Flight communications</h2><button>Close</button></form>
+  <button id="hailHiredCrews" type="button" aria-haspopup="dialog" aria-controls="hireRadio" aria-keyshortcuts="Shift+H" hidden>Hail hired crews <kbd aria-hidden="true">Shift+H</kbd></button>
+  <div id="contactGroups" role="group" aria-label="Jump to a contact group" hidden></div>
+  <div class="hail-contact-label">
+    <label for="commsContact">Contact<span class="cycle-contact"> · cycle</span></label>
+    <output id="hailContactDistance" for="commsContact" aria-live="off" hidden></output>
+  </div>
+  <select id="commsContact"></select>
+  <div class="hail-contact-actions">
+    <button id="transmitHail" type="button">Transmit hail</button>
+    <button id="navigateHail" type="button" aria-keyshortcuts="Shift+3" data-flight-slot="Shift+3" hidden>Navigate to ship</button>
+  </div>
+  <button id="resumeTrade" type="button" hidden>Resume trade</button>
+  <button id="hailTrade" type="button" hidden>Request trade</button>
+  <section id="duelOrders" aria-label="Duel terms" hidden></section>
+  <section id="distressTerms" aria-label="Freighter rescue" hidden><p></p>
+    <button id="rescueAccept" type="button">Offer cover</button>
+    <button id="rescueAdvance" type="button"></button>
+    <button id="rescueClaim" type="button"></button>
+  </section>
+  <p id="radioReply" role="status"></p><button type="button" id="replyInComms" hidden>Acknowledge hail</button>
+</dialog>
+<dialog id="hireRadio" aria-labelledby="hireTitle">
+  <form method="dialog" class="radio-heading"><h2 id="hireTitle">Hired crews</h2><button>Close <kbd>Esc</kbd></button></form>
+  <div class="hire-orders" role="group" aria-label="Wing orders">
+    <button type="button" id="hireHold">Hold position <kbd>,</kbd></button>
+    <button type="button" id="hireEngage" hidden>Engage hostiles <kbd>,</kbd></button>
+  </div>
+  <p id="hireOrderStatus" role="status"></p>
+  <div id="hireRoster"></div>
+  <p id="hireTerms">Orders apply in flight. Each prepaid duty day ends at the first completed jump, landing or 15 minutes of active flight. A day consumed on landing renews at launch unless you stop renewal or lack funds. Duty pauses docked or offline. Departing crews sell cargo at local bids. Excess or restricted goods fetch salvage rates.</p>
+</dialog>
+<dialog id="atlas" aria-labelledby="atlasTitle">
+  <form method="dialog" class="atlas-header"><h2 id="atlasTitle">Star chart</h2><span id="atlasPosition"></span><button class="atlasClose" aria-label="Close chart">Close <kbd>Esc</kbd></button></form>
+  <div class="atlas-layout">
+    <div class="atlas-map-panel">
+      <canvas id="routeMap" aria-label="Jump network. Click a star or use Charted destination to select a system."></canvas>
+      <div class="atlas-map-tools"><button type="button" id="atlasZoomOut" aria-label="Zoom out" disabled>−</button><button type="button" id="atlasZoomIn" aria-label="Zoom in">+</button><button type="button" id="atlasFit">Fit map</button></div><div class="atlas-legend"><span><i class="origin"></i>Your system</span><span><i class="visited"></i>Visited port</span><span><i class="objective"></i>Mission</span><span><i class="course"></i>Course</span><span><i class="compact"></i>Compact road</span><span><i class="navy friendly"></i>Navy friendly</span><span><i class="navy neutral"></i>Neutral</span><span><i class="navy hostile"></i>Navy hostile</span></div>
+    </div>
+    <aside class="atlas-dossier">
+      <label>Charted destination<select id="atlasSystems"></select></label>
+      <div id="atlasWorld"><span id="atlasAuthority" hidden></span><h3 id="atlasWorldName"></h3></div>
+      <p id="atlasStance" class="atlas-stance" hidden></p>
+      <div class="atlas-route">
+        <strong id="atlasCourse"></strong>
+        <p id="atlasWarning" role="status" hidden></p>
+        <div class="atlas-actions"><button type="button" id="atlasSafer" hidden></button><button type="button" id="atlasCancel" hidden>Cancel course</button></div>
+      </div>
+      <p id="atlasCourseNote" class="atlas-record-time" aria-live="polite"></p>
+      <div id="atlasReports" hidden></div>
+      <div id="atlasDealer" hidden></div>
+      <p id="atlasBrief"></p>
+      <section id="atlasTraffic" aria-labelledby="atlasTrafficHeading" hidden>
+        <h4 id="atlasTrafficHeading">Typical traffic</h4>
+        <strong id="atlasTrafficProfile"></strong>
+        <p id="atlasTrafficOutlook"></p>
+      </section>
+      <section id="atlasInfluence" aria-labelledby="atlasInfluenceHeading" hidden>
+        <h4 id="atlasInfluenceHeading">Faction presence</h4>
+        <div id="atlasInfluenceBar" class="influence-bar" tabindex="0" role="group"></div>
+        <strong id="atlasInfluenceBadge" class="influence-badge"></strong>
+        <div id="atlasInfluenceDetail" class="influence-detail"></div>
+      </section>
+      <section id="atlasLiveIntel" aria-label="Live scanner contacts" hidden><h4>Scanner contacts</h4><div id="atlasShipIntel"></div></section>
+      <section id="atlasIntel" aria-label="Pilot’s port records"><h4>Port records</h4><label id="atlasPortLabel" hidden>Berth<select id="atlasPort"></select></label><div id="atlasObservation"></div></section>
+      <div id="atlasWing"></div>
+    </aside>
+  </div>
+</dialog>
+<dialog id="campaignJournal" aria-labelledby="journalTitle">
+  <div class="journal-header">
+    <h2 id="journalTitle">Journal</h2>
+    <form method="dialog"><button class="close" aria-label="Close journal" autofocus>×</button></form>
+  </div>
+  <nav class="journal-tabs" role="tablist" aria-label="Journal sections"><button type="button" role="tab" id="journalTabOperations" data-journal-tab="operations" aria-controls="journalPage" aria-selected="true" tabindex="0">Operations</button><button type="button" role="tab" id="journalTabCampaign" data-journal-tab="campaign" aria-controls="journalPage" aria-selected="false" tabindex="-1">Campaign</button><button type="button" role="tab" id="journalTabWord" data-journal-tab="word" aria-controls="journalPage" aria-selected="false" tabindex="-1">Word</button></nav>
+  <div class="journal-page" id="journalPage" role="tabpanel" tabindex="0" aria-labelledby="journalTabOperations"></div>
+</dialog>
+<dialog id="settings" aria-labelledby="settingsTitle">
+<form method="dialog" class="settings-header"><h2 id="settingsTitle">Settings</h2><button class="close" aria-label="Close settings">×</button></form>
+<div class="settings-body">
+<div class="settings-grid">
+<section><h3>Personal settings</h3>
+<label>Rendering resolution<select id="resolution"><option value="0" selected>System resolution</option><option value="1080">1080p</option><option value="720">720p · minimum hardware</option></select></label>
+<label class="sound"><input type="checkbox" id="mute"> Mute flight audio</label>
+<label>Battle chatter<select id="radioChatter"><option value="full">Full · system-wide</option><option value="reduced">Reduced · key events</option><option value="off">Off · keep direct and mission calls</option></select></label>
+<label>Weapon effects quality<select id="vfxQuality"><option value="high" selected>High · glow, contrails, muzzle light, scars</option><option value="medium">Medium · glow, shorter contrails</option><option value="low">Low · fewer particles, no glow</option></select></label>
+<label class="sound"><input type="checkbox" id="minimalHud"> Minimal combat HUD · focus a bracket to see its name</label>
+<label class="sound"><input type="checkbox" id="cinematicFlight"> Cinematic flight · smooth edges and moving clouds at High quality (uses more GPU)</label>
+<label class="sound"><input type="checkbox" id="weaponCameraMotion" checked> Weapon camera shake, ship recoil and FOV kick (clear to reduce motion)</label>
+<label>Personal flight handling<select id="flightHandling"><option value="assisted">Assisted · steer your course</option><option value="drift">Drift · independent momentum</option></select></label>
+<label class="sound"><input id="invertPitch" type="checkbox" checked> Invert flight stick</label>
+<p>Pull back to pitch up with mouse, keys or controller.</p>
+<label>Mouse steering<select id="mouseSteering"><option value="hold" selected>Hold · stays deflected</option><option value="spring">Spring back · centers at rest</option></select></label>
+<p>Hold: counter with the mouse, or center at once with the middle mouse button or Backspace.</p></section>
+<section><h3>Server settings</h3>
+<p id="serverSettingsAccess" role="status"></p>
+<label class="sound"><input id="testMode" type="checkbox" aria-describedby="serverSettingsAccess testModeHelp" disabled> Test mode</label>
+<p id="testModeHelp">All ports sell ships and outfits for 0 cr. Pilots keep their purchases.</p>
+<label class="sound"><input id="fullMomentum" type="checkbox" aria-describedby="serverSettingsAccess momentumHelp" disabled> Force strict momentum mode (Server wide)</label>
+<p id="momentumHelp">All pilots coast when thrust stops and must countersteer to stop rotating.</p>
+<label class="sound"><input id="aimAssist" type="checkbox" aria-describedby="serverSettingsAccess aimAssistHelp" checked disabled> Aim assist (Server wide)</label>
+<p id="aimAssistHelp">A sticky reticle: steering slows and eases toward the aim point when you hold a selected NPC target near the sight. Shots still fly along the nose.</p></section>
+</div>
+<section class="settings-guide" aria-label="Control reference and diagnostics"><details><summary>Keyboard and mouse controls</summary><p>Full menus brake assisted flight. Drift and strict momentum keep coasting; close the menu to maneuver. Hailing leaves flight controls active.</p><dl><dt>C</dt><dd>Toggle Target view of the selected ship</dd><dt>Z</dt><dd>Switch flight handling</dd><dt>W / S</dt><dd>Forward / reverse thrust</dd><dt>B</dt><dd>Brake. Release thrust to coast.</dd><dt>Shift + W (hold)</dt><dd>Overdrive: more top speed and thrust while forward thrust is held, paid from the Charge bar. It needs 30 % Charge to start and cuts out at the marker on the bar (15 %, higher while a missile is inbound and point defense needs the energy). Engine power lowers the cost. Your drive's card shows its figures.</dd><dt>V / Shift+V</dt><dd>Next / previous waypoint</dd><dt>O (hold)</dt><dd>Drift while held: no velocity assist, thrust and strafing add to your current motion. Release to return to your chosen handling.</dd><dt>P (hold)</dt><dd>Flip: steer the nose to retrograde (against your velocity) so you can burn to stop. Then hold W to decelerate, or B to brake. Works in every handling mode.</dd><dt>G (hold)</dt><dd>Align to waypoint. In assisted flight, hold W + G to approach and slow for contact.</dd><dt>Shift + Enter / Esc</dt><dd>Toggle fullscreen / exit fullscreen and release flight controls.</dd><dt>Mouse or trackpad</dt><dd>Move left/right to turn and up/down to pitch. The mouse works like a virtual stick: the deflection stays where you leave it, and a small marker with a line from the screen center shows it. Move the other way to counter it. Click the middle mouse button or press Backspace to re-center at once. Settings can switch to Spring back, which centers steering half a second after the mouse rests. Arrow keys take over immediately. Escape releases the cursor and flight controls. Press L or click open space to resume mouse steering. Keyboard flight keys work whenever the flight view has focus, even without the mouse captured. If the HUD shows INPUT PAUSED, click open space.</dd><dt>HUD markers</dt><dd>Slip is the angle between your nose and your motion. Tags show SPEED CAP, OVERSPEED, ENGINE POWER LOW or AUTO-APPROACH when thrust is limited. Stop shows time and distance to halt with B.</dd><dt>Arrow keys</dt><dd>Yaw and pitch</dd><dt>Q / E</dt><dd>Roll left / right</dd><dt>A / D · R / F</dt><dd>Strafe · rise / descend</dd><dt>H</dt><dd>Hail a ship, station or surface port</dd><dt>Tab</dt><dd>Cycle through all local ships</dd><dt>T</dt><dd>Select the closest hostile ship</dd><dt>Y / U</dt><dd>Select the ship (Y) or destination (U) nearest the reticle. Destinations include ports, jump gate entrances and the tracked local mission waypoint.</dd><dt>Fire at a ship under the sight</dt><dd>Select that contact and fire</dd><dt>Space / J / left click</dt><dd>Primary weapon</dd><dt>Ctrl / ⌘ / K / right click</dt><dd>Secondary weapon. Secondaries of the same type fire together. With mixed types fitted, only the active type fires.</dd><dt>. (period)</dt><dd>Switch the active secondary type (only when more than one type is fitted). The choice is kept per ship for the session; the first fitted type is active by default.</dd><dt>1 / 2 / 3</dt><dd>Transfer 10 percentage points to engines / shields / weapons per tap.</dd><dt>5 / 6 / Shift+7 / Shift+8</dt><dd>Balanced / engines / defenses / weapons</dd><dt>X</dt><dd>Contact nearby site</dd><dt>Shift+B · Shift+G</dt><dd>Boarding a disabled ship: Shift+B sends the boarding team, Shift+G plots the approach. Both keys are fixed and appear on the Flight law &amp; boarding panel.</dd><dt>; (semicolon, hold)</dt><dd>Look at the story moment: during a chapter showcase scene and for a few seconds after, hold it to turn the view toward the action; release to return. Any flight key skips the scene's camera. Off with camera motion off.</dd><dt>M / N</dt><dd>Star chart / Missions</dd><dt>/</dt><dd>Open Settings</dd></dl>
+<p>The NOSE edge marker shows the firing direction when the sight leaves the screen.</p>
+<p>In flight, <kbd>,</kbd> toggles hired crews between Hold position (defensive fire) and Engage. <kbd>Shift+H</kbd> opens their radio.</p>
+<p><kbd>4</kbd> opens Flight actions. <kbd>=</kbd> launches a nav beacon while on a hyperspace beam. <kbd>0</kbd>, <kbd>9</kbd>, <kbd>8</kbd> and <kbd>7</kbd> activate the labeled flight options. <kbd>Shift+9</kbd> selects the contact under the reticle. <kbd>Shift+0</kbd> opens the full command list. Use <kbd>[</kbd> and <kbd>]</kbd> for additional commands. In Hail and the command list, hold Shift and press the displayed number (1–6). In flight, <kbd>&#96; / ~</kbd> splits power equally among engines, shields and weapons. <kbd>1</kbd>, <kbd>2</kbd> and <kbd>3</kbd> increase those channels individually. H closes the radio. Station and menu buttons show a digit, letter or Shift combination. Use Tab to leave a text field or dropdown before entering a shortcut.</p>
+<p>Assisted approaches give nearby wingmates separate lanes at ports, gates and rendezvous points.</p>
+<p><kbd>I</kbd> opens your pilot record, ship loadout and inventory. <kbd>H</kbd> calls a selected contact or opens communications when there are choices. Use the displayed keys to choose an action or select a contact.</p>
+</details><details id="controllerHelp"><summary>Gamepad or flight stick</summary><p id="controllerStatus"></p><p>Standard pad: left stick steers, right stick strafes and lifts, bumpers roll, triggers thrust and reverse. A/X fire primary/secondary, B interacts, left-stick click brakes.</p><p>Flight stick: X/Y steer, third axis twists to roll. Buttons 1–2 fire, 3–4 thrust and reverse, 5 brakes, 6 interacts. Center controls after joining or reopening flight.</p></details>
+
+<details><summary>Flight performance</summary><p>Fly for 20 seconds, then reopen Settings (/) to see frame times and the interval between server updates.</p><button id="measureFlight" type="button">Measure 20 seconds of flight</button><p id="flightSampleResult" role="status"></p></details>
+
+</section>
+<button id="switchPilot" type="button" hidden>Save and switch pilot</button>
+</div></dialog>
+<script type="module" src="./server-menu.js"></script></body></html>

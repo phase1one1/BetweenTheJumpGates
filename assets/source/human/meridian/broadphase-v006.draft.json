@@ -1,0 +1,11 @@
+{
+  "status": "review_only_not_runtime_not_accepted",
+  "asset": "assets/runtime/human/meridian_light_freighter.blockout.v006.glb",
+  "assetSha256": "82f5b7bc9f65d7c59f59f6035d4de97dbf34c4947f74daaa1712ca1fe3bed74e",
+  "frame": "identity asset root, meters, right-handed, +Y up, -Z forward",
+  "purpose": "Candidate static visual-vertex envelope for discussion only",
+  "shape": "axis_aligned_box",
+  "centerM": [0, 0, -0.69],
+  "halfExtentsM": [6.1, 2.5, 14.91],
+  "nominalPaddingM": 0.1
+}

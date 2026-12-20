@@ -1,0 +1,5 @@
+# WIP G1 outfit-candidate shapes — draft
+
+The existing G1 candidate file contains one utility scanner and one fixed-weapon cannon. This separate strict draft schema checks their actual candidate shapes, provisional numeric bounds, typed-looking content IDs, and explicit unresolved/unapproved status. It rejects missing fields, unknown fields, incompatible kind/shape, bad numbers and attempts to mark unresolved decisions as approved. Run `node --test packages/content-schema/g1-outfit-candidate.test.mjs` in the prepared AJV environment.
+
+The values and bounds are provisional engineering constraints, **not** endorsed balance or implementation semantics. A syntactically valid ID is not a resolved reference or proof of category. The candidate scanner still lacks a reviewed volume, scan behavior, fit and provenance/rights envelope; the cannon lacks reviewed bus/recoil, socket clearance, weapon behavior, collision and rights. The records lack the separately proposed versioned authoring envelope. This schema does not make the pack self-contained, authorize effects or implement gameplay, and must not become an accepted contract by passing its tests.

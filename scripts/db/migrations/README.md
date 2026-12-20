@@ -1,0 +1,3 @@
+# Migrations
+
+No application schema is accepted yet. Add coordinator-reviewed, transactional PostgreSQL files named `0001_description.sql` in order, with unique four-digit ordinals. Each file runs once, in filename order; applied filenames and SHA-256 hashes are retained and modified or missing applied files stop the runner. All pending files are applied in one transaction under an advisory transaction lock. Do not put transaction-control statements, concurrent index creation, database creation, resets, or environment-specific credentials in migrations. Back up and separately review any migration affecting campaign data.

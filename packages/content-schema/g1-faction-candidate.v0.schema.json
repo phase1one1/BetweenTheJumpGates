@@ -1,0 +1,17 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "$id":"https://free-captain.invalid/draft/g1-faction-candidate.v0.json",
+  "title":"Unapproved G1 faction identity placeholder shape",
+  "description":"Review-only placeholder; not a faction policy or runtime content record.",
+  "type":"object",
+  "additionalProperties":false,
+  "required":["id","kind","displayName","status","standingPolicy","vendorPolicy"],
+  "properties":{
+    "id":{"$ref":"https://free-captain.invalid/schema/content-id.v1.json"},
+    "kind":{"const":"faction"},
+    "displayName":{"type":"string","minLength":1,"maxLength":120,"pattern":"\\S"},
+    "status":{"const":"identity_only_unapproved"},
+    "standingPolicy":{"const":"unresolved"},
+    "vendorPolicy":{"const":"unresolved"}
+  }
+}

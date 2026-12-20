@@ -1,0 +1,54 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createRegion} from '../../packages/sim/regional.mjs';
+import {addPilot} from '../../packages/sim/flight.mjs';
+import {observeBerth} from '../../packages/sim/port-intel.mjs';
+import {dealerLots} from '../../packages/sim/ship-shop.mjs';
+import {portById} from '../../packages/sim/port-services.mjs';
+import {factionShips} from '../../packages/sim/faction-ships.mjs';
+import {exchangePrice} from '../../packages/sim/faction-duty.mjs';
+import {pilotTrainingXpForLevel} from '../../packages/sim/pilot-training.mjs';
+import {projectDealerIntel} from './dealer-intel.mjs';
+
+test('bulletins show personal offers only after a visit and match the remote yard and outfitter',()=>{
+  const region=createRegion(),world=region.get('narn'),port=portById.get('narn-port'),seat={};
+  addPilot(world,'buyer','Buyer','meridian-courier');
+  const pilot=world.pilots.get('buyer'),a=pilot.account;
+  const at=10*86400000;
+  function read(now,state={}){
+    projectDealerIntel(region,seat,pilot,state,now);
+    return state.dealerReports;
+  }
+  assert.deepEqual(read(at),{});
+  Object.assign(pilot,{docked:true,portId:port.id});
+  Object.assign(a,{missionLicenses:{narn:4},missionStanding:{narn:48}});
+  a.training={xp:pilotTrainingXpForLevel(40)};
+  observeBerth(world,pilot,at);
+  Object.assign(pilot,{docked:false,portId:undefined});
+  const report=read(at+1,{portIntel:Object.values(a.portIntel)})[port.id];
+  const sale=factionShips.find(s=>s.faction==='narn');
+  assert.deepEqual(report.ships,[[sale.name,exchangePrice(pilot,sale)]]);
+  const lots=dealerLots(world,port,pilot,at);
+  assert.ok(lots.some(l=>l.required===40));
+  assert.deepEqual(report.lots,lots.map(l=>[l.label,l.price]));
+  assert.equal(read(at+2),undefined);
+  assert.equal(read(at+11000),undefined);
+  world.soldConsignments={[lots[0].slot]:lots[0].day};
+  assert.equal(read(at+22000)[port.id].lots.length,lots.length-1);
+  a.missionStanding.narn=90;
+  const elite=read(at+23000,{portIntel:Object.values(a.portIntel)})[port.id];
+  const choices=dealerLots(world,port,pilot,at).filter(l=>l.required===90);
+  assert.ok(choices.length>=2);
+  assert.equal(elite.slots,1);
+  assert.equal(elite.chance,50);
+  assert.deepEqual(elite.choices,choices.map(l=>[l.label,l.price,l.factionName]));
+  world.soldConsignments[choices[0].slot]=choices[0].day;
+  assert.deepEqual(read(at+24000,{portIntel:Object.values(a.portIntel)})[port.id].choices,[]);
+  a.missionStanding.narn=0;
+  assert.deepEqual(read(at+34000)[port.id].ships,[]);
+  world.tradeRestricted=true;
+  assert.deepEqual(read(at+44000),{});
+  world.tradeRestricted=false;
+  a.localHeat={narn:2};
+  assert.deepEqual(read(at+55000,{portIntel:Object.values(a.portIntel)}),{});
+});

@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "outfit.human.drive_mk1",
+  "kind": "drive",
+  "massKg": 5000,
+  "size": 2,
+  "ratedInputW": 20000000,
+  "ratedForwardThrustN": 2000000,
+  "reverseThrustFraction": 0.6,
+  "lateralThrustFraction": 0.35,
+  "supportedSpeedMps": 900,
+  "thrustCurve": {"kind": "power", "exponent": 1},
+  "speedCurve": {"kind": "power", "exponent": 0.5},
+  "angularAccelerationRadS2": 0.8,
+  "maxAngularSpeedRadS": 1.2,
+  "thermal": {"heatPerSecondAtRated": 10, "maxHeat": 100},
+  "assetId": "asset.outfit.human.drive_mk1"
+}

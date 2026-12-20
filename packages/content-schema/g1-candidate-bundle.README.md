@@ -1,0 +1,5 @@
+# G1 candidate bundle — draft review shape
+
+The two current `g1-candidates` documents wrap faction, license, WIP visual, collision placeholder, utility/fixed-weapon and weapon placeholder records with explicit unapproved provenance/status. This unapproved composite schema checks those actual wrappers using their separate draft candidate-family schemas. Its tests reject fake approval, unknown family/fields, empty records and an identical duplicate. Run `node --test packages/content-schema/g1-candidate-bundle.test.mjs` in the prepared AJV environment.
+
+`uniqueItems` compares full objects: a separately tested record with the same ID and a different display name still passes. A complete global identity registry must reject such duplicate IDs across both wrappers and all source records. This shape also does not resolve references, validate provenance/rights, bind versioned source/GLB bytes, authorize filesystem paths or implement collision, license, faction, weapon or outfit behavior. The wrapper is not an approved authoring envelope, immutable content pack, compiler or W0/G1 acceptance; all component schemas remain provisional.

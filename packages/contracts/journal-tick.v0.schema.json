@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema#",
+  "$id": "https://free-captain.invalid/draft/journal-tick.v0.json",
+  "title": "DRAFT G1 committed room tick record shape",
+  "description": "A candidate shape, not a durable commit, event-order validator, ownership fence, or campaign authorization.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["recordVersion", "campaignId", "roomId", "roomGeneration", "tick", "simVersion", "simHash", "contentVersion", "contentHash", "shipFences", "orderedInputs", "orderedEvents", "appliedExternalEvents"],
+  "properties": {
+    "recordVersion": { "const": 0 },
+    "campaignId": { "$ref": "#/$defs/uuid" },
+    "roomId": { "$ref": "#/$defs/uuid" },
+    "roomGeneration": { "$ref": "#/$defs/positiveSafeInteger" },
+    "tick": { "$ref": "#/$defs/positiveSafeInteger" },
+    "simVersion": { "$ref": "#/$defs/version" },
+    "simHash": { "$ref": "#/$defs/hash" },
+    "contentVersion": { "$ref": "#/$defs/version" },
+    "contentHash": { "$ref": "#/$defs/hash" },
+    "shipFences": { "type": "array", "maxItems": 256, "uniqueItems": true, "items": { "$ref": "#/$defs/shipFence" } },
+    "orderedInputs": { "type": "array", "maxItems": 256, "uniqueItems": true, "items": { "$ref": "#/$defs/inputReference" } },
+    "orderedEvents": { "type": "array", "maxItems": 2048, "uniqueItems": true, "items": { "$ref": "#/$defs/event" } },
+    "appliedExternalEvents": { "type": "array", "maxItems": 2048, "uniqueItems": true, "items": { "$ref": "#/$defs/externalMapping" } }
+  },
+  "$defs": {
+    "uuid": { "type": "string", "minLength": 36, "maxLength": 36, "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?![\\s\\S])" },
+    "hash": { "type": "string", "minLength": 64, "maxLength": 64, "pattern": "^[a-f0-9]{64}(?![\\s\\S])" },
+    "version": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*(?![\\s\\S])" },
+    "actionId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[A-Za-z0-9._-]+(?![\\s\\S])" },
+    "positiveSafeInteger": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+    "nonnegativeSafeInteger": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+    "shipFence": {
+      "type": "object", "additionalProperties": false,
+      "required": ["shipId", "shipGeneration", "ownerRoomId", "ownerRoomGeneration"],
+      "properties": { "shipId": { "$ref": "#/$defs/uuid" }, "shipGeneration": { "$ref": "#/$defs/positiveSafeInteger" }, "ownerRoomId": { "$ref": "#/$defs/uuid" }, "ownerRoomGeneration": { "$ref": "#/$defs/positiveSafeInteger" } }
+    },
+    "inputReference": {
+      "type": "object", "additionalProperties": false,
+      "required": ["streamId", "sequence", "shipId", "shipGeneration", "inputHash", "intraTickOrder"],
+      "properties": { "streamId": { "$ref": "#/$defs/uuid" }, "sequence": { "$ref": "#/$defs/positiveSafeInteger" }, "shipId": { "$ref": "#/$defs/uuid" }, "shipGeneration": { "$ref": "#/$defs/positiveSafeInteger" }, "inputHash": { "$ref": "#/$defs/hash" }, "intraTickOrder": { "$ref": "#/$defs/nonnegativeSafeInteger" } }
+    },
+    "event": {
+      "oneOf": [ { "$ref": "#/$defs/shot" }, { "$ref": "#/$defs/shotRejected" }, { "$ref": "#/$defs/damage" } ]
+    },
+    "shot": {
+      "type": "object", "additionalProperties": false,
+      "required": ["kind", "eventId", "actionId", "shipId", "shipGeneration", "projectileId", "ammoDebited", "intraTickOrder"],
+      "properties": { "kind": { "const": "shot" }, "eventId": { "$ref": "#/$defs/uuid" }, "actionId": { "$ref": "#/$defs/actionId" }, "shipId": { "$ref": "#/$defs/uuid" }, "shipGeneration": { "$ref": "#/$defs/positiveSafeInteger" }, "projectileId": { "$ref": "#/$defs/uuid" }, "ammoDebited": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 }, "intraTickOrder": { "$ref": "#/$defs/nonnegativeSafeInteger" } }
+    },
+    "shotRejected": {
+      "type": "object", "additionalProperties": false,
+      "required": ["kind", "eventId", "actionId", "shipId", "shipGeneration", "reasonCode", "intraTickOrder"],
+      "properties": { "kind": { "const": "shotRejected" }, "eventId": { "$ref": "#/$defs/uuid" }, "actionId": { "$ref": "#/$defs/actionId" }, "shipId": { "$ref": "#/$defs/uuid" }, "shipGeneration": { "$ref": "#/$defs/positiveSafeInteger" }, "reasonCode": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[A-Z][A-Z0-9_]*(?![\\s\\S])" }, "intraTickOrder": { "$ref": "#/$defs/nonnegativeSafeInteger" } }
+    },
+    "damage": {
+      "type": "object", "additionalProperties": false,
+      "required": ["kind", "eventId", "projectileId", "targetId", "targetGeneration", "timeOfImpact", "hullDamage", "intraTickOrder"],
+      "properties": { "kind": { "const": "damage" }, "eventId": { "$ref": "#/$defs/uuid" }, "projectileId": { "$ref": "#/$defs/uuid" }, "targetId": { "$ref": "#/$defs/uuid" }, "targetGeneration": { "$ref": "#/$defs/positiveSafeInteger" }, "timeOfImpact": { "type": "number", "minimum": 0, "maximum": 1 }, "hullDamage": { "type": "number", "exclusiveMinimum": 0, "maximum": 1000000000000000 }, "intraTickOrder": { "$ref": "#/$defs/nonnegativeSafeInteger" } }
+    },
+    "externalMapping": {
+      "type": "object", "additionalProperties": false,
+      "required": ["operationId", "campaignSequence", "eventOrdinal", "targetRoomId", "targetRoomGeneration", "appliedTick", "intraTickOrder"],
+      "properties": { "operationId": { "$ref": "#/$defs/uuid" }, "campaignSequence": { "$ref": "#/$defs/positiveSafeInteger" }, "eventOrdinal": { "$ref": "#/$defs/nonnegativeSafeInteger" }, "targetRoomId": { "$ref": "#/$defs/uuid" }, "targetRoomGeneration": { "$ref": "#/$defs/positiveSafeInteger" }, "appliedTick": { "$ref": "#/$defs/positiveSafeInteger" }, "intraTickOrder": { "$ref": "#/$defs/nonnegativeSafeInteger" } }
+    }
+  }
+}

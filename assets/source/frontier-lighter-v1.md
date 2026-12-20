@@ -1,0 +1,3 @@
+# Frontier lighter — prototype record
+
+Original procedural hull geometry and cockpit frame authored for this prototype on 2026-11-21. The cockpit reuses the project-generated `epsilon-instruments-v1` atlas documented in `assets/source/cockpits/epsilon-instruments-v1.md`; no external hull images or textures were copied. It is an original civilian adaptation, not a canon ship. Ten-crate capacity, 250-credit exchange price, armor and drive figures are provisional gameplay values. JavaScript syntax checks and the port-service purchase tests passed locally. Matched client screenshots and independent visual review remain outstanding.

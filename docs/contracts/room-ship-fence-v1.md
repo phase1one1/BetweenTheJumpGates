@@ -1,0 +1,7 @@
+# Room executor and ship ownership fences v1
+
+**Narrow coordinator acceptance, 2026-11-21.** Authority of the current room executor and authority over each affected ship are separate requirements. A current ship ownership generation does not authorize a replaced room executor, and a current room executor does not authorize a ship that has transferred away. Tentative work from a replaced executor must not be published as committed or trigger irreversible authoritative effects. After a ship ownership transition commits, its stale source must also stop newly simulating that ship, as specified in `ship-transfer-fence-v1.md`.
+
+For a coupled tick, validation and commit must preserve a consistent outcome for all affected ships and effects; filtering stale participants only after shared effects are generated is insufficient. A separately committed campaign event cannot be erased merely because room work is rejected: its durable mapping and redelivery remain governed by `journal-publication-v1.md`.
+
+This is an abstract safety invariant. It does not choose an executor-generation mechanism, lock order, transaction boundary, dependency discovery algorithm, recovery procedure or delivery/ACK policy. Evidence: specification §§26.3 and 31.4, `docs/contracts/room-ship-fence-candidate.md`, and its independent review. Sequential Boolean examples do not establish real concurrency or durable fencing.

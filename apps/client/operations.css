@@ -1,0 +1,187 @@
+#flightOrders{position:absolute;top:5rem;left:3vw;width:min(22rem,44vw);max-height:calc(100dvh - 5rem - clamp(5rem,min(19vw,28vh),19rem) - .5rem);display:flex;flex-direction:column;gap:.45rem;pointer-events:none}
+.flight-order-panels{display:grid;gap:.45rem;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;pointer-events:auto}
+#pilotTrainingHud{flex:none}
+#flightOrders #assignment{position:static;width:auto;max-width:none;padding:.65rem .85rem;pointer-events:auto}
+#assignment #dispatch{font-size:.86rem;line-height:1.35;margin:.18rem 0 .4rem}
+#assignment #dispatch:empty,#assignment #objective:empty,#trackedActions:empty{display:none}
+#assignment #missionChecklist{list-style:none;margin:.2rem 0 .4rem;padding:0;font-size:.84rem;line-height:1.35}
+#assignment #missionChecklist li{margin:.12rem 0;padding-left:1.35rem;position:relative;color:#ccdbe0}
+#assignment #missionChecklist li::before{content:"\2610";position:absolute;left:0;color:#e6b16c}
+#assignment #missionChecklist li[data-done="true"]{color:#85f3bd}#assignment #missionChecklist li[data-done="true"]::before{content:"\2611";color:#85f3bd}
+#assignment #missionClock{font-size:.9rem;font-weight:600;font-variant-numeric:tabular-nums;margin:.2rem 0 .4rem;color:#e6b16c}
+#assignment #chargingPlatforms{font-size:.82rem;line-height:1.35;margin:-.2rem 0 .4rem;text-wrap:balance;color:#ffe0ab}
+#assignment #missionClock[data-warning="true"]{color:#ff6b5f;animation:clockPulse 1s ease-in-out infinite}
+#defenseGrid:not([hidden]){--grid-color:#80e2e6;display:flex;align-items:baseline;flex-wrap:wrap;gap:.18rem .5rem;margin:.25rem 0 .45rem;font-size:.86rem;font-weight:600;font-variant-numeric:tabular-nums}
+#defenseGrid[data-state="warning"]{--grid-color:#ffc36b}
+#defenseGrid:is([data-state="critical"],[data-state="failed"]){--grid-color:#ff796d}
+#defenseGrid .grid-bonus{color:#adbfca;font-size:.78rem;font-weight:400}
+#defenseGrid .grid-bonus:empty{display:none}
+#defenseGrid .grid-bonus[data-earned="true"]{color:#85f3bd;font-weight:600}
+#defenseGrid b{margin-left:auto;color:var(--grid-color)}
+#defenseGrid div{position:relative;flex:0 0 100%;height:.48rem;background:#223745;box-shadow:0 0 0 1px #49606c}
+#defenseGrid div::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(to right,transparent 0 calc(25% - 1px),#08131eb3 calc(25% - 1px) 25%)}
+#defenseGrid i{display:block;height:100%;background:var(--grid-color)}
+#assignment #battleBar{margin:.2rem 0 .4rem;font-size:.8rem;font-variant-numeric:tabular-nums}
+#assignment #battleBar b{display:block;height:.42rem;margin:.12rem 0;background:#14212b;border:1px solid #2f4352}
+#assignment #battleBar i{display:block;height:100%;width:100%}
+#assignment #battleBar.has-limit b:first-child{position:relative}
+#assignment #battleBar.has-limit b:first-child::after{content:"";position:absolute;left:var(--ally-limit);top:-1px;bottom:-1px;width:2px;transform:translateX(-50%);background:#ffad83;box-shadow:0 0 0 1px #07141c}
+#assignment #battleBar i[data-side=allies]{background:#5fd6a3}#assignment #battleBar i[data-side=enemies]{background:#e0645a}
+#assignment #wardBar{margin:.2rem 0 .4rem;font-size:.8rem;font-variant-numeric:tabular-nums}#assignment #wardBar b{display:block;height:.42rem;margin:.12rem 0;background:#14212b;border:1px solid #2f4352}#assignment #wardBar i{display:block;height:100%;width:0;background:#e0a35a}#assignment #wardBar span{color:#ccdbe0}#assignment #wardBar[data-warning="true"] i{background:#e0645a}#assignment #wardBar[data-warning="true"] span{color:#ff6b5f}
+#assignment #battleBar span{color:#ccdbe0}#assignment #battleBar[data-warning="true"] span{color:#ff6b5f}
+#assignment #missionChecklist li[data-failed="true"]{color:#ffad98}
+#assignment #missionChecklist li[data-failed="true"]::before{content:"×";color:#ffad98}
+#assignment #wardBar[data-hull="true"][data-warning="false"] i{background:#5fd6a3}
+#assignment :is(#battleBar,#wardBar,#defenseGrid)[data-priority="primary"]{font-weight:600}
+#assignment :is(#battleBar,#wardBar)[data-priority="primary"] b{height:.58rem}
+#assignment :is(#battleBar,#wardBar)[data-priority="secondary"] b,#assignment #defenseGrid[data-priority="secondary"] div{height:.28rem}
+@keyframes clockPulse{50%{opacity:.55}}@media(prefers-reduced-motion:reduce){#assignment #missionClock[data-warning="true"]{animation:none}}
+#assignment button,#courseReadout button,#openActivities{font-size:.8rem;padding:.3rem .55rem}
+#trackedActions button{margin:0 .3rem .35rem 0}
+#courseReadout{padding:.3rem .55rem;text-shadow:0 1px 3px #000;background:#071320a6;color:#b6cfd8;font-size:.75rem;pointer-events:auto}
+#courseReadout #bearing{font-size:.69rem;letter-spacing:.045em}
+#activityControls>div:not(:empty),#activityControls>small:not(:empty){display:block;margin:.6rem 0}
+#activityControls button{margin:.2rem}
+#flightActivities,#flightComms{max-height:76dvh;overflow:auto}
+.cycle-contact{display:none}
+#contactGroups:not([hidden]){display:flex;flex-wrap:wrap;gap:.22rem;margin:.25rem 0}
+.flight-order-panels #flightComms:has(#contactGroups button[name=escorts]) #hailHiredCrews{display:none}
+#flightComms #contactGroups button{font:inherit;font-size:.76rem;color:#c5dbe3;border:1px solid #476471;background:#0b1c27;border-radius:3px;padding:.2rem .35rem;cursor:pointer}
+#flightComms #contactGroups button:hover,#flightComms #contactGroups button:focus-visible{border-color:#ecce94}
+#flightComms #contactGroups button[aria-pressed=true]{background:#153a38;border-color:#86dabe;color:#acffe2}
+#flightOrders:has(#flightComms[open]){z-index:5}
+.flight-order-panels:has(>#flightComms[open]){grid-auto-rows:max-content}
+.flight-order-panels>#flightComms{position:static;inset:auto;box-sizing:border-box;width:100%;min-width:0;max-height:46dvh;margin:0;padding:.55rem .7rem;pointer-events:auto;scrollbar-width:thin;color:#e9f4f7;background:rgb(6 19 29 / 68%);border:0;border-left:2px solid #83cbd3;text-shadow:0 1px 3px #000}
+.flight-order-panels>#flightComms .radio-heading{margin:0 0 .3rem}
+.flight-order-panels>#flightComms h2{font-size:.94rem}
+.flight-order-panels>#flightComms :is(p,label,select,button){font-size:.8rem;line-height:1.35}
+.flight-order-panels>#flightComms :is(p,select){margin:.25rem 0}
+.flight-order-panels>#flightComms select{padding:.25rem .45rem;width:100%}
+.hail-contact-label,.hail-contact-actions{display:flex;align-items:center;gap:.3rem;flex-wrap:wrap}
+.hail-contact-label{justify-content:space-between}
+#hailContactDistance{color:#a8d6df;font-size:.8rem;font-variant-numeric:tabular-nums}
+.flight-order-panels>#flightComms button{padding:.23rem .48rem}
+.flight-order-panels>#flightComms .cycle-contact{display:inline}
+.flight-order-panels>#flightComms .radio-heading button::after{content:' H' / '';color:#a1efc9;font:700 .74rem monospace}
+.flight-order-panels>#flightComms .flight-key-guide{background:transparent;justify-content:flex-end;padding:.15rem 0 0;font-size:.73rem}
+.flight-order-panels>#flightComms .flight-key-guide:has(button:first-of-type[hidden]){display:none}
+.flight-order-panels>#flightComms #duelOrders{margin-top:.4rem;padding-top:.3rem}
+.radio-heading{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:1rem}
+.radio-heading h2{font-size:1.25rem}
+body>header:has(#openHireRadio:not([hidden])){gap:.6rem}
+body>header:has(#openHireRadio:not([hidden])) .brand{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body>header:has(#openHireRadio:not([hidden])) button{margin-left:0;white-space:nowrap}
+@media(max-width:1250px){body>header:has(#openHireRadio:not([hidden])) .sector{display:none}}
+@media(max-width:950px){body>header:has(#openHireRadio:not([hidden])) button kbd{display:none}}
+#hailHiredCrews{display:block;margin-bottom:.5rem}
+#hireRadio{width:min(37rem,94vw);padding:1.15rem;max-height:86dvh;overflow:auto;overscroll-behavior:contain}
+#hireRadio .radio-heading{margin-bottom:.75rem}
+#hireRadio .hire-orders{display:flex;gap:.5rem;flex-wrap:wrap}
+#hireRadio button{font-size:.88rem;padding:.4rem .65rem}
+#hireRadio button[aria-pressed=true]{color:#a4ecd5;border-color:#6ac3ac;background:#143939}
+#hireRadio p{margin:.5rem 0;font-size:.87rem;line-height:1.4}
+#hireOrderStatus{color:#a4ecd5}
+#hireRoster>div{display:flex;align-items:center;justify-content:space-between;gap:.4rem 1rem;flex-wrap:wrap;border-top:1px solid #3c5563;padding:.65rem 0}
+#hireRoster span{display:block;color:#c2d6e0;font-size:.88rem;font-variant-numeric:tabular-nums}
+#hireRoster .leaving{color:#ffd29f}
+#hireRadio #hireTerms{border-left:2px solid #e7ac61;background:#182a38;padding:.55rem .75rem;color:#ffdcb1;margin-bottom:0}
+#radioReply:empty{display:none}
+#radioReply{border-left:2px solid #85d8bc;padding-left:.7rem;line-height:1.35;white-space:pre-line}
+/* P6: Psi Corps compliance-deal buttons under the hail reply, one wrapped row, readable at phone width */
+#psiDeals{display:flex;flex-wrap:wrap;gap:.4rem;margin:.5rem 0}
+#psiDeals button{flex:1 1 11rem;min-height:2.6rem;padding:.4rem .7rem;text-align:left;line-height:1.25;color:#e6edf0;background:#10212d;border:1px solid #748c98;border-left:2px solid #85d8bc;cursor:pointer}
+#psiDeals button:hover,#psiDeals button:focus-visible{background:#233642}
+#psiDeals button:disabled{color:#8a9aa0;border-color:#466571;border-left-color:#466571;cursor:not-allowed}
+#psiDeals[hidden]{display:none}
+#flightComms #psiDeals button.patrol-choice{flex-basis:44%;min-height:2.3rem;padding:.22rem .32rem;font-size:.76rem;line-height:1.22}
+@media(max-width:650px){#flightOrders{top:4.4rem;width:48vw}#flightOrders #assignment{padding:.4rem .55rem}#assignment #objective{font-size:.95rem}}
+.choice-impact{font-size:.88rem;line-height:1.4;margin:.15rem 0 .65rem}
+.flight-tools{display:flex;justify-content:flex-end;align-items:center;flex-wrap:wrap;gap:.35rem}
+.flight-tools button{font-size:.8rem;padding:.3rem .55rem}
+#assignment .mission-orders{margin-top:.55rem;max-height:40dvh;overflow:auto;overscroll-behavior:contain}
+.mission-orders summary{position:sticky;top:0;padding:.5rem .65rem;background:#173329;color:#acffce;font-weight:600;cursor:pointer}
+.mission-option{margin:.45rem 0;padding:.5rem .65rem;border-left:2px solid #629682;background:#11212b}
+#assignment .mission-option p{margin:.35rem 0 0;font-size:.85rem;line-height:1.4}
+#assignment[data-tracking="false"]:not([data-mission-system="true"]):has(#disableWarning[hidden]){display:none}
+#navigation #championContact{max-width:min(24rem,90vw);font-size:.76rem;color:#ffdb9b;border-color:#b38553}
+#flightRadio{
+  anchor-name:--flight-radio;
+  --radio-top:calc(clamp(4.7rem,12vh,7.25rem) + var(--flight-warning-shift,0rem));--radio-accent:#9de8dd;
+  position:fixed;top:var(--radio-top);left:50%;z-index:13;
+  width:min(37rem,calc(100vw - 2rem),max(29rem,100vw - 51rem));max-height:max(8rem,calc(50dvh - var(--radio-top) - 2.5rem + var(--radio-room,0rem)));box-sizing:border-box;
+  display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:start;gap:.75rem;
+  padding:.72rem .78rem;background:linear-gradient(145deg,#15273be8,#08131ee8 60%);
+  border:1px solid color-mix(in srgb,var(--radio-accent) 50%,#18283b);border-inline-start:3px solid var(--radio-accent);
+  border-radius:.35rem;box-shadow:0 .55rem 1.4rem #0008;color:#eef6ff;pointer-events:none;
+  transform:translate(-50%,0);opacity:1;transition:opacity .17s ease,transform .17s ease;
+}
+#flightRadio[data-state=closing]{opacity:0;transform:translate(-50%,-.35rem)}
+@starting-style{#flightRadio[data-state=open]{opacity:0;transform:translate(-50%,-.35rem)}}
+#hud:is([hidden],[inert]) + #flightRadio{display:none}
+.radio-announcement{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
+#flightRadio .radio-body{min-height:0;max-height:calc(max(8rem,50dvh - var(--radio-top) - 2.5rem + var(--radio-room,0rem)) - 1.5rem);overflow:auto;overscroll-behavior:contain;padding-right:.15rem}
+#flightRadio .radio-body.mission-scene-card{border:0;margin:0;padding:0 .15rem 0 0;background:none;pointer-events:auto}
+#flightRadio .radio-portrait-frame{position:relative;overflow:hidden;width:3.85rem;height:3.85rem;background:#0a1520;border:1px solid color-mix(in srgb,var(--radio-accent) 56%,#1b293c);border-radius:.24rem}
+#flightRadio .radio-portrait{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center top}
+#flightRadio .radio-portrait-frame[data-kind=controller] .radio-portrait{inset:auto;top:calc(var(--radio-row) * -100%);left:calc(var(--radio-column) * -100%);width:300%;height:300%;max-width:none;object-fit:fill}
+#flightRadio .radio-portrait-frame[data-kind=badge] .radio-portrait{box-sizing:border-box;padding:16%;object-fit:contain}
+#flightRadio .radio-header{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;column-gap:.43rem}
+#flightRadio .radio-insignia{width:1.3rem;height:1.3rem}
+#flightRadio .radio-portrait-frame[data-kind=badge] + .radio-body .radio-insignia{display:none}
+#flightRadio .radio-portrait-frame[data-kind=badge] + .radio-body .radio-sender{grid-column:1 / 3}
+#flightRadio .radio-sender{display:flex;align-items:baseline;flex-wrap:wrap;gap:.08rem .48rem}
+#flightRadio .radio-speaker{color:var(--radio-accent);font-size:1.06rem;font-weight:700;overflow-wrap:anywhere}
+#flightRadio .radio-faction{color:#c2d2e1;font-size:.76rem;letter-spacing:.06em}
+#flightRadio :is(.radio-title,.radio-text){grid-column:1/-1;margin:.3rem 0 0;line-height:1.38;overflow-wrap:anywhere}
+#flightRadio .radio-title{font-size:.84rem;font-weight:650;color:#c3d7e6}
+#flightRadio .radio-text,#flightRadio .mission-hail-copy>.mission-scene{font-size:1.05rem;white-space:pre-line}
+#flightRadio .radio-wave{height:.9rem;display:flex;align-items:center;gap:.15rem;color:var(--radio-accent)}
+#flightRadio .radio-wave i{width:2px;height:28%;border-radius:2px;background:currentColor;animation:radio-wave .6s ease-in-out alternate 5 both}
+#flightRadio .radio-wave i:nth-child(2n){height:55%;animation-delay:.16s}
+#flightRadio .radio-wave i:nth-child(3n){height:87%;animation-delay:.24s}
+#flightRadio .radio-wave i:nth-child(4){height:100%;animation-delay:.34s}
+@keyframes radio-wave{from{transform:scaleY(.44);opacity:.64}to{transform:scaleY(1);opacity:1}}
+#flightRadio .radio-actions,#flightRadio .radio-actions>div:not(.mission-actions){display:flex;align-items:flex-start;flex-wrap:wrap;gap:.3rem}
+#flightRadio .radio-actions{margin-top:.5rem}
+#flightRadio button{pointer-events:auto;min-height:1.75rem;padding:.26rem .48rem;font:inherit;font-size:.83rem;white-space:normal;color:#edf6ff;background:#15283b;border:1px solid #58768c;border-radius:.23rem;cursor:pointer}
+#flightRadio button:not(:disabled):is(:hover,:focus-visible){border-color:var(--radio-accent);background:#243c52}
+#flightRadio button:disabled{color:#b6c3ce;opacity:.7;cursor:default}
+#flightRadio .radio-dismiss{width:1.58rem;min-height:1.55rem;padding:0;font-size:1.05rem;color:var(--radio-accent)}
+#flightRadio .radio-dismiss::after{display:none}
+body.flying-pointer #flightRadio :is(.radio-body,button){pointer-events:none}
+/* While a warning shows (flight.css) a choice card gives up its title and some spacing, so the answers still fit above the crosshair. */
+body:has(#hud:not([hidden]) #flightWarnings>:not([hidden])) #flightRadio[data-source=choice]{--radio-room:1.25rem}
+body:has(#hud:not([hidden]) #flightWarnings>:not([hidden])) #flightRadio[data-source=choice] .radio-title{display:none}
+body:has(#hud:not([hidden]) #flightWarnings>:not([hidden])) #flightRadio[data-source=choice] .mission-choice-facts{margin:0}
+body:has(#hud:not([hidden]) #flightWarnings>:not([hidden])) #flightRadio[data-source=choice] .radio-actions{margin-top:.2rem}
+/* Nuclear launch and reactor breach together take two rows: every card gives up its title so it still clears the crosshair labels. */
+body:has(#hud:not([hidden]) #flightWarnings>#nuclearLaunchWarning:not([hidden])):has(#hud:not([hidden]) #flightWarnings>#blastWarning:not([hidden])) #flightRadio .radio-title{display:none}
+@media(max-width:650px){#flightRadio{--radio-top:calc(5.3rem + var(--flight-warning-shift,0rem));gap:.48rem}#flightRadio .radio-portrait-frame{width:2.6rem;height:2.6rem}}
+@media(prefers-reduced-motion:reduce){#flightRadio{transition:none}#flightRadio .radio-wave i{animation:none}}
+#radioReply[data-mirrored=true]{display:none}
+#distressTerms button{margin-top:.35rem}
+#distressTerms:has([data-choice]:not([hidden])) button:not([hidden]){display:block;width:100%;text-align:left}
+#distressTerms [data-choice] {border-color:#83cbd3}
+.flight-order-panels>#flightComms:has(#distressTerms:not([hidden]) [data-choice]:not([hidden]),#psiDeals:not([hidden]) .patrol-choice){grid-row:1;max-height:58dvh}
+#duelOrders{margin-top:.8rem;padding-top:.65rem;border-top:1px solid #455765}
+#duelOrders p{margin:.3rem 0 .6rem}
+#duelOrders button{margin:.2rem .35rem .2rem 0}
+#duelOrders label{display:block}
+#duelOrders input{width:6rem;margin-left:.45rem}
+.flight-key-guide{display:flex;align-items:center;gap:.5rem;padding:.35rem .6rem;background:#11232f;color:#d8eeee;pointer-events:auto}
+#hud>.flight-key-guide{position:absolute;bottom:1rem;left:50%;transform:translateX(-50%);z-index:8}
+.flight-key-guide button{padding:.2rem .4rem}
+.flight-key-guide[hidden],.flight-key-guide button[hidden]{display:none}
+[data-flight-slot]::after{content:attr(data-flight-slot) / "";display:inline-block;font:700 .78rem/1.3 monospace;color:#0a1e1a;background:#a1efc9;border-radius:2px;padding:0 .3em;margin-left:.45em;vertical-align:middle}
+[data-ui-key]:not([data-flight-slot])::after{content:attr(data-ui-key) / "";display:inline-block;align-self:center;justify-self:start;width:max-content;font:600 .7rem/1.25 monospace;color:#c4e9dd;background:#142c31;border:1px solid #567676;border-radius:3px;padding:0 .25em;margin-inline-start:.35em;vertical-align:middle}
+#pilotInformation .mount-slot[data-ui-key]::after{position:absolute;bottom:0;right:0;margin:0}
+.shortcut-pages{position:sticky;bottom:0;display:flex;align-items:center;gap:.5rem;width:fit-content;padding:.3rem;background:#102631;color:#d1fff0}
+#onwardTransfer{border-left:2px solid #83cbd3;background:#081724eb;padding:.5rem .72rem;font-size:.84rem;line-height:1.35}
+#onwardTransfer strong{color:#9de7ed}
+#onwardTransfer span,#onwardTransfer small{display:block;color:#bfd5dd}
+#onwardTransfer button{display:block;pointer-events:auto;margin-top:.3rem;width:100%;padding:.3rem .42rem;text-align:left;font-size:.83rem}
+#onwardTransfer small{font-size:.75rem}
+.flight-order-panels:has(>#flightComms[open]) #onwardTransfer{display:none}
+body:has(#flightRadio[data-source=warrant]:not([hidden])) .flight-order-panels>#flightComms[open],
+.flight-order-panels>#flightComms:has(#psiDeals:not([hidden]) .transfer-choice){grid-row:1;max-height:58dvh}
+#flightComms:has(.transfer-choice) #contactGroups{display:none}

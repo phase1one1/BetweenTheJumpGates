@@ -1,0 +1,7 @@
+# Journal tick identity v1
+
+**Narrow coordinator acceptance, 2026-11-21.** Within the durable journal, at most one committed batch may occupy a validated `(campaignId, roomId, roomGeneration, tick)` tuple. Each of the four fields participates in equality. A second insertion at an occupied tuple must not create another committed batch, regardless of whether its proposed bytes match the first. Authorized discovery of an existing result and handling of conflicting retries remain separate decisions.
+
+This is an abstract uniqueness rule from specification §26.3, not a storage implementation. That section calls the third field `generation`; this contract names it `roomGeneration` as the coordinator's room-executor interpretation. Its relationship to a persisted executor fence remains open. The mapping between a room ID and its campaign and logical `(system, phase, instance)` also remains open; distinct logical rooms must not alias or split through an inconsistent mapping. Unique keys do not themselves fence stale executors, establish tick ordering, or settle event IDs, field encodings, authentication, recovery or outbox delivery.
+
+Evidence: `docs/contracts/journal-tick-identity-candidate.md`, `docs/reviews/journal-tick-identity-independent-review.md`, and `tools/reference/journal-tick-identity-candidate.test.mjs`. The sequential examples do not prove a database uniqueness constraint under races or ambiguous commits.

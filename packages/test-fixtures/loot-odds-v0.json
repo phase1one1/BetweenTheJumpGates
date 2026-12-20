@@ -1,0 +1,8 @@
+{
+  "status": "draft-arithmetic-only",
+  "source": "Design specification v1.3 section 27.3",
+  "rarities": ["common", "uncommon", "rare", "epic", "relic"],
+  "rowsPercent": [[70,25,5,0,0],[50,32,15,3,0],[25,36,28,10,1],[10,25,40,22,3],[5,15,35,38,7]],
+  "qualityFormula": "4 * (difficultyIndex + 0.5 * storyDepthIndex) / 6",
+  "note": "No RNG, pity, item pool, rewards, claims or authorization are implemented."
+}

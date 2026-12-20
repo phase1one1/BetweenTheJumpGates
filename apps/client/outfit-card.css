@@ -1,0 +1,93 @@
+/* Compact outfit stat card. One component for the Dealer, Ship locker and Bonded Storage panes and the ship-slot hover card.
+   Grade colours follow Diablo II: Regular white, Rare yellow, Unique amber-orange (owner 2026-11-29: gold looked like Rare). */
+:root{--grade-regular:#f2f6f7;--grade-rare:#ffe84a;--grade-unique:#ff8a2a;--grade-elite:#f19df5;--oc-good:#6fdc8f;--oc-bad:#ff7f6e}
+.oc{--grade:var(--grade-regular);box-sizing:border-box;display:flex;flex-direction:column;gap:.45rem;padding:.6rem .7rem;min-width:0;color:#d5e2e7;font-size:.8rem;line-height:1.3;text-align:left}
+.oc[data-grade=rare]{--grade:var(--grade-rare)}
+.oc[data-grade=unique]{--grade:var(--grade-unique)}
+.oc[data-grade=elite]{--grade:var(--grade-elite)}
+.oc-head{display:flex;gap:.55rem;align-items:center;min-width:0}
+.oc-art{position:relative;flex:none;width:3.2rem;height:3.2rem;border:1px solid color-mix(in srgb,var(--grade) 55%,#2c4452);background:radial-gradient(ellipse at center,#203744,#09151e 76%);overflow:hidden}
+.oc-art .equipment-illustration{position:absolute;inset:0;display:block;width:100%;height:100%;max-width:none;object-fit:contain;border:0;border-radius:0}
+.oc-id{min-width:0;flex:1}
+.oc-name{font:600 1.05rem/1.15 Georgia,serif;color:var(--grade);overflow-wrap:anywhere}
+.oc[data-grade=unique] .oc-name{text-shadow:0 0 .6rem #ff8a2a88}
+.oc[data-grade=elite] .oc-name{text-shadow:0 0 .6rem #f19df577}
+.oc-type{display:flex;flex-wrap:wrap;align-items:center;gap:.2rem .5rem;margin-top:.1rem;color:#9fb6bf;font-size:.74rem}
+.oc-badge{padding:0 .4rem;border:1px solid #6fdc8f;border-radius:.6rem;color:#8cf0ad;font-size:.68rem;font-weight:700;letter-spacing:.03em;text-transform:uppercase}
+.oc-ident{color:#cfe0e6;font-size:.78rem}
+.oc-core{display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));gap:.3rem;padding:.35rem 0;border-top:1px solid #35505f;border-bottom:1px solid #35505f}
+.oc-stat{min-width:0;text-align:center}
+.oc-value{color:#fff;font:600 1.3rem/1.1 Georgia,serif;white-space:nowrap}
+.oc-core[style*="--n: 4"] .oc-value,.oc-core[style*="--n:4"] .oc-value{font-size:1.12rem}
+.oc-unit{margin-left:.1rem;font:500 .7rem/1 system-ui,sans-serif;color:#a8bec7}
+.oc-label{margin-top:.1rem;color:#9fb6bf;font-size:.68rem;letter-spacing:.02em}
+.oc-delta{margin-top:.05rem;font-size:.72rem;font-weight:700;white-space:nowrap}
+.oc-delta[data-dir=up]{color:var(--oc-good)}
+.oc-delta[data-dir=down]{color:var(--oc-bad)}
+.oc-skilled-value,.oc-skill-preview,.oc-cmp.oc-skilled-value{display:none}
+.outfitter-skill-preview .oc-fitted-value{display:none}
+.outfitter-skill-preview .oc-skilled-value{display:inline}
+.outfitter-skill-preview .oc-delta.oc-skilled-value{display:block}
+.outfitter-skill-preview .oc-cmp.oc-skilled-value{display:grid}
+.outfitter-skill-preview .oc-skill-preview{display:grid;gap:.35rem;padding:.5rem;border-left:2px solid #e6b877;background:#142d38}
+.oc-skill-heading{font-weight:700;color:#f4c578}
+.oc-skill-source{font-size:.72rem;color:#a9c7cb}
+.oc-boosts{margin:0;padding:0;list-style:none;display:grid;gap:.12rem;color:#8fa8ff;font-size:.8rem;font-weight:600}
+.oc-boosts li{margin:0;padding:0;overflow-wrap:anywhere}
+.oc-signature{color:var(--grade-unique);font-size:.76rem;line-height:1.3}
+.oc[data-grade=elite] .oc-signature{color:var(--grade-elite)}
+.oc-tradeoff,.oc-skill-interaction{font-size:.76rem;overflow-wrap:anywhere}
+.oc-tradeoff{color:#ffaca0}
+.oc-skill-interaction{color:#b3cbd8}
+.oc-props{margin:0;padding:0;list-style:none;display:grid;gap:.12rem;color:#9bc7ff;font-size:.78rem}
+.oc-props li{margin:0;padding:0;overflow-wrap:anywhere}
+.oc-props li::before{content:"\00B7";margin-right:.35rem;color:#6e8d9b}
+.oc-reqs{display:flex;flex-wrap:wrap;gap:.15rem .6rem;color:#8fa6af;font-size:.72rem}
+.oc-req[data-met=false]{color:var(--oc-bad);font-weight:700}
+.oc-unmet{color:var(--oc-bad);font-size:.72rem}
+.oc-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.4rem;padding-top:.4rem;border-top:1px solid #35505f}
+.oc-price{color:#ffd39b;font-weight:700;font-size:.9rem}
+.oc-actions{display:flex;flex-wrap:wrap;gap:.35rem;flex:1 1 auto;justify-content:flex-end}
+#serviceDesk .oc-actions button,.oc-actions button{margin:0;flex:1 1 auto}
+.oc-about{border-top:1px solid #35505f;padding-top:.3rem;font-size:.76rem}
+.oc-about summary{cursor:pointer;color:#9fb6bf;font-size:.74rem}
+.oc-about-body{display:grid;gap:.3rem;padding-top:.3rem;color:#b9cbd3}
+.oc-about-meta{color:#ffd39b;font-size:.72rem}
+.oc-quote{font-style:italic;color:#d8c6a2;font-size:.76rem}
+/* Compact comparison: fit problem first, only changed stats, one fitting line with a bar. */
+.oc-cmp{display:grid;gap:.28rem;padding:.45rem .5rem;border:1px solid #35505f;background:#081620}
+.oc-cmp-h{color:#9fb6bf;font-size:.7rem;letter-spacing:.03em;text-transform:uppercase;font-weight:700}
+.oc-cmp-h b{color:#d5e2e7;text-transform:none;letter-spacing:0}
+.oc-alert{padding:.35rem .45rem;border-left:3px solid var(--oc-bad);background:#2a0f0d;color:#ffb1a6;font-size:.76rem;line-height:1.3}
+.oc-alert strong{display:block;color:var(--oc-bad);font-size:.8rem}
+.oc-note{color:#cfe0e6;font-size:.74rem}
+.oc-dlist{margin:0;padding:0;list-style:none;display:grid;gap:.12rem;font-size:.78rem}
+.oc-dlist li{display:flex;justify-content:space-between;gap:.5rem}
+.oc-k{color:#9fb6bf}
+.oc-v{color:#eef4f6;font-weight:600;white-space:nowrap}
+.oc-v span[data-dir=up]{color:var(--oc-good)}
+.oc-v span[data-dir=down]{color:var(--oc-bad)}
+.oc-fitline{display:flex;justify-content:space-between;gap:.4rem;font-size:.74rem;color:#9fb6bf}
+.oc-fitvalue{color:#eef4f6;font-weight:600;white-space:nowrap}
+.oc-fitvalue[data-over=true]{color:var(--oc-bad)}
+.oc-bar{height:4px;background:#173040;position:relative;overflow:hidden}
+.oc-bar i{position:absolute;left:0;top:0;bottom:0;background:#5f8ea3}
+.oc-bar i[data-kind=add]{background:var(--oc-good)}
+.oc-bar i[data-kind=over]{background:var(--oc-bad)}
+.oc-bar i[data-kind=free]{background:#35604a}
+/* Show detailed stats: collapsed on every card, grouped, two columns. */
+.oc-more{border-top:1px solid #35505f;padding-top:.3rem}
+.oc-more summary{cursor:pointer;color:#9bc7ff;font-size:.76rem}
+.oc-details{margin:.3rem 0 0;display:grid;grid-template-columns:1fr 1fr;gap:.12rem .7rem;font-size:.74rem}
+.oc-det{display:flex;justify-content:space-between;gap:.35rem;border-bottom:1px dotted #22394a;padding:.05rem 0}
+.oc-det dt{color:#9fb6bf}
+.oc-det dd{margin:0;color:#e4edf1;font-weight:600;text-align:right}
+.oc-det-h{grid-column:1/-1;margin-top:.2rem;color:#9fb6bf;font-size:.66rem;text-transform:uppercase;letter-spacing:.04em;font-weight:700}
+.oc-guide{color:#9bc7ff}
+/* Hover card on a ship slot: same card, fixed position, never takes pointer events. */
+.oc-pop{position:fixed;z-index:60;width:min(18rem,calc(100vw - 1rem));border:1px solid color-mix(in srgb,var(--grade-regular) 40%,#456072);background:#07121bfa;box-shadow:0 .5rem 1.5rem #000b;pointer-events:none}
+.oc-pop[data-grade=rare]{border-color:var(--grade-rare)}
+.oc-pop[data-grade=unique]{border-color:var(--grade-unique)}
+.oc-pop[data-grade=elite]{border-color:var(--grade-elite)}
+.oc-pop[hidden]{display:none}
+.oc-pop .oc-foot,.oc-pop .oc-more{display:none}

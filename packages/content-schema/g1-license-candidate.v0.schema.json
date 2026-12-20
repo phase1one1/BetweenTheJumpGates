@@ -1,0 +1,18 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "$id":"https://free-captain.invalid/draft/g1-license-candidate.v0.json",
+  "title":"Unapproved G1 license candidate shape",
+  "description":"Review-only placeholder; no grant or revocation behavior is specified.",
+  "type":"object",
+  "additionalProperties":false,
+  "required":["id","kind","displayName","status","subjectScope","grantPolicy","revocationPolicy"],
+  "properties":{
+    "id":{"$ref":"https://free-captain.invalid/schema/content-id.v1.json"},
+    "kind":{"const":"license"},
+    "displayName":{"type":"string","minLength":1,"maxLength":120,"pattern":"\\S"},
+    "status":{"const":"candidate_unapproved"},
+    "subjectScope":{"const":"character"},
+    "grantPolicy":{"const":"unresolved"},
+    "revocationPolicy":{"const":"unresolved"}
+  }
+}

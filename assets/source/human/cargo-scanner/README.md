@@ -1,0 +1,9 @@
+# Cargo scanner — original WIP inspection blockout
+
+Original procedural technical geometry for the unresolved example `outfit.human.cargo_scanner`; **not** an approved outfit record, canonical design, functioning sensor, completed asset or production model. No external model or imagery was used. Source tier inspired/original; usage approval, provenance owner and independent visual review remain open. Generator is editable source, not a Blender file.
+
+Run `node assets/source/human/cargo-scanner/generate.mjs`; output `assets/runtime/human/cargo_scanner.blockout.v001.glb`. Four simple box volumes suggest a housing, aperture, mounting foot and bus coupler. Units are meters, right-handed +X right, +Y up, −Z forward. Identity `scanner_root`/`install_origin` is a candidate slot pivot; `sensor_aperture_01` at `(0,0,-0.7)` is a visual anchor only, not a registered detection emitter or evidence of sensor range/occlusion behavior. The approximately 0.8 × 0.8 × 1.2 m envelope is a provisional visualization and has not been checked against the sample utility slot.
+
+Run `node --test assets/source/human/cargo-scanner/validate.test.mjs` for local structural/negative checks. It does not establish in-engine fit, physics, power consumption, sensor gameplay, collision, LOD, textures, hardware performance, actual outfit registry or art acceptance. This WIP asset cannot resolve an accepted G1 pack by itself.
+
+2026-11-21: generator SHA-256 `fc3d1b2e2c5f7a3bb84ab4871e1f320a2433bf3f8f5af6cf3945e2317d711ef7`; GLB SHA-256 `5a9c102c406c8da5c57a9312eec379a60ec10800291976bf4112b3bb773becae`. Two structural/negative tests passed with 48 nondegenerate indexed triangles; Khronos validator reported 0 errors, 0 warnings and 2 informational empty anchor nodes. No renderer/fit review was performed in this task.

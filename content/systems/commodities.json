@@ -1,0 +1,48 @@
+{
+  "provenance": "Original civilian trade goods and provisional playtest prices for Between Jumpgates.",
+  "goods": {
+    "pressure-seals": {"name":"Pressure seals","massKg":84,"volumeM3":0.6,"hold":1,"warSensitivity":0.4},
+    "preserved-food": {"name":"Preserved food","massKg":310,"volumeM3":1,"hold":1,"warSensitivity":0.8},
+    "medical-supplies": {"name":"Medical supplies","massKg":105,"volumeM3":0.8,"hold":1,"warSensitivity":1},
+    "machine-spares": {"name":"Machine spares","massKg":620,"volumeM3":2,"hold":2,"warSensitivity":0.5},
+    "circuit-modules": {"name":"Circuit modules","massKg":120,"volumeM3":0.7,"hold":1,"warSensitivity":0.3},
+    "drive-coolant": {"name":"Drive coolant","massKg":480,"volumeM3":1.6,"hold":2,"warSensitivity":0.8},
+    "relief-cloth": {"name":"Relief cloth","massKg":67,"volumeM3":0.7,"hold":1,"warSensitivity":0.6},
+    "selari-silks": {"name":"Selari silks","properName":true,"massKg":35,"volumeM3":0.6,"hold":1,"warSensitivity":0,"luxury":true,"suppliedBy":"centauri"},
+    "luminous-prisms": {"name":"Luminous prisms","massKg":90,"volumeM3":0.7,"hold":1,"warSensitivity":0,"luxury":true,"suppliedBy":"minbari"},
+    "anvil-alloy": {"name":"Anvil memory alloy","massKg":390,"volumeM3":1.8,"hold":2,"warSensitivity":0.6,"suppliedBy":"drazi"},
+    "vree-sensor-glass": {"name":"Vree sensor glass","properName":true,"massKg":110,"volumeM3":0.8,"hold":1,"warSensitivity":0.2,"suppliedBy":"narn"},
+    "tungsten-concentrate": {"name":"Tungsten concentrate","massKg":420,"volumeM3":0.6,"hold":1,"warSensitivity":0.7}
+  },
+  "profiles": {
+    "trade": {
+      "preserved-food":[20,15,54],"medical-supplies":[33,25,50],"machine-spares":[51,40,40],
+      "circuit-modules":[34,26,48],"drive-coolant":[46,36,38],"relief-cloth":[26,19,38],"tungsten-concentrate":[65,51,20]
+    },
+    "rescue": {
+      "preserved-food":[37,29,25],"medical-supplies":[55,44,22],"machine-spares":[55,44,25],
+      "circuit-modules":[46,37,25],"drive-coolant":[54,43,26],"relief-cloth":[45,37,24],"tungsten-concentrate":[63,46,16]
+    },
+    "industry": {
+      "preserved-food":[35,28,30],"medical-supplies":[45,35,34],"machine-spares":[29,21,56],
+      "circuit-modules":[45,34,30],"drive-coolant":[27,20,50],"relief-cloth":[32,24,28],"tungsten-concentrate":[79,65,30]
+    },
+    "science": {
+      "preserved-food":[34,26,28],"medical-supplies":[41,31,31],"machine-spares":[61,49,25],
+      "circuit-modules":[25,19,52],"drive-coolant":[59,47,27],"relief-cloth":[34,26,25],"tungsten-concentrate":[68,56,20]
+    }
+  },
+  "portProfiles": {"station":"trade","surface":"science","harbor":"trade","spur":"industry"},
+  "localQuotes": {
+    "station": {"selari-silks":[147,126,6],"luminous-prisms":[139,117,5]},
+    "centauri_prime-port": {"selari-silks":[102,88,10],"anvil-alloy":[150,127,5]},
+    "selari_crossing-port": {"selari-silks":[78,65,12]},
+    "narn-port": {"vree-sensor-glass":[151,129,4]},
+    "minbar-port": {"luminous-prisms":[105,91,9],"selari-silks":[134,113,5]},
+    "luminous_reach-port": {"luminous-prisms":[80,67,12]},
+    "green_anvil-port": {"anvil-alloy":[74,61,12]},
+    "copper_exchange-port": {"anvil-alloy":[132,112,6],"vree-sensor-glass":[130,109,6]},
+    "vreetan-port": {"vree-sensor-glass":[82,67,12]}
+  },
+  "sealStock": 64
+}

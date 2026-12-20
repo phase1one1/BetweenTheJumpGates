@@ -1,0 +1,5 @@
+# Illustrative loot odds v1
+
+Status: accepted for table and interpolation arithmetic only, based on design v1.3 §27.3. Both `difficultyIndex` and `storyDepthIndex` are integer values in 0–4. Compute `qualityScore = 4 * (difficultyIndex + 0.5 * storyDepthIndex) / 6` and linearly interpolate adjacent rows of `packages/test-fixtures/loot-odds-v0.json` in the declared rarity order. The five rows sum to 100%; the table is tunable by versioned balance changes.
+
+The fixture tests all 25 input pairs, endpoint rows, normalization and monotonic Rare-or-better probability. `tools/reference/loot-odds-v1.mjs` is an independent arithmetic oracle using integer interpolation weights; it is not a loot generator. This acceptance does not specify RNG, seeds, pity, candidate pools, floating-point rounding for production sampling, reward generation or claim authority. Those remain gated by the full W0 loot/ledger contracts and their concurrency tests; no gameplay implementation is authorized by this document alone.

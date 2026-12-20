@@ -1,0 +1,147 @@
+{
+  "defaults": {
+    "scanner": {"u": 0.08, "lat": 0, "side": "left"},
+    "shield": {"u": 0.30, "lat": -0.75, "side": "left"},
+    "marines": {"u": 0.50, "lat": 0, "side": "left"},
+    "auxiliary": {"u": 0.60, "lat": 0, "side": "left"},
+    "hold": {"u": 0.73, "lat": 0, "side": "left"},
+    "drive": {"u": 0.86, "lat": 0, "side": "left"},
+    "adapter": {"u": 0.22, "lat": 0, "side": "right"},
+    "mage-utility": {"u": 0.38, "lat": 0, "side": "right"},
+    "plating": {"u": 0.52, "lat": 0.8, "side": "right"},
+    "reactor": {"u": 0.68, "lat": 0, "side": "right"},
+    "aux-reactor": {"u": 0.66, "lat": -0.6, "side": "left"},
+    "thrusters": {"u": 0.82, "lat": 0.55, "side": "right"}
+  },
+  "aliases": {"utility": "shield", "systems": "shield", "screen": "shield"},
+  "hulls": {"sun-hawk": {"shield": {"u": 0.25, "lat": 0.06, "side": "left"}, "mage-utility": {"u": 0.26, "lat": -0.65, "side": "right"},
+    "marines": {"u": 0.39, "lat": -0.76, "side": "right"}, "auxiliary": {"u": 0.64, "lat": 0.26, "side": "right"},
+    "plating": {"u": 0.52, "lat": 1, "side": "right"}},
+    "sky_serpent": {"systems": {"u": 0.4, "lat": -1, "side": "left"}, "reactor": {"u": 0.2, "lat": 1, "side": "left"}},
+    "starfury": {
+      "shield": {"offset": [-4.482, 0, 1.707], "side": "left"},
+      "scanner": {"offset": [0.01, 0, 3.002], "side": "left"},
+      "drive": {"offset": [-0.516, 0, -2.947], "side": "left"},
+      "thrusters": {"offset": [4.421, 0, -3.392], "side": "right"}
+    },
+    "psi-starfury": {
+      "shield": {"offset": [-4.482, 0, 1.707], "side": "left"},
+      "scanner": {"offset": [0.01, 0, 3.002], "side": "left"},
+      "drive": {"offset": [-0.516, 0, -2.947], "side": "left"},
+      "thrusters": {"offset": [4.421, 0, -3.392], "side": "right"}
+    },
+    "thunderbolt": {
+      "shield": {"offset": [-6.442, 0, 0.331], "side": "left"},
+      "scanner": {"offset": [0.016, 0, 7.354], "side": "left"},
+      "drive": {"offset": [-4.185, 0, -6.189], "side": "left"},
+      "thrusters": {"offset": [5.847, 0, -7.067], "side": "right"},
+      "hold": {"offset": [-0.611, 0, -3.869], "side": "left"}
+    },
+    "salt-jackal": {
+      "shield": {"offset": [-4.04, 0, 4.785], "side": "left"}
+    },
+    "shadow-scout": {
+      "shield": {"offset": [-15.108, 0, 10.251], "side": "left"},
+      "scanner": {"offset": [-2.264, 0, 21.613], "side": "left"},
+      "drive": {"offset": [0.041, 0, -15.932], "side": "left"},
+      "thrusters": {"offset": [4.981, 0, -17.084], "side": "right"}
+    },
+    "bulk-freighter": {
+      "shield": {"offset": [-20.638, 0, 26.457], "side": "left"}
+    },
+    "olympus": {
+      "shield": {"offset": [-7.52, 0, 17.427], "side": "left"},
+      "plating": {"offset": [7.513, 0, 3.218], "side": "right"},
+      "scanner": {"offset": [-6.285, 0, 27.312], "side": "left"}
+    },
+    "hyperion": {
+      "shield": {"offset": [-8.238, 0, 32.2], "side": "left"},
+      "plating": {"offset": [1.044, 0, -3.535], "side": "right"},
+      "thrusters": {"offset": [9.862, 0, -43.911], "side": "right"}
+    },
+    "omega": {
+      "shield": {"offset": [-11.008, 0, 90.012], "side": "left"},
+      "plating": {"offset": [12.793, 0, 4.326], "side": "right"},
+      "scanner": {"offset": [-3.868, 0, 163.798], "side": "left"}
+    },
+    "omega-hybrid": {
+      "shield": {"offset": [-11.008, 0, 90.012], "side": "left"},
+      "plating": {"offset": [12.793, 0, 4.326], "side": "right"},
+      "scanner": {"offset": [-3.868, 0, 163.798], "side": "left"}
+    },
+    "nova": {
+      "shield": {"offset": [-25.474, 0, 82.422], "side": "left"},
+      "plating": {"offset": [29.67, 0, 0.906], "side": "right"}
+    },
+    "thentus": {
+      "shield": {"offset": [-15.43, 0, 11.591], "side": "left"},
+      "scanner": {"offset": [-12.141, 0, 24.941], "side": "left"}
+    },
+    "dagkar": {
+      "scanner": {"offset": [-15.428, 0, 40.356], "side": "left"}
+    },
+    "tloth": {
+      "scanner": {"offset": [-4.199, 0, 74.855], "side": "left"},
+      "drive": {"offset": [-26.414, 0, -52.474], "side": "left"},
+      "reactor": {"offset": [0.135, 0, -20.506], "side": "right"},
+      "thrusters": {"offset": [25.601, 0, -47.598], "side": "right"},
+      "hold": {"offset": [-21.538, 0, -26.466], "side": "left"}
+    },
+    "gquan": {
+      "shield": {"offset": [-41.45, 0, 56.27], "side": "left"},
+      "plating": {"offset": [44.692, 0, -5.789], "side": "right"},
+      "scanner": {"offset": [-16.441, 0, 123.886], "side": "left"}
+    },
+    "maximus": {
+      "shield": {"offset": [-36.976, 0, 14.301], "side": "left"},
+      "scanner": {"offset": [0.083, 0, 33.823], "side": "left"},
+      "drive": {"offset": [0.083, 0, -31.03], "side": "left"},
+      "thrusters": {"offset": [12.325, 0, -33.016], "side": "right"}
+    },
+    "vorchan": {
+      "shield": {"offset": [-5.361, 0, 29.25], "side": "left"},
+      "plating": {"offset": [33.764, 0, -13.637], "side": "right"}
+    },
+    "octurion": {
+      "shield": {"offset": [-38.902, 0, 78.83], "side": "left"},
+      "plating": {"offset": [89.043, 0, -7.62], "side": "right"},
+      "scanner": {"offset": [-28.528, 0, 159.517], "side": "left"}
+    },
+    "torotha": {
+      "shield": {"offset": [-7.909, 0, 14.704], "side": "left"},
+      "plating": {"offset": [5.214, 0, -2.402], "side": "right"},
+      "thrusters": {"offset": [9.666, 0, -23.726], "side": "right"}
+    },
+    "tinashi": {
+      "shield": {"offset": [-10.698, 0, 29.038], "side": "left"},
+      "plating": {"offset": [12.814, 0, -2.939], "side": "right"}
+    },
+    "sharlin": {
+      "shield": {"offset": [-54.964, 0, 64.523], "side": "left"},
+      "scanner": {"offset": [0.266, 0, 133.559], "side": "left"},
+      "thrusters": {"offset": [15.135, 0, -101.165], "side": "right"}
+    },
+    "dark-ship": {
+      "shield": {"offset": [-12.436, 0, 17.09], "side": "left"},
+      "plating": {"offset": [13.101, 0, -1.796], "side": "right"},
+      "scanner": {"offset": [0.067, 0, 32.519], "side": "left"}
+    },
+    "shadow-vessel": {
+      "shield": {"offset": [-81.786, 0, 55.489], "side": "left"},
+      "marines": {"offset": [0.203, 0, 9.218], "side": "left"},
+      "plating": {"offset": [58.65, 0, 14.901], "side": "right"},
+      "scanner": {"offset": [-20.903, 0, 60.36], "side": "left"},
+      "drive": {"offset": [-51.75, 0, -29.747], "side": "left"},
+      "reactor": {"offset": [51.344, 0, -28.935], "side": "right"},
+      "thrusters": {"offset": [46.474, 0, -18.382], "side": "right"},
+      "hold": {"offset": [-46.88, 0, -19.194], "side": "left"},
+      "auxiliary": {"offset": [-24.962, 0, -6.205], "side": "left"}
+    },
+    "vorlon-transport": {
+      "shield": {"offset": [-7.838, 0, 29.986], "side": "left"},
+      "plating": {"offset": [10.556, 0, 2.395], "side": "right"},
+      "scanner": {"offset": [-0.732, 0, 36.674], "side": "left"},
+      "thrusters": {"offset": [31.458, 0, -37.738], "side": "right"}
+    }
+  }
+}

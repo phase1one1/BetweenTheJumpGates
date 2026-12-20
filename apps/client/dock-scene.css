@@ -1,0 +1,126 @@
+/* The docked story scene (dock-scene.js): the port art fills the screen, the person or picture on the left, the dialogue panel on the right. */
+#port[data-view="scene"]{isolation:isolate;overflow:clip;padding-bottom:0}
+#port[data-view="scene"][aria-label]{background-image:var(--arrival-art,var(--port-fallback))}
+#port[data-view="scene"]::before,#port[data-view="scene"]::after{content:"";position:absolute;pointer-events:none}
+#port[data-view="scene"]::before{inset:0;z-index:-1;background:linear-gradient(90deg,#08121c33 25%,#08121ccc 62%),linear-gradient(#08121ccc,#08121c00 130px)}
+/* Softened behind a person or a picture, so they stand out; sharp when the port itself is the picture. */
+#port:is([data-scene-art="person"],[data-scene-art="message"],[data-scene-art="illustration"])[data-view="scene"]::after{inset:-12px;z-index:-2;background:var(--arrival-art,var(--port-fallback)) center/cover;filter:blur(5px) brightness(.85)}
+
+#port[data-view="scene"]>article{overflow:visible}
+#port[data-view="scene"] #portScroll{display:flex;flex-direction:column;gap:.533rem;width:100%;max-width:none;padding:0;overflow:visible;background:none;border:0}
+#port[data-view="scene"] :is(#berthName,#portTitle,#portReport,#portTraffic,.portDirectory){display:none}
+#port:not([data-view="scene"]) #missionDock{display:none}
+#port[data-view="scene"] .port-foot{display:none}
+/* Notices stand above the scene and take their height from it. */
+#port[data-view="scene"] #portScroll>:not(#missionDock){flex:none;order:-1;margin:0;max-width:none;background:#0b1822f0;border-left:3px solid #edb877;padding:.427rem .907rem}
+#port[data-view="scene"] #portScroll>#psiFine{align-self:start}
+#port[data-view="scene"] #missionDock{flex:1 1 0;min-height:0}
+
+.dock-stage{--key:1.227rem;--facts:13.067rem;box-sizing:border-box;height:100%;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr) min(48.64rem,58vw);column-gap:1.493rem;margin:0;padding:0;border:0;background:none;color:#e6edf0;font-size:1rem;line-height:1.45}
+.dock-stage[hidden]{display:none}
+.dock-stage[data-art="illustration"]{grid-template-columns:minmax(0,55fr) minmax(0,45fr)}
+.dock-stage[data-density="dense"]{grid-template-columns:minmax(0,1fr) 66vw}
+.dock-stage[data-art="illustration"][data-density="dense"]{grid-template-columns:minmax(0,38fr) minmax(0,62fr)}
+.dock-stage[data-density="widest"]{grid-template-columns:minmax(0,1fr) 76vw}
+
+.dock-art{position:relative;min-width:0;min-height:0}
+.dock-cutout{position:absolute;bottom:0;left:50%;translate:-50%;height:100%;max-width:none;filter:drop-shadow(0 0 26px #000a)}
+.dock-comms{position:absolute;bottom:5.5rem;left:50%;translate:-50%;width:min(20rem,80%);aspect-ratio:4/5;max-height:calc(100% - 5.5rem);overflow:hidden;border:1px solid #6f9fb0;border-top:3px solid #9ad8ff;background:#0a1c28;box-shadow:0 10px 40px #000a}
+.dock-comms img{display:block;width:100%;height:118%;margin-top:8%;object-fit:cover;object-position:top}
+.dock-comms::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(#9ad8ff14 0 1px,#0000 1px 4px)}
+.dock-art>.mission-art{border:1px solid #748c9866;box-shadow:0 10px 40px #0009}
+.dock-name{position:absolute;left:0;bottom:1.2rem;margin:0;max-width:100%;padding:.48rem .96rem;background:#0b1822f0;border-left:3px solid #edb877}
+.dock-art>.mission-art+.dock-name{position:static;display:inline-block;margin-top:.693rem}
+.dock-name strong{display:block;font:500 1.28rem/1.25 Georgia,serif;color:#e6edf0}
+.dock-name small,.mission-scene-panel>.mission-scene-kicker,.dock-given small,.dock-next small{display:block;font:600 .747rem/1.4 Consolas,monospace;letter-spacing:.12em;text-transform:uppercase;color:#a4c4cb;opacity:1}
+
+.mission-scene-panel{position:relative;align-self:start;box-sizing:border-box;min-width:0;max-height:calc(100% - 1.2rem);display:flex;flex-direction:column;overflow-y:auto;padding:1.013rem 1.333rem 1.173rem;background:#0b1822f5;border:1px solid #748c9866;border-top:3px solid #edb877}
+.mission-scene-panel>*{flex:none}
+.dock-stage .mission-scene-title{margin:.107rem 0 .64rem;font:500 1.733rem/1.2 Georgia,serif;color:#ffe1bb;text-wrap:balance}
+.mission-scene-panel>.mission-speaker{margin:0 0 .533rem;font-size:.933rem;color:#ffd9a8}
+.mission-scene-panel>.dock-text{flex:0 1 auto;min-height:0;margin-bottom:.96rem;padding-right:.533rem;overflow-y:auto;overflow-wrap:anywhere;scrollbar-width:thin;scrollbar-color:#748c98 transparent}
+.dock-text p{margin:0 0 .693rem;max-width:86ch;color:#b3c5cb}
+.dock-stage .dock-text .mission-scene{margin:0 0 .693rem}
+.dock-stage .dock-text p:last-child{margin:0}
+.dock-text q{quotes:none;color:#f1f5f6}
+.dock-stage .dock-text strong{display:inline;color:#ffd9a8;font-weight:600}
+.dock-text.cut{mask-image:linear-gradient(#000 calc(100% - 2.56rem),#0003)}
+
+/* Answers: key or lock, what it says and does, then what it pays and who remembers. */
+.dock-answers{display:grid;gap:.533rem}
+.dock-answer{box-sizing:border-box;width:100%;display:grid;grid-template-columns:var(--key) minmax(0,1fr) var(--facts);gap:.8rem;align-items:center;margin:0;padding:.587rem .8rem;text-align:left;color:inherit;background:#132836;border:1px solid #6f8792;border-radius:2px}
+button.dock-answer:hover:not(:disabled){background:#1d3846;border-color:#ffc98a}
+.dock-stage kbd{display:inline-grid;place-items:center;box-sizing:border-box;min-width:1.152rem;height:1.152rem;margin:0;padding:0 .267rem;font:600 .693rem/1 Consolas,monospace;color:inherit;background:none;border:1px solid #8fa7b0;border-radius:2px}
+.dock-answer-body{display:block;min-width:0}
+.dock-stage .mission-choice-label{display:block;font-size:1.035rem;line-height:1.3;font-weight:600}
+.dock-stage .mission-choice-label>.pull{margin-right:.48rem;font-size:1em;vertical-align:baseline}
+.dock-stage .mission-choice-consequence,.dock-answer .mission-block{display:block;margin:.053rem 0 0;font-size:.867rem;line-height:1.38;font-weight:400;color:#c5d4d9;opacity:1}
+.dock-facts{align-self:stretch;display:grid;align-content:center;gap:.107rem;min-width:0;padding-left:.8rem;border-left:1px solid #395965;font-size:.867rem;line-height:1.38}
+.dock-stage .dock-facts .credits{font-size:1.003rem}
+.dock-stage .dock-facts .remembers{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.32rem;color:#e6edf0;text-wrap:balance}
+.dock-stage .dock-facts .remembers::before{margin:0;color:#8fe3b0}
+.dock-stage .dock-facts .remembers.loss::before{color:#f2a08a}
+.dock-facts.inline{display:flex;flex-wrap:wrap;align-items:center;gap:1.067rem;padding:0;border:0}
+/* No answer here pays or is remembered: no empty column. */
+.dock-answers:not(:has(.credits,.remembers))>.dock-answer{grid-template-columns:var(--key) minmax(0,1fr)}
+.dock-answers:not(:has(.credits,.remembers)) .dock-facts{display:none}
+
+.dock-answer.locked{background:#0d1c27;border:1px dashed #5d737d}
+.dock-lock{width:1.013rem;height:1.152rem;fill:none;stroke:#a4c4cb;stroke-width:1.6}
+.dock-locked-label:disabled{display:block;margin:0;padding:0;border:0;background:none;color:#c5d4d9;opacity:1;text-align:left;cursor:default;font-size:inherit}
+.dock-ask{display:flex;align-items:center;gap:.8rem}
+.dock-ask>.mission-block{flex:1;min-width:0}
+.dock-plot{flex:none;padding:.213rem .64rem;font-size:.867rem;white-space:nowrap;color:#ffd9a8;background:#2a2218;border:1px solid #c99a5e;border-radius:2px}
+.dock-plot:hover,.dock-plot:focus-visible{background:#3a2d1c}
+.dock-stage .locked .dock-facts :is(.credits,.remembers){color:#93a7af}
+.dock-stage .locked .dock-facts .remembers::before{color:inherit}
+
+.dock-answers>.dock-continue{justify-self:start;padding:.693rem 1.173rem;color:#1a1206;background:#edb877;border:0;border-radius:2px}
+.dock-answers>.dock-continue:hover{background:#ffcd90}
+.dock-continue .mission-choice-label{display:inline}
+.dock-continue>kbd{margin-left:.48rem;border-color:#1a1206}
+.dock-continue>.mission-choice-label>.pull{color:inherit}
+.mission-scene-panel>.mission-scene-hint{margin:.64rem 0 0;font-size:.875rem;color:#afcbd4}
+
+/* The notice about an answer stands over the art, so it never covers the next scene's words. */
+body:has(#port[data-view="scene"]:not([hidden])) .mission-aftermath{top:auto;bottom:6.2rem;left:clamp(1rem,3vw,2.6rem);transform:none;width:min(30rem,30vw)}
+body:has(#port[data-view="scene"][data-scene-art="illustration"]:not([hidden])) .mission-aftermath{bottom:1.2rem}
+
+/* After the answer. */
+.dock-given{margin:.107rem 0 .96rem;padding:.747rem .96rem;background:#132b2b;border-left:3px solid #8fe3b0}
+.dock-given strong{display:block;font-weight:600}
+.dock-given p{margin:.213rem 0 .533rem;color:#d3e3e7}
+.dock-given p:last-child{margin-bottom:0}
+.dock-next strong{display:block;font-size:1.131rem;font-weight:600}
+.dock-done .port-depart{align-self:flex-end;margin-top:.96rem}
+.dock-done .port-depart>kbd{margin-left:.27rem;border-color:currentColor}
+.dock-next p{margin:.213rem 0 0;max-width:72ch;color:#c5d4d9}
+
+/* The fit steps: tighter text, then nothing left but to scroll. */
+.dock-stage:is([data-density="dense"],[data-density="widest"]) .mission-scene-panel{padding:.747rem 1.173rem .8rem}
+.dock-stage:is([data-density="dense"],[data-density="widest"]) .mission-scene-title{margin-bottom:.373rem;font-size:1.6rem}
+.dock-stage:is([data-density="dense"],[data-density="widest"]) .dock-text{margin-bottom:.64rem;font-size:.966rem;line-height:1.4}
+.dock-stage:is([data-density="dense"],[data-density="widest"]) .dock-text p:not(:last-child){margin-bottom:.48rem;max-width:none}
+.dock-stage:is([data-density="dense"],[data-density="widest"]) .dock-text p:last-child{max-width:none}
+.dock-stage:is([data-density="dense"],[data-density="widest"]) .dock-answers{gap:.4rem}
+.dock-stage:is([data-density="dense"],[data-density="widest"]) .dock-answer{padding-block:.4rem}
+
+.dock-stage[data-density="widest"] .dock-text{min-height:4.8rem}
+
+@media(min-width:1600px){
+  .dock-stage{--key:1.333rem;--facts:14.933rem;font-size:1.133rem}
+  .dock-stage:not([data-density="dense"],[data-density="widest"],[data-art="illustration"]){grid-template-columns:minmax(0,1fr) min(60rem,48vw)}
+  .dock-stage .mission-scene-panel{padding:1.44rem 1.867rem 1.707rem}
+  .dock-stage .mission-scene-title{font-size:2.069rem}
+  .mission-scene-panel>.dock-text{margin-bottom:1.333rem}
+  .dock-answer{padding:.853rem 1.067rem}
+  .dock-stage .mission-choice-label{font-size:1.163rem}
+  .dock-stage :is(.mission-choice-consequence,.mission-block),.dock-facts,.dock-plot,.mission-scene-panel>.mission-speaker{font-size:1rem}
+  .dock-stage .dock-facts .credits{font-size:1.131rem}
+}
+/* A narrow window stacks the two: the picture shrinks and the panel keeps the room. */
+@media(max-width:900px){
+  .dock-stage,.dock-stage[data-art="illustration"],.dock-stage[data-density]{grid-template:minmax(0,22%) minmax(0,1fr)/minmax(0,1fr);row-gap:.533rem}
+  .dock-art{overflow:hidden}
+  .dock-stage{--facts:8.533rem}
+}

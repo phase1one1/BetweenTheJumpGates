@@ -1,0 +1,211 @@
+{
+  "version": 1,
+  "note": "NPC-only hull drive data in the player drive format (outfit-performance driveCapability at the NPC allocation). Owner 2026-11-29: NPC speed, acceleration and turn rate come from the ship, never from a global rule; balance lives in the throttle fractions of npc-tactics.json and the crew tiers of npc-captains.json. Hulls that are also player hulls use the player drive data; \"like\" maps an NPC hull onto one.",
+  "like": {
+    "starfury": "kestrel",
+    "psi-starfury": "kestrel",
+    "salt-jackal": "frazi"
+  },
+  "hulls": {
+    "shadow-scout": {
+      "class": "fighter",
+      "driveSupportedSpeedMps": 550,
+      "driveRatedThrustN": 20571000,
+      "loadedMassKg": 60000,
+      "turnScale": 1.3,
+      "rollScale": 1.3
+    },
+    "thunderbolt": {
+      "class": "fighter",
+      "driveSupportedSpeedMps": 285,
+      "driveRatedThrustN": 19000000,
+      "loadedMassKg": 112000,
+      "turnScale": 0.9,
+      "rollScale": 0.9
+    },
+    "shadow-fighter": {
+      "class": "fighter",
+      "driveSupportedSpeedMps": 520,
+      "driveRatedThrustN": 24000000,
+      "loadedMassKg": 55000,
+      "turnScale": 1.4,
+      "rollScale": 1.4
+    },
+    "olympus": {
+      "class": "frigate",
+      "driveSupportedSpeedMps": 360,
+      "driveRatedThrustN": 52000000,
+      "loadedMassKg": 400000,
+      "turnScale": 0.62,
+      "rollScale": 0.62
+    },
+    "dagkar": {
+      "class": "fighter",
+      "driveSupportedSpeedMps": 393,
+      "driveRatedThrustN": 23143000,
+      "loadedMassKg": 90000,
+      "turnScale": 1,
+      "rollScale": 1
+    },
+    "vorchan": {
+      "class": "frigate",
+      "driveSupportedSpeedMps": 340,
+      "driveRatedThrustN": 46286000,
+      "loadedMassKg": 300000,
+      "turnScale": 0.65,
+      "rollScale": 0.65
+    },
+    "artemis": {
+      "class": "frigate",
+      "driveSupportedSpeedMps": 380,
+      "driveRatedThrustN": 42857000,
+      "loadedMassKg": 250000,
+      "turnScale": 0.7,
+      "rollScale": 0.7
+    },
+    "thentus": {
+      "class": "frigate",
+      "driveSupportedSpeedMps": 354,
+      "driveRatedThrustN": 51000000,
+      "loadedMassKg": 350000,
+      "turnScale": 0.62,
+      "rollScale": 0.62
+    },
+    "tinashi": {
+      "class": "frigate",
+      "driveSupportedSpeedMps": 367,
+      "driveRatedThrustN": 46286000,
+      "loadedMassKg": 300000,
+      "turnScale": 0.65,
+      "rollScale": 0.65
+    },
+    "torotha": {
+      "class": "frigate",
+      "driveSupportedSpeedMps": 354,
+      "driveRatedThrustN": 51000000,
+      "loadedMassKg": 350000,
+      "turnScale": 0.62,
+      "rollScale": 0.62
+    },
+    "maximus": {
+      "class": "frigate",
+      "driveSupportedSpeedMps": 327,
+      "driveRatedThrustN": 54857000,
+      "loadedMassKg": 400000,
+      "turnScale": 0.6,
+      "rollScale": 0.6
+    },
+    "hyperion": {
+      "class": "cruiser",
+      "driveSupportedSpeedMps": 314,
+      "driveRatedThrustN": 84000000,
+      "loadedMassKg": 700000,
+      "turnScale": 0.5,
+      "rollScale": 0.5
+    },
+    "tloth": {
+      "class": "cruiser",
+      "driveSupportedSpeedMps": 301,
+      "driveRatedThrustN": 89143000,
+      "loadedMassKg": 800000,
+      "turnScale": 0.48,
+      "rollScale": 0.48
+    },
+    "omega": {
+      "class": "capital",
+      "driveSupportedSpeedMps": 210,
+      "driveRatedThrustN": 123500000,
+      "loadedMassKg": 2500000,
+      "turnScale": 0.4,
+      "rollScale": 0.4
+    },
+    "omega-hybrid": {
+      "class": "capital",
+      "driveSupportedSpeedMps": 210,
+      "driveRatedThrustN": 123500000,
+      "loadedMassKg": 2700000,
+      "turnScale": 0.4,
+      "rollScale": 0.4
+    },
+    "nova": {
+      "class": "capital",
+      "driveSupportedSpeedMps": 198,
+      "driveRatedThrustN": 123500000,
+      "loadedMassKg": 2800000,
+      "turnScale": 0.38,
+      "rollScale": 0.38
+    },
+    "octurion": {
+      "class": "capital",
+      "driveSupportedSpeedMps": 150,
+      "driveRatedThrustN": 122500000,
+      "loadedMassKg": 3500000,
+      "turnScale": 0.38,
+      "rollScale": 0.38
+    },
+    "gquan": {
+      "class": "capital",
+      "driveSupportedSpeedMps": 150,
+      "driveRatedThrustN": 122500000,
+      "loadedMassKg": 3500000,
+      "turnScale": 0.38,
+      "rollScale": 0.38
+    },
+    "sharlin": {
+      "class": "capital",
+      "driveSupportedSpeedMps": 180,
+      "driveRatedThrustN": 126000000,
+      "loadedMassKg": 3000000,
+      "turnScale": 0.4,
+      "rollScale": 0.4
+    },
+    "shadow-vessel": {
+      "class": "capital",
+      "driveSupportedSpeedMps": 680,
+      "driveRatedThrustN": 857143000,
+      "loadedMassKg": 2500000,
+      "turnScale": 0.54,
+      "rollScale": 0.54
+    },
+    "shadow-planet-killer": {
+      "class": "capital",
+      "driveSupportedSpeedMps": 157,
+      "driveRatedThrustN": 857143000,
+      "loadedMassKg": 20000000,
+      "turnScale": 0.3,
+      "rollScale": 0.3
+    },
+    "vorlon-planet-killer": {
+      "class": "capital",
+      "driveSupportedSpeedMps": 157,
+      "driveRatedThrustN": 857143000,
+      "loadedMassKg": 20000000,
+      "turnScale": 0.3,
+      "rollScale": 0.3
+    },
+    "vorlon-transport": {
+      "class": "frigate",
+      "driveSupportedSpeedMps": 262,
+      "driveRatedThrustN": 61714000,
+      "loadedMassKg": 600000,
+      "turnScale": 0.5,
+      "rollScale": 0.5
+    },
+    "cargo": {
+      "class": "freighter",
+      "driveSupportedSpeedMps": 262,
+      "driveRatedThrustN": 30857000,
+      "loadedMassKg": 400000,
+      "turnScale": 0.6,
+      "rollScale": 0.6
+    },
+    "bulk-freighter": {
+      "class": "freighter",
+      "driveSupportedSpeedMps": 209,
+      "driveRatedThrustN": 77143000,
+      "loadedMassKg": 1500000,
+      "turnScale": 0.45,
+      "rollScale": 0.45
+    }
+  }
+}

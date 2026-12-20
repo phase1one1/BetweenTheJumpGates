@@ -1,0 +1,250 @@
+#port {
+  --port-fallback:url('./epsilon-arrival.jpg');
+  background-image:linear-gradient(90deg,rgba(9,16,23,.55),transparent 82%),var(--arrival-art,var(--port-fallback));
+  background-size:cover;
+  padding:3.2rem clamp(1rem,3vw,2.6rem) 1.2rem;
+}
+#port.surface {--port-fallback:url('./epsilon-survey.jpg')}
+#port[data-system="new_harbor"] {--port-fallback:url('./new-harbor.jpg')}
+#port[data-system="meridian_spur"] {--port-fallback:url('./meridian-spur.jpg')}
+#port[aria-label] {background-image:linear-gradient(90deg,rgba(9,16,23,.55),transparent 82%),var(--arrival-art,var(--port-fallback))}
+/* The tab row and the departure button keep one place above every tab; each tab's content has the panel below them. */
+#port>article {width:100%;max-width:none;max-height:100%;align-self:stretch;box-sizing:border-box;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:0;background:none;border:0;padding:0;overflow:hidden}
+#portScroll {box-sizing:border-box;width:min(102rem,100%);min-height:0;background:#0b1822ee;border:1px solid #748c9866;border-top:3px solid #edb877;border-bottom:0;border-radius:3px 3px 0 0;padding:.8rem clamp(.7rem,2vw,1.2rem) .5rem}
+/* The panel's bottom row, on every page: what the pilot has, and departure within reach of the page itself. */
+.port-foot {box-sizing:border-box;width:min(102rem,100%);display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.35rem clamp(.7rem,2vw,1.2rem);background:#0b1822f5;border:1px solid #748c9866;border-radius:0 0 3px 3px}
+#portAccount {min-width:0}
+#portAccount small {display:block;margin:0}
+.port-bar {display:flex;align-items:center;gap:1rem;min-width:0;padding:.53rem 0}
+.port-bar>.port-actions {flex:none;display:flex;align-items:center;gap:.6rem;margin-left:auto}
+#port #berthName {color:#a4c4cb;letter-spacing:.14em}
+#port h2 {font-size:clamp(1.75rem,3vw,2.7rem);margin:.35rem 0 .45rem}
+#portReport,#portTraffic {font-size:.87rem;max-width:62ch;margin:.3rem 0}
+#portTraffic:empty,#receipt:empty {display:none}
+.portDirectory {display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:.8rem;margin-top:.4rem}
+#portServices {display:flex;gap:.5rem;min-width:0}
+#portServices button {flex:0 1 auto;min-width:3.5rem;display:flex;align-items:center;gap:.5rem;height:2.4rem;padding:0 .87rem;white-space:nowrap;background:#0b1822e6;color:#e6edf0;border:1px solid #748c9844;border-left:2px solid #466571;border-radius:2px}
+#portServices button strong {min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:.933rem;font-weight:400}
+/* One line a tab: what it is stays in the title. Only news the pilot should notice is written out. */
+#portServices button small {display:none}
+#portServices button.wants-word small {display:block;flex:none;color:#ffc98a;font:500 .75rem/1 "Segoe UI",system-ui,sans-serif;letter-spacing:0}
+#portServices button.waiting::before {content:"";flex:none;width:7px;height:7px;border-radius:50%;background:#ffc98a}
+#portServices button[aria-pressed="true"] {border-color:#52616b;border-left-color:#ffc98a;background:#273136;color:#ffe1bb}
+#portServices button:hover,#portServices button:focus-visible {background:#233642}
+#serviceDesk {margin:0;padding:0 0 .3rem;border:none;background:transparent;min-height:14rem;min-width:0}
+#serviceDesk h3 {font:500 1.5rem/1.1 Georgia,serif;color:#ffe1bb;margin:0 0 .35rem}
+#serviceDesk .wireStory {margin:.6rem 0 0;border-top:1px solid #3c525e;padding-top:.35rem}
+#serviceDesk .wireStory small {text-transform:uppercase;font-size:.66rem;color:#a6c4cb;letter-spacing:.12em;margin:0}
+#serviceDesk .wireStory h4 {font-size:1rem;line-height:1.22;margin:.2rem 0}
+#serviceDesk .wireStory p {color:#c5d4d9}
+#port #receipt {color:#f8d198}
+/* P6: Psi Corps docking denial notice and the fine button, in the receipt's amber */
+#port #psiNotice {font-size:.86rem;line-height:1.4;max-width:62ch;margin:.4rem 0;padding:.35rem .7rem;color:#f8d198;background:#1a1812;border-left:2px solid #edb877}
+#port #psiFine {justify-self:start;margin:.2rem 0 .5rem;min-height:2.4rem;padding:.4rem .8rem;color:#e6edf0;background:#10212d;border:1px solid #748c98;border-left:2px solid #edb877;cursor:pointer}
+#port #psiFine:hover,#port #psiFine:focus-visible {background:#233642}
+#port #psiFine:disabled {color:#8a9aa0;border-color:#466571;border-left-color:#466571;cursor:not-allowed}
+#port #psiNotice[hidden],#port #psiFine[hidden] {display:none}
+#port :is(#undock,.port-depart) {flex:none;width:auto;margin:0;height:2.4rem;padding:0 .93rem;font-size:.933rem;font-weight:600;white-space:nowrap}
+/* One gold departure at most. The one at the top is always quiet. The one under the page is quiet while something else asks for the press: a scene that waits, or the contracts. */
+#port #undock,#port:is([data-scene="waiting"],[data-view="missions"]) .port-foot>.port-depart {background:#0b1822e6;border:1px solid #6d5a41;color:#ffd9a8;font-weight:400;box-shadow:none}
+#port #undock:is(:hover,:focus-visible),#port:is([data-scene="waiting"],[data-view="missions"]) .port-foot>.port-depart:is(:hover,:focus-visible) {background:#2a2218}
+#port[data-view]:not([data-view="news"]) #portReport,
+#port[data-view]:not([data-view="news"]) #portTitle,
+#port[data-view]:not([data-view="news"]) #portTraffic {display:none}
+.social-layout.port-desk-layout {grid-template-columns:minmax(0,27%) minmax(0,1fr)}
+.port-desk-scene {aspect-ratio:4/3;background:var(--arrival-art,var(--port-fallback)) 50% center/cover;border:1px solid #52626a}
+.port-desk-panel {min-width:0;container-type:inline-size}
+.dispatch-offer{border-top:1px solid #3c525e;margin-block:.85rem;padding-block-start:.75rem}
+#port[data-view="missions"] .port-desk-panel h4{font-size:1rem;margin:.25rem 0}
+@media (min-width:851px) {.port-desk-scene {position:sticky;top:0}}
+@media (max-width:850px) {
+  .social-layout.port-desk-layout {grid-template-columns:minmax(0,1fr);gap:.65rem}
+  .port-desk-scene {aspect-ratio:3/1;max-height:10rem}
+}
+#serviceDesk input[type=number] {width:5rem}
+@media(max-width:900px) {
+  .port-bar {flex-wrap:wrap;gap:.35rem}
+  #portServices {flex-wrap:wrap}
+}
+
+.loot-card {
+  --rarity:#a9c0c9;
+  margin:.55rem 0;
+  padding:clamp(.6rem,1.4vw,1rem);
+  border:1px solid #456072;
+  border-top:2px solid var(--rarity);
+  border-radius:4px;
+  background:linear-gradient(145deg,#223544,#101e2a 65%);
+  overflow-wrap:anywhere;
+}
+.loot-card[data-rarity="uncommon"] {--rarity:#9fd1a7}
+.loot-card[data-rarity="rare"] {--rarity:#9cc9ff}
+.loot-card[data-rarity="epic"] {--rarity:#d9b7fb}
+.loot-card[data-rarity="relic"] {--rarity:#ffcf91}
+.loot-card-heading {display:flex;align-items:center;gap:clamp(.45rem,1.6vw,1rem)}
+.loot-card-heading img {
+  display:block;
+  width:clamp(3.3rem,12vw,7.4rem);
+  max-width:42%;
+  height:auto;
+  aspect-ratio:1;
+  object-fit:contain;
+  background:#08141e;
+  border:1px solid #57717f;
+  border-radius:3px;
+}
+#serviceDesk .loot-card-rarity {margin:0 0 .2rem;color:var(--rarity);font-size:.75rem;font-weight:600}
+.loot-card h4 {margin:0;font:500 clamp(1rem,2vw,1.38rem)/1.15 Georgia,serif;color:#f2f6f7}
+.loot-card-stats {display:block;margin:.65rem 0 .4rem;padding:0;border-top:1px solid #415968;font-size:.84rem}
+.loot-card-stats > div {display:flex;align-items:baseline;justify-content:space-between;gap:.55rem;padding:.15rem 0}
+.loot-card-stats dt {color:#c3d3d9}
+.loot-card-stats dd {white-space:nowrap;font-variant-numeric:tabular-nums}
+.loot-card-stats .loot-card-total {margin-top:.15rem;padding-top:.33rem;border-top:1px solid #415968;font-weight:700}
+.loot-card-total dt,.loot-card-total dd {color:var(--rarity)}
+#serviceDesk .loot-card-effect {margin:.36rem 0 0;color:#e3edf0}
+#serviceDesk .loot-card-comparison {margin:.25rem 0 0;color:#c3d3d9;font-size:.8rem}
+
+.loot-card[data-rarity="unique"] {--rarity:#ffcf91}
+.equipment-illustration {
+  display:block;
+  width:clamp(4rem,14vw,10rem);
+  max-width:43%;
+  height:auto;
+  flex-shrink:0;
+  border:1px solid #57717f;
+  border-radius:3px;
+}
+.equipment-illustration .core {fill:currentColor;stroke:currentColor}
+#serviceDesk .outfitter-summary {margin-bottom:1rem}
+#serviceDesk .outfitter-summary p {margin:.15rem 0}
+.outfitter-summary summary {color:#e4d5bd;cursor:pointer;font-size:.82rem}
+.outfitter-summary ul {display:flex;flex-wrap:wrap;gap:.25rem .55rem;list-style:none;margin:.35rem 0;padding:0;color:#c8d9df;font-size:.82rem}
+.outfitter-summary li {padding:.16rem .35rem;border:1px solid #3c525e}
+.outfitter-toolbar {display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:.5rem}
+.outfitter-toolbar label,.ammo-order label {display:grid;gap:.25rem;color:#c1d3db;font-size:.75rem;line-height:1.15}
+.outfitter-toolbar select {min-width:0;width:100%}
+.market-layout-wide.social-layout.port-desk-layout {grid-template-columns:minmax(0,1fr)}
+.market-screen {--panel:#102331;--line:#34495a;--ink:#edf4f5;--mute:#a9c0c9;--amber:#ffd9a6;--act:#edb877;--good:#7fe0a0;--warn:#ffab7a;font-variant-numeric:tabular-nums}
+#serviceDesk :is(.market-screen,.shipping-containers) {font:15px/1.4 "Segoe UI",system-ui,sans-serif;letter-spacing:0}
+#serviceDesk :is(.market-screen,.shipping-containers) :is(small,em,span,b,p,td,th,summary,label) {letter-spacing:0}
+#serviceDesk :is(.market-screen,.shipping-containers) small {margin:0;font-family:inherit;font-weight:400}
+#serviceDesk :is(.market-screen,.shipping-containers) :is(button,select,input) {font:inherit}
+#serviceDesk .market-screen button,#serviceDesk .shipping-containers button {font-size:.93rem}
+#serviceDesk :is(.market-screen,.shipping-containers) h2 {font:600 1.1rem/1.2 "Segoe UI",system-ui,sans-serif;margin:0;color:var(--amber,#ffd9a6)}
+.market-screen h3 {margin:0}
+.market-title {display:flex;align-items:baseline;gap:.4rem .9rem;flex-wrap:wrap;margin-bottom:.35rem}
+.market-title h3 {color:var(--amber)}
+.market-title small {color:var(--mute);font-size:.87rem}
+.market-views {display:flex;margin-left:auto}
+#serviceDesk .market-views button {margin:0;border-radius:0;padding:.3rem 1rem}
+#serviceDesk .market-views button[aria-pressed=true] {background:#2a3032;border-color:var(--act);color:var(--amber)}
+.market-money {display:flex;flex-wrap:wrap;gap:.3rem 2rem;align-items:center;margin:.45rem 0 .55rem;padding:.45rem .8rem;background:var(--panel);border:1px solid var(--line)}
+.market-money>div {display:flex;align-items:baseline;gap:.45rem}
+.market-money span {color:var(--mute);font-size:.87rem}
+.market-money b {font-size:1.15rem;font-weight:600}
+.market-money .free b {color:var(--amber)}
+.market-money .hold {margin-left:auto}
+.market-money .bar {display:block;width:8rem;height:.5rem;background:#07121a;align-self:center}
+.market-money .bar i {display:block;height:100%;background:#6fb1c9}
+.market-cols {display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);gap:.8rem;align-items:start}
+.market-left {display:grid;gap:.6rem;min-width:0}
+.market-sell,.market-load {background:var(--panel);border:1px solid var(--line);padding:.6rem .8rem;min-width:0}
+.market-head {display:flex;justify-content:space-between;align-items:center;gap:.6rem;min-height:2.1rem;margin-bottom:.35rem}
+.market-head select {margin:0;max-width:17rem;min-width:0}
+#serviceDesk .market-screen button {margin:0}
+#serviceDesk .market-screen button.main {background:var(--act);color:#1a1206;border-color:var(--act);font-weight:600;padding:.4rem 1rem}
+#serviceDesk .market-screen button.main:hover:not(:disabled) {background:#ffcb8d}
+#serviceDesk .market-screen button:disabled {opacity:.4}
+.market-table {width:100%;border-collapse:collapse}
+.market-table th {font-weight:400;font-size:.82rem;color:var(--mute);text-align:right;padding:.15rem .35rem}
+.market-table td {padding:.26rem .35rem;border-top:1px solid #253a48;text-align:right;vertical-align:middle}
+.market-table :is(th,td):first-child {text-align:left;padding-left:0}
+.market-table :is(th,td):last-child {padding-right:0}
+.market-table td small {display:block;color:var(--mute);font-size:.82rem;margin:0}
+.market-table tr.mute td {color:var(--mute)}
+.market-table td b {font-weight:600}
+.market-tag {font-style:normal;margin-right:.5rem;padding:0 .35rem;border:1px solid #58717e;color:var(--amber);font-size:.78rem}
+.market-screen input[type=text] {width:3.9rem;box-sizing:border-box;margin:0;background:#07121a;border:1px solid #58717e;border-radius:3px;padding:.22rem .35rem;text-align:right;color:inherit}
+.market-table td button {min-width:8.6rem;text-align:right;white-space:nowrap}
+.market-cargo td:nth-child(2) {width:5.2rem}
+.market-load .market-table td:nth-child(n+2):nth-last-child(n+2) {white-space:nowrap}
+.market-screen .good {color:var(--good)}
+.market-screen .bad,.market-screen .warn {color:var(--warn)}
+.market-ports {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.4rem}
+#serviceDesk .market-ports button {text-align:left;white-space:normal;display:grid;gap:.05rem;padding:.4rem .6rem;background:#0c1c27;border-color:var(--line);align-content:start}
+#serviceDesk .market-ports button[aria-pressed=true] {border-color:var(--act);background:#2a3032}
+.market-ports b {font-weight:600}
+.market-ports em {font-style:normal;font-size:1.1rem;font-weight:600;color:var(--good)}
+.market-ports em.bad {color:var(--warn)}
+.market-ports small {color:var(--mute);font-size:.82rem;margin:0}
+.market-ports small .bad {color:var(--warn)}
+.market-route {margin:.45rem 0 .2rem;color:var(--mute);font-size:.87rem}
+.market-screen details {margin-top:.4rem;color:var(--mute);font-size:.87rem}
+.market-screen summary {cursor:pointer;padding:.15rem 0}
+.market-ships div {padding:.1rem 0}
+.market-foot {display:flex;align-items:center;justify-content:space-between;gap:1rem;border-top:1px solid #58717e;margin-top:.3rem;padding-top:.5rem}
+.market-after {margin:0;font-size:.93rem}
+.market-after.warn {color:var(--warn)}
+.market-hint {color:var(--mute);padding:.4rem 0;margin:0}
+.market-note {color:var(--mute);font-size:.87rem;margin:.3rem 0}
+.market-result-slot {margin:0}
+.market-result-slot:not(:empty) {margin-top:.4rem}
+#serviceDesk .market-war-line {display:block;margin:.35rem 0;padding:.3rem .6rem;border:1px solid #6f8a92;border-left:3px solid #ffd39b;font-weight:600}
+#serviceDesk .market-supply-line {margin:.35rem 0;padding:.4rem .6rem;border-left:3px solid #ffd39b;background:#30291f;color:#ffda9e;font-weight:600}
+@container (max-width:52rem) {
+  .market-cols {grid-template-columns:minmax(0,1fr)}
+  .market-ports {grid-template-columns:minmax(0,1fr)}
+  .market-money .hold {margin-left:0}
+  .market-load {overflow-x:auto}
+}
+.outfitter-ammo {margin-top:1rem}
+.ammo-order {display:flex;flex-wrap:wrap;align-items:end;gap:.55rem;margin:.6rem 0 .2rem}
+.loot-card-stats dd {text-align:right;white-space:normal}
+@media(max-width:540px){.outfitter-toolbar {grid-template-columns:minmax(0,1fr)}}
+
+/* All services share the berth window, including the directory and the local scene. */
+.social-layout.port-desk-layout {grid-template-columns:minmax(9rem,18%) minmax(0,1fr)}
+.shop-balance {color:#ffda9e;font-variant-numeric:tabular-nums}
+#serviceDesk .outfitter-summary {border-bottom:1px solid #40535d;padding-bottom:.6rem}
+.outfitter-toolbar {grid-template-columns:repeat(2,minmax(0,14rem))}
+#serviceDesk .loot-card-stats dd {margin-inline-start:0}
+@media(max-width:850px) {
+  .social-layout.port-desk-layout {grid-template-columns:minmax(0,1fr)}
+  .port-desk-scene {height:clamp(3rem,9vh,5rem);width:100%;aspect-ratio:auto}
+}
+.outfitter-title h4 {margin:0}
+.outfitter-title a {color:#a4dce1;font-size:.8rem}
+@container (min-width:40rem) {
+  .outfitter-catalog {display:grid;grid-template-columns:auto 1fr;align-items:end;gap:.35rem .8rem}
+  .outfitter-toolbar {justify-self:end;width:min(100%,28rem)}
+  .outfitter-browser-host {grid-column:1/-1;margin-top:.3rem}
+}
+.warrant-warning{color:#ffd18b;margin:.35rem 0 .75rem}
+.hangar-service-actions{display:flex;align-items:start;gap:.4rem;flex-wrap:wrap}
+.hangar-service-actions:empty{display:none}
+.outfitter-services{align-self:start;display:grid;gap:.55rem}.outfitter-services .port-desk-scene{position:static}.outfitter-services>button{justify-self:start}
+.port-action-result{color:#ffd18b;margin:.3rem 0 .65rem}
+
+@media(max-width:850px){
+  .outfitter-services{display:contents}
+  .outfitter-services .shop-balance{position:sticky;top:0;z-index:1;background:#101e2a;padding:.35rem .65rem}
+}
+#serviceDesk .fit-warning{border-left:3px solid #f0b466;padding:.45rem .65rem;background:#352b21;color:#ffda9e;margin:.4rem 0}
+/* Contracts terminal: no art column, so two compact contract cards fit the first view at 1280x720 */
+#port[data-view="missions"] .port-desk-layout {grid-template-columns:minmax(0,1fr)}
+#port[data-view="missions"] .port-desk-scene {display:none}
+#port[data-view="missions"] .port-desk-panel {display:grid;gap:8px;grid-template-columns:auto minmax(0,1fr);column-gap:1rem;align-items:baseline}
+#port[data-view="missions"] .port-desk-panel>* {grid-column:1/-1}
+#port[data-view="missions"] .port-desk-panel>h3 {grid-column:1;margin:0}
+#port[data-view="missions"] .port-desk-panel>.contract-board-head {grid-column:2;margin:0;font-size:.85rem;color:#afcbd4}
+
+/* Docked, the page header is one slim line, so the port keeps the height. */
+@media(min-width:901px) {
+  body:has(>#port:not([hidden]))>header {height:3.2rem;gap:.53rem;padding:0 clamp(1rem,3vw,2.6rem);background:none}
+  body:has(>#port:not([hidden]))>header :is(.brand,.sector,#sortieNotice) {min-width:0;max-width:22rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  body:has(>#port:not([hidden]))>header :is(.brand,.sector) {flex:none}
+  body:has(>#port:not([hidden]))>header .brand {margin-right:.4rem;font-size:1rem;font-weight:700;letter-spacing:.05em}
+  body:has(>#port:not([hidden]))>header #sortieNotice {flex:0 100 auto}
+  body:has(>#port:not([hidden]))>header button {flex:none;margin-left:0;padding:.27rem .6rem;font-size:.867rem;white-space:nowrap}
+  body:has(>#port:not([hidden]))>header :is(#openHireRadio,#openHireRadio[hidden]~#openAtlas) {margin-left:auto}
+}

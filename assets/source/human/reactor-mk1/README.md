@@ -1,0 +1,9 @@
+# Fusion Reactor Mk1 — original WIP equipment blockout
+
+Original procedural inspection model for the §14 example `outfit.human.fusion_reactor_mk1`; **not** an approved outfit record, modeled physical reactor, canonical design, functional power system or production asset. No external model or imagery used. Source tier inspired/original; asset-use approval, reviewed provenance owner and independent art review remain outstanding. The generator is editable source, not a Blender file.
+
+Run `node assets/source/human/reactor-mk1/generate.mjs`; output `assets/runtime/human/fusion_reactor_mk1.blockout.v001.glb`. Four primitive boxes suggest housing, two containment rails and a bus coupler. Units are meters, right-handed +X right, +Y up, −Z forward; `reactor_root` and `install_origin` are identity at `(0,0,0)`, with candidate visual `bus_interface_01` at `(0,0.9,0)`. This anchor is **not** an approved electrical interface or actual server power bus. Nominal box envelope ~2 × 1.6 × 2.2 m is an unreviewed visualization scale; no size-2 slot, accessibility or internal clearance check has been performed.
+
+Run `node --test assets/source/human/reactor-mk1/validate.test.mjs` for local structural/negative tests. They check named anchors, box bounds and 48 nondegenerate indexed triangles, not generated electricity, heat, power budget, shield behavior, in-engine fit, collision, LOD, UV/texture, hardware performance or final art. The source and external content references still need reviewed provenance, compatible schema, permitted asset rights and independent review before use in a G1 pack.
+
+2026-11-21: generator SHA-256 `0e5f3649e55f9a2d1195b2391f2e71c9f6c2295ecc7fab507422201efc45d941`; GLB SHA-256 `5c3d2f528171423bd82bac73d03bd4bc10b0f436da4f2e3d1d4a0d10ef9f0ac7`. Two structural/negative tests passed; Khronos validator reported 0 errors, 0 warnings and 2 informational empty anchor nodes. No renderer or fit review was performed in this task.

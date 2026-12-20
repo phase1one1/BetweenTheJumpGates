@@ -1,0 +1,5 @@
+# G1 collision placeholder — draft shape
+
+The current candidate data includes one `collision.ship.human.meridian` record explicitly declaring broad phase, physical proxy and hit regions unresolved. This narrow unapproved JSON Schema checks that existing placeholder retains those fields and cannot claim approval or contain unknown executable fields. Run `node --test packages/content-schema/g1-collision-candidate.test.mjs` with the prepared AJV environment.
+
+The shape does not define or validate a collision proxy, visual envelope, hit regions, physics, source rights, fitted equipment, versioned manifest or runtime authorization. A syntactically valid ID need not have the correct namespace/category and is not resolved by this schema. The record lacks the proposed common versioned/provenance authoring envelope. A separate reviewed schema and actual assets will be needed to represent resolved collision; modifying these constant values is not an approval path. Passing this test does not complete G1, W0 or the sample pack.

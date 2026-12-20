@@ -1,0 +1,730 @@
+{
+  "generated": "2026-11-26",
+  "note": "Raw files are Freesound public hq MP3 previews (lossy), not the original uploads; raw downloads are not committed. Pulse cannon (241827) and light missile (51469) replaced the provisional Lambich (350582) and Alxy (190469) clips on 2026-11-26.",
+  "count": 32,
+  "totalBytes": 12753353,
+  "files": [
+    {
+      "file": "source/138489.mp3",
+      "freesoundId": 138489,
+      "events": [
+        "Shield hit"
+      ],
+      "title": "Shield Hit 2",
+      "author": "JustInvoke",
+      "pageUrl": "https://freesound.org/people/JustInvoke/sounds/138489/",
+      "previewUrl": "https://cdn.freesound.org/previews/138/138489_758593-hq.mp3",
+      "previewKind": "preview-hq-mp3 (the only high-quality preview URL embedded in the page; no hq ogg link was present)",
+      "licenceBadge": "Creative Commons 0",
+      "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "licence": "CC0 1.0 (badge: Creative Commons 0)",
+      "attributionRequired": false,
+      "downloadDate": "2026-11-26",
+      "bytes": 4801,
+      "sha256": "9f6f0d3e00c24c3211341e87aec9b87a333a6449ad1b3f5ba8d221016f234f0e",
+      "clips": [
+        "impact_shield_hit"
+      ]
+    },
+    {
+      "file": "source/162242.mp3",
+      "freesoundId": 162242,
+      "events": [
+        "Afterburner / boost"
+      ],
+      "title": "Eurofighter afterburner woomph",
+      "author": "surrey_film",
+      "pageUrl": "https://freesound.org/people/surrey_film/sounds/162242/",
+      "previewUrl": "https://cdn.freesound.org/previews/162/162242_1328296-hq.mp3",
+      "previewKind": "preview-hq-mp3 (the only high-quality preview URL embedded in the page; no hq ogg link was present)",
+      "licenceBadge": "Creative Commons 0",
+      "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "licence": "CC0 1.0 (badge: Creative Commons 0)",
+      "attributionRequired": false,
+      "downloadDate": "2026-11-26",
+      "bytes": 696864,
+      "sha256": "c58adc304427242e251a9818d2f812ac7929a772051b5022f300a8d6a651fcb6",
+      "clips": [
+        "ship_afterburner",
+        "ship_carrier_launch"
+      ]
+    },
+    {
+      "file": "source/162260.mp3",
+      "freesoundId": 162260,
+      "events": [
+        "Railgun"
+      ],
+      "title": "Railgun - Extremely LOUD Cannon",
+      "author": "qubodup",
+      "pageUrl": "https://freesound.org/people/qubodup/sounds/162260/",
+      "previewUrl": "https://cdn.freesound.org/previews/162/162260_71257-hq.mp3",
+      "previewKind": "preview-hq-mp3 (the only high-quality preview URL embedded in the page; no hq ogg link was present)",
+      "licenceBadge": "Creative Commons 0",
+      "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "licence": "CC0 1.0 (badge: Creative Commons 0)",
+      "attributionRequired": false,
+      "downloadDate": "2026-11-26",
+      "bytes": 119614,
+      "sha256": "b486a463154ac4dd68045e3843735c85ab46b708ae4866f1ad214555375b09f1",
+      "clips": [
+        "weapon_railgun_shot"
+      ]
+    },
+    {
+      "file": "source/163119.mp3",
+      "freesoundId": 163119,
+      "events": [
+        "Point-defense burst"
+      ],
+      "title": "Navy MK 15 Phalanx CIWS Anti-Air Fast Burst",
+      "author": "qubodup",
+      "pageUrl": "https://freesound.org/people/qubodup/sounds/163119/",
+      "previewUrl": "https://cdn.freesound.org/previews/163/163119_71257-hq.mp3",
+      "previewKind": "preview-hq-mp3 (the only high-quality preview URL embedded in the page; no hq ogg link was present)",
+      "licenceBadge": "Creative Commons 0",
+      "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "licence": "CC0 1.0 (badge: Creative Commons 0)",
+      "attributionRequired": false,
+      "downloadDate": "2026-11-26",
+      "bytes": 139310,
+      "sha256": "a81fbffb822e4cea7d19503db496c66d6a98c4d5cd6f0a0551dda5864adec1a9",
+      "clips": [
+        "weapon_pd_burst"
+      ]
+    },
+    {
+      "file": "source/172411.mp3",
+      "freesoundId": 172411,
+      "events": [
+        "Hull stress creak"
+      ],
+      "title": "Creaking Metal - Slow",
+      "author": "EagleStealthTeam",
+      "pageUrl": "https://freesound.org/people/EagleStealthTeam/sounds/172411/",
+      "previewUrl": "https://cdn.freesound.org/previews/172/172411_2915633-hq.mp3",
+      "previewKind": "preview-hq-mp3 (the only high-quality preview URL embedded in the page; no hq ogg link was present)",
+      "licenceBadge": "Creative Commons 0",
+      "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "licence": "CC0 1.0 (badge: Creative Commons 0)",
+      "attributionRequired": false,
+      "downloadDate": "2026-11-26",
+      "bytes": 800682,
+      "sha256": "f1edfa30cc07e09ff6aa26bbcce556ec33810b7c4b7e7497b10529ead198267d",
+      "clips": [
+        "ship_hull_creak"
+      ]
+    },
+    {
+      "file": "source/188831.mp3",
+      "freesoundId": 188831,
+      "events": [
+        "Hyperspace ambient drone"
+      ],
+      "title": "0ktober_hyperspace.wav",
+      "author": "0ktober",
+      "pageUrl": "https://freesound.org/people/0ktober/sounds/188831/",
+      "previewUrl": "https://cdn.freesound.org/previews/188/188831_3515086-hq.mp3",
+      "previewKind": "preview-hq-mp3 (the only high-quality preview URL embedded in the page; no hq ogg link was present)",
+      "licenceBadge": "Creative Commons 0",
+      "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "licence": "CC0 1.0 (badge: Creative Commons 0)",
+      "attributionRequired": false,
+      "downloadDate": "2026-11-26",
+      "bytes": 2277790,
+      "sha256": "5a51c84378ee90e0d21cc3f09ac021c149633130aa009aa684d402a32c93f002",
+      "clips": [
+        "place_hyperspace_drone_loop"
+      ]
+    },
+    {
+      "file": "source/235431.mp3",
+      "freesoundId": 235431,
+      "events": [
+        "Radio static bed"
+      ],
+      "title": "Radio Static",
+      "author": "stondi",
+      "pageUrl": "https://freesound.org/people/stondi/sounds/235431/",
+      "previewUrl": "https://cdn.freesound.org/previews/235/235431_4190214-hq.mp3",
+      "previewKind": "preview-hq-mp3 (the only high-quality preview URL embedded in the page; no hq ogg link was present)",
+      "licenceBadge": "Creative Commons 0",
+      "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "licence": "CC0 1.0 (badge: Creative Commons 0)",
+      "attributionRequired": false,
+      "downloadDate": "2026-11-26",
+      "bytes": 92640,
+      "sha256": "96b4aad5f8947e3c49bba116269db3f30b46857d2119a0e94e07fc34ef3835e5",
+      "clips": [
+        "comms_radio_static_loop"
+      ]
+    },
+    {
+      "file": "source/322059.mp3",
+      "freesoundId": 322059,
+      "events": [
+        "Jumpgate opening / vortex"
+      ],
+      "title": "Sci Fi portal",
+      "author": "Bzourk",
+      "pageUrl": "https://freesound.org/people/Bzourk/sounds/322059/",
+      "previewUrl": "https://cdn.freesound.org/previews/322/322059_4309101-hq.mp3",
+      "previewKind": "preview-hq-mp3 (the only high-quality preview URL embedded in the page; no hq ogg link was present)",
+      "licenceBadge": "Creative Commons 0",
+      "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "licence": "CC0 1.0 (badge: Creative Commons 0)",
+      "attributionRequired": false,
+      "downloadDate": "2026-11-26",
+      "bytes": 113072,
+      "sha256": "e4b143e58729e132bfc8587f1376aff44a81954d5ffd2a22fc07d116e89b8fd8",
+      "clips": [
+        "place_jumpgate_vortex_loop"
+      ]
+    },
+    {
+      "file": "source/407540.mp3",
+      "freesoundId": 407540,
+      "events": [
+        "Engine loop: small fighter"
+      ],
+      "title": "Sci-Fi Engine Loop",
+      "author": "Sojan",
+      "pageUrl": "https://freesound.org/people/Sojan/sounds/407540/",
+      "previewUrl": "https://cdn.freesound.org/previews/407/407540_5477651-hq.mp3",
+      "previewKind": "preview-hq-mp3 (the only high-quality preview URL embedded in the page; no hq ogg link was present)",
+      "licenceBadge": "Creative Commons 0",
+      "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "licence": "CC0 1.0 (badge: Creative Commons 0)",
+      "attributionRequired": false,
+      "downloadDate": "2026-11-26",
+      "bytes": 47712,
+      "sha256": "6fe0b8dec89f0fd111c1e626e43745cbbc514f8c51472f7fc445ecc624b1125a",
+      "clips": [
+        "ship_engine_fighter_loop",
+        "ship_carrier_launch"
+      ]
+    },
+    {
+      "file": "source/428360.mp3",
+      "freesoundId": 428360,
+      "events": [
+        "Heavy missile launch"
+      ],
+      "title": "Missile",
+      "author": "Jacco18",
+      "pageUrl": "https://freesound.org/people/Jacco18/sounds/428360/",
+      "previewUrl": "https://cdn.freesound.org/previews/428/428360_215268-hq.mp3",
+      "previewKind": "preview-hq-mp3 (the only high-quality preview URL embedded in the page; no hq ogg link was present)",
+      "licenceBadge": "Creative Commons 0",
+      "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "licence": "CC0 1.0 (badge: Creative Commons 0)",
+      "attributionRequired": false,
+      "downloadDate": "2026-11-26",
+      "bytes": 109253,
+      "sha256": "a318fc939426060624e4823ed93f5a79984505dc0605b15b723a453e722400b0",
+      "clips": [
+        "weapon_missile_heavy_launch"
+      ]
+    },
+    {
+      "file": "source/446625.mp3",
+      "freesoundId": 446625,
+      "events": [
+        "Fighter explosion"
+      ],
+      "title": "explosion.wav",
+      "author": "IdkMrGarcia",
+      "pageUrl": "https://freesound.org/people/IdkMrGarcia/sounds/446625/",
+      "previewUrl": "https://cdn.freesound.org/previews/446/446625_984019-hq.mp3",
+      "previewKind": "preview-hq-mp3 (the only high-quality preview URL embedded in the page; no hq ogg link was present)",
+      "licenceBadge": "Creative Commons 0",
+      "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "licence": "CC0 1.0 (badge: Creative Commons 0)",
+      "attributionRequired": false,
+      "downloadDate": "2026-11-26",
+      "bytes": 69408,
+      "sha256": "95c926d2d2a8741c74c2a1ddc6904eac1e6c07ec8257d82f100aefb6cd7eb2cb",
+      "clips": [
+        "explosion_fighter"
+      ]
+    },
+    {
+      "file": "source/490266.mp3",
+      "freesoundId": 490266,
+      "events": [
+        "Missile detonation",
+        "Medium ship explosion"
+      ],
+      "title": "Sci-Fi_Explosion_2.wav",
+      "author": "Anomaex",
+      "pageUrl": "https://freesound.org/people/Anomaex/sounds/490266/",
+      "previewUrl": "https://cdn.freesound.org/previews/490/490266_8311588-hq.mp3",
+      "previewKind": "preview-hq-mp3 (the only high-quality preview URL embedded in the page; no hq ogg link was present)",
+      "licenceBadge": "Creative Commons 0",
+      "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "licence": "CC0 1.0 (badge: Creative Commons 0)",
+      "attributionRequired": false,
+      "downloadDate": "2026-11-26",
+      "bytes": 103872,
+      "sha256": "08fd80b75b5fca22c10e97af1c576f916bd6c3db4be84b6bd18a92052fb48f0f",
+      "clips": [
+        "weapon_missile_detonation",
+        "explosion_medium"
+      ]
+    },
+    {
+      "file": "source/515123.mp3",
+      "freesoundId": 515123,
+      "events": [
+        "Missile flight loop"
+      ],
+      "title": "Rocket Thrust 01",
+      "author": "LilMati",
+      "pageUrl": "https://freesound.org/people/LilMati/sounds/515123/",
+      "previewUrl": "https://cdn.freesound.org/previews/515/515123_6142149-hq.mp3",
+      "previewKind": "preview-hq-mp3 (the only high-quality preview URL embedded in the page; no hq ogg link was present)",
+      "licenceBadge": "Creative Commons 0",
+      "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "licence": "CC0 1.0 (badge: Creative Commons 0)",
+      "attributionRequired": false,
+      "downloadDate": "2026-11-26",
+      "bytes": 2463666,
+      "sha256": "5d09aa4124c0c7594c8bc81bfaae103b23c35113745e7196b22f8361d08f3170",
+      "clips": [
+        "weapon_missile_flight_loop"
+      ]
+    },
+    {
+      "file": "source/541985.mp3",
+      "freesoundId": 541985,
+      "events": [
+        "Kill confirm"
+      ],
+      "title": "GASP_Chimes_Success_4.wav",
+      "author": "Rob_Marion",
+      "pageUrl": "https://freesound.org/people/Rob_Marion/sounds/541985/",
+      "previewUrl": "https://cdn.freesound.org/previews/541/541985_6856600-hq.mp3",
+      "previewKind": "preview-hq-mp3 (the only high-quality preview URL embedded in the page; no hq ogg link was present)",
+      "licenceBadge": "Creative Commons 0",
+      "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "licence": "CC0 1.0 (badge: Creative Commons 0)",
+      "attributionRequired": false,
+      "downloadDate": "2026-11-26",
+      "bytes": 35712,
+      "sha256": "f9451f7fcf3a368e5c6838eb59b896d2520e88fae7a495747dea0b48afd9bb9d",
+      "clips": [
+        "comms_kill_confirm"
+      ]
+    },
+    {
+      "file": "source/588268.mp3",
+      "freesoundId": 588268,
+      "events": [
+        "Coilgun"
+      ],
+      "title": "Railgun shot.mp3",
+      "author": "GrimmReaperSounds",
+      "pageUrl": "https://freesound.org/people/GrimmReaperSounds/sounds/588268/",
+      "previewUrl": "https://cdn.freesound.org/previews/588/588268_12436413-hq.mp3",
+      "previewKind": "preview-hq-mp3 (the only high-quality preview URL embedded in the page; no hq ogg link was present)",
+      "licenceBadge": "Attribution 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "licence": "CC-BY 4.0 (badge: Attribution 4.0)",
+      "attributionRequired": true,
+      "downloadDate": "2026-11-26",
+      "bytes": 29014,
+      "sha256": "02960e62f28001148787e5ada0172c3739c730c4b90487f8c23aadf7d9b28875",
+      "clips": [
+        "weapon_coilgun_shot"
+      ]
+    },
+    {
+      "file": "source/651108.mp3",
+      "freesoundId": 651108,
+      "events": [
+        "Sustained heavy beam loop"
+      ],
+      "title": "Large energy beam 3",
+      "author": "LPHypeR",
+      "pageUrl": "https://freesound.org/people/LPHypeR/sounds/651108/",
+      "previewUrl": "https://cdn.freesound.org/previews/651/651108_10370204-hq.mp3",
+      "previewKind": "preview-hq-mp3 (the only high-quality preview URL embedded in the page; no hq ogg link was present)",
+      "licenceBadge": "Creative Commons 0",
+      "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "licence": "CC0 1.0 (badge: Creative Commons 0)",
+      "attributionRequired": false,
+      "downloadDate": "2026-11-26",
+      "bytes": 624579,
+      "sha256": "c1e0682db2b32a99039ab0d1a1c07a285047dfae2fd0ffd3a688aada9fbfbca1",
+      "clips": [
+        "weapon_beam_heavy_loop"
+      ]
+    },
+    {
+      "file": "source/663499.mp3",
+      "freesoundId": 663499,
+      "events": [
+        "Docking clamps"
+      ],
+      "title": "forgotten-hatch_02.wav",
+      "author": "ilmari_freesound",
+      "pageUrl": "https://freesound.org/people/ilmari_freesound/sounds/663499/",
+      "previewUrl": "https://cdn.freesound.org/previews/663/663499_12458758-hq.mp3",
+      "previewKind": "preview-hq-mp3 (the only high-quality preview URL embedded in the page; no hq ogg link was present)",
+      "licenceBadge": "Creative Commons 0",
+      "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "licence": "CC0 1.0 (badge: Creative Commons 0)",
+      "attributionRequired": false,
+      "downloadDate": "2026-11-26",
+      "bytes": 204144,
+      "sha256": "b0e8d598291043b8256882b16c3a2a97599f020e815511fd3304d95b564c7e08",
+      "clips": [
+        "place_docking_clamps",
+        "ship_carrier_launch"
+      ]
+    },
+    {
+      "file": "source/669692.mp3",
+      "freesoundId": 669692,
+      "events": [
+        "Hull breach"
+      ],
+      "title": "designed metal shearing, ripping.wav",
+      "author": "vestibule-door",
+      "pageUrl": "https://freesound.org/people/vestibule-door/sounds/669692/",
+      "previewUrl": "https://cdn.freesound.org/previews/669/669692_14100561-hq.mp3",
+      "previewKind": "preview-hq-mp3 (the only high-quality preview URL embedded in the page; no hq ogg link was present)",
+      "licenceBadge": "Creative Commons 0",
+      "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "licence": "CC0 1.0 (badge: Creative Commons 0)",
+      "attributionRequired": false,
+      "downloadDate": "2026-11-26",
+      "bytes": 179756,
+      "sha256": "8742507f13c8bcfdbc61242d283d61ea6c64aeafaa9e93e9c0443ce6b42636ba",
+      "clips": [
+        "impact_hull_breach"
+      ]
+    },
+    {
+      "file": "source/686237.mp3",
+      "freesoundId": 686237,
+      "events": [
+        "Station ambience"
+      ],
+      "title": "Space Station Drone",
+      "author": "db3005",
+      "pageUrl": "https://freesound.org/people/db3005/sounds/686237/",
+      "previewUrl": "https://cdn.freesound.org/previews/686/686237_9621730-hq.mp3",
+      "previewKind": "preview-hq-mp3 (the only high-quality preview URL embedded in the page; no hq ogg link was present)",
+      "licenceBadge": "Creative Commons 0",
+      "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "licence": "CC0 1.0 (badge: Creative Commons 0)",
+      "attributionRequired": false,
+      "downloadDate": "2026-11-26",
+      "bytes": 2776512,
+      "sha256": "5388e0e4588c520fbc399f198691d31b5be9208b4c3708d05919a6184d54f218",
+      "clips": [
+        "place_station_ambience_loop"
+      ]
+    },
+    {
+      "file": "source/725828.mp3",
+      "freesoundId": 725828,
+      "events": [
+        "Engine loop: freighter"
+      ],
+      "title": "Basic Spaceship Engine (Bass)",
+      "author": "clif_creates",
+      "pageUrl": "https://freesound.org/people/clif_creates/sounds/725828/",
+      "previewUrl": "https://cdn.freesound.org/previews/725/725828_3530854-hq.mp3",
+      "previewKind": "preview-hq-mp3 (the only high-quality preview URL embedded in the page; no hq ogg link was present)",
+      "licenceBadge": "Creative Commons 0",
+      "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "licence": "CC0 1.0 (badge: Creative Commons 0)",
+      "attributionRequired": false,
+      "downloadDate": "2026-11-26",
+      "bytes": 487728,
+      "sha256": "e334aced19a9e7c1683d307d121763686a05ca0c78253fc0601dc4e5fc107415",
+      "clips": [
+        "ship_engine_freighter_loop"
+      ]
+    },
+    {
+      "file": "source/760509.mp3",
+      "freesoundId": 760509,
+      "events": [
+        "Capital ship explosion"
+      ],
+      "title": "Astronomical Explosion",
+      "author": "SamsterBirdies",
+      "pageUrl": "https://freesound.org/people/SamsterBirdies/sounds/760509/",
+      "previewUrl": "https://cdn.freesound.org/previews/760/760509_5487341-hq.mp3",
+      "previewKind": "preview-hq-mp3 (the only high-quality preview URL embedded in the page; no hq ogg link was present)",
+      "licenceBadge": "Creative Commons 0",
+      "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "licence": "CC0 1.0 (badge: Creative Commons 0)",
+      "attributionRequired": false,
+      "downloadDate": "2026-11-26",
+      "bytes": 278124,
+      "sha256": "b2e84da02e9b5e0030fc96664aa05f3504dcf75c0d3ece65b9f97f695da2a1d6",
+      "clips": [
+        "explosion_capital"
+      ]
+    },
+    {
+      "file": "source/828620.mp3",
+      "freesoundId": 828620,
+      "events": [
+        "Damage alarm"
+      ],
+      "title": "SCIAlrm_Alarm, Repeat, Danger, Warning, Error_05_JW Audio",
+      "author": "JW_Audio",
+      "pageUrl": "https://freesound.org/people/JW_Audio/sounds/828620/",
+      "previewUrl": "https://cdn.freesound.org/previews/828/828620_13183432-hq.mp3",
+      "previewKind": "preview-hq-mp3 (the only high-quality preview URL embedded in the page; no hq ogg link was present)",
+      "licenceBadge": "Creative Commons 0",
+      "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "licence": "CC0 1.0 (badge: Creative Commons 0)",
+      "attributionRequired": false,
+      "downloadDate": "2026-11-26",
+      "bytes": 178272,
+      "sha256": "928e9ec89a97bb91457aac66e882e0a32e6ce465ab9c16f4258a2672138f99ec",
+      "clips": [
+        "ship_damage_alarm_loop"
+      ]
+    },
+    {
+      "file": "source/831471.mp3",
+      "freesoundId": 831471,
+      "events": [
+        "Eerie organic beam (Shadow)"
+      ],
+      "title": "Sci-Fi Beam Device - Hollow Distorted",
+      "author": "marlonnnnnn",
+      "pageUrl": "https://freesound.org/people/marlonnnnnn/sounds/831471/",
+      "previewUrl": "https://cdn.freesound.org/previews/831/831471_195590-hq.mp3",
+      "previewKind": "preview-hq-mp3 (the only high-quality preview URL embedded in the page; no hq ogg link was present)",
+      "licenceBadge": "Creative Commons 0",
+      "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "licence": "CC0 1.0 (badge: Creative Commons 0)",
+      "attributionRequired": false,
+      "downloadDate": "2026-11-26",
+      "bytes": 158976,
+      "sha256": "c71c73577e71ff40473cbed1c5175b96d4bf9d946a86db8c2f12a9d3aaede925",
+      "clips": [
+        "weapon_beam_shadow_loop"
+      ]
+    },
+    {
+      "file": "source/842282.mp3",
+      "freesoundId": 842282,
+      "events": [
+        "Hail open"
+      ],
+      "title": "Roger_beep_rus",
+      "author": "stano458",
+      "pageUrl": "https://freesound.org/people/stano458/sounds/842282/",
+      "previewUrl": "https://cdn.freesound.org/previews/842/842282_18154265-hq.mp3",
+      "previewKind": "preview-hq-mp3 (the only high-quality preview URL embedded in the page; no hq ogg link was present)",
+      "licenceBadge": "Creative Commons 0",
+      "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "licence": "CC0 1.0 (badge: Creative Commons 0)",
+      "attributionRequired": false,
+      "downloadDate": "2026-11-26",
+      "bytes": 18002,
+      "sha256": "0ee4d74f904e25e900bc5f0b32249aaea0714a5d1490fc863af6690a20c854c9",
+      "clips": [
+        "comms_hail_open"
+      ]
+    },
+    {
+      "file": "source/848472.mp3",
+      "freesoundId": 848472,
+      "events": [
+        "Debris"
+      ],
+      "title": "Vintage Debris Smash",
+      "author": "ElevatorFan2020",
+      "pageUrl": "https://freesound.org/people/ElevatorFan2020/sounds/848472/",
+      "previewUrl": "https://cdn.freesound.org/previews/848/848472_14269391-hq.mp3",
+      "previewKind": "preview-hq-mp3 (the only high-quality preview URL embedded in the page; no hq ogg link was present)",
+      "licenceBadge": "Creative Commons 0",
+      "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "licence": "CC0 1.0 (badge: Creative Commons 0)",
+      "attributionRequired": false,
+      "downloadDate": "2026-11-26",
+      "bytes": 68977,
+      "sha256": "9afb547520a14b524cf866d029a706696ec5b57f2c4a96a73f541ea2cad507c1",
+      "clips": [
+        "impact_debris"
+      ]
+    },
+    {
+      "file": "source/879267.mp3",
+      "freesoundId": 879267,
+      "events": [
+        "Armor hit"
+      ],
+      "title": "Metal Impact",
+      "author": "Qvantor",
+      "pageUrl": "https://freesound.org/people/Qvantor/sounds/879267/",
+      "previewUrl": "https://cdn.freesound.org/previews/879/879267_19512113-hq.mp3",
+      "previewKind": "preview-hq-mp3 (the only high-quality preview URL embedded in the page; no hq ogg link was present)",
+      "licenceBadge": "Creative Commons 0",
+      "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "licence": "CC0 1.0 (badge: Creative Commons 0)",
+      "attributionRequired": false,
+      "downloadDate": "2026-11-26",
+      "bytes": 102144,
+      "sha256": "6d470e64733ef50ad9ea3fe481bbd86f8c7a6ce8841535afdaf2156810bac252",
+      "clips": [
+        "impact_armor_hit"
+      ]
+    },
+    {
+      "file": "source/879283.mp3",
+      "freesoundId": 879283,
+      "events": [
+        "Distant explosion"
+      ],
+      "title": "Distant Explosion",
+      "author": "Qvantor",
+      "pageUrl": "https://freesound.org/people/Qvantor/sounds/879283/",
+      "previewUrl": "https://cdn.freesound.org/previews/879/879283_19512113-hq.mp3",
+      "previewKind": "preview-hq-mp3 (the only high-quality preview URL embedded in the page; no hq ogg link was present)",
+      "licenceBadge": "Creative Commons 0",
+      "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "licence": "CC0 1.0 (badge: Creative Commons 0)",
+      "attributionRequired": false,
+      "downloadDate": "2026-11-26",
+      "bytes": 252816,
+      "sha256": "229d74db95d4cda928b1afd74239de48b5a3eee2ed295855a5336288aead53b1",
+      "clips": [
+        "explosion_distant"
+      ]
+    },
+    {
+      "file": "source/879512.mp3",
+      "freesoundId": 879512,
+      "events": [
+        "Thruster puffs"
+      ],
+      "title": "Thruster",
+      "author": "willswats",
+      "pageUrl": "https://freesound.org/people/willswats/sounds/879512/",
+      "previewUrl": "https://cdn.freesound.org/previews/879/879512_19557015-hq.mp3",
+      "previewKind": "preview-hq-mp3 (the only high-quality preview URL embedded in the page; no hq ogg link was present)",
+      "licenceBadge": "Creative Commons 0",
+      "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "licence": "CC0 1.0 (badge: Creative Commons 0)",
+      "attributionRequired": false,
+      "downloadDate": "2026-11-26",
+      "bytes": 48000,
+      "sha256": "db8ec5a58a62900a95bbfa29eb8266248d0b2f72a54e3d4a4b249599d80a83b4",
+      "clips": [
+        "ship_thruster_puff",
+        "ship_carrier_launch"
+      ]
+    },
+    {
+      "file": "source/881254.mp3",
+      "freesoundId": 881254,
+      "events": [
+        "Particle beam"
+      ],
+      "title": "Laser Beam Continuous",
+      "author": "Qvantor",
+      "pageUrl": "https://freesound.org/people/Qvantor/sounds/881254/",
+      "previewUrl": "https://cdn.freesound.org/previews/881/881254_19512113-hq.mp3",
+      "previewKind": "preview-hq-mp3 (the only high-quality preview URL embedded in the page; no hq ogg link was present)",
+      "licenceBadge": "Creative Commons 0",
+      "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "licence": "CC0 1.0 (badge: Creative Commons 0)",
+      "attributionRequired": false,
+      "downloadDate": "2026-11-26",
+      "bytes": 62112,
+      "sha256": "87d07f4faf57f74776c829e920e6599874e1fe4c55246ea3ca57d87d267b465b",
+      "clips": [
+        "weapon_particle_zap"
+      ]
+    },
+    {
+      "file": "source/881270.mp3",
+      "freesoundId": 881270,
+      "events": [
+        "Weapon dry-fire / overheat hiss"
+      ],
+      "title": "Weapon Overheat Vent",
+      "author": "Qvantor",
+      "pageUrl": "https://freesound.org/people/Qvantor/sounds/881270/",
+      "previewUrl": "https://cdn.freesound.org/previews/881/881270_19512113-hq.mp3",
+      "previewKind": "preview-hq-mp3 (the only high-quality preview URL embedded in the page; no hq ogg link was present)",
+      "licenceBadge": "Creative Commons 0",
+      "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "licence": "CC0 1.0 (badge: Creative Commons 0)",
+      "attributionRequired": false,
+      "downloadDate": "2026-11-26",
+      "bytes": 58896,
+      "sha256": "edf4d38cdc3733ce62b765f486ce8b745bcef860037780ae9459167411def8f3",
+      "clips": [
+        "weapon_overheat_hiss"
+      ]
+    },
+    {
+      "file": "source-rank2/pulse-cannon_lewis100011_241827-hq.mp3",
+      "freesoundId": 241827,
+      "events": [
+        "Pulse cannon"
+      ],
+      "title": "Pulse Cannon.wav",
+      "author": "lewis100011",
+      "pageUrl": "https://freesound.org/people/lewis100011/sounds/241827/",
+      "previewKind": "preview-hq-mp3 (owner-approved rank-2 replacement)",
+      "licenceBadge": "Attribution 3.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+      "licence": "CC-BY 3.0",
+      "attributionRequired": true,
+      "downloadDate": "2026-11-26",
+      "bytes": 55104,
+      "sha256": "3158f81065bab2e59f9259179a4163600471bee35cb94dfae3ce27712daf9193",
+      "clips": [
+        "weapon_pulse_bolt"
+      ]
+    },
+    {
+      "file": "source-rank2/rocket-exhaust-1_smcameron_51469-hq.mp3",
+      "freesoundId": 51469,
+      "events": [
+        "Light missile launch"
+      ],
+      "title": "rocket_exhaust_1.wav",
+      "author": "smcameron",
+      "pageUrl": "https://freesound.org/people/smcameron/sounds/51469/",
+      "previewKind": "preview-hq-mp3 (owner-approved rank-2 replacement)",
+      "licenceBadge": "Attribution 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "licence": "CC-BY 4.0",
+      "attributionRequired": true,
+      "downloadDate": "2026-11-26",
+      "bytes": 76808,
+      "sha256": "e38a1472a6ff2325972571e57dd932aa29c912e9e92439b7e2b03be6038ccca5",
+      "clips": [
+        "weapon_missile_light_launch"
+      ]
+    }
+  ],
+  "collections": [
+    {
+      "name": "VSCO 2 Community Edition orchestral samples (music kit)",
+      "path": "apps/client/assets/music-kit",
+      "author": "Versilian Studios",
+      "source": "https://github.com/sgossner/VSCO-2-CE",
+      "licence": "CC0-1.0",
+      "licenceText": "apps/client/assets/music-kit/LICENSE-CC0.txt",
+      "provenance": "apps/client/assets/music-kit/provenance.json",
+      "files": 207,
+      "approved": "owner 2026-12-05",
+      "note": "207 trimmed 44.1 kHz 16-bit WAVs (string sections and harp stereo) for the score's recorded layer; the Readme asks for credit to Versilian Studios and that the samples are not sold on their own."
+    }
+  ]
+}

@@ -1,0 +1,82 @@
+// Mission run basics split out of mission-scenarios.mjs (no behaviour change): who flies a run, where its groups are, pinned-run repairs and the cargo pickup lookup.
+import {occupiedHold} from './cargo.mjs';
+import {locate} from './regional.mjs';
+import {worldsOf} from './hyperspace.mjs';
+export const missionPilotKey=pilot=>pilot.legalId || pilot.id;
+export function missionPilots(region,run){
+  return worldsOf(region).flatMap(world=>[...world.pilots.values()]).filter(pilot=>run.members.some(member=>member.id===missionPilotKey(pilot))&&(run.policyVersion!==2||!region.missionOnline||region.missionOnline.has(missionPilotKey(pilot))));
+}
+// A proximity trigger (event or hail) fires near a live ship of its group. A derelict the mission spawned disabled (a wreck to scan or
+// board) still marks its place; a ship disabled in the fight does not.
+export const proximityAnchor=ship=>!ship.destroyed&&ship.hull>0&&(!ship.disabled||!!ship.missionDerelict);
+// Local to a single pass over a stable roster. Entries reference live ships
+// so changes to target eligibility remain visible throughout movement.
+export function missionTrafficIndex(world){
+  const byId=new Map();
+  for(const ship of world.traffic)byId.set(ship.id,ship);
+  return byId;
+}
+export function findMissionEntities(region,run,group,contacts){
+  const record=run.groups[group];
+  if(!record)return [];
+  const world=region.get(record.systemId);
+  const byId=contacts?.get(world)?.byId;
+  return record.ids.map(id=>byId?byId.get(id):world.traffic.find(ship=>ship.id===id)).filter(Boolean);
+}
+// Copy only explicitly authored staging from a newer catalog definition to the
+// matching spawn in an old pinned run. Existing routes and all other story data
+// remain pinned. An already-ticked or retargeted ship is never restarted.
+export function migratePendingEscortGrace(region,run,current){
+  const saved=run.definitionSnapshot;
+  if(!saved||!current||current.id!==saved.id||!(current.version>saved.version)||(run.escortGraceCatalogVersion??0)>=current.version)return;
+  for(const [nodeId,node] of Object.entries(saved.nodes??{}))for(const spawn of node.enter??[]){
+    if(spawn.type!=='spawn'||spawn.escortGraceSeconds!==undefined)continue;
+    const newer=current.nodes?.[nodeId]?.enter?.find(item=>item.type==='spawn'&&item.group===spawn.group&&item.attackGroup===spawn.attackGroup&&item.hostile===spawn.hostile&&item.escortGraceSeconds!==undefined);
+    if(!newer)continue;
+    spawn.escortGraceSeconds=newer.escortGraceSeconds;
+    const record=run.groups?.[spawn.group];
+    if(!record||record.config?.attackGroup!==spawn.attackGroup)continue;
+    for(const ship of findMissionEntities(region,run,spawn.group)){
+      if(ship.missionAttackGroup===spawn.attackGroup&&ship.missionCombatMovement===undefined&&ship.missionHealth===undefined&&ship.missionEscortSeen===undefined&&ship.missionHoldFire!==true&&!ship.missionEscortStaging)
+        ship.missionEscortStaging={remaining:newer.escortGraceSeconds,arrived:false};
+    }
+  }
+  run.escortGraceCatalogVersion=current.version;
+}
+function pickupObjectives(item){return item?.objectives?item.objectives.flatMap(pickupObjectives):['dock','deliver','smuggle'].includes(item?.type)?[item]:[];}
+const failedLot=(run,id)=>(run.history??[]).some(event=>event.completed?.outcome==='failure'&&pickupObjectives(run.definitionSnapshot?.nodes?.[event.node]?.objective).some(item=>item.cargo===id));
+export function cargoPickupLocation(run){
+  if(run.pickup)return run.pickup;
+  // Old pinned runs predate pickup records. Infer only a proven successful
+  // dock edge, never a failed/ambiguous timeout or an arbitrary remote actor.
+  const definition=run.definitionSnapshot,history=run.history??[];
+  for(let i=history.length-2;i>=0;i--){
+    const event=history[i],node=definition?.nodes[event.node],next=history.slice(i+1).find(entry=>entry.node)?.node;
+    if(event.completed?.pickup)return event.completed.pickup;
+    if(event.completed?.outcome==='failure'||!node||node.onSuccess!==next||node.onFailure===next)continue;
+    const objective=pickupObjectives(node.objective)[0];
+    if(objective)return {systemId:objective.systemId,portId:objective.portId,actor:run.cargo[objective.cargo]?.carrier,nodeId:event.node,inferred:true};
+  }
+  const issuer=definition?.contact;
+  return issuer&&{systemId:issuer.systemId,portId:issuer.portId,actor:run.members[0]?.id,nodeId:null,inferred:true};
+}
+export function cargoPickupPilot(region,run,effect,releasedCargo=[]){
+  const location=cargoPickupLocation(run),world=region.get(location?.systemId);
+  const local=missionPilots(region,run).filter(pilot=>locate(region,pilot.id)===world&&pilot.docked&&pilot.portId===location.portId&&!pilot.jump&&!pilot.disabled&&!pilot.trainingRecoverySeconds);
+  // A lot whose delivery leg already failed (scanned and seized, or lost with its ship) can never be delivered: it frees the hold slot for this run's next pickup.
+  const released=pilot=>pilot.account.missionCargo?.runId===run.id&&(releasedCargo.includes(pilot.account.missionCargo.id)||failedLot(run,pilot.account.missionCargo.id));
+  const open=local.filter(pilot=>!pilot.account.missionCargo||released(pilot));
+  const free=pilot=>Math.max(0,pilot.cargoCapacity-occupiedHold(pilot.account)+(released(pilot)?pilot.account.missionCargo.quantity:0));
+  const available=open.filter(pilot=>free(pilot)>=effect.quantity);
+  const pilot=available.find(pilot=>missionPilotKey(pilot)===location?.actor)??available[0];
+  if(!pilot){
+    const berth=world?.sites.find(site=>site.id===location?.portId)?.name??location?.portId??'the proven pickup berth';
+    const needed=effect.quantity+' free hold '+(effect.quantity===1?'unit':'units');
+    if(!local.length)throw Object.assign(Error('Dock a joined pilot at '+berth+' to collect '+effect.name+'; '+needed+' required.'),{pickupAbsent:true});// pickupAbsent: nobody is at the berth (MIS-8 unstick)
+    if(!open.length)throw Error('Enrolled pilots at '+berth+' already carry mission shipments. Deliver the current shipment or abandon its operation before collecting '+effect.name+'; '+needed+' required.');
+    const label=open.every(p=>free(p)===0)?'Cargo hold full.':'Not enough cargo space.';
+    const best=Math.max(0,...open.map(free)),short='Free '+effect.quantity+' hold '+(effect.quantity===1?'unit':'units')+' to take '+effect.name+' (your hold: '+best+' free).';
+    throw Object.assign(Error(label+' Collecting '+effect.name+' needs '+needed+'; '+open.map(p=>p.name+' has '+free(p)+' available ('+(occupiedHold(p.account)-(released(p)?p.account.missionCargo.quantity:0))+'/'+p.cargoCapacity+' used)').join(', ')+'. Free space by unloading or jettisoning ordinary cargo from Inventory.'),{blocker:short});
+  }
+  return pilot;
+}

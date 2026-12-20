@@ -1,0 +1,5 @@
+# Weather station Kilo
+
+Original adapted landing site on Epsilon III. The built-in ImageGen tool produced `epsilon-survey-v1.png` from this text brief. The runtime uses the JPEG derivative `apps/client/epsilon-survey.jpg`. No external reference image was supplied. The generation seed and model version were unavailable.
+
+Widescreen 16:9 in-game landing art for a Babylon 5-inspired 2258 frontier survey sortie. View from a small portable human-made atmospheric sounding platform high on a lonely rocky plateau of Epsilon III. A modest weather mast, strapped instrument cases, a protected telemetry terminal, dust on steel grating, a shuttle landing pad near right, turbulent ochre-gray sky with cold indigo shadows and distant layers of ridges. Original low-budget 1990s science-fiction production design rendered with crisp physical texture. Remote, exposed, utilitarian and deserted. No settlements or ancient machinery. Compose the interesting mast and landscape on the right two thirds, left third deeply shadowed hangar structure reserved for interface text. No readable text, logo, labels, numbers, frames or HUD.

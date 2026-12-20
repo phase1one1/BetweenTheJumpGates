@@ -1,0 +1,459 @@
+// 3.1 Severed Dreams, the battle as designed (owner playtest 2026-12-06): focused tests that step only a few sim seconds, plus a static storyboard from the definition.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {missionDefinitions} from '../../content/missions/index.mjs';
+import {createRegion} from './regional.mjs';
+import {gateLocal} from './gate-frame.mjs';
+import {bayPoint} from './carrier-deck.mjs';
+import {addPilot} from './flight.mjs';
+import {initializeMissionSystem,missionOrder,advanceMissionSystem,missionSystemView} from './mission-system.mjs';
+import {findMissionEntities,applyMissionEffect} from './mission-scenarios.mjs';
+import {trafficWeapon} from './flight-traffic.mjs';
+import {stationBodies} from './station-bodies.mjs';
+import {shipBoxes} from './ship-boxes.mjs';
+import {hullBound,hullDistance} from './compound-sweep.mjs';
+import {createFlightDriver} from './mission-flight-driver.mjs';
+import {seedSimRandom} from './sim-random.mjs';
+import {applyHit,strikeNpcResponse} from './combat-strike.mjs';
+import {gridBonusCredits} from './mission-defense.mjs';
+import {fleetWeapons} from './fleet-roster.mjs';
+import {applyAccessChanges} from './consequences.mjs';
+import {attachMissionRewardAdapter} from '../../apps/server/mission-reward-adapter.mjs';
+import {attachRewardLedger} from '../../apps/server/reward-ledger.mjs';
+
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
+function rig(seed=3){
+  const region=createRegion();seedSimRandom(region,seed);attachMissionRewardAdapter(region);attachRewardLedger(region,Buffer.alloc(32,9));region.missionOnline=new Set();
+  const home=region.get('epsilon');addPilot(home,'p0','Pilot');const p=home.pilots.get('p0');p.legalId='seat-0';Object.assign(p,{docked:true,portId:'station',x:0,y:0,z:-110});p.account.credits=1000;region.missionOnline.add(p.legalId);
+  applyAccessChanges(p.account,[{kind:'access',stationId:'epsilon',zone:'blue',grant:true}]);
+  const state=initializeMissionSystem(region,missionDefinitions);state.year=2260;state.resolved=['ch2-twilight'];
+  assert.ok(missionOrder(region,p,{action:'accept',missionId:'ch3-severed-dreams',offerRevision:state.worldRevision},missionDefinitions));
+  const run=state.runs.at(-1);
+  // transfer > cover > cutter (destroy) > secede
+  for(let i=0;i<40&&run.node!=='secede';i++){
+    const node=run.definitionSnapshot.nodes[run.node],o=node.objective;
+    if(o.type==='choice'){
+      if(node.at)Object.assign(p,{docked:true,portId:node.at.portId});
+      const options=missionSystemView(region,p,missionDefinitions).active.actions.filter(a=>a.action==='choose'&&a.enabled);
+      const pick=options.find(a=>a.choiceId==='destroy')??options[0];
+      assert.ok(missionOrder(region,p,{action:'choose',runId:run.id,runRevision:run.revision,choiceId:pick.choiceId},missionDefinitions));
+    }else{
+      if(o.type==='travel')Object.assign(p,{docked:false,portId:null,x:o.position[0],y:o.position[1],z:o.position[2]});
+      for(const s of ['vigil-cutter'])for(const ship of findMissionEntities(region,run,s)){ship.hull=0;ship.destroyed=true;}
+      advanceMissionSystem(region,.05,missionDefinitions);
+    }
+  }
+  assert.equal(run.node,'secede');
+  Object.assign(p,{docked:false,portId:null,x:-120,y:40,z:200,yaw:0,pitch:0,vx:0,vy:0,vz:0,speed:0});
+  return {region,state,run,p,home,driver:createFlightDriver(region,missionDefinitions,[p],{dt:1/30})};
+}
+
+const SD=missionDefinitions.find(d=>d.id==='ch3-severed-dreams');
+const battle=SD.nodes.secede;
+const sdEvent=id=>battle.events.find(event=>event.id===id);
+const waves=[battle.enter,sdEvent('second-launch').effects,sdEvent('third-wave').effects];
+const capitalGroups=waves.flat().filter(e=>e.type==='spawn'&&e.ships[0].hullId==='omega').map(e=>e.group);
+const wings=waves.flat().filter(e=>e.carrierGroup);
+const impactsOf=(home,id)=>(home.impacts??[]).filter(impact=>impact.ownerId===id);
+const pool=ship=>ship.hull+ship.armor+ship.shield;
+const hit=(ctx,ship,pilot,damage)=>applyHit(ship,{...fleetWeapons.sharlinNeutron,damage},0,null,{world:ctx.home,attackerId:pilot.id});
+const grid=(ctx,pilot=ctx.p)=>missionSystemView(ctx.region,pilot,missionDefinitions).active.objectives[0].grid;
+const contribution=ctx=>battle.objective.groups.reduce((n,id)=>n+(ctx.run.defenseDamage?.[id]?.total??0),0);
+const tick=(ctx,seconds)=>{for(let i=0;i<seconds*10;i++)advanceMissionSystem(ctx.region,.1,missionDefinitions);};
+function beginCombat(ctx){
+  for(let i=0;i<400&&ctx.run.clockStart===undefined;i++)tick(ctx,.1);
+  assert.equal(ctx.run.clockStart,ctx.run.eventTimes['secede:grid-opens']);
+  assert.ok(ctx.run.clockStart>0);
+}
+
+test('Babylon 5 calls available ships to protect its defense grid with an optional combat bonus',()=>{
+  const ctx=rig(),{region,run,p}=ctx;
+  tick(ctx,1);
+  const view=missionSystemView(region,p,missionDefinitions).active;
+  assert.equal(view.objectiveType,'defend');assert.deepEqual(view.objectives[0].position,battle.objective.position);
+  assert.match(view.objectives[0].line,/defense grid/i);
+  assert.equal(view.objectives[0].showProgressOnHud,true);
+  assert.equal(grid(ctx).percent,100);
+  assert.equal(view.timeLeft,undefined);
+  assert.equal(grid(ctx).bonusEarned,false);
+  assert.match(run.hailEvents.find(hail=>hail.id.endsWith(':all-ships')).text,/all available ships.*defense line/i);
+  const ward=findMissionEntities(region,run,'open-hand')[0];
+  assert.equal(ward.missionRoute.independent,true,'the carrier leaves without the player following');
+});
+
+test('the ultimatum waits for the gate, protects the staged ship and keeps its fighters aboard until weapons free',()=>{
+  const ctx=rig(),{region,p,run,home}=ctx;
+  const [lead]=findMissionEntities(region,run,'ef-destroyer');
+  home.fleetGateBlocked=true;
+  tick(ctx,4);
+  assert.equal(run.eventTimes['secede:destroyer'],undefined);
+  home.fleetGateBlocked=false;
+  tick(ctx,12);
+  assert.ok(run.eventTimes['secede:destroyer']>=4);
+  assert.ok(!lead.inTransit&&lead.missionHold&&!lead.missionHostile);
+  const health=pool(lead);
+  hit(ctx,lead,p,100);
+  assert.equal(pool(lead),health);
+  assert.equal(findMissionEntities(region,run,'ef-furies').length,0);
+  assert.equal(missionSystemView(region,p,missionDefinitions).active.timeLeft,undefined);
+  beginCombat(ctx);
+  const lines=['destroyer','illegal-orders','stand-down','refusal','weapons-free'];
+  assert.ok(run.clockStart-run.eventTimes['secede:destroyer']>=lines.reduce((sum,id)=>sum+sdEvent(id).beat.seconds,0));
+  for(const id of lines)assert.ok(run.hailEvents.find(h=>h.id.endsWith(':event:'+id)&&h.logOnly));
+  assert.ok(lead.missionHostile&&!lead.missionHold&&!lead.invulnerable&&!lead.boardable);
+  assert.equal(missionSystemView(region,p,missionDefinitions).active.timeLeft,sdEvent('jump-points').after);
+  tick(ctx,3);
+  assert.equal(findMissionEntities(region,run,'ef-furies').length,2);
+});
+
+test('the lead Omega flies to a firing post, shells Babylon 5 and takes fire from its grid',()=>{
+  const {region,run,p,home,driver}=rig();
+  const [omega]=findMissionEntities(region,run,'ef-destroyer');
+  const station=home.sites.find(site=>site.id==='station');
+  const range=trafficWeapon(omega).range;
+  assert.ok(omega.inTransit&&omega.missionGateIncoming&&!omega.missionVortex);
+  // Outside the interceptor's reach, the main gun falls back to bombardment.
+  Object.assign(p,{x:12000,y:6000,z:10000});
+  let fastest=0,directHits=0,gridHits=0;
+  const serial=new Set();
+  for(let frame=0;frame<30*44;frame++){
+    driver.step([[p,{}]]);
+    fastest=Math.max(fastest,omega.speed??0);
+    for(const impact of home.impacts??[]){
+      if(serial.has(impact.id))continue;
+      serial.add(impact.id);
+      if(impact.ownerId===omega.id&&String(impact.targetId).startsWith('station'))directHits++;
+      if(impact.targetId===omega.id&&impact.ownerId!==p.id)gridHits++;
+    }
+  }
+  assert.ok(fastest>20&&omega.missionAnchored,'it left the gate and reached its post');
+  assert.ok(dist(omega,station)<range);
+  assert.ok(directHits>0&&gridHits>0,'both sides exchanged fire');
+});
+
+test('interceptors shoot at the pilot while siege destroyers hit the grid and idle fire credit stops short of the bonus',()=>{
+  const ctx=rig(),{region,run,p,home}=ctx;
+  const [x,y,z]=battle.objective.position;
+  // Hold the pilot at the marker through all waves without firing back.
+  region.measureFocus=true;
+  Object.assign(p,{x,y,z,shield:1e7,maxShield:1e7});
+  beginCombat(ctx);
+  const fire=new Map(),siege=new Set();
+  const ships=[];
+  for(let frame=0;frame<30*battle.timeout&&!run.eventTimes['secede:jump-points'];frame++){
+    ctx.driver.step([[p,{}]]);
+    for(const ship of home.traffic)if(ship.missionRun===run.id&&ship.hullId==='omega'&&!ships.includes(ship))ships.push(ship);
+    for(const impact of home.impacts??[])if(String(impact.targetId).startsWith('station'))siege.add(impact.ownerId);
+    for(const shot of home.shots){
+      if(shot.npcTrafficVictim!==p.id)continue;
+      if(!fire.has(shot.ownerId))fire.set(shot.ownerId,new Set());
+      fire.get(shot.ownerId).add(shot.weaponId);
+    }
+  }
+  assert.equal(ships.length,6);
+  for(const [launch,arrival,reply] of [['second-launch','second-wave','siege-warning'],['third-wave','third-arrival','three-more']]){
+    const times=run.eventTimes;
+    assert.ok(times['secede:'+arrival]>=times['secede:'+launch]);
+    assert.ok(times['secede:'+reply]>=times['secede:'+arrival]+sdEvent(arrival).beat.seconds);
+  }
+  assert.deepEqual(ships.filter(s=>s.captainTier==='champion').map(s=>s.missionGroup),['ef-pair','ef-pair-b']);
+  assert.equal(ships.filter(s=>siege.has(s.id)).length,3);
+  for(const ship of ships){
+    if(ship.name.includes('siege')){
+      assert.ok(siege.has(ship.id),ship.id+' hit the station');
+      continue;
+    }
+    for(const weapon of ['artemisRail','capitalMissile']){
+      assert.ok(fire.get(ship.id)?.has(weapon),ship.id+' directed '+weapon+' at the pilot');
+    }
+  }
+  assert.equal(contribution(ctx),battle.objective.grid.drawFireCap);
+  assert.equal(grid(ctx).percent,0,'drawing fire alone leaves the siege destroyers free to bombard');
+  assert.equal(grid(ctx).bonusEarned,false);
+});
+
+test('a pilot can put an attacking Omega down with weapons and cannot damage Delenn’s fleet',()=>{
+  const ctx=rig(),{region,run,p,driver}=ctx;
+  const [omega]=findMissionEntities(region,run,'ef-destroyer');
+  beginCombat(ctx);
+  assert.equal(omega.canDisable,false,'its hull can run all the way to destruction');
+  const before=pool(omega);
+  hit(ctx,omega,p,80);
+  assert.ok(pool(omega)<before,'pilot damage penetrates');
+  // Set up a finishing pass against the actual ship spawned by this mission.
+  Object.assign(omega,{shield:0,armor:0,hull:1,missionPost:null,missionAnchored:true,vx:0,vy:0,vz:0});
+  Object.assign(p,{x:omega.x,y:omega.y,z:omega.z-440,yaw:0,pitch:0,vx:0,vy:0,vz:0});
+  for(let i=0;i<30*3&&!omega.destroyed;i++)driver.step([[p,{fire:true}]]);
+  assert.equal(omega.destroyed,true,'a live player shot destroyed the Omega');
+  assert.ok(impactsOf(ctx.home,p.id).some(impact=>impact.targetId===omega.id));
+  for(const [index,effect] of sdEvent('jump-points').effects.filter(effect=>effect.type==='spawn').entries()){
+    applyMissionEffect(region,ctx.state,run,effect,run.id+':minbari-test:'+index);
+    const [ship]=findMissionEntities(region,run,effect.group);
+    const health=pool(ship);
+    hit(ctx,ship,p,100000);
+    assert.equal(pool(ship),health,ship.name+' stays protected');
+  }
+});
+
+test('two co-op pilots can share the defense; idle crews see Delenn and fail the defense assignment',()=>{
+  for(const active of [false,true]){
+    const ctx=rig(),{region,run,p,home}=ctx;
+    addPilot(home,'wing','Wing');
+    const wing=home.pilots.get('wing');wing.legalId='seat-1';region.missionOnline.add(wing.legalId);
+    assert.ok(missionOrder(region,wing,{action:'helpAndTrack',runId:run.id,runRevision:run.revision},missionDefinitions));
+    const [x,y,z]=battle.objective.position;
+    for(const pilot of [p,wing])Object.assign(pilot,{x,y,z,docked:false,portId:null});
+    const [target]=findMissionEntities(region,run,'ef-destroyer');
+    const [ally]=findMissionEntities(region,run,'b5-wing');
+    beginCombat(ctx);
+    tick(ctx,5);
+    assert.ok(!target.inTransit);
+    hit(ctx,target,ally,500);
+    assert.equal(contribution(ctx),0,'supporting NPC fire cannot qualify');
+    if(active){
+      p.x=x+battle.objective.radius+1;
+      hit(ctx,target,p,50);
+      p.x=x;
+      assert.equal(contribution(ctx),0,'shots outside the defense area cannot qualify');
+      hit(ctx,target,p,35);
+      const one=contribution(ctx);
+      assert.ok(one>0&&!grid(ctx).bonusEarned);
+      assert.ok(missionOrder(region,p,{action:'leave',runId:run.id,runRevision:run.revision},missionDefinitions));
+      assert.equal(contribution(ctx),one,'damage already flown for the wing stays credited when its pilot leaves');
+      hit(ctx,target,p,100);
+      assert.equal(contribution(ctx),one,'new hits from an unenrolled pilot do not qualify');
+      assert.ok(missionOrder(region,p,{action:'helpAndTrack',runId:run.id,runRevision:run.revision},missionDefinitions));
+      tick(ctx,48);
+      const [second]=findMissionEntities(region,run,'ef-pair');
+      assert.ok(!second.inTransit);
+      hit(ctx,second,wing,35);
+      assert.ok(grid(ctx,wing).bonusEarned);
+    }else{
+      for(const pilot of [p,wing])Object.assign(pilot,{docked:true,portId:'station',x:0,y:0,z:0});
+      region.measureFocus=true;
+      for(let frame=0;frame<30*112&&run.elapsed-run.clockStart<111&&run.node==='secede';frame++)ctx.driver.step([[p,{}],[wing,{}]]);
+      assert.equal(grid(ctx).percent,0);
+    }
+    for(let second=0;second<=battle.timeout&&run.node==='secede';second++)tick(ctx,1);
+    assert.ok(run.groups['minbari-fleet'],'Delenn arrived regardless of crew participation');
+    assert.ok(run.receipts.some(id=>id.endsWith(':event:withdraw')),'Earthforce withdrew in either outcome');
+    if(active)assert.equal(run.node,'after');
+    else {
+      assert.equal(run.node,'defenseFailed');
+      assert.ok(missionOrder(region,p,{action:'choose',runId:run.id,runRevision:run.revision,choiceId:'report'},missionDefinitions));
+      assert.equal(run.stage,'failure');
+      assert.equal(run.rewardCredits,0);
+      assert.match(run.epilogue,/Delenn’s fleet secured Babylon 5/);
+    }
+  }
+});
+
+test('Delenn and the Earth captain stay on one shot through the complete exchange before withdrawal',()=>{
+  const ctx=rig(),{run}=ctx;
+  beginCombat(ctx);
+  tick(ctx,111);
+  assert.ok(!run.bombard&&!run.stationFire,'both station orders fall silent at stand-down');
+  tick(ctx,32);
+  const sequence=['jump-points','more-earthforce','minbari','delenn','earth-reply','black-star','somewhere-else','withdraw'];
+  for(let i=1;i<sequence.length;i++){
+    const previous=sdEvent(sequence[i-1]),next=sdEvent(sequence[i]);
+    assert.equal(previous.beat.focus,'minbari-fleet');
+    assert.ok(previous.beat.line&&!previous.hail);
+    assert.equal(next.following,previous.id);
+    assert.ok(next.afterBeat&&next.after===0);
+    const elapsed=run.eventTimes['secede:'+next.id]-run.eventTimes['secede:'+previous.id];
+    assert.ok(elapsed>=previous.beat.seconds&&elapsed<previous.beat.seconds+.11,'the complete line plays once before '+next.id);
+  }
+  assert.equal(sdEvent('black-star').beat.line.text,'Only one Earth captain faced our fleet and lived to tell of it. His name is John Sheridan.');
+  assert.match(sdEvent('somewhere-else').beat.line.text,/He is behind me/);
+  assert.equal(JSON.stringify(SD).split('He is behind me').length,2);
+});
+
+test('Earthforce shares clear departure lanes while Babylon 5 recovers its fighters at the berth',()=>{
+  const ctx=rig(),{region,run,home,driver}=ctx;
+  // Stage a full surviving fleet, then run the regional clock with actual
+  // collision response and gate traffic from the end of Delenn's line.
+  region.measureFocus=true;
+  for(let i=0;i<30*battle.timeout&&!run.eventTimes['secede:withdraw'];i++){
+    run.stationFire=null;
+    advanceMissionSystem(region,1/30,missionDefinitions);
+  }
+  const earth=battle.objective.groups.flatMap(group=>findMissionEntities(region,run,group));
+  const capitals=earth.filter(ship=>ship.hullId==='omega');
+  const locals=findMissionEntities(region,run,'b5-wing'),berth=home.sites.find(site=>site.id==='station');
+  assert.equal(capitals.length,6);
+  assert.equal(locals.length,3);
+  let parallel=false;
+  for(let frame=0;frame<30*100;frame++){
+    driver.step();
+    const crossing=capitals.filter(ship=>ship.missionGateRun&&!ship.missionDeparted);
+    for(const [i,a] of crossing.entries())for(const b of crossing.slice(i+1)){
+      parallel=true;
+      const one=gateLocal(home.gate,a),two=gateLocal(home.gate,b);
+      assert.ok(Math.hypot(one.x-two.x,one.y-two.y)>100,'separate lanes through the full crossing');
+    }
+    if([...earth,...locals].every(ship=>ship.missionDeparted))break;
+  }
+  assert.ok(parallel);
+  assert.ok(capitals.every(ship=>ship.missionGateRun&&ship.missionDeparted),'all surviving carriers cross, none expire in a queue');
+  const furies=earth.filter(ship=>ship.hullId==='starfury');
+  assert.equal(furies.length,9);
+  for(const fighter of furies){
+    const parent=capitals.find(s=>s.id===fighter.carrierId);
+    assert.deepEqual(fighter.missionExit,{kind:'carrier',target:parent.missionGroup},fighter.id);
+  }
+  for(const ship of locals){
+    assert.ok(ship.missionDeparted&&dist(ship,berth)<=berth.radius);
+    assert.ok(!ship.missionGateApproach&&!ship.missionGateRun&&!ship.missionVortex);
+  }
+});
+
+test('all six Omegas use the gate and launch their wings from the bays before recovering them',()=>{
+  const ctx=rig(),{region,run,home}=ctx;
+  const groups=capitalGroups;
+  const launched=new Set();
+  const minbari=sdEvent('jump-points').effects.filter(e=>e.type==='spawn').map(e=>e.group);
+  const apertures=new Map(),arrivals=new Set(),exits=new Set(),blue=new Map();
+  const station=stationBodies(home).find(body=>body.id==='station');
+  const berth=home.sites.find(site=>site.id==='station');
+  const bound=ship=>hullBound(shipBoxes(ship));
+  let formed=false;
+  for(let frame=0;frame<10*260;frame++){
+    // Keep the whole Earth formation alive so the withdrawal check covers its busiest traffic.
+    run.stationFire=null;
+    advanceMissionSystem(region,.1,missionDefinitions);
+    for(const wing of wings)for(const fighter of findMissionEntities(region,run,wing.group)){
+      if(launched.has(fighter.id))continue;
+      const [parent]=findMissionEntities(region,run,wing.carrierGroup);
+      assert.equal(fighter.carrierId,parent.id);
+      assert.ok(!parent.missionGateIncoming&&!fighter.missionGateIncoming);
+      assert.ok(dist(fighter,bayPoint(parent,fighter.carrierSlot))<60,'fighter emerged from its own bay');
+      launched.add(fighter.id);
+    }
+    for(const group of groups)for(const ship of findMissionEntities(region,run,group)){
+      assert.ok(!ship.missionVortex,'no independent jump for '+ship.id);
+      if(ship.missionGateIncoming?.phase==='emerge')arrivals.add(ship.id);
+      if(ship.missionGateRun){
+        assert.ok(run.receipts.some(id=>id.endsWith(':event:withdraw')),'Earthforce waits for the withdrawal order');
+        exits.add(ship.id);
+      }
+    }
+    const fleet=minbari.flatMap(group=>findMissionEntities(region,run,group));
+    const atRest=fleet.length===7&&fleet.every(ship=>!ship.missionVortex);
+    if(!formed&&atRest){
+      assert.equal(fleet.filter(ship=>ship.hullId==='sharlin').length,6);
+      assert.equal(fleet.filter(ship=>ship.hullId==='white-star').length,1);
+      for(const ship of fleet)assert.ok(dist(ship,berth)<800,ship.id+' frames the bow');
+    }
+    if(!atRest||!formed)for(const ship of fleet){
+      assert.ok(hullDistance(station,ship,station.boxes)>bound(ship),ship.id+' clears Babylon 5');
+      const posts=home.traffic.filter(other=>other.missionRun===run.id&&(other.missionAnchored||other.missionGroup==='prize'));
+      for(const other of [...fleet,...posts])if(ship!==other){
+        assert.ok(dist(ship,other)>bound(ship)+bound(other),ship.id+' clears '+other.id);
+      }
+      if(!ship.missionVortex)continue;
+      const {anchor,radius,kind}=ship.missionVortex;
+      const points=kind==='arrive'?blue:apertures;
+      if(points.has(ship.id))continue;
+      if(kind==='depart')assert.ok(run.receipts.some(id=>id.endsWith(':event:minbari-withdraw')));
+      const [x,y,z]=anchor;
+      assert.ok(hullDistance(station,{x,y,z},station.boxes)>radius,ship.id+' opens clear of the station');
+      points.set(ship.id,{anchor,radius,time:frame/10});
+    }
+    formed||=atRest;
+    if(run.node!=='secede'&&groups.every(group=>!findMissionEntities(region,run,group).length))break;
+  }
+  const ids=groups.flatMap(group=>run.groups[group].ids);
+  assert.equal(launched.size,9);
+  assert.deepEqual(waves.map(wave=>wave.filter(e=>e.carrierGroup).reduce((n,e)=>n+run.groups[e.group].ids.length,0)),[2,4,3]);
+  assert.deepEqual(arrivals,new Set(ids),'every incoming ship physically emerges');
+  assert.deepEqual(exits,new Set(ids),'every survivor crosses the gate even after the node ends');
+  assert.ok(formed,'the relief fleet held formation');
+  assert.equal(apertures.size,7,'only the White Star and six Sharlins opened independent points');
+  assert.deepEqual(new Set(blue.keys()),new Set(apertures.keys()));
+  for(const points of [[...blue.values()],[...apertures.values()]])for(const [i,a] of points.entries())for(const b of points.slice(i+1)){
+    if(Math.abs(a.time-b.time)>3)continue;
+    const gap=Math.hypot(...a.anchor.map((number,axis)=>number-b.anchor[axis]));
+    assert.ok(gap>a.radius+b.radius,'simultaneous jump apertures clear each other: '+gap.toFixed(1));
+  }
+  assert.ok([...groups,...minbari].every(group=>!home.traffic.some(ship=>ship.missionRun===run.id&&ship.missionGroup===group&&!ship.destroyed)));
+});
+
+// Mission-local station defense. Exercise the same contact path as an NPC beam
+// hitting a station between it and its intended target.
+function gridTrial(){
+  const ctx=rig(),{region,run,p,home}=ctx;
+  const item=run.definitionSnapshot.nodes.secede.objective;
+  item.grid={portId:'station',label:'Docking Bays',capacity:210,bonusCredits:150,until:'jump-points'};
+  const [x,y,z]=item.position;
+  Object.assign(p,{x,y,z});
+  beginCombat(ctx);
+  tick(ctx,5);
+  const station=stationBodies(home).find(body=>body.id===item.grid.portId);
+  const omega=findMissionEntities(region,run,item.groups[0])[0];
+  const row=()=>missionSystemView(region,p,missionDefinitions).active.objectives[0];
+  const impact=(fraction,ship=omega,port=station)=>strikeNpcResponse(home,ship.id,port,p,
+    {...fleetWeapons.omegaLaser,damage:item.grid.capacity*fraction},0,{x:port.x,y:port.y,z:port.z});
+  return {ctx,run,item,omega,row,impact,station};
+}
+
+test('station defense counts contacts once, isolates the port and run, and waits for rescue before reporting a loss',()=>{
+  const {ctx,run,omega,row,impact,station}=gridTrial();
+  const {region,home,p}=ctx;
+  assert.equal(row().grid.percent,100);
+  const current=run.definitionSnapshot.nodes.secede.objective;
+  const {seconds,until}=current;
+  current.seconds=1;
+  delete current.until;
+  assert.equal(row().status,'active','time alone cannot succeed before relief');
+  Object.assign(current,{seconds,until});
+  const ally=findMissionEntities(region,run,'b5-wing')[0];
+  impact(.5,ally);
+  impact(.5,p);
+  impact(.5,omega,{...station,id:'another-port'});
+  const other={...omega,id:'another-omega',missionRun:'another-run'};
+  home.traffic.push(other);impact(.5,other);home.traffic.pop();
+  assert.equal(row().grid.percent,100);
+  hit(ctx,omega,p,250);
+  assert.equal(row().grid.bonusEarned,true);
+  impact(.5);
+  assert.equal(row().grid.percent,50);
+  assert.equal(row().progress,'Docking Bays: 50%');
+  assert.equal(row().line,'Keep the Docking Bays online');
+  tick(ctx,.2);
+  assert.equal(row().grid.percent,50,'lingering impact FX cannot bill the same hit again');
+  run.defenseDamage=JSON.parse(JSON.stringify(run.defenseDamage));
+  impact(.25);impact(.1);
+  const warnings=run.hailEvents.filter(hail=>hail.speaker==='Docking Bays');
+  assert.deepEqual(warnings.map(hail=>hail.text),['Integrity at 50%.','Integrity at 25%.']);
+  assert.ok(warnings.every(hail=>hail.urgent));
+  impact(.5);
+  assert.equal(row().grid.percent,0);
+  assert.equal(missionSystemView(region,p,missionDefinitions).active.timeLeft,undefined);
+  assert.equal(row().grid.bonusEarned,false);
+  tick(ctx,1);
+  assert.equal(run.node,'secede');
+  for(let second=0;second<=battle.timeout&&run.node==='secede';second++)tick(ctx,1);
+  assert.ok(run.receipts.some(id=>id.endsWith(':event:minbari-clear')));
+  assert.equal(run.node,'defenseFailed');
+  assert.equal(gridBonusCredits(run),0);
+});
+
+test('station defense locks the grid and contribution bonus at relief, even when the pilot never qualified',()=>{
+  for(const qualify of [false,true]){
+    const {ctx,run,item,omega,row,impact}=gridTrial();
+    item.grid.capacity=1000000;// isolate the reward gate from ordinary bombardment
+    if(qualify)hit(ctx,omega,ctx.p,250);
+    assert.equal(row().grid.bonusEarned,qualify);
+    assert.equal(gridBonusCredits(run),0,'unsettled until relief');
+    for(let second=0;second<=battle.timeout&&!run.eventTimes['secede:'+item.grid.until];second++)tick(ctx,1);
+    assert.ok(run.eventTimes['secede:'+item.grid.until]);
+    const locked=row().grid;
+    assert.equal(locked.bonusEarned,qualify);
+    impact(1);hit(ctx,omega,ctx.p,250);
+    assert.deepEqual(row().grid,locked);
+    for(let second=0;second<=battle.timeout&&run.node==='secede';second++)tick(ctx,1);
+    assert.equal(run.node,'after');
+    assert.equal(gridBonusCredits(run),qualify?item.grid.bonusCredits:0);
+  }
+});

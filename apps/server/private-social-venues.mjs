@@ -1,0 +1,30 @@
+import {contact,venue} from '../../content/systems/social-venues.mjs';
+
+// Imported only by the host. Checking in at an authorized berth projects one venue to its pilot.
+export const privateSocialVenues = {
+  'vorlon_approach-port': venue('vorlon_approach-port',
+    'A single beam crosses the verification chamber from an opening too narrow to admit a visitor.',
+    'Near-black Vorlon chamber of perforated olive-gold layers. One beam across the floor to a round verification cradle, semitranslucent outer membrane and barely visible ceiling.',
+    contact({anchor:[0.56,0.32], species:"Vorlon", appearance:"The Boundary Witness appears only inside an encounter suit: massive sloped asymmetrical collar, recessed single ocular iris, organic amber/olive surfaces, patterned vertical cloak. No human head or hands or visible face."}, 'The Boundary Witness', 'Compact examiner', 'The agreement. Here, it is weighed.',
+      ['What are you waiting for?', 'Your choice. Until it is made, the words belong to the one who spoke them first.'])),
+  'vorlon_homeworld-port': venue('vorlon_homeworld-port',
+    'The exchange takes place in front of a translucent wall. A distant shape moves with the pace of a breathing person.',
+    'Immense Vorlon reception under layered green chitin vaults, enclosed guest platform over a foggy amber deep, diffuse illumination behind a thin membranous veil.',
+    contact({anchor:[0.5,0.32], species:"Vorlon", appearance:"The Second Listener in a broad olive and bronze encounter shell with a recessed iris and a heavy plum drape; a bulkier older model than the Boundary Witness, diffused by a thin membrane."}, 'The Second Listener', 'Reception envoy', 'One speaks. Both remember the silence.',
+      ['What’s down there?', 'First: why have you come? The rest waits.'])),
+  'zhadum-port': venue('zhadum-port',
+    'The carrier signal resolves into a voice under the basalt arch. Its position in the room is uncertain.',
+    'Shadow outer-valley reception inside angular basalt strata. Faint violet fractures, black glass puddles, no visible ceiling, an irregular aperture descending toward a distant red glimmer.',
+    contact({anchor:[0.58,0.4], species:"Projected human emissary", appearance:"An adult, impassive brown-skinned human emissary resolved in a faint, ash-colored carrier hologram from the basalt jamb. The original transmitter is out of sight. Deep black volcanic architecture, barely any furnishings."}, 'The Voice Under Stone', 'Beacon interlocutor', 'Before we talk about how far you can go, I’d like to hear how far you came without anyone asking you to.',
+      ['Who put the beacon here?', 'Someone who wanted arriving pilots to have a choice of direction. Their preference needn’t bind either of us. Isn’t that a relief?'])),
+  'outer_veil-port': venue('outer_veil-port',
+    'Visitors gather at a bench set into a sheltered rock ledge. From here the approach lights look like a constellation.',
+    'Technomage refuge in a blue volcanic overhang, slate bench with fabric cushions, tiny wandering navigation lanterns and dark stars seen through a shielded fissure.',
+    contact({anchor:[0.55,0.45], species:"Human technomage", appearance:"Neral, older copper-skinned human in plain earth-colored traveling robes with a dark circlet, light refracting from an old mage implant; lifts a small paper lantern."}, 'Neral Voss', 'Refuge lamplighter', 'Take the warm end of the bench. I have been tuning the lamps for pilots whose scanners came back broken.',
+      ['Which lights mark the way out?', 'When you leave, three steady lights over the real opening. The wandering ones are for the gullies, where the wind will pull a ship off the line.'])),
+  'silent_archive-port': venue('silent_archive-port',
+    'The camp holds a reading alcove between the sleeping modules and the sealed survey cabinets.',
+    'Reading nook in a dark blue modular camp. Tall sealed cases with frosted labels, single gold task lamp over layered translucent records and a brittle-gray view into the survey gorge.',
+    contact({anchor:[0.47,0.43], species:"Human archivist", appearance:"Ciren, brown-skinned middle-aged human archivist with close-cropped grey curls, soft smoky coat and a translucent chart held to gold lamplight."}, 'Ciren Avas', 'Survey archivist', 'By the fibrous edge, please. The clear end still remembers who touched it last.',
+      ['What are these records for?', 'One expedition erased its own trail. We keep every version of the chart, so we can tell a canyon that moved from a surveyor who did.'])),
+};

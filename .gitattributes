@@ -1,0 +1,12 @@
+# Shell scripts run under Linux: Windows line endings break them.
+*.sh text eol=lf
+# Generated files: collapse in diffs and exclude from language stats.
+# Only the byte-hashed G1 generator sources require LF on every checkout.
+assets/source/human/meridian/generate-blockout.mjs text eol=lf
+assets/source/human/meridian/generate-blockout-v005.mjs text eol=lf
+assets/source/human/drive-mk1/generate.mjs text eol=lf
+assets/source/human/reactor-mk1/generate.mjs text eol=lf
+assets/source/human/cargo-scanner/generate-v002.mjs text eol=lf
+assets/source/human/light-pulse/generate.mjs text eol=lf
+apps/client/quest-guide-data.mjs linguist-generated=true -diff
+packages/sim/fixtures/mission-catalog-pre-canon.mjs linguist-generated=true -diff

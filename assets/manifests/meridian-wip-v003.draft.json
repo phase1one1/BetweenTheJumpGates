@@ -1,0 +1,44 @@
+{
+  "status": "draft_not_approved_not_runtime",
+  "manifestSchema": "candidate.meridian_wip.v1",
+  "candidateAssetId": "asset.ship.human.meridian",
+  "revision": "blockout.v003",
+  "source": {
+    "path": "assets/source/human/meridian/generate-blockout.mjs",
+    "sha256": "96f1b841ddacf0926717e35a63a4228bdb239b996bc61ce29536dde97bdf8960"
+  },
+  "runtime": {
+    "path": "assets/runtime/human/meridian_light_freighter.blockout.v003.glb",
+    "sha256": "f0db28e5caf8f7d993922868840bebff29f0307abe35b3e43a0a30c60b975750"
+  },
+  "provenance": {
+    "tier": "inspired",
+    "description": "Original procedural civilian tutorial blockout; not a screen-canon design or based on external model imagery.",
+    "sourceNotes": "assets/source/human/meridian/README.md",
+    "rightsReview": "unreviewed",
+    "approvalOwner": null
+  },
+  "coordinates": {"units": "meters", "handedness": "right", "up": "+Y", "forward": "-Z", "rootAdapter": "identity"},
+  "root": {"node": "meridian_root", "translationM": [0, 0, 0], "rotationXyzw": [0, 0, 0, 1], "scale": [1, 1, 1]},
+  "sockets": [
+    {"node": "mount_nose_a", "translationM": [0, -1, -15], "rotationXyzw": [0, 0, 0, 1], "scale": [1, 1, 1]},
+    {"node": "mount_rack_a", "translationM": [4.5, -1, -4], "rotationXyzw": [0, 0, 0, 1], "scale": [1, 1, 1]},
+    {"node": "cockpit_view", "translationM": [0, 2, -14], "rotationXyzw": [0, 0, 0, 1], "scale": [1, 1, 1]},
+    {"node": "engine_01", "translationM": [-3.2, 0, 14], "rotationXyzw": [0, 0, 0, 1], "scale": [1, 1, 1]},
+    {"node": "engine_02", "translationM": [3.2, 0, 14], "rotationXyzw": [0, 0, 0, 1], "scale": [1, 1, 1]}
+  ],
+  "collision": {
+    "status": "unimplemented_not_for_runtime",
+    "candidateContentId": "collision.ship.human.meridian",
+    "proxyAssetPath": null,
+    "proposedBroadPhaseOnly": {
+      "kind": "box",
+      "centerM": [0, 0.2, -1],
+      "halfExtentsM": [6, 2.2, 15],
+      "note": "Conservative outer box, proposed for review only; includes empty silhouette space and must never be used as physical, hit-region or targeting geometry."
+    },
+    "unresolved": ["Separate physical proxies and hit zones", "Socket/weapon clearance", "Docking and close-pass tests", "Authoritative collision schema and review"]
+  },
+  "lods": {"status": "unimplemented", "renderLevels": []},
+  "review": {"productionArtAccepted": false, "runtimeManifestAccepted": false, "collisionAccepted": false, "lodAccepted": false}
+}

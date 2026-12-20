@@ -1,0 +1,5 @@
+{
+ "version": 1,
+ "note": "P6 Psi Corps heat registry. flaggedMissionIds: authored missions whose contraband cargo counts as flagged telepaths or cargo (source 3 of contract Section 7). Names are original: no canon character or unit names appear in this file or in any P6 string.",
+ "flaggedMissionIds": ["ch5-tragedy"]
+}

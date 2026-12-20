@@ -1,0 +1,82 @@
+[
+  {
+    "source": "public-atlas-1.png",
+    "quadrants": [
+      "wayfarer",
+      "riftwatch",
+      "sol",
+      "proxima"
+    ],
+    "prompt": "Generate ONE environment texture atlas with exactly FOUR equal rectangular wide landscape frames, perfectly tiled 2 by 2, dividing at exact 50% x and y. Overall image ratio 16:9. No margins, borders, frames, typography, UI, collage overlaps or text. Four completely different atmospheric stills for inhabited ports in the Babylon 5 universe year 2258. Characteristic 1990s Babylon 5 cinematic physical miniatures and believable lived-in set interiors; dramatic functional architecture. In each quadrant show grounded perspective from a visitor's eye at a distinct dock, include someone at work and machinery that explains the local brief. Vary architecture, composition, planet light and palette substantially. Upper left, upper right, lower left, lower right respectively: 1. neutral culture; Cutter Anchorage; Lifeboat muster float. Tug captains keep an empty berth for unregistered escape pods. Check the drift of the muster float before the next cutter arrives. 2. neutral culture; Rift Survey Camp; Long-baseline interferometer. Survey crews disagree over a dark return beyond the receiver. Take a second reading from the interferometer. 3. earth culture; Io Transfer Point; Io gate traffic buoy. Crane crews at the Io transfer yards feed three shifts of outbound cargo. Verify the lift approach before the next ore train. 4. earth culture; Proxima III Freight Ring; Colony reefer stack. Colony growers pool cold storage to fill Earth-bound holds. Confirm the temperature feed on the reserve stack."
+  },
+  {
+    "source": "public-atlas-2.png",
+    "quadrants": [
+      "arcturus",
+      "carthage_reach",
+      "farpoint_relay",
+      "centauri_prime"
+    ],
+    "prompt": "Generate ONE environment texture atlas with exactly FOUR equal rectangular wide landscape frames, perfectly tiled 2 by 2, dividing at exact 50% x and y. Overall image ratio 16:9. No margins, borders, frames, typography, UI, collage overlaps or text. Four completely different atmospheric stills for inhabited ports in the Babylon 5 universe year 2258. Characteristic 1990s Babylon 5 cinematic physical miniatures and believable lived-in set interiors; dramatic functional architecture. In each quadrant show grounded perspective from a visitor's eye at a distinct dock, include someone at work and machinery that explains the local brief. Vary architecture, composition, planet light and palette substantially. Upper left, upper right, lower left, lower right respectively: 1. earth culture; Deneb IV Passenger Transfer; Sleeper liner mooring. Stewards are moving sleepers between a late liner and the colonial shuttle. Survey the assigned mooring. 2. earth culture; Orion VII Breakers Yard; Decommissioned truss field. Broken hulls still carry pressurized tanks. Mark the drifting truss before a reclamation crew cuts into it. 3. earth culture; Procyon Packet Station; Timing repeater. The packet crew runs on an old clock while a replacement rides the mail boat. Measure the repeater offset. 4. centauri culture; Imperial Civil Arrivals; House reception pinnace. Two house stewards claim the same arrivals slot. Record the pinnace transponder for the civil registry."
+  },
+  {
+    "source": "public-atlas-3.png",
+    "quadrants": [
+      "ragesh",
+      "vesari_gate",
+      "selari_crossing",
+      "crestfall_estate"
+    ],
+    "prompt": "Generate ONE environment texture atlas with exactly FOUR equal rectangular wide landscape frames, perfectly tiled 2 by 2, dividing at exact 50% x and y. Overall image ratio 16:9. No margins, borders, frames, typography, UI, collage overlaps or text. Four completely different atmospheric stills for inhabited ports in the Babylon 5 universe year 2258. Characteristic 1990s Babylon 5 cinematic physical miniatures and believable lived-in set interiors; dramatic functional architecture. In each quadrant show grounded perspective from a visitor's eye at a distinct dock, include someone at work and machinery that explains the local brief. Vary architecture, composition, planet light and palette substantially. Upper left, upper right, lower left, lower right respectively: 1. centauri culture; Ragesh III Agricultural Transfer; Seed vault lighter. Growers at Ragesh III cannot unload seed stock against a disputed manifest. Record which lighter carries the vault. 2. centauri culture; Vesari Customs House; Passenger quarantine buoy. Customs asks independent captains to verify the passenger holding buoy while an interpreter clears the arrival queue. 3. centauri culture; Selari Auction Ring; Silk auction barge. A broker has pledged cargo still aboard the auction barge. Get an independent reading of its berth seal. 4. centauri culture; Crestfall Tenant Pier; Tenant crop granary. Tenant pilots suspect their shipments are being entered under another estate. Witness the granary cargo gauge."
+  },
+  {
+    "source": "public-atlas-4.png",
+    "quadrants": [
+      "silaris_foundry",
+      "narn",
+      "gorash",
+      "sigma_957"
+    ],
+    "prompt": "Generate ONE environment texture atlas with exactly FOUR equal rectangular wide landscape frames, perfectly tiled 2 by 2, dividing at exact 50% x and y. Overall image ratio 16:9. No margins, borders, frames, typography, UI, collage overlaps or text. Four completely different atmospheric stills for inhabited ports in the Babylon 5 universe year 2258. Characteristic 1990s Babylon 5 cinematic physical miniatures and believable lived-in set interiors; dramatic functional architecture. In each quadrant show grounded perspective from a visitor's eye at a distinct dock, include someone at work and machinery that explains the local brief. Vary architecture, composition, planet light and palette substantially. Upper left, upper right, lower left, lower right respectively: 1. centauri culture; Silaris Casting Berth; Vacuum casting frame. Foundry workers are holding a hot assembly until the casting frame signals safe pressure. Verify the outer gauge. 2. narn culture; Narn Relief Anchorage; Water convoy tanker. Families have pooled their water allotments for an arriving convoy. Read the tanker meter where the loading crews can witness it. 3. narn culture; Gorash VII Civilian Anchorage; Abandoned stores pallet. Civilian salvagers at Gorash VII need a witness to a serial number before a claim can clear. Inspect the stores pallet. 4. frontier culture; Outer Survey Picket; Perimeter listening dish. The survey picket asks you to check a receiver on the safe side of the exclusion line. Its charter covers the perimeter alone."
+  },
+  {
+    "source": "public-atlas-5.png",
+    "quadrants": [
+      "kar_desh_belt",
+      "gthar_approach",
+      "minbar",
+      "valens_passage"
+    ],
+    "prompt": "Generate ONE environment texture atlas with exactly FOUR equal rectangular wide landscape frames, perfectly tiled 2 by 2, dividing at exact 50% x and y. Overall image ratio 16:9. No margins, borders, frames, typography, UI, collage overlaps or text. Four completely different atmospheric stills for inhabited ports in the Babylon 5 universe year 2258. Characteristic 1990s Babylon 5 cinematic physical miniatures and believable lived-in set interiors; dramatic functional architecture. In each quadrant show grounded perspective from a visitor's eye at a distinct dock, include someone at work and machinery that explains the local brief. Vary architecture, composition, planet light and palette substantially. Upper left, upper right, lower left, lower right respectively: 1. narn culture; Ventari Belt Cooperative; Spinning ore trencher. The ore cooperative pays its crews by recovered mass. Get a witness reading from the trencher before the haul is weighed. 2. narn culture; Quadrant 14 Relief Platform; Supply packet depot. A depot receipt failed to reach the clinic. Verify the supply packet before the relief tug departs. 3. minbari culture; Yedor Delegation Anchorage; Diplomatic messenger float. Delegation stewards request a timing reading from the messenger float. Visiting captains remain at the civilian anchorage. 4. minbari culture; Passage Survey Shelter; Wayfinder baseline marker. The observers compare sightings only after collecting them independently. Bring back a blind reading of their baseline marker."
+  },
+  {
+    "source": "public-atlas-6.png",
+    "quadrants": [
+      "luminous_reach",
+      "teshar_gate",
+      "silent_spire",
+      "zhabar"
+    ],
+    "prompt": "Generate ONE environment texture atlas with exactly FOUR equal rectangular wide landscape frames, perfectly tiled 2 by 2, dividing at exact 50% x and y. Overall image ratio 16:9. No margins, borders, frames, typography, UI, collage overlaps or text. Four completely different atmospheric stills for inhabited ports in the Babylon 5 universe year 2258. Characteristic 1990s Babylon 5 cinematic physical miniatures and believable lived-in set interiors; dramatic functional architecture. In each quadrant show grounded perspective from a visitor's eye at a distinct dock, include someone at work and machinery that explains the local brief. Vary architecture, composition, planet light and palette substantially. Upper left, upper right, lower left, lower right respectively: 1. minbari culture; Optics Guild Transfer; Suspended reference prism. Apprentices have mounted a calibration prism outside the docking lights. Confirm its reading before the optic ships. 2. minbari culture; Teshar Liaison Pier; Border testimony recorder. Two flight plans disagree about a border crossing. Read the public recorder so each pilot can inspect the evidence. 3. minbari culture; Sector 83 Listening Platform; Dead-reckoning vane. The crew has shut down its transmitter to hear a faint carrier. Inspect the passive vane without disturbing the watch. 4. drazi culture; Freehold Freight Anchorage; Cooperative race marker. Independent freight crews compare arrival times for an escort tender. Read the timing mark before the contract is awarded."
+  },
+  {
+    "source": "public-atlas-7.png",
+    "quadrants": [
+      "zagros",
+      "green_anvil",
+      "split_crest",
+      "thorn_pass"
+    ],
+    "prompt": "Generate ONE environment texture atlas with exactly FOUR equal rectangular wide landscape frames, perfectly tiled 2 by 2, dividing at exact 50% x and y. Overall image ratio 16:9. No margins, borders, frames, typography, UI, collage overlaps or text. Four completely different atmospheric stills for inhabited ports in the Babylon 5 universe year 2258. Characteristic 1990s Babylon 5 cinematic physical miniatures and believable lived-in set interiors; dramatic functional architecture. In each quadrant show grounded perspective from a visitor's eye at a distinct dock, include someone at work and machinery that explains the local brief. Vary architecture, composition, planet light and palette substantially. Upper left, upper right, lower left, lower right respectively: 1. drazi culture; Zagros VII Shuttle Head; Evacuation shuttle cradle. The shuttle crew keeps reserve bunks for stranded families. Inspect the cradle before it takes another passenger load. 2. drazi culture; Fendamir Modular Yard; Ore press flywheel. A press crew needs an outside reading to clear its rotating counterweight. Inspect the flywheel for the shift engineer. 3. drazi culture; Krindar Carrier Hall; Tow arbitration marker. Two tow crews each claim the same recovery. Read the arbitration marker so the carrier hall can settle the split. 4. drazi culture; D'Grn Convoy Shelter; Convoy tail beacon. The convoy master counts arrivals by pairs. Inspect a tail beacon that kept transmitting after its partner docked."
+  },
+  {
+    "source": "public-atlas-8.png",
+    "quadrants": [
+      "brakir",
+      "markab",
+      "vreetan",
+      "copper_exchange"
+    ],
+    "prompt": "Generate ONE environment texture atlas with exactly FOUR equal rectangular wide landscape frames, perfectly tiled 2 by 2, dividing at exact 50% x and y. Overall image ratio 16:9. No margins, borders, frames, typography, UI, collage overlaps or text. Four completely different atmospheric stills for inhabited ports in the Babylon 5 universe year 2258. Characteristic 1990s Babylon 5 cinematic physical miniatures and believable lived-in set interiors; dramatic functional architecture. In each quadrant show grounded perspective from a visitor's eye at a distinct dock, include someone at work and machinery that explains the local brief. Vary architecture, composition, planet light and palette substantially. Upper left, upper right, lower left, lower right respectively: 1. league culture; Brakiri Clearing Station; Bonded collateral lighter. A freight insurer needs the seal number on a pledged lighter before it can advance wages. Get the independent reading. 2. league culture; Markab Clinic Transfer; Medical supply cooler. Clinic staff ask incoming captains to verify the cooler on an outer berth before vaccines move through reception. 3. league culture; Vree Instrument Exchange; Distributed sensor head. The instrument exchange pays for reference readings taken from passing hulls. Sample the outer sensor head. 4. league culture; Mokafa Station; Independent tally pontoon. Repair crews pool spare seals under a common tally. Confirm the reserve inventory at the pontoon."
+  }
+]

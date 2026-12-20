@@ -1,0 +1,19 @@
+{
+  "status": "draft_invented_values_not_a_runnable_pack",
+  "provenance": {
+    "basis": "Original engineering candidates for specification v1.3 §§14.3–14.4; values below are proposed, not specification facts or screen canon.",
+    "designTier": "inspired",
+    "creatorAndAssetRightsReview": "unreviewed",
+    "schemaApproval": "unapproved"
+  },
+  "records": [
+    {"id":"faction.earth","kind":"faction","displayName":"Earth","status":"identity_only_unapproved","standingPolicy":"unresolved","vendorPolicy":"unresolved"},
+    {"id":"license.civilian_pilot","kind":"license","displayName":"Civilian pilot","status":"candidate_unapproved","subjectScope":"character","grantPolicy":"unresolved","revocationPolicy":"unresolved"},
+    {"id":"asset.ship.human.meridian","kind":"visual_asset","candidateRuntimePath":"assets/runtime/human/meridian_light_freighter.blockout.v003.glb","provenanceRecord":"assets/manifests/meridian-wip-v003.draft.json","status":"wip_not_accepted"},
+    {"id":"asset.outfit.human.reactor_mk1","kind":"visual_asset","candidateRuntimePath":"assets/runtime/human/fusion_reactor_mk1.blockout.v001.glb","provenanceRecord":"assets/source/human/reactor-mk1/README.md","status":"wip_not_accepted"},
+    {"id":"asset.outfit.human.drive_mk1","kind":"visual_asset","candidateRuntimePath":"assets/runtime/human/drive_mk1.blockout.v001.glb","provenanceRecord":"assets/source/human/drive-mk1/README.md","status":"wip_not_accepted"},
+    {"id":"collision.ship.human.meridian","kind":"collision","status":"no_physical_proxy_unapproved","broadPhase":"unresolved","physicalProxy":"unresolved","hitRegions":"unresolved"},
+    {"id":"outfit.human.cargo_scanner","kind":"utility","size":1,"massKg":250,"candidateRatedInputW":10000,"assetId":"asset.outfit.human.cargo_scanner","status":"tuning_invented_behavior_unapproved","scanRules":"unresolved"},
+    {"id":"outfit.human.light_pulse_cannon","kind":"fixed_weapon","size":1,"massKg":1000,"weaponId":"weapon.human.light_pulse_cannon","assetId":"asset.outfit.human.light_pulse_cannon","status":"tuning_invented_behavior_unapproved","busAndRecoil":"unresolved","fitAndClearance":"unresolved"}
+  ]
+}

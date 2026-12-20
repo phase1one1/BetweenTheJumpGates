@@ -1,0 +1,64 @@
+// Outfitter dealer list in Test mode with two pilots docked at Epsilon station: does the list keep its scroll across updates,
+// is there a reconnect, and how big are the server messages? Usage: node tools/validation/outfitter-scroll-edge.mjs <basePort> [outDir]
+import {join, resolve} from 'node:path';
+import {createChecks, launchEdge, sleep} from './lib/edge.mjs';
+import {buildClient, joinAsPilot, startStagingHost} from './lib/host.mjs';
+const base = Number(process.argv[2]);
+if (!base) throw new Error('Pass a base port from 3700-3799.');
+const outDir = resolve(process.argv[3] ?? '.tmp/outfitter-scroll');
+const HOOK = `(()=>{const W=window.WebSocket;window.__net={msgs:0,bytes:0,max:0,closes:0,grids:0,t0:performance.now()};
+window.WebSocket=function(...a){const s=new W(...a);s.addEventListener('message',e=>{const n=e.data?.byteLength??e.data?.size??String(e.data).length;__net.msgs++;__net.bytes+=n;if(n>__net.max)__net.max=n;});s.addEventListener('close',()=>__net.closes++);return s;};
+window.WebSocket.prototype=W.prototype;Object.assign(window.WebSocket,{CONNECTING:0,OPEN:1,CLOSING:2,CLOSED:3});
+new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes)if(n.nodeType===1&&(n.matches?.('.eq-grid')||n.querySelector?.('.eq-grid')))__net.grids++;}).observe(document,{childList:true,subtree:true});})();`;
+const secrets = [], checks = createChecks(secrets); let a, b, staging;
+try {
+  const root = await buildClient(join(outDir, 'client'));
+  staging = await startStagingHost({script: 'tools/validation/outfitter-scroll-host.mjs', port: base, staticRoot: root, controlDir: join(outDir, 'control')});
+  secrets.push(...staging.secrets);
+  const size = {width: 2000, height: 1350};
+  a = await launchEdge({name: 'scroll-a', outDir, hooks: [HOOK], ...size});
+  b = await launchEdge({name: 'scroll-b', outDir, hooks: [HOOK], ...size});
+  checks.check('pilot A joined', await joinAsPilot(a, staging.url, 'Alpha'));
+  checks.check('pilot B joined', await joinAsPilot(b, staging.url, 'Bravo'));
+  const r = await staging.command('dock');
+  checks.check('both docked in test mode', r.outcome.ok && r.outcome.result === 2, JSON.stringify(r.outcome));
+  checks.check('A sees the port desk', await a.waitForSelector('#port nav button[data-service="outfitter"]', 30000, {visible: true}) || await a.clickText('Outfitter'));
+  await a.clickText('Outfitter');
+  checks.check('dealer list drawn', await a.waitForSelector('.eq-grid', 30000));
+  await a.js(`(()=>{const t=[...document.querySelectorAll('.outfitter-source-tabs [role=tab]')].find(x=>/Dealer/.test(x.textContent));t?.click();})()`);
+  await sleep(1500);
+  const tiles = await a.js(`document.querySelectorAll('.eq-tile').length`);
+  console.log('dealer tiles', tiles);
+  await a.js(`window.__net.msgs=0;window.__net.bytes=0;window.__net.max=0;window.__net.grids=0;window.__net.t0=performance.now()`);
+  await a.js(`(()=>{const g=[...document.querySelectorAll('.eq-grid')].find(g=>g.offsetParent);g.scrollTop=1500;})()`);
+  await sleep(500);
+  const before = await a.js(`[...document.querySelectorAll('.eq-grid')].find(g=>g.offsetParent).scrollTop`);
+  await sleep(12000);
+  const after = await a.js(`[...document.querySelectorAll('.eq-grid')].find(g=>g.offsetParent).scrollTop`);
+  const net = await a.js(`(()=>{const n=window.__net;return {msgs:n.msgs,bytes:n.bytes,max:n.max,closes:n.closes,grids:n.grids,secs:(performance.now()-n.t0)/1000,link:!document.querySelector('#linkStatus').hidden}})()`);
+  console.log(JSON.stringify({before, after, net, perSecKB: Math.round(net.bytes / net.secs / 102.4) / 10, avgBytes: Math.round(net.bytes / net.msgs)}));
+  checks.check('scrollTop set', before > 500, String(before));
+  checks.check('scrollTop holds through updates', Math.abs(after - before) < 5, `${before} -> ${after}`);
+  checks.check('dealer grid not rebuilt', net.grids === 0, 'rebuilds ' + net.grids);
+  checks.check('no socket close / reconnect banner', net.closes === 0 && !net.link, JSON.stringify(net));
+  await a.shot('01-scrolled-list');
+  // Auxiliary item: select one and show the install option.
+  const picked = await a.js(`(()=>{const t=[...document.querySelectorAll('.eq-tile')].find(t=>/Auxiliary component/.test(t.textContent));if(!t)return false;t.scrollIntoView({block:'center'});t.click();return t.dataset.itemId;})()`);
+  await sleep(800);
+  const buttons = await a.js(`[...document.querySelectorAll('.eq-inspector [data-action]')].filter(b=>b.offsetParent).map(b=>b.textContent.trim())`);
+  console.log('aux item', picked, JSON.stringify(buttons));
+  checks.check('auxiliary offers Buy and install', buttons?.some((t) => t.startsWith('Buy and install')), JSON.stringify(buttons));
+  await a.shot('02-auxiliary-detail');
+  const topOf = `(()=>{const g=[...document.querySelectorAll('.eq-grid')].find(g=>g.offsetParent);return g?g.scrollTop:-1})()`;
+  const topBefore = await a.js(topOf);
+  const installed = await a.js(`(()=>{const x=[...document.querySelectorAll('.eq-inspector [data-action="buy-install"]')][0];if(!x)return false;x.click();return true;})()`);
+  await sleep(1500);
+  const text = await a.js(`document.body.innerText.match(/installed in the auxiliary interface[^\\n]*/)?.[0]`);
+  const topAfter = await a.js(topOf);
+  checks.check('list keeps its scroll after the port desk is rebuilt by an order', topBefore > 100 && Math.abs(topAfter - topBefore) < 5, `${topBefore} -> ${topAfter}`);
+  await a.shot('03-after-install');
+  checks.check('install order reported', installed && !!text, String(text));
+  checks.check('no page errors', a.errors.length === 0 && b.errors.length === 0, a.errors[0] ?? b.errors[0]);
+} catch (error) { checks.check('script completed', false, String(error?.stack ?? error)); }
+await b?.close(); staging?.stop();
+await checks.finish(a, 'results.json');

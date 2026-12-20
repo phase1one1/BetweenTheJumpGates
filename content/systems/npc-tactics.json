@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "disengageSeconds": 8,
+  "defendingWingPursuitRange": 9500,
+  "strafingHulls": ["vorchan", "dagkar"],
+  "throttle": {"cruise": 0.6, "route": 0.6, "closing": 1.0, "chase": 1.0, "standoff": 0.3, "attackRun": 0.7, "breakOff": 1.0},
+  "profiles": {
+    "interceptor": {"preferred": 0.20, "minimum": 180, "maximum": 520, "band": 0.35,"lateral": 0.72, "pursuit": 2.2, "strafe": true},
+    "escort": {"preferred": 0.34, "minimum": 260, "maximum": 900, "band": 0.30,"lateral": 0.48, "pursuit": 2.1},
+    "lineCapital": {"preferred": 0.44, "minimum": 620, "maximum": 2700, "band": 0.24,"lateral": 0.20, "pursuit": 2.0},
+    "flanker": {"preferred": 0.44, "minimum": 620, "maximum": 2700, "band": 0.24,"lateral": 1.0, "pursuit": 2.0, "dart": true},
+    "skirmisher": {"preferred": 0.62, "minimum": 750, "maximum": 3200, "band": 0.20,"lateral": 0.52, "pursuit": 2.2},
+    "civilian": {"preferred": 0, "minimum": 0, "maximum": 0, "band": 1,"lateral": 0.30, "pursuit": 1.4}
+  },
+  "hulls": {
+    "starfury": "interceptor", "psi-starfury": "interceptor", "frazi": "interceptor", "sentri": "interceptor", "nial": "interceptor", "salt-jackal": "interceptor",
+    "omega": "lineCapital", "omega-hybrid": "lineCapital", "nova": "lineCapital", "octurion": "lineCapital", "sharlin": "lineCapital", "gquan": "lineCapital",
+    "shadow-vessel": "flanker", "white-star": "flanker",
+    "thunderbolt": "interceptor", "shadow-fighter": "interceptor",
+    "shadow-scout": "skirmisher", "dagkar": "skirmisher",
+    "hyperion": "escort", "artemis": "escort", "olympus": "escort", "tloth": "escort", "thentus": "escort", "vorchan": "escort", "maximus": "escort", "tinashi": "escort", "torotha": "escort"
+  }
+}

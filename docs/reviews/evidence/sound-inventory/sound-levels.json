@@ -1,0 +1,3079 @@
+{
+ "rate": 48000,
+ "leadSeconds": 0.3,
+ "limiterCurve": [
+  {
+   "sineDbfsIn": -60,
+   "rmsOutNoLimiter": -60,
+   "rmsOutLimiter": -60,
+   "gainDb": 0,
+   "peakOutDbfs": -60
+  },
+  {
+   "sineDbfsIn": -40,
+   "rmsOutNoLimiter": -40,
+   "rmsOutLimiter": -40,
+   "gainDb": 0,
+   "peakOutDbfs": -40
+  },
+  {
+   "sineDbfsIn": -20,
+   "rmsOutNoLimiter": -20,
+   "rmsOutLimiter": -20,
+   "gainDb": 0,
+   "peakOutDbfs": -20
+  },
+  {
+   "sineDbfsIn": -10,
+   "rmsOutNoLimiter": -10,
+   "rmsOutLimiter": -10,
+   "gainDb": 0,
+   "peakOutDbfs": -10
+  },
+  {
+   "sineDbfsIn": -6,
+   "rmsOutNoLimiter": -6,
+   "rmsOutLimiter": -6,
+   "gainDb": 0,
+   "peakOutDbfs": -6
+  },
+  {
+   "sineDbfsIn": -3,
+   "rmsOutNoLimiter": -3,
+   "rmsOutLimiter": -3,
+   "gainDb": 0,
+   "peakOutDbfs": -3
+  },
+  {
+   "sineDbfsIn": 0,
+   "rmsOutNoLimiter": 0,
+   "rmsOutLimiter": -1.85,
+   "gainDb": -1.85,
+   "peakOutDbfs": -1.84
+  },
+  {
+   "sineDbfsIn": 6,
+   "rmsOutNoLimiter": 6,
+   "rmsOutLimiter": -1.43,
+   "gainDb": -7.43,
+   "peakOutDbfs": -1.4
+  }
+ ],
+ "results": [
+  {
+   "id": "fire:coil:2",
+   "cat": "weapons",
+   "name": "Fire coil:2 (medium)",
+   "weapons": "3 weapons, e.g. rail, artemisRail, spurInduction",
+   "tier": "medium",
+   "target": -17,
+   "leftRightDb": [
+    -27.4,
+    -27.4
+   ],
+   "peak": -7.3,
+   "peakNoLim": -7.3,
+   "lufsM": -17,
+   "lufsI": -19.5,
+   "errorLU": 0,
+   "seconds": 2.4,
+   "steady": false
+  },
+  {
+   "id": "fire:missile:2",
+   "cat": "weapons",
+   "name": "Fire missile:2 (medium)",
+   "weapons": "9 weapons, e.g. seeker, dagkarMissile, capitalMissile, lightGuided",
+   "tier": "medium",
+   "target": -17,
+   "leftRightDb": [
+    -24.1,
+    -24.1
+   ],
+   "peak": -9.3,
+   "peakNoLim": -9.3,
+   "lufsM": -17,
+   "lufsI": -18.6,
+   "errorLU": 0,
+   "seconds": 2.4,
+   "steady": false
+  },
+  {
+   "id": "fire:laser:1",
+   "cat": "weapons",
+   "name": "Fire laser:1 (light)",
+   "weapons": "6 weapons, e.g. trainer, lumen, laserHead_r1Weapon, laserHead_r2Weapon",
+   "tier": "light",
+   "target": -20,
+   "leftRightDb": [
+    -34.4,
+    -34.4
+   ],
+   "peak": -11.8,
+   "peakNoLim": -11.8,
+   "lufsM": -20.4,
+   "lufsI": -23.3,
+   "errorLU": -0.4,
+   "seconds": 2.4,
+   "steady": false
+  },
+  {
+   "id": "fire:particle:1",
+   "cat": "weapons",
+   "name": "Fire particle:1 (light)",
+   "weapons": "12 weapons, e.g. rapier, furyPulse, fraziParticle, sentriParticle",
+   "tier": "light",
+   "target": -20,
+   "leftRightDb": [
+    -30.8,
+    -30.8
+   ],
+   "peak": -14.1,
+   "peakNoLim": -14.1,
+   "lufsM": -20,
+   "lufsI": -21.3,
+   "errorLU": 0,
+   "seconds": 2.4,
+   "steady": false
+  },
+  {
+   "id": "fire:particle:2",
+   "cat": "weapons",
+   "name": "Fire particle:2 (light)",
+   "weapons": "1 weapons, e.g. quarry",
+   "tier": "light",
+   "target": -20,
+   "leftRightDb": [
+    -30.8,
+    -30.8
+   ],
+   "peak": -14.1,
+   "peakNoLim": -14.1,
+   "lufsM": -20,
+   "lufsI": -21.3,
+   "errorLU": 0,
+   "seconds": 2.4,
+   "steady": false
+  },
+  {
+   "id": "fire:particleBeam:1",
+   "cat": "weapons",
+   "name": "Fire particleBeam:1 (medium)",
+   "weapons": "1 weapons, e.g. thread",
+   "tier": "medium",
+   "target": -17,
+   "leftRightDb": [
+    -29.7,
+    -29.7
+   ],
+   "peak": -5.9,
+   "peakNoLim": -5.9,
+   "lufsM": -17.3,
+   "lufsI": -19.9,
+   "errorLU": -0.3,
+   "seconds": 2.4,
+   "steady": false
+  },
+  {
+   "id": "fire:pulse:1",
+   "cat": "weapons",
+   "name": "Fire pulse:1 (light)",
+   "weapons": "3 weapons, e.g. talon, pulse, pulseHead_r1Weapon",
+   "tier": "light",
+   "target": -20,
+   "leftRightDb": [
+    -29.7,
+    -29.7
+   ],
+   "peak": -7.4,
+   "peakNoLim": -7.4,
+   "lufsM": -20,
+   "lufsI": -22.5,
+   "errorLU": 0,
+   "seconds": 2.4,
+   "steady": false
+  },
+  {
+   "id": "fire:missile:1",
+   "cat": "weapons",
+   "name": "Fire missile:1 (light)",
+   "weapons": "1 weapons, e.g. laneMissile",
+   "tier": "light",
+   "target": -20,
+   "leftRightDb": [
+    -27,
+    -27
+   ],
+   "peak": -13.9,
+   "peakNoLim": -13.9,
+   "lufsM": -20.1,
+   "lufsI": -24.5,
+   "errorLU": -0.1,
+   "seconds": 2.4,
+   "steady": false
+  },
+  {
+   "id": "fire:capitalBeam:3",
+   "cat": "weapons",
+   "name": "Fire capitalBeam:3 (heavy)",
+   "weapons": "2 weapons, e.g. rangerPatrolNeutron, shadowSlicer",
+   "tier": "heavy",
+   "target": -14,
+   "leftRightDb": [
+    -23.1,
+    -23.1
+   ],
+   "peak": -7.9,
+   "peakNoLim": -7.9,
+   "lufsM": -14.2,
+   "lufsI": -19,
+   "errorLU": -0.2,
+   "seconds": 2.4,
+   "steady": false
+  },
+  {
+   "id": "fire:capitalBeam:2",
+   "cat": "weapons",
+   "name": "Fire capitalBeam:2 (heavy)",
+   "weapons": "6 weapons, e.g. omegaLaser, gquanLaser, primusLaser, octurionLaser",
+   "tier": "heavy",
+   "target": -14,
+   "leftRightDb": [
+    -23.1,
+    -23.1
+   ],
+   "peak": -7.9,
+   "peakNoLim": -7.9,
+   "lufsM": -14.2,
+   "lufsI": -19,
+   "errorLU": -0.2,
+   "seconds": 2.4,
+   "steady": false
+  },
+  {
+   "id": "fire:plasma:1",
+   "cat": "weapons",
+   "name": "Fire plasma:1 (medium)",
+   "weapons": "2 weapons, e.g. tlothPlasma, vorchanPlasma",
+   "tier": "medium",
+   "target": -17,
+   "leftRightDb": [
+    -27.3,
+    -27.3
+   ],
+   "peak": -6.1,
+   "peakNoLim": -6.1,
+   "lufsM": -17.2,
+   "lufsI": -19.5,
+   "errorLU": -0.2,
+   "seconds": 2.4,
+   "steady": false
+  },
+  {
+   "id": "fire:capitalBeam:1",
+   "cat": "weapons",
+   "name": "Fire capitalBeam:1 (heavy)",
+   "weapons": "2 weapons, e.g. thentusLaser, torothaFusion",
+   "tier": "heavy",
+   "target": -14,
+   "leftRightDb": [
+    -23.1,
+    -23.1
+   ],
+   "peak": -7.9,
+   "peakNoLim": -7.9,
+   "lufsM": -14.2,
+   "lufsI": -19,
+   "errorLU": -0.2,
+   "seconds": 2.4,
+   "steady": false
+  },
+  {
+   "id": "fire:particleBeam:2",
+   "cat": "weapons",
+   "name": "Fire particleBeam:2 (medium)",
+   "weapons": "5 weapons, e.g. lance, surveyLance_r1Weapon, surveyLance_r2Weapon, surveyLance_r3Weapon",
+   "tier": "medium",
+   "target": -17,
+   "leftRightDb": [
+    -29.7,
+    -29.7
+   ],
+   "peak": -5.9,
+   "peakNoLim": -5.9,
+   "lufsM": -17.3,
+   "lufsI": -19.9,
+   "errorLU": -0.3,
+   "seconds": 2.4,
+   "steady": false
+  },
+  {
+   "id": "fire:railgun:4",
+   "cat": "weapons",
+   "name": "Fire railgun:4 (heavy)",
+   "weapons": "5 weapons, e.g. tungstenRail, railgun_r1Weapon, railgun_r2Weapon, railgun_r3Weapon",
+   "tier": "heavy",
+   "target": -14,
+   "leftRightDb": [
+    -22.4,
+    -22.4
+   ],
+   "peak": -7.4,
+   "peakNoLim": -7.4,
+   "lufsM": -14.1,
+   "lufsI": -17.9,
+   "errorLU": -0.1,
+   "seconds": 2.4,
+   "steady": false
+  },
+  {
+   "id": "fire:missile:3",
+   "cat": "weapons",
+   "name": "Fire missile:3 (heavy)",
+   "weapons": "9 weapons, e.g. heavyGuided, mediumLauncher_r1Weapon, mediumLauncher_r2Weapon, mediumLauncher_r3Weapon",
+   "tier": "heavy",
+   "target": -14,
+   "leftRightDb": [
+    -21.1,
+    -21.1
+   ],
+   "peak": -6.3,
+   "peakNoLim": -6.3,
+   "lufsM": -14,
+   "lufsI": -15.6,
+   "errorLU": 0,
+   "seconds": 2.4,
+   "steady": false
+  },
+  {
+   "id": "fire:particleBeam:3",
+   "cat": "weapons",
+   "name": "Fire particleBeam:3 (medium)",
+   "weapons": "1 weapons, e.g. rangerNeutron",
+   "tier": "medium",
+   "target": -17,
+   "leftRightDb": [
+    -29.7,
+    -29.7
+   ],
+   "peak": -5.9,
+   "peakNoLim": -5.9,
+   "lufsM": -17.3,
+   "lufsI": -19.9,
+   "errorLU": -0.3,
+   "seconds": 2.4,
+   "steady": false
+  },
+  {
+   "id": "fire:pulse:2",
+   "cat": "weapons",
+   "name": "Fire pulse:2 (light)",
+   "weapons": "3 weapons, e.g. pulseHead_r2Weapon, pulseHead_r3Weapon, pulseHead_uWeapon",
+   "tier": "light",
+   "target": -20,
+   "leftRightDb": [
+    -29.7,
+    -29.7
+   ],
+   "peak": -7.4,
+   "peakNoLim": -7.4,
+   "lufsM": -20,
+   "lufsI": -22.5,
+   "errorLU": 0,
+   "seconds": 2.4,
+   "steady": false
+  },
+  {
+   "id": "fire-dist-60",
+   "cat": "weapons-dist",
+   "name": "Railgun fire from another ship at 60 m (gain 0.5, low-pass 17025 Hz)",
+   "note": "distance rule",
+   "target": -20,
+   "leftRightDb": [
+    -44,
+    -25.5
+   ],
+   "peak": -10.3,
+   "peakNoLim": -10.3,
+   "lufsM": -20,
+   "lufsI": -23.9,
+   "errorLU": 0,
+   "seconds": 2.4,
+   "steady": false
+  },
+  {
+   "id": "fire-dist-320",
+   "cat": "weapons-dist",
+   "name": "Railgun fire from another ship at 320 m (gain 0.158, low-pass 13376 Hz)",
+   "note": "distance rule",
+   "target": -30,
+   "leftRightDb": [
+    -54,
+    -35.5
+   ],
+   "peak": -20.1,
+   "peakNoLim": -20.1,
+   "lufsM": -30,
+   "lufsI": -33.9,
+   "errorLU": 0,
+   "seconds": 2.4,
+   "steady": false
+  },
+  {
+   "id": "fire-dist-1000",
+   "cat": "weapons-dist",
+   "name": "Railgun fire from another ship at 1000 m (gain 0.057, low-pass 7118 Hz)",
+   "note": "distance rule",
+   "target": -38.9,
+   "leftRightDb": [
+    -62.8,
+    -44.3
+   ],
+   "peak": -29.1,
+   "peakNoLim": -29.1,
+   "lufsM": -38.7,
+   "lufsI": -42.6,
+   "errorLU": 0.2,
+   "seconds": 2.4,
+   "steady": false
+  },
+  {
+   "id": "fire-dist-2500",
+   "cat": "weapons-dist",
+   "name": "Railgun fire from another ship at 2500 m (gain 0.032, low-pass 1770 Hz)",
+   "note": "distance rule",
+   "target": -44,
+   "leftRightDb": [
+    -68.1,
+    -49.5
+   ],
+   "peak": -34.6,
+   "peakNoLim": -34.6,
+   "lufsM": -45.1,
+   "lufsI": -48.2,
+   "errorLU": -1.1,
+   "seconds": 2.4,
+   "steady": false
+  },
+  {
+   "id": "pd-gun",
+   "cat": "weapons",
+   "name": "Point-defence gun (minigun recipe)",
+   "target": -24,
+   "leftRightDb": [
+    -33.6,
+    -33.6
+   ],
+   "peak": -21.3,
+   "peakNoLim": -21.3,
+   "lufsM": -24,
+   "lufsI": -25.6,
+   "errorLU": 0,
+   "seconds": 1.2,
+   "steady": false
+  },
+  {
+   "id": "pd-laser",
+   "cat": "weapons",
+   "name": "Point-defence laser (laserSmall_003)",
+   "target": -24,
+   "leftRightDb": [
+    -33.7,
+    -33.7
+   ],
+   "peak": -11.1,
+   "peakNoLim": -11.1,
+   "lufsM": -24,
+   "lufsI": -26.4,
+   "errorLU": 0,
+   "seconds": 1.2,
+   "steady": false
+  },
+  {
+   "id": "beam-hum-low",
+   "cat": "weapons",
+   "name": "Sustained beam hum (low), heavy tier",
+   "target": -17,
+   "leftRightDb": [
+    -19.6,
+    -19.6
+   ],
+   "peak": -13.6,
+   "peakNoLim": -13.6,
+   "lufsM": -17,
+   "lufsI": -17.2,
+   "errorLU": 0,
+   "seconds": 4,
+   "steady": true
+  },
+  {
+   "id": "beam-hum-high",
+   "cat": "weapons",
+   "name": "Sustained beam hum (high), heavy tier",
+   "target": -17,
+   "leftRightDb": [
+    -19.7,
+    -19.7
+   ],
+   "peak": -13.7,
+   "peakNoLim": -13.7,
+   "lufsM": -17,
+   "lufsI": -17.2,
+   "errorLU": 0,
+   "seconds": 4,
+   "steady": true
+  },
+  {
+   "id": "hit-voice:impact:2",
+   "cat": "impacts",
+   "name": "Hit voice impact:2 on you, voice only (medium)",
+   "weapons": "3 weapons, e.g. rail, artemisRail, spurInduction",
+   "tier": "medium",
+   "target": -21,
+   "leftRightDb": [
+    -30.7,
+    -30.7
+   ],
+   "peak": -10.6,
+   "peakNoLim": -10.6,
+   "lufsM": -21.3,
+   "lufsI": -25,
+   "errorLU": -0.3,
+   "seconds": 2.4,
+   "steady": false
+  },
+  {
+   "id": "hit-voice:blast:2",
+   "cat": "impacts",
+   "name": "Hit voice blast:2 on you, voice only (medium)",
+   "weapons": "4 weapons, e.g. seeker, dagkarMissile, capitalMissile, mediumGuided",
+   "tier": "medium",
+   "target": -21,
+   "leftRightDb": [
+    -30.1,
+    -30.1
+   ],
+   "peak": -11.9,
+   "peakNoLim": -11.9,
+   "lufsM": -21.2,
+   "lufsI": -25.5,
+   "errorLU": -0.2,
+   "seconds": 2.4,
+   "steady": false
+  },
+  {
+   "id": "hit-voice:thermal:1",
+   "cat": "impacts",
+   "name": "Hit voice thermal:1 on you, voice only (light)",
+   "weapons": "11 weapons, e.g. trainer, talon, thentusLaser, torothaFusion",
+   "tier": "light",
+   "target": -25,
+   "leftRightDb": [
+    -39.4,
+    -39.4
+   ],
+   "peak": -14.5,
+   "peakNoLim": -14.5,
+   "lufsM": -25.7,
+   "lufsI": -28.5,
+   "errorLU": -0.7,
+   "seconds": 2.4,
+   "steady": false
+  },
+  {
+   "id": "hit-voice:particle:1",
+   "cat": "impacts",
+   "name": "Hit voice particle:1 on you, voice only (light)",
+   "weapons": "13 weapons, e.g. rapier, thread, furyPulse, fraziParticle",
+   "tier": "light",
+   "target": -25,
+   "leftRightDb": [
+    -35.8,
+    -35.8
+   ],
+   "peak": -10.4,
+   "peakNoLim": -10.4,
+   "lufsM": -25.3,
+   "lufsI": -25.3,
+   "errorLU": -0.3,
+   "seconds": 2.4,
+   "steady": false
+  },
+  {
+   "id": "hit-voice:particle:2",
+   "cat": "impacts",
+   "name": "Hit voice particle:2 on you, voice only (medium)",
+   "weapons": "6 weapons, e.g. quarry, lance, surveyLance_r1Weapon, surveyLance_r2Weapon",
+   "tier": "medium",
+   "target": -21,
+   "leftRightDb": [
+    -31.8,
+    -31.8
+   ],
+   "peak": -6.4,
+   "peakNoLim": -6.4,
+   "lufsM": -21.3,
+   "lufsI": -21.3,
+   "errorLU": -0.3,
+   "seconds": 2.4,
+   "steady": false
+  },
+  {
+   "id": "hit-voice:blast:1",
+   "cat": "impacts",
+   "name": "Hit voice blast:1 on you, voice only (light)",
+   "weapons": "3 weapons, e.g. laneMissile, tlothPlasma, vorchanPlasma",
+   "tier": "light",
+   "target": -25,
+   "leftRightDb": [
+    -34.6,
+    -34.6
+   ],
+   "peak": -14.9,
+   "peakNoLim": -14.9,
+   "lufsM": -25.2,
+   "lufsI": -28.7,
+   "errorLU": -0.2,
+   "seconds": 2.4,
+   "steady": false
+  },
+  {
+   "id": "hit-voice:thermal:3",
+   "cat": "impacts",
+   "name": "Hit voice thermal:3 on you, voice only (heavy)",
+   "weapons": "2 weapons, e.g. rangerPatrolNeutron, shadowSlicer",
+   "tier": "heavy",
+   "target": -18,
+   "leftRightDb": [
+    -32.4,
+    -32.4
+   ],
+   "peak": -7.5,
+   "peakNoLim": -7.5,
+   "lufsM": -18.7,
+   "lufsI": -21.5,
+   "errorLU": -0.7,
+   "seconds": 2.4,
+   "steady": false
+  },
+  {
+   "id": "hit-voice:thermal:2",
+   "cat": "impacts",
+   "name": "Hit voice thermal:2 on you, voice only (medium)",
+   "weapons": "9 weapons, e.g. omegaLaser, gquanLaser, primusLaser, octurionLaser",
+   "tier": "medium",
+   "target": -21,
+   "leftRightDb": [
+    -35.4,
+    -35.4
+   ],
+   "peak": -10.5,
+   "peakNoLim": -10.5,
+   "lufsM": -21.7,
+   "lufsI": -24.5,
+   "errorLU": -0.7,
+   "seconds": 2.4,
+   "steady": false
+  },
+  {
+   "id": "hit-voice:impact:4",
+   "cat": "impacts",
+   "name": "Hit voice impact:4 on you, voice only (heavy)",
+   "weapons": "5 weapons, e.g. tungstenRail, railgun_r1Weapon, railgun_r2Weapon, railgun_r3Weapon",
+   "tier": "heavy",
+   "target": -18,
+   "leftRightDb": [
+    -26.8,
+    -26.8
+   ],
+   "peak": -9.7,
+   "peakNoLim": -9.7,
+   "lufsM": -18.2,
+   "lufsI": -22.3,
+   "errorLU": -0.2,
+   "seconds": 2.4,
+   "steady": false
+  },
+  {
+   "id": "hit-voice:fragmentation:2",
+   "cat": "impacts",
+   "name": "Hit voice fragmentation:2 on you, voice only (medium)",
+   "weapons": "5 weapons, e.g. lightGuided, lightLauncher_r1Weapon, lightLauncher_r2Weapon, lightLauncher_r3Weapon",
+   "tier": "medium",
+   "target": -21,
+   "leftRightDb": [
+    -31.8,
+    -31.8
+   ],
+   "peak": -6.4,
+   "peakNoLim": -6.4,
+   "lufsM": -21.3,
+   "lufsI": -21.3,
+   "errorLU": -0.3,
+   "seconds": 2.4,
+   "steady": false
+  },
+  {
+   "id": "hit-voice:blast:3",
+   "cat": "impacts",
+   "name": "Hit voice blast:3 on you, voice only (heavy)",
+   "weapons": "9 weapons, e.g. heavyGuided, mediumLauncher_r1Weapon, mediumLauncher_r2Weapon, mediumLauncher_r3Weapon",
+   "tier": "heavy",
+   "target": -18,
+   "leftRightDb": [
+    -26.7,
+    -26.7
+   ],
+   "peak": -9.9,
+   "peakNoLim": -9.9,
+   "lufsM": -18.2,
+   "lufsI": -22.9,
+   "errorLU": -0.2,
+   "seconds": 2.4,
+   "steady": false
+  },
+  {
+   "id": "hit-voice:particle:3",
+   "cat": "impacts",
+   "name": "Hit voice particle:3 on you, voice only (heavy)",
+   "weapons": "1 weapons, e.g. rangerNeutron",
+   "tier": "heavy",
+   "target": -18,
+   "leftRightDb": [
+    -28.9,
+    -28.9
+   ],
+   "peak": -4.2,
+   "peakNoLim": -4.2,
+   "lufsM": -18.3,
+   "lufsI": -18.3,
+   "errorLU": -0.3,
+   "seconds": 2.4,
+   "steady": false
+  },
+  {
+   "id": "hit-metal-you-heavy",
+   "cat": "impacts-full",
+   "name": "Whole hit (metal) you heavy (voice + layer)",
+   "tier": "heavy",
+   "mode": "you",
+   "target": -16,
+   "leftRightDb": [
+    -23,
+    -23
+   ],
+   "peak": -3.3,
+   "peakNoLim": -3.3,
+   "lufsM": -15.9,
+   "lufsI": -22.9,
+   "errorLU": 0.1,
+   "seconds": 2.4,
+   "steady": false
+  },
+  {
+   "id": "hit-shield-you-heavy",
+   "cat": "impacts-full",
+   "name": "Whole hit (shield) you heavy (voice + layer)",
+   "tier": "heavy",
+   "mode": "you",
+   "target": -16,
+   "leftRightDb": [
+    -25.6,
+    -25.6
+   ],
+   "peak": -4.3,
+   "peakNoLim": -4.3,
+   "lufsM": -15.8,
+   "lufsI": -20.1,
+   "errorLU": 0.2,
+   "seconds": 2.4,
+   "steady": false
+  },
+  {
+   "id": "hit-metal-out-heavy",
+   "cat": "impacts-full",
+   "name": "Whole hit (metal) out heavy (voice + layer)",
+   "tier": "heavy",
+   "mode": "out",
+   "target": -20,
+   "leftRightDb": [
+    -26.9,
+    -26.9
+   ],
+   "peak": -6,
+   "peakNoLim": -6,
+   "lufsM": -19.8,
+   "lufsI": -26.9,
+   "errorLU": 0.2,
+   "seconds": 2.4,
+   "steady": false
+  },
+  {
+   "id": "hit-shield-out-heavy",
+   "cat": "impacts-full",
+   "name": "Whole hit (shield) out heavy (voice + layer)",
+   "tier": "heavy",
+   "mode": "out",
+   "target": -20,
+   "leftRightDb": [
+    -29.6,
+    -29.6
+   ],
+   "peak": -8.3,
+   "peakNoLim": -8.3,
+   "lufsM": -19.8,
+   "lufsI": -24.1,
+   "errorLU": 0.2,
+   "seconds": 2.4,
+   "steady": false
+  },
+  {
+   "id": "hit-metal-near-heavy",
+   "cat": "impacts-full",
+   "name": "Whole hit (metal) near heavy (voice + layer)",
+   "tier": "heavy",
+   "mode": "near",
+   "target": -34.5,
+   "leftRightDb": [
+    -57,
+    -38.4
+   ],
+   "peak": -17.4,
+   "peakNoLim": -17.4,
+   "lufsM": -34.3,
+   "lufsI": -41.4,
+   "errorLU": 0.2,
+   "seconds": 2.4,
+   "steady": false
+  },
+  {
+   "id": "hit-shield-near-heavy",
+   "cat": "impacts-full",
+   "name": "Whole hit (shield) near heavy (voice + layer)",
+   "tier": "heavy",
+   "mode": "near",
+   "target": -34.5,
+   "leftRightDb": [
+    -59.7,
+    -41.2
+   ],
+   "peak": -19.1,
+   "peakNoLim": -19.1,
+   "lufsM": -34.2,
+   "lufsI": -38.5,
+   "errorLU": 0.3,
+   "seconds": 2.4,
+   "steady": false
+  },
+  {
+   "id": "hit-metal-you-medium",
+   "cat": "impacts-full",
+   "name": "Whole hit (metal) you medium (voice + layer)",
+   "tier": "medium",
+   "mode": "you",
+   "target": -19,
+   "leftRightDb": [
+    -26.6,
+    -26.6
+   ],
+   "peak": -4.6,
+   "peakNoLim": -4.6,
+   "lufsM": -19.2,
+   "lufsI": -26.5,
+   "errorLU": -0.2,
+   "seconds": 2.4,
+   "steady": false
+  },
+  {
+   "id": "hit-shield-you-medium",
+   "cat": "impacts-full",
+   "name": "Whole hit (shield) you medium (voice + layer)",
+   "tier": "medium",
+   "mode": "you",
+   "target": -19,
+   "leftRightDb": [
+    -29.3,
+    -29.3
+   ],
+   "peak": -6.4,
+   "peakNoLim": -6.4,
+   "lufsM": -18.8,
+   "lufsI": -22.3,
+   "errorLU": 0.2,
+   "seconds": 2.4,
+   "steady": false
+  },
+  {
+   "id": "hit-metal-out-medium",
+   "cat": "impacts-full",
+   "name": "Whole hit (metal) out medium (voice + layer)",
+   "tier": "medium",
+   "mode": "out",
+   "target": -23,
+   "leftRightDb": [
+    -30.6,
+    -30.6
+   ],
+   "peak": -8.4,
+   "peakNoLim": -8.4,
+   "lufsM": -23.2,
+   "lufsI": -30.5,
+   "errorLU": -0.2,
+   "seconds": 2.4,
+   "steady": false
+  },
+  {
+   "id": "hit-shield-out-medium",
+   "cat": "impacts-full",
+   "name": "Whole hit (shield) out medium (voice + layer)",
+   "tier": "medium",
+   "mode": "out",
+   "target": -23,
+   "leftRightDb": [
+    -33.3,
+    -33.3
+   ],
+   "peak": -10.4,
+   "peakNoLim": -10.4,
+   "lufsM": -22.8,
+   "lufsI": -26.3,
+   "errorLU": 0.2,
+   "seconds": 2.4,
+   "steady": false
+  },
+  {
+   "id": "hit-metal-near-medium",
+   "cat": "impacts-full",
+   "name": "Whole hit (metal) near medium (voice + layer)",
+   "tier": "medium",
+   "mode": "near",
+   "target": -37.5,
+   "leftRightDb": [
+    -60.7,
+    -42.2
+   ],
+   "peak": -19.8,
+   "peakNoLim": -19.8,
+   "lufsM": -37.7,
+   "lufsI": -45,
+   "errorLU": -0.2,
+   "seconds": 2.4,
+   "steady": false
+  },
+  {
+   "id": "hit-shield-near-medium",
+   "cat": "impacts-full",
+   "name": "Whole hit (shield) near medium (voice + layer)",
+   "tier": "medium",
+   "mode": "near",
+   "target": -37.5,
+   "leftRightDb": [
+    -63.3,
+    -44.8
+   ],
+   "peak": -21.5,
+   "peakNoLim": -21.5,
+   "lufsM": -37.2,
+   "lufsI": -40.8,
+   "errorLU": 0.3,
+   "seconds": 2.4,
+   "steady": false
+  },
+  {
+   "id": "hit-metal-you-light",
+   "cat": "impacts-full",
+   "name": "Whole hit (metal) you light (voice + layer)",
+   "tier": "light",
+   "mode": "you",
+   "target": -23,
+   "leftRightDb": [
+    -31.8,
+    -31.8
+   ],
+   "peak": -5.1,
+   "peakNoLim": -5.1,
+   "lufsM": -23.3,
+   "lufsI": -25.9,
+   "errorLU": -0.3,
+   "seconds": 2.4,
+   "steady": false
+  },
+  {
+   "id": "hit-shield-you-light",
+   "cat": "impacts-full",
+   "name": "Whole hit (shield) you light (voice + layer)",
+   "tier": "light",
+   "mode": "you",
+   "target": -23,
+   "leftRightDb": [
+    -36.1,
+    -36.1
+   ],
+   "peak": -10.3,
+   "peakNoLim": -10.3,
+   "lufsM": -23,
+   "lufsI": -26.9,
+   "errorLU": 0,
+   "seconds": 2.4,
+   "steady": false
+  },
+  {
+   "id": "hit-metal-out-light",
+   "cat": "impacts-full",
+   "name": "Whole hit (metal) out light (voice + layer)",
+   "tier": "light",
+   "mode": "out",
+   "target": -27,
+   "leftRightDb": [
+    -35.8,
+    -35.8
+   ],
+   "peak": -9.1,
+   "peakNoLim": -9.1,
+   "lufsM": -27.3,
+   "lufsI": -29.9,
+   "errorLU": -0.3,
+   "seconds": 2.4,
+   "steady": false
+  },
+  {
+   "id": "hit-shield-out-light",
+   "cat": "impacts-full",
+   "name": "Whole hit (shield) out light (voice + layer)",
+   "tier": "light",
+   "mode": "out",
+   "target": -27,
+   "leftRightDb": [
+    -40.1,
+    -40.1
+   ],
+   "peak": -14.3,
+   "peakNoLim": -14.3,
+   "lufsM": -27,
+   "lufsI": -30.9,
+   "errorLU": 0,
+   "seconds": 2.4,
+   "steady": false
+  },
+  {
+   "id": "hit-metal-near-light",
+   "cat": "impacts-full",
+   "name": "Whole hit (metal) near light (voice + layer)",
+   "tier": "light",
+   "mode": "near",
+   "target": -41.5,
+   "leftRightDb": [
+    -65.9,
+    -47.4
+   ],
+   "peak": -20.5,
+   "peakNoLim": -20.5,
+   "lufsM": -41.7,
+   "lufsI": -44.3,
+   "errorLU": -0.2,
+   "seconds": 2.4,
+   "steady": false
+  },
+  {
+   "id": "hit-shield-near-light",
+   "cat": "impacts-full",
+   "name": "Whole hit (shield) near light (voice + layer)",
+   "tier": "light",
+   "mode": "near",
+   "target": -41.5,
+   "leftRightDb": [
+    -70,
+    -51.5
+   ],
+   "peak": -26.3,
+   "peakNoLim": -26.3,
+   "lufsM": -41.4,
+   "lufsI": -45.3,
+   "errorLU": 0.1,
+   "seconds": 2.4,
+   "steady": false
+  },
+  {
+   "id": "hit-layer-ore-you",
+   "cat": "impacts",
+   "name": "Rock layer ore (you, medium)",
+   "target": -23,
+   "leftRightDb": [
+    -33.9,
+    -33.9
+   ],
+   "peak": -8.6,
+   "peakNoLim": -8.6,
+   "lufsM": -23.1,
+   "lufsI": -25.1,
+   "errorLU": -0.1,
+   "seconds": 2.4,
+   "steady": false
+  },
+  {
+   "id": "hit-layer-ore-out",
+   "cat": "impacts",
+   "name": "Rock layer ore (out, medium)",
+   "target": -27,
+   "leftRightDb": [
+    -37.9,
+    -37.9
+   ],
+   "peak": -12.6,
+   "peakNoLim": -12.6,
+   "lufsM": -27.1,
+   "lufsI": -29.1,
+   "errorLU": -0.1,
+   "seconds": 2.4,
+   "steady": false
+  },
+  {
+   "id": "hit-layer-fracture-you",
+   "cat": "impacts",
+   "name": "Rock layer fracture (you, medium)",
+   "target": -23,
+   "leftRightDb": [
+    -30.6,
+    -30.6
+   ],
+   "peak": -15.3,
+   "peakNoLim": -15.3,
+   "lufsM": -23,
+   "lufsI": -26.5,
+   "errorLU": 0,
+   "seconds": 2.4,
+   "steady": false
+  },
+  {
+   "id": "hit-layer-fracture-out",
+   "cat": "impacts",
+   "name": "Rock layer fracture (out, medium)",
+   "target": -27,
+   "leftRightDb": [
+    -34.6,
+    -34.6
+   ],
+   "peak": -19.3,
+   "peakNoLim": -19.3,
+   "lufsM": -27,
+   "lufsI": -30.5,
+   "errorLU": 0,
+   "seconds": 2.4,
+   "steady": false
+  },
+  {
+   "id": "collision-0",
+   "cat": "impacts",
+   "name": "Collision, closing speed 0",
+   "target": -28,
+   "leftRightDb": [
+    -33.7,
+    -33.7
+   ],
+   "peak": -8.8,
+   "peakNoLim": -8.8,
+   "lufsM": -28,
+   "lufsI": -32,
+   "errorLU": 0,
+   "seconds": 2.4,
+   "steady": false
+  },
+  {
+   "id": "collision-100",
+   "cat": "impacts",
+   "name": "Collision, closing speed 100",
+   "target": -22,
+   "leftRightDb": [
+    -27.8,
+    -27.8
+   ],
+   "peak": -3.6,
+   "peakNoLim": -3.6,
+   "lufsM": -22,
+   "lufsI": -25.9,
+   "errorLU": 0,
+   "seconds": 2.4,
+   "steady": false
+  },
+  {
+   "id": "collision-200",
+   "cat": "impacts",
+   "name": "Collision, closing speed 200",
+   "target": -16,
+   "leftRightDb": [
+    -22.2,
+    -22.2
+   ],
+   "peak": -3,
+   "peakNoLim": -3,
+   "lufsM": -16.1,
+   "lufsI": -19,
+   "errorLU": -0.1,
+   "seconds": 2.4,
+   "steady": false
+  },
+  {
+   "id": "explode-own-light",
+   "cat": "explosions",
+   "name": "Own-ship destruction, light",
+   "target": -16,
+   "leftRightDb": [
+    -21.2,
+    -21.2
+   ],
+   "peak": -6.5,
+   "peakNoLim": -6.5,
+   "lufsM": -16.1,
+   "lufsI": -20,
+   "errorLU": -0.1,
+   "seconds": 5,
+   "steady": false
+  },
+  {
+   "id": "explode-400m-light",
+   "cat": "explosions",
+   "name": "Other ship destroyed 400 m ahead, light (gain 0.447)",
+   "note": "-5 to -7 LU below own",
+   "target": -23,
+   "leftRightDb": [
+    -28.2,
+    -28.2
+   ],
+   "peak": -13.5,
+   "peakNoLim": -13.5,
+   "lufsM": -23.1,
+   "lufsI": -27,
+   "errorLU": -0.1,
+   "seconds": 5,
+   "steady": false
+  },
+  {
+   "id": "explode-own-medium",
+   "cat": "explosions",
+   "name": "Own-ship destruction, medium",
+   "target": -14,
+   "leftRightDb": [
+    -19.9,
+    -19.9
+   ],
+   "peak": -6.9,
+   "peakNoLim": -6.9,
+   "lufsM": -14,
+   "lufsI": -16.9,
+   "errorLU": 0,
+   "seconds": 5,
+   "steady": false
+  },
+  {
+   "id": "explode-400m-medium",
+   "cat": "explosions",
+   "name": "Other ship destroyed 400 m ahead, medium (gain 0.501)",
+   "note": "-5 to -7 LU below own",
+   "target": -20,
+   "leftRightDb": [
+    -25.9,
+    -25.9
+   ],
+   "peak": -12.8,
+   "peakNoLim": -12.8,
+   "lufsM": -20,
+   "lufsI": -22.9,
+   "errorLU": 0,
+   "seconds": 5,
+   "steady": false
+  },
+  {
+   "id": "explode-own-heavy",
+   "cat": "explosions",
+   "name": "Own-ship destruction, heavy",
+   "target": -11.5,
+   "leftRightDb": [
+    -13.1,
+    -13.1
+   ],
+   "peak": -5.1,
+   "peakNoLim": -5.1,
+   "lufsM": -11.6,
+   "lufsI": -15.4,
+   "errorLU": -0.1,
+   "seconds": 5,
+   "steady": false
+  },
+  {
+   "id": "explode-400m-heavy",
+   "cat": "explosions",
+   "name": "Other ship destroyed 400 m ahead, heavy (gain 0.531)",
+   "note": "-5 to -7 LU below own",
+   "target": -17,
+   "leftRightDb": [
+    -18.6,
+    -18.6
+   ],
+   "peak": -10.3,
+   "peakNoLim": -10.3,
+   "lufsM": -17.1,
+   "lufsI": -20.9,
+   "errorLU": -0.1,
+   "seconds": 5,
+   "steady": false
+  },
+  {
+   "id": "explode-own-capital",
+   "cat": "explosions",
+   "name": "Own-ship destruction, capital",
+   "target": -10,
+   "leftRightDb": [
+    -11.6,
+    -11.6
+   ],
+   "peak": -4,
+   "peakNoLim": -4,
+   "lufsM": -10.1,
+   "lufsI": -13.9,
+   "errorLU": -0.1,
+   "seconds": 5,
+   "steady": false
+  },
+  {
+   "id": "explode-400m-capital",
+   "cat": "explosions",
+   "name": "Other ship destroyed 400 m ahead, capital (gain 0.562)",
+   "note": "-5 to -7 LU below own",
+   "target": -15,
+   "leftRightDb": [
+    -16.6,
+    -16.6
+   ],
+   "peak": -8.8,
+   "peakNoLim": -8.8,
+   "lufsM": -15,
+   "lufsI": -18.9,
+   "errorLU": 0,
+   "seconds": 5,
+   "steady": false
+  },
+  {
+   "id": "explode-1500m-heavy",
+   "cat": "explosions",
+   "name": "Heavy ship destroyed 1500 m away, to the right",
+   "note": "distance rule, panned right",
+   "target": null,
+   "leftRightDb": [
+    -41.4,
+    -22.9
+   ],
+   "peak": -14.5,
+   "peakNoLim": -14.5,
+   "lufsM": -24.3,
+   "lufsI": -28.1,
+   "errorLU": null,
+   "seconds": 5,
+   "steady": false
+  },
+  {
+   "id": "alarm-hostile",
+   "cat": "alarms",
+   "name": "Hostile contact alarm",
+   "target": -18,
+   "leftRightDb": [
+    -26,
+    -26
+   ],
+   "peak": -5.6,
+   "peakNoLim": -5.6,
+   "lufsM": -18,
+   "lufsI": -19.5,
+   "errorLU": 0,
+   "seconds": 2,
+   "steady": false
+  },
+  {
+   "id": "alarm-scan",
+   "cat": "alarms",
+   "name": "Customs scan warning",
+   "target": -25,
+   "leftRightDb": [
+    -33.7,
+    -33.7
+   ],
+   "peak": -12.2,
+   "peakNoLim": -12.2,
+   "lufsM": -25,
+   "lufsI": -26.9,
+   "errorLU": 0,
+   "seconds": 1.5,
+   "steady": false
+  },
+  {
+   "id": "alarm-blast",
+   "cat": "alarms",
+   "name": "Blast warning two-tone",
+   "target": -22,
+   "leftRightDb": [
+    -31.7,
+    -31.7
+   ],
+   "peak": -13.2,
+   "peakNoLim": -13.2,
+   "lufsM": -22.1,
+   "lufsI": -23.7,
+   "errorLU": -0.1,
+   "seconds": 1.5,
+   "steady": false
+  },
+  {
+   "id": "ui-dock",
+   "cat": "ui",
+   "name": "UI dock",
+   "target": -30,
+   "leftRightDb": [
+    -39.8,
+    -39.8
+   ],
+   "peak": -19.8,
+   "peakNoLim": -19.8,
+   "lufsM": -30.1,
+   "lufsI": -35.5,
+   "errorLU": -0.1,
+   "seconds": 2.4,
+   "steady": false
+  },
+  {
+   "id": "ui-accepted",
+   "cat": "ui",
+   "name": "UI accepted",
+   "target": -30,
+   "leftRightDb": [
+    -40.7,
+    -40.7
+   ],
+   "peak": -20.6,
+   "peakNoLim": -20.6,
+   "lufsM": -30,
+   "lufsI": -32,
+   "errorLU": 0,
+   "seconds": 2.4,
+   "steady": false
+  },
+  {
+   "id": "ui-switch",
+   "cat": "ui",
+   "name": "UI switch",
+   "target": -32,
+   "leftRightDb": [
+    -36.7,
+    -36.7
+   ],
+   "peak": -15,
+   "peakNoLim": -15,
+   "lufsM": -32,
+   "lufsI": -33.3,
+   "errorLU": 0,
+   "seconds": 2.4,
+   "steady": false
+  },
+  {
+   "id": "ui-pickup",
+   "cat": "ui",
+   "name": "UI pickup",
+   "target": -32,
+   "leftRightDb": [
+    -44.7,
+    -44.7
+   ],
+   "peak": -11.3,
+   "peakNoLim": -11.3,
+   "lufsM": -32,
+   "lufsI": -32,
+   "errorLU": 0,
+   "seconds": 2.4,
+   "steady": false
+  },
+  {
+   "id": "ui-relay",
+   "cat": "ui",
+   "name": "UI relay",
+   "target": -34,
+   "leftRightDb": [
+    -44.8,
+    -44.8
+   ],
+   "peak": -15.2,
+   "peakNoLim": -15.2,
+   "lufsM": -34,
+   "lufsI": -34,
+   "errorLU": 0,
+   "seconds": 2.4,
+   "steady": false
+  },
+  {
+   "id": "ui-radio",
+   "cat": "ui",
+   "name": "UI radio",
+   "target": -34,
+   "leftRightDb": [
+    -45.5,
+    -45.5
+   ],
+   "peak": -16.6,
+   "peakNoLim": -16.6,
+   "lufsM": -34.1,
+   "lufsI": -36.6,
+   "errorLU": -0.1,
+   "seconds": 2.4,
+   "steady": false
+  },
+  {
+   "id": "ui-ledger",
+   "cat": "ui",
+   "name": "UI ledger",
+   "target": -32,
+   "leftRightDb": [
+    -42.6,
+    -42.6
+   ],
+   "peak": -16.6,
+   "peakNoLim": -16.6,
+   "lufsM": -32,
+   "lufsI": -34.3,
+   "errorLU": 0,
+   "seconds": 2.4,
+   "steady": false
+  },
+  {
+   "id": "ui-cargo",
+   "cat": "ui",
+   "name": "UI cargo",
+   "target": -32,
+   "leftRightDb": [
+    -40.5,
+    -40.5
+   ],
+   "peak": -19.3,
+   "peakNoLim": -19.3,
+   "lufsM": -32,
+   "lufsI": -34.8,
+   "errorLU": 0,
+   "seconds": 2.4,
+   "steady": false
+  },
+  {
+   "id": "ui-repair",
+   "cat": "ui",
+   "name": "UI repair",
+   "target": -32,
+   "leftRightDb": [
+    -42.4,
+    -42.4
+   ],
+   "peak": -16.2,
+   "peakNoLim": -16.2,
+   "lufsM": -32,
+   "lufsI": -35.4,
+   "errorLU": 0,
+   "seconds": 2.4,
+   "steady": false
+  },
+  {
+   "id": "ui-breech",
+   "cat": "ui",
+   "name": "UI breech",
+   "target": -32,
+   "leftRightDb": [
+    -41.6,
+    -41.6
+   ],
+   "peak": -17.1,
+   "peakNoLim": -17.1,
+   "lufsM": -32.1,
+   "lufsI": -33.8,
+   "errorLU": -0.1,
+   "seconds": 2.4,
+   "steady": false
+  },
+  {
+   "id": "ui-dryfire",
+   "cat": "ui",
+   "name": "UI dryfire",
+   "target": -34,
+   "leftRightDb": [
+    -45.8,
+    -45.8
+   ],
+   "peak": -10.4,
+   "peakNoLim": -10.4,
+   "lufsM": -34.3,
+   "lufsI": -34.3,
+   "errorLU": -0.3,
+   "seconds": 2.4,
+   "steady": false
+  },
+  {
+   "id": "hail",
+   "cat": "voice",
+   "name": "Hail / exchange desk open",
+   "target": -26,
+   "leftRightDb": [
+    -34.5,
+    -34.5
+   ],
+   "peak": -20,
+   "peakNoLim": -20,
+   "lufsM": -26,
+   "lufsI": -28.1,
+   "errorLU": 0,
+   "seconds": 2,
+   "steady": false
+  },
+  {
+   "id": "clip-missile.detonation",
+   "cat": "clips",
+   "name": "Recorded clip missile.detonation",
+   "target": -17,
+   "leftRightDb": [
+    -24.2,
+    -24.2
+   ],
+   "peak": -10.1,
+   "peakNoLim": -10.1,
+   "lufsM": -17,
+   "lufsI": -19.4,
+   "errorLU": 0,
+   "seconds": 6,
+   "steady": false
+  },
+  {
+   "id": "clip-weapon.overheat",
+   "cat": "clips",
+   "name": "Recorded clip weapon.overheat",
+   "target": -26,
+   "leftRightDb": [
+    -40.3,
+    -40.3
+   ],
+   "peak": -17.6,
+   "peakNoLim": -17.6,
+   "lufsM": -26,
+   "lufsI": -32.2,
+   "errorLU": 0,
+   "seconds": 6,
+   "steady": false
+  },
+  {
+   "id": "clip-ship.afterburner",
+   "cat": "clips",
+   "name": "Recorded clip ship.afterburner",
+   "target": -26,
+   "leftRightDb": [
+    -32.9,
+    -32.9
+   ],
+   "peak": -22.5,
+   "peakNoLim": -22.5,
+   "lufsM": -26,
+   "lufsI": -29.6,
+   "errorLU": 0,
+   "seconds": 6,
+   "steady": false
+  },
+  {
+   "id": "clip-ship.thruster",
+   "cat": "clips",
+   "name": "Recorded clip ship.thruster",
+   "target": -30,
+   "leftRightDb": [
+    -41,
+    -41
+   ],
+   "peak": -22.6,
+   "peakNoLim": -22.6,
+   "lufsM": -30,
+   "lufsI": -30.7,
+   "errorLU": 0,
+   "seconds": 6,
+   "steady": false
+  },
+  {
+   "id": "clip-ship.creak",
+   "cat": "clips",
+   "name": "Recorded clip ship.creak",
+   "target": -34,
+   "leftRightDb": [
+    -39.5,
+    -39.5
+   ],
+   "peak": -26.2,
+   "peakNoLim": -26.2,
+   "lufsM": -34,
+   "lufsI": -36.4,
+   "errorLU": 0,
+   "seconds": 6,
+   "steady": false
+  },
+  {
+   "id": "clip-impact.hullBreach",
+   "cat": "clips",
+   "name": "Recorded clip impact.hullBreach",
+   "target": -16,
+   "leftRightDb": [
+    -27.6,
+    -27.6
+   ],
+   "peak": -5.6,
+   "peakNoLim": -5.6,
+   "lufsM": -15.9,
+   "lufsI": -20.6,
+   "errorLU": 0.1,
+   "seconds": 6,
+   "steady": false
+  },
+  {
+   "id": "clip-explosion.distant",
+   "cat": "clips",
+   "name": "Recorded clip explosion.distant",
+   "target": -20,
+   "leftRightDb": [
+    -25.2,
+    -25.2
+   ],
+   "peak": -11.7,
+   "peakNoLim": -11.7,
+   "lufsM": -20.1,
+   "lufsI": -24.9,
+   "errorLU": -0.1,
+   "seconds": 6,
+   "steady": false
+  },
+  {
+   "id": "clip-ui.kill",
+   "cat": "clips",
+   "name": "Recorded clip ui.kill",
+   "target": -30,
+   "leftRightDb": [
+    -45.6,
+    -45.6
+   ],
+   "peak": -20,
+   "peakNoLim": -20,
+   "lufsM": -30,
+   "lufsI": -31.1,
+   "errorLU": 0,
+   "seconds": 6,
+   "steady": false
+  },
+  {
+   "id": "clip-fire.railgun",
+   "cat": "clips",
+   "name": "Recorded clip fire.railgun",
+   "target": -14,
+   "leftRightDb": [
+    -26.1,
+    -26.1
+   ],
+   "peak": -7.4,
+   "peakNoLim": -7.4,
+   "lufsM": -14.1,
+   "lufsI": -17.9,
+   "errorLU": -0.1,
+   "seconds": 6,
+   "steady": false
+  },
+  {
+   "id": "clip-fire.coil",
+   "cat": "clips",
+   "name": "Recorded clip fire.coil",
+   "target": -17,
+   "leftRightDb": [
+    -31,
+    -31
+   ],
+   "peak": -7.3,
+   "peakNoLim": -7.3,
+   "lufsM": -17,
+   "lufsI": -19.5,
+   "errorLU": 0,
+   "seconds": 6,
+   "steady": false
+  },
+  {
+   "id": "clip-fire.pulse",
+   "cat": "clips",
+   "name": "Recorded clip fire.pulse",
+   "target": -20,
+   "leftRightDb": [
+    -33.4,
+    -33.4
+   ],
+   "peak": -7.4,
+   "peakNoLim": -7.4,
+   "lufsM": -20,
+   "lufsI": -22.5,
+   "errorLU": 0,
+   "seconds": 6,
+   "steady": false
+  },
+  {
+   "id": "clip-fire.particle",
+   "cat": "clips",
+   "name": "Recorded clip fire.particle",
+   "target": -20,
+   "leftRightDb": [
+    -34.4,
+    -34.4
+   ],
+   "peak": -14.1,
+   "peakNoLim": -14.1,
+   "lufsM": -20,
+   "lufsI": -21.3,
+   "errorLU": 0,
+   "seconds": 6,
+   "steady": false
+  },
+  {
+   "id": "clip-fire.narn",
+   "cat": "clips",
+   "name": "Recorded clip fire.narn",
+   "target": -20,
+   "leftRightDb": [
+    -32.6,
+    -32.6
+   ],
+   "peak": -9.1,
+   "peakNoLim": -9.1,
+   "lufsM": -20,
+   "lufsI": -22.5,
+   "errorLU": 0,
+   "seconds": 6,
+   "steady": false
+  },
+  {
+   "id": "clip-fire.fusion",
+   "cat": "clips",
+   "name": "Recorded clip fire.fusion",
+   "target": -20,
+   "leftRightDb": [
+    -33,
+    -33
+   ],
+   "peak": -5.9,
+   "peakNoLim": -5.9,
+   "lufsM": -20,
+   "lufsI": -20,
+   "errorLU": 0,
+   "seconds": 6,
+   "steady": false
+  },
+  {
+   "id": "clip-fire.missile.light",
+   "cat": "clips",
+   "name": "Recorded clip fire.missile.light",
+   "target": -20,
+   "leftRightDb": [
+    -30.7,
+    -30.7
+   ],
+   "peak": -13.9,
+   "peakNoLim": -13.9,
+   "lufsM": -20.1,
+   "lufsI": -24.5,
+   "errorLU": -0.1,
+   "seconds": 6,
+   "steady": false
+  },
+  {
+   "id": "clip-fire.missile.medium",
+   "cat": "clips",
+   "name": "Recorded clip fire.missile.medium",
+   "target": -17,
+   "leftRightDb": [
+    -27.7,
+    -27.7
+   ],
+   "peak": -9.3,
+   "peakNoLim": -9.3,
+   "lufsM": -17,
+   "lufsI": -19.1,
+   "errorLU": 0,
+   "seconds": 6,
+   "steady": false
+  },
+  {
+   "id": "clip-fire.missile.heavy",
+   "cat": "clips",
+   "name": "Recorded clip fire.missile.heavy",
+   "target": -14,
+   "leftRightDb": [
+    -24.7,
+    -24.7
+   ],
+   "peak": -6.3,
+   "peakNoLim": -6.3,
+   "lufsM": -14,
+   "lufsI": -16.1,
+   "errorLU": 0,
+   "seconds": 6,
+   "steady": false
+  },
+  {
+   "id": "clip-fire.pd.gun",
+   "cat": "clips",
+   "name": "Recorded clip fire.pd.gun",
+   "target": -24,
+   "leftRightDb": [
+    -39.8,
+    -39.8
+   ],
+   "peak": -21.3,
+   "peakNoLim": -21.3,
+   "lufsM": -24,
+   "lufsI": -25.6,
+   "errorLU": 0,
+   "seconds": 6,
+   "steady": false
+  },
+  {
+   "id": "clip-engine.loop.freighter",
+   "cat": "clips",
+   "name": "Recorded loop engine.loop.freighter",
+   "target": -30,
+   "leftRightDb": [
+    -30.6,
+    -30.6
+   ],
+   "peak": -19.7,
+   "peakNoLim": -19.7,
+   "lufsM": -30,
+   "lufsI": -31,
+   "errorLU": 0,
+   "seconds": 9,
+   "steady": true
+  },
+  {
+   "id": "clip-missile.flight",
+   "cat": "clips",
+   "name": "Recorded loop missile.flight",
+   "target": -30,
+   "leftRightDb": [
+    -31.9,
+    -31.9
+   ],
+   "peak": -22.5,
+   "peakNoLim": -22.5,
+   "lufsM": -29.9,
+   "lufsI": -31.4,
+   "errorLU": 0.1,
+   "seconds": 9,
+   "steady": true
+  },
+  {
+   "id": "clip-beam.loop.heavy",
+   "cat": "clips",
+   "name": "Recorded loop beam.loop.heavy",
+   "target": -17,
+   "leftRightDb": [
+    -20.5,
+    -20.5
+   ],
+   "peak": -12.6,
+   "peakNoLim": -12.6,
+   "lufsM": -17,
+   "lufsI": -17.2,
+   "errorLU": 0,
+   "seconds": 9,
+   "steady": true
+  },
+  {
+   "id": "clip-beam.loop.shadow",
+   "cat": "clips",
+   "name": "Recorded loop beam.loop.shadow",
+   "target": -22,
+   "leftRightDb": [
+    -7.7,
+    -7.7
+   ],
+   "peak": -3.9,
+   "peakNoLim": -3.9,
+   "lufsM": -22,
+   "lufsI": -23.3,
+   "errorLU": 0,
+   "seconds": 9,
+   "steady": true
+  },
+  {
+   "id": "clip-bed.station",
+   "cat": "clips",
+   "name": "Recorded loop bed.station",
+   "target": -35,
+   "leftRightDb": [
+    -36.6,
+    -36.6
+   ],
+   "peak": -25.2,
+   "peakNoLim": -25.2,
+   "lufsM": -35.3,
+   "lufsI": -36.3,
+   "errorLU": -0.3,
+   "seconds": 9,
+   "steady": true
+  },
+  {
+   "id": "clip-bed.hyperspace",
+   "cat": "clips",
+   "name": "Recorded loop bed.hyperspace",
+   "target": -28,
+   "leftRightDb": [
+    -29.4,
+    -29.4
+   ],
+   "peak": -19,
+   "peakNoLim": -19,
+   "lufsM": -27.9,
+   "lufsI": -28.7,
+   "errorLU": 0.1,
+   "seconds": 9,
+   "steady": true
+  },
+  {
+   "id": "clip-bed.vortex",
+   "cat": "clips",
+   "name": "Recorded loop bed.vortex",
+   "target": -20,
+   "leftRightDb": [
+    -25.6,
+    -25.6
+   ],
+   "peak": -19.8,
+   "peakNoLim": -19.8,
+   "lufsM": -20,
+   "lufsI": -24.1,
+   "errorLU": 0,
+   "seconds": 9,
+   "steady": true
+  },
+  {
+   "id": "clip-alarm.damage",
+   "cat": "clips",
+   "name": "Recorded loop alarm.damage",
+   "target": -22,
+   "leftRightDb": [
+    -25.9,
+    -25.9
+   ],
+   "peak": -15.3,
+   "peakNoLim": -15.3,
+   "lufsM": -22,
+   "lufsI": -22.2,
+   "errorLU": 0,
+   "seconds": 9,
+   "steady": true
+  },
+  {
+   "id": "clip-comms.static",
+   "cat": "clips",
+   "name": "Recorded loop comms.static",
+   "target": -38,
+   "leftRightDb": [
+    -42.9,
+    -42.9
+   ],
+   "peak": -30.7,
+   "peakNoLim": -30.7,
+   "lufsM": -38,
+   "lufsI": -38.7,
+   "errorLU": 0,
+   "seconds": 9,
+   "steady": true
+  },
+  {
+   "id": "engine-full",
+   "cat": "engines",
+   "name": "Engine loop at full thrust",
+   "target": -30,
+   "leftRightDb": [
+    -33.6,
+    -33.6
+   ],
+   "peak": -20.5,
+   "peakNoLim": -20.5,
+   "lufsM": -30,
+   "lufsI": -31.9,
+   "errorLU": 0,
+   "seconds": 9,
+   "steady": true
+  },
+  {
+   "id": "engine-half",
+   "cat": "engines",
+   "name": "Engine loop at half thrust",
+   "target": -34,
+   "leftRightDb": [
+    -37.6,
+    -37.6
+   ],
+   "peak": -24.5,
+   "peakNoLim": -24.5,
+   "lufsM": -34,
+   "lufsI": -35.9,
+   "errorLU": 0,
+   "seconds": 9,
+   "steady": true
+  },
+  {
+   "id": "engine-rocket-light",
+   "cat": "engines",
+   "name": "Rocket engine loop, light hull, full thrust",
+   "target": -30,
+   "leftRightDb": [
+    -32.5,
+    -32.5
+   ],
+   "peak": -22.1,
+   "peakNoLim": -22.1,
+   "lufsM": -30.5,
+   "lufsI": -31.6,
+   "errorLU": -0.5,
+   "seconds": 9,
+   "steady": true
+  },
+  {
+   "id": "engine-rocket-medium",
+   "cat": "engines",
+   "name": "Rocket engine loop, medium hull, full thrust",
+   "target": -30,
+   "leftRightDb": [
+    -31.4,
+    -31.4
+   ],
+   "peak": -19.4,
+   "peakNoLim": -19.4,
+   "lufsM": -30.3,
+   "lufsI": -31.6,
+   "errorLU": -0.3,
+   "seconds": 9,
+   "steady": true
+  },
+  {
+   "id": "engine-rocket-heavy",
+   "cat": "engines",
+   "name": "Rocket engine loop, heavy hull, full thrust",
+   "target": -30,
+   "leftRightDb": [
+    -29.3,
+    -29.3
+   ],
+   "peak": -18.7,
+   "peakNoLim": -18.7,
+   "lufsM": -30.1,
+   "lufsI": -31.2,
+   "errorLU": -0.1,
+   "seconds": 9,
+   "steady": true
+  },
+  {
+   "id": "reactor-idle",
+   "cat": "engines",
+   "name": "Reactor hum, online and idle",
+   "target": -38,
+   "leftRightDb": [
+    -39.9,
+    -39.9
+   ],
+   "peak": -32.2,
+   "peakNoLim": -32.2,
+   "lufsM": -38,
+   "lufsI": -38,
+   "errorLU": 0,
+   "seconds": 8,
+   "steady": true
+  },
+  {
+   "id": "reactor-explosion",
+   "cat": "explosions",
+   "name": "Synthesised explosion fallback (reactor.explosion .85, weight .87)",
+   "note": "fallback only when samples fail",
+   "target": null,
+   "leftRightDb": [
+    -26.4,
+    -26.4
+   ],
+   "peak": -2,
+   "peakNoLim": -2,
+   "lufsM": -14.4,
+   "lufsI": -18.4,
+   "errorLU": null,
+   "seconds": 3,
+   "steady": false
+  },
+  {
+   "id": "charge-railgun",
+   "cat": "weapons",
+   "name": "Charge whine, railgun fully charged",
+   "target": -26,
+   "leftRightDb": [
+    -32.1,
+    -32.1
+   ],
+   "peak": -27.5,
+   "peakNoLim": -27.5,
+   "lufsM": -25.9,
+   "lufsI": -25.9,
+   "errorLU": 0.1,
+   "seconds": 4,
+   "steady": true
+  },
+  {
+   "id": "charge-coil",
+   "cat": "weapons",
+   "name": "Charge whine, coil fully charged",
+   "target": -26,
+   "leftRightDb": [
+    -29.2,
+    -29.2
+   ],
+   "peak": -24.3,
+   "peakNoLim": -24.3,
+   "lufsM": -26,
+   "lufsI": -26,
+   "errorLU": 0,
+   "seconds": 4,
+   "steady": true
+  },
+  {
+   "id": "charge-other",
+   "cat": "weapons",
+   "name": "Charge whine, other fully charged",
+   "target": -26,
+   "leftRightDb": [
+    -28.5,
+    -28.5
+   ],
+   "peak": -23.4,
+   "peakNoLim": -23.4,
+   "lufsM": -26,
+   "lufsI": -26,
+   "errorLU": 0,
+   "seconds": 4,
+   "steady": true
+  },
+  {
+   "id": "charge-railgun-start",
+   "cat": "weapons",
+   "name": "Charge whine, railgun just started",
+   "target": null,
+   "leftRightDb": [
+    -41.5,
+    -41.5
+   ],
+   "peak": -36.5,
+   "peakNoLim": -36.5,
+   "lufsM": -38.9,
+   "lufsI": -38.9,
+   "errorLU": null,
+   "seconds": 4,
+   "steady": true
+  },
+  {
+   "id": "gate-charge",
+   "cat": "gate",
+   "name": "Gate charge thunder at the gate",
+   "target": -16,
+   "leftRightDb": [
+    -23.9,
+    -23.9
+   ],
+   "peak": -9.6,
+   "peakNoLim": -9.6,
+   "lufsM": -16.2,
+   "lufsI": -20.7,
+   "errorLU": -0.2,
+   "seconds": 3.3999999999999995,
+   "steady": false
+  },
+  {
+   "id": "gate-insertion",
+   "cat": "gate",
+   "name": "Gate aperture insertion",
+   "target": -24,
+   "leftRightDb": [
+    -32.5,
+    -32.5
+   ],
+   "peak": -12.1,
+   "peakNoLim": -12.1,
+   "lufsM": -24.5,
+   "lufsI": -26.4,
+   "errorLU": -0.5,
+   "seconds": 1.5,
+   "steady": false
+  },
+  {
+   "id": "gate-prime-far",
+   "cat": "gate",
+   "name": "Gate priming hum, far (level 0.05, gain 0.037)",
+   "target": -40,
+   "leftRightDb": [
+    -44.3,
+    -44.3
+   ],
+   "peak": -33.6,
+   "peakNoLim": -33.6,
+   "lufsM": -39.9,
+   "lufsI": -43.5,
+   "errorLU": 0.1,
+   "seconds": 7,
+   "steady": true
+  },
+  {
+   "id": "gate-prime-midway",
+   "cat": "gate",
+   "name": "Gate priming hum, midway (level 0.5, gain 0.088)",
+   "target": null,
+   "leftRightDb": [
+    -37.1,
+    -37.1
+   ],
+   "peak": -26.3,
+   "peakNoLim": -26.3,
+   "lufsM": -34.2,
+   "lufsI": -35.5,
+   "errorLU": null,
+   "seconds": 7,
+   "steady": true
+  },
+  {
+   "id": "gate-prime-staged",
+   "cat": "gate",
+   "name": "Gate priming hum, staged (level 1, gain 0.165)",
+   "target": -28,
+   "leftRightDb": [
+    -31.6,
+    -31.6
+   ],
+   "peak": -20.5,
+   "peakNoLim": -20.5,
+   "lufsM": -28,
+   "lufsI": -29.5,
+   "errorLU": 0,
+   "seconds": 7,
+   "steady": true
+  },
+  {
+   "id": "gate-collapse-orange",
+   "cat": "gate",
+   "name": "Vortex collapse thump, orange",
+   "target": -16,
+   "leftRightDb": [
+    -27.2,
+    -27.9
+   ],
+   "peak": -3.2,
+   "peakNoLim": -3.2,
+   "lufsM": -16.9,
+   "lufsI": -19.3,
+   "errorLU": -0.9,
+   "seconds": 4,
+   "steady": false
+  },
+  {
+   "id": "gate-collapse-blue",
+   "cat": "gate",
+   "name": "Vortex collapse thump, blue",
+   "target": -16,
+   "leftRightDb": [
+    -27.7,
+    -26.8
+   ],
+   "peak": -2.8,
+   "peakNoLim": -2.8,
+   "lufsM": -15.7,
+   "lufsI": -17.4,
+   "errorLU": 0.3,
+   "seconds": 4,
+   "steady": false
+  },
+  {
+   "id": "amb-station-news",
+   "cat": "ambience",
+   "name": "Station ambience station / news",
+   "target": null,
+   "range": [
+    -37,
+    -29
+   ],
+   "leftRightDb": [
+    -35,
+    -35
+   ],
+   "peak": -26.6,
+   "peakNoLim": -26.6,
+   "lufsM": -33.8,
+   "lufsI": -34.5,
+   "errorLU": null,
+   "seconds": 8,
+   "steady": true
+  },
+  {
+   "id": "amb-station-missions",
+   "cat": "ambience",
+   "name": "Station ambience station / missions",
+   "target": null,
+   "range": [
+    -37,
+    -29
+   ],
+   "leftRightDb": [
+    -35.4,
+    -35.4
+   ],
+   "peak": -29.5,
+   "peakNoLim": -29.5,
+   "lufsM": -34,
+   "lufsI": -34.1,
+   "errorLU": null,
+   "seconds": 8,
+   "steady": true
+  },
+  {
+   "id": "amb-station-shipyard",
+   "cat": "ambience",
+   "name": "Station ambience station / shipyard",
+   "target": null,
+   "range": [
+    -37,
+    -29
+   ],
+   "leftRightDb": [
+    -32.8,
+    -32.8
+   ],
+   "peak": -19.7,
+   "peakNoLim": -19.7,
+   "lufsM": -32,
+   "lufsI": -32.7,
+   "errorLU": null,
+   "seconds": 8,
+   "steady": true
+  },
+  {
+   "id": "amb-station-outfitter",
+   "cat": "ambience",
+   "name": "Station ambience station / outfitter",
+   "target": null,
+   "range": [
+    -37,
+    -29
+   ],
+   "leftRightDb": [
+    -37.9,
+    -37.9
+   ],
+   "peak": -24.8,
+   "peakNoLim": -24.8,
+   "lufsM": -32,
+   "lufsI": -37.2,
+   "errorLU": null,
+   "seconds": 12,
+   "steady": true
+  },
+  {
+   "id": "amb-station-market",
+   "cat": "ambience",
+   "name": "Station ambience station / market",
+   "target": null,
+   "range": [
+    -37,
+    -29
+   ],
+   "leftRightDb": [
+    -34.4,
+    -34.4
+   ],
+   "peak": -21.3,
+   "peakNoLim": -21.3,
+   "lufsM": -31,
+   "lufsI": -32.9,
+   "errorLU": null,
+   "seconds": 8,
+   "steady": true
+  },
+  {
+   "id": "amb-station-bar",
+   "cat": "ambience",
+   "name": "Station ambience station / bar",
+   "target": null,
+   "range": [
+    -37,
+    -29
+   ],
+   "leftRightDb": [
+    -35.4,
+    -35.4
+   ],
+   "peak": -23.9,
+   "peakNoLim": -23.9,
+   "lufsM": -30,
+   "lufsI": -33.7,
+   "errorLU": null,
+   "seconds": 8,
+   "steady": true
+  },
+  {
+   "id": "amb-surface-news",
+   "cat": "ambience",
+   "name": "Station ambience surface / news",
+   "target": null,
+   "range": [
+    -37,
+    -29
+   ],
+   "leftRightDb": [
+    -37,
+    -37
+   ],
+   "peak": -23.1,
+   "peakNoLim": -23.1,
+   "lufsM": -34.1,
+   "lufsI": -35.9,
+   "errorLU": null,
+   "seconds": 8,
+   "steady": true
+  },
+  {
+   "id": "amb-surface-missions",
+   "cat": "ambience",
+   "name": "Station ambience surface / missions",
+   "target": null,
+   "range": [
+    -37,
+    -29
+   ],
+   "leftRightDb": [
+    -35.3,
+    -35.3
+   ],
+   "peak": -29.1,
+   "peakNoLim": -29.1,
+   "lufsM": -34,
+   "lufsI": -34.1,
+   "errorLU": null,
+   "seconds": 8,
+   "steady": true
+  },
+  {
+   "id": "amb-surface-shipyard",
+   "cat": "ambience",
+   "name": "Station ambience surface / shipyard",
+   "target": null,
+   "range": [
+    -37,
+    -29
+   ],
+   "leftRightDb": [
+    -34.3,
+    -34.3
+   ],
+   "peak": -21,
+   "peakNoLim": -21,
+   "lufsM": -32.1,
+   "lufsI": -33.7,
+   "errorLU": null,
+   "seconds": 8,
+   "steady": true
+  },
+  {
+   "id": "amb-surface-outfitter",
+   "cat": "ambience",
+   "name": "Station ambience surface / outfitter",
+   "target": null,
+   "range": [
+    -37,
+    -29
+   ],
+   "leftRightDb": [
+    -37.6,
+    -37.6
+   ],
+   "peak": -23.6,
+   "peakNoLim": -23.6,
+   "lufsM": -32,
+   "lufsI": -37.1,
+   "errorLU": null,
+   "seconds": 12,
+   "steady": true
+  },
+  {
+   "id": "amb-surface-market",
+   "cat": "ambience",
+   "name": "Station ambience surface / market",
+   "target": null,
+   "range": [
+    -37,
+    -29
+   ],
+   "leftRightDb": [
+    -35.7,
+    -35.7
+   ],
+   "peak": -20.9,
+   "peakNoLim": -20.9,
+   "lufsM": -31.1,
+   "lufsI": -33.9,
+   "errorLU": null,
+   "seconds": 8,
+   "steady": true
+  },
+  {
+   "id": "amb-surface-bar",
+   "cat": "ambience",
+   "name": "Station ambience surface / bar",
+   "target": null,
+   "range": [
+    -37,
+    -29
+   ],
+   "leftRightDb": [
+    -34.9,
+    -34.9
+   ],
+   "peak": -22.4,
+   "peakNoLim": -22.4,
+   "lufsM": -30.1,
+   "lufsI": -33.1,
+   "errorLU": null,
+   "seconds": 8,
+   "steady": true
+  },
+  {
+   "id": "amb-minbar-port-news",
+   "cat": "ambience",
+   "name": "Station ambience minbar-port / news",
+   "target": null,
+   "range": [
+    -37,
+    -29
+   ],
+   "leftRightDb": [
+    -36.5,
+    -36.5
+   ],
+   "peak": -27,
+   "peakNoLim": -27,
+   "lufsM": -34,
+   "lufsI": -35.6,
+   "errorLU": null,
+   "seconds": 8,
+   "steady": true
+  },
+  {
+   "id": "amb-minbar-port-missions",
+   "cat": "ambience",
+   "name": "Station ambience minbar-port / missions",
+   "target": null,
+   "range": [
+    -37,
+    -29
+   ],
+   "leftRightDb": [
+    -35.5,
+    -35.5
+   ],
+   "peak": -29.3,
+   "peakNoLim": -29.3,
+   "lufsM": -34,
+   "lufsI": -34.1,
+   "errorLU": null,
+   "seconds": 8,
+   "steady": true
+  },
+  {
+   "id": "amb-minbar-port-shipyard",
+   "cat": "ambience",
+   "name": "Station ambience minbar-port / shipyard",
+   "target": null,
+   "range": [
+    -37,
+    -29
+   ],
+   "leftRightDb": [
+    -34.1,
+    -34.1
+   ],
+   "peak": -21.9,
+   "peakNoLim": -21.9,
+   "lufsM": -32.1,
+   "lufsI": -33.4,
+   "errorLU": null,
+   "seconds": 8,
+   "steady": true
+  },
+  {
+   "id": "amb-minbar-port-outfitter",
+   "cat": "ambience",
+   "name": "Station ambience minbar-port / outfitter",
+   "target": null,
+   "range": [
+    -37,
+    -29
+   ],
+   "leftRightDb": [
+    -38.1,
+    -38.1
+   ],
+   "peak": -24.2,
+   "peakNoLim": -24.2,
+   "lufsM": -32,
+   "lufsI": -37.3,
+   "errorLU": null,
+   "seconds": 12,
+   "steady": true
+  },
+  {
+   "id": "amb-minbar-port-market",
+   "cat": "ambience",
+   "name": "Station ambience minbar-port / market",
+   "target": null,
+   "range": [
+    -37,
+    -29
+   ],
+   "leftRightDb": [
+    -35.5,
+    -35.5
+   ],
+   "peak": -21.6,
+   "peakNoLim": -21.6,
+   "lufsM": -31.1,
+   "lufsI": -33.8,
+   "errorLU": null,
+   "seconds": 8,
+   "steady": true
+  },
+  {
+   "id": "amb-minbar-port-bar",
+   "cat": "ambience",
+   "name": "Station ambience minbar-port / bar",
+   "target": null,
+   "range": [
+    -37,
+    -29
+   ],
+   "leftRightDb": [
+    -35.1,
+    -35.1
+   ],
+   "peak": -23.7,
+   "peakNoLim": -23.7,
+   "lufsM": -30,
+   "lufsI": -33.2,
+   "errorLU": null,
+   "seconds": 8,
+   "steady": true
+  },
+  {
+   "id": "amb-narn-port-news",
+   "cat": "ambience",
+   "name": "Station ambience narn-port / news",
+   "target": null,
+   "range": [
+    -37,
+    -29
+   ],
+   "leftRightDb": [
+    -34.5,
+    -34.5
+   ],
+   "peak": -24.3,
+   "peakNoLim": -24.3,
+   "lufsM": -34,
+   "lufsI": -34.3,
+   "errorLU": null,
+   "seconds": 8,
+   "steady": true
+  },
+  {
+   "id": "amb-narn-port-missions",
+   "cat": "ambience",
+   "name": "Station ambience narn-port / missions",
+   "target": null,
+   "range": [
+    -37,
+    -29
+   ],
+   "leftRightDb": [
+    -35.3,
+    -35.3
+   ],
+   "peak": -29.3,
+   "peakNoLim": -29.3,
+   "lufsM": -34,
+   "lufsI": -34.1,
+   "errorLU": null,
+   "seconds": 8,
+   "steady": true
+  },
+  {
+   "id": "amb-narn-port-shipyard",
+   "cat": "ambience",
+   "name": "Station ambience narn-port / shipyard",
+   "target": null,
+   "range": [
+    -37,
+    -29
+   ],
+   "leftRightDb": [
+    -32.5,
+    -32.5
+   ],
+   "peak": -20.6,
+   "peakNoLim": -20.6,
+   "lufsM": -32.1,
+   "lufsI": -32.8,
+   "errorLU": null,
+   "seconds": 8,
+   "steady": true
+  },
+  {
+   "id": "amb-narn-port-outfitter",
+   "cat": "ambience",
+   "name": "Station ambience narn-port / outfitter",
+   "target": null,
+   "range": [
+    -37,
+    -29
+   ],
+   "leftRightDb": [
+    -37.9,
+    -37.9
+   ],
+   "peak": -24.4,
+   "peakNoLim": -24.4,
+   "lufsM": -32,
+   "lufsI": -37.2,
+   "errorLU": null,
+   "seconds": 12,
+   "steady": true
+  },
+  {
+   "id": "amb-narn-port-market",
+   "cat": "ambience",
+   "name": "Station ambience narn-port / market",
+   "target": null,
+   "range": [
+    -37,
+    -29
+   ],
+   "leftRightDb": [
+    -34.7,
+    -34.7
+   ],
+   "peak": -21.6,
+   "peakNoLim": -21.6,
+   "lufsM": -31,
+   "lufsI": -33.3,
+   "errorLU": null,
+   "seconds": 8,
+   "steady": true
+  },
+  {
+   "id": "amb-narn-port-bar",
+   "cat": "ambience",
+   "name": "Station ambience narn-port / bar",
+   "target": null,
+   "range": [
+    -37,
+    -29
+   ],
+   "leftRightDb": [
+    -35.5,
+    -35.5
+   ],
+   "peak": -24.6,
+   "peakNoLim": -24.6,
+   "lufsM": -30,
+   "lufsI": -33.9,
+   "errorLU": null,
+   "seconds": 8,
+   "steady": true
+  },
+  {
+   "id": "mix-duel",
+   "cat": "mix",
+   "name": "Duel round: railgun fire + heavy hit on you (voice + metal) + medium shield hit + engine loop",
+   "target": null,
+   "leftRightDb": [
+    -22.6,
+    -22.6
+   ],
+   "peak": -1.5,
+   "peakNoLim": 0.3,
+   "lufsM": -10.9,
+   "lufsI": -19.6,
+   "errorLU": null,
+   "seconds": 6,
+   "steady": false
+  },
+  {
+   "id": "mix-kill",
+   "cat": "mix",
+   "name": "Kill: capital own-ship explosion + hostile alarm + railgun fire + capital beam fire + engine loop",
+   "target": null,
+   "leftRightDb": [
+    -12,
+    -12
+   ],
+   "peak": -1.2,
+   "peakNoLim": 2.4,
+   "lufsM": -8.3,
+   "lufsI": -13.5,
+   "errorLU": null,
+   "seconds": 6,
+   "steady": false
+  },
+  {
+   "id": "mix-skirmish",
+   "cat": "mix",
+   "name": "Skirmish moment: laser fire + pulse fire + missile fire + pd laser + light shield hit + other ship explodes 400 m away",
+   "target": null,
+   "leftRightDb": [
+    -23.3,
+    -23.3
+   ],
+   "peak": -1.9,
+   "peakNoLim": -1.6,
+   "lufsM": -12.9,
+   "lufsI": -17.2,
+   "errorLU": null,
+   "seconds": 6,
+   "steady": false
+  }
+ ],
+ "raw": [
+  {
+   "file": "alarm_2.wav",
+   "seconds": 5.57,
+   "channels": 1,
+   "peak": 0,
+   "lufsM": -7.9,
+   "lufsI": -10.4
+  },
+  {
+   "file": "computerNoise_000.ogg",
+   "seconds": 5,
+   "channels": 1,
+   "peak": -1,
+   "lufsM": -2,
+   "lufsI": -4.3
+  },
+  {
+   "file": "confirmation_001.ogg",
+   "seconds": 0.29,
+   "channels": 1,
+   "peak": -0.9,
+   "lufsM": -10.3,
+   "lufsI": -12.4
+  },
+  {
+   "file": "doorClose_001.ogg",
+   "seconds": 0.53,
+   "channels": 1,
+   "peak": -0.4,
+   "lufsM": -8.2,
+   "lufsI": -10.1
+  },
+  {
+   "file": "drop_001.ogg",
+   "seconds": 0.11,
+   "channels": 2,
+   "peak": -0.9,
+   "lufsM": -21.6,
+   "lufsI": -21.6
+  },
+  {
+   "file": "explosionCrunch_002.ogg",
+   "seconds": 1.26,
+   "channels": 1,
+   "peak": -1,
+   "lufsM": -10.8,
+   "lufsI": -13.7
+  },
+  {
+   "file": "forceField_001.ogg",
+   "seconds": 0.95,
+   "channels": 1,
+   "peak": -0.9,
+   "lufsM": -6.1,
+   "lufsI": -8.6
+  },
+  {
+   "file": "impactMetal_001.ogg",
+   "seconds": 0.69,
+   "channels": 1,
+   "peak": -0.9,
+   "lufsM": -20.1,
+   "lufsI": -24.1
+  },
+  {
+   "file": "laserLarge_001.ogg",
+   "seconds": 0.72,
+   "channels": 1,
+   "peak": -1,
+   "lufsM": -12.1,
+   "lufsI": -15.7
+  },
+  {
+   "file": "laserSmall_003.ogg",
+   "seconds": 0.3,
+   "channels": 2,
+   "peak": -6.5,
+   "lufsM": -19.4,
+   "lufsI": -21.9
+  },
+  {
+   "file": "lowFrequency_explosion_000.ogg",
+   "seconds": 2,
+   "channels": 2,
+   "peak": -0.9,
+   "lufsM": -11.8,
+   "lufsI": -15.2
+  },
+  {
+   "file": "question_002.ogg",
+   "seconds": 0.33,
+   "channels": 1,
+   "peak": -0.9,
+   "lufsM": -8.2,
+   "lufsI": -10.1
+  },
+  {
+   "file": "spaceEngineLow_001.ogg",
+   "seconds": 5,
+   "channels": 1,
+   "peak": -0.9,
+   "lufsM": -5.9,
+   "lufsI": -6.5
+  },
+  {
+   "file": "switch_003.ogg",
+   "seconds": 0.5,
+   "channels": 2,
+   "peak": -0.9,
+   "lufsM": -17.9,
+   "lufsI": -19.2
+  },
+  {
+   "file": "thrusterFire_002.ogg",
+   "seconds": 5,
+   "channels": 1,
+   "peak": -0.9,
+   "lufsM": -16,
+   "lufsI": -16.9
+  }
+ ],
+ "gateTimes": {
+  "gateChargeSeconds": 5.1,
+  "gateAlignSeconds": 2,
+  "vortexSeconds": 2.2
+ },
+ "generated": "2026-11-27T07:13:58.826Z",
+ "method": "OfflineAudioContext 48 kHz stereo in headless Edge; K-weighted per BS.1770 (dual-mono); game output stage and sound engine"
+}

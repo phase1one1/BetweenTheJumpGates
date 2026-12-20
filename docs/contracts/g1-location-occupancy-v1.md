@@ -1,0 +1,7 @@
+# G1 location occupancy v1
+
+**Narrow coordinator acceptance, 2026-11-21.** For the G1 proof, a materialized loadout may place at most one outfit instance at each namespace-qualified slot or mount location on its selected hull. A slot and a mount with the same local spelling are distinct locations. Authored loadout templates can name outfit definitions without already containing instance IDs; repeating a definition at different locations does not itself duplicate an instance. Different owned instances may use the same outfit definition; one instance cannot be installed in two locations or ships at once. How templates mint or bind instances remains open.
+
+The capacity-one rule is a deliberate G1 choice, not a universal capacity rule asserted by the specification. This invariant does not establish ownership or custody, authoritative fit, install transactions, default-loadout minting, replacement, retry, revision binding or authorization. In particular, separate stale ship snapshots cannot enforce the single-instance rule: a shared authoritative custody constraint and transaction design remain necessary before implementation.
+
+Evidence: `docs/contracts/g1-occupancy-policy-draft.md`, `docs/reviews/g1-occupancy-policy-independent-review.md`, and `tools/reference/g1-occupancy-policy-candidate.test.mjs`. The sequential toy model is not evidence of PostgreSQL concurrency or a completed fitting system.

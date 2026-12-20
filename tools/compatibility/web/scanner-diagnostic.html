@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>WIP scanner inspection diagnostic</title></head>
+<body>
+  <h1>WIP cargo scanner inspection</h1>
+  <p>Scanner is staged beside the hull, not installed. Bounds and anchors do not establish slot fit or sensor behavior.</p>
+  <label>View <select id="view"><option value="overview">Hull and scanner</option><option value="scanner">Scanner close-up</option></select></label>
+  <label>Scanner revision <select id="revision"><option value="v001">v001</option><option value="v002">v002 aperture</option></select></label>
+  <label><input id="marker" type="checkbox" checked> Show diagnostic aperture marker</label>
+  <p id="status">Loading...</p><p id="metrics">Inspection pending.</p>
+  <canvas id="scene" width="960" height="540"></canvas>
+  <script type="module" src="/scanner-diagnostic.js"></script>
+</body></html>

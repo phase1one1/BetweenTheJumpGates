@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "asset.fixture.orientation",
+  "runtimePath": "assets/fixtures/orientation_fixture.glb",
+  "sha256": "4a799f546a2fceb436b560b6dbbf96bc7523c835266e48a21bb365382abd39f7",
+  "units": "meters",
+  "handedness": "right",
+  "up": "+Y",
+  "forward": "-Z",
+  "root": {"translation": [0, 0, 0], "rotation": [0, 0, 0, 1], "scale": [1, 1, 1]},
+  "sockets": {
+    "mount_weapon_01": {"translation": [0.3, 0, -0.2], "rotation": [0, 0, 0, 1], "scale": [1, 1, 1]},
+    "engine_01": {"translation": [0, 0, 0.35], "rotation": [0, 0, 0, 1], "scale": [1, 1, 1]},
+    "cockpit_view": {"translation": [0, 0.2, -0.15], "rotation": [0, 0, 0, 1], "scale": [1, 1, 1]}
+  },
+  "provenance": {"sourceTier": "inspired", "description": "Original procedural orientation fixture; no external model or image.", "permissionStatus": "original_project_fixture"}
+}

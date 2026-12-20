@@ -1,0 +1,6171 @@
+{
+ "version": 1,
+ "years": [
+  2258,
+  2259,
+  2260,
+  2261,
+  2262
+ ],
+ "factions": [
+  "earth",
+  "centauri",
+  "narn",
+  "minbari",
+  "drazi",
+  "civilian",
+  "ranger"
+ ],
+ "patrons": [
+  "shadow",
+  "vorlon"
+ ],
+ "darkBase": {
+  "2258": 0.6,
+  "2259": 1,
+  "2260": 1.6,
+  "2261": 2,
+  "2262": 0.5
+ },
+ "flags": [
+  "canon.b5Secession",
+  "canon.narnSurrender",
+  "canon.allianceFounded",
+  "canon.proximaIndependence",
+  "canon.gorashShadowStrike",
+  "canon.zagrosBlockadeLifted"
+ ],
+ "warScale": {
+  "0": "quiet",
+  "1": "tense",
+  "2": "front",
+  "3": "siege"
+ },
+ "leanTable": {
+  "centauri": {
+   "cite": "CR 3",
+   "note": "2262: Drakh influence is not Shadow; see flag drakh",
+   "years": {
+    "2258": {
+     "shadow": [
+      5,
+      25
+     ],
+     "vorlon": [
+      0,
+      5
+     ]
+    },
+    "2259": {
+     "shadow": [
+      15,
+      40
+     ],
+     "vorlon": [
+      0,
+      5
+     ]
+    },
+    "2260": {
+     "shadow": [
+      25,
+      55
+     ],
+     "vorlon": [
+      0,
+      5
+     ]
+    },
+    "2261": {
+     "shadow": [
+      5,
+      35
+     ],
+     "vorlon": [
+      0,
+      5
+     ]
+    },
+    "2262": {
+     "shadow": [
+      0,
+      10
+     ],
+     "vorlon": [
+      0,
+      5
+     ]
+    }
+   }
+  },
+  "narn": {
+   "cite": "CR 3",
+   "note": "victims of both",
+   "years": {
+    "2258": {
+     "shadow": [
+      0,
+      5
+     ],
+     "vorlon": [
+      0,
+      5
+     ]
+    },
+    "2259": {
+     "shadow": [
+      0,
+      5
+     ],
+     "vorlon": [
+      0,
+      5
+     ]
+    },
+    "2260": {
+     "shadow": [
+      0,
+      5
+     ],
+     "vorlon": [
+      0,
+      5
+     ]
+    },
+    "2261": {
+     "shadow": [
+      0,
+      5
+     ],
+     "vorlon": [
+      0,
+      5
+     ]
+    },
+    "2262": {
+     "shadow": [
+      0,
+      5
+     ],
+     "vorlon": [
+      0,
+      5
+     ]
+    }
+   }
+  },
+  "earth": {
+   "cite": "CR 3",
+   "note": "Morden link 2259; Clark falls 2261. Vorlon band is design judgement",
+   "years": {
+    "2258": {
+     "shadow": [
+      0,
+      15
+     ],
+     "vorlon": [
+      0,
+      5
+     ]
+    },
+    "2259": {
+     "shadow": [
+      10,
+      40
+     ],
+     "vorlon": [
+      0,
+      5
+     ]
+    },
+    "2260": {
+     "shadow": [
+      15,
+      50
+     ],
+     "vorlon": [
+      0,
+      5
+     ]
+    },
+    "2261": {
+     "shadow": [
+      0,
+      25
+     ],
+     "vorlon": [
+      0,
+      5
+     ]
+    },
+    "2262": {
+     "shadow": [
+      0,
+      10
+     ],
+     "vorlon": [
+      0,
+      5
+     ]
+    }
+   }
+  },
+  "minbari": {
+   "cite": "CR 3",
+   "confidence": "low",
+   "note": "Vorlon figure is design judgement",
+   "years": {
+    "2258": {
+     "shadow": [
+      0,
+      10
+     ],
+     "vorlon": [
+      0,
+      20
+     ]
+    },
+    "2259": {
+     "shadow": [
+      0,
+      10
+     ],
+     "vorlon": [
+      0,
+      20
+     ]
+    },
+    "2260": {
+     "shadow": [
+      0,
+      10
+     ],
+     "vorlon": [
+      0,
+      20
+     ]
+    },
+    "2261": {
+     "shadow": [
+      0,
+      10
+     ],
+     "vorlon": [
+      0,
+      20
+     ]
+    },
+    "2262": {
+     "shadow": [
+      0,
+      10
+     ],
+     "vorlon": [
+      0,
+      20
+     ]
+    }
+   }
+  },
+  "civilian": {
+   "cite": "CR 3",
+   "note": "League, Drazi, Brakiri: pushed to fight each other 2260; Vorlon escalation 2261",
+   "years": {
+    "2258": {
+     "shadow": [
+      0,
+      10
+     ],
+     "vorlon": [
+      0,
+      15
+     ]
+    },
+    "2259": {
+     "shadow": [
+      0,
+      10
+     ],
+     "vorlon": [
+      0,
+      15
+     ]
+    },
+    "2260": {
+     "shadow": [
+      0,
+      25
+     ],
+     "vorlon": [
+      0,
+      15
+     ]
+    },
+    "2261": {
+     "shadow": [
+      0,
+      10
+     ],
+     "vorlon": [
+      0,
+      35
+     ]
+    },
+    "2262": {
+     "shadow": [
+      0,
+      10
+     ],
+     "vorlon": [
+      0,
+      15
+     ]
+    }
+   }
+  },
+  "ranger": {
+   "cite": "CR 3",
+   "note": "",
+   "years": {
+    "2258": {
+     "shadow": [
+      0,
+      0
+     ],
+     "vorlon": [
+      0,
+      15
+     ]
+    },
+    "2259": {
+     "shadow": [
+      0,
+      0
+     ],
+     "vorlon": [
+      0,
+      15
+     ]
+    },
+    "2260": {
+     "shadow": [
+      0,
+      0
+     ],
+     "vorlon": [
+      0,
+      15
+     ]
+    },
+    "2261": {
+     "shadow": [
+      0,
+      0
+     ],
+     "vorlon": [
+      0,
+      15
+     ]
+    },
+    "2262": {
+     "shadow": [
+      0,
+      0
+     ],
+     "vorlon": [
+      0,
+      15
+     ]
+    }
+   }
+  }
+ },
+ "regionOf": {
+  "new_harbor": "neutral",
+  "wayfarer": "neutral",
+  "riftwatch": "neutral",
+  "arcturus": "earth",
+  "carthage_reach": "earth",
+  "meridian_spur": "neutral",
+  "coriana": "earth",
+  "farpoint_relay": "neutral",
+  "vesari_gate": "centauri",
+  "selari_crossing": "centauri",
+  "crestfall_estate": "centauri",
+  "silaris_foundry": "centauri",
+  "sigma_957": "narn",
+  "kar_desh_belt": "narn",
+  "gthar_approach": "narn",
+  "valens_passage": "minbari",
+  "luminous_reach": "minbari",
+  "teshar_gate": "minbari",
+  "silent_spire": "neutral",
+  "green_anvil": "drazi",
+  "split_crest": "drazi",
+  "thorn_pass": "drazi",
+  "vreetan": "neutral",
+  "copper_exchange": "neutral"
+ },
+ "excluded": {
+  "markab": "Hard override: quarantine and closure come from campaign-spine.mjs (tradeRestricted 2260, dockingClosed 2261). Not modeled as influence (Spec 32.3).",
+  "vorlon_approach": "P0 provisional: no mortal influence model for this system; P1 must decide.",
+  "vorlon_homeworld": "P0 provisional: no mortal influence model for this system; P1 must decide.",
+  "zhadum": "P0 provisional: no mortal influence model for this system; P1 must decide.",
+  "outer_veil": "P0 provisional: no mortal influence model for this system; P1 must decide.",
+  "silent_archive": "P0 provisional: no mortal influence model for this system; P1 must decide."
+ },
+ "systems": {
+  "epsilon": {
+   "cite": "CR 1, 2, 4",
+   "fixed": [
+    "Sinclair commands through 2258, Sheridan from 2259",
+    "Santiago dies end 2258, Clark in office",
+    "B5 secedes 2260; Battle of Babylon 5 won; Churchill lost",
+    "Lochley commands 2262",
+    "Never closed or destroyed"
+   ],
+   "rows": {
+    "2258": {
+     "controller": [
+      "earth"
+     ],
+     "baseline": {
+      "earth": 60,
+      "centauri": 0,
+      "narn": 0,
+      "minbari": 10,
+      "drazi": 0,
+      "civilian": 27,
+      "ranger": 3
+     },
+     "influence": {
+      "earth": [
+       40,
+       80
+      ],
+      "centauri": [
+       0,
+       15
+      ],
+      "narn": [
+       0,
+       15
+      ],
+      "minbari": [
+       5,
+       40
+      ],
+      "drazi": [
+       0,
+       15
+      ],
+      "civilian": [
+       10,
+       50
+      ],
+      "ranger": [
+       0,
+       10
+      ]
+     },
+     "war": [
+      0,
+      1
+     ],
+     "leanFaction": "earth",
+     "psiPresence": 1,
+     "psiConfidence": "low",
+     "psiCite": "design, CR-psi"
+    },
+    "2259": {
+     "controller": [
+      "earth"
+     ],
+     "baseline": {
+      "earth": 55,
+      "centauri": 0,
+      "narn": 0,
+      "minbari": 12,
+      "drazi": 0,
+      "civilian": 25,
+      "ranger": 8
+     },
+     "influence": {
+      "earth": [
+       40,
+       80
+      ],
+      "centauri": [
+       0,
+       15
+      ],
+      "narn": [
+       0,
+       15
+      ],
+      "minbari": [
+       5,
+       40
+      ],
+      "drazi": [
+       0,
+       15
+      ],
+      "civilian": [
+       10,
+       50
+      ],
+      "ranger": [
+       0,
+       20
+      ]
+     },
+     "war": [
+      0,
+      1
+     ],
+     "leanFaction": "earth",
+     "psiPresence": 0.8,
+     "psiConfidence": "low",
+     "psiCite": "design, CR-psi"
+    },
+    "2260": {
+     "controller": [
+      "earth"
+     ],
+     "baseline": {
+      "earth": 45,
+      "centauri": 0,
+      "narn": 0,
+      "minbari": 15,
+      "drazi": 0,
+      "civilian": 25,
+      "ranger": 15
+     },
+     "influence": {
+      "earth": [
+       40,
+       80
+      ],
+      "centauri": [
+       0,
+       15
+      ],
+      "narn": [
+       0,
+       15
+      ],
+      "minbari": [
+       5,
+       40
+      ],
+      "drazi": [
+       0,
+       15
+      ],
+      "civilian": [
+       10,
+       50
+      ],
+      "ranger": [
+       5,
+       40
+      ]
+     },
+     "war": [
+      0,
+      3
+     ],
+     "leanFaction": "earth",
+     "psiPresence": 0.8,
+     "psiConfidence": "low",
+     "psiCite": "design, CR-psi"
+    },
+    "2261": {
+     "controller": [
+      "earth"
+     ],
+     "baseline": {
+      "earth": 45,
+      "centauri": 0,
+      "narn": 0,
+      "minbari": 15,
+      "drazi": 0,
+      "civilian": 25,
+      "ranger": 15
+     },
+     "influence": {
+      "earth": [
+       40,
+       80
+      ],
+      "centauri": [
+       0,
+       15
+      ],
+      "narn": [
+       0,
+       15
+      ],
+      "minbari": [
+       5,
+       40
+      ],
+      "drazi": [
+       0,
+       15
+      ],
+      "civilian": [
+       10,
+       50
+      ],
+      "ranger": [
+       5,
+       40
+      ]
+     },
+     "war": [
+      0,
+      1
+     ],
+     "leanFaction": "earth",
+     "psiPresence": 0.1,
+     "psiConfidence": "low",
+     "psiCite": "design, CR-psi"
+    },
+    "2262": {
+     "controller": [
+      "earth"
+     ],
+     "baseline": {
+      "earth": 45,
+      "centauri": 0,
+      "narn": 0,
+      "minbari": 15,
+      "drazi": 0,
+      "civilian": 25,
+      "ranger": 15
+     },
+     "influence": {
+      "earth": [
+       40,
+       80
+      ],
+      "centauri": [
+       0,
+       15
+      ],
+      "narn": [
+       0,
+       15
+      ],
+      "minbari": [
+       5,
+       40
+      ],
+      "drazi": [
+       0,
+       15
+      ],
+      "civilian": [
+       10,
+       50
+      ],
+      "ranger": [
+       5,
+       40
+      ]
+     },
+     "war": [
+      0,
+      1
+     ],
+     "leanFaction": "earth",
+     "psiPresence": 0.5,
+     "psiConfidence": "low",
+     "psiCite": "design, CR-psi"
+    }
+   },
+   "milestones": [
+    {
+     "when": {
+      "flag": "canon.b5Secession"
+     },
+     "rows": {
+      "2260": {
+       "controller": [
+        "independent"
+       ],
+       "baseline": {
+        "earth": 25,
+        "centauri": 0,
+        "narn": 0,
+        "minbari": 20,
+        "drazi": 0,
+        "civilian": 30,
+        "ranger": 25
+       },
+       "influence": {
+        "earth": [
+         0,
+         35
+        ],
+        "centauri": [
+         0,
+         15
+        ],
+        "narn": [
+         0,
+         15
+        ],
+        "minbari": [
+         5,
+         40
+        ],
+        "drazi": [
+         0,
+         15
+        ],
+        "civilian": [
+         10,
+         50
+        ],
+        "ranger": [
+         5,
+         40
+        ]
+       },
+       "war": [
+        0,
+        3
+       ],
+       "leanFaction": "civilian",
+       "psiPresence": 0.2,
+       "psiConfidence": "low",
+       "psiCite": "design, CR-psi"
+      },
+      "2261": {
+       "controller": [
+        "independent"
+       ],
+       "baseline": {
+        "earth": 25,
+        "centauri": 0,
+        "narn": 0,
+        "minbari": 20,
+        "drazi": 0,
+        "civilian": 30,
+        "ranger": 25
+       },
+       "influence": {
+        "earth": [
+         0,
+         35
+        ],
+        "centauri": [
+         0,
+         15
+        ],
+        "narn": [
+         0,
+         15
+        ],
+        "minbari": [
+         5,
+         40
+        ],
+        "drazi": [
+         0,
+         15
+        ],
+        "civilian": [
+         10,
+         50
+        ],
+        "ranger": [
+         5,
+         40
+        ]
+       },
+       "war": [
+        0,
+        1
+       ],
+       "leanFaction": "civilian",
+       "psiPresence": 0.1,
+       "psiConfidence": "low",
+       "psiCite": "design, CR-psi"
+      },
+      "2262": {
+       "controller": [
+        "independent"
+       ],
+       "baseline": {
+        "earth": 25,
+        "centauri": 0,
+        "narn": 0,
+        "minbari": 20,
+        "drazi": 0,
+        "civilian": 30,
+        "ranger": 25
+       },
+       "influence": {
+        "earth": [
+         0,
+         35
+        ],
+        "centauri": [
+         0,
+         15
+        ],
+        "narn": [
+         0,
+         15
+        ],
+        "minbari": [
+         5,
+         40
+        ],
+        "drazi": [
+         0,
+         15
+        ],
+        "civilian": [
+         10,
+         50
+        ],
+        "ranger": [
+         5,
+         40
+        ]
+       },
+       "war": [
+        0,
+        1
+       ],
+       "leanFaction": "civilian",
+       "psiPresence": 0.5,
+       "psiConfidence": "low",
+       "psiCite": "design, CR-psi"
+      }
+     }
+    }
+   ]
+  },
+  "narn": {
+   "cite": "CR 2, 3",
+   "fixed": [
+    "Homeworld bombarded and surrendered late 2259; Centauri occupation after",
+    "Narn Alliance member by 2261 (release timing: owner decision 1)"
+   ],
+   "rows": {
+    "2258": {
+     "controller": [
+      "narn"
+     ],
+     "baseline": {
+      "earth": 0,
+      "centauri": 10,
+      "narn": 82,
+      "minbari": 0,
+      "drazi": 0,
+      "civilian": 8,
+      "ranger": 0
+     },
+     "influence": {
+      "earth": [
+       0,
+       10
+      ],
+      "centauri": [
+       0,
+       35
+      ],
+      "narn": [
+       60,
+       95
+      ],
+      "minbari": [
+       0,
+       10
+      ],
+      "drazi": [
+       0,
+       10
+      ],
+      "civilian": [
+       0,
+       25
+      ],
+      "ranger": [
+       0,
+       10
+      ]
+     },
+     "war": [
+      1,
+      1
+     ],
+     "leanFaction": "narn",
+     "psiPresence": 0,
+     "psiConfidence": "low",
+     "psiCite": "design, CR-psi"
+    },
+    "2259": {
+     "controller": [
+      "narn"
+     ],
+     "baseline": {
+      "earth": 0,
+      "centauri": 17,
+      "narn": 75,
+      "minbari": 0,
+      "drazi": 0,
+      "civilian": 8,
+      "ranger": 0
+     },
+     "influence": {
+      "earth": [
+       0,
+       10
+      ],
+      "centauri": [
+       0,
+       40
+      ],
+      "narn": [
+       60,
+       95
+      ],
+      "minbari": [
+       0,
+       10
+      ],
+      "drazi": [
+       0,
+       10
+      ],
+      "civilian": [
+       0,
+       25
+      ],
+      "ranger": [
+       0,
+       10
+      ]
+     },
+     "war": [
+      1,
+      3
+     ],
+     "leanFaction": "narn",
+     "psiPresence": 0,
+     "psiConfidence": "low",
+     "psiCite": "design, CR-psi"
+    },
+    "2260": {
+     "controller": [
+      "narn",
+      "centauri"
+     ],
+     "baseline": {
+      "earth": 0,
+      "centauri": 30,
+      "narn": 60,
+      "minbari": 0,
+      "drazi": 0,
+      "civilian": 10,
+      "ranger": 0
+     },
+     "influence": {
+      "earth": [
+       0,
+       10
+      ],
+      "centauri": [
+       0,
+       85
+      ],
+      "narn": [
+       5,
+       95
+      ],
+      "minbari": [
+       0,
+       10
+      ],
+      "drazi": [
+       0,
+       10
+      ],
+      "civilian": [
+       0,
+       25
+      ],
+      "ranger": [
+       0,
+       10
+      ]
+     },
+     "war": [
+      1,
+      3
+     ],
+     "leanFaction": "narn",
+     "psiPresence": 0,
+     "psiConfidence": "low",
+     "psiCite": "design, CR-psi"
+    },
+    "2261": {
+     "controller": [
+      "narn",
+      "centauri"
+     ],
+     "baseline": {
+      "earth": 0,
+      "centauri": 30,
+      "narn": 60,
+      "minbari": 0,
+      "drazi": 0,
+      "civilian": 10,
+      "ranger": 0
+     },
+     "influence": {
+      "earth": [
+       0,
+       10
+      ],
+      "centauri": [
+       0,
+       85
+      ],
+      "narn": [
+       5,
+       95
+      ],
+      "minbari": [
+       0,
+       10
+      ],
+      "drazi": [
+       0,
+       10
+      ],
+      "civilian": [
+       0,
+       25
+      ],
+      "ranger": [
+       0,
+       10
+      ]
+     },
+     "war": [
+      1,
+      3
+     ],
+     "leanFaction": "narn",
+     "psiPresence": 0,
+     "psiConfidence": "low",
+     "psiCite": "design, CR-psi"
+    },
+    "2262": {
+     "controller": [
+      "narn",
+      "centauri"
+     ],
+     "baseline": {
+      "earth": 0,
+      "centauri": 30,
+      "narn": 60,
+      "minbari": 0,
+      "drazi": 0,
+      "civilian": 10,
+      "ranger": 0
+     },
+     "influence": {
+      "earth": [
+       0,
+       10
+      ],
+      "centauri": [
+       0,
+       85
+      ],
+      "narn": [
+       5,
+       95
+      ],
+      "minbari": [
+       0,
+       10
+      ],
+      "drazi": [
+       0,
+       10
+      ],
+      "civilian": [
+       0,
+       25
+      ],
+      "ranger": [
+       0,
+       10
+      ]
+     },
+     "war": [
+      1,
+      3
+     ],
+     "leanFaction": "narn",
+     "psiPresence": 0,
+     "psiConfidence": "low",
+     "psiCite": "design, CR-psi"
+    }
+   },
+   "milestones": [
+    {
+     "when": {
+      "flag": "canon.narnSurrender"
+     },
+     "rows": {
+      "2259": {
+       "controller": [
+        "centauri"
+       ],
+       "baseline": {
+        "earth": 0,
+        "centauri": 60,
+        "narn": 20,
+        "minbari": 0,
+        "drazi": 0,
+        "civilian": 15,
+        "ranger": 5
+       },
+       "influence": {
+        "earth": [
+         0,
+         10
+        ],
+        "centauri": [
+         40,
+         85
+        ],
+        "narn": [
+         5,
+         35
+        ],
+        "minbari": [
+         0,
+         10
+        ],
+        "drazi": [
+         0,
+         10
+        ],
+        "civilian": [
+         0,
+         30
+        ],
+        "ranger": [
+         0,
+         15
+        ]
+       },
+       "war": [
+        2,
+        3
+       ],
+       "leanFaction": "narn",
+       "psiPresence": 0,
+       "psiConfidence": "low",
+       "psiCite": "design, CR-psi"
+      },
+      "2260": {
+       "controller": [
+        "centauri"
+       ],
+       "baseline": {
+        "earth": 0,
+        "centauri": 60,
+        "narn": 20,
+        "minbari": 0,
+        "drazi": 0,
+        "civilian": 15,
+        "ranger": 5
+       },
+       "influence": {
+        "earth": [
+         0,
+         10
+        ],
+        "centauri": [
+         40,
+         85
+        ],
+        "narn": [
+         5,
+         35
+        ],
+        "minbari": [
+         0,
+         10
+        ],
+        "drazi": [
+         0,
+         10
+        ],
+        "civilian": [
+         0,
+         30
+        ],
+        "ranger": [
+         0,
+         15
+        ]
+       },
+       "war": [
+        2,
+        2
+       ],
+       "leanFaction": "narn",
+       "psiPresence": 0,
+       "psiConfidence": "low",
+       "psiCite": "design, CR-psi"
+      },
+      "2261": {
+       "controller": [
+        "centauri"
+       ],
+       "baseline": {
+        "earth": 0,
+        "centauri": 60,
+        "narn": 20,
+        "minbari": 0,
+        "drazi": 0,
+        "civilian": 15,
+        "ranger": 5
+       },
+       "influence": {
+        "earth": [
+         0,
+         10
+        ],
+        "centauri": [
+         40,
+         85
+        ],
+        "narn": [
+         5,
+         35
+        ],
+        "minbari": [
+         0,
+         10
+        ],
+        "drazi": [
+         0,
+         10
+        ],
+        "civilian": [
+         0,
+         30
+        ],
+        "ranger": [
+         0,
+         15
+        ]
+       },
+       "war": [
+        2,
+        2
+       ],
+       "leanFaction": "narn",
+       "psiPresence": 0,
+       "psiConfidence": "low",
+       "psiCite": "design, CR-psi"
+      },
+      "2262": {
+       "controller": [
+        "centauri"
+       ],
+       "baseline": {
+        "earth": 0,
+        "centauri": 60,
+        "narn": 20,
+        "minbari": 0,
+        "drazi": 0,
+        "civilian": 15,
+        "ranger": 5
+       },
+       "influence": {
+        "earth": [
+         0,
+         10
+        ],
+        "centauri": [
+         40,
+         85
+        ],
+        "narn": [
+         5,
+         35
+        ],
+        "minbari": [
+         0,
+         10
+        ],
+        "drazi": [
+         0,
+         10
+        ],
+        "civilian": [
+         0,
+         30
+        ],
+        "ranger": [
+         0,
+         15
+        ]
+       },
+       "war": [
+        1,
+        1
+       ],
+       "leanFaction": "narn",
+       "psiPresence": 0,
+       "psiConfidence": "low",
+       "psiCite": "design, CR-psi",
+       "confidence": "low"
+      }
+     }
+    },
+    {
+     "when": {
+      "flag": "canon.allianceFounded"
+     },
+     "rows": {
+      "2261": {
+       "controller": [
+        "centauri",
+        "narn"
+       ],
+       "baseline": {
+        "earth": 0,
+        "centauri": 40,
+        "narn": 35,
+        "minbari": 0,
+        "drazi": 0,
+        "civilian": 15,
+        "ranger": 10
+       },
+       "influence": {
+        "earth": [
+         0,
+         10
+        ],
+        "centauri": [
+         20,
+         80
+        ],
+        "narn": [
+         10,
+         60
+        ],
+        "minbari": [
+         0,
+         10
+        ],
+        "drazi": [
+         0,
+         10
+        ],
+        "civilian": [
+         0,
+         30
+        ],
+        "ranger": [
+         0,
+         20
+        ]
+       },
+       "war": [
+        2,
+        2
+       ],
+       "leanFaction": "narn",
+       "psiPresence": 0,
+       "psiConfidence": "low",
+       "psiCite": "design, CR-psi"
+      },
+      "2262": {
+       "controller": [
+        "centauri",
+        "narn"
+       ],
+       "baseline": {
+        "earth": 0,
+        "centauri": 40,
+        "narn": 35,
+        "minbari": 0,
+        "drazi": 0,
+        "civilian": 15,
+        "ranger": 10
+       },
+       "influence": {
+        "earth": [
+         0,
+         10
+        ],
+        "centauri": [
+         20,
+         80
+        ],
+        "narn": [
+         10,
+         60
+        ],
+        "minbari": [
+         0,
+         10
+        ],
+        "drazi": [
+         0,
+         10
+        ],
+        "civilian": [
+         0,
+         30
+        ],
+        "ranger": [
+         0,
+         20
+        ]
+       },
+       "war": [
+        1,
+        1
+       ],
+       "leanFaction": "narn",
+       "psiPresence": 0,
+       "psiConfidence": "low",
+       "psiCite": "design, CR-psi",
+       "confidence": "low"
+      }
+     }
+    }
+   ]
+  },
+  "gorash": {
+   "cite": "CR 1, 2",
+   "fixed": [
+    "Centauri supply base, not a Narn refuge",
+    "Narn fleet destroyed by five Shadow ships in 2259"
+   ],
+   "rows": {
+    "2258": {
+     "controller": [
+      "centauri"
+     ],
+     "baseline": {
+      "earth": 0,
+      "centauri": 70,
+      "narn": 10,
+      "minbari": 0,
+      "drazi": 0,
+      "civilian": 15,
+      "ranger": 5
+     },
+     "influence": {
+      "earth": [
+       0,
+       10
+      ],
+      "centauri": [
+       50,
+       90
+      ],
+      "narn": [
+       0,
+       20
+      ],
+      "minbari": [
+       0,
+       10
+      ],
+      "drazi": [
+       0,
+       10
+      ],
+      "civilian": [
+       0,
+       30
+      ],
+      "ranger": [
+       0,
+       10
+      ]
+     },
+     "war": [
+      1,
+      1
+     ],
+     "leanFaction": "centauri",
+     "psiPresence": 0,
+     "psiConfidence": "low",
+     "psiCite": "design, CR-psi"
+    },
+    "2259": {
+     "controller": [
+      "centauri"
+     ],
+     "baseline": {
+      "earth": 0,
+      "centauri": 75,
+      "narn": 8,
+      "minbari": 0,
+      "drazi": 0,
+      "civilian": 12,
+      "ranger": 5
+     },
+     "influence": {
+      "earth": [
+       0,
+       10
+      ],
+      "centauri": [
+       50,
+       90
+      ],
+      "narn": [
+       0,
+       20
+      ],
+      "minbari": [
+       0,
+       10
+      ],
+      "drazi": [
+       0,
+       10
+      ],
+      "civilian": [
+       0,
+       30
+      ],
+      "ranger": [
+       0,
+       10
+      ]
+     },
+     "war": [
+      1,
+      2
+     ],
+     "leanFaction": "centauri",
+     "psiPresence": 0,
+     "psiConfidence": "low",
+     "psiCite": "design, CR-psi"
+    },
+    "2260": {
+     "controller": [
+      "centauri"
+     ],
+     "baseline": {
+      "earth": 0,
+      "centauri": 80,
+      "narn": 3,
+      "minbari": 0,
+      "drazi": 0,
+      "civilian": 12,
+      "ranger": 5
+     },
+     "influence": {
+      "earth": [
+       0,
+       10
+      ],
+      "centauri": [
+       50,
+       90
+      ],
+      "narn": [
+       0,
+       5
+      ],
+      "minbari": [
+       0,
+       10
+      ],
+      "drazi": [
+       0,
+       10
+      ],
+      "civilian": [
+       0,
+       30
+      ],
+      "ranger": [
+       0,
+       10
+      ]
+     },
+     "war": [
+      2,
+      2
+     ],
+     "leanFaction": "centauri",
+     "psiPresence": 0,
+     "psiConfidence": "low",
+     "psiCite": "design, CR-psi"
+    },
+    "2261": {
+     "controller": [
+      "centauri"
+     ],
+     "baseline": {
+      "earth": 0,
+      "centauri": 80,
+      "narn": 3,
+      "minbari": 0,
+      "drazi": 0,
+      "civilian": 12,
+      "ranger": 5
+     },
+     "influence": {
+      "earth": [
+       0,
+       10
+      ],
+      "centauri": [
+       50,
+       90
+      ],
+      "narn": [
+       0,
+       5
+      ],
+      "minbari": [
+       0,
+       10
+      ],
+      "drazi": [
+       0,
+       10
+      ],
+      "civilian": [
+       0,
+       30
+      ],
+      "ranger": [
+       0,
+       10
+      ]
+     },
+     "war": [
+      2,
+      2
+     ],
+     "leanFaction": "centauri",
+     "psiPresence": 0,
+     "psiConfidence": "low",
+     "psiCite": "design, CR-psi"
+    },
+    "2262": {
+     "controller": [
+      "centauri"
+     ],
+     "baseline": {
+      "earth": 0,
+      "centauri": 80,
+      "narn": 3,
+      "minbari": 0,
+      "drazi": 0,
+      "civilian": 12,
+      "ranger": 5
+     },
+     "influence": {
+      "earth": [
+       0,
+       10
+      ],
+      "centauri": [
+       50,
+       90
+      ],
+      "narn": [
+       0,
+       5
+      ],
+      "minbari": [
+       0,
+       10
+      ],
+      "drazi": [
+       0,
+       10
+      ],
+      "civilian": [
+       0,
+       30
+      ],
+      "ranger": [
+       0,
+       10
+      ]
+     },
+     "war": [
+      2,
+      2
+     ],
+     "leanFaction": "centauri",
+     "psiPresence": 0,
+     "psiConfidence": "low",
+     "psiCite": "design, CR-psi"
+    }
+   },
+   "milestones": [
+    {
+     "when": {
+      "flag": "canon.gorashShadowStrike"
+     },
+     "rows": {
+      "2259": {
+       "controller": [
+        "centauri"
+       ],
+       "baseline": {
+        "earth": 0,
+        "centauri": 80,
+        "narn": 3,
+        "minbari": 0,
+        "drazi": 0,
+        "civilian": 12,
+        "ranger": 5
+       },
+       "influence": {
+        "earth": [
+         0,
+         10
+        ],
+        "centauri": [
+         50,
+         90
+        ],
+        "narn": [
+         0,
+         5
+        ],
+        "minbari": [
+         0,
+         10
+        ],
+        "drazi": [
+         0,
+         10
+        ],
+        "civilian": [
+         0,
+         30
+        ],
+        "ranger": [
+         0,
+         10
+        ]
+       },
+       "war": [
+        3,
+        3
+       ],
+       "leanFaction": "centauri",
+       "psiPresence": 0,
+       "psiConfidence": "low",
+       "psiCite": "design, CR-psi"
+      }
+     }
+    }
+   ]
+  },
+  "ragesh": {
+   "cite": "CR 2, 4 (2258 verified: Lurker synops/001; later years design)",
+   "fixed": [
+    "The Narn seize Ragesh III early in 2258 and give it back in the same episode; it is a Centauri colony"
+   ],
+   "rows": {
+    "2258": {
+     "controller": [
+      "centauri"
+     ],
+     "baseline": {
+      "earth": 0,
+      "centauri": 75,
+      "narn": 15,
+      "minbari": 0,
+      "drazi": 0,
+      "civilian": 10,
+      "ranger": 0
+     },
+     "influence": {
+      "earth": [
+       0,
+       10
+      ],
+      "centauri": [
+       55,
+       95
+      ],
+      "narn": [
+       0,
+       30
+      ],
+      "minbari": [
+       0,
+       10
+      ],
+      "drazi": [
+       0,
+       10
+      ],
+      "civilian": [
+       0,
+       30
+      ],
+      "ranger": [
+       0,
+       10
+      ]
+     },
+     "war": [
+      2,
+      2
+     ],
+     "leanFaction": "centauri",
+     "psiPresence": 0,
+     "psiConfidence": "low",
+     "psiCite": "design, CR-psi"
+    },
+    "2259": {
+     "controller": [
+      "centauri"
+     ],
+     "baseline": {
+      "earth": 0,
+      "centauri": 80,
+      "narn": 10,
+      "minbari": 0,
+      "drazi": 0,
+      "civilian": 10,
+      "ranger": 0
+     },
+     "influence": {
+      "earth": [
+       0,
+       10
+      ],
+      "centauri": [
+       55,
+       95
+      ],
+      "narn": [
+       0,
+       30
+      ],
+      "minbari": [
+       0,
+       10
+      ],
+      "drazi": [
+       0,
+       10
+      ],
+      "civilian": [
+       0,
+       30
+      ],
+      "ranger": [
+       0,
+       10
+      ]
+     },
+     "war": [
+      1,
+      2
+     ],
+     "leanFaction": "centauri",
+     "psiPresence": 0,
+     "psiConfidence": "low",
+     "psiCite": "design, CR-psi",
+     "confidence": "low"
+    },
+    "2260": {
+     "controller": [
+      "centauri"
+     ],
+     "baseline": {
+      "earth": 0,
+      "centauri": 80,
+      "narn": 10,
+      "minbari": 0,
+      "drazi": 0,
+      "civilian": 10,
+      "ranger": 0
+     },
+     "influence": {
+      "earth": [
+       0,
+       10
+      ],
+      "centauri": [
+       55,
+       95
+      ],
+      "narn": [
+       0,
+       30
+      ],
+      "minbari": [
+       0,
+       10
+      ],
+      "drazi": [
+       0,
+       10
+      ],
+      "civilian": [
+       0,
+       30
+      ],
+      "ranger": [
+       0,
+       10
+      ]
+     },
+     "war": [
+      1,
+      2
+     ],
+     "leanFaction": "centauri",
+     "psiPresence": 0,
+     "psiConfidence": "low",
+     "psiCite": "design, CR-psi",
+     "confidence": "low"
+    },
+    "2261": {
+     "controller": [
+      "centauri"
+     ],
+     "baseline": {
+      "earth": 0,
+      "centauri": 80,
+      "narn": 10,
+      "minbari": 0,
+      "drazi": 0,
+      "civilian": 10,
+      "ranger": 0
+     },
+     "influence": {
+      "earth": [
+       0,
+       10
+      ],
+      "centauri": [
+       55,
+       95
+      ],
+      "narn": [
+       0,
+       30
+      ],
+      "minbari": [
+       0,
+       10
+      ],
+      "drazi": [
+       0,
+       10
+      ],
+      "civilian": [
+       0,
+       30
+      ],
+      "ranger": [
+       0,
+       10
+      ]
+     },
+     "war": [
+      1,
+      2
+     ],
+     "leanFaction": "centauri",
+     "psiPresence": 0,
+     "psiConfidence": "low",
+     "psiCite": "design, CR-psi",
+     "confidence": "low"
+    },
+    "2262": {
+     "controller": [
+      "centauri"
+     ],
+     "baseline": {
+      "earth": 0,
+      "centauri": 80,
+      "narn": 10,
+      "minbari": 0,
+      "drazi": 0,
+      "civilian": 10,
+      "ranger": 0
+     },
+     "influence": {
+      "earth": [
+       0,
+       10
+      ],
+      "centauri": [
+       55,
+       95
+      ],
+      "narn": [
+       0,
+       30
+      ],
+      "minbari": [
+       0,
+       10
+      ],
+      "drazi": [
+       0,
+       10
+      ],
+      "civilian": [
+       0,
+       30
+      ],
+      "ranger": [
+       0,
+       10
+      ]
+     },
+     "war": [
+      1,
+      2
+     ],
+     "leanFaction": "centauri",
+     "psiPresence": 0,
+     "psiConfidence": "low",
+     "psiCite": "design, CR-psi",
+     "confidence": "low"
+    }
+   }
+  },
+  "zagros": {
+   "cite": "CR 1, 2",
+   "fixed": [
+    "Drazi colony; Centauri blockade 2259-2260, lifted 2260 in Matters of Honor",
+    "Ranger camp present from 2259"
+   ],
+   "rows": {
+    "2258": {
+     "controller": [
+      "drazi"
+     ],
+     "baseline": {
+      "earth": 0,
+      "centauri": 0,
+      "narn": 0,
+      "minbari": 0,
+      "drazi": 80,
+      "civilian": 15,
+      "ranger": 5
+     },
+     "influence": {
+      "earth": [
+       0,
+       10
+      ],
+      "centauri": [
+       0,
+       10
+      ],
+      "narn": [
+       0,
+       10
+      ],
+      "minbari": [
+       0,
+       10
+      ],
+      "drazi": [
+       50,
+       90
+      ],
+      "civilian": [
+       0,
+       30
+      ],
+      "ranger": [
+       0,
+       5
+      ]
+     },
+     "war": [
+      0,
+      1
+     ],
+     "leanFaction": "civilian",
+     "psiPresence": 0.3,
+     "psiConfidence": "low",
+     "psiCite": "design, CR-psi"
+    },
+    "2259": {
+     "controller": [
+      "drazi"
+     ],
+     "baseline": {
+      "earth": 0,
+      "centauri": 0,
+      "narn": 0,
+      "minbari": 0,
+      "drazi": 70,
+      "civilian": 15,
+      "ranger": 15
+     },
+     "influence": {
+      "earth": [
+       0,
+       10
+      ],
+      "centauri": [
+       0,
+       10
+      ],
+      "narn": [
+       0,
+       10
+      ],
+      "minbari": [
+       0,
+       10
+      ],
+      "drazi": [
+       50,
+       90
+      ],
+      "civilian": [
+       0,
+       30
+      ],
+      "ranger": [
+       5,
+       40
+      ]
+     },
+     "war": [
+      2,
+      3
+     ],
+     "leanFaction": "civilian",
+     "psiPresence": 0.3,
+     "psiConfidence": "low",
+     "psiCite": "design, CR-psi"
+    },
+    "2260": {
+     "controller": [
+      "drazi"
+     ],
+     "baseline": {
+      "earth": 0,
+      "centauri": 0,
+      "narn": 0,
+      "minbari": 0,
+      "drazi": 70,
+      "civilian": 15,
+      "ranger": 15
+     },
+     "influence": {
+      "earth": [
+       0,
+       10
+      ],
+      "centauri": [
+       0,
+       10
+      ],
+      "narn": [
+       0,
+       10
+      ],
+      "minbari": [
+       0,
+       10
+      ],
+      "drazi": [
+       50,
+       90
+      ],
+      "civilian": [
+       0,
+       30
+      ],
+      "ranger": [
+       5,
+       40
+      ]
+     },
+     "war": [
+      2,
+      3
+     ],
+     "leanFaction": "civilian",
+     "psiPresence": 0.3,
+     "psiConfidence": "low",
+     "psiCite": "design, CR-psi"
+    },
+    "2261": {
+     "controller": [
+      "drazi"
+     ],
+     "baseline": {
+      "earth": 0,
+      "centauri": 0,
+      "narn": 0,
+      "minbari": 0,
+      "drazi": 70,
+      "civilian": 15,
+      "ranger": 15
+     },
+     "influence": {
+      "earth": [
+       0,
+       10
+      ],
+      "centauri": [
+       0,
+       10
+      ],
+      "narn": [
+       0,
+       10
+      ],
+      "minbari": [
+       0,
+       10
+      ],
+      "drazi": [
+       50,
+       90
+      ],
+      "civilian": [
+       0,
+       30
+      ],
+      "ranger": [
+       5,
+       40
+      ]
+     },
+     "war": [
+      1,
+      1
+     ],
+     "leanFaction": "civilian",
+     "psiPresence": 0.3,
+     "psiConfidence": "low",
+     "psiCite": "design, CR-psi"
+    },
+    "2262": {
+     "controller": [
+      "drazi"
+     ],
+     "baseline": {
+      "earth": 0,
+      "centauri": 0,
+      "narn": 0,
+      "minbari": 0,
+      "drazi": 70,
+      "civilian": 15,
+      "ranger": 15
+     },
+     "influence": {
+      "earth": [
+       0,
+       10
+      ],
+      "centauri": [
+       0,
+       10
+      ],
+      "narn": [
+       0,
+       10
+      ],
+      "minbari": [
+       0,
+       10
+      ],
+      "drazi": [
+       50,
+       90
+      ],
+      "civilian": [
+       0,
+       30
+      ],
+      "ranger": [
+       5,
+       40
+      ]
+     },
+     "war": [
+      1,
+      1
+     ],
+     "leanFaction": "civilian",
+     "psiPresence": 0.3,
+     "psiConfidence": "low",
+     "psiCite": "design, CR-psi"
+    }
+   },
+   "milestones": [
+    {
+     "when": {
+      "flag": "canon.zagrosBlockadeLifted"
+     },
+     "rows": {
+      "2260": {
+       "controller": [
+        "drazi"
+       ],
+       "baseline": {
+        "earth": 0,
+        "centauri": 0,
+        "narn": 0,
+        "minbari": 0,
+        "drazi": 70,
+        "civilian": 15,
+        "ranger": 15
+       },
+       "influence": {
+        "earth": [
+         0,
+         10
+        ],
+        "centauri": [
+         0,
+         10
+        ],
+        "narn": [
+         0,
+         10
+        ],
+        "minbari": [
+         0,
+         10
+        ],
+        "drazi": [
+         50,
+         90
+        ],
+        "civilian": [
+         0,
+         30
+        ],
+        "ranger": [
+         5,
+         40
+        ]
+       },
+       "war": [
+        1,
+        1
+       ],
+       "leanFaction": "civilian",
+       "psiPresence": 0.3,
+       "psiConfidence": "low",
+       "psiCite": "design, CR-psi"
+      }
+     }
+    }
+   ]
+  },
+  "proxima": {
+   "cite": "CR 2, 4",
+   "fixed": [
+    "Independence declared 2260"
+   ],
+   "rows": {
+    "2258": {
+     "controller": [
+      "earth"
+     ],
+     "baseline": {
+      "earth": 75,
+      "centauri": 0,
+      "narn": 0,
+      "minbari": 0,
+      "drazi": 0,
+      "civilian": 25,
+      "ranger": 0
+     },
+     "influence": {
+      "earth": [
+       50,
+       90
+      ],
+      "centauri": [
+       0,
+       10
+      ],
+      "narn": [
+       0,
+       10
+      ],
+      "minbari": [
+       0,
+       10
+      ],
+      "drazi": [
+       0,
+       10
+      ],
+      "civilian": [
+       0,
+       40
+      ],
+      "ranger": [
+       0,
+       10
+      ]
+     },
+     "war": [
+      1,
+      1
+     ],
+     "leanFaction": "earth",
+     "psiPresence": 1,
+     "psiConfidence": "low",
+     "psiCite": "design, CR-psi"
+    },
+    "2259": {
+     "controller": [
+      "earth"
+     ],
+     "baseline": {
+      "earth": 75,
+      "centauri": 0,
+      "narn": 0,
+      "minbari": 0,
+      "drazi": 0,
+      "civilian": 25,
+      "ranger": 0
+     },
+     "influence": {
+      "earth": [
+       50,
+       90
+      ],
+      "centauri": [
+       0,
+       10
+      ],
+      "narn": [
+       0,
+       10
+      ],
+      "minbari": [
+       0,
+       10
+      ],
+      "drazi": [
+       0,
+       10
+      ],
+      "civilian": [
+       0,
+       40
+      ],
+      "ranger": [
+       0,
+       10
+      ]
+     },
+     "war": [
+      1,
+      1
+     ],
+     "leanFaction": "earth",
+     "psiPresence": 1,
+     "psiConfidence": "low",
+     "psiCite": "design, CR-psi"
+    },
+    "2260": {
+     "controller": [
+      "earth"
+     ],
+     "baseline": {
+      "earth": 75,
+      "centauri": 0,
+      "narn": 0,
+      "minbari": 0,
+      "drazi": 0,
+      "civilian": 25,
+      "ranger": 0
+     },
+     "influence": {
+      "earth": [
+       50,
+       90
+      ],
+      "centauri": [
+       0,
+       10
+      ],
+      "narn": [
+       0,
+       10
+      ],
+      "minbari": [
+       0,
+       10
+      ],
+      "drazi": [
+       0,
+       10
+      ],
+      "civilian": [
+       0,
+       40
+      ],
+      "ranger": [
+       0,
+       10
+      ]
+     },
+     "war": [
+      1,
+      2
+     ],
+     "leanFaction": "earth",
+     "psiPresence": 1,
+     "psiConfidence": "low",
+     "psiCite": "design, CR-psi"
+    },
+    "2261": {
+     "controller": [
+      "earth"
+     ],
+     "baseline": {
+      "earth": 75,
+      "centauri": 0,
+      "narn": 0,
+      "minbari": 0,
+      "drazi": 0,
+      "civilian": 25,
+      "ranger": 0
+     },
+     "influence": {
+      "earth": [
+       50,
+       90
+      ],
+      "centauri": [
+       0,
+       10
+      ],
+      "narn": [
+       0,
+       10
+      ],
+      "minbari": [
+       0,
+       10
+      ],
+      "drazi": [
+       0,
+       10
+      ],
+      "civilian": [
+       0,
+       40
+      ],
+      "ranger": [
+       0,
+       10
+      ]
+     },
+     "war": [
+      1,
+      1
+     ],
+     "leanFaction": "earth",
+     "psiPresence": 1,
+     "psiConfidence": "low",
+     "psiCite": "design, CR-psi"
+    },
+    "2262": {
+     "controller": [
+      "earth"
+     ],
+     "baseline": {
+      "earth": 75,
+      "centauri": 0,
+      "narn": 0,
+      "minbari": 0,
+      "drazi": 0,
+      "civilian": 25,
+      "ranger": 0
+     },
+     "influence": {
+      "earth": [
+       50,
+       90
+      ],
+      "centauri": [
+       0,
+       10
+      ],
+      "narn": [
+       0,
+       10
+      ],
+      "minbari": [
+       0,
+       10
+      ],
+      "drazi": [
+       0,
+       10
+      ],
+      "civilian": [
+       0,
+       40
+      ],
+      "ranger": [
+       0,
+       10
+      ]
+     },
+     "war": [
+      1,
+      1
+     ],
+     "leanFaction": "earth",
+     "psiPresence": 0.8,
+     "psiConfidence": "low",
+     "psiCite": "design, CR-psi"
+    }
+   },
+   "milestones": [
+    {
+     "when": {
+      "flag": "canon.proximaIndependence"
+     },
+     "rows": {
+      "2260": {
+       "controller": [
+        "independent"
+       ],
+       "baseline": {
+        "earth": 30,
+        "centauri": 0,
+        "narn": 0,
+        "minbari": 0,
+        "drazi": 0,
+        "civilian": 55,
+        "ranger": 15
+       },
+       "influence": {
+        "earth": [
+         10,
+         45
+        ],
+        "centauri": [
+         0,
+         10
+        ],
+        "narn": [
+         0,
+         10
+        ],
+        "minbari": [
+         0,
+         10
+        ],
+        "drazi": [
+         0,
+         10
+        ],
+        "civilian": [
+         30,
+         70
+        ],
+        "ranger": [
+         0,
+         20
+        ]
+       },
+       "war": [
+        2,
+        2
+       ],
+       "leanFaction": "civilian",
+       "psiPresence": 0.5,
+       "psiConfidence": "low",
+       "psiCite": "design, CR-psi"
+      },
+      "2261": {
+       "controller": [
+        "independent"
+       ],
+       "baseline": {
+        "earth": 50,
+        "centauri": 0,
+        "narn": 0,
+        "minbari": 0,
+        "drazi": 0,
+        "civilian": 40,
+        "ranger": 10
+       },
+       "influence": {
+        "earth": [
+         30,
+         70
+        ],
+        "centauri": [
+         0,
+         10
+        ],
+        "narn": [
+         0,
+         10
+        ],
+        "minbari": [
+         0,
+         10
+        ],
+        "drazi": [
+         0,
+         10
+        ],
+        "civilian": [
+         20,
+         60
+        ],
+        "ranger": [
+         0,
+         20
+        ]
+       },
+       "war": [
+        1,
+        1
+       ],
+       "leanFaction": "civilian",
+       "psiPresence": 0.5,
+       "psiConfidence": "low",
+       "psiCite": "design, CR-psi",
+       "confidence": "low"
+      },
+      "2262": {
+       "controller": [
+        "independent"
+       ],
+       "baseline": {
+        "earth": 50,
+        "centauri": 0,
+        "narn": 0,
+        "minbari": 0,
+        "drazi": 0,
+        "civilian": 40,
+        "ranger": 10
+       },
+       "influence": {
+        "earth": [
+         30,
+         70
+        ],
+        "centauri": [
+         0,
+         10
+        ],
+        "narn": [
+         0,
+         10
+        ],
+        "minbari": [
+         0,
+         10
+        ],
+        "drazi": [
+         0,
+         10
+        ],
+        "civilian": [
+         20,
+         60
+        ],
+        "ranger": [
+         0,
+         20
+        ]
+       },
+       "war": [
+        1,
+        1
+       ],
+       "leanFaction": "civilian",
+       "psiPresence": 0.5,
+       "psiConfidence": "low",
+       "psiCite": "design, CR-psi",
+       "confidence": "low"
+      }
+     }
+    }
+   ]
+  },
+  "centauri_prime": {
+   "cite": "CR 3, 4",
+   "fixed": [
+    "Centauri hold it in all years",
+    "Drakh control and Alliance exit in 2262"
+   ],
+   "rows": {
+    "2258": {
+     "controller": [
+      "centauri"
+     ],
+     "baseline": {
+      "earth": 0,
+      "centauri": 95,
+      "narn": 0,
+      "minbari": 0,
+      "drazi": 0,
+      "civilian": 5,
+      "ranger": 0
+     },
+     "influence": {
+      "earth": [
+       0,
+       10
+      ],
+      "centauri": [
+       85,
+       100
+      ],
+      "narn": [
+       0,
+       10
+      ],
+      "minbari": [
+       0,
+       10
+      ],
+      "drazi": [
+       0,
+       10
+      ],
+      "civilian": [
+       0,
+       10
+      ],
+      "ranger": [
+       0,
+       10
+      ]
+     },
+     "war": [
+      0,
+      0
+     ],
+     "leanFaction": "centauri",
+     "psiPresence": 0,
+     "psiConfidence": "low",
+     "psiCite": "design, CR-psi"
+    },
+    "2259": {
+     "controller": [
+      "centauri"
+     ],
+     "baseline": {
+      "earth": 0,
+      "centauri": 95,
+      "narn": 0,
+      "minbari": 0,
+      "drazi": 0,
+      "civilian": 5,
+      "ranger": 0
+     },
+     "influence": {
+      "earth": [
+       0,
+       10
+      ],
+      "centauri": [
+       85,
+       100
+      ],
+      "narn": [
+       0,
+       10
+      ],
+      "minbari": [
+       0,
+       10
+      ],
+      "drazi": [
+       0,
+       10
+      ],
+      "civilian": [
+       0,
+       10
+      ],
+      "ranger": [
+       0,
+       10
+      ]
+     },
+     "war": [
+      0,
+      0
+     ],
+     "leanFaction": "centauri",
+     "psiPresence": 0,
+     "psiConfidence": "low",
+     "psiCite": "design, CR-psi"
+    },
+    "2260": {
+     "controller": [
+      "centauri"
+     ],
+     "baseline": {
+      "earth": 0,
+      "centauri": 95,
+      "narn": 0,
+      "minbari": 0,
+      "drazi": 0,
+      "civilian": 5,
+      "ranger": 0
+     },
+     "influence": {
+      "earth": [
+       0,
+       10
+      ],
+      "centauri": [
+       85,
+       100
+      ],
+      "narn": [
+       0,
+       10
+      ],
+      "minbari": [
+       0,
+       10
+      ],
+      "drazi": [
+       0,
+       10
+      ],
+      "civilian": [
+       0,
+       10
+      ],
+      "ranger": [
+       0,
+       10
+      ]
+     },
+     "war": [
+      0,
+      0
+     ],
+     "leanFaction": "centauri",
+     "psiPresence": 0,
+     "psiConfidence": "low",
+     "psiCite": "design, CR-psi"
+    },
+    "2261": {
+     "controller": [
+      "centauri"
+     ],
+     "baseline": {
+      "earth": 0,
+      "centauri": 95,
+      "narn": 0,
+      "minbari": 0,
+      "drazi": 0,
+      "civilian": 5,
+      "ranger": 0
+     },
+     "influence": {
+      "earth": [
+       0,
+       10
+      ],
+      "centauri": [
+       85,
+       100
+      ],
+      "narn": [
+       0,
+       10
+      ],
+      "minbari": [
+       0,
+       10
+      ],
+      "drazi": [
+       0,
+       10
+      ],
+      "civilian": [
+       0,
+       10
+      ],
+      "ranger": [
+       0,
+       10
+      ]
+     },
+     "war": [
+      0,
+      0
+     ],
+     "leanFaction": "centauri",
+     "psiPresence": 0,
+     "psiConfidence": "low",
+     "psiCite": "design, CR-psi"
+    },
+    "2262": {
+     "controller": [
+      "centauri",
+      "drakh"
+     ],
+     "baseline": {
+      "earth": 0,
+      "centauri": 95,
+      "narn": 0,
+      "minbari": 0,
+      "drazi": 0,
+      "civilian": 5,
+      "ranger": 0
+     },
+     "influence": {
+      "earth": [
+       0,
+       10
+      ],
+      "centauri": [
+       85,
+       100
+      ],
+      "narn": [
+       0,
+       10
+      ],
+      "minbari": [
+       0,
+       10
+      ],
+      "drazi": [
+       0,
+       10
+      ],
+      "civilian": [
+       0,
+       10
+      ],
+      "ranger": [
+       0,
+       10
+      ]
+     },
+     "war": [
+      0,
+      1
+     ],
+     "leanFaction": "centauri",
+     "psiPresence": 0,
+     "psiConfidence": "low",
+     "psiCite": "design, CR-psi"
+    }
+   }
+  },
+  "minbar": {
+   "cite": "CR 3",
+   "fixed": [
+    "Grey Council refuses involvement 2260; brief civil war 2261"
+   ],
+   "rows": {
+    "2258": {
+     "controller": [
+      "minbari"
+     ],
+     "baseline": {
+      "earth": 0,
+      "centauri": 0,
+      "narn": 0,
+      "minbari": 97,
+      "drazi": 0,
+      "civilian": 3,
+      "ranger": 0
+     },
+     "influence": {
+      "earth": [
+       0,
+       10
+      ],
+      "centauri": [
+       0,
+       10
+      ],
+      "narn": [
+       0,
+       10
+      ],
+      "minbari": [
+       90,
+       100
+      ],
+      "drazi": [
+       0,
+       10
+      ],
+      "civilian": [
+       0,
+       10
+      ],
+      "ranger": [
+       0,
+       10
+      ]
+     },
+     "war": [
+      0,
+      0
+     ],
+     "leanFaction": "minbari",
+     "psiPresence": 0,
+     "psiConfidence": "low",
+     "psiCite": "design, CR-psi"
+    },
+    "2259": {
+     "controller": [
+      "minbari"
+     ],
+     "baseline": {
+      "earth": 0,
+      "centauri": 0,
+      "narn": 0,
+      "minbari": 97,
+      "drazi": 0,
+      "civilian": 3,
+      "ranger": 0
+     },
+     "influence": {
+      "earth": [
+       0,
+       10
+      ],
+      "centauri": [
+       0,
+       10
+      ],
+      "narn": [
+       0,
+       10
+      ],
+      "minbari": [
+       90,
+       100
+      ],
+      "drazi": [
+       0,
+       10
+      ],
+      "civilian": [
+       0,
+       10
+      ],
+      "ranger": [
+       0,
+       10
+      ]
+     },
+     "war": [
+      0,
+      0
+     ],
+     "leanFaction": "minbari",
+     "psiPresence": 0,
+     "psiConfidence": "low",
+     "psiCite": "design, CR-psi"
+    },
+    "2260": {
+     "controller": [
+      "minbari"
+     ],
+     "baseline": {
+      "earth": 0,
+      "centauri": 0,
+      "narn": 0,
+      "minbari": 97,
+      "drazi": 0,
+      "civilian": 3,
+      "ranger": 0
+     },
+     "influence": {
+      "earth": [
+       0,
+       10
+      ],
+      "centauri": [
+       0,
+       10
+      ],
+      "narn": [
+       0,
+       10
+      ],
+      "minbari": [
+       90,
+       100
+      ],
+      "drazi": [
+       0,
+       10
+      ],
+      "civilian": [
+       0,
+       10
+      ],
+      "ranger": [
+       0,
+       10
+      ]
+     },
+     "war": [
+      0,
+      0
+     ],
+     "leanFaction": "minbari",
+     "psiPresence": 0,
+     "psiConfidence": "low",
+     "psiCite": "design, CR-psi"
+    },
+    "2261": {
+     "controller": [
+      "minbari"
+     ],
+     "baseline": {
+      "earth": 0,
+      "centauri": 0,
+      "narn": 0,
+      "minbari": 97,
+      "drazi": 0,
+      "civilian": 3,
+      "ranger": 0
+     },
+     "influence": {
+      "earth": [
+       0,
+       10
+      ],
+      "centauri": [
+       0,
+       10
+      ],
+      "narn": [
+       0,
+       10
+      ],
+      "minbari": [
+       90,
+       100
+      ],
+      "drazi": [
+       0,
+       10
+      ],
+      "civilian": [
+       0,
+       10
+      ],
+      "ranger": [
+       0,
+       10
+      ]
+     },
+     "war": [
+      0,
+      2
+     ],
+     "leanFaction": "minbari",
+     "psiPresence": 0,
+     "psiConfidence": "low",
+     "psiCite": "design, CR-psi"
+    },
+    "2262": {
+     "controller": [
+      "minbari"
+     ],
+     "baseline": {
+      "earth": 0,
+      "centauri": 0,
+      "narn": 0,
+      "minbari": 97,
+      "drazi": 0,
+      "civilian": 3,
+      "ranger": 0
+     },
+     "influence": {
+      "earth": [
+       0,
+       10
+      ],
+      "centauri": [
+       0,
+       10
+      ],
+      "narn": [
+       0,
+       10
+      ],
+      "minbari": [
+       90,
+       100
+      ],
+      "drazi": [
+       0,
+       10
+      ],
+      "civilian": [
+       0,
+       10
+      ],
+      "ranger": [
+       0,
+       10
+      ]
+     },
+     "war": [
+      0,
+      0
+     ],
+     "leanFaction": "minbari",
+     "psiPresence": 0,
+     "psiConfidence": "low",
+     "psiCite": "design, CR-psi"
+    }
+   }
+  },
+  "brakir": {
+   "cite": "CR 3 (snippet-level)",
+   "fixed": [
+    "Brakiri attacked openly by Shadows 2260 (unverified)"
+   ],
+   "rows": {
+    "2258": {
+     "controller": [
+      "civilian"
+     ],
+     "baseline": {
+      "earth": 10,
+      "centauri": 10,
+      "narn": 0,
+      "minbari": 0,
+      "drazi": 0,
+      "civilian": 80,
+      "ranger": 0
+     },
+     "influence": {
+      "earth": [
+       0,
+       15
+      ],
+      "centauri": [
+       0,
+       20
+      ],
+      "narn": [
+       0,
+       10
+      ],
+      "minbari": [
+       0,
+       10
+      ],
+      "drazi": [
+       0,
+       10
+      ],
+      "civilian": [
+       60,
+       95
+      ],
+      "ranger": [
+       0,
+       10
+      ]
+     },
+     "war": [
+      0,
+      1
+     ],
+     "leanFaction": "civilian",
+     "psiPresence": 0.3,
+     "psiConfidence": "low",
+     "psiCite": "design, CR-psi"
+    },
+    "2259": {
+     "controller": [
+      "civilian"
+     ],
+     "baseline": {
+      "earth": 10,
+      "centauri": 10,
+      "narn": 0,
+      "minbari": 0,
+      "drazi": 0,
+      "civilian": 80,
+      "ranger": 0
+     },
+     "influence": {
+      "earth": [
+       0,
+       15
+      ],
+      "centauri": [
+       0,
+       20
+      ],
+      "narn": [
+       0,
+       10
+      ],
+      "minbari": [
+       0,
+       10
+      ],
+      "drazi": [
+       0,
+       10
+      ],
+      "civilian": [
+       60,
+       95
+      ],
+      "ranger": [
+       0,
+       10
+      ]
+     },
+     "war": [
+      0,
+      1
+     ],
+     "leanFaction": "civilian",
+     "psiPresence": 0.3,
+     "psiConfidence": "low",
+     "psiCite": "design, CR-psi"
+    },
+    "2260": {
+     "controller": [
+      "civilian"
+     ],
+     "baseline": {
+      "earth": 10,
+      "centauri": 10,
+      "narn": 0,
+      "minbari": 0,
+      "drazi": 0,
+      "civilian": 80,
+      "ranger": 0
+     },
+     "influence": {
+      "earth": [
+       0,
+       15
+      ],
+      "centauri": [
+       0,
+       20
+      ],
+      "narn": [
+       0,
+       10
+      ],
+      "minbari": [
+       0,
+       10
+      ],
+      "drazi": [
+       0,
+       10
+      ],
+      "civilian": [
+       60,
+       95
+      ],
+      "ranger": [
+       0,
+       10
+      ]
+     },
+     "war": [
+      0,
+      2
+     ],
+     "leanFaction": "civilian",
+     "psiPresence": 0.3,
+     "psiConfidence": "low",
+     "psiCite": "design, CR-psi",
+     "confidence": "low"
+    },
+    "2261": {
+     "controller": [
+      "civilian"
+     ],
+     "baseline": {
+      "earth": 10,
+      "centauri": 10,
+      "narn": 0,
+      "minbari": 0,
+      "drazi": 0,
+      "civilian": 80,
+      "ranger": 0
+     },
+     "influence": {
+      "earth": [
+       0,
+       15
+      ],
+      "centauri": [
+       0,
+       20
+      ],
+      "narn": [
+       0,
+       10
+      ],
+      "minbari": [
+       0,
+       10
+      ],
+      "drazi": [
+       0,
+       10
+      ],
+      "civilian": [
+       60,
+       95
+      ],
+      "ranger": [
+       0,
+       10
+      ]
+     },
+     "war": [
+      0,
+      1
+     ],
+     "leanFaction": "civilian",
+     "psiPresence": 0.3,
+     "psiConfidence": "low",
+     "psiCite": "design, CR-psi"
+    },
+    "2262": {
+     "controller": [
+      "civilian"
+     ],
+     "baseline": {
+      "earth": 10,
+      "centauri": 10,
+      "narn": 0,
+      "minbari": 0,
+      "drazi": 0,
+      "civilian": 80,
+      "ranger": 0
+     },
+     "influence": {
+      "earth": [
+       0,
+       15
+      ],
+      "centauri": [
+       0,
+       20
+      ],
+      "narn": [
+       0,
+       10
+      ],
+      "minbari": [
+       0,
+       10
+      ],
+      "drazi": [
+       0,
+       10
+      ],
+      "civilian": [
+       60,
+       95
+      ],
+      "ranger": [
+       0,
+       10
+      ]
+     },
+     "war": [
+      0,
+      1
+     ],
+     "leanFaction": "civilian",
+     "psiPresence": 0.3,
+     "psiConfidence": "low",
+     "psiCite": "design, CR-psi"
+    }
+   }
+  },
+  "sol": {
+   "cite": "CR 2",
+   "fixed": [
+    "Earth core; Clark regime from 2259"
+   ],
+   "rows": {
+    "2258": {
+     "controller": [
+      "earth"
+     ],
+     "baseline": {
+      "earth": 90,
+      "centauri": 3,
+      "narn": 0,
+      "minbari": 0,
+      "drazi": 0,
+      "civilian": 7,
+      "ranger": 0
+     },
+     "influence": {
+      "earth": [
+       80,
+       100
+      ],
+      "centauri": [
+       0,
+       10
+      ],
+      "narn": [
+       0,
+       10
+      ],
+      "minbari": [
+       0,
+       10
+      ],
+      "drazi": [
+       0,
+       10
+      ],
+      "civilian": [
+       0,
+       15
+      ],
+      "ranger": [
+       0,
+       10
+      ]
+     },
+     "war": [
+      0,
+      1
+     ],
+     "leanFaction": "earth",
+     "psiPresence": 1,
+     "psiConfidence": "low",
+     "psiCite": "design, CR-psi"
+    },
+    "2259": {
+     "controller": [
+      "earth"
+     ],
+     "baseline": {
+      "earth": 90,
+      "centauri": 3,
+      "narn": 0,
+      "minbari": 0,
+      "drazi": 0,
+      "civilian": 7,
+      "ranger": 0
+     },
+     "influence": {
+      "earth": [
+       80,
+       100
+      ],
+      "centauri": [
+       0,
+       10
+      ],
+      "narn": [
+       0,
+       10
+      ],
+      "minbari": [
+       0,
+       10
+      ],
+      "drazi": [
+       0,
+       10
+      ],
+      "civilian": [
+       0,
+       15
+      ],
+      "ranger": [
+       0,
+       10
+      ]
+     },
+     "war": [
+      0,
+      1
+     ],
+     "leanFaction": "earth",
+     "psiPresence": 1,
+     "psiConfidence": "low",
+     "psiCite": "design, CR-psi"
+    },
+    "2260": {
+     "controller": [
+      "earth"
+     ],
+     "baseline": {
+      "earth": 90,
+      "centauri": 3,
+      "narn": 0,
+      "minbari": 0,
+      "drazi": 0,
+      "civilian": 7,
+      "ranger": 0
+     },
+     "influence": {
+      "earth": [
+       80,
+       100
+      ],
+      "centauri": [
+       0,
+       10
+      ],
+      "narn": [
+       0,
+       10
+      ],
+      "minbari": [
+       0,
+       10
+      ],
+      "drazi": [
+       0,
+       10
+      ],
+      "civilian": [
+       0,
+       15
+      ],
+      "ranger": [
+       0,
+       10
+      ]
+     },
+     "war": [
+      0,
+      1
+     ],
+     "leanFaction": "earth",
+     "psiPresence": 1,
+     "psiConfidence": "low",
+     "psiCite": "design, CR-psi"
+    },
+    "2261": {
+     "controller": [
+      "earth"
+     ],
+     "baseline": {
+      "earth": 90,
+      "centauri": 3,
+      "narn": 0,
+      "minbari": 0,
+      "drazi": 0,
+      "civilian": 7,
+      "ranger": 0
+     },
+     "influence": {
+      "earth": [
+       80,
+       100
+      ],
+      "centauri": [
+       0,
+       10
+      ],
+      "narn": [
+       0,
+       10
+      ],
+      "minbari": [
+       0,
+       10
+      ],
+      "drazi": [
+       0,
+       10
+      ],
+      "civilian": [
+       0,
+       15
+      ],
+      "ranger": [
+       0,
+       10
+      ]
+     },
+     "war": [
+      0,
+      1
+     ],
+     "leanFaction": "earth",
+     "psiPresence": 1,
+     "psiConfidence": "low",
+     "psiCite": "design, CR-psi"
+    },
+    "2262": {
+     "controller": [
+      "earth"
+     ],
+     "baseline": {
+      "earth": 90,
+      "centauri": 3,
+      "narn": 0,
+      "minbari": 0,
+      "drazi": 0,
+      "civilian": 7,
+      "ranger": 0
+     },
+     "influence": {
+      "earth": [
+       80,
+       100
+      ],
+      "centauri": [
+       0,
+       10
+      ],
+      "narn": [
+       0,
+       10
+      ],
+      "minbari": [
+       0,
+       10
+      ],
+      "drazi": [
+       0,
+       10
+      ],
+      "civilian": [
+       0,
+       15
+      ],
+      "ranger": [
+       0,
+       10
+      ]
+     },
+     "war": [
+      0,
+      1
+     ],
+     "leanFaction": "earth",
+     "psiPresence": 0.8,
+     "psiConfidence": "low",
+     "psiCite": "design, CR-psi"
+    }
+   }
+  },
+  "zhabar": {
+   "cite": "CR 3",
+   "fixed": [
+    "Drazi homeworld, consistent B5 ally"
+   ],
+   "rows": {
+    "2258": {
+     "controller": [
+      "drazi"
+     ],
+     "baseline": {
+      "earth": 0,
+      "centauri": 0,
+      "narn": 0,
+      "minbari": 0,
+      "drazi": 90,
+      "civilian": 10,
+      "ranger": 0
+     },
+     "influence": {
+      "earth": [
+       0,
+       10
+      ],
+      "centauri": [
+       0,
+       10
+      ],
+      "narn": [
+       0,
+       10
+      ],
+      "minbari": [
+       0,
+       10
+      ],
+      "drazi": [
+       80,
+       100
+      ],
+      "civilian": [
+       0,
+       20
+      ],
+      "ranger": [
+       0,
+       10
+      ]
+     },
+     "war": [
+      0,
+      1
+     ],
+     "leanFaction": "civilian",
+     "psiPresence": 0.3,
+     "psiConfidence": "low",
+     "psiCite": "design, CR-psi"
+    },
+    "2259": {
+     "controller": [
+      "drazi"
+     ],
+     "baseline": {
+      "earth": 0,
+      "centauri": 0,
+      "narn": 0,
+      "minbari": 0,
+      "drazi": 90,
+      "civilian": 10,
+      "ranger": 0
+     },
+     "influence": {
+      "earth": [
+       0,
+       10
+      ],
+      "centauri": [
+       0,
+       10
+      ],
+      "narn": [
+       0,
+       10
+      ],
+      "minbari": [
+       0,
+       10
+      ],
+      "drazi": [
+       80,
+       100
+      ],
+      "civilian": [
+       0,
+       20
+      ],
+      "ranger": [
+       0,
+       10
+      ]
+     },
+     "war": [
+      0,
+      1
+     ],
+     "leanFaction": "civilian",
+     "psiPresence": 0.3,
+     "psiConfidence": "low",
+     "psiCite": "design, CR-psi"
+    },
+    "2260": {
+     "controller": [
+      "drazi"
+     ],
+     "baseline": {
+      "earth": 0,
+      "centauri": 0,
+      "narn": 0,
+      "minbari": 0,
+      "drazi": 90,
+      "civilian": 10,
+      "ranger": 0
+     },
+     "influence": {
+      "earth": [
+       0,
+       10
+      ],
+      "centauri": [
+       0,
+       10
+      ],
+      "narn": [
+       0,
+       10
+      ],
+      "minbari": [
+       0,
+       10
+      ],
+      "drazi": [
+       80,
+       100
+      ],
+      "civilian": [
+       0,
+       20
+      ],
+      "ranger": [
+       0,
+       10
+      ]
+     },
+     "war": [
+      0,
+      1
+     ],
+     "leanFaction": "civilian",
+     "psiPresence": 0.3,
+     "psiConfidence": "low",
+     "psiCite": "design, CR-psi"
+    },
+    "2261": {
+     "controller": [
+      "drazi"
+     ],
+     "baseline": {
+      "earth": 0,
+      "centauri": 0,
+      "narn": 0,
+      "minbari": 0,
+      "drazi": 90,
+      "civilian": 10,
+      "ranger": 0
+     },
+     "influence": {
+      "earth": [
+       0,
+       10
+      ],
+      "centauri": [
+       0,
+       10
+      ],
+      "narn": [
+       0,
+       10
+      ],
+      "minbari": [
+       0,
+       10
+      ],
+      "drazi": [
+       80,
+       100
+      ],
+      "civilian": [
+       0,
+       20
+      ],
+      "ranger": [
+       0,
+       10
+      ]
+     },
+     "war": [
+      0,
+      1
+     ],
+     "leanFaction": "civilian",
+     "psiPresence": 0.3,
+     "psiConfidence": "low",
+     "psiCite": "design, CR-psi"
+    },
+    "2262": {
+     "controller": [
+      "drazi"
+     ],
+     "baseline": {
+      "earth": 0,
+      "centauri": 0,
+      "narn": 0,
+      "minbari": 0,
+      "drazi": 90,
+      "civilian": 10,
+      "ranger": 0
+     },
+     "influence": {
+      "earth": [
+       0,
+       10
+      ],
+      "centauri": [
+       0,
+       10
+      ],
+      "narn": [
+       0,
+       10
+      ],
+      "minbari": [
+       0,
+       10
+      ],
+      "drazi": [
+       80,
+       100
+      ],
+      "civilian": [
+       0,
+       20
+      ],
+      "ranger": [
+       0,
+       10
+      ]
+     },
+     "war": [
+      0,
+      1
+     ],
+     "leanFaction": "civilian",
+     "psiPresence": 0.3,
+     "psiConfidence": "low",
+     "psiCite": "design, CR-psi"
+    }
+   }
+  }
+ },
+ "regions": {
+  "earth": {
+   "cite": "Spec 32.2; core row sol widened",
+   "derivedFrom": "sol",
+   "fixed": [],
+   "rows": {
+    "2258": {
+     "controller": [
+      "earth"
+     ],
+     "baseline": {
+      "earth": 90,
+      "centauri": 3,
+      "narn": 0,
+      "minbari": 0,
+      "drazi": 0,
+      "civilian": 7,
+      "ranger": 0
+     },
+     "influence": {
+      "earth": [
+       65,
+       100
+      ],
+      "centauri": [
+       0,
+       25
+      ],
+      "narn": [
+       0,
+       25
+      ],
+      "minbari": [
+       0,
+       25
+      ],
+      "drazi": [
+       0,
+       25
+      ],
+      "civilian": [
+       0,
+       30
+      ],
+      "ranger": [
+       0,
+       25
+      ]
+     },
+     "war": [
+      0,
+      1
+     ],
+     "leanFaction": "earth",
+     "psiPresence": 1,
+     "psiConfidence": "low",
+     "psiCite": "design, CR-psi",
+     "leanWiden": 15,
+     "derived": true
+    },
+    "2259": {
+     "controller": [
+      "earth"
+     ],
+     "baseline": {
+      "earth": 90,
+      "centauri": 3,
+      "narn": 0,
+      "minbari": 0,
+      "drazi": 0,
+      "civilian": 7,
+      "ranger": 0
+     },
+     "influence": {
+      "earth": [
+       65,
+       100
+      ],
+      "centauri": [
+       0,
+       25
+      ],
+      "narn": [
+       0,
+       25
+      ],
+      "minbari": [
+       0,
+       25
+      ],
+      "drazi": [
+       0,
+       25
+      ],
+      "civilian": [
+       0,
+       30
+      ],
+      "ranger": [
+       0,
+       25
+      ]
+     },
+     "war": [
+      0,
+      1
+     ],
+     "leanFaction": "earth",
+     "psiPresence": 1,
+     "psiConfidence": "low",
+     "psiCite": "design, CR-psi",
+     "leanWiden": 15,
+     "derived": true
+    },
+    "2260": {
+     "controller": [
+      "earth"
+     ],
+     "baseline": {
+      "earth": 90,
+      "centauri": 3,
+      "narn": 0,
+      "minbari": 0,
+      "drazi": 0,
+      "civilian": 7,
+      "ranger": 0
+     },
+     "influence": {
+      "earth": [
+       65,
+       100
+      ],
+      "centauri": [
+       0,
+       25
+      ],
+      "narn": [
+       0,
+       25
+      ],
+      "minbari": [
+       0,
+       25
+      ],
+      "drazi": [
+       0,
+       25
+      ],
+      "civilian": [
+       0,
+       30
+      ],
+      "ranger": [
+       0,
+       25
+      ]
+     },
+     "war": [
+      0,
+      1
+     ],
+     "leanFaction": "earth",
+     "psiPresence": 1,
+     "psiConfidence": "low",
+     "psiCite": "design, CR-psi",
+     "leanWiden": 15,
+     "derived": true
+    },
+    "2261": {
+     "controller": [
+      "earth"
+     ],
+     "baseline": {
+      "earth": 90,
+      "centauri": 3,
+      "narn": 0,
+      "minbari": 0,
+      "drazi": 0,
+      "civilian": 7,
+      "ranger": 0
+     },
+     "influence": {
+      "earth": [
+       65,
+       100
+      ],
+      "centauri": [
+       0,
+       25
+      ],
+      "narn": [
+       0,
+       25
+      ],
+      "minbari": [
+       0,
+       25
+      ],
+      "drazi": [
+       0,
+       25
+      ],
+      "civilian": [
+       0,
+       30
+      ],
+      "ranger": [
+       0,
+       25
+      ]
+     },
+     "war": [
+      0,
+      1
+     ],
+     "leanFaction": "earth",
+     "psiPresence": 1,
+     "psiConfidence": "low",
+     "psiCite": "design, CR-psi",
+     "leanWiden": 15,
+     "derived": true
+    },
+    "2262": {
+     "controller": [
+      "earth"
+     ],
+     "baseline": {
+      "earth": 90,
+      "centauri": 3,
+      "narn": 0,
+      "minbari": 0,
+      "drazi": 0,
+      "civilian": 7,
+      "ranger": 0
+     },
+     "influence": {
+      "earth": [
+       65,
+       100
+      ],
+      "centauri": [
+       0,
+       25
+      ],
+      "narn": [
+       0,
+       25
+      ],
+      "minbari": [
+       0,
+       25
+      ],
+      "drazi": [
+       0,
+       25
+      ],
+      "civilian": [
+       0,
+       30
+      ],
+      "ranger": [
+       0,
+       25
+      ]
+     },
+     "war": [
+      0,
+      1
+     ],
+     "leanFaction": "earth",
+     "psiPresence": 0.8,
+     "psiConfidence": "low",
+     "psiCite": "design, CR-psi",
+     "leanWiden": 15,
+     "derived": true
+    }
+   }
+  },
+  "centauri": {
+   "cite": "Spec 32.2; core row centauri_prime widened",
+   "derivedFrom": "centauri_prime",
+   "fixed": [],
+   "rows": {
+    "2258": {
+     "controller": [
+      "centauri"
+     ],
+     "baseline": {
+      "earth": 0,
+      "centauri": 95,
+      "narn": 0,
+      "minbari": 0,
+      "drazi": 0,
+      "civilian": 5,
+      "ranger": 0
+     },
+     "influence": {
+      "earth": [
+       0,
+       25
+      ],
+      "centauri": [
+       70,
+       100
+      ],
+      "narn": [
+       0,
+       25
+      ],
+      "minbari": [
+       0,
+       25
+      ],
+      "drazi": [
+       0,
+       25
+      ],
+      "civilian": [
+       0,
+       25
+      ],
+      "ranger": [
+       0,
+       25
+      ]
+     },
+     "war": [
+      0,
+      1
+     ],
+     "leanFaction": "centauri",
+     "psiPresence": 0,
+     "psiConfidence": "low",
+     "psiCite": "design, CR-psi",
+     "leanWiden": 15,
+     "derived": true
+    },
+    "2259": {
+     "controller": [
+      "centauri"
+     ],
+     "baseline": {
+      "earth": 0,
+      "centauri": 95,
+      "narn": 0,
+      "minbari": 0,
+      "drazi": 0,
+      "civilian": 5,
+      "ranger": 0
+     },
+     "influence": {
+      "earth": [
+       0,
+       25
+      ],
+      "centauri": [
+       70,
+       100
+      ],
+      "narn": [
+       0,
+       25
+      ],
+      "minbari": [
+       0,
+       25
+      ],
+      "drazi": [
+       0,
+       25
+      ],
+      "civilian": [
+       0,
+       25
+      ],
+      "ranger": [
+       0,
+       25
+      ]
+     },
+     "war": [
+      0,
+      1
+     ],
+     "leanFaction": "centauri",
+     "psiPresence": 0,
+     "psiConfidence": "low",
+     "psiCite": "design, CR-psi",
+     "leanWiden": 15,
+     "derived": true
+    },
+    "2260": {
+     "controller": [
+      "centauri"
+     ],
+     "baseline": {
+      "earth": 0,
+      "centauri": 95,
+      "narn": 0,
+      "minbari": 0,
+      "drazi": 0,
+      "civilian": 5,
+      "ranger": 0
+     },
+     "influence": {
+      "earth": [
+       0,
+       25
+      ],
+      "centauri": [
+       70,
+       100
+      ],
+      "narn": [
+       0,
+       25
+      ],
+      "minbari": [
+       0,
+       25
+      ],
+      "drazi": [
+       0,
+       25
+      ],
+      "civilian": [
+       0,
+       25
+      ],
+      "ranger": [
+       0,
+       25
+      ]
+     },
+     "war": [
+      0,
+      1
+     ],
+     "leanFaction": "centauri",
+     "psiPresence": 0,
+     "psiConfidence": "low",
+     "psiCite": "design, CR-psi",
+     "leanWiden": 15,
+     "derived": true
+    },
+    "2261": {
+     "controller": [
+      "centauri"
+     ],
+     "baseline": {
+      "earth": 0,
+      "centauri": 95,
+      "narn": 0,
+      "minbari": 0,
+      "drazi": 0,
+      "civilian": 5,
+      "ranger": 0
+     },
+     "influence": {
+      "earth": [
+       0,
+       25
+      ],
+      "centauri": [
+       70,
+       100
+      ],
+      "narn": [
+       0,
+       25
+      ],
+      "minbari": [
+       0,
+       25
+      ],
+      "drazi": [
+       0,
+       25
+      ],
+      "civilian": [
+       0,
+       25
+      ],
+      "ranger": [
+       0,
+       25
+      ]
+     },
+     "war": [
+      0,
+      1
+     ],
+     "leanFaction": "centauri",
+     "psiPresence": 0,
+     "psiConfidence": "low",
+     "psiCite": "design, CR-psi",
+     "leanWiden": 15,
+     "derived": true
+    },
+    "2262": {
+     "controller": [
+      "centauri",
+      "drakh"
+     ],
+     "baseline": {
+      "earth": 0,
+      "centauri": 95,
+      "narn": 0,
+      "minbari": 0,
+      "drazi": 0,
+      "civilian": 5,
+      "ranger": 0
+     },
+     "influence": {
+      "earth": [
+       0,
+       25
+      ],
+      "centauri": [
+       70,
+       100
+      ],
+      "narn": [
+       0,
+       25
+      ],
+      "minbari": [
+       0,
+       25
+      ],
+      "drazi": [
+       0,
+       25
+      ],
+      "civilian": [
+       0,
+       25
+      ],
+      "ranger": [
+       0,
+       25
+      ]
+     },
+     "war": [
+      0,
+      1
+     ],
+     "leanFaction": "centauri",
+     "psiPresence": 0,
+     "psiConfidence": "low",
+     "psiCite": "design, CR-psi",
+     "leanWiden": 15,
+     "derived": true
+    }
+   }
+  },
+  "narn": {
+   "cite": "Spec 32.2; core row narn widened, so Narn-region originals follow the occupation",
+   "derivedFrom": "narn",
+   "fixed": [],
+   "rows": {
+    "2258": {
+     "controller": [
+      "narn"
+     ],
+     "baseline": {
+      "earth": 0,
+      "centauri": 10,
+      "narn": 82,
+      "minbari": 0,
+      "drazi": 0,
+      "civilian": 8,
+      "ranger": 0
+     },
+     "influence": {
+      "earth": [
+       0,
+       25
+      ],
+      "centauri": [
+       0,
+       50
+      ],
+      "narn": [
+       45,
+       100
+      ],
+      "minbari": [
+       0,
+       25
+      ],
+      "drazi": [
+       0,
+       25
+      ],
+      "civilian": [
+       0,
+       40
+      ],
+      "ranger": [
+       0,
+       25
+      ]
+     },
+     "war": [
+      0,
+      1
+     ],
+     "leanFaction": "narn",
+     "psiPresence": 0,
+     "psiConfidence": "low",
+     "psiCite": "design, CR-psi",
+     "leanWiden": 15,
+     "derived": true
+    },
+    "2259": {
+     "controller": [
+      "narn"
+     ],
+     "baseline": {
+      "earth": 0,
+      "centauri": 17,
+      "narn": 75,
+      "minbari": 0,
+      "drazi": 0,
+      "civilian": 8,
+      "ranger": 0
+     },
+     "influence": {
+      "earth": [
+       0,
+       25
+      ],
+      "centauri": [
+       0,
+       55
+      ],
+      "narn": [
+       45,
+       100
+      ],
+      "minbari": [
+       0,
+       25
+      ],
+      "drazi": [
+       0,
+       25
+      ],
+      "civilian": [
+       0,
+       40
+      ],
+      "ranger": [
+       0,
+       25
+      ]
+     },
+     "war": [
+      0,
+      1
+     ],
+     "leanFaction": "narn",
+     "psiPresence": 0,
+     "psiConfidence": "low",
+     "psiCite": "design, CR-psi",
+     "leanWiden": 15,
+     "derived": true
+    },
+    "2260": {
+     "controller": [
+      "narn",
+      "centauri"
+     ],
+     "baseline": {
+      "earth": 0,
+      "centauri": 30,
+      "narn": 60,
+      "minbari": 0,
+      "drazi": 0,
+      "civilian": 10,
+      "ranger": 0
+     },
+     "influence": {
+      "earth": [
+       0,
+       25
+      ],
+      "centauri": [
+       0,
+       100
+      ],
+      "narn": [
+       0,
+       100
+      ],
+      "minbari": [
+       0,
+       25
+      ],
+      "drazi": [
+       0,
+       25
+      ],
+      "civilian": [
+       0,
+       40
+      ],
+      "ranger": [
+       0,
+       25
+      ]
+     },
+     "war": [
+      0,
+      1
+     ],
+     "leanFaction": "narn",
+     "psiPresence": 0,
+     "psiConfidence": "low",
+     "psiCite": "design, CR-psi",
+     "leanWiden": 15,
+     "derived": true
+    },
+    "2261": {
+     "controller": [
+      "narn",
+      "centauri"
+     ],
+     "baseline": {
+      "earth": 0,
+      "centauri": 30,
+      "narn": 60,
+      "minbari": 0,
+      "drazi": 0,
+      "civilian": 10,
+      "ranger": 0
+     },
+     "influence": {
+      "earth": [
+       0,
+       25
+      ],
+      "centauri": [
+       0,
+       100
+      ],
+      "narn": [
+       0,
+       100
+      ],
+      "minbari": [
+       0,
+       25
+      ],
+      "drazi": [
+       0,
+       25
+      ],
+      "civilian": [
+       0,
+       40
+      ],
+      "ranger": [
+       0,
+       25
+      ]
+     },
+     "war": [
+      0,
+      1
+     ],
+     "leanFaction": "narn",
+     "psiPresence": 0,
+     "psiConfidence": "low",
+     "psiCite": "design, CR-psi",
+     "leanWiden": 15,
+     "derived": true
+    },
+    "2262": {
+     "controller": [
+      "narn",
+      "centauri"
+     ],
+     "baseline": {
+      "earth": 0,
+      "centauri": 30,
+      "narn": 60,
+      "minbari": 0,
+      "drazi": 0,
+      "civilian": 10,
+      "ranger": 0
+     },
+     "influence": {
+      "earth": [
+       0,
+       25
+      ],
+      "centauri": [
+       0,
+       100
+      ],
+      "narn": [
+       0,
+       100
+      ],
+      "minbari": [
+       0,
+       25
+      ],
+      "drazi": [
+       0,
+       25
+      ],
+      "civilian": [
+       0,
+       40
+      ],
+      "ranger": [
+       0,
+       25
+      ]
+     },
+     "war": [
+      0,
+      1
+     ],
+     "leanFaction": "narn",
+     "psiPresence": 0,
+     "psiConfidence": "low",
+     "psiCite": "design, CR-psi",
+     "leanWiden": 15,
+     "derived": true
+    }
+   },
+   "milestones": [
+    {
+     "when": {
+      "flag": "canon.narnSurrender"
+     },
+     "rows": {
+      "2259": {
+       "controller": [
+        "centauri"
+       ],
+       "baseline": {
+        "earth": 0,
+        "centauri": 60,
+        "narn": 20,
+        "minbari": 0,
+        "drazi": 0,
+        "civilian": 15,
+        "ranger": 5
+       },
+       "influence": {
+        "earth": [
+         0,
+         25
+        ],
+        "centauri": [
+         25,
+         100
+        ],
+        "narn": [
+         0,
+         50
+        ],
+        "minbari": [
+         0,
+         25
+        ],
+        "drazi": [
+         0,
+         25
+        ],
+        "civilian": [
+         0,
+         45
+        ],
+        "ranger": [
+         0,
+         30
+        ]
+       },
+       "war": [
+      0,
+      1
+     ],
+       "leanFaction": "narn",
+       "psiPresence": 0,
+       "psiConfidence": "low",
+       "psiCite": "design, CR-psi",
+       "leanWiden": 15,
+       "derived": true
+      },
+      "2260": {
+       "controller": [
+        "centauri"
+       ],
+       "baseline": {
+        "earth": 0,
+        "centauri": 60,
+        "narn": 20,
+        "minbari": 0,
+        "drazi": 0,
+        "civilian": 15,
+        "ranger": 5
+       },
+       "influence": {
+        "earth": [
+         0,
+         25
+        ],
+        "centauri": [
+         25,
+         100
+        ],
+        "narn": [
+         0,
+         50
+        ],
+        "minbari": [
+         0,
+         25
+        ],
+        "drazi": [
+         0,
+         25
+        ],
+        "civilian": [
+         0,
+         45
+        ],
+        "ranger": [
+         0,
+         30
+        ]
+       },
+       "war": [
+      0,
+      1
+     ],
+       "leanFaction": "narn",
+       "psiPresence": 0,
+       "psiConfidence": "low",
+       "psiCite": "design, CR-psi",
+       "leanWiden": 15,
+       "derived": true
+      },
+      "2261": {
+       "controller": [
+        "centauri"
+       ],
+       "baseline": {
+        "earth": 0,
+        "centauri": 60,
+        "narn": 20,
+        "minbari": 0,
+        "drazi": 0,
+        "civilian": 15,
+        "ranger": 5
+       },
+       "influence": {
+        "earth": [
+         0,
+         25
+        ],
+        "centauri": [
+         25,
+         100
+        ],
+        "narn": [
+         0,
+         50
+        ],
+        "minbari": [
+         0,
+         25
+        ],
+        "drazi": [
+         0,
+         25
+        ],
+        "civilian": [
+         0,
+         45
+        ],
+        "ranger": [
+         0,
+         30
+        ]
+       },
+       "war": [
+      0,
+      1
+     ],
+       "leanFaction": "narn",
+       "psiPresence": 0,
+       "psiConfidence": "low",
+       "psiCite": "design, CR-psi",
+       "leanWiden": 15,
+       "derived": true
+      },
+      "2262": {
+       "controller": [
+        "centauri"
+       ],
+       "baseline": {
+        "earth": 0,
+        "centauri": 60,
+        "narn": 20,
+        "minbari": 0,
+        "drazi": 0,
+        "civilian": 15,
+        "ranger": 5
+       },
+       "influence": {
+        "earth": [
+         0,
+         25
+        ],
+        "centauri": [
+         25,
+         100
+        ],
+        "narn": [
+         0,
+         50
+        ],
+        "minbari": [
+         0,
+         25
+        ],
+        "drazi": [
+         0,
+         25
+        ],
+        "civilian": [
+         0,
+         45
+        ],
+        "ranger": [
+         0,
+         30
+        ]
+       },
+       "war": [
+      0,
+      1
+     ],
+       "leanFaction": "narn",
+       "psiPresence": 0,
+       "psiConfidence": "low",
+       "psiCite": "design, CR-psi",
+       "confidence": "low",
+       "leanWiden": 15,
+       "derived": true
+      }
+     }
+    },
+    {
+     "when": {
+      "flag": "canon.allianceFounded"
+     },
+     "rows": {
+      "2261": {
+       "controller": [
+        "centauri",
+        "narn"
+       ],
+       "baseline": {
+        "earth": 0,
+        "centauri": 40,
+        "narn": 35,
+        "minbari": 0,
+        "drazi": 0,
+        "civilian": 15,
+        "ranger": 10
+       },
+       "influence": {
+        "earth": [
+         0,
+         25
+        ],
+        "centauri": [
+         5,
+         95
+        ],
+        "narn": [
+         0,
+         75
+        ],
+        "minbari": [
+         0,
+         25
+        ],
+        "drazi": [
+         0,
+         25
+        ],
+        "civilian": [
+         0,
+         45
+        ],
+        "ranger": [
+         0,
+         35
+        ]
+       },
+       "war": [
+      0,
+      1
+     ],
+       "leanFaction": "narn",
+       "psiPresence": 0,
+       "psiConfidence": "low",
+       "psiCite": "design, CR-psi",
+       "leanWiden": 15,
+       "derived": true
+      },
+      "2262": {
+       "controller": [
+        "centauri",
+        "narn"
+       ],
+       "baseline": {
+        "earth": 0,
+        "centauri": 40,
+        "narn": 35,
+        "minbari": 0,
+        "drazi": 0,
+        "civilian": 15,
+        "ranger": 10
+       },
+       "influence": {
+        "earth": [
+         0,
+         25
+        ],
+        "centauri": [
+         5,
+         95
+        ],
+        "narn": [
+         0,
+         75
+        ],
+        "minbari": [
+         0,
+         25
+        ],
+        "drazi": [
+         0,
+         25
+        ],
+        "civilian": [
+         0,
+         45
+        ],
+        "ranger": [
+         0,
+         35
+        ]
+       },
+       "war": [
+      0,
+      1
+     ],
+       "leanFaction": "narn",
+       "psiPresence": 0,
+       "psiConfidence": "low",
+       "psiCite": "design, CR-psi",
+       "confidence": "low",
+       "leanWiden": 15,
+       "derived": true
+      }
+     }
+    }
+   ]
+  },
+  "minbari": {
+   "cite": "Spec 32.2; core row minbar widened",
+   "derivedFrom": "minbar",
+   "fixed": [],
+   "rows": {
+    "2258": {
+     "controller": [
+      "minbari"
+     ],
+     "baseline": {
+      "earth": 0,
+      "centauri": 0,
+      "narn": 0,
+      "minbari": 97,
+      "drazi": 0,
+      "civilian": 3,
+      "ranger": 0
+     },
+     "influence": {
+      "earth": [
+       0,
+       25
+      ],
+      "centauri": [
+       0,
+       25
+      ],
+      "narn": [
+       0,
+       25
+      ],
+      "minbari": [
+       75,
+       100
+      ],
+      "drazi": [
+       0,
+       25
+      ],
+      "civilian": [
+       0,
+       25
+      ],
+      "ranger": [
+       0,
+       25
+      ]
+     },
+     "war": [
+      0,
+      1
+     ],
+     "leanFaction": "minbari",
+     "psiPresence": 0,
+     "psiConfidence": "low",
+     "psiCite": "design, CR-psi",
+     "leanWiden": 15,
+     "derived": true
+    },
+    "2259": {
+     "controller": [
+      "minbari"
+     ],
+     "baseline": {
+      "earth": 0,
+      "centauri": 0,
+      "narn": 0,
+      "minbari": 97,
+      "drazi": 0,
+      "civilian": 3,
+      "ranger": 0
+     },
+     "influence": {
+      "earth": [
+       0,
+       25
+      ],
+      "centauri": [
+       0,
+       25
+      ],
+      "narn": [
+       0,
+       25
+      ],
+      "minbari": [
+       75,
+       100
+      ],
+      "drazi": [
+       0,
+       25
+      ],
+      "civilian": [
+       0,
+       25
+      ],
+      "ranger": [
+       0,
+       25
+      ]
+     },
+     "war": [
+      0,
+      1
+     ],
+     "leanFaction": "minbari",
+     "psiPresence": 0,
+     "psiConfidence": "low",
+     "psiCite": "design, CR-psi",
+     "leanWiden": 15,
+     "derived": true
+    },
+    "2260": {
+     "controller": [
+      "minbari"
+     ],
+     "baseline": {
+      "earth": 0,
+      "centauri": 0,
+      "narn": 0,
+      "minbari": 97,
+      "drazi": 0,
+      "civilian": 3,
+      "ranger": 0
+     },
+     "influence": {
+      "earth": [
+       0,
+       25
+      ],
+      "centauri": [
+       0,
+       25
+      ],
+      "narn": [
+       0,
+       25
+      ],
+      "minbari": [
+       75,
+       100
+      ],
+      "drazi": [
+       0,
+       25
+      ],
+      "civilian": [
+       0,
+       25
+      ],
+      "ranger": [
+       0,
+       25
+      ]
+     },
+     "war": [
+      0,
+      1
+     ],
+     "leanFaction": "minbari",
+     "psiPresence": 0,
+     "psiConfidence": "low",
+     "psiCite": "design, CR-psi",
+     "leanWiden": 15,
+     "derived": true
+    },
+    "2261": {
+     "controller": [
+      "minbari"
+     ],
+     "baseline": {
+      "earth": 0,
+      "centauri": 0,
+      "narn": 0,
+      "minbari": 97,
+      "drazi": 0,
+      "civilian": 3,
+      "ranger": 0
+     },
+     "influence": {
+      "earth": [
+       0,
+       25
+      ],
+      "centauri": [
+       0,
+       25
+      ],
+      "narn": [
+       0,
+       25
+      ],
+      "minbari": [
+       75,
+       100
+      ],
+      "drazi": [
+       0,
+       25
+      ],
+      "civilian": [
+       0,
+       25
+      ],
+      "ranger": [
+       0,
+       25
+      ]
+     },
+     "war": [
+      0,
+      1
+     ],
+     "leanFaction": "minbari",
+     "psiPresence": 0,
+     "psiConfidence": "low",
+     "psiCite": "design, CR-psi",
+     "leanWiden": 15,
+     "derived": true
+    },
+    "2262": {
+     "controller": [
+      "minbari"
+     ],
+     "baseline": {
+      "earth": 0,
+      "centauri": 0,
+      "narn": 0,
+      "minbari": 97,
+      "drazi": 0,
+      "civilian": 3,
+      "ranger": 0
+     },
+     "influence": {
+      "earth": [
+       0,
+       25
+      ],
+      "centauri": [
+       0,
+       25
+      ],
+      "narn": [
+       0,
+       25
+      ],
+      "minbari": [
+       75,
+       100
+      ],
+      "drazi": [
+       0,
+       25
+      ],
+      "civilian": [
+       0,
+       25
+      ],
+      "ranger": [
+       0,
+       25
+      ]
+     },
+     "war": [
+      0,
+      1
+     ],
+     "leanFaction": "minbari",
+     "psiPresence": 0,
+     "psiConfidence": "low",
+     "psiCite": "design, CR-psi",
+     "leanWiden": 15,
+     "derived": true
+    }
+   }
+  },
+  "drazi": {
+   "cite": "Spec 32.2; core row zhabar widened",
+   "derivedFrom": "zhabar",
+   "fixed": [],
+   "rows": {
+    "2258": {
+     "controller": [
+      "drazi"
+     ],
+     "baseline": {
+      "earth": 0,
+      "centauri": 0,
+      "narn": 0,
+      "minbari": 0,
+      "drazi": 90,
+      "civilian": 10,
+      "ranger": 0
+     },
+     "influence": {
+      "earth": [
+       0,
+       25
+      ],
+      "centauri": [
+       0,
+       25
+      ],
+      "narn": [
+       0,
+       25
+      ],
+      "minbari": [
+       0,
+       25
+      ],
+      "drazi": [
+       65,
+       100
+      ],
+      "civilian": [
+       0,
+       35
+      ],
+      "ranger": [
+       0,
+       25
+      ]
+     },
+     "war": [
+      0,
+      1
+     ],
+     "leanFaction": "civilian",
+     "psiPresence": 0.3,
+     "psiConfidence": "low",
+     "psiCite": "design, CR-psi",
+     "leanWiden": 15,
+     "derived": true
+    },
+    "2259": {
+     "controller": [
+      "drazi"
+     ],
+     "baseline": {
+      "earth": 0,
+      "centauri": 0,
+      "narn": 0,
+      "minbari": 0,
+      "drazi": 90,
+      "civilian": 10,
+      "ranger": 0
+     },
+     "influence": {
+      "earth": [
+       0,
+       25
+      ],
+      "centauri": [
+       0,
+       25
+      ],
+      "narn": [
+       0,
+       25
+      ],
+      "minbari": [
+       0,
+       25
+      ],
+      "drazi": [
+       65,
+       100
+      ],
+      "civilian": [
+       0,
+       35
+      ],
+      "ranger": [
+       0,
+       25
+      ]
+     },
+     "war": [
+      0,
+      1
+     ],
+     "leanFaction": "civilian",
+     "psiPresence": 0.3,
+     "psiConfidence": "low",
+     "psiCite": "design, CR-psi",
+     "leanWiden": 15,
+     "derived": true
+    },
+    "2260": {
+     "controller": [
+      "drazi"
+     ],
+     "baseline": {
+      "earth": 0,
+      "centauri": 0,
+      "narn": 0,
+      "minbari": 0,
+      "drazi": 90,
+      "civilian": 10,
+      "ranger": 0
+     },
+     "influence": {
+      "earth": [
+       0,
+       25
+      ],
+      "centauri": [
+       0,
+       25
+      ],
+      "narn": [
+       0,
+       25
+      ],
+      "minbari": [
+       0,
+       25
+      ],
+      "drazi": [
+       65,
+       100
+      ],
+      "civilian": [
+       0,
+       35
+      ],
+      "ranger": [
+       0,
+       25
+      ]
+     },
+     "war": [
+      0,
+      1
+     ],
+     "leanFaction": "civilian",
+     "psiPresence": 0.3,
+     "psiConfidence": "low",
+     "psiCite": "design, CR-psi",
+     "leanWiden": 15,
+     "derived": true
+    },
+    "2261": {
+     "controller": [
+      "drazi"
+     ],
+     "baseline": {
+      "earth": 0,
+      "centauri": 0,
+      "narn": 0,
+      "minbari": 0,
+      "drazi": 90,
+      "civilian": 10,
+      "ranger": 0
+     },
+     "influence": {
+      "earth": [
+       0,
+       25
+      ],
+      "centauri": [
+       0,
+       25
+      ],
+      "narn": [
+       0,
+       25
+      ],
+      "minbari": [
+       0,
+       25
+      ],
+      "drazi": [
+       65,
+       100
+      ],
+      "civilian": [
+       0,
+       35
+      ],
+      "ranger": [
+       0,
+       25
+      ]
+     },
+     "war": [
+      0,
+      1
+     ],
+     "leanFaction": "civilian",
+     "psiPresence": 0.3,
+     "psiConfidence": "low",
+     "psiCite": "design, CR-psi",
+     "leanWiden": 15,
+     "derived": true
+    },
+    "2262": {
+     "controller": [
+      "drazi"
+     ],
+     "baseline": {
+      "earth": 0,
+      "centauri": 0,
+      "narn": 0,
+      "minbari": 0,
+      "drazi": 90,
+      "civilian": 10,
+      "ranger": 0
+     },
+     "influence": {
+      "earth": [
+       0,
+       25
+      ],
+      "centauri": [
+       0,
+       25
+      ],
+      "narn": [
+       0,
+       25
+      ],
+      "minbari": [
+       0,
+       25
+      ],
+      "drazi": [
+       65,
+       100
+      ],
+      "civilian": [
+       0,
+       35
+      ],
+      "ranger": [
+       0,
+       25
+      ]
+     },
+     "war": [
+      0,
+      1
+     ],
+     "leanFaction": "civilian",
+     "psiPresence": 0.3,
+     "psiConfidence": "low",
+     "psiCite": "design, CR-psi",
+     "leanWiden": 15,
+     "derived": true
+    }
+   }
+  },
+  "neutral": {
+   "cite": "Spec 32.2; neutral League space, design judgement",
+   "fixed": [],
+   "rows": {
+    "2258": {
+     "controller": [
+      "independent"
+     ],
+     "baseline": {
+      "earth": 10,
+      "centauri": 10,
+      "narn": 0,
+      "minbari": 5,
+      "drazi": 5,
+      "civilian": 60,
+      "ranger": 10
+     },
+     "influence": {
+      "earth": [
+       0,
+       30
+      ],
+      "centauri": [
+       0,
+       30
+      ],
+      "narn": [
+       0,
+       20
+      ],
+      "minbari": [
+       0,
+       20
+      ],
+      "drazi": [
+       0,
+       25
+      ],
+      "civilian": [
+       30,
+       100
+      ],
+      "ranger": [
+       0,
+       30
+      ]
+     },
+     "war": [
+      0,
+      1
+     ],
+     "leanFaction": "civilian",
+     "psiPresence": 0.3,
+     "psiConfidence": "low",
+     "psiCite": "design, CR-psi"
+    },
+    "2259": {
+     "controller": [
+      "independent"
+     ],
+     "baseline": {
+      "earth": 10,
+      "centauri": 10,
+      "narn": 0,
+      "minbari": 5,
+      "drazi": 5,
+      "civilian": 60,
+      "ranger": 10
+     },
+     "influence": {
+      "earth": [
+       0,
+       30
+      ],
+      "centauri": [
+       0,
+       30
+      ],
+      "narn": [
+       0,
+       20
+      ],
+      "minbari": [
+       0,
+       20
+      ],
+      "drazi": [
+       0,
+       25
+      ],
+      "civilian": [
+       30,
+       100
+      ],
+      "ranger": [
+       0,
+       30
+      ]
+     },
+     "war": [
+      0,
+      1
+     ],
+     "leanFaction": "civilian",
+     "psiPresence": 0.3,
+     "psiConfidence": "low",
+     "psiCite": "design, CR-psi"
+    },
+    "2260": {
+     "controller": [
+      "independent"
+     ],
+     "baseline": {
+      "earth": 10,
+      "centauri": 10,
+      "narn": 0,
+      "minbari": 5,
+      "drazi": 5,
+      "civilian": 60,
+      "ranger": 10
+     },
+     "influence": {
+      "earth": [
+       0,
+       30
+      ],
+      "centauri": [
+       0,
+       30
+      ],
+      "narn": [
+       0,
+       20
+      ],
+      "minbari": [
+       0,
+       20
+      ],
+      "drazi": [
+       0,
+       25
+      ],
+      "civilian": [
+       30,
+       100
+      ],
+      "ranger": [
+       0,
+       30
+      ]
+     },
+     "war": [
+      0,
+      1
+     ],
+     "leanFaction": "civilian",
+     "psiPresence": 0.3,
+     "psiConfidence": "low",
+     "psiCite": "design, CR-psi"
+    },
+    "2261": {
+     "controller": [
+      "independent"
+     ],
+     "baseline": {
+      "earth": 10,
+      "centauri": 10,
+      "narn": 0,
+      "minbari": 5,
+      "drazi": 5,
+      "civilian": 60,
+      "ranger": 10
+     },
+     "influence": {
+      "earth": [
+       0,
+       30
+      ],
+      "centauri": [
+       0,
+       30
+      ],
+      "narn": [
+       0,
+       20
+      ],
+      "minbari": [
+       0,
+       20
+      ],
+      "drazi": [
+       0,
+       25
+      ],
+      "civilian": [
+       30,
+       100
+      ],
+      "ranger": [
+       0,
+       30
+      ]
+     },
+     "war": [
+      0,
+      1
+     ],
+     "leanFaction": "civilian",
+     "psiPresence": 0.3,
+     "psiConfidence": "low",
+     "psiCite": "design, CR-psi"
+    },
+    "2262": {
+     "controller": [
+      "independent"
+     ],
+     "baseline": {
+      "earth": 10,
+      "centauri": 10,
+      "narn": 0,
+      "minbari": 5,
+      "drazi": 5,
+      "civilian": 60,
+      "ranger": 10
+     },
+     "influence": {
+      "earth": [
+       0,
+       30
+      ],
+      "centauri": [
+       0,
+       30
+      ],
+      "narn": [
+       0,
+       20
+      ],
+      "minbari": [
+       0,
+       20
+      ],
+      "drazi": [
+       0,
+       25
+      ],
+      "civilian": [
+       30,
+       100
+      ],
+      "ranger": [
+       0,
+       30
+      ]
+     },
+     "war": [
+      0,
+      1
+     ],
+     "leanFaction": "civilian",
+     "psiPresence": 0.3,
+     "psiConfidence": "low",
+     "psiCite": "design, CR-psi"
+    }
+   }
+  }
+ }
+}

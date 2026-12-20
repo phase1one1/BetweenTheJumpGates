@@ -1,0 +1,51 @@
+{
+  "status": "draft-not-approved",
+  "source": "Design specification v1.3 sections 6.3, 6.4 and 26.1",
+  "description": "Steady-state illustrative freighter; not a complete ship or tick protocol.",
+  "common": {
+    "reactorAvailableW": 30000000,
+    "essentialW": 5000000,
+    "driveRatedW": 20000000,
+    "driveRatedThrustN": 2000000,
+    "driveSupportedSpeedMps": 900,
+    "thrustHealthFactor": 1,
+    "driveHealthFactor": 1,
+    "thrustCurve": "linear",
+    "speedCurve": "squareRoot",
+    "idleFraction": 0.1,
+    "tickRateHz": 30
+  },
+  "absoluteTolerance": 0.000001,
+  "cases": [
+    {
+      "id": "full-thrust-80-percent",
+      "input": { "engineShare": 0.8, "defenseShare": 0.1, "weaponShare": 0.1, "loadedMassKg": 100000, "normalizedThrustDemand": 1 },
+      "expected": { "distributableW": 25000000, "engineReservationW": 20000000, "engineAvailableW": 20000000, "q": 1, "fullThrustN": 2000000, "fullThrustAccelerationMps2": 20, "supportedSpeedMps": 900, "engineDrawJPerTick": 666666.6666666666 }
+    },
+    {
+      "id": "full-thrust-20-percent",
+      "input": { "engineShare": 0.2, "defenseShare": 0.4, "weaponShare": 0.4, "loadedMassKg": 100000, "normalizedThrustDemand": 1 },
+      "expected": { "distributableW": 25000000, "engineReservationW": 5000000, "engineAvailableW": 5000000, "q": 0.25, "fullThrustN": 500000, "fullThrustAccelerationMps2": 5, "supportedSpeedMps": 450, "engineDrawJPerTick": 166666.66666666666 }
+    },
+    {
+      "id": "loaded-full-thrust-20-percent",
+      "input": { "engineShare": 0.2, "defenseShare": 0.4, "weaponShare": 0.4, "loadedMassKg": 150000, "normalizedThrustDemand": 1 },
+      "expected": { "distributableW": 25000000, "engineReservationW": 5000000, "engineAvailableW": 5000000, "q": 0.25, "fullThrustN": 500000, "fullThrustAccelerationMps2": 3.3333333333333335, "supportedSpeedMps": 450, "engineDrawJPerTick": 166666.66666666666 }
+    },
+    {
+      "id": "coasting-with-20-percent-reservation",
+      "input": { "engineShare": 0.2, "defenseShare": 0.4, "weaponShare": 0.4, "loadedMassKg": 100000, "normalizedThrustDemand": 0 },
+      "expected": { "distributableW": 25000000, "engineReservationW": 5000000, "engineAvailableW": 5000000, "q": 0.25, "fullThrustN": 500000, "fullThrustAccelerationMps2": 5, "supportedSpeedMps": 450, "engineDrawJPerTick": 16666.666666666668 }
+    },
+    {
+      "id": "drive-input-saturation",
+      "input": { "engineShare": 1, "defenseShare": 0, "weaponShare": 0, "loadedMassKg": 100000, "normalizedThrustDemand": 1 },
+      "expected": { "distributableW": 25000000, "engineReservationW": 25000000, "engineAvailableW": 20000000, "q": 1, "fullThrustN": 2000000, "fullThrustAccelerationMps2": 20, "supportedSpeedMps": 900, "engineDrawJPerTick": 666666.6666666666 }
+    },
+    {
+      "id": "zero-engine-allocation",
+      "input": { "engineShare": 0, "defenseShare": 0.5, "weaponShare": 0.5, "loadedMassKg": 100000, "normalizedThrustDemand": 1 },
+      "expected": { "distributableW": 25000000, "engineReservationW": 0, "engineAvailableW": 0, "q": 0, "fullThrustN": 0, "fullThrustAccelerationMps2": 0, "supportedSpeedMps": 0, "engineDrawJPerTick": 0 }
+    }
+  ]
+}

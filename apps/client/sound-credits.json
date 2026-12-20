@@ -1,0 +1,40 @@
+{
+  "note": "Sound credits shown in Settings. The first three sounds require attribution (Creative Commons Attribution). Clips are trimmed, faded, loudness-normalised and re-encoded. Provenance of every clip: apps/client/assets/audio/provenance.json.",
+  "required": [
+    {
+      "title": "Railgun shot.mp3",
+      "author": "GrimmReaperSounds",
+      "source": "https://freesound.org/people/GrimmReaperSounds/sounds/588268/",
+      "licence": "CC-BY 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "use": "Flank coilgun shot"
+    },
+    {
+      "title": "Pulse Cannon.wav",
+      "author": "lewis100011",
+      "source": "https://freesound.org/people/lewis100011/sounds/241827/",
+      "licence": "CC-BY 3.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+      "use": "Pulse cannon bolt"
+    },
+    {
+      "title": "rocket_exhaust_1.wav",
+      "author": "smcameron",
+      "source": "https://freesound.org/people/smcameron/sounds/51469/",
+      "licence": "CC-BY 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "use": "Light missile launch"
+    }
+  ],
+  "courtesy": {
+    "licence": "CC0 1.0 (public domain dedication), no credit required",
+    "authors": ["JustInvoke","surrey_film","qubodup","EagleStealthTeam","0ktober","stondi","Bzourk","Sojan","Jacco18","IdkMrGarcia","Anomaex","LilMati","Rob_Marion","LPHypeR","ilmari_freesound","vestibule-door","db3005","clif_creates","SamsterBirdies","JW_Audio","marlonnnnnn","stano458","ElevatorFan2020","Qvantor","willswats","Versilian Studios"]
+  },
+  "music": {
+    "title": "VSCO 2 Community Edition",
+    "author": "Versilian Studios",
+    "source": "https://github.com/sgossner/VSCO-2-CE",
+    "licence": "CC0 1.0",
+    "use": "Orchestral samples in the music score (strings, horn, trombone, harp, glockenspiel, timpani, cymbals)"
+  }
+}

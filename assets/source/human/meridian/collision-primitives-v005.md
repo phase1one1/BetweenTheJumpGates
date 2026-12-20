@@ -1,0 +1,9 @@
+# Provisional v005 primitive discussion
+
+Section 37 calls for separately authored proxies, distinct purpose/selection policies, and docking/close-pass review; authoritative hit testing must not use the visual mesh (§5, §26). The adjacent JSON is a **review-only, partial** six-box experiment in local meters, not a collider export or approved gameplay data. It illustrates core, two cargo volumes, two aft drive volumes and the cockpit floor. Dimensions are copied from this deliberately box-shaped WIP visual asset for a tractable comparison, not inferred to be final collision surfaces. Overlapping candidate boxes do not prescribe contact handling.
+
+The test reads the actual validated v005 binary vertices, confirms each named box contains its corresponding selected visual part, and verifies sampled omission of cargo rails and cockpit frame plus one empty aft gap. Those omissions are intentional evidence that this is **not a conservative enclosing set**; it cannot replace the separate broad-phase study. It does not demonstrate hull coverage, precise empty-space behavior, collisions, swept projectiles, hit regions, target selection, close passes, transformed/moving bounds, attachments or docking. The candidate does not define shape semantics, margins, tolerance or collision priority.
+
+Before any production proxy, decide whether cockpit framing and rails should collide, how to limit narrow-phase snagging, shape/LOD and asset versioning, separate broad-phase and targeting/hit policies, physical hull tolerances, equipment coverage and deterministic server physics. Author/export separate geometry and review it in the required viewer and real docking/close-pass tests. No accepted collider or LOD is claimed.
+
+Run `node --test assets/source/human/meridian/collision-primitives-v005.test.mjs`.

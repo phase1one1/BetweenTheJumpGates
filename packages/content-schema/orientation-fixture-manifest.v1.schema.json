@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://free-captain.invalid/schema/orientation-fixture-manifest.v1.json",
+  "title": "Draft orientation fixture manifest v1",
+  "description": "Fixture-specific review schema, not a production asset registry or GLB validation.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "id", "runtimePath", "sha256", "units", "handedness", "up", "forward", "root", "sockets", "provenance"],
+  "properties": {
+    "schemaVersion": {"const": 1},
+    "id": {"type": "string", "$ref": "content-id.v1.json", "pattern": "^asset\\."},
+    "runtimePath": {"const": "assets/fixtures/orientation_fixture.glb"},
+    "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}(?![\\s\\S])"},
+    "units": {"const": "meters"},
+    "handedness": {"const": "right"},
+    "up": {"const": "+Y"},
+    "forward": {"const": "-Z"},
+    "root": {"$ref": "#/$defs/identityTransform"},
+    "sockets": {
+      "type": "object", "additionalProperties": false,
+      "required": ["mount_weapon_01", "engine_01", "cockpit_view"],
+      "properties": {
+        "mount_weapon_01": {"allOf": [{"$ref": "#/$defs/identityRotationScale"}, {"type": "object", "properties": {"translation": {"const": [0.3, 0, -0.2]}}}]},
+        "engine_01": {"allOf": [{"$ref": "#/$defs/identityRotationScale"}, {"type": "object", "properties": {"translation": {"const": [0, 0, 0.35]}}}]},
+        "cockpit_view": {"allOf": [{"$ref": "#/$defs/identityRotationScale"}, {"type": "object", "properties": {"translation": {"const": [0, 0.2, -0.15]}}}]}
+      }
+    },
+    "provenance": {
+      "type": "object", "additionalProperties": false,
+      "required": ["sourceTier", "description", "permissionStatus"],
+      "properties": {
+        "sourceTier": {"const": "inspired"},
+        "description": {"type": "string", "minLength": 1, "maxLength": 512},
+        "permissionStatus": {"const": "original_project_fixture"}
+      }
+    }
+  },
+  "$defs": {
+    "identityTransform": {
+      "type": "object", "additionalProperties": false,
+      "required": ["translation", "rotation", "scale"],
+      "properties": {
+        "translation": {"const": [0, 0, 0]},
+        "rotation": {"const": [0, 0, 0, 1]},
+        "scale": {"const": [1, 1, 1]}
+      }
+    },
+    "identityRotationScale": {
+      "type": "object", "additionalProperties": false,
+      "required": ["translation", "rotation", "scale"],
+      "properties": {
+        "translation": {"type": "array", "prefixItems": [{"type": "number"}, {"type": "number"}, {"type": "number"}], "items": false, "minItems": 3, "maxItems": 3},
+        "rotation": {"const": [0, 0, 0, 1]},
+        "scale": {"const": [1, 1, 1]}
+      }
+    }
+  }
+}

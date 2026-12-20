@@ -1,0 +1,30 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "$id":"https://free-captain.invalid/draft/g1-outfit-candidate.v0.json",
+  "title":"Unapproved G1 outfit candidate record shapes",
+  "description":"Review-only shapes for existing utility and fixed-weapon candidates; not approved tuning or behavior.",
+  "oneOf":[{"$ref":"#/$defs/utility"},{"$ref":"#/$defs/fixedWeapon"}],
+  "$defs":{
+    "id":{"$ref":"https://free-captain.invalid/schema/content-id.v1.json"},
+    "size":{"type":"integer","minimum":1,"maximum":16},
+    "mass":{"type":"number","exclusiveMinimum":0,"maximum":1000000000},
+    "utility":{
+      "type":"object","additionalProperties":false,
+      "required":["id","kind","size","massKg","candidateRatedInputW","assetId","status","scanRules"],
+      "properties":{
+        "id":{"$ref":"#/$defs/id"},"kind":{"const":"utility"},"size":{"$ref":"#/$defs/size"},"massKg":{"$ref":"#/$defs/mass"},
+        "candidateRatedInputW":{"type":"number","minimum":0,"maximum":1000000000},"assetId":{"$ref":"#/$defs/id"},
+        "status":{"const":"tuning_invented_behavior_unapproved"},"scanRules":{"const":"unresolved"}
+      }
+    },
+    "fixedWeapon":{
+      "type":"object","additionalProperties":false,
+      "required":["id","kind","size","massKg","weaponId","assetId","status","busAndRecoil","fitAndClearance"],
+      "properties":{
+        "id":{"$ref":"#/$defs/id"},"kind":{"const":"fixed_weapon"},"size":{"$ref":"#/$defs/size"},"massKg":{"$ref":"#/$defs/mass"},
+        "weaponId":{"$ref":"#/$defs/id"},"assetId":{"$ref":"#/$defs/id"},"status":{"const":"tuning_invented_behavior_unapproved"},
+        "busAndRecoil":{"const":"unresolved"},"fitAndClearance":{"const":"unresolved"}
+      }
+    }
+  }
+}

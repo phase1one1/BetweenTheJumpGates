@@ -1,0 +1,113 @@
+{
+  "_about": "Extra NPC weapon groups per hull, fired in addition to the hull's main gun (faction-fleet.mjs fleetFits). arc: forward (cone ahead), turret (all round) or pd (turret that shoots incoming missiles). weapon is an existing weapon id; damage, range, fullRange, cooldown and energyCost override it for this group only. mounts are muzzle offsets in metres (forward +Z); one shot per mount per cycle. ammo is the whole magazine of the group (omit for unlimited).",
+  "vorchan": [
+    {"id": "ion-turrets", "weapon": "sentriParticle", "arc": "turret", "damage": 6, "range": 1100, "cooldown": 1.0,
+      "mounts": [[4.6, 1.6, 24], [-4.6, 1.6, 24], [4.6, 1.6, -8], [-4.6, 1.6, -8]]},
+    {"id": "missile-rack", "weapon": "dagkarMissile", "arc": "forward", "damage": 24, "range": 4256, "fullRange": 1600, "cooldown": 6, "ammo": 4,
+      "mounts": [[0, -1.6, 30]]}
+  ],
+  "thentus": [
+    {"id": "side-turrets", "weapon": "sentriParticle", "arc": "turret", "damage": 6, "range": 1100, "cooldown": 1.0,
+      "mounts": [[12, 1.2, 6], [-12, 1.2, 6], [10, -1.2, 18], [-10, -1.2, 18]]},
+    {"id": "missile-pair", "weapon": "dagkarMissile", "arc": "forward", "damage": 24, "range": 4256, "fullRange": 1600, "cooldown": 7, "ammo": 4,
+      "mounts": [[8, -1.5, 22], [-8, -1.5, 22]]}
+  ],
+  "tloth": [
+    {"id": "torpedo-rack", "weapon": "dagkarMissile", "arc": "forward", "damage": 28, "range": 4256, "fullRange": 1600, "cooldown": 8, "ammo": 4,
+      "mounts": [[14, -3, 48], [-14, -3, 48]]},
+    {"id": "plasma-turrets", "weapon": "sentriParticle", "arc": "turret", "damage": 7, "range": 1100, "cooldown": 1.0,
+      "mounts": [[16, 6, 30], [-16, 6, 30], [14, -4, 10], [-14, -4, 10]]}
+  ],
+  "maximus": [
+    {"id": "missile-pair", "weapon": "dagkarMissile", "arc": "forward", "damage": 24, "range": 4256, "fullRange": 1600, "cooldown": 7, "ammo": 4,
+      "mounts": [[4, -1.5, 14], [-4, -1.5, 14]]},
+    {"id": "array-turrets", "weapon": "sentriParticle", "arc": "turret", "damage": 6, "range": 1100, "cooldown": 1.0,
+      "mounts": [[6, 4, 8], [-6, 4, 8], [5, -2, 20], [-5, -2, 20]]}
+  ],
+  "psi-starfury": [
+    {"id": "black-ops-rack", "weapon": "dagkarMissile", "arc": "forward", "damage": 24, "range": 4256, "fullRange": 1600, "cooldown": 6, "ammo": 4,
+      "mounts": [[0, -1.2, 2]]}
+  ],
+  "sentri": [
+    {"id": "missile-rack", "weapon": "dagkarMissile", "arc": "forward", "damage": 24, "range": 4256, "fullRange": 1600, "cooldown": 5, "ammo": 4,
+      "mounts": [[0, -1.2, 2]]}
+  ],
+  "frazi": [
+    {"id": "missile-rack", "weapon": "dagkarMissile", "arc": "forward", "damage": 24, "range": 4256, "fullRange": 1600, "cooldown": 5, "ammo": 4,
+      "mounts": [[0, -1.4, 4]]}
+  ],
+  "hyperion": [
+    {"id": "missile-pair", "weapon": "dagkarMissile", "arc": "forward", "damage": 30, "range": 4788, "fullRange": 1800, "cooldown": 7, "ammo": 12,
+      "mounts": [[9, -2, 40], [-9, -2, 40]]},
+    {"id": "point-defense", "weapon": "laserPointDefense", "arc": "pd", "range": 1000, "cooldown": 0.7, "energyCost": 1.5,
+      "mounts": [[0, 6, 20]]},
+    {"id": "pulse-turrets", "weapon": "sentriParticle", "arc": "turret", "damage": 7, "range": 1100, "cooldown": 1.0,
+      "mounts": [[8, 5, 30], [-8, 5, 30], [7, -3, 10], [-7, -3, 10]]}
+  ],
+  "grid-satellite": [
+    {"id": "point-defense", "weapon": "laserPointDefense", "arc": "pd", "range": 1000, "cooldown": 0.7, "energyCost": 1.5,
+      "mounts": [[0, 6, 4]]},
+    {"id": "port-rack", "weapon": "gridMissile", "arc": "forward", "range": 5320, "fullRange": 2000, "cooldown": 5.5, "ammo": 16,
+      "mounts": [[-5, 0, 10]]}
+  ],
+  "dagkar": [
+    {"id": "side-turrets", "weapon": "sentriParticle", "arc": "turret", "damage": 5, "range": 1100, "cooldown": 1.1, "fallback": true,
+      "mounts": [[4, 0, 6], [-4, 0, 6]]}
+  ],
+  "omega": [
+    {"id": "flank-guns", "weapon": "sentriParticle", "arc": "turret", "damage": 3, "range": 1100, "cooldown": 1.8,
+      "mounts": [[26, 2, 50], [-26, 2, 50]]},
+    {"id": "hull-railguns", "weapon": "artemisRail", "arc": "forward", "damage": 13, "range": 4800, "fullRange": 1600, "cooldown": 8,
+      "mounts": [[14, -4, 70], [-14, -4, 70]]},
+    {"id": "point-defense", "weapon": "laserPointDefense", "arc": "pd", "range": 1000, "cooldown": 0.7, "energyCost": 1.5,
+      "mounts": [[0, 12, 60]]}
+  ],
+  "omega-hybrid": [
+    {"id": "flank-guns", "weapon": "sentriParticle", "arc": "turret", "damage": 3, "range": 1100, "cooldown": 1.8,
+      "mounts": [[26, 2, 50], [-26, 2, 50]]},
+    {"id": "hull-railguns", "weapon": "artemisRail", "arc": "forward", "damage": 13, "range": 4800, "fullRange": 1600, "cooldown": 8,
+      "mounts": [[14, -4, 70], [-14, -4, 70]]},
+    {"id": "point-defense", "weapon": "laserPointDefense", "arc": "pd", "range": 1000, "cooldown": 0.7, "energyCost": 1.5,
+      "mounts": [[0, 12, 60]]}
+  ],
+  "nova": [
+    {"id": "flank-guns", "weapon": "sentriParticle", "arc": "turret", "damage": 3, "range": 1100, "cooldown": 1.8,
+      "mounts": [[28, 0, -11], [-28, 0, -11]]},
+    {"id": "point-defense", "weapon": "laserPointDefense", "arc": "pd", "range": 1000, "cooldown": 0.7, "energyCost": 1.5,
+      "mounts": [[0, 26, 58], [0, -30, 58]]}
+  ],
+  "gquan": [
+    {"id": "flank-guns", "weapon": "sentriParticle", "arc": "turret", "damage": 3, "range": 1100, "cooldown": 1.8,
+      "mounts": [[40, 0, 20], [-40, 0, 20]]},
+    {"id": "point-defense", "weapon": "laserPointDefense", "arc": "pd", "range": 1000, "cooldown": 0.7, "energyCost": 1.5,
+      "mounts": [[0, 8, 40]]}
+  ],
+  "octurion": [
+    {"id": "flank-guns", "weapon": "sentriParticle", "arc": "turret", "damage": 3, "range": 1100, "cooldown": 1.8,
+      "mounts": [[40, 8, 0], [-40, 8, 0]]},
+    {"id": "point-defense", "weapon": "laserPointDefense", "arc": "pd", "range": 1000, "cooldown": 0.7, "energyCost": 1.5,
+      "mounts": [[0, 14, 20]]}
+  ],
+  "sharlin": [
+    {"id": "heavy-neutron", "weapon": "sharlinNeutron", "arc": "forward", "damage": 30, "range": 2000, "cooldown": 6,
+      "mounts": [[0, -4, 100]]},
+    {"id": "point-defense", "weapon": "laserPointDefense", "arc": "pd", "range": 1000, "cooldown": 0.7, "energyCost": 1.5,
+      "mounts": [[0, 15, 60]]}
+  ],
+  "olympus": [
+    {"id": "pod-turrets", "weapon": "sentriParticle", "arc": "turret", "damage": 6, "range": 1100, "cooldown": 1.0,
+      "mounts": [[7.8, 6.1, 20], [-7.8, 6.1, 20], [7.8, -6.1, 20], [-7.8, -6.1, 20]]},
+    {"id": "missile-racks", "weapon": "dagkarMissile", "arc": "forward", "damage": 26, "range": 4256, "fullRange": 1600, "cooldown": 7, "ammo": 4,
+      "mounts": [[7.5, 5.7, 12], [-7.5, 5.7, 12], [7.5, -5.7, 12], [-7.5, -5.7, 12]]},
+    {"id": "point-defense", "weapon": "laserPointDefense", "arc": "pd", "range": 1000, "cooldown": 0.7, "energyCost": 1.5,
+      "mounts": [[0, 9, -1]]}
+  ],
+  "artemis": [
+    {"id": "point-defense", "weapon": "laserPointDefense", "arc": "pd", "range": 1000, "cooldown": 0.7, "energyCost": 1.5,
+      "mounts": [[0, 4, 12]]},
+    {"id": "missile-pair", "weapon": "dagkarMissile", "arc": "forward", "damage": 26, "range": 4256, "fullRange": 1600, "cooldown": 7, "ammo": 4,
+      "mounts": [[6, -1.2, 16], [-6, -1.2, 16]]},
+    {"id": "hull-turrets", "weapon": "sentriParticle", "arc": "turret", "damage": 6, "range": 1100, "cooldown": 1.0,
+      "mounts": [[7, 2, 22], [-7, 2, 22], [6, -2, 6], [-6, -2, 6]]}
+  ]
+}

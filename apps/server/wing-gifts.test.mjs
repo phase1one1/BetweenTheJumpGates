@@ -1,0 +1,73 @@
+import assert from 'node:assert/strict';
+import {randomBytes} from 'node:crypto';
+import test from 'node:test';
+import {openSortieSave,saveSeatKey} from './sortie-save.mjs';
+import {createRegion,locate} from '../../packages/sim/regional.mjs';
+
+test('offline wing receipts, opaque roster handles and physical deposits survive a save reopen',()=>{
+  const name='gifts-'+randomBytes(8).toString('hex');
+  const keys=Array.from({length:3},()=>saveSeatKey(randomBytes(32).toString('hex')));
+  const item={id:'rare-553',name:'Recovered coil',category:'outfit',stat:11,rarity:'Rare',condition:62,
+    stolen:true,source:'salvage-17',tradeable:true};
+  let region=createRegion(),save=openSortieSave(name);
+  const pilot=id=>locate(region,id).pilots.get(id);
+  const join=(id,slot)=>save.join(region,id,keys[slot],'Same callsign','meridian-courier');
+  const dock=(id,portId='station')=>Object.assign(pilot(id),{docked:true,portId});
+  const order=(id,request)=>save.gifts.order(region,id,request);
+  const view=id=>save.gifts.view(region,id);
+  try {
+    assert.equal(join('sender-old',0),true);
+    assert.equal(join('receiver-old',1),true);
+    const [{handle}]=view('sender-old').roster;
+    assert.notEqual(handle,keys[1]);
+    assert.equal(view('receiver-old').roster.length,1);
+    save.leave(region,'receiver-old');
+    locate(region,'receiver-old').pilots.delete('receiver-old');
+    assert.equal(view('sender-old').roster[0].online,false);
+    dock('sender-old');
+    Object.assign(pilot('sender-old').account,{items:[item,{...item,id:'sealed',sealed:true}],crates:2});
+    order('sender-old',{action:'sendCredits',to:keys[1],seq:1,credits:40});
+    assert.equal(pilot('sender-old').account.credits,120);
+    const payment={action:'sendCredits',to:handle,seq:1,credits:40};
+    order('sender-old',payment);
+    order('sender-old',payment);
+    assert.equal(pilot('sender-old').account.credits,80);
+    order('sender-old',{action:'deposit',to:handle,seq:2,portId:'station',itemId:'sealed'});
+    assert.equal(view('sender-old').claims.length,0);
+    order('sender-old',{action:'deposit',to:handle,seq:2,portId:'station',itemId:item.id,crates:1});
+    order('sender-old',{action:'deposit',to:handle,seq:3,portId:'station',crates:1});
+    assert.deepEqual(pilot('sender-old').account.items.map(item=>item.id),['sealed']);
+    assert.equal(pilot('sender-old').account.crates,0);
+    save.close();
+
+    region=createRegion();save=openSortieSave(name);save.restore(region);
+    assert.equal(join('receiver-new',1),true);
+    assert.equal(pilot('receiver-new').account.credits,160);
+    assert.match(view('receiver-new').notice,/Received 40 credits/);
+    const [crate,coil]=view('receiver-new').claims;
+    assert.equal(crate.berth,'Babylon 5');
+    assert.deepEqual(coil.item,item);
+    assert.equal(coil.canClaim,false);
+    dock('receiver-new','surface');
+    order('receiver-new',{action:'claim',id:coil.id,seq:1});
+    dock('receiver-new');
+    pilot('receiver-new').account.crates=pilot('receiver-new').cargoCapacity;
+    order('receiver-new',{action:'claim',id:coil.id,seq:1});
+    assert.match(view('receiver-new').notice,/hold space/);
+    pilot('receiver-new').account.crates=0;
+    order('receiver-new',{action:'claim',id:coil.id,seq:1});
+    assert.deepEqual(pilot('receiver-new').account.items,[item]);
+    order('receiver-new',{action:'decline',id:crate.id,seq:2});
+    assert.equal(join('sender-new',0),true);
+    assert.equal(view('sender-new').roster.find(p=>p.online).handle,handle);
+    order('sender-new',{action:'claim',id:crate.id,seq:4});
+    order('sender-new',{action:'claim',id:crate.id,seq:5});
+    assert.equal(pilot('sender-new').account.crates,1);
+    assert.equal(pilot('sender-new').account.credits,80);
+    assert.equal(join('unrelated',2),true);
+    assert.deepEqual(view('unrelated').claims,[]);
+    assert.deepEqual(view('unrelated').receipts,[]);
+    order('unrelated',{action:'claim',id:coil.id,seq:1});
+    assert.equal(pilot('unrelated').account.items,undefined);
+  } finally {save.close();}
+});

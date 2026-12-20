@@ -1,0 +1,27 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://b5-free-captain.invalid/draft/protocol-handshake-v1.schema.json",
+  "title": "DRAFT G1 protocol compatibility offer; not authorization",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["protocolVersion", "kind", "payload"],
+  "properties": {
+    "protocolVersion": { "const": 1 },
+    "kind": { "const": "handshake" },
+    "payload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["clientBuild", "simVersion", "simHash", "contentHash"],
+      "properties": {
+        "clientBuild": { "$ref": "#/definitions/version" },
+        "simVersion": { "$ref": "#/definitions/version" },
+        "simHash": { "$ref": "#/definitions/hash" },
+        "contentHash": { "$ref": "#/definitions/hash" }
+      }
+    }
+  },
+  "definitions": {
+    "version": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*(?![\\s\\S])" },
+    "hash": { "type": "string", "minLength": 64, "maxLength": 64, "pattern": "^[a-f0-9]{64}(?![\\s\\S])" }
+  }
+}

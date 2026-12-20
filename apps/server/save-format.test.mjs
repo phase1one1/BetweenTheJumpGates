@@ -1,0 +1,30 @@
+import assert from 'node:assert/strict';
+import {randomBytes} from 'node:crypto';
+import {unlinkSync} from 'node:fs';
+import {DatabaseSync} from 'node:sqlite';
+import test from 'node:test';
+import {fileURLToPath} from 'node:url';
+import {createRegion} from '../../packages/sim/regional.mjs';
+import {newSaveMessage,oldSaveMessage,openSortieSave,saveFormatVersion,saveSeatKey} from './sortie-save.mjs';
+
+test('save format 7 carries no chapter, spine or wing tracker, and older or newer saves are refused with a clear message',t=>{
+  const name='format-test-'+randomBytes(6).toString('hex');
+  const file=fileURLToPath(new URL('../../.toolchain/dev-sessions/sortie-'+name+'.sqlite',import.meta.url));
+  let save=openSortieSave(name);
+  t.after(()=>{try{save.close();}catch{}unlinkSync(file);});
+  const region=createRegion();save.restore(region);
+  assert.ok(save.join(region,'pilot',saveSeatKey('cd'.repeat(32)),'Pilot','meridian-courier'));
+  save.commit(region);save.close();
+  const database=new DatabaseSync(file);
+  const payload=JSON.parse(database.prepare('SELECT payload FROM sortie WHERE id = 1').get().payload);
+  assert.equal(saveFormatVersion,7);assert.equal(payload.version,7);
+  for(const field of ['chapter','spine','wingMission'])assert.equal(Object.hasOwn(payload,field),false,field);
+  const store=version=>database.prepare('INSERT OR REPLACE INTO sortie (id,payload) VALUES (1,?)').run(JSON.stringify({...payload,version}));
+  store(6);database.close();
+  assert.throws(()=>openSortieSave(name),{message:oldSaveMessage});
+  const again=new DatabaseSync(file);again.prepare('INSERT OR REPLACE INTO sortie (id,payload) VALUES (1,?)').run(JSON.stringify({...payload,version:8}));again.close();
+  assert.throws(()=>openSortieSave(name),{message:newSaveMessage});
+  const last=new DatabaseSync(file);last.prepare('INSERT OR REPLACE INTO sortie (id,payload) VALUES (1,?)').run(JSON.stringify(payload));last.close();
+  save=openSortieSave(name);const restored=createRegion();save.restore(restored);
+  assert.equal(Object.hasOwn(restored,'spine'),false);assert.equal(Object.hasOwn(restored,'wingMission'),false);
+});

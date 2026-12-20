@@ -1,0 +1,38 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {addPilot,createWorld,snapshot} from './flight.mjs';
+import {applyHit} from './flight-combat.mjs';
+import {serviceOrder} from './port-services.mjs';
+
+test('only penetrating damage records bounded hull-local burns and port repair removes them',()=>{
+  const world=createWorld('epsilon');
+  addPilot(world,'one','One');
+  const p=world.pilots.get('one');
+  const slug={damage:10,damageType:'impact',fullRange:5000,range:5000,endDamage:1};
+  Object.assign(p,{x:0,y:0,z:0,yaw:0,pitch:0,roll:0,shield:100,armor:100});
+  const contact={x:1,y:0,z:-2};
+  applyHit(p,slug,100,contact);
+  assert.equal(p.hullScars,undefined);
+  p.shield=0;
+  applyHit(p,slug,100,contact);
+  assert.equal(p.hullScars,undefined);
+  p.armor=1;
+  assert.equal(applyHit(p,slug,100,contact),'armor');
+  assert.deepEqual(p.hullScars[0].point,[1,0,-2]);
+  const first=p.hullScars[0];
+  applyHit(p,slug,100,contact);
+  assert.equal(p.hullScars.length,1);
+  assert.ok(p.hullScars[0].size>first.size);
+  p.hull=200;
+  for(let i=1;i<=8;i++)applyHit(p,slug,100,{x:i*2,y:0,z:0});
+  assert.equal(p.hullScars.length,6);
+  assert.deepEqual(snapshot(world).pilots[0].hullScars,p.hullScars);
+  Object.assign(p,{portId:'station',docked:true});
+  p.account.credits=0;
+  serviceOrder(p,{id:1,action:'repair'},world);
+  assert.equal(p.hullScars.length,6);
+  p.account.credits=500;
+  serviceOrder(p,{id:2,action:'repair'},world);
+  assert.equal(p.hull,p.maxHull);
+  assert.equal(snapshot(world).pilots[0].hullScars,undefined);
+});

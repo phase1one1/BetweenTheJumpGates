@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "loadout.human.meridian_trader",
+  "hullId": "ship.human.meridian_light_freighter",
+  "installed": [
+    {"slotId": "reactor", "outfitId": "outfit.human.fusion_reactor_mk1"},
+    {"slotId": "drive", "outfitId": "outfit.human.drive_mk1"},
+    {"slotId": "utility_a", "outfitId": "outfit.human.cargo_scanner"},
+    {"mountId": "nose_a", "outfitId": "outfit.human.light_pulse_cannon"}
+  ],
+  "powerAllocation": {"engines": 0.5, "defenses": 0.2, "weapons": 0.3},
+  "weaponGroups": [{"group": 1, "mountIds": ["nose_a"]}],
+  "ammo": []
+}

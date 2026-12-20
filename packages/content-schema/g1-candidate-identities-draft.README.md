@@ -1,0 +1,5 @@
+# Draft G1 candidate-bundle ID uniqueness
+
+The candidate-bundle schema's `uniqueItems` compares complete records within each wrapper; it cannot reject the same ID with different fields or an ID repeated in another wrapper. This separate review helper checks declared content-ID syntax and duplicate IDs over all supplied candidate bundle records and returns both duplicate source paths. The tests use the two actual schema-valid draft wrappers and demonstrate both cross-wrapper and within-wrapper bypasses. Run `node --test packages/content-schema/g1-candidate-identities-draft.test.mjs` with the prepared AJV environment.
+
+Input is assumed bounded, ordinary JSON that has already passed its matching draft bundle schema and remains unchanged while checked. The helper is not a safe untrusted-object parser, a schema validator, category inference, global registry or immutable snapshot acquisition. It checks only bundles actually supplied: original G1 records, external source/provenance registries, version binding and other pack inputs need separate global uniqueness enforcement. It does not resolve references, validate rights or approve an asset or runnable pack.

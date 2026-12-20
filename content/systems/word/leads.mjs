@@ -1,0 +1,65 @@
+// Who to ask next (owner 2026-12-19): a regular with nothing new of their own sends the pilot to somebody who has. Each line is that
+// person talking (docs/canon/voice-library.md), so no two sound alike. They are heard in any season, so they never date themselves.
+// The engine fills {person}, {port}, {system} and {about}. Always "about {about}" or "Subject: {about}": some phrases begin with "how" or "who".
+export const leadLines={
+  'Sera Imani':'“You want {person}, at {port}. They say there’s a whole story about {about}, and I only ever get the end of things in here, so you go and hear it properly and then come and tell me, would you?”',
+  'Nessa Boyd':'“I hear a good deal on these bands, dear. {person} has been talking about {about}, over at {port}. I’d want it from the source, not third-hand through static.”',
+  'Oren Pike':'“I can’t confirm any of it, and I’d ask you not to quote me. But {person}, at {port}, is said to know something about {about}. You would have to enquire in person.”',
+  'Dina Holt':'“What are you asking me for? Go and see {person}! {port}. There’s news about {about}, and is anybody listening? No! So go and listen!”',
+  'Kessa Dorn':'“Referral. {person}, {port}, {system}. Subject: {about}. Nobody has followed it up. Can you?”',
+  'Mikel Saint':'“I deal in what I’ve measured, and I haven’t measured this. {person} has first-hand information about {about}. {port}, in {system}. First-hand, mind. Not what somebody heard in a queue.”',
+  'Ruth Paredes':'“We’ve all heard there’s something to be said about {about}. {person} is the one saying it, at {port}. Management won’t go and ask. So we’re asking you.”',
+  'Luz Havel':'“{person}, at {port}. It’s about {about}. I don’t know if it’s anything. It might be. Nobody asks until it’s too late, do they? So ask.”',
+  'Pavel Nass':'“If you’ll forgive me for suggesting it, {person}, at {port}, would be glad of a visitor, and would tell you about {about}. One ought not to leave such things to the post.”',
+  'Aya Shiro':'“Look, here’s the route. {port}. Find {person}. Ask about {about}. I’ve tried it every way round and it doesn’t fit with anything I know. Does it fit with what you know?”',
+  'Emil Dunn':'“I thought about whether I should say this. I think it’s all right, because it isn’t in anybody’s mail. {person}, at {port}, knows something about {about}. I only know because people talk while they queue.”',
+  'Voria Pellano':'“One hears that {person} could tell you a great deal about {about}. At {port}, alas. One cannot choose where the interesting people live.”',
+  'Lenti Corva':'“{person} would tell you about {about}, Captain, if you went to {port} and asked nicely. I would go myself, but the trays need turning every four hours.”',
+  'Pava Astini':'“I interpret for a living, so let me interpret. When {person}, at {port}, says there is nothing to tell about {about}, there is a great deal to tell. Do go and ask.”',
+  'Mirello Rast':'“{person} has a story about {about}, and no audience for it. At {port}, of all places. Such a waste. Do go and be the audience, Captain.”',
+  'Sella Varn':'“The office upstairs wouldn’t want me sending you. {person}, at {port}. Ask about {about}. And please, you didn’t have it from me.”',
+  'Jora Bellan':'“A driver came through on the last casting run. He said {person}, at {port}, knows something about {about}. I pour metal, I can’t tell you more than that. But he wasn’t a man who makes things up.”',
+  'Mar’Tesh':'“{person} has something to tell about {about}, and few have asked. It is hard, to know a thing and not be asked. Go to {port}. Listen until it is finished.”',
+  'Ka’Teth':'“I give evidence about what I have seen. I have not seen this. {person} can speak about {about}. {port}, in {system}. Go and take the statement.”',
+  'Ivo Marr':'“There’s someone. {person}. {port}, in {system}. It’s about {about}. I caught a little of it on the relay and… no. You should hear it there.”',
+  'Kel’Rosh':'“There is one you should hear. {person}, at {port}. It is about {about}. I have turned it over all shift. I do not like it.”',
+  'Va’Leth':'“Two patients have mentioned it separately, so I take it seriously. {person}, at {port}, knows something about {about}. Ask there. I have a ward to see to.”',
+  'Tirenn':'“I was asked to find a pilot who would go to {port} and speak with {person} about {about}. I gave my word that I would ask, and now I have asked you.”',
+  'Sevann':'“I have been told a little about {about}, but not by the one who knows. {person} is at {port}. Please hear it there before you believe it from me.”',
+  'Ilanna':'“My teacher says that I should not repeat what I have only half understood. So I will say only that {person}, at {port}, understands it. It is about {about}.”',
+  'Therin':'“{person} should be heard. {port}, in {system}. It is about {about}. I have asked twice for someone to take the statement, and no one has been sent.”',
+  'Irell':'“I have listened, and I cannot make it out from here. {person}, at {port}, can tell you about {about}. I would like to know what I am hearing.”',
+  'Dren Vekk':'“You are quick? Good! Race to {port}! {person} knows about {about}. First pilot to ask gets it fresh. Second pilot gets gossip!”',
+  'Pesh Drom':'“{person}! {port}! Knows about {about}! Two shuttle crews told me. Same story both times. So it is true, or they drink together.”',
+  'Gresh Takk':'“Whole shop is shouting about {about}. Nobody here knows anything! {person} knows. {port}, in {system}. Go, ask, come back, stop the shouting.”',
+  'Vesk Nor':'“You want to hear about {about}? Not from me. I tow. {person}, at {port}. Ask there. Then you know more than I do, and you can tell my crews.”',
+  'Rath Geln':'“Everybody flies past {port}. Nobody stops! {person} is there, and knows something about {about}. Good pilot stops. Good pilot asks.”',
+  'Mova Kur':'“I do not charge for this, because I cannot verify it. {person}, at {port}, has information about {about}. If it proves sound, I expect to hear it before my competitors do.”',
+  'Daven Sol':'“One does not like to gossip. But {person}, at {port}, knows something about {about}, and I think that somebody ought to be told. Please be kind when you ask.”',
+  'Tesa Ol':'“We counted the people who talk about {about}. Fourteen. We counted the people who know anything. One. {person}, at {port}. We recommend the one.”',
+  'Mina Vale':'“Oh, I meant to say, love, my grandson had it off a driver, or was it Nella, anyway it’s {person} you want, at {port}, and it’s about {about}, and I do worry that nobody’s been to ask.”',
+};
+
+// What each piece of word is about, in a phrase that makes a pilot curious and gives nothing away. It completes “… about …”.
+export const wordAbout={
+  'casting-fault':'loader parts that split on the job','sealed-crates':'six crates nobody was allowed to open','customs-shift-number':'how to read a customs stamp',
+  'missing-pilot':'a pilot who never reached Sector 14','second-signal':'an odd signal under a voice on the radio','covered-star':'a star that went out for eleven minutes',
+  'ragesh-invited':'what the Narn say happened at Ragesh III','ragesh-seized':'what the Centauri say happened at Ragesh III','down-below-clinic':'a clinic that asks no questions',
+  'quadrant-14-victory':'how the Centauri say they won at Quadrant 14','quadrant-14-burned':'what a survivor saw at Quadrant 14','warm-wreck':'a dead cruiser that looks alive',
+  'two-to-a-bunk':'how to carry more people than you have bunks','hiring-board':'how to reach somebody who is in hiding','night-repairs':'the night shift on berth nine',
+  'burial-cloth':'a strange order for cloth','two-ships-standing':'two ships standing still in empty space','two-claims':'freighters that vanish before an attack',
+  'not-on-the-list':'four lost ships that nobody boasts about','station-fired-first':'what Earth says happened at Babylon 5','ultimatum-heard':'what was said on the radio before the shooting at Babylon 5',
+  'seal-count-sender':'how to keep names off a legal manifest','every-towman':'how to answer people who demand names','dead-on-paper':'bread for sixty dead men',
+  'cabin-cut-out':'a ship sold for scrap with no cabin','eleven-open-berths':'eleven passengers who vanished between ports','voice-with-no-cabin':'a voice on a ship with nobody aboard',
+  'leak-drill':'how to empty a dock without raising an alarm','quiet-worlds':'the worlds that have gone quiet','left-behind':'nine people who were left behind',
+  'convoy-rebels':'what Earth says happened to the refugee ships','convoy-loyalists':'what Proxima says happened to the refugee ships','sleeping-choir':'some passengers who are hard to wake',
+  'whole-hulls':'lost ships that came back with nothing wrong','wren-boat':'an empty boat that drifted in','wren-log':'a packet that was posted in 2258',
+  'sixty-days':'how Captain Lochley sent the Psi Corps home','first-to-declare':'what a guilty house should do first','yard-book':'what the shipyard says about the D’Grn attack',
+  'no-answer':'what the escort says about the D’Grn attack','seventeen-letters':'a bundle of letters that nobody collects','seed-lighter':'a seed ship that can’t get home',
+  'same-recording':'an old signal that is back on the air','crooked-rivets':'a piece of a raider’s hull','still-needle':'an instrument that has stopped moving',
+};
+// Where two people tell a story two ways, what a buyer wants is the settled truth of it. Keyed by the true half, the only one that is told.
+export const wordTruth={
+  'ragesh-seized':'the truth about Ragesh III','quadrant-14-burned':'the truth about Quadrant 14','ultimatum-heard':'the truth about who fired first at Babylon 5',
+  'convoy-loyalists':'the truth about the refugee ships','no-answer':'the truth about the D’Grn attack',
+};

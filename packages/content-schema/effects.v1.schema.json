@@ -1,0 +1,21 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "$id":"https://free-captain.invalid/schema/effects.v1.json",
+  "title":"Draft effect AST v1 — shape only",
+  "description":"Unapproved candidates; schema validity is not capability, eligibility, or transaction authorization.",
+  "$ref":"#/$defs/effect",
+  "$defs":{
+    "effect":{"oneOf":[{"$ref":"#/$defs/grantCredits"},{"$ref":"#/$defs/transferCargo"},{"$ref":"#/$defs/adjustStanding"},{"$ref":"#/$defs/setFlag"},{"$ref":"#/$defs/spawnEncounter"},{"$ref":"#/$defs/offerMission"},{"$ref":"#/$defs/grantLicense"},{"$ref":"#/$defs/changeLocalMarket"},{"$ref":"#/$defs/extractOre"},{"$ref":"#/$defs/commitMilestone"}]},
+    "id":{"type":"string","minLength":3,"maxLength":128,"pattern":"^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+(?![\\s\\S])"},
+    "grantCredits":{"type":"object","additionalProperties":false,"required":["op","version","scope","amount"],"properties":{"op":{"const":"grantCredits"},"version":{"const":1},"scope":{"const":"character"},"amount":{"type":"integer","minimum":1,"maximum":1000000}}},
+    "transferCargo":{"type":"object","additionalProperties":false,"required":["op","version","scope","itemId","quantity"],"properties":{"op":{"const":"transferCargo"},"version":{"const":1},"scope":{"const":"run"},"itemId":{"$ref":"#/$defs/id"},"quantity":{"type":"integer","minimum":1,"maximum":1000000}}},
+    "adjustStanding":{"type":"object","additionalProperties":false,"required":["op","version","scope","factionId","delta"],"properties":{"op":{"const":"adjustStanding"},"version":{"const":1},"scope":{"const":"character"},"factionId":{"$ref":"#/$defs/id"},"delta":{"type":"integer","minimum":-1000,"maximum":1000,"not":{"const":0}}}},
+    "setFlag":{"type":"object","additionalProperties":false,"required":["op","version","scope","flagId","value"],"properties":{"op":{"const":"setFlag"},"version":{"const":1},"scope":{"enum":["run","character"]},"flagId":{"$ref":"#/$defs/id"},"value":{"type":"boolean"}}},
+    "spawnEncounter":{"type":"object","additionalProperties":false,"required":["op","version","scope","encounterId"],"properties":{"op":{"const":"spawnEncounter"},"version":{"const":1},"scope":{"const":"run"},"encounterId":{"$ref":"#/$defs/id"}}},
+    "offerMission":{"type":"object","additionalProperties":false,"required":["op","version","scope","missionId"],"properties":{"op":{"const":"offerMission"},"version":{"const":1},"scope":{"const":"character"},"missionId":{"$ref":"#/$defs/id"}}},
+    "grantLicense":{"type":"object","additionalProperties":false,"required":["op","version","scope","licenseId"],"properties":{"op":{"const":"grantLicense"},"version":{"const":1},"scope":{"const":"character"},"licenseId":{"$ref":"#/$defs/id"}}},
+    "changeLocalMarket":{"type":"object","additionalProperties":false,"required":["op","version","scope","marketId","changeId"],"properties":{"op":{"const":"changeLocalMarket"},"version":{"const":1},"scope":{"const":"world"},"marketId":{"$ref":"#/$defs/id"},"changeId":{"$ref":"#/$defs/id"}}},
+    "extractOre":{"type":"object","additionalProperties":false,"required":["op","version","scope","extractionProfileId"],"properties":{"op":{"const":"extractOre"},"version":{"const":1},"scope":{"const":"run"},"extractionProfileId":{"$ref":"#/$defs/id"}}},
+    "commitMilestone":{"type":"object","additionalProperties":false,"required":["op","version","scope","milestoneId"],"properties":{"op":{"const":"commitMilestone"},"version":{"const":1},"scope":{"const":"world"},"milestoneId":{"$ref":"#/$defs/id"}}}
+  }
+}

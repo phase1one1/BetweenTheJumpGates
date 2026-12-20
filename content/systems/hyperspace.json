@@ -1,0 +1,311 @@
+{
+  "id": "galaxy.free_captain.hyperspace",
+  "version": 1,
+  "secondsPerLane": 8.5,
+  "floorSeconds": 10,
+  "exitLeadSeconds": 4,
+  "holdSeconds": 10,
+  "windowLu": 1.5,
+  "noDriveRating": 1,
+  "defaults": {
+    "lengthLu": 1.1,
+    "bendDeg": 25,
+    "corridorM": 900,
+    "hazard": "quiet"
+  },
+  "lane": {
+    "metresPerLu": 4000,
+    "joinWindowSeconds": 20,
+    "helm": {
+      "autoRangeM": 120,
+      "missedExitSeconds": 8
+    },
+    "pull": {
+      "radiusM": 150,
+      "lateralMaxMps": 120,
+      "lateralGainPerS": 2.5,
+      "carryRampFraction": 0.5
+    },
+    "lock": {
+      "wingShareM": 200,
+      "stormFactor": 0.5,
+      "qualityPerBonus": 1,
+      "ranges": {
+        "none": 1200,
+        "courierDrive": 1500,
+        "houseDrive": 1800,
+        "phaseDrive": 2400
+      }
+    },
+    "storms": {
+      "chance": 0.55,
+      "radiusM": [
+        200,
+        380
+      ],
+      "xM": [
+        100,
+        420
+      ],
+      "driftAmpM": [
+        60,
+        180
+      ],
+      "driftPeriodS": [
+        18,
+        40
+      ],
+      "shieldDrainPerSecond": 0.1,
+      "avoidMarginM": 60,
+      "avoidLookaheadS": 2.5,
+      "avoidRangeFraction": 0.9
+    },
+    "bend": {
+      "scale": 0.7,
+      "maxDeg": 40,
+      "windowLu": 0.3
+    },
+    "view": {
+      "aheadLu": 1.5,
+      "behindLu": 0.3
+    },
+    "skip": {
+      "speedMult": 2,
+      "beamM": 50
+    },
+    "damagedDriveFactor": 0.5
+  },
+  "zones": {
+    "clearM": 4000,
+    "fadingM": 10000,
+    "lostM": 16000,
+    "edgeM": 25000,
+    "lockM": 3000,
+    "radarRange": {"clear": 1, "fading": 0.7, "lost": 0.45, "edge": 0.25},
+    "haze": {"clear": 1, "fading": 1.6, "lost": 2.4, "edge": 3.4},
+    "staleSeconds": 20
+  },
+  "ambush": {
+    "minWar": 2,
+    "scale": 0.1,
+    "cargoDivisor": 4000,
+    "cargoMin": 0.5,
+    "cargoMax": 2,
+    "skipBonus": 0.25,
+    "cap": 0.6,
+    "warnSeconds": 5,
+    "minFightSeconds": 12,
+    "atFraction": [0.2, 0.5],
+    "leadLu": 0.5,
+    "spawnAheadM": 1400,
+    "spawnSpreadM": 220,
+    "scoutRangeM": 5400,
+    "fireDelaySeconds": 2.5,
+    "maxSeconds": 150,
+    "heavyCentauriWing": 3,
+    "heavyCentauriHull": "vorchan",
+    "centauriYears": [2259, 2260],
+    "shadowYears": [2260, 2261],
+    "attackers": {"base": 2, "perExtraMember": 1, "max": 5, "yearBonus": {"2261": 1}},
+    "sighting": {
+      "chance": 0.025,
+      "years": [2259, 2260, 2261],
+      "durationSeconds": 12,
+      "arriveFraction": 0.9,
+      "sideM": 700,
+      "lateralStartM": 2600
+    }
+  },
+  "beacons": {"rangeM": 10000, "max": 5, "cooldownSeconds": 2, "ammoId": "navBeacon", "launcherId": "navBeaconLauncher"},
+  "sites": {
+    "perLeg": [1, 3],
+    "offsetM": [3000, 15000],
+    "nearOffsetM": [3000, 4000],
+    "alongFraction": [0.15, 0.85],
+    "sensorM": 16000,
+    "wakeM": 3000,
+    "distressM": 4000,
+    "jitterM": 1200,
+    "maxSites": 6,
+    "maxShips": 30,
+    "capitalAmbush": 0.5,
+    "ambushArrivalM": [2000, 3000],
+    "tiers": {
+      "near": {"maxOffsetM": 4000, "guard": 0.35, "guards": [1, 1], "champion": 0, "capital": 0,
+        "captains": {"green": 70, "standard": 30}},
+      "mid": {"maxOffsetM": 10000, "guard": 0.7, "guards": [1, 2], "champion": 0.25, "capital": 0.1,
+        "captains": {"standard": 50, "veteran": 50}},
+      "far": {"maxOffsetM": 15000, "guard": 0.95, "guards": [2, 4], "champion": 0.45, "capital": 0.35,
+        "captains": {"veteran": 40, "elite": 40, "champion": 20}}
+    },
+    "guardsPerExtraMember": 1,
+    "guardsMax": 4,
+    "rare": {"shadow": 0.035, "psi": 0.06},
+    "shadowYears": [2259, 2260, 2261],
+    "psiWing": 3,
+    "shadow": {"hullId": "shadow-vessel"},
+    "ordinary": ["starfury", "salt-jackal", "sentri", "frazi", "nial"],
+    "champions": ["starfury", "salt-jackal", "frazi", "sentri", "artemis", "vorchan"],
+    "capitals": ["hyperion", "tloth", "gquan", "octurion", "sharlin"],
+    "disabledHullFraction": 0.12,
+    "names": ["Ashfall", "Dead Reckoning", "Quiet Lamp", "Lost Bell", "Salt Vigil", "Long Tide", "Gray Ferry", "Cold Anchor"]
+  },
+  "frontierSystems": [
+    "sigma_957",
+    "zhadum",
+    "vorlon_approach",
+    "vorlon_homeworld",
+    "outer_veil",
+    "silent_archive"
+  ],
+  "limits": {
+    "minLu": 0.6,
+    "maxLu": 2.2,
+    "coreMaxLu": 1.6,
+    "frontierMinLu": 2
+  },
+  "edges": {
+    "carthage_reach:meridian_spur": {
+      "lengthLu": 1.1
+    },
+    "carthage_reach:proxima": {
+      "lengthLu": 1.2
+    },
+    "arcturus:proxima": {
+      "lengthLu": 1
+    },
+    "brakir:copper_exchange": {
+      "lengthLu": 1.1
+    },
+    "brakir:markab": {
+      "lengthLu": 0.9
+    },
+    "brakir:vreetan": {
+      "lengthLu": 1
+    },
+    "centauri_prime:ragesh": {
+      "lengthLu": 0.9
+    },
+    "centauri_prime:selari_crossing": {
+      "lengthLu": 1.4
+    },
+    "copper_exchange:epsilon": {
+      "lengthLu": 1
+    },
+    "copper_exchange:new_harbor": {
+      "lengthLu": 1.1
+    },
+    "crestfall_estate:selari_crossing": {
+      "lengthLu": 1
+    },
+    "crestfall_estate:silaris_foundry": {
+      "lengthLu": 0.8
+    },
+    "epsilon:new_harbor": {
+      "lengthLu": 1.1
+    },
+    "epsilon:vesari_gate": {
+      "lengthLu": 1.2
+    },
+    "coriana:meridian_spur": {
+      "lengthLu": 1.2
+    },
+    "coriana:zagros": {
+      "lengthLu": 1.3
+    },
+    "farpoint_relay:meridian_spur": {
+      "lengthLu": 1.6
+    },
+    "farpoint_relay:outer_veil": {
+      "lengthLu": 2.1
+    },
+    "gorash:narn": {
+      "lengthLu": 1.2
+    },
+    "gorash:sigma_957": {
+      "lengthLu": 2
+    },
+    "green_anvil:split_crest": {
+      "lengthLu": 0.9
+    },
+    "gthar_approach:kar_desh_belt": {
+      "lengthLu": 1.1
+    },
+    "gthar_approach:narn": {
+      "lengthLu": 1.1
+    },
+    "kar_desh_belt:thorn_pass": {
+      "lengthLu": 1
+    },
+    "kar_desh_belt:wayfarer": {
+      "lengthLu": 1.3
+    },
+    "luminous_reach:minbar": {
+      "lengthLu": 1.5
+    },
+    "luminous_reach:teshar_gate": {
+      "lengthLu": 1.1
+    },
+    "meridian_spur:new_harbor": {
+      "lengthLu": 1
+    },
+    "meridian_spur:vesari_gate": {
+      "lengthLu": 1.1
+    },
+    "minbar:valens_passage": {
+      "lengthLu": 1
+    },
+    "new_harbor:wayfarer": {
+      "lengthLu": 1
+    },
+    "outer_veil:silent_archive": {
+      "lengthLu": 2
+    },
+    "proxima:sol": {
+      "lengthLu": 1
+    },
+    "riftwatch:silent_spire": {
+      "lengthLu": 1.2
+    },
+    "riftwatch:wayfarer": {
+      "lengthLu": 0.8
+    },
+    "selari_crossing:vesari_gate": {
+      "lengthLu": 1
+    },
+    "selari_crossing:wayfarer": {
+      "lengthLu": 1.1
+    },
+    "sigma_957:zhadum": {
+      "lengthLu": 2.2
+    },
+    "silent_spire:teshar_gate": {
+      "lengthLu": 1.3
+    },
+    "split_crest:teshar_gate": {
+      "lengthLu": 1.1
+    },
+    "split_crest:thorn_pass": {
+      "lengthLu": 1.2
+    },
+    "split_crest:zhabar": {
+      "lengthLu": 1
+    },
+    "thorn_pass:wayfarer": {
+      "lengthLu": 1.1
+    },
+    "valens_passage:vorlon_approach": {
+      "lengthLu": 2
+    },
+    "vorlon_approach:vorlon_homeworld": {
+      "lengthLu": 2.2
+    },
+    "zagros:zhabar": {
+      "lengthLu": 0.7
+    }
+  },
+  "nodes": {},
+  "cite": [
+    "docs/reviews/hyperspace-travel-contract.md sections 2.1, 5 and 19 (answer 12)"
+  ]
+}

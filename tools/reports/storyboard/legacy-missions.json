@@ -1,0 +1,12 @@
+{
+  "comment": "Frozen 2026-12-11: every authored mission id (content/missions/index.mjs) when the storyboard's strict rules landed. These missions get WARN for a missing design card and for 'bots disagree'; any mission not listed here, and every mission under --strict (the `node scripts/test.mjs storyboard` gate), gets FAIL. Never add a new mission here.",
+  "missions": [
+    "ch1-firing-line", "ch1-mind-war", "ch1-chrysalis", "side-foundry", "side-elder",
+    "ch2-geometry", "ch2-coming-of-shadows", "ch2-twilight", "side-missing", "side-body", "side-kindness",
+    "compact-vorlon", "compact-vorlon-break", "compact-vorlon-quill", "compact-vorlon-quill-break", "compact-shadow", "compact-shadow-break",
+    "ch3-severed-dreams", "ch3-ship-of-tears", "ch3-shadow-dancing", "side-pier", "ranger-quiet-cargo", "ranger-long-watch",
+    "ch4-apotheosis", "ch4-long-night", "ch4-into-the-fire", "side-proxima", "side-endgame", "ch4-darkness-light", "ch4-endgame",
+    "ch5-tragedy", "ch5-ragged-edge", "ch5-movements", "ch5-fall", "ch5-objects-at-rest", "side-remembrance",
+    "culture-house", "corps-stand-down", "convoy-clinic-stock", "convoy-zagros", "convoy-valens-ledger"
+  ]
+}

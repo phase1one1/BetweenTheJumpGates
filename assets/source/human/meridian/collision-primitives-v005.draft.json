@@ -1,0 +1,14 @@
+{
+  "status": "review_only_not_runtime_not_accepted",
+  "visualFixture": "assets/runtime/human/meridian_light_freighter.blockout.v005.glb",
+  "coordinates": "meters, right-handed, +Y up, -Z forward, identity root",
+  "purpose": "Illustrate a partial, low-complexity physical-shape discussion; no broad-phase, hit or targeting role is assigned.",
+  "boxes": [
+    {"name":"candidate_core", "coversVisualPart":"central_hull", "min":[-3,-2,-11], "max":[3,2,10]},
+    {"name":"candidate_port_cargo", "coversVisualPart":"cargo_port", "min":[-6,-1.8,-5], "max":[-3,1.8,7]},
+    {"name":"candidate_starboard_cargo", "coversVisualPart":"cargo_starboard", "min":[3,-1.8,-4], "max":[6,1.8,7]},
+    {"name":"candidate_port_drive", "coversVisualPart":"drive_port", "min":[-4.3,-1.4,8], "max":[-2.1,1.4,14]},
+    {"name":"candidate_starboard_drive", "coversVisualPart":"drive_starboard", "min":[2.1,-1.4,8], "max":[4.3,1.4,14]},
+    {"name":"candidate_cockpit_floor", "coversVisualPart":"cockpit_floor", "min":[-2,0,-15.5], "max":[2,0.25,-10]}
+  ]
+}

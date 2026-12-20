@@ -1,0 +1,284 @@
+#campaignJournal:has(.mission-system-content){width:min(960px,94vw)}
+#campaignJournal[open]:has(.mission-system-content){display:grid;overflow:hidden;grid-template-rows:auto auto minmax(0,1fr)}
+#campaignJournal>.journal-header{display:flex;align-items:center;gap:.6rem;margin-bottom:.5rem}
+#campaignJournal>.journal-header h2{margin:0}
+#campaignJournal>.journal-header .quest-guide-open{margin:0 0 0 auto}
+#campaignJournal>.journal-header .close{position:static}
+.journal-page{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:.2rem .25rem}
+#campaignJournal .journal-tabs{display:flex;gap:.35rem;padding:.15rem .25rem .35rem;border-bottom:1px solid #395965}
+#campaignJournal .journal-tabs button{border:1px solid #395965;border-bottom-color:#527384;padding:.45rem .8rem;background:#0b1d29;color:#aac8d0;font:inherit;cursor:pointer}
+#campaignJournal .journal-tabs button[aria-selected="true"]{border-color:#77deb7;color:#e4f3ef;background:#17313a;box-shadow:inset 0 -2px 0 #77deb7}
+#campaignJournal .journal-tabs button[aria-selected="true"]:focus-visible{outline:2px solid #ffd484;outline-offset:2px}
+.mission-system-content{display:grid;gap:18px;padding:2px 4px 18px}
+.campaign-journal-content{gap:10px;padding-bottom:10px}
+.mission-system-content h3,.mission-system-content p{margin:0}
+.campaign-section-title{margin:2px 4px -8px;color:#aac8d0;font-size:.82rem;letter-spacing:.14em;text-transform:uppercase}
+#campaignCompleted{display:grid;gap:8px}
+#campaignCompleted>h3{margin:0;color:#aac8d0;font-size:.82rem;letter-spacing:.14em;text-transform:uppercase}
+#campaignCompleted>section{display:grid;gap:5px}
+#campaignCompleted>section>h3{margin:0;padding-top:3px;color:#b8d7dd;font-size:.95rem}
+#campaignCompleted article{margin:0;padding:9px 11px;border:1px solid #395965;background:#0b1d29;display:grid;gap:6px;min-width:0}
+#campaignCompleted article>strong{color:#e4f3ef}
+#campaignCompleted article p{margin:0;color:#afcbd4}
+.mission-current,.mission-offer{border:1px solid #395965;background:#0b1d29;padding:20px;display:grid;gap:12px;min-width:0}
+.mission-current{border-left:3px solid #77deb7}
+.campaign-journal-content .mission-current{padding:14px 16px}
+.mission-current.campaign-empty{border-left-color:#526f7a}
+.campaign-journal-content .mission-leads{margin:.25rem 0}
+.mission-offer>small{color:#aac8d0}
+.mission-art{grid-column:1/-1;box-sizing:border-box;width:100%;aspect-ratio:3/1;max-height:300px;overflow:hidden;background:#06101a;border:1px solid #274553;min-width:0}
+.mission-art{position:relative}
+.mission-art.plate{width:min(100%,45rem);margin-inline:auto;aspect-ratio:3/1;max-height:none}
+.mission-art.wide{aspect-ratio:16/9;max-height:none;border:0}
+/* Illustrated results keep the reward list and its Continue footer beside the plate. */
+dialog.mission-result:has(.mission-result-aside>.mission-art){width:min(70rem,94vw);overflow:hidden}
+.mission-result .mission-result-card:has(.mission-result-aside>.mission-art){padding:0;gap:0;grid-template-columns:minmax(0,61fr) minmax(0,39fr);max-height:calc(88dvh - 2px)}
+.mission-result-aside{border-right:1px solid #274553;min-width:0;min-height:0;overflow-y:auto}
+.mission-result-aside .mission-result-head{padding:1rem 1.4rem 1.3rem}
+.mission-result-main{display:flex;flex-direction:column;min-width:0;min-height:0;max-height:calc(88dvh - 2px);box-sizing:border-box}
+.mission-result-scroll{display:grid;gap:1rem;align-content:start;padding:1.2rem 1.4rem;min-height:0;overflow-y:auto;flex:1 1 auto}
+.mission-result-footer{display:flex;justify-content:center;flex:none;padding:.8rem .65rem 1rem;background:#07121b}
+.mission-result-card.wide:not(:has(.mission-result-aside>.mission-art)) :is(.mission-result-aside,.mission-result-main,.mission-result-scroll,.mission-result-footer){display:contents}
+.mission-result-card.wide:not(:has(.mission-result-aside>.mission-art)) .mission-result-head{padding:0}
+.mission-art img{display:block;width:100%;height:100%;object-fit:cover;object-position:center}
+.mission-art.wide img{object-fit:contain}
+@media(max-width:700px){
+  .mission-result .mission-result-card:has(.mission-result-aside>.mission-art){display:block;overflow-y:auto}
+  .mission-result-aside{border-right:0;overflow:visible}
+  .mission-result-main{display:contents}
+  .mission-result-scroll{overflow:visible}
+  .mission-result-footer{position:sticky;bottom:0;border-top:1px solid #395965}
+}
+.mission-actions{display:flex;flex-wrap:wrap;gap:9px;align-items:center}
+.mission-actions>p{flex-basis:100%}
+.mission-next{font-size:1.06em;color:#e4f3ef}
+.mission-role,.mission-members{color:#afcbd4}
+.mission-flight-mode{padding:9px 12px;border:1px solid #526f7a;color:#d1e5e9;background:#152a34}
+.mission-commission{display:grid;gap:12px;padding:18px 20px;border:2px solid #e7b66f;background:#182c34}
+.mission-commission h3{color:#ffd394}
+.mission-commission button{justify-self:start}
+.mission-block{color:#f2bd7f}
+.mission-reward{color:#a5e5bf}
+.mission-risk{border-left:3px solid #e7b66f;padding:10px 12px;background:#1c2a30;color:#e8d6bc;line-height:1.5}
+.mission-risk strong{color:#ffd394}
+.mission-notice{border-left:3px solid #e4b978;padding:12px 16px;background:#182a35}
+.mission-system-content details>summary{cursor:pointer;color:#b8d7dd}
+.mission-system-content details[open]{display:grid;gap:10px}
+.mission-objectives{padding-left:22px;margin:0}
+.mission-history p{margin-top:10px}
+.mission-history p.mission-epilogue{font-style:italic;border-left:3px solid #52606a;padding-left:10px;white-space:pre-line}
+.earlier-assignment-recovery{border:1px solid #52606a;padding:12px;background:#16232c}
+.earlier-assignment-recovery>summary{cursor:pointer;color:#edc28d}
+.earlier-assignment-recovery section{padding:10px 0;border-top:1px solid #52606a}
+.earlier-assignment-recovery h4{margin:.5rem 0}
+.earlier-assignment-recovery button{margin:.4rem .4rem 0 0}
+/* E6 scenes: a landing/comms scene on the landing screen, and the non-modal hail panel in flight. */
+.mission-scene-card strong{display:block}
+.mission-scene-card .mission-scene{margin:.35rem 0 .6rem}
+.mission-scene-card .mission-scene-hint{margin:.5rem 0 0;font-size:.82rem;color:#afcbd4}
+.mission-scene-card .mission-actions button{margin:.2rem .4rem .2rem 0}
+dialog.departure-catch .departure-catch-scene{margin:.1rem 0 .35rem;font-size:1.15rem;line-height:1.25}
+.mission-docked-scene:has(>.mission-scene-portrait,>.mission-scene-plate){display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;gap:1rem;margin:.6rem 0}
+.mission-docked-scene>.mission-scene-plate{grid-column:auto;width:clamp(8rem,22vw,15rem);border:1px solid #395965}
+.mission-scene-portrait{width:clamp(4.5rem,12vw,7rem);margin:0;background:#0a1722;border:1px solid #395965}
+.mission-scene-portrait img{display:block;width:100%;aspect-ratio:4/5;object-fit:cover;object-position:center top}
+.mission-scene-portrait figcaption{padding:.35rem .2rem;border-top:1px solid #395965;color:#b8d7dd;text-align:center;font-size:.76rem}
+.mission-docked-copy{min-width:0;overflow-wrap:anywhere}
+.departure-catch .mission-docked-scene>.mission-scene-plate{width:clamp(7rem,25vw,10.5rem)}
+@media(max-width:520px){
+  .mission-docked-scene:has(>.mission-scene-plate){grid-template-columns:minmax(0,1fr)}
+  .mission-docked-scene>.mission-scene-plate{width:min(100%,15rem);justify-self:start}
+}
+/* A choice button carries its label and, underneath, what it does. */
+button.has-consequence{display:inline-flex;flex-direction:column;align-items:flex-start;text-align:left;max-width:100%;white-space:normal}
+button .mission-choice-label{font-weight:700}
+button .mission-choice-consequence{font-size:.8rem;font-weight:400;opacity:.85;margin-top:.1rem}
+dialog.departure-catch{position:fixed;inset:0;width:min(30rem,92vw);height:fit-content;max-height:80dvh;margin:auto;padding:16px 20px;box-sizing:border-box;border:1px solid #e6b16c;border-left-width:4px;background:#0b1a28;color:#e9f1f3;box-shadow:0 1rem 3rem #000a;overflow:auto}
+dialog.departure-catch::backdrop{background:#000a}
+dialog.departure-catch strong{display:block}
+dialog.departure-catch .departure-catch-line{margin:.5rem 0 .8rem;line-height:1.45}
+dialog.departure-catch.departure-station-alert{width:min(36rem,92vw);max-height:calc(88dvh - 2px)}
+dialog.departure-catch.departure-station-alert .departure-catch-line{white-space:pre-line}
+dialog.departure-catch .mission-actions button{margin:.2rem .4rem .2rem 0}
+dialog.departure-catch .mission-actions{display:flex;flex-direction:column;align-items:stretch}
+dialog.departure-catch .mission-actions button{margin:.2rem 0}
+@media (prefers-reduced-motion:no-preference){dialog.departure-catch[open]{animation:departure-catch-in .18s ease-out}@keyframes departure-catch-in{from{opacity:0;transform:translateY(.5rem)}to{opacity:1;transform:none}}}
+.mission-hail .mission-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));align-items:start;margin-top:.35rem}
+.mission-hail-answer{min-width:0}
+.mission-hail .mission-hail-answer button{width:100%;margin:0}
+.mission-hail-answer .mission-choice-facts{grid-template-columns:auto auto minmax(0,1fr);margin:.15rem 0 0;font-size:.75rem}
+.mission-leads{margin:.75rem 0}
+.mission-lead{padding:.5rem 0;border-top:1px solid #52606a}
+.mission-phase-alert{margin:0 0 8px;padding:8px 10px;border-left:3px solid #ffca7e;background:#34251b;color:#ffe6bc;font:600 .88rem/1.35 system-ui}
+#assignment > .mission-phase-alert{max-height:5em;overflow:auto}
+#campaignJournal[open]:has(> .mission-phase-alert:not([hidden])){grid-template-rows:auto auto auto minmax(0,1fr)}
+dialog > .mission-phase-alert{max-height:25vh;overflow:auto}
+#playerTrade .trade-header:has(.mission-phase-alert){flex-wrap:wrap}
+#playerTrade .trade-header .mission-phase-alert{flex:0 0 100%;box-sizing:border-box;max-height:25vh;overflow:auto}
+@media(max-width:650px){.mission-current,.mission-offer{padding:14px}#campaignJournal:has(.mission-system-content){width:96vw;max-height:90dvh}.mission-actions button{max-width:100%;white-space:normal}}
+.mission-v2-rewards,.mission-v2-others,.mission-v2-offers{display:grid;gap:12px;min-width:0}.mission-v2-claim{border:1px solid #52695e;border-left:3px solid #e7b66f;background:#192c2b;padding:14px;display:grid;gap:8px;min-width:0}.mission-v2-claim h4,.mission-v2-others h4{margin:0}.mission-v2-item{display:flex;align-items:flex-start;gap:12px;min-width:0}.mission-v2-item>div{min-width:0}.mission-v2-item .equipment-illustration{flex:none;width:4.5rem;height:4.5rem;max-width:4.5rem;object-fit:contain}.mission-v2-claim p{overflow-wrap:anywhere}
+.mission-consent{border-left:3px solid #e7b66f;background:#1c2a30;padding:10px 12px;color:#f0ddbd;line-height:1.45}
+
+.mission-speaker{font-weight:600;color:#b8ded8;overflow-wrap:anywhere}
+/* E8 choice card facts: credits, the pull marker and one remembered name sit under the option label. */
+.mission-choice-facts{display:grid;grid-template-columns:5.2rem 1.8rem minmax(0,1fr);gap:.2rem .6rem;align-items:center;margin:.1rem 0 .6rem;font-size:.95rem}
+.mission-choice-fact.empty{visibility:hidden}
+.mission-choice-fact.credits{font-weight:700;font-variant-numeric:tabular-nums}
+.mission-choice-fact.gain{color:#8fe3b0}.mission-choice-fact.loss{color:#f2a08a}
+.mission-choice-fact.pull{font-size:1.3rem;line-height:1;cursor:help}
+.mission-choice-fact.pull-order{color:#9ad8ff}.mission-choice-fact.pull-ambition{color:#ffb35c}
+.mission-choice-fact.remembers{color:#d3e3e7}
+.mission-choice-fact.remembers::before{content:attr(data-mark);margin-right:.4rem;font-weight:800}
+/* E8 after-action notice: what the answer set in motion. */
+.mission-aftermath{position:fixed;left:50%;top:5.5rem;transform:translateX(-50%);z-index:60;width:min(30rem,92vw);box-sizing:border-box;padding:12px 16px;border:1px solid #e6b16c;border-left-width:4px;background:#0b1a28f2;color:#e9f1f3;box-shadow:0 .4rem 1.2rem #000a;cursor:pointer}
+/* Below a radio message that is showing at the same moment, never over it (the fallback inside anchor() is the place without one). */
+@supports (top:anchor(--flight-radio bottom)){.mission-aftermath{top:calc(anchor(--flight-radio bottom,max(5rem,var(--flight-warning-end,0rem))) + .5rem)}}
+/* ...and below the law banner when that shows too. */
+@supports (top:anchor(--law-banner bottom)){body:has(#lawBanner:not([hidden])) .mission-aftermath{top:calc(anchor(--law-banner bottom,5rem) + .5rem)}}
+.mission-aftermath[hidden]{display:none}.mission-aftermath p{margin:.3rem 0 0}
+/* E7 reward summary: full-screen result, and the compact Journal history entry. */
+dialog.mission-result{position:fixed;inset:0;width:min(38rem,94vw);height:fit-content;max-height:88dvh;margin:auto;padding:0;border:1px solid #52808f;box-shadow:0 1rem 3rem #000a;overflow:auto;background:#07121b;color:#e9f1f3}
+dialog.mission-result::backdrop{background:#0008}
+.mission-result .mission-result-card{box-sizing:border-box;width:100%;margin:0;padding:1.2rem 1.4rem 1.4rem;display:grid;gap:1rem}
+.mission-result-kicker{margin:0;color:#8fe3b0;letter-spacing:.18em;text-transform:uppercase;font-size:.85rem;font-weight:700}
+.mission-result-card[data-outcome="failure"] .mission-result-kicker{color:#f2bd7f}
+.mission-result-name{margin:.1rem 0 0;font-size:clamp(1.5rem,4vw,2.1rem);line-height:1.2}
+.mission-result-epilogue{margin:.6rem 0 0;font-style:italic;color:#c9dbe0;border-left:3px solid #52606a;padding-left:12px}
+.mission-result-section{display:grid;gap:.5rem;padding:.9rem 1.1rem;border:1px solid #395965;border-left:3px solid #52808f;background:#0b1d29}
+.mission-result-heading{margin:0;display:flex;align-items:center;gap:.55rem;color:#aac8d0;font-size:.82rem;letter-spacing:.14em;text-transform:uppercase;font-weight:700}
+.mission-result-icon{font-size:1.1rem;color:#e6b16c}
+.mission-result-credits{margin:0;font-size:clamp(2.6rem,9vw,4.2rem);font-weight:800;line-height:1.05;font-variant-numeric:tabular-nums;color:#f3f6f7}
+.mission-result-credits.gain{color:#ffd77a;text-shadow:0 0 1.2rem #ffb83a55}
+.mission-result-section[data-section="credits"]{border-left-color:#ffd77a;background:#1a2418}
+.mission-result-row{display:flex;align-items:center;gap:.8rem;min-width:0}
+.mission-result-body{display:grid;min-width:0;flex:1}
+.mission-result-text{font-size:1.1rem;font-weight:600;overflow-wrap:anywhere}
+.mission-result-note,.mission-result-rarity{color:#aac8d0;font-size:.9rem}
+.mission-result-rarity{text-transform:uppercase;letter-spacing:.1em;font-weight:700}
+.mission-result-row.gear{padding:.7rem .9rem;border:1px solid var(--rarity,#456072);border-left-width:4px;background:#101e2a}
+.mission-result-row.gear .mission-result-text{font-size:1.3rem;color:var(--rarity,#f2f6f7)}
+.mission-result-row.gear .mission-result-rarity{color:var(--rarity,#aac8d0)}
+.mission-result-row[data-rarity="regular"]{--rarity:var(--grade-regular,#f2f6f7)}
+.mission-result-row[data-rarity="rare"]{--rarity:var(--grade-rare,#ffe84a)}
+.mission-result-row[data-rarity="unique"]{--rarity:var(--grade-unique,#ff8a2a)}
+.mission-result-section[data-section="gear"]{border-left-color:#d9a53a}
+.mission-result-delta{font-size:1.4rem;font-weight:800;font-variant-numeric:tabular-nums}
+.mission-result-row.gain .mission-result-delta,.mission-result-row.gain .mission-result-mark{color:#8fe3b0}
+.mission-result-row.loss .mission-result-delta,.mission-result-row.loss .mission-result-mark{color:#f2a08a}
+.mission-result-row.warn .mission-result-text{color:#f2bd7f}
+.mission-result-marker{font-size:1.8rem;line-height:1;cursor:help}
+.mission-result-marker.pull-order,.mission-result-row.pull-order .mission-result-delta{color:#9ad8ff}
+.mission-result-marker.pull-ambition,.mission-result-row.pull-ambition .mission-result-delta{color:#ffb35c}
+.mission-result-mark{font-size:1.4rem;font-weight:800;width:1.2rem;text-align:center}
+.mission-result-continue{justify-self:center;min-width:12rem;padding:.7rem 1.6rem;font-size:1.1rem}
+.mission-result-card.compact{width:auto;margin:.6rem 0 1rem;padding:.6rem 0 0;gap:.5rem;border-top:1px solid #395965}
+.mission-result-card.compact .mission-result-section{padding:.4rem .7rem;gap:.25rem;background:transparent;margin-top:.4rem}
+.mission-result-card.compact .mission-result-head{display:flex;flex-wrap:wrap;gap:.2rem .5rem;align-items:baseline}
+.mission-result-card.compact .mission-result-credits{font-size:1.5rem}
+.mission-result-card.compact .mission-result-heading{font-size:.72rem}
+.mission-result-card.compact .mission-result-text{font-size:1rem}
+.mission-result-outcome{color:#8fe3b0}.mission-result-card[data-outcome="failure"] .mission-result-outcome{color:#f2bd7f}
+ .mission-scene{white-space:pre-line}
+/* Offer card brief: labelled blocks, numbered steps, risk tags. */
+.mission-brief-block{display:grid;gap:4px;min-width:0}
+.mission-brief-block h4{margin:0;font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:#8fb7c2}
+.mission-brief-block p,.mission-brief-block li{margin:0;line-height:1.45;overflow-wrap:anywhere}
+.mission-job{color:#e4f3ef;font-size:1.04em}
+.mission-steps,.mission-needs,.mission-risk-list{margin:0;padding-left:22px;display:grid;gap:3px}
+.mission-steps-more{color:#afcbd4;font-style:italic}
+.mission-needs,.mission-risk-list{list-style:'· ';padding-left:14px}
+.mission-risk-list{color:#e8d6bc}
+.mission-offer>h3{overflow-wrap:anywhere}
+/* Venue offers (station jobs, commissions, patron services, career contracts, bar talk) share the offer card outside the Missions dialog. */
+.mission-offer h3,.mission-offer p{margin:0}
+.mission-offer details[open]{display:grid;gap:10px}
+.mission-offer details>summary{cursor:pointer;color:#b8d7dd}
+.mission-offer .mission-terms{margin:0}
+.mission-offer .mission-actions button{margin:0}
+.mission-offer .mission-rank{margin:0}
+.mission-opening{display:grid;gap:6px;border-left:3px solid #e6b16c;padding-left:12px}
+.mission-opening .mission-opening-title{margin:0;font-size:1.05rem;line-height:1.25}
+.campaign-journal-content .campaign-replay-active { color:#edc48a; }
+.campaign-journal-content .campaign-replay-terminal { margin:0 0 1rem; padding:.75rem; border:1px solid #b79960; background:#101c29; }
+#campaignReplayLibrary article { margin:0.6rem 0; padding:0.6rem; border:1px solid #536170; }
+#campaignReplayLibrary article p { margin:0.35rem 0; }
+dialog#campaignReplayDebrief { width:min(880px,94vw); max-height:88dvh; overflow:hidden; }
+dialog#campaignReplayDebrief:has(.campaign-replay-comparison .mission-art) { width:min(70rem,94vw); }
+dialog#campaignReplayDebrief .campaign-replay-debrief-card { min-height:0; max-height:calc(88dvh - 2px); overflow:hidden; grid-template-rows:auto auto minmax(0,1fr) auto auto; gap:.65rem; }
+#campaignReplayDebrief .campaign-replay-debrief-card > p { margin:0; }
+#campaignReplayDebrief .campaign-replay-comparison { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem; }
+#campaignReplayDebrief .campaign-replay-debrief-card .campaign-replay-comparison { min-height:0; overflow:auto; align-content:start; }
+#campaignReplayDebrief .campaign-replay-actions { display:flex; gap:.75rem; }
+#campaignReplayDebrief .campaign-replay-debrief-card .campaign-replay-actions { padding-top:.75rem; border-top:1px solid #395965; background:#07121b; }
+#campaignReplayDebrief section { min-width:0; padding:.8rem; border:1px solid #395965; background:#0b1d29; }
+#campaignReplayDebrief section h3 { margin:0 0 .7rem; }
+#campaignReplayDebrief section p { margin:.55rem 0; }
+#campaignReplayDebrief section>.mission-art, #campaignCompleted details .mission-art { margin:0 0 .7rem; border:1px solid #395965; }
+#campaignCompleted details .mission-art { max-width:20rem; }
+#campaignReplayDebrief .campaign-replay-applied { border-left:3px solid #77deb7; padding:.55rem .75rem; background:#17313a; }
+#campaignReplayDebrief :is(.campaign-replay-practice,.campaign-replay-locked) { border-left:3px solid #b79960; padding:.55rem .75rem; background:#2b271d; }
+#campaignCompleted .campaign-replay-eligibility { border-left:3px solid #77deb7; padding-left:.6rem; color:#d4efe6; }
+#campaignCompleted .campaign-replay-locked { border-left:3px solid #b79960; padding-left:.6rem; color:#edc48a; }
+@media(max-width:650px) { #campaignReplayDebrief .campaign-replay-comparison { grid-template-columns:1fr; } }
+/* Contracts terminal (owner 2026-12-19, list and detail): one button per contract on the left, the chosen one on the right.
+   The board fills the desk's height so the detail's action bar is always in view; the detail's middle scrolls instead. */
+.contract-board{display:grid;grid-template-columns:clamp(25rem,30%,36rem) minmax(0,1fr);gap:12px;height:clamp(21rem,calc(100dvh - 18.6rem),62rem);min-height:0}
+.contract-list{display:flex;flex-direction:column;gap:8px;min-height:0;overflow-y:auto;scrollbar-width:thin}
+.contract-item{position:relative;display:flex;align-items:stretch;flex:1 1 0;min-height:4.9rem;max-height:9rem;padding:0;overflow:hidden;text-align:left;border:1px solid #2c4a58;border-radius:0;background:#0b1822;color:#e6f4f8;cursor:pointer}
+/* The whole 16:9 plate beside the text, never under it. */
+.contract-item>.mission-art{flex:none;width:auto;max-width:45%;max-height:none;aspect-ratio:16/9;margin:0;border:0}
+.contract-item.no-art::before{content:'';flex:none;max-width:45%;aspect-ratio:16/9;background:linear-gradient(135deg,#1b3542,#10222d)}
+.contract-item-cap{flex:1;min-width:0;display:grid;align-content:center;gap:3px;padding:4px 11px}
+#serviceDesk .contract-item strong{font:500 1.05rem/1.2 Georgia,serif;color:#ffe1bb}
+.contract-item-line{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:.76rem;color:#afcbd4}
+.contract-item-pay{color:#a5edc0;font-weight:700;white-space:nowrap}
+.contract-item[aria-pressed="true"]{border-color:#ffbd73;box-shadow:inset 0 0 0 1px #ffbd73;background:#152b37}
+.contract-item:hover:not([aria-pressed="true"]){border-color:#6c8f9c}
+.contract-item:focus-visible{outline:2px solid #fff;outline-offset:1px}
+.contract-item.blocked>.mission-art{opacity:.55}
+.contract-item-flag{position:absolute;top:6px;left:6px;z-index:2;padding:1px 7px;font-size:.7rem;letter-spacing:.06em;text-transform:uppercase;background:#2b271dee;border:1px solid #b79960;color:#edc48a}
+.contract-detail-host{min-width:0;min-height:0;display:flex}
+.contract-detail{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;border:1px solid #2c4a58;background:#0b1822}
+.contract-detail-art{flex:1 1 0;min-height:3.6rem;overflow:hidden;position:relative;background:#06101a}
+.contract-detail-art>.mission-art{position:absolute;inset:0;width:auto;max-height:none;aspect-ratio:auto;margin:0;border:0}
+.contract-detail-body{flex:0 1 auto;min-height:6rem;overflow-y:auto;padding:8px 18px;display:flex;flex-direction:column;gap:6px;scrollbar-width:thin}
+.contract-detail-body>*{flex:none}
+.contract-detail.opening .contract-detail-body{padding:12px 16px}
+#serviceDesk .contract-detail h3{font:500 1.4rem/1.2 Georgia,serif;color:#ffe1bb;margin:0}
+#serviceDesk .contract-detail p{margin:0}
+.contract-card-job{color:#fff;font-size:.96rem;line-height:1.35}
+.contract-card-premise{color:#afcbd4;font-size:.82rem;line-height:1.35}
+.contract-card-wanted{font-size:.88rem;color:#ffd9a8}
+.contract-card-label{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:#8fb7c2;margin-right:.4rem}
+.contract-card-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 16px;border-top:1px solid #2c4a58;padding-top:6px}
+.contract-card-facts>section{font-size:.82rem;line-height:1.3;min-width:0}
+#serviceDesk .contract-card-facts h4{font-size:.72rem;line-height:1.3;font-weight:400;margin:0 0 2px}
+.contract-card-facts p{color:#d6e6ea}
+.contract-detail details{font-size:.85rem;color:#afcbd4}
+.contract-detail details>summary{cursor:pointer;padding:2px 0}
+.contract-detail details[open]{padding-bottom:4px}
+.contract-detail details>p{margin:.4rem 0 0}
+.contract-detail-bar{flex:none;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 16px;padding:8px 18px;border-top:1px solid #2c4a58;background:#0a1620}
+.contract-card-reward{display:flex;align-items:baseline;gap:12px;min-width:0}
+.contract-card-pay{font-size:1.45rem;color:#a5edc0;white-space:nowrap}
+.contract-card-gear{font-size:.8rem;color:#afcbd4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.contract-card-deal{display:flex;align-items:center;justify-content:flex-end;gap:8px 14px;margin-left:auto}
+.contract-card-deal .mission-actions{display:flex;gap:6px}
+.contract-detail-bar .mission-actions button{padding:8px 20px;font-size:.95rem;font-weight:700;border-radius:3px}
+.contract-detail-bar .mission-actions button:not(:disabled){background:#ffbd73;color:#241503;border-color:#ffbd73}
+.contract-detail-bar .mission-actions button:not(:disabled):hover{background:#ffcd90}
+.contract-level-picker{display:flex;align-items:center;gap:.4rem;font-size:.8rem;color:#afcbd4;margin:0}
+.contract-level-picker select{width:auto;max-width:10rem;height:1.6rem;background:#0d1d24;color:#e6f4f8;border:1px solid #4b6b78;border-radius:3px;font:inherit;padding:0 .25rem}
+.contract-level-note{opacity:.8}
+.mission-level-picker{display:block;margin:.2rem 0}
+.mission-level-picker select{background:#0d1d24;color:#e6f4f8;border:1px solid #3f6672;border-radius:3px;font:inherit}
+.mission-level-note{display:block;opacity:.8}
+
+/* Journal "Word" tab (word-journal-ui.js). */
+#campaignJournal .word-sides{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
+#campaignJournal .word-side{border:1px solid #395965;padding:.4rem .6rem}
+#campaignJournal .word-side.true{border-color:#77deb7}
+#campaignJournal .word-side.false{opacity:.7}
+#campaignJournal .word-piece,#campaignJournal .word-who,#campaignJournal .word-found{margin:.35rem 0}
+#campaignJournal .word-taker{display:flex;gap:.6rem;align-items:center}
+#campaignJournal .word-careful{border-left:3px solid #ffd484;padding-left:.5rem}

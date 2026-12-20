@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://free-captain.invalid/draft/room-identity.v0.json",
+  "title": "DRAFT G1 room identity and active ship binding shapes",
+  "description": "Shape only: never establishes identity, ownership, membership, authority or a unique active ship.",
+  "oneOf": [ { "$ref": "#/$defs/roomIdentity" }, { "$ref": "#/$defs/activeShipBinding" } ],
+  "$defs": {
+    "uuidShape": {
+      "type": "string",
+      "minLength": 36,
+      "maxLength": 36,
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?![\\s\\S])"
+    },
+    "generation": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+    "roomKey": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["campaignId", "systemId", "phaseId", "instanceId"],
+      "properties": {
+        "campaignId": { "$ref": "#/$defs/uuidShape" },
+        "systemId": { "$ref": "https://free-captain.invalid/schema/content-id.v1.json" },
+        "phaseId": { "$ref": "#/$defs/uuidShape" },
+        "instanceId": { "$ref": "#/$defs/uuidShape" }
+      }
+    },
+    "roomIdentity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["recordType", "schemaVersion", "roomKey", "roomId", "roomGeneration"],
+      "properties": {
+        "recordType": { "const": "roomIdentity" },
+        "schemaVersion": { "const": 0 },
+        "roomKey": { "$ref": "#/$defs/roomKey" },
+        "roomId": { "$ref": "#/$defs/uuidShape" },
+        "roomGeneration": { "$ref": "#/$defs/generation" }
+      }
+    },
+    "activeShipBinding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["recordType", "schemaVersion", "campaignId", "roomId", "roomGeneration", "characterId", "shipId", "shipGeneration"],
+      "properties": {
+        "recordType": { "const": "activeShipBinding" },
+        "schemaVersion": { "const": 0 },
+        "campaignId": { "$ref": "#/$defs/uuidShape" },
+        "roomId": { "$ref": "#/$defs/uuidShape" },
+        "roomGeneration": { "$ref": "#/$defs/generation" },
+        "characterId": { "$ref": "#/$defs/uuidShape" },
+        "shipId": { "$ref": "#/$defs/uuidShape" },
+        "shipGeneration": { "$ref": "#/$defs/generation" }
+      }
+    }
+  }
+}

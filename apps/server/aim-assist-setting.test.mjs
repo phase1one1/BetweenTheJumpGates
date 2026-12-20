@@ -1,0 +1,41 @@
+import assert from 'node:assert/strict';
+import {once} from 'node:events';
+import {mkdtemp,rm,writeFile} from 'node:fs/promises';
+import {createRequire} from 'node:module';
+import {createServer} from 'node:net';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import test from 'node:test';
+import {matchMaker} from '@colyseus/core';
+import {startHost} from './main.mjs';
+
+// The host setting `aimAssist` (sticky reticle): on by default, only the host may change it, clients read it from state.
+test('aimAssist is on by default, host-only, and reaches every pilot through state',{timeout:20_000},async t=>{
+  const probe=createServer().listen(0,'127.0.0.1');await once(probe,'listening');
+  const port=probe.address().port;await new Promise(done=>probe.close(done));
+  const origin='http://127.0.0.1:'+port,invite='aim-assist-invite',hostKey='aim-assist-host-key-0001';
+  const root=await mkdtemp(join(tmpdir(),'aim-assist-test-'));t.after(()=>rm(root,{recursive:true,force:true}));
+  await writeFile(join(root,'index.html'),'<p>fixture</p>');
+  const before=globalThis.WebSocket;globalThis.WebSocket=createRequire(import.meta.resolve('@colyseus/sdk'))('ws');
+  t.after(()=>{globalThis.WebSocket=before;});
+  const {Client}=await import('@colyseus/sdk');
+  const {server}=await startHost({B5_PORT:String(port),B5_PUBLIC_ORIGIN:origin,B5_INVITE:invite,B5_HOST_KEY:hostKey},root);
+  t.after(()=>server.gracefullyShutdown(false));
+  const connect=()=>new Client(origin+'/game',{headers:{Origin:origin}});
+  const host=await connect().joinOrCreate('epsilon',{name:'Host',invite,hostKey}),guest=await connect().joinOrCreate('epsilon',{name:'Guest',invite});
+  const seen={host:undefined,guest:undefined};
+  host.onMessage('state',s=>{seen.host=s;});guest.onMessage('state',s=>{seen.guest=s;});
+  const until=async (test,ms=5000)=>{for(let t0=Date.now();Date.now()-t0<ms;await new Promise(r=>setTimeout(r,50)))if(test())return true;return false;};
+  assert.ok(await until(()=>seen.host&&seen.guest),'both pilots get state');
+  assert.equal(seen.host.aimAssist,true,'on by default');assert.equal(seen.guest.aimAssist,true);
+  const region=matchMaker.getLocalRoomById(host.roomId).region;
+  guest.send('aimAssist',false);await new Promise(r=>setTimeout(r,400));
+  assert.notEqual(region.aimAssist,false,'a guest cannot turn it off');
+  host.send('aimAssist','no');await new Promise(r=>setTimeout(r,200));assert.notEqual(region.aimAssist,false,'a non-boolean is ignored');
+  host.send('aimAssist',false);
+  assert.ok(await until(()=>seen.guest.aimAssist===false&&seen.host.aimAssist===false),'the host turns it off for everyone');
+  assert.equal(region.aimAssist,false);
+  host.send('aimAssist',true);
+  assert.ok(await until(()=>seen.guest.aimAssist===true),'and back on');
+  await host.leave();await guest.leave();
+});

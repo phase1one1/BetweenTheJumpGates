@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://free-captain.invalid/schema/conditions.v1.json",
+  "title": "Draft condition AST v1 — shape only",
+  "description": "Unapproved candidate; no evaluation, registry resolution, scope authorization or resource limits beyond local array bounds.",
+  "$ref": "#/$defs/condition",
+  "$defs": {
+    "condition": {"oneOf": [{"$ref":"#/$defs/all"},{"$ref":"#/$defs/any"},{"$ref":"#/$defs/not"},{"$ref":"#/$defs/compare"},{"$ref":"#/$defs/hasFlag"},{"$ref":"#/$defs/hasLicense"},{"$ref":"#/$defs/hasCargo"}]},
+    "id": {"type":"string", "minLength":3, "maxLength":128, "pattern":"^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+(?![\\s\\S])"},
+    "scope": {"enum":["campaign","world","run","character"]},
+    "all": {
+      "type":"object", "additionalProperties":false, "required":["op","version","conditions"],
+      "properties":{"op":{"const":"all"},"version":{"const":1},"conditions":{"type":"array","minItems":1,"maxItems":32,"items":{"$ref":"#/$defs/condition"}}}
+    },
+    "any": {
+      "type":"object", "additionalProperties":false, "required":["op","version","conditions"],
+      "properties":{"op":{"const":"any"},"version":{"const":1},"conditions":{"type":"array","minItems":1,"maxItems":32,"items":{"$ref":"#/$defs/condition"}}}
+    },
+    "not": {
+      "type":"object", "additionalProperties":false, "required":["op","version","condition"],
+      "properties":{"op":{"const":"not"},"version":{"const":1},"condition":{"$ref":"#/$defs/condition"}}
+    },
+    "compare": {
+      "type":"object", "additionalProperties":false, "required":["op","version","metricId","scope","operator","value"],
+      "properties":{"op":{"const":"compare"},"version":{"const":1},"metricId":{"$ref":"#/$defs/id"},"scope":{"$ref":"#/$defs/scope"},"operator":{"enum":["eq","ne","lt","lte","gt","gte"]},"value":{"type":"integer","minimum":-1000000000,"maximum":1000000000}}
+    },
+    "hasFlag": {
+      "type":"object", "additionalProperties":false, "required":["op","version","flagId","scope"],
+      "properties":{"op":{"const":"hasFlag"},"version":{"const":1},"flagId":{"$ref":"#/$defs/id"},"scope":{"$ref":"#/$defs/scope"}}
+    },
+    "hasLicense": {
+      "type":"object", "additionalProperties":false, "required":["op","version","licenseId","scope"],
+      "properties":{"op":{"const":"hasLicense"},"version":{"const":1},"licenseId":{"$ref":"#/$defs/id"},"scope":{"const":"character"}}
+    },
+    "hasCargo": {
+      "type":"object", "additionalProperties":false, "required":["op","version","itemId","scope","quantity"],
+      "properties":{"op":{"const":"hasCargo"},"version":{"const":1},"itemId":{"$ref":"#/$defs/id"},"scope":{"const":"character"},"quantity":{"type":"integer","minimum":1,"maximum":1000000}}
+    }
+  }
+}

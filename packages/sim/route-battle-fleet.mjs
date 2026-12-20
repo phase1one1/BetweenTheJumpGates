@@ -1,0 +1,232 @@
+import {battleTheatre} from './battle-theatres.mjs';
+import {encounterPositionClear,encounterRouteClear,encounterSegmentDistance} from './encounter-locations.mjs';
+import {charterRandom,factionNames,fleetFits,member,navies,navyHull} from './fleet-roster.mjs';
+import {clearanceFactor,driftMargin,fighterHulls,formationSlots,hullRadius} from './formations.mjs';
+import {beginWingVortexArrival} from './jump-fx.mjs';
+import {simRandom} from './sim-random.mjs';
+
+const sizes=[
+  {size:'patrol',cutoff:.30,min:2,max:4,opening:4},
+  {size:'tactical',cutoff:.65,min:5,max:7,opening:7},
+  {size:'fleet',cutoff:.90,min:8,max:12,opening:7},
+  {size:'major',cutoff:1,min:22,max:24,opening:14,seconds:[180,220],headroom:14},
+];
+const localNavies={
+  drazi:{capital:'sun-hawk',cruiser:'sun-hawk',fighter:'sun-hawk'},
+  shadow:{capital:'shadow-vessel',cruiser:'shadow-scout',fighter:'shadow-fighter'},
+  vorlon:{capital:'vorlon-transport',cruiser:'vorlon-transport',fighter:'vorlon-fighter'},
+};
+const plans=new WeakMap(),assembly=new WeakMap();
+// The scheduler reuses its clash object for the next battle.
+export const clearRouteFleet=clash=>plans.delete(clash);
+const range=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
+const alive=craft=>craft&&!craft.destroyed&&!craft.disabled&&craft.hull>0;
+const front=world=>battleTheatre(world)?.outlook.tier==='front';
+const sizeFor=roll=>sizes.find(tier=>roll<tier.cutoff);
+const objectiveFor=(pair,tier)=>tier.size==='major'?'flagship':pair.cargo?'convoy':tier.min>=8?'flagship':undefined;
+const hullFor=(faction,role,random,year)=>localNavies[faction]?.[role]??navyHull(faction,role,random,year);
+const eligible=pair=>pair&&pair.kind!=='occupation'&&[pair.a,pair.b].every(faction=>navies[faction]||localNavies[faction]);
+
+export function routeFleetHeadroom(world,plan){
+  if(plan)return plan.tier.headroom??0;
+  if(world.clash?.phase==='live'&&world.clash.endedAt===null)return plans.get(world.clash)?.tier.headroom??0;
+  return 0;
+}
+
+export function routeFleetDuration(world,random){
+  const seconds=plans.get(world.clash)?.tier.seconds;
+  if(seconds)return seconds[0]+random()*(seconds[1]-seconds[0]);
+}
+
+export function routeFleetTrafficHeld(world){
+  const clash=world.clash,plan=plans.get(clash);
+  return plan?.tier.size==='major'&&(clash.phase==='abstract' ||
+    clash.phase==='live'&&clash.endedAt===null&&plan.reserves.some(side=>side.length));
+}
+
+function majorRoster(world,faction,side,target,random){
+  const hull=role=>hullFor(faction,role,random,world.campaignYear);
+  const fighter=(faction==='rangers'?side.find(hullId=>fighterHulls.has(hullId)):undefined)??hull('fighter');
+  const escort=()=>hull(localNavies[faction]?'cruiser':'frigate');
+  const hulls=[hull('capital'),fighter,hull('cruiser'),fighter,escort(),fighter,escort(),fighter,fighter,escort(),fighter,fighter];
+  hulls.length=target;
+  if(side.includes('cargo'))hulls.splice(1,0,'cargo');
+  return hulls;
+}
+
+export function routeClashScale(world,clash){
+  const plan=plans.get(clash);
+  if(!plan||clash.phase==='idle')return;
+  return {size:plan.tier.size,objective:plan.objective};
+}
+
+// Sample once per selected front contact, so placement retries reuse the same
+// order of battle. A preview neither spawns ships nor commits a reserve.
+export function prepareRouteFleet(world,pair,count,sides){
+  if(!front(world)||!eligible(pair)||!world.clash||world.clash.authored)return;
+  let plan=plans.get(world.clash);
+  if(!plan||plan.count!==count||plan.row!==pair.id){
+    const tier=sizeFor(simRandom(world)());
+    plan={count,row:pair.id,tier,objective:objectiveFor(pair,tier)};
+    plans.set(world.clash,plan);
+  }
+  const random=charterRandom('front-fleet|'+world.systemId+'|'+world.campaignYear+'|'+count+'|'+pair.id);
+  const total=plan.tier.min+Math.floor(random()*(plan.tier.max-plan.tier.min+1));
+  const factions=[pair.a,pair.b],cargoSide=sides.findIndex(side=>side.includes('cargo'));
+  const protectedSide=cargoSide>=0?cargoSide:plan.objective==='flagship'?1:-1;
+  if(plan.tier.size==='major'){
+    const roster=sides.map((side,i)=>majorRoster(world,factions[i],side,i===0?Math.floor(total/2):Math.ceil(total/2),random));
+    return {...plan,roster,protectedSide,required:sides.map((_,i)=>i===cargoSide?5:4)};
+  }
+  const required=sides.map((_,i)=>i===cargoSide?2:1);
+  const roster=sides.map((side,i)=>{
+    const hulls=side.slice(),year=world.campaignYear;
+    if(plan.tier.min>=8)hulls[0]=hullFor(factions[i],i===protectedSide?'capital':'cruiser',random,year);
+    return hulls;
+  });
+  // Balance the two wings while retaining the transport and its armed lead.
+  const original=sides[0].length+sides[1].length;
+  const wanted=Math.max(total,Math.min(original,plan.tier.max),required[0]+required[1]);
+  const targets=[Math.floor(wanted/2),Math.ceil(wanted/2)];
+  if(cargoSide===0&&targets[0]<2){targets[0]=2;targets[1]=wanted-2;}
+  roster.forEach((hulls,i)=>{
+    hulls.length=Math.min(hulls.length,targets[i]);
+    while(hulls.length<targets[i])hulls.push(hullFor(factions[i],random()<.75?'fighter':'cruiser',random,world.campaignYear));
+  });
+  return {...plan,roster,protectedSide,required};
+}
+
+export function routeFleetOpening(plan,capacity){
+  const total=Math.min(capacity,plan.tier.opening);
+  const opening=plan.required.map((minimum,i)=>plan.roster[i].slice(0,minimum));
+  if(opening[0].length+opening[1].length>total)return null;
+  while(opening[0].length+opening[1].length<total){
+    const available=[0,1].filter(i=>opening[i].length<plan.roster[i].length);
+    if(!available.length)break;
+    const side=available.reduce((a,b)=>opening[a].length<=opening[b].length?a:b);
+    opening[side].push(plan.roster[side][opening[side].length]);
+  }
+  return opening;
+}
+
+export function commitRouteFleet(world,plan,waves,axis){
+  const protectedWave=waves[plan.protectedSide];
+  const target=plan.objective==='convoy'?protectedWave?.members.find(craft=>craft.hullId==='cargo'):protectedWave?.members[0];
+  const major=plan.tier.size==='major';
+  const progress=major?{lastArrival:0,lastContact:0,damage:0,sampleAt:0,ids:new Set(waves.flatMap(wave=>wave.members.map(craft=>craft.id)))}:undefined;
+  plans.set(world.clash,{...plan,axis,target,defender:protectedWave?.faction,progress,next:major?12:24,
+    reserves:plan.roster.map((side,i)=>side.slice(waves[i].members.length))});
+}
+
+export function routeFleetDisengaged(world,waves){
+  const clash=world.clash,plan=plans.get(clash),progress=plan?.progress;
+  if(!progress)return false;
+  const elapsed=clash.elapsed;
+  if(world.shots.some(shot=>progress.ids.has(shot.ownerId)))progress.lastContact=elapsed;
+  if(elapsed>=progress.sampleAt){
+    const damage=waves.reduce((total,wave)=>wave.members.reduce((sum,ship)=>
+      Object.values(ship.damageBy??{}).reduce((n,hit)=>n+hit,sum),total),0);
+    if(damage!==progress.damage)progress.lastContact=elapsed;
+    progress.damage=damage;
+    progress.sampleAt=elapsed+1;
+  }
+  // Give the next wave its scheduled interval and room to retry a blocked
+  // jump point. A capacity or placement failure cannot prolong a dead fight.
+  if(plan.reserves.some(side=>side.length)&&elapsed-progress.lastArrival<65)return false;
+  return elapsed-Math.max(progress.lastArrival,progress.lastContact)>=30;
+}
+
+export function routeFleetTarget(world,faction){
+  const plan=plans.get(world.clash);
+  if(plan?.objective==='flagship'&&plan.tier.size!=='major'&&plan.defender!==faction&&alive(plan.target))return plan.target;
+}
+
+export function routeFleetOutcome(world){
+  const plan=plans.get(world.clash);
+  if(!plan?.target)return;
+  if(plan.target.departed)return plan.defender;
+  if(!alive(plan.target))return world.clash.sides.find(faction=>faction!==plan.defender);
+}
+
+export const isCommittedRouteFleet=world=>!!plans.get(world.clash)?.reserves;
+export const isRouteFleetWave=(world,wave)=>wave.clashId!==undefined&&world.clash?.waveIds?.includes(wave.id)&&isCommittedRouteFleet(world);
+
+export function routeFleetReserve(world){
+  const plan=plans.get(world.clash);
+  if(!plan)return 0;
+  if(world.clash.phase==='abstract')return plan.tier.opening;
+  if(world.clash.phase==='live'&&world.clash.endedAt===null)
+    return Math.min(plan.tier.size==='major'?plan.tier.opening:4,plan.reserves?.reduce((count,side)=>count+side.length,0)??0);
+  return 0;
+}
+
+function reserveWing(world,plan,wave,side,hulls,existing,pilots,center){
+  const major=plan.tier.size==='major';
+  const offsets=formationSlots(hulls,major?'line':'wedge',wave.members.length);
+  const direction=side===0?-1:1,dx=Math.cos(plan.axis),dz=Math.sin(plan.axis);
+  for(const flank of major?[1.25,-1.25,1.55,-1.55]:[1,-1,1.35,-1.35]){
+    const origin={x:center.x+direction*(dx*1800-dz*flank*2150),y:center.y+direction*300,
+      z:center.z+direction*(dz*1800+dx*flank*2150)};
+    const yaw=Math.atan2(center.x-origin.x,center.z-origin.z),c=Math.cos(yaw),s=Math.sin(yaw);
+    const poses=offsets.map(({x,y,t})=>({x:origin.x+x*c+t*s,y:origin.y+y,z:origin.z-x*s+t*c,yaw}));
+    const goals=poses.map(pose=>({x:center.x+pose.x-origin.x,y:center.y+pose.y-origin.y,z:center.z+pose.z-origin.z,yaw,pitch:0}));
+    const wing=hulls.map((hullId,i)=>{
+      const name=(factionNames[wave.faction]??wave.faction)+' '+fleetFits[hullId].name;
+      return Object.assign(member(wave.id+'-reserve-'+(wave.members.length+i),hullId,name),poses[i],
+        {vx:0,vy:0,vz:0,fleetFaction:wave.faction});
+    });
+    if(major)beginWingVortexArrival(wing);
+    if(wing.some((craft,i)=>{
+      const radius=hullRadius(craft.hullId),pose=poses[i];
+      const distance=point=>major?encounterSegmentDistance(point,craft,pose):range(point,pose);
+      return !encounterPositionClear(world,pose,radius)||
+        major&&(!encounterPositionClear(world,craft,radius)||!encounterRouteClear(world,craft,pose,radius))||
+        !encounterRouteClear(world,pose,goals[i],radius)||
+        pilots.some(pilot=>distance(pilot)<3000)||
+        existing.some(other=>{
+          const gap=Math.max(350,clearanceFactor*(radius+hullRadius(other.hullId))+driftMargin);
+          if(distance(other)<gap)return true;
+          const target=major&&other.inTransit&&other.missionVortex?.shared?.target;
+          return target&&distance({x:target[0],y:target[1],z:target[2]})<gap;
+        });
+    }))continue;
+    wing.forEach((craft,i)=>assembly.set(craft,goals[i]));
+    return wing;
+  }
+}
+
+export function routeReserveApproach(craft){
+  const center=assembly.get(craft);
+  if(center&&(craft.npcTarget||craft.aggressor||range(craft,center)<650))assembly.delete(craft);
+  return assembly.get(craft);
+}
+
+export function advanceRouteReserves(world,waves,capacity,pilots){
+  const clash=world.clash,plan=plans.get(clash);
+  if(!plan?.reserves||!pilots.length||clash.elapsed<plan.next)return;
+  plan.next=clash.elapsed+4;
+  if(capacity<1)return;
+  const existing=[...(world.traffic??[]),...(world.ambientTraffic??[]),...(world.raiders??[]),...(world.targets??[]),
+    ...world.fleetWaves.flatMap(wave=>wave.members)].filter(craft=>!craft.destroyed);
+  const order=[0,1].sort((a,b)=>waves[a].members.filter(alive).length-waves[b].members.filter(alive).length);
+  const major=plan.tier.size==='major';
+  let arrived=false;
+  for(const side of order){
+    const pending=plan.reserves[side],limit=Math.min(major?2:3,pending.length,capacity);
+    for(let count=limit;count>0;count--){
+      const wing=reserveWing(world,plan,waves[side],side,pending.slice(0,count),existing,pilots,clash.center);
+      if(!wing)continue;
+      waves[side].members.push(...wing);
+      existing.push(...wing);
+      pending.splice(0,count);
+      if(major){
+        plan.progress.lastArrival=clash.elapsed;
+        for(const craft of wing)plan.progress.ids.add(craft.id);
+      }
+      capacity-=count;
+      arrived=true;
+      break;
+    }
+  }
+  if(arrived)plan.next=clash.elapsed+(major?34:26);
+}

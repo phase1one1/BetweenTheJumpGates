@@ -1,0 +1,37 @@
+{
+ "param": "weapons.seeker.lockSeconds",
+ "matrix": "duels",
+ "skill": "average",
+ "filter": "aurora-standard vs starfury",
+ "rows": [
+  {
+   "value": 0.4,
+   "metric": 12.076666666666702,
+   "win": 1,
+   "left": 0.8850248873917612,
+   "runs": 20,
+   "label": "mean win time (s)"
+  },
+  {
+   "value": 1,
+   "metric": 12.563333333333413,
+   "win": 1,
+   "left": 0.8915237251608887,
+   "runs": 20,
+   "label": "mean win time (s)"
+  },
+  {
+   "value": 1.5,
+   "metric": 14.586666666666769,
+   "win": 1,
+   "left": 0.8676888818021394,
+   "runs": 20,
+   "label": "mean win time (s)"
+  }
+ ],
+ "target": [
+  15,
+  25
+ ],
+ "interpolated": null
+}

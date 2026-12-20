@@ -1,0 +1,5 @@
+# Regional planetary surfaces
+
+OpenAI ImageGen produced the original region-albedos.png in November 2026. Its four map tiles depict an ochre desert with eroded canyons, a temperate ocean world, a basalt mining world and an icy mineral world. The client uses cropped JPEG textures with in-engine directional lighting and atmospheric shells. The artwork is an interpretation for this game. It does not reproduce a television texture. Seed and generator revision were unavailable.
+
+The four 512 × 512 close-approach materials are original procedural assets. Running `tools/validation/bake-ground-materials.mjs` with the project’s Chromium runtime reproduces the lossless PNGs in `apps/client/terrain`. Red and green store the two components of the surface gradient, blue stores tone, and alpha marks exposed strata, breaking waves, weathered rock edges or ice fractures. The flight renderer blends the material at 187 m and 43 m intervals across three projection planes. The orbital map takes over completely at 12 km from each visible surface point. Local terrain gains full strength inside 360 m.

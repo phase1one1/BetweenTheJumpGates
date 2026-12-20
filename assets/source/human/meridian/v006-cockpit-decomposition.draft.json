@@ -1,0 +1,174 @@
+{
+  "status": "review_only_not_runtime_not_accepted",
+  "asset": "assets/runtime/human/meridian_light_freighter.blockout.v006.glb",
+  "assetSha256": "82f5b7bc9f65d7c59f59f6035d4de97dbf34c4947f74daaa1712ca1fe3bed74e",
+  "rounding": "outward to 0.01 m grid from measured float32 bounds; no runtime margin",
+  "groups": [
+    {
+      "name": "core",
+      "members": [
+        "central_hull"
+      ],
+      "min": [
+        -3,
+        -2,
+        -11
+      ],
+      "max": [
+        3,
+        2,
+        10
+      ]
+    },
+    {
+      "name": "cockpit_floor",
+      "members": [
+        "cockpit_floor"
+      ],
+      "min": [
+        -2,
+        0,
+        -15.5
+      ],
+      "max": [
+        2,
+        0.25,
+        -10
+      ]
+    },
+    {
+      "name": "cockpit_port_frame",
+      "members": [
+        "cockpit_port_frame"
+      ],
+      "min": [
+        -2,
+        0.25,
+        -15.2
+      ],
+      "max": [
+        -1.7,
+        2.41,
+        -10
+      ]
+    },
+    {
+      "name": "cockpit_starboard_frame",
+      "members": [
+        "cockpit_starboard_frame"
+      ],
+      "min": [
+        1.7,
+        0.25,
+        -15.2
+      ],
+      "max": [
+        2,
+        2.41,
+        -10
+      ]
+    },
+    {
+      "name": "cockpit_roof",
+      "members": [
+        "cockpit_roof"
+      ],
+      "min": [
+        -1.71,
+        2.2,
+        -13.75
+      ],
+      "max": [
+        1.71,
+        2.41,
+        -10
+      ]
+    },
+    {
+      "name": "cockpit_aft_bulkhead",
+      "members": [
+        "cockpit_aft_bulkhead"
+      ],
+      "min": [
+        -1.71,
+        0.25,
+        -10.4
+      ],
+      "max": [
+        1.71,
+        2.21,
+        -10
+      ]
+    },
+    {
+      "name": "cargo_port",
+      "members": [
+        "cargo_port",
+        "cargo_rail_port_forward",
+        "cargo_rail_port_aft"
+      ],
+      "min": [
+        -6,
+        -2.41,
+        -5
+      ],
+      "max": [
+        -2.59,
+        1.8,
+        7
+      ]
+    },
+    {
+      "name": "cargo_starboard",
+      "members": [
+        "cargo_starboard",
+        "cargo_rail_starboard_forward",
+        "cargo_rail_starboard_aft"
+      ],
+      "min": [
+        2.59,
+        -2.41,
+        -4
+      ],
+      "max": [
+        6,
+        1.8,
+        7
+      ]
+    },
+    {
+      "name": "drive_port",
+      "members": [
+        "drive_port",
+        "outlet_port"
+      ],
+      "min": [
+        -4.31,
+        -1.4,
+        8
+      ],
+      "max": [
+        -2.09,
+        1.4,
+        14.12
+      ]
+    },
+    {
+      "name": "drive_starboard",
+      "members": [
+        "drive_starboard",
+        "outlet_starboard"
+      ],
+      "min": [
+        2.09,
+        -1.4,
+        8
+      ],
+      "max": [
+        4.31,
+        1.4,
+        14.12
+      ]
+    }
+  ]
+}

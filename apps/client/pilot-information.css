@@ -1,0 +1,98 @@
+.pilot-contact-opportunities{list-style:none;margin:.45rem 0 .75rem;padding:0;display:grid;gap:.55rem}
+.pilot-contact-opportunities li{border-left:2px solid #52606a;padding-left:.7rem}
+.pilot-contact-opportunities p{margin:.2rem 0 .3rem}
+#pilotInformation{box-sizing:border-box;width:min(78rem,94vw);max-height:85dvh;padding:1.2rem 1.4rem;overflow-y:auto}
+#pilotInformation h2,#pilotInformation h3{margin:0}
+#pilotInformation h3{font-size:1rem;color:#9ad4ce}
+.pilot-info-caption{color:#eac38d;margin:.4rem 0 1rem}
+.pilot-info-tabs{display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:1rem}
+.pilot-info-tabs [aria-pressed=true]{border-color:#e6b877;background:#253440}
+.pilot-info-body{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem 1.4rem}
+.pilot-info-body section{min-width:0;border-top:1px solid #355064;padding:.65rem 0}
+.pilot-info-body dl{display:grid;grid-template-columns:minmax(5em,.8fr) minmax(0,1.2fr);gap:.5rem;margin:.9rem 0 0}
+.pilot-info-body dd{margin:0;overflow-wrap:anywhere}
+.pilot-info-body dt{color:#a8c0cd}
+.pilot-info-body details{margin:.75rem 0}
+.pilot-info-body section>button{margin:.35rem .45rem .1rem 0}
+.pilot-cargo-confirm{width:min(30rem,92vw);max-width:92vw;color:#e4edf1;background:#102430;border:1px solid #7291a1;border-radius:.4rem;padding:1.1rem}
+.pilot-cargo-confirm label{display:block;margin:.8rem 0}.pilot-cargo-confirm input{width:5rem;margin-left:.4rem}.pilot-cargo-confirm button{margin:.25rem .5rem .25rem 0}
+.pilot-info-body img{max-width:100%;height:auto}
+.pilot-performance{grid-column:1/-1}
+.pilot-mounts{grid-column:1/-1}
+.mount-layout{display:grid;grid-template-columns:minmax(0, min(46%,32rem)) minmax(0,1fr);gap:1rem;margin-top:.7rem;align-items:start}
+.mount-plan{margin:0;position:relative;isolation:isolate;aspect-ratio:1;border:1px solid #3d5c68;border-radius:.3rem;overflow:hidden;
+  background:linear-gradient(#37576826 1px,transparent 1px) center/10% 10%,linear-gradient(90deg,#37576826 1px,transparent 1px) center/10% 10%,radial-gradient(ellipse,#23404d,#122731 68%,#0c1b24)}
+.mount-hull,.mount-plan>svg{display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.mount-heading{display:flex;align-items:baseline;gap:.8rem}
+.mount-bow{color:#abcbd0;font:600 .72rem/1.5 monospace;letter-spacing:.05em;white-space:nowrap}
+#pilotInformation .mount-slot{position:absolute;translate:-50% -50%;border-radius:.35rem;width:11.7%;aspect-ratio:1;
+  padding:1px;margin:0;overflow:hidden;background:#10222e;border:1px solid #85a5ac;box-shadow:0 1px 5px #000b}
+#pilotInformation .mount-slot[aria-pressed=true]{border:2px solid #ffcf7d;box-shadow:0 0 0 1px #ffcf7d99}
+#pilotInformation .mount-slot:focus-visible{outline:2px solid white;outline-offset:2px}
+#pilotInformation .mount-slot .equipment-illustration{display:block;width:100%;max-width:none;height:100%;border:0;object-fit:cover}
+.mount-inspector>small{color:#9dbac2}
+.mount-inspector h4{margin:.25rem 0 .55rem;font:500 1.35rem/1.15 Georgia,serif;color:#ffdeb0}
+.mount-inspector>p,.mount-empty{font-size:.88rem;line-height:1.35}
+.mount-inspector .mount-card{margin-top:.35rem}
+.pilot-item-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(7.5rem,1fr));gap:.55rem;margin:.7rem 0}
+#pilotInformation .pilot-item-tile{display:flex;min-width:0;min-height:8.2rem;flex-direction:column;align-items:flex-start;gap:.25rem;padding:.45rem;background:linear-gradient(145deg,#203744,#132630);border:1px solid #466270;border-radius:.35rem;text-align:left;box-shadow:inset 0 0 0 2px #0b1820}
+#pilotInformation .pilot-item-tile:hover,#pilotInformation .pilot-item-tile:focus-visible{border-color:#d9ba7b;outline:2px solid #f3d69b;outline-offset:2px}
+#pilotInformation .pilot-item-tile[aria-pressed=true]{border-color:#edc977;box-shadow:inset 0 0 0 2px #775d32,0 0 0 1px #d2af69}
+.pilot-item-tile .equipment-illustration{width:100%;height:5rem;object-fit:contain;pointer-events:none}
+.pilot-item-tile strong{font-size:.82rem;line-height:1.15;overflow-wrap:anywhere}
+.pilot-item-tile small{color:#adc4cd;font-size:.72rem}
+.pilot-item-inspector{grid-column:1/-1;padding:.65rem .8rem!important;border:1px solid #4c6874!important;border-radius:.35rem;background:#101f28}
+.pilot-item-inspector .loot-card-heading{display:flex;align-items:center;gap:.6rem}
+.pilot-item-inspector .equipment-illustration{width:4rem;height:4rem;object-fit:contain}
+.pilot-item-inspector .loot-card-stats{display:block}
+@media(max-width:620px){.pilot-item-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){.mount-layout{grid-template-columns:1fr}.mount-plan{width:min(100%,24rem);justify-self:center}}
+.pilot-performance table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.pilot-performance th,.pilot-performance td{text-align:right;padding:.32rem .2rem;border-bottom:1px solid #293d48}
+.pilot-performance th:first-child{text-align:left}
+@media(max-width:620px){.pilot-info-body{grid-template-columns:1fr}#pilotInformation{padding:.85rem}.pilot-info-tabs button{padding:.4rem}.pilot-performance th,.pilot-performance td{font-size:.82rem}}
+.pilot-item-confirm .equipment-illustration{width:5rem;height:5rem;object-fit:contain;display:block;margin:.5rem 0}.pilot-item-confirm p{overflow-wrap:anywhere}
+
+.pilot-debts ul{margin:.6rem 0 0;padding-left:1.1rem;font-size:.85rem}
+.pilot-debts h4{margin:.8rem 0 0;font-size:.9rem}
+.pilot-training{grid-column:1/-1}
+.pilot-training-points{color:#f4c578;font-size:1.1em}
+.pilot-training-summary,.pilot-training-actions{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap}
+.pilot-training-summary{justify-content:space-between;margin-bottom:.45rem}
+.pilot-training-actions strong{color:#9ad4ce}
+.pilot-training>.pilot-training-notice{margin:.35rem 0 .7rem}
+.pilot-training-detail p{margin:.55rem 0}
+.pilot-training-detail [aria-current=true]{color:#78e2c6}
+#pilotInformation .pilot-training-detail button:not(:disabled){background:#f4c578;color:#121f28;font-weight:bold}
+@media(min-width:801px) and (max-height:800px){
+  #pilotInformation:has(.pilot-training){max-height:94dvh;padding:.8rem 1.4rem}
+  #pilotInformation:has(.pilot-training) :is(.pilot-info-caption,.pilot-info-tabs){margin:.25rem 0 .55rem}
+}
+.pilot-training-grid{display:grid;grid-template-columns:11rem minmax(0,1fr) 15rem;gap:1rem;align-items:start}
+.pilot-training-areas,.pilot-training-path{display:flex;flex-direction:column}
+.pilot-training-areas{gap:.4rem}
+.pilot-training-paths{display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;gap:.5rem}
+.pilot-training h4{color:#eac38d;margin:.35rem 0}
+.pilot-training-path h4{height:2.5rem;display:flex;align-items:center;margin:0}
+#pilotInformation .pilot-training-areas button{width:100%;height:3.5rem;padding:.35rem .5rem;text-align:left;margin:0;font-size:.8rem;line-height:1.15;overflow-wrap:anywhere}
+.pilot-training-node{height:4.25rem;display:grid;grid-template-columns:3.5rem minmax(0,1fr);align-items:center;gap:.45rem}
+#pilotInformation .pilot-training-node button{position:relative;display:grid;place-items:center;width:3.5rem;height:3.5rem;padding:.15rem;margin:0}
+.pilot-training-node button img{width:100%;height:100%;object-fit:contain}
+.pilot-training-node[data-state=locked] button img{opacity:.45}
+.pilot-training-node[data-state=learned] button{border-color:#78e2c6}
+.pilot-training-node[data-state] button[aria-pressed=true]{border-color:#ffce81;outline:2px solid #ffce81;outline-offset:1px;background:#253d47}
+.pilot-training-node-label{min-width:0;display:flex;flex-direction:column;gap:.2rem;font-size:.83rem;line-height:1.15;overflow-wrap:anywhere}
+.pilot-training-node-rank{color:#a8c3ca;font-size:.8rem}
+.pilot-training-link{height:1.15rem;color:#78e2c6;padding-left:1.25rem;line-height:1;font-size:1.2rem}
+.pilot-training-requirement{color:#eac38d}
+.pilot-training-level{color:#aac5cc}
+.pilot-training-node+.pilot-training-node{margin-top:1.15rem}
+.pilot-capacity-current{display:block;color:#9ad4ce;margin-bottom:.5rem}
+.pilot-capacity-rank{display:grid;grid-template-columns:auto 1fr 1.4fr auto;gap:.35rem;align-items:baseline;text-align:right;font-size:.8rem;line-height:1.6;font-variant-numeric:tabular-nums}
+.pilot-capacity-rank[aria-current=true]{color:#ffce81;background:#253440}
+.pilot-training [aria-pressed=true]{border-color:#e6b877;background:#253440}
+.pilot-training-detail{background:#122938;border-left:2px solid #78e2c6;padding:.8rem}
+.pilot-training-detail button{margin:.6rem .4rem 0 0}
+.pilot-training-detail button,.pilot-training-actions button{min-width:7rem}
+.pilot-training-notice{color:#eac38d;font-size:.9rem}
+@media(max-width:800px){.pilot-training-grid{grid-template-columns:1fr}.pilot-training-paths{grid-auto-flow:row}.pilot-training-areas{flex-flow:row wrap}}

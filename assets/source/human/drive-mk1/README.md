@@ -1,0 +1,9 @@
+# Drive Mk1 — original WIP equipment blockout
+
+Original procedural inspection model for the example `outfit.human.drive_mk1`, **not** an approved content record, usable reactor/drive system, canonical ship machinery or production asset. No external geometry or imagery; source tier inspired/original. The editable generator is not a Blender file. Asset-use approval, reviewed provenance owner and art review remain outstanding.
+
+Run `node assets/source/human/drive-mk1/generate.mjs`; output `assets/runtime/human/drive_mk1.blockout.v001.glb`. Four simple boxes represent a drive housing, aft outlet and two cooling rails. Units are meters, right-handed +X right, +Y up, −Z forward; `drive_root` and `install_origin` are identity at `(0,0,0)`. `engine_01` is a candidate visual outlet at `(0,0,1.6)` on local +Z. This module anchor is **not** an approved ship-level engine socket or evidence that effects can be spawned there. The ~2 × 1.2 × 3.2 m outline is a provisional inspection scale and may not fit the stated size-2 slot; no fit contract or comparison has been performed.
+
+`node --test assets/source/human/drive-mk1/validate.test.mjs` checks local box data, 48 nondegenerate indexed triangles, named transforms and negative corruption cases. No glTF import, effect alignment, in-engine fit, collisions, LODs, UV/texture, thermal behavior, actual flight, reference-backed art or hardware performance is established. Do not mark this asset or the sample content pack ready from these tests.
+
+2026-11-21: generator SHA-256 `8ee377c7e38c098849ce18d074d4356f716c6f900eccae5401aaddec066fead0`; GLB SHA-256 `e81af7c932530c7d1898f01bb5768039fbe20d3f43a639ef4dd0d3b3505e3cb2`. Two structural/negative tests passed; Khronos validator reported 0 errors, 0 warnings and 2 informational empty anchor nodes. No renderer/fit review was performed in this task.

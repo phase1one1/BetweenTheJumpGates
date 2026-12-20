@@ -1,0 +1,787 @@
+{
+  "version": 2,
+  "failurePlates": {
+    "1": {
+      "ward-lost": "_failure/ch1-ward-lost.webp",
+      "cargo-lost": "_failure/ch1-cargo-lost.webp",
+      "seized": "_failure/ch1-seized.webp"
+    },
+    "2": {
+      "ward-lost": "_failure/ch2-ward-lost.webp",
+      "cargo-lost": "_failure/ch2-cargo-lost.webp",
+      "seized": "_failure/ch2-seized.webp"
+    },
+    "3": {
+      "ward-lost": "_failure/ch3-ward-lost.webp",
+      "cargo-lost": "_failure/ch3-cargo-lost.webp",
+      "seized": "_failure/ch3-seized.webp"
+    },
+    "4": {
+      "ward-lost": "_failure/ch4-ward-lost.webp",
+      "coriana-rescue": "ch4-into-the-fire/outcome-rescue.webp",
+      "coriana-cover": "ch4-into-the-fire/outcome-unaligned.webp",
+      "cargo-lost": "_failure/ch4-cargo-lost.webp",
+      "seized": "_failure/ch4-seized.webp"
+    },
+    "5": {
+      "ward-lost": "_failure/ch5-ward-lost.webp",
+      "cargo-lost": "_failure/ch5-cargo-lost.webp"
+    }
+  },
+  "contracts": {
+    "intercept": "_contract/intercept.webp",
+    "convoy": "_contract/convoy.webp",
+    "delivery": "_contract/delivery.webp",
+    "supply": "_contract/supply.webp",
+    "observation": "_contract/observation.webp",
+    "strike": {
+      "alias": "intercept"
+    },
+    "favour": {
+      "alias": "intercept"
+    }
+  },
+  "missions": {
+    "ch1-firing-line": {
+      "chapter": 1,
+      "brief": "ch1-firing-line/brief.webp",
+      "outcomes": [
+        {
+          "id": "garibaldi",
+          "terminal": ["log/garibaldi", "log/receipt"],
+          "file": "ch1-firing-line/outcome-garibaldi.webp"
+        },
+        {
+          "id": "londo",
+          "terminal": "log/londo",
+          "file": "ch1-firing-line/outcome-londo.webp"
+        }
+      ],
+      "failures": {
+        "lost/tellMara": "ward-lost",
+        "traderLost/reportLoss": "ward-lost"
+      }
+    },
+    "ch1-mind-war": {
+      "chapter": 1,
+      "brief": "ch1-mind-war/brief.webp",
+      "outcomes": [
+        {
+          "id": "registered",
+          "terminal": "ashore/homeward",
+          "chose": [
+            "corps/register"
+          ],
+          "file": "ch1-mind-war/outcome-registered.webp"
+        },
+        {
+          "id": "free",
+          "terminal": "ashore/homeward",
+          "chose": [
+            "corps/unregistered"
+          ],
+          "file": "ch1-mind-war/outcome-free.webp"
+        }
+      ],
+      "failures": {
+        "ferryLost/homewardAlone": "ward-lost"
+      }
+    },
+    "ch1-chrysalis": {
+      "chapter": 1,
+      "brief": "ch1-chrysalis/brief.webp",
+      "outcomes": [
+        {
+          "id": "whole",
+          "terminal": "record/whole",
+          "file": "ch1-chrysalis/outcome-whole.webp"
+        },
+        {
+          "id": "copy",
+          "terminal": ["record/copy", "record/shift"],
+          "file": "ch1-chrysalis/outcome-copy.webp"
+        }
+      ],
+      "failures": {
+        "seized/reportSeizure": "seized"
+      }
+    },
+    "side-foundry": {
+      "chapter": 1,
+      "brief": "side-foundry/brief.webp",
+      "outcomes": [
+        {
+          "id": "posted",
+          "terminal": "price/posted",
+          "file": "side-foundry/outcome-posted.webp"
+        },
+        {
+          "id": "shortage",
+          "terminal": "price/shortage",
+          "file": "side-foundry/outcome-shortage.webp"
+        }
+      ],
+      "failures": {
+        "lapsed/close": "cargo-lost"
+      }
+    },
+    "side-elder": {
+      "chapter": 1,
+      "brief": "side-elder/brief.webp",
+      "outcomes": [
+        {
+          "id": "rite",
+          "terminal": "rite/observe",
+          "file": "side-elder/outcome-rite.webp"
+        }
+      ],
+      "failures": {
+        "lost/tellElder": "cargo-lost"
+      }
+    },
+    "ch2-geometry": {
+      "chapter": 2,
+      "brief": "ch2-geometry/brief.webp",
+      "outcomes": [
+        {
+          "id": "answer",
+          "terminal": "gift/answer",
+          "file": "ch2-geometry/outcome-answer.webp"
+        },
+        {
+          "id": "tool",
+          "terminal": "gift/tool",
+          "file": "ch2-geometry/outcome-tool.webp"
+        }
+      ],
+      "failures": {
+        "lost/pity": "ward-lost"
+      }
+    },
+    "ch2-coming-of-shadows": {
+      "chapter": 2,
+      "brief": "ch2-coming-of-shadows/brief.webp",
+      "outcomes": [
+        {
+          "id": "thanks",
+          "terminal": "thanks/stay",
+          "file": "ch2-coming-of-shadows/outcome-thanks.webp"
+        }
+      ],
+      "failures": {
+        "transportLost/names": "ward-lost"
+      }
+    },
+    "ch2-twilight": {
+      "chapter": 2,
+      "brief": "ch2-twilight/brief.webp",
+      "outcomes": [
+        {
+          "id": "fall",
+          "terminal": "fall/keep",
+          "file": "ch2-twilight/outcome-fall.webp"
+        }
+      ],
+      "failures": {
+        "fallAfter/keepAfter": "seized",
+        "fallLost/keepLost": "ward-lost"
+      }
+    },
+    "side-missing": {
+      "chapter": 2,
+      "brief": "side-missing/brief.webp",
+      "outcomes": [
+        {
+          "id": "lawful",
+          "terminal": "sera/lawful",
+          "file": "side-missing/outcome-lawful.webp"
+        },
+        {
+          "id": "chose",
+          "terminal": "away/tellNella",
+          "chose": [
+            "sera/fled"
+          ],
+          "file": "side-missing/outcome-chose.webp"
+        }
+      ],
+      "failures": {
+        "ferryLost/emptySpace": "ward-lost"
+      }
+    },
+    "side-body": {
+      "chapter": 2,
+      "brief": "side-body/brief.webp",
+      "outcomes": [
+        {
+          "id": "farewell",
+          "terminal": "settle/farewell",
+          "file": "side-body/outcome-farewell.webp"
+        }
+      ],
+      "failures": {
+        "tenderLost/silence": "ward-lost"
+      }
+    },
+    "side-kindness": {
+      "chapter": 2,
+      "brief": "side-kindness/brief.webp",
+      "outcomes": [
+        {
+          "id": "family",
+          "terminal": "gift/family",
+          "file": "side-kindness/outcome-family.webp"
+        },
+        {
+          "id": "kept",
+          "terminal": "gift/kept",
+          "file": "side-kindness/outcome-kept.webp"
+        }
+      ],
+      "failures": {
+        "lost/tellEdda": "cargo-lost"
+      }
+    },
+    "compact-vorlon": {
+      "chapter": 2,
+      "brief": "compact-vorlon/brief.webp",
+      "outcomes": [
+        {
+          "id": "sign",
+          "terminal": "offer/sign",
+          "file": "compact-vorlon/outcome-sign.webp"
+        },
+        {
+          "id": "not-yet",
+          "terminal": "offer/notYet",
+          "file": "compact-vorlon/brief.webp"
+        }
+      ]
+    },
+    "compact-vorlon-break": {
+      "chapter": 2,
+      "outcomes": [
+        {
+          "id": "break",
+          "terminal": "reckoning/break",
+          "file": "compact-vorlon-break/outcome-break.webp"
+        },
+        {
+          "id": "kept-faith",
+          "terminal": "reckoning/keepFaith",
+          "file": "compact-vorlon/brief.webp"
+        }
+      ],
+      "briefAlias": "compact-vorlon"
+    },
+    "compact-vorlon-quill": {
+      "chapter": 3,
+      "brief": "compact-vorlon-quill/brief.webp",
+      "outcomes": [
+        {
+          "id": "sign",
+          "terminal": "offer/sign",
+          "file": "compact-vorlon-quill/outcome-sign.webp"
+        },
+        {
+          "id": "not-yet",
+          "terminal": "offer/notYet",
+          "file": "compact-vorlon-quill/brief.webp"
+        }
+      ]
+    },
+    "compact-vorlon-quill-break": {
+      "chapter": 3,
+      "outcomes": [
+        {
+          "id": "break",
+          "terminal": "reckoning/break",
+          "file": "compact-vorlon-quill-break/outcome-break.webp"
+        },
+        {
+          "id": "kept-faith",
+          "terminal": "reckoning/keepFaith",
+          "file": "compact-vorlon-quill/brief.webp"
+        }
+      ],
+      "briefAlias": "compact-vorlon-quill"
+    },
+    "compact-shadow": {
+      "chapter": 2,
+      "brief": "compact-shadow/brief.webp",
+      "outcomes": [
+        {
+          "id": "sign",
+          "terminal": "offer/sign",
+          "file": "compact-shadow/outcome-sign.webp"
+        },
+        {
+          "id": "not-yet",
+          "terminal": "offer/notYet",
+          "file": "compact-shadow/brief.webp"
+        }
+      ]
+    },
+    "compact-shadow-break": {
+      "chapter": 2,
+      "outcomes": [
+        {
+          "id": "break",
+          "terminal": "reckoning/break",
+          "file": "compact-shadow-break/outcome-break.webp"
+        },
+        {
+          "id": "kept-faith",
+          "terminal": "reckoning/keepFaith",
+          "file": "compact-shadow/brief.webp"
+        }
+      ],
+      "briefAlias": "compact-shadow"
+    },
+    "ch3-severed-dreams": {
+      "chapter": 3,
+      "brief": "ch3-severed-dreams/brief.webp",
+      "outcomes": [
+        {
+          "id": "home",
+          "terminal": "deported/home",
+          "file": "ch3-severed-dreams/outcome-home.webp"
+        }
+      ],
+      "failures": {
+        "wardLost/names": "ward-lost",
+        "defenseFailed/report": null
+      }
+    },
+    "ch3-ship-of-tears": {
+      "chapter": 3,
+      "brief": "ch3-ship-of-tears/brief.webp",
+      "outcomes": [
+        {
+          "id": "bester",
+          "terminal": "manifest/bester",
+          "file": "ch3-ship-of-tears/outcome-bester.webp"
+        },
+        {
+          "id": "kept",
+          "terminal": ["manifest/kept", "manifest/cut"],
+          "file": "ch3-ship-of-tears/outcome-kept.webp"
+        }
+      ],
+      "failures": {
+        "wreckReport/report": "cargo-lost"
+      }
+    },
+    "ch3-shadow-dancing": {
+      "chapter": 3,
+      "brief": "ch3-shadow-dancing/brief.webp",
+      "outcomes": [
+        {
+          "id": "line",
+          "terminal": [
+            "vafter/vend",
+            "nafter/nend"
+          ],
+          "file": "ch3-shadow-dancing/outcome-line.webp"
+        },
+        {
+          "id": "morden",
+          "terminal": [
+            "sorelDebrief/send",
+            "sorelRecoveryDebrief/send"
+          ],
+          "file": "ch3-shadow-dancing/outcome-morden.webp"
+        },
+        {
+          "id": "garibaldi",
+          "terminal": "civilianDebrief/tend",
+          "chose": [
+            "choose/turn"
+          ],
+          "file": "ch3-shadow-dancing/outcome-garibaldi.webp"
+        }
+      ],
+      "failures": {
+        "lineLost/lineReport": "ward-lost",
+        "mercyLost/vlost": "ward-lost",
+        "sorelLostDebrief/lost": "cargo-lost",
+        "civilianLostDebrief/lost": "ward-lost",
+        "packageLostDebrief/slost": "cargo-lost",
+        "podsLost/nlost": "ward-lost"
+      }
+    },
+    "side-pier": {
+      "chapter": 3,
+      "brief": "side-pier/brief.webp",
+      "outcomes": [
+        {
+          "id": "vote",
+          "terminal": "vote/done",
+          "file": "side-pier/outcome-vote.webp"
+        }
+      ],
+      "failures": {
+        "lost/tell": "seized"
+      }
+    },
+    "ranger-quiet-cargo": {
+      "chapter": 3,
+      "brief": "ranger-quiet-cargo/brief.webp",
+      "outcomes": [
+        {
+          "id": "arrived",
+          "terminal": [
+            "arrived/close",
+            "lateArrival/close"
+          ],
+          "file": "ranger-quiet-cargo/outcome-arrived.webp"
+        }
+      ],
+      "failures": {
+        "lost/tell": "ward-lost"
+      }
+    },
+    "ranger-long-watch": {
+      "chapter": 3,
+      "brief": "ranger-long-watch/brief.webp",
+      "outcomes": [
+        {
+          "id": "commission",
+          "terminal": "jump/commission",
+          "file": "ranger-long-watch/outcome-commission.webp"
+        }
+      ],
+      "failures": {
+        "lost/tell": "cargo-lost"
+      }
+    },
+    "ch4-apotheosis": {
+      "chapter": 4,
+      "brief": "ch4-apotheosis/brief.webp",
+      "outcomes": [
+        {
+          "id": "count",
+          "terminal": "count/count",
+          "file": "ch4-apotheosis/outcome-count.webp"
+        }
+      ],
+      "failures": {
+        "lost/lost": "ward-lost"
+      }
+    },
+    "ch4-long-night": {
+      "chapter": 4,
+      "brief": "ch4-long-night/brief.webp",
+      "outcomes": [
+        {
+          "id": "council",
+          "terminal": "councilEnd/done",
+          "chose": [
+            "registry/council"
+          ],
+          "file": "ch4-long-night/outcome-council.webp"
+        },
+        {
+          "id": "fee",
+          "terminal": "lineEnd/done",
+          "chose": [
+            "registry/fee"
+          ],
+          "file": "ch4-long-night/outcome-fee.webp"
+        },
+        {
+          "id": "clinic",
+          "terminal": "clinicOnly/done",
+          "file": "ch4-long-night/brief.webp"
+        }
+      ],
+      "failures": {
+        "seized/seized": "seized"
+      }
+    },
+    "ch4-into-the-fire": {
+      "chapter": 4,
+      "brief": "ch4-into-the-fire/brief.webp",
+      "outcomes": [
+        {
+          "id": "vorlon",
+          "terminal": "quiet/count",
+          "choseAny": [
+            "lastOrderV/stand",
+            "lastOrderV/stay"
+          ],
+          "file": "ch4-into-the-fire/outcome-vorlon.webp"
+        },
+        {
+          "id": "shadow",
+          "terminal": "quiet/count",
+          "choseAny": [
+            "lastOrderS/stand",
+            "lastOrderS/stay"
+          ],
+          "file": "ch4-into-the-fire/outcome-shadow.webp"
+        },
+        {
+          "id": "unaligned",
+          "terminal": "quiet/count",
+          "choseAny": [
+            "lastOrderN/line",
+            "lastOrderN/wrecks"
+          ],
+          "file": "ch4-into-the-fire/outcome-unaligned.webp"
+        }
+      ],
+      "failures": {
+        "relieved/names": "coriana-cover"
+      },
+      "failureEvents": {
+        "relieved/names": {"node": "challenge", "event": "rescue", "kind": "coriana-rescue"}
+      }
+    },
+    "side-proxima": {
+      "chapter": 4,
+      "brief": "side-proxima/brief.webp",
+      "outcomes": [
+        {
+          "id": "free",
+          "terminal": "welcome/done",
+          "file": "side-proxima/outcome-free.webp"
+        }
+      ],
+      "failures": {
+        "drivenOff/home": "cargo-lost",
+        "missedScreen/home": "cargo-lost",
+        "rescueLost/home": "cargo-lost"
+      }
+    },
+    "ch4-darkness-light": {
+      "chapter": 4,
+      "brief": "ch4-darkness-light/brief.webp",
+      "outcomes": [
+        {
+          "id": "home",
+          "terminal": "home/done",
+          "file": "ch4-darkness-light/outcome-home.webp"
+        }
+      ],
+      "failures": {
+        "broken/run": "ward-lost",
+        "overrun/run": "ward-lost"
+      }
+    },
+    "ch4-endgame": {
+      "chapter": 4,
+      "brief": "ch4-endgame/brief.webp",
+      "outcomes": [
+        {
+          "id": "earth",
+          "terminal": "marcus/done",
+          "file": "ch4-endgame/outcome-earth.webp"
+        }
+      ],
+      "failures": {
+        "chorusLost/on": "ward-lost",
+        "glassed/home": "cargo-lost"
+      }
+    },
+    "ch5-tragedy": {
+      "chapter": 5,
+      "brief": "ch5-tragedy/brief.webp",
+      "outcomes": [
+        {
+          "id": "caught",
+          "terminal": [
+            "caught/heave",
+            "stopped/heave"
+          ],
+          "choseAny": [
+            "runaway/hide",
+            "cadet/hide"
+          ],
+          "file": "ch5-tragedy/outcome-caught.webp"
+        },
+        {
+          "id": "ashore",
+          "terminal": "ashore/ashore",
+          "file": "ch5-tragedy/outcome-ashore.webp"
+        },
+        {
+          "id": "handover",
+          "terminal": "handover/done",
+          "file": "ch5-tragedy/outcome-handover.webp"
+        }
+      ],
+      "failures": {
+        "hungry/report": "cargo-lost"
+      }
+    },
+    "ch5-ragged-edge": {
+      "chapter": 5,
+      "brief": "ch5-ragged-edge/brief.webp",
+      "outcomes": [
+        {
+          "id": "thanks",
+          "terminal": "thanks/done",
+          "file": "ch5-ragged-edge/outcome-thanks.webp"
+        }
+      ],
+      "failures": {
+        "lost/home": "ward-lost",
+        "scattered/home": "cargo-lost",
+        "late/home": "cargo-lost"
+      }
+    },
+    "ch5-movements": {
+      "chapter": 5,
+      "brief": "ch5-movements/brief.webp",
+      "outcomes": [
+        {
+          "id": "registry",
+          "terminal": "registry/sent",
+          "chose": [
+            "fall/registry"
+          ],
+          "file": "ch5-movements/outcome-registry.webp"
+        },
+        {
+          "id": "paid",
+          "terminal": "settled/paid",
+          "chose": [
+            "fall/family"
+          ],
+          "file": "ch5-movements/outcome-paid.webp"
+        }
+      ],
+      "failures": {
+        "escaped/report": "cargo-lost",
+        "grounded/report": "cargo-lost"
+      }
+    },
+    "ch5-fall": {
+      "chapter": 5,
+      "brief": "ch5-fall/brief.webp",
+      "outcomes": [
+        {
+          "id": "crowned",
+          "terminal": "replayEnd/done",
+          "file": "ch5-fall/outcome-crowned.webp"
+        },
+        {
+          "id": "who",
+          "terminal": "frameLast/on",
+          "chose": [
+            "forward/who"
+          ],
+          "file": "ch5-fall/outcome-who.webp"
+        },
+        {
+          "id": "want",
+          "terminal": "frameLast/on",
+          "chose": [
+            "forward/want"
+          ],
+          "file": "ch5-fall/outcome-want.webp"
+        }
+      ]
+    },
+    "ch5-objects-at-rest": {
+      "alias": "ch5-fall"
+    },
+    "side-remembrance": {
+      "chapter": 5,
+      "brief": "side-remembrance/brief.webp",
+      "outcomes": [
+        {
+          "id": "rite",
+          "terminal": "list/rite",
+          "file": "side-remembrance/outcome-rite.webp"
+        },
+        {
+          "id": "sold",
+          "terminal": "list/sold",
+          "file": "side-remembrance/outcome-sold.webp"
+        }
+      ],
+      "failures": {
+        "lost/tell": "cargo-lost"
+      }
+    },
+    "culture-house": {
+      "chapter": 4,
+      "brief": "culture-house/brief.webp",
+      "outcomes": [
+        {
+          "id": "receipt",
+          "terminal": "acknowledge/receipt",
+          "file": "culture-house/outcome-receipt.webp"
+        }
+      ],
+      "failures": {
+        "lost/tell": "cargo-lost"
+      }
+    },
+    "corps-stand-down": {
+      "chapter": 1,
+      "brief": "corps-stand-down/brief.webp",
+      "outcomes": [
+        {
+          "id": "filed",
+          "terminal": [
+            "terms/audit",
+            "terms/statement"
+          ],
+          "file": "corps-stand-down/outcome-filed.webp"
+        }
+      ],
+      "failures": {
+        "terms/decline": "seized"
+      }
+    },
+    "convoy-clinic-stock": {
+      "chapter": 1,
+      "brief": "convoy-clinic-stock/brief.webp",
+      "outcomes": [
+        {
+          "id": "receipt",
+          "terminal": "receipt/send",
+          "file": "convoy-clinic-stock/outcome-receipt.webp"
+        }
+      ],
+      "failures": {
+        "late/tell": "cargo-lost"
+      }
+    },
+    "convoy-zagros": {
+      "chapter": 2,
+      "brief": "convoy-zagros/brief.webp",
+      "outcomes": [
+        {
+          "id": "delivered",
+          "terminal": "delivered/log",
+          "file": "convoy-zagros/outcome-delivered.webp"
+        }
+      ],
+      "failures": {
+        "lost/record": "ward-lost"
+      }
+    },
+    "convoy-valens-ledger": {
+      "chapter": 2,
+      "brief": "convoy-valens-ledger/brief.webp",
+      "outcomes": [
+        {
+          "id": "office",
+          "terminal": [
+            "office/ask",
+            "office/leave"
+          ],
+          "file": "convoy-valens-ledger/outcome-office.webp"
+        }
+      ],
+      "failures": {
+        "brief/decline": "cargo-lost",
+        "lost/tell": "cargo-lost"
+      }
+    }
+  }
+}

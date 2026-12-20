@@ -1,0 +1,5 @@
+# Default input fixture: specification mapping review
+
+The existing conflict check establishes that 39 actions have no collisions in declared overlapping contexts, but a collision-free swap or replacement can still contradict the §36.2 reference. This independent static transcription checks the actual draft fixture's 39 action-to-default-input assignments and the explicitly specified hold semantics for brake, boost and freelook. Its negative cases swap the R/F actions, replace jump's J with K and change brake to press; each remains a potential defect even without a duplicate key. Run `node --test tools/validation/input-bindings-spec-review.test.mjs tools/validation/input-bindings.test.mjs`.
+
+Browser `KeyboardEvent.code` and mouse-button names remain proposed physical-key interpretations. This does not test event handling, operating-system/browser shortcut conflicts, full input contexts, reassignment, accessibility, international layouts, gamepad/keyboard steering, hint generation or acceptance of the action registry. The fixture remains unapproved and is not gameplay implementation.
