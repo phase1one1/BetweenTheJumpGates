@@ -378,7 +378,7 @@ export function renameFittedOutfits(seat,before){
     }
   }
 }
-// Item boosts (spec 27.2): a stored boost list is kept as saved. A Rare without one is a one-boost Rare. A Unique without one gets its boosts
+// Item boosts (spec 19.1): a stored boost list is kept as saved. A Rare without one is a one-boost Rare. A Unique without one gets its boosts
 // rolled from its id (deterministic), except while it is fitted: its ship id names the old outfit, so it stays main-only until unfitted.
 export function refreshItemStats(item,mounted){
   if(item?.rarity===ELITE_RARITY){

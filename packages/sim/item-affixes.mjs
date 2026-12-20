@@ -1,5 +1,5 @@
 // Item boosts (affixes) for Rare and Unique hardware. Pure: no sim state, no clock, no randomness except the bytes handed in.
-// Spec 27.2; design docs/reviews/item-affix-design-20261127.md; data content/loot/affixes.json.
+// Spec 19.1; design docs/reviews/item-affix-design-20261127.md; data content/loot/affixes.json.
 //
 // An item carries a list of boosts: [{key:'damage',value:5,main:true},{key:'fireRate',value:6.5}].
 //   Rare   main = one of the three published steps (qualityIndex 1-3); the 2nd and 3rd boost each roll in at the same chance

@@ -267,7 +267,7 @@ export const chapterFiveMissions=[
   // withdraws, and every crewless hull dies with it. G'Kar's 2262 lines sit in scene text and hails (his scene voices stay gated on the
   // surrender flag, canon-speakers.json). Saves already past 5.3 never get it (the `resolved` predicate under `not`).
   {
-    id:'ch5-ragged-edge',version:6,kind:'campaign',chapter:5,
+    id:'ch5-ragged-edge',version:7,kind:'campaign',chapter:5,
     canon:{event:'Raiders flying Centauri colours hit Alliance shipping; Garibaldi goes into Drazi space with G’Kar after a witness and comes back with a Centauri insignia; he has started drinking again',episode:'The Ragged Edge',year:2262},
     title:'5.2 · The Ragged Edge',
     contact:{name:'Michael Garibaldi',role:'Alliance intelligence',systemId:'epsilon',portId:'station'},
@@ -292,7 +292,7 @@ export const chapterFiveMissions=[
       },
       zagros:{
         title:'Zagros',
-        text:'Fly to Zagros, by New Harbor, Meridian Spur and Coriana, and dock at the Shuttle Head. The witness is waiting at the dock.',
+        text:'Fly to Zagros, by New Harbor, Vega and Coriana, and dock at the Shuttle Head. The witness is waiting at the dock.',
         hails:[{id:'traffic',speaker:'Zagros traffic (Drazi)',text:'Alliance civilian. Dock. Do not loiter. Loiterers are suspicious. Suspicious ships are shot.',systemId:'zagros',trigger:{kind:'presence'}}],
         objective:{type:'dock',systemId:'zagros',portId:'zagros-port'},
         onSuccess:'witness'
@@ -730,7 +730,7 @@ export const chapterFiveMissions=[
 // ---------------- 5.4 The Fall of Centauri Prime (chapter and campaign finale) ----------------
 // Why canon holds: the bombardment, the President's visit and arrest, the Regent's death, Londo's crowning and the withdrawal from the
 // Alliance happen whatever the pilot does; a lost line lets canon happen without the pilot and still flies the coda. The dark ship
-// always survives (it withdraws), so what steers Centauri Prime stays hidden. Exception to spec 3.1 rule 5, as in 4.3: the fleet, the
+// always survives (it withdraws), so what steers Centauri Prime stays hidden. Exception to spec 3.1, canon ships, as in 4.3: the fleet, the
 // bombardment ships and the crewless line are mortal and evenly matched; the President's flagship is invulnerable and covered by strain.
 const canonFall=[flag('canon.centauriWithdrawn',true),flag('canon.londoEmperor',true)];
 const crewlessGroups=['crewless','raiders','drones','drones2','drones3'];

@@ -95,7 +95,7 @@ export const meridian = describeLoadout().drive;
 const idleInput = Object.freeze({ thrust: 0, strafe: 0, lift: 0, brake: false, turn: 0, look: 0, roll: 0, fire: false, kinetic: false,
   interact: false, power: '', drift: false, overdrive: false });
 const inputTimeout = 0.4;
-// Spec 6.3 governor: speed above the drive limit bleeds off over this many
+// Spec 6.4 governor: speed above the drive limit bleeds off over this many
 // seconds (exponential time constant) with a small absolute floor so it settles.
 export const speedGovernorSeconds = 2.5;
 const governorFloor = 0.5;

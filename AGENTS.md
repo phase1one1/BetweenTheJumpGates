@@ -5,8 +5,11 @@
 - **Finish delegated work (owner 2026-12-16).** Track every delegated item through validation, review, commit and merge. Report what remains incomplete, who owns the next step and any blocker. For visual changes, present before-and-after evidence. The owner’s visual approval also authorizes commit and merge of the reviewed changes. Do not ask for a second approval. For other changes, ask for merge approval as soon as the batch is ready unless already authorized. Commit reviewed work promptly, continue independent tasks while awaiting decisions and confirm each merge with its revision and any pending checks.
 
 - Delegate implementation to an agent by default. The coordinator reviews the work, gives feedback and verifies it before accepting it. The coordinator makes fixes of a few lines itself, then reviews and tests them as usual.
-- Before implementing, read the sections of `Babylon5_Free_Captain_Design_Spec.md` that your brief names, Grep the spec for any other topic you touch, and read the recent `docs/status.md` entries for your area. Never read either file whole: together they are about 650 KB. Entries from 2026-11-26 and earlier are in `docs/status-archive.md`; search it only when you need that history.
-- The spec's setup and acceptance gates are plans, not evidence that something is done. The W0 packages are scaffolding (`docs/w0-scaffolding.md`): their draft types are not accepted contracts, and gameplay that depends on a contract waits until that contract is accepted. Shared contracts, lockfiles and migrations are owned by the coordinator.
+- Before implementing, read the sections of `Babylon5_Free_Captain_Design_Spec.md` that your brief names, Grep the spec for any other topic you touch, and read the recent `docs/status.md` entries for your area. Never read either file whole: the spec alone is about 1.3 MB, over half of it generated tables. Entries from 2026-11-26 and earlier are in `docs/status-archive.md`; search it only when you need that history.
+- **The spec describes the game as it is now (owner 2026-12-20).** It must be complete enough to rebuild the game from it alone.
+  - Write rules, numbers and formulas, each once, in the section that owns it. Put no history, dates, plans or reasons for past changes in it; those go in `docs/status.md`.
+  - A change to a rule or number updates its section in the same commit.
+- The W0 packages are scaffolding (`docs/w0-scaffolding.md`): their draft types are not accepted contracts, and gameplay that depends on a contract waits until that contract is accepted. Shared contracts, lockfiles and migrations are owned by the coordinator.
 - Never reset campaign data during routine setup. Record the checks you actually ran, limitations, asset provenance and review evidence.
 - `node scripts/doctor.mjs` gives a quick diagnostic of the host machine.
 - When the owner asks to set an earlier numbered story episode as the next mission in a named Sortie world, read [the rewind-sortie-mission project skill](skills/rewind-sortie-mission/SKILL.md).
@@ -83,6 +86,7 @@ These rules come from problems that cost time or caused defects in past sessions
 
 ### Content rules that break tests
 - After any change to `content/missions/*.mjs` or to generated contract types, run `node tools/reports/write-quest-guide.mjs`, or `apps/client/quest-guide.test.mjs` fails.
+- After a change to missions or to data in the spec's appendices (hulls, weapons, outfits, systems, ports, goods, factions, crews), run `node tools/reports/write-spec.mjs`. It rewrites Appendix A and B in the spec.
 - Bump `version` on every mission definition you change, then run `node tools/reports/write-mission-version-hashes.mjs` (`consequences-content.test.mjs` fails when content changed but the version didn't). A change to `content/missions/coop-policy.mjs` alone needs a `policyVersion` bump. Pins in other tests still need updating by hand.
 - `validateAllContent()` (`packages/sim/content-validation.mjs`) shape-checks the runtime JSON under `content/` and `packages/sim/*.json`. Add a check to `contentChecks` for every new content file. The host only logs problems at boot, unless `B5_STRICT_CONTENT=1` is set.
 - Every mission needs a `brief` (`BRIEF_REQUIRED` in `packages/sim/mission-brief.mjs`) with no spoilers: never name an enemy or a ship that first appears after the start node. Test fixtures use `testBrief`.
@@ -196,7 +200,7 @@ Start with `docs/reviews/mission-evaluation.md`. It maps each check to its comma
 
 ### Documentation, review and art
 - **Status entries.** Each accepted change gets a dated entry in `docs/status.md`: what was checked, the actual results and what is unverified. Agents don't edit `docs/status.md`. They put the entry text (Markdown, no commit hash) at the end of their report, and the coordinator adds it at the top when committing.
-- Record an owner design decision in the spec, or in the accepted contract, at the time it is made.
+- When the owner makes a design decision, change the spec to say how the game works once the change is built, and record the decision itself in the status entry.
 - **Visual work** (models, stations, UI):
   - Send the owner before-and-after pictures and wait for sign-off before committing.
   - **Ship model references (owner 2026-12-04).** Review every ship design against the Starship Modeler Babylon 5 gallery: https://www.starshipmodeler.com/b5/bab5ship.htm (index of built kits, many angles per ship), for example the Starfury page https://www.starshipmodeler.com/b5/starfury.htm. Model and reviewer agents fetch the pages for the hull and compare silhouette, proportions, colours and markings in side-by-sides (`tools/validation/ship-model-render.mjs --refs`). Reference images stay private: keep downloads in `.tmp/`, never commit them.

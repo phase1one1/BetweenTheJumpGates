@@ -1,4 +1,4 @@
-// Owner rule (spec 27.2): every Unique always carries its full set of boosts plus one signature capability. This sweep covers every
+// Owner rule (spec 19.1): every Unique always carries its full set of boosts plus one signature capability. This sweep covers every
 // way an item can be Unique, from the real catalog and grade tables: a rolled Unique grade (<id>_u), a catalog outfit whose own tier
 // is Unique (the compact exclusives), and named auxiliary gear. Each must have an implemented signature with sim behaviour.
 import assert from 'node:assert/strict';

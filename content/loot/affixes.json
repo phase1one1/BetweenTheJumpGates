@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "note": "Item boosts (affixes) for Rare and Unique hardware. Spec 27.2; design docs/reviews/item-affix-design-20261127.md. Ranges are budget / weight, snapped to 0.5 below 10 and to 1 from 10; a Unique pool larger than three boosts has its per-boost Unique budget scaled by 3 / pool size, never below 0.75, so a full pool of five stays within 1.25 times the secondary budget of three full boosts (power-bound trim, reviewed 2026-11-27).",
+  "note": "Item boosts (affixes) for Rare and Unique hardware. Spec 19.1; design docs/reviews/item-affix-design-20261127.md. Ranges are budget / weight, snapped to 0.5 below 10 and to 1 from 10; a Unique pool larger than three boosts has its per-boost Unique budget scaled by 3 / pool size, never below 0.75, so a full pool of five stays within 1.25 times the secondary budget of three full boosts (power-bound trim, reviewed 2026-11-27).",
   "rareExtraChancePercent": 30,
   "maxRareBoosts": 3,
   "valueStep": 0.5,

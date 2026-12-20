@@ -64,7 +64,7 @@ export function triggerMissionHails(region,run,node,commit,now=simNow(region)) {
     try{missionTransaction(region,()=>{
       (run.hailReceipts??=[]).push(receipt);
       const said=livingSpeaker(region,run,hail);
-      // Old run snapshots may carry the retired " · Original adaptation" suffix on a canon speaker (spec 3.1(4)): drop it.
+      // Old run snapshots may carry the retired " · Original adaptation" suffix on a canon speaker (spec 3.5): drop it.
       (run.hailEvents??=[]).push({id,speaker:String(said.speaker??'').replace(/ · Original adaptation$/,''),text:said.text,systemId:hail.systemId,expiresAt:now+hailVisibleMs,audience:pilots.map(p=>sessionDigest(p.id)),...(hail.urgent===true&&{urgent:true}),...(hail.interrupt===true&&{interrupt:true})});
       // The receipt is retained for once-only semantics; only recent payloads
       // are needed for delivery, keeping each persisted run bounded.

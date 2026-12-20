@@ -4,7 +4,7 @@
 |---|---|
 | Mission | `convoy-zagros`, independent arc, source version 14 |
 | Setting | From 2259, after `convoy-clinic-stock` resolves. Relief traffic through Zagros during the supply crisis. |
-| Contact | Renske Vahl, convoy master at Copper Exchange |
+| Contact | Renske Vahl, convoy master at Mokafa Station |
 | Direction | Vahl gives the departure order. Quiet Margin calls the attack. No canon principal gives orders here. |
 
 ## Player fantasy

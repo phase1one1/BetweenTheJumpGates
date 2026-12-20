@@ -34,7 +34,7 @@ export {trafficProfile,shipBudgetFor};
 export {navyWarship,navyTrafficShip} from './fleet-rivals.mjs';
 
 // No hull is canon by itself (owner 2026-12-05): a ship is a canon set piece only when a mission employs it as one and marks it
-// `invulnerable` (spec rule 5). The old per-hull list (technomage, sun-hawk; 2026-11-27) is gone.
+// `invulnerable` (spec 3.1, canon ships). The old per-hull list (technomage, sun-hawk; 2026-11-27) is gone.
 
 const alliedPorts=new Set(['epsilon','new_harbor','wayfarer','riftwatch','copper_exchange']);
 const namedRoutes=[

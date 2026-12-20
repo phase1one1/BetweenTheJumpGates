@@ -147,6 +147,7 @@ export function validateAccess(data,options={}){
       if(zone.closedFrom!==undefined){
         if(!zone.closedFrom||typeof zone.closedFrom!=='object'||!flags.includes(zone.closedFrom.flag)||zone.closedFrom.reason!==undefined&&(typeof zone.closedFrom.reason!=='string'||!zone.closedFrom.reason))problems.push(w+' zone '+zone.id+': closedFrom needs a registered canon flag and an optional reason');
       }
+      if(zone.openedBy!==undefined&&(typeof zone.openedBy!=='string'||!/^[a-z0-9][a-z0-9-]{0,63}$/.test(zone.openedBy)||zone.default))problems.push(w+' zone '+zone.id+': openedBy must name a mission, and the default zone needs none');
       if(zone.goods!==undefined){
         if(!zone.goods||typeof zone.goods!=='object'||Array.isArray(zone.goods))problems.push(w+' zone '+zone.id+': goods must be a map');
         else for(const [id,quote] of Object.entries(zone.goods)){
@@ -419,6 +420,7 @@ export function pilotContactsView(account,year,homeLabel=()=>null,graph=null,gat
 // Personal state: account.consequences.access = {[stationId]:[zoneId,...]} holds granted NON-default zones only.
 // The default zone is always held. A grant also grants the prerequisites it needs (decision: cascade, because whether a
 // prerequisite is already held cannot be known when a definition is validated). A revoke also revokes dependents.
+// A zone's openedBy names a mission: once the world has resolved it, however it ended, every pilot holds the zone (read at use, never stored).
 // Closing (closedFrom flag, warrant, Psi Corps pursuit) is read at use and never deletes a grant.
 const stationIndex=new Map(accessRegistry.stations.map(s=>[s.stationId,s]));
 const stationByPort=new Map(accessRegistry.stations.map(s=>[s.portId,s]));
@@ -434,13 +436,13 @@ export function psiClearanceClosed(stationId,{year=2258,flags={},psiTier=0}={}){
   if(psiTier<3)return false;
   try{return !!envelopeRow(stationId,year,flags)?.row.controller.includes('earth');}catch{return false;}
 }
-// ctx = {year, flags, localHeat, psiTier}; graph is anything with year and flags (the mission graph or a run's state).
+// ctx = {year, flags, resolved, localHeat, psiTier}; graph is anything with year, flags and resolved (the mission graph or a run's state).
 export function accessContext(personal,graph,stationId,localHeat=0){
-  return {year:graph?.year??2258,flags:graph?.flags??{},localHeat:Number(localHeat)||0,psiTier:psiTierOfHeat(personal?.psi?.heat),stationId};
+  return {year:graph?.year??2258,flags:graph?.flags??{},resolved:graph?.resolved??[],localHeat:Number(localHeat)||0,psiTier:psiTierOfHeat(personal?.psi?.heat),stationId};
 }
 export const accountAccessContext=(account,graph,stationId)=>accessContext(peekAccountConsequences(account),graph,stationId,account?.localHeat?.[stationId]);
-function heldZones(personal,station){
-  const held=new Set(station.zones.filter(z=>z.default).map(z=>z.id)),stored=personal?.access?.[station.stationId];
+function heldZones(personal,station,resolved=[]){
+  const held=new Set(station.zones.filter(z=>z.default||z.openedBy&&resolved.includes(z.openedBy)).map(z=>z.id)),stored=personal?.access?.[station.stationId];
   if(Array.isArray(stored))for(const id of stored)if(zoneOf(station,id))held.add(id);
   return held;
 }
@@ -456,7 +458,7 @@ function zoneClosedReason(station,zone,ctx){
 // A zone whose prerequisite is closed reads as closed too. Absent personal data means only the default zone.
 export function accessZoneStates(personal,stationId,ctx={}){
   const station=accessStationById(stationId);if(!station)return null;
-  const held=heldZones(personal,station),out=new Map();
+  const held=heldZones(personal,station,ctx.resolved),out=new Map();
   const visit=zone=>{
     const done=out.get(zone.id);if(done)return done;
     const parents=zone.requires.map(id=>visit(zoneOf(station,id))),isHeld=held.has(zone.id),closed=zoneClosedReason(station,zone,ctx);
@@ -498,8 +500,9 @@ export function setWorldAccessContext(world,getter){if(typeof getter==='function
 export const worldGraph=world=>{const get=world&&worldAccess.get(world);return get?get():null;};
 // Usable NON-default zones at a berth, or null when there are none (every pilot with no grant): callers then change nothing.
 export function zoneIdsFor(account,portId,world){
-  const station=accessStationAtPort(portId);if(!station||!account?.consequences?.access?.[station.stationId]?.length)return null;
-  const ids=usableZoneIds(account.consequences,station.stationId,accountAccessContext(account,worldGraph(world),station.stationId)).filter(id=>!zoneOf(station,id).default);
+  const station=accessStationAtPort(portId),graph=worldGraph(world);
+  if(!station||!account?.consequences?.access?.[station.stationId]?.length&&!station.zones.some(z=>z.openedBy&&graph?.resolved?.includes(z.openedBy)))return null;
+  const ids=usableZoneIds(peekAccountConsequences(account),station.stationId,accountAccessContext(account,graph,station.stationId)).filter(id=>!zoneOf(station,id).default);
   return ids.length?ids:null;
 }
 // Zone-only additions. Both are additive: they never remove or reprice anything a default pilot sees.

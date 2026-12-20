@@ -103,7 +103,7 @@ test('a hull is canon only by mission context: a story mission may spawn any of 
     contact:{name:'Captain',role:'Dispatcher',systemId:'epsilon',portId:'station'},premise:'A canon ship is present.',stakes:'None.',
     requirements:{},start:'work',rewards:{credits:10},nodes:{work:{title:'Watch',text:'Watch it pass.',objective:{type:'wait',seconds:30},
       enter:[{type:'spawn',group:'cameo',systemId:'epsilon',position:[2000,0,2000],ships:[ship],hostile:false}],onSuccess:'success',onFailure:'failure',timeout:60}}});
-  // Owner 2026-12-05: no hull is canon by itself; the mission marks a canon ship invulnerable (spec rule 5).
+  // Owner 2026-12-05: no hull is canon by itself; the mission marks a canon ship invulnerable (spec 3.1, canon ships).
   for(const hullId of ['technomage','sun-hawk'])for(const invulnerable of [true,false])
     assert.doesNotThrow(()=>validateMissionDefinitions([mission({hullId,role:'cameo',invulnerable})]),hullId+' invulnerable '+invulnerable);
 });

@@ -1,4 +1,4 @@
-// Signature capabilities of the NON-WEAPON Unique hardware (spec 27.2; design docs/reviews/item-affix-design-20261127.md part 3.2;
+// Signature capabilities of the NON-WEAPON Unique hardware (spec 19.1; design docs/reviews/item-affix-design-20261127.md part 3.2;
 // data content/loot/affixes.json `signatures`). Authoritative sim: nothing here is client state.
 //
 // A pilot owns a trait when a Unique of its base item is fitted (for example courierScreen_u_m1003_rc50), a catalog outfit whose own

@@ -3,9 +3,9 @@
 | | |
 |---|---|
 | Canon event | A White Star meets a Shadow vessel it cannot fight, and has to run (*Messages from Earth*, S3) |
-| Year, place | 2260-2261; Babylon 5, Teshar Gate, Luminous Reach |
+| Year, place | 2260-2261; Babylon 5, Psi Draconis, Sigma Draconis |
 | Contact | Marcus Cole (`epsilon/station`, Sera Imani's counter, approach `bar`) after `ranger-quiet-cargo` is completed; same gate as Quiet Cargo |
-| Directors | Marcus Cole (in person); Ranger Tiriel (original, White Star Arashan); Adrian Kell (original Shadow agent, private channel); Teshar Gate Control (original); Delenn (closing scene at Babylon 5) |
+| Directors | Marcus Cole (in person); Ranger Tiriel (original, White Star Arashan); Adrian Kell (original Shadow agent, private channel); Psi Draconis Control (original); Delenn (closing scene at Babylon 5) |
 | Kind, version | arc, `version: 5`, `sideHelp: 'holds'`, chapter 3 side arc. Success on either fork qualifies for the Ranger commission (`packages/sim/white-star.mjs` `rangerChoices`, keyed on the choice ids `hold` and `hunt`) |
 
 ## Player fantasy
@@ -15,17 +15,17 @@ You are the second road. A new White Star and your ship each carry a copy of the
 
 | Node | Player does | Sees and hears | Feeling | Threat, owner | Can fail by | Duration |
 |---|---|---|---|---|---|---|
-| `watch` | Accept | Marcus, two cups of tea; his voice about Luminous Reach (`rangers.quietCargo`) | trust | none | — | 30 s |
-| `muster` | Fly to Teshar Gate, dock | — | — | none | — | about 70 s |
+| `watch` | Accept | Marcus, two cups of tea; his voice about Sigma Draconis (`rangers.quietCargo`) | trust | none | — | 30 s |
+| `muster` | Fly to Psi Draconis, dock | — | — | none | — | about 70 s |
 | `arashan` | Launch | Tiriel gives you the second copy; her jump engine is slow and she will open her point past the lane | weight | none | — | 30 s |
 | `screen` | Fly out to the rendezvous past the lane (3.3 km) | Arashan waiting, charging. Tiriel says "It is not quick, and it is not quiet." | quiet before | none | — | about 30 s |
 | `kell` | **Fork**: run for the gate, or run Kell down first | The black ship tears out of hyperspace between you and the gate; Tiriel jumps out ("One of us must get through"); Kell's offer | dread, then the real choice | the unknown contact (invulnerable set piece, never fires) | — | 30-60 s |
-| `hold` | Get past Kell's two corsairs waiting on the gate approach (1.6 km short of the gate) and jump through the Teshar Gate jumpgate to Luminous Reach (4.4 km from the rendezvous) | Teshar Gate Control's beat on the corsairs, Kell's goodbye, the black ship drifting toward the gate | flight | 2 green Salt Jackals on the pilot, **player** | 4 min (the black ship reaches the gate) | 1-3 min |
+| `hold` | Get past Kell's two corsairs waiting on the gate approach (1.6 km short of the gate) and jump through the Psi Draconis jumpgate to Sigma Draconis (4.4 km from the rendezvous) | Psi Draconis Control's beat on the corsairs, Kell's goodbye, the black ship drifting toward the gate | flight | 2 green Salt Jackals on the pilot, **player** | 4 min (the black ship reaches the gate) | 1-3 min |
 | `hunt` → `rejoin` | Down Kell's yacht (green Salt Jackal) past the outer marker, then the same run for the gate | Kell: "I am flattered, Captain. Truly."; the beat at `rejoin` | greed, then flight | yacht on the pilot, then 2 corsairs on the pilot; **player** | 3 min, then 3.5 min | 2-4 min |
-| `jump` | Return six jumps to Babylon 5 and land to accept the commission (`requirePresence`) | Luminous Reach, then Babylon 5. Delenn and Marcus meet you by the Blue Sector window. Delenn recalls your choice. | earned | none | — | untimed return, then 60 s |
+| `jump` | Return six jumps to Babylon 5 and land to accept the commission (`requirePresence`) | Sigma Draconis, then Babylon 5. Delenn and Marcus meet you by the Blue Sector window. Delenn recalls your choice. | earned | none | — | untimed return, then 60 s |
 | `lost` | Tell Marcus | The black ship sat across the gate; the copy went stale | — | none | — | 30 s |
 
-A pilot destroyed during a run recovers at the Teshar Gate port (the engine's rule for every mission) with the clock still running: in practice, losing the ship loses the race to the gate.
+A pilot destroyed during a run recovers at the Psi Draconis port (the engine's rule for every mission) with the clock still running: in practice, losing the ship loses the race to the gate.
 
 ## Forks
 
@@ -81,7 +81,7 @@ A pilot destroyed during a run recovers at the Teshar Gate port (the engine's ru
     {"flag": "rangers.longWatch", "meaning": "held (ran for the gate as Tiriel ordered) or hunted (ran Kell down first)", "payoff": "ranger-long-watch jump: Delenn's voice; the Ranger commission (white-star.mjs rangerChoices)"}
   ],
   "payoffs": [
-    {"flag": "rangers.quietCargo", "from": "ranger-quiet-cargo", "how": "Marcus's voice at `watch`: not mentioning Luminous Reach (sold), or Kell has a name now (held); Kell himself returns at `kell`"}
+    {"flag": "rangers.quietCargo", "from": "ranger-quiet-cargo", "how": "Marcus's voice at `watch`: not mentioning Sigma Draconis (sold), or Kell has a name now (held); Kell himself returns at `kell`"}
   ],
   "secret": null
 }

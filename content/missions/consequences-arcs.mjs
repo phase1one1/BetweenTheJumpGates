@@ -10,9 +10,9 @@ import {landmarkPoint} from '../../packages/sim/mission-routes.mjs';
 // Story pass (version 2, 2026-11-25, docs/reviews/arc-story-review-20261125.md): text only. Every id, objective, choice id,
 // effect, requirement, fee and reward is unchanged from version 1. The text now ties each arc to the year it is played in:
 // Clark's Earth and its Ministry of Peace (2259 on), the missing ships and silent lanes civilians see from 2258
-// (Spec 3.1(7)), the Narn-Centauri war and its refugees, the Corps' black gloves and ratings, and Babylon 5's quiet guest
+// (Spec 3.3), the Narn-Centauri war and its refugees, the Corps' black gloves and ratings, and Babylon 5's quiet guest
 // quarters. Invented incidents are game fiction.
-// Version 4 (2026-11-25, docs/reviews/arc-canon-cameos-20261125.md): named canon cameos under Spec 3.1(4) and 3.1(4a). Canon
+// Version 4 (2026-11-25, docs/reviews/arc-canon-cameos-20261125.md): named canon cameos under Spec 3.5 and 3.6. Canon
 // characters speak only through presence hails (message channel), each gated by `when` to the years and status registered in
 // content/consequences/canon-speakers.json, each speaker header ending in the original-adaptation label. All their lines are
 // original; the only verbatim phrase is one allowlisted entry in content/consequences/canon-phrases.json. Cameos are text
@@ -30,7 +30,7 @@ const cargo=(id,name,quantity=1)=>({type:'cargo',id,name,quantity});
 // `voices` ({speaker,text,when?}, presentation only) on the five arcs that had no canon voice (now version 4), and the
 // pier-petition ivanova-seceded header without the rank word, since she is a Captain in the last weeks of 2261 (version 5).
 // Version 5/6 (2026-11-26, docs/reviews/canon-pivot-lines-20261126.md): every canon line rewritten for weight (same speakers,
-// years, gates and facts), Sheridan's voice at the pier-holding brief after the secession, and one pivot line (3.1(4b)):
+// years, gates and facts), Sheridan's voice at the pier-holding brief after the secession, and one pivot line (spec 3.6):
 // Ivanova's 2261 open-channel challenge, heard as a recording on the Zagros convoy channel. Text only, as before.
 // Version 6/7 (2026-11-26, second pivot pass): Sheridan's secession address repeated by Ivanova (pier-petition, now 2260-2261
 // only), Sheridan's ISN interview on the Tau Ceti berth screen (pier-wayfarer), and Kosh's avalanche line repeated by Ivanova
@@ -47,7 +47,7 @@ const cargo=(id,name,quantity=1)=>({type:'cargo',id,name,quantity});
 // P5 chapter 3 (2026-11-27): Holding the Pier (pier-petition, pier-wayfarer, pier-holding) is merged into the side story side-pier and
 // corps-courier into 3.2 Ship of Tears (content/missions/chapter3.mjs); corps-quiet-word, which needed corps-courier, is cut (plan section 5).
 // Dialogue pass (2026-12-03, docs/plans/dialogue-style.md): speech and scene text only, every arc up by one.
-const arcVersionById={'convoy-clinic-stock':13,'convoy-zagros':15,'corps-stand-down':10,'convoy-valens-ledger':13};
+const arcVersionById={'convoy-clinic-stock':13,'convoy-zagros':15,'corps-stand-down':10,'convoy-valens-ledger':14};
 const arcBriefs={
   'corps-stand-down':{job:'Choose a supervised audit or a signed statement of conduct for Tamsin Roke to file.',success:'You accept the audit or sign the statement, and the immediate pursuit ends.',failure:'You refuse both, or you abandon the mission.',risks:['psi-attention','lasting-choices','faction-standing']},
   'convoy-clinic-stock':{job:'Buy four crates of Medical supplies, carry them together, and dock at Narn’s Relief Anchorage within 30 minutes. Time spent docked counts.',success:'One pilot delivers all four crates at the Narn homeworld.',failure:'The crates are not delivered before the timer expires, or you abandon the mission.',risks:['time-pressure','war-lane']},
@@ -56,7 +56,7 @@ const arcBriefs={
 };
 const arc=(id,title,contactInfo,premise,stakes,requirements,start,rewards,nodes)=>({id,version:arcVersionById[id]??3,kind:'arc',title,contact:contactInfo,premise,brief:arcBriefs[id],stakes,requirements,start,rewards:{credits:rewards,failureCredits:0},nodes});
 // Canon cameo hails: a presence transmission on the message channel, labelled, in a slot so year variants never double up.
-// No per-line "Original adaptation" label (spec 3.1(4), owner 2026-11-29: the credits say dialogue is an original adaptation).
+// No per-line "Original adaptation" label (spec 3.5, owner 2026-11-29: the credits say dialogue is an original adaptation).
 const adaptation='';
 const cameo=(id,slot,voice,text,systemId,when)=>({id,slot,speaker:voice+adaptation,text,systemId,trigger:{kind:'presence'},...(when&&{when})});
 // Docked canon line (node voice): presentation only, labelled, gated by `when` to the registered years.
@@ -69,7 +69,6 @@ const decline=(label,text)=>choice('decline',label,text,'failure');
 
 const roke={name:'Tamsin Roke',role:'Psi Corps liaison',systemId:'proxima',portId:'proxima-port'};
 const vahl={name:'Renske Vahl',role:'Convoy master',systemId:'copper_exchange',portId:'copper_exchange-port'};
-const teague={name:'Oswin Teague',role:'Relief ledger clerk',systemId:'valens_passage',portId:'valens_passage-port'};
 
 // convoy-clinic-stock: the crates must reach Narn within 30 minutes, including time spent docked.
 const clinicWindow=1800;
@@ -132,7 +131,7 @@ const arcMissions=[
       lost:choiceNode('The convoy did not get through','The colony never received the food. The colony was short already. Now it is shorter.',[
         choice('record','Record the loss','No fee. Vahl trusts you less.','failure',[contact('convoy_master',-3)])]),
     }),
-  arc('convoy-valens-ledger','Cargo for the Front: a ledger for the Valens office',teague,
+  arc('convoy-valens-ledger','Cargo for the Front: a ledger for the Valens office',vahl,
     'A relief office at Valens Passage keeps a ledger of what every convoy brought to the front. Its clerk, Oswin Teague, wants Mokafa Station\'s copy brought by a pilot who flew the lanes.',
     'A sealed ledger to Valens Passage. No planned combat. 180 cr. Teague needs the convoy’s call signs to check the depot receipt against the departure entry.',
     {resolved:['convoy-zagros'],minYear:2259},'brief',180,{

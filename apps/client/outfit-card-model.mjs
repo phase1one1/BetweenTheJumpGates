@@ -177,7 +177,7 @@ function rollLine(item,outfit){
   const suffix=/damage/.test(label)?(unit==='%'?'%':''):unit?' '+unit:'';
   return amount>0?['+'+fmt(amount,2)+suffix+' '+(label||'bonus')]:[];
 }
-// Item boosts (spec 27.2): the main boost first, then one line per extra boost. The stored list wins; a grade without one has its main boost only.
+// Item boosts (spec 19.1): the main boost first, then one line per extra boost. The stored list wins; a grade without one has its main boost only.
 export function boostLines(subject){
   const {item,outfit}=subject;
   if(subject.grade==='regular')return [];

@@ -98,7 +98,7 @@ export function attachMissionEngine(room,authored,checkpoint){
   let builtKey=boardKey(),definitions=[...authored,...board()];
   validateMissionDefinitions(definitions);applyCampaignZones(region);
   // Node voices follow the canon speaker rules (registered, in year, labelled, phrases once per mission), and pivot lines
-  // (3.1(4b)) may stand in any authored text, so every authored definition is checked once.
+  // (spec 3.6) may stand in any authored text, so every authored definition is checked once.
   validateCanonVoices(authored);
   // Per-pilot comms log (in memory, owner-only); shared with flight-comms through the room.
   const commsLog=room.commsLog??=createCommsLog(),commsSent=new WeakMap();

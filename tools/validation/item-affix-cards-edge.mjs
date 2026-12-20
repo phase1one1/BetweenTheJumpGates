@@ -1,4 +1,4 @@
-// Headless Edge check of the item boost cards (spec 27.2): builds tools/validation/item-affix-cards with the client's Vite, serves it
+// Headless Edge check of the item boost cards (spec 19.1): builds tools/validation/item-affix-cards with the client's Vite, serves it
 // from Windows, and screenshots the real card markup for Rare (1, 2, 3 boosts) and Unique weapon and shield cards.
 // Usage: node tools/validation/item-affix-cards-edge.mjs <port> [outDir]      port from your assigned range; outDir defaults to .tmp/item-affix-cards
 import {spawnSync} from 'node:child_process';

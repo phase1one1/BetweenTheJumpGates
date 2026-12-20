@@ -1,4 +1,4 @@
-// Faction consequences P8: the dark-contact spawner (contract Sections 2 and 4, Amendment A 3.1(7)): civilians see missing ships
+// Faction consequences P8: the dark-contact spawner (contract Sections 2 and 4, spec 3.3): civilians see missing ships
 // and dark contacts from 2258. It is the smallest hook that makes P4's `darkContactWindow` real.
 //   * A window opens every `darkWindowSeconds` of simulated time (no wall clock). Each window asks `darkContactWindow` (seeded by
 //     system, year and window index) whether to spawn. At most one dark contact exists per system; a window with one present never spawns.

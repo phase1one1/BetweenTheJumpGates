@@ -11,6 +11,7 @@ import {MAX_EPILOGUE_LENGTH,validateMissionDefinitions} from './mission-graph.mj
 import {missionVersionProblems} from './mission-version-hashes.mjs';
 
 import {createRegion} from './regional.mjs';
+import {sceneBerths} from './mission-offers.mjs';
 import {addPilot} from './flight.mjs';
 import {initializeMissionSystem,missionOrder,advanceMissionSystem,missionSystemView} from './mission-system.mjs';
 import {findMissionEntities} from './mission-scenarios.mjs';
@@ -293,16 +294,17 @@ test('convoy-clinic-stock fits the starter hold and does not lose money at marke
   assert.ok(Math.ceil(supply.quantity/5)===1);assert.ok(clinic.rewards.credits>supply.quantity*55*1.1);
 });
 
-test('the Blue Sector path (P5 chapter 1): 1.1 grants the zone and Marek Ostrand\'s regard, and What an elder owes is gated on it',()=>{
+test('the Blue Sector path (P5 chapter 1): 1.1 grants the zone and Marek Ostrand\'s regard, and What an elder owes needs it open',()=>{
   const firing=play(context('ch1-firing-line'),{report:'truth',log:'garibaldi'});
   assert.equal(firing.run.stage,'success');
   const book=firing.pilots[0].account.consequences;
   assert.ok(book.access.epsilon.includes('blue'));assert.equal(book.contacts.epsilon_dock_chief.remembers,'+');assert.equal(book.contacts.mara_venn.remembers,'+');
   assert.equal(firing.state.flags['ch1.report'],true);assert.equal(firing.state.flags['ch1.raiderLog'],'garibaldi');
-  // The side story needs the zone, and says so.
-  const gated=context('side-elder');assert.equal(accept(gated),false);
-  assert.match(missionSystemView(gated.region,gated.pilots[0],missionDefinitions).offers.find(offer=>offer.id==='side-elder').blockedReason,/Needs Blue Sector access at Babylon 5/);
-  const open=play(context('side-elder',{prepare:pilots=>pilots.forEach(p=>applyAccessChanges(p.account,[{kind:'access',stationId:'epsilon',zone:'blue',grant:true}]))}),{passage:'custom'});
+  // The side story needs the zone, and says so: a local warrant shuts it.
+  const gated=context('side-elder',{prepare:pilots=>pilots.forEach(p=>{p.account.localHeat={epsilon:2};})});assert.equal(accept(gated),false);
+  assert.match(missionSystemView(gated.region,gated.pilots[0],missionDefinitions).offers.find(offer=>offer.id==='side-elder').blockedReason,/Blue Sector at Babylon 5 is closed: local warrant/);
+  // 1.1 is resolved in this campaign, so the zone is open to a pilot who was never granted it.
+  const open=play(context('side-elder'),{passage:'custom'});
   assert.equal(open.run.stage,'success');
   assert.ok(licenseLevel(open.pilots[0].account,'narn')>=2,'the Narn licence is granted');
 });
@@ -321,6 +323,32 @@ test('the Corps arc: the tier 4 resolution clears 30',()=>{
   const heat=stand.pilots[0].account.consequences.psi.heat;
   assert.ok(heat<=60+1&&psiTierOfHeat(heat)<4,'tier 4 resolved by authored content (heat '+heat+')');
   const none=context('corps-stand-down');assert.equal(accept(none),false,'not offered below tier 4');
+});
+
+test('mission text uses the chart’s system names, never an old name kept in a system id',()=>{
+  const systems=JSON.parse(fs.readFileSync(new URL('../../content/systems/public-2258.json',import.meta.url),'utf8')).systems;
+  const plain=text=>text.replace(/[’']/g,'').toLowerCase();
+  // New Harbor is still the name of the colony and port at Ross 128.
+  const old=systems.filter(s=>s.id!=='new_harbor').map(s=>[s.id.replaceAll('_',' '),plain(s.name)]).filter(([id,name])=>id.includes(' ')&&!name.includes(id));
+  assert.ok(old.length>3);
+  for(const mission of missionDefinitions){
+    const text=plain(JSON.stringify(mission));
+    for(const [id,name] of old)assert.ok(!text.includes(id),mission.id+' says "'+id+'"; the chart says '+name);
+  }
+});
+
+test('a shipment is never handed over at the berth it has to be delivered to',()=>{
+  let shipments=0;
+  for(const mission of missionDefinitions){
+    const berths=sceneBerths(mission),nodes=Object.entries(mission.nodes);
+    for(const [id,node] of nodes)for(const choice of node.choices??[])for(const lot of choice.effects??[]){
+      if(lot.type!=='cargo')continue;
+      const next=mission.nodes[choice.next]?.objective,from=berths.get(id);
+      if(next?.type!=='deliver'||next.cargo!==lot.id||!from)continue;
+      shipments++;assert.notEqual(from.systemId+'/'+from.portId,next.systemId+'/'+next.portId,mission.id+' '+id+'.'+choice.id);
+    }
+  }
+  assert.ok(shipments>1);
 });
 
 test('the convoy arc: the supply run, the escort and the ledger complete; a lost convoy fails',()=>{

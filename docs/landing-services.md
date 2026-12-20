@@ -11,19 +11,9 @@ The arrival screen opens the destination's news edition. The local directory lis
 5. Add a hangar for a Shipyard or Outfitter. Each section accepts `false` to close it or an object with a `stock` array of IDs. Existing hangars with an omitted section use the full eligible catalog. For a broker-only berth, set `outfitter` to `false`. For a workshop-only berth, set `shipyard` to `false`. Faction vendor and commission rules still apply. Repair, rearm and predefined refit prices are independent optional fields.
 6. Connect a Mission computer through the existing mission service and destination-specific handlers. Preserve each pilot's credits, awards, passengers, pending claims and cargo when adding services.
 
-### Resident assignments
+### Work offered at a port
 
-The server builds the proposals for each resident from the pilot's current berth, account and campaign stage. Local commissions use the berth and reading site in `packages/sim/galaxy-sortie.mjs`. Starter and restricted berths with additional readings use the authored records in `apps/server/social-assignments.mjs`. Give each reading a title, waypoint, action, short briefing and credit reward. Distinct descriptions help pilots recognize the work from the resident, the local chart and the flight display.
-
-A sole resident speaks for their venue by default. In a multi-resident venue, set each quest giver's `assignments.offerIds` to the local offer IDs they handle or use `assignments.categories` for broader `side` and `story` coverage. An exact ID takes precedence over a category. Describe the work in `assignments.role` so the generated art brief describes the same resident's role.
-
-For story material, tie the introduction to its authored chapter and dispatch berth in `packages/sim/spine-content.mjs`. Use the same chapter, contract, faction or passenger action used elsewhere in the game so prerequisites and payouts apply from either entry point. The server looks up the current offer and action by ID when a pilot replies. Restricted contacts and commissions require the pilot's own clearance.
-
-### Flying a resident assignment with a wingmate
-
-At the berth, each pilot who wants the field fee can speak to the offering resident and accept the reading. Open the Journal with **N** and select the assignment. Open the star chart with **M** and follow the marked objective. Fly to the named landmark, enter the stated radius and use the reading action. Press **Esc** to free the pointer when selecting flight-HUD actions. The Journal then names the berth, venue and resident for filing. Both pilots can file their own reading. A pilot flying escort can follow the shared destination without taking the assignment. Private jobs require each pilot to earn the destination clearance.
-
-Civil faction commissions award licenses to the pilot who files each report. The field prompt lists the requirements for each approach, including speed, fees and any second observation point. For a personal investigation, the contact names a lead and then an evidence destination. Sharing the finding posts a local news item. Filing privately keeps the finding between the pilot and the contact.
+Residents do not carry job lists. Story missions come from people in the port's social areas, side stories from the venue's regular, and generated contracts from the Contracts terminal. The rules are in the [design spec](../Babylon5_Free_Captain_Design_Spec.md), sections 11.2, 11.8 and 11.10. A mission names its own berth and contact in `content/missions/`; what each regular says is in `content/systems/venue-word.mjs`.
 
 ### Stock examples
 
@@ -42,6 +32,6 @@ Buying an additional ship charges its catalog price and parks a new, fully equip
 
 ## Review a content change
 
-Public plates live in `apps/client/social/<artId>.jpg`. Restricted venue definitions and plates live in `apps/server/private-social-venues.mjs` and `apps/server/social-art/`. The host issues a berth-scoped URL to the docked, entitled pilot. Keep private location identifiers out of the public art folder. Social assignment bindings project each resident's available story or side-job actions. Selecting a conversation topic displays dialogue. Accepting a job separately sends its action to the host, which checks the berth and mission state.
+Public plates live in `apps/client/social/<artId>.jpg`. Restricted venue definitions and plates live in `apps/server/private-social-venues.mjs` and `apps/server/social-art/`. The host issues a berth-scoped URL to the docked, entitled pilot. Keep private location identifiers out of the public art folder. Selecting a conversation topic displays dialogue. Accepting a job is a separate action that the host checks against the berth and the mission state.
 
 Exercise the destination and at least one contrasting port. Open the news and a named venue, choose a resident and topic, compare a local commodity and complete a quoted trade. At a hangar, buy and board a parked ship, trade in a hull, install a compatible component, and check funds, cargo, ammo and resulting equipment. Test a refused order under an unavailable service or license. Verify the active and parked configuration after reopening an isolated save. For arrival and social art, review framing, text contrast, keyboard navigation and the return to flight in the browser. Record observed results and unresolved visual or usability checks in the project status.

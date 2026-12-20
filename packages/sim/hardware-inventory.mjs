@@ -14,7 +14,7 @@ export function gradeOfOutfit(outfitId){
 }
 /**
  * A stored hardware item. A Rare or Unique grade gets its boosts here: options.affixes uses a stored list, options.mode 'legacy' keeps a Rare
- * to its main boost (and a Unique to its published value), anything else rolls them from the item id once (item boosts, spec 27.2).
+ * to its main boost (and a Unique to its published value), anything else rolls them from the item id once (item boosts, spec 19.1).
  */
 export function hardwareInstance(grade,id,options){
   let design=grade;

@@ -67,7 +67,7 @@ test('every non-weapon Unique and named auxiliary signature is marked implemente
     const signature=affixContract.signatures[id];
     assert.ok(signature?.implemented,id+' is not implemented');
     assert.ok(!signatureLine(signature).includes('arrives soon'),id);
-    assert.ok(!/shadow/i.test(signature.text),id+' must not explain the Shadows (spec 3.1(7))');
+    assert.ok(!/shadow/i.test(signature.text),id+' must not explain the Shadows (spec 3.3)');
   }
 });
 

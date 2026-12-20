@@ -58,7 +58,7 @@ element id a listed script queries must still exist in `apps/client`. Add a row 
 | `giant-asteroid-host.mjs` | host | Staging host for giant-asteroid-edge.mjs. |
 | `hud-weapons-host.mjs` | host | Staging host for the weapons HUD screenshots. |
 | `hyperspace-look-edge.mjs` | check | Headless Edge: the jump look end to end. Plots a multi-hop course from the star chart and photographs every moment. |
-| `item-affix-cards-edge.mjs` | check | Headless Edge check of the item boost cards (spec 27.2): builds tools/validation/item-affix-cards with the client's Vite, serves it |
+| `item-affix-cards-edge.mjs` | check | Headless Edge check of the item boost cards (spec 19.1): builds tools/validation/item-affix-cards with the client's Vite, serves it |
 | `mage-sunhawk-edge.mjs` | check | Live browser check of the techno-mage transport and the Sun-Hawk: buy each through the real shipyard buttons |
 | `mage-sunhawk-host.mjs` | host | Staging host for mage-sunhawk-edge.mjs (Linux Node in WSL, started by startStagingHost). Real sim paths only. |
 | `mage-sunhawk-model-review.mjs` | render review | Isolated renders of the techno-mage transport and the Drazi Sun-Hawk models for art review (copied from |

@@ -127,7 +127,7 @@ export function advancePsiPursuit(world,dt,move,random){
 }
 
 // ---------- hails and deals ----------
-const reply=(name,line,extra={})=>({name,line,...extra});// no per-line adaptation label (spec 3.1(4), owner 2026-11-29)
+const reply=(name,line,extra={})=>({name,line,...extra});// no per-line adaptation label (spec 3.5, owner 2026-11-29)
 function offers(account,graph,ctx,target){
   const rec=peekAccountConsequences(account).psi,tier=psiTierOf(account),list=[];
   if(target==='cop'&&tier===2){

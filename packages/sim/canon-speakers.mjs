@@ -1,4 +1,4 @@
-// Canon speaker registry and the phrase allowlist: signature phrases and pivot lines (Spec 3.1(4), 3.1(4a), 3.1(4b)).
+// Canon speaker registry and the phrase allowlist: signature phrases and pivot lines (Spec 3.5 and 3.6).
 // Both files are validated when this module loads; a malformed entry throws, so no content can be built on a bad registry.
 //
 // Canon policy (spec 3.1, owner 2026-11-27, plan E12): canon characters may speak to and direct the captain, in person or by hail.
@@ -43,7 +43,7 @@ export function validateCanonSpeakers(data){
   }
   return data.speakers.map(entry=>Object.freeze({...entry,aliases:Object.freeze([...entry.aliases]),years:Object.freeze({...entry.years}),location:Object.freeze({...entry.location})}));
 }
-// kind "signature" (3.1(4a)): a catchphrase of at most eight words, at most three per character. kind "pivot" (3.1(4b)): an
+// kind "signature" (3.6): a catchphrase of at most eight words, at most three per character. kind "pivot" (spec 3.6): an
 // exact line of at most twenty-five words spoken at a canon turning point, with its episode; fromYear is the event's year.
 export function validateCanonPhrases(data,speakers){
   exact(data,['version','note','phrases'],'phrase allowlist');
@@ -126,7 +126,7 @@ export function canonVoiceProblems(mission){
   return [...problems,...pivotLineProblems(mission)];
 }
 
-// ---------- pivot lines (3.1(4b)) ----------
+// ---------- pivot lines (spec 3.6) ----------
 // A pivot line may stand in any player-facing text (node narration, a hail, a voice). It must be confirmed, exact, heard no earlier
 // than its event's year, attributed to its speaker in the same text or header, framed by original text at least twice its length,
 // and never in the captain's own choice text. A typographic apostrophe (G’Kar) counts as the registry's plain one when matching the speaker.

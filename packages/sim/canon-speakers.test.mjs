@@ -1,4 +1,4 @@
-// Canon speaker registry and signature phrase allowlist (Spec 3.1(4), 3.1(4a)). E12 (2026-11-27): canon characters may speak to and direct
+// Canon speaker registry and signature phrase allowlist (Spec 3.5 and 3.6). E12 (2026-11-27): canon characters may speak to and direct
 // the captain, so the old message-only, per-line label, quotation and per-mission cap rules are gone. What stays: a registered character
 // is available for every year the text can be shown, verbatim lines come only from the allowlist, the captain never speaks a canon line,
 // and a canon ship is invulnerable.
@@ -18,7 +18,7 @@ import {voiceLabel,formatVoices} from './node-voices.mjs';
 import {originalAdaptationLabel} from './psi-heat.mjs';
 import {validateMissionDefinitions} from './mission-graph.mjs';
 
-// Tripwire only: a few famous series lines. Not a detector of unlisted dialogue. An allowlisted pivot line (3.1(4b)) is lifted
+// Tripwire only: a few famous series lines. Not a detector of unlisted dialogue. An allowlisted pivot line (spec 3.6) is lifted
 // out of the text first, so the tripwire still catches the same words used anywhere else. Lines that became allowlisted signature
 // phrases (Kosh's three-edged sword, "Ivanova is God", 2026-12-03) left the tripwire, as the Coriana 6 line did.
 const denylist=['The avalanche has already started','No boom today','If you value your lives, be somewhere else','Faith manages','We are star stuff','daughter of Andrei and Sophie'];
@@ -226,7 +226,7 @@ test('the shipped arcs have no voices yet (until written) and still pass the voi
   assert.deepEqual(formatVoices([{speaker:garibaldi,text:'Hello'}]).map(row=>[row.name,row.label]),[['Michael Garibaldi, Babylon 5 security',null]]);// label retired (owner 2026-11-29)
 });
 
-// ---------- pivot lines (3.1(4b)) ----------
+// ---------- pivot lines (spec 3.6) ----------
 test('pivot lines: confirmed, exact, from their year, attributed, framed, never the captain\'s (no per-mission cap)',()=>{
   const line=pivotLines.find(entry=>!entry.verify&&entry.character==='delenn'),pending=pivotLines.find(entry=>entry.verify);
   const frame='The anchorage screen loops the recording that reached the station this morning, and Delenn speaks on the open channel to the fleet: “'+line.phrase+'” Nobody in the waiting room says a word until the loop begins again, and the families keep their eyes on the floor.';

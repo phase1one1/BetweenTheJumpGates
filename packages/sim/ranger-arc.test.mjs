@@ -111,7 +111,7 @@ test('both missions validate, every fork matches its patron camp, and every esco
     if(id===CARGO)assert.ok(Object.values(definition.nodes).some(node=>leafObjectives(node.objective).some(item=>item.type==='escort')),id+' is an escort');
   }
   // The Long Watch (version 3) has no ward: every flight is the pilot's own, and both forks end in a run for the gate (hostiles spawned in
-  // Teshar Gate, the objective out at Luminous Reach), each with its own time limit and failure.
+  // Psi Draconis, the objective out at Sigma Draconis), each with its own time limit and failure.
   const watch=byId(WATCH);
   assert.ok(Object.values(watch.nodes).every(node=>!leafObjectives(node.objective).some(item=>item.type==='escort')),'no escort ward');
   for(const nodeId of ['hold','rejoin']){
@@ -243,8 +243,8 @@ test('flown from the dock, by the marker: Quiet Cargo’s raid engages the ward;
   }
   assert.ok(cargo.wardArrived||cargo.node==='land'||cargo.wardLoss>0,'Quiet Cargo: the ward reached its destination or took the attack');
   assert.ok(cargo.history.includes('refuse')&&watch.history.includes('hold'));
-  // The Long Watch has no ward: the pilot ran for the gate under attack, pressed jump, and came out at Luminous Reach.
+  // The Long Watch has no ward: the pilot ran for the gate under attack, pressed jump, and came out at Sigma Draconis.
   assert.ok(watch.opposition.count>=1,'pursuers were spawned');
-  assert.ok(watch.events.some(event=>event.request==='luminous_reach'),'the pilot pressed jump at the Teshar Gate jumpgate');
+  assert.ok(watch.events.some(event=>event.request==='luminous_reach'),'the pilot pressed jump at the Psi Draconis jumpgate');
   assert.equal(watch.node,'jump','the pilot jumped clear: '+JSON.stringify(watch.events.at(-1)));
 });

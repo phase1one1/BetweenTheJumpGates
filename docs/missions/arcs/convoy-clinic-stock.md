@@ -3,8 +3,8 @@
 | Field | Design |
 |---|---|
 | Mission | `convoy-clinic-stock`, independent arc, source version 13 |
-| Setting | From 2258, relief traffic between Copper Exchange and Narn. The cost of shipping medicine rises as the war spreads. |
-| Contact | Renske Vahl, convoy master at Mokafa Station in Copper Exchange |
+| Setting | From 2258, relief traffic between Mokafa and Narn. The cost of shipping medicine rises as the war spreads. |
+| Contact | Renske Vahl, convoy master at Mokafa Station |
 | Direction | Vahl places the order. Before 2260, if Narn has yet to surrender, Ambassador G’Kar sends a message by relay when the pilot reaches Narn. The quartermaster counts the crates. |
 
 ## Player fantasy

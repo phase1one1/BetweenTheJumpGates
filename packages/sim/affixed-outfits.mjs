@@ -1,4 +1,4 @@
-// Registry of boosted hardware (item boosts, spec 27.2). A Rare or Unique instance names its outfit by a canonical id that encodes its boosts
+// Registry of boosted hardware (item boosts, spec 19.1). A Rare or Unique instance names its outfit by a canonical id that encodes its boosts
 // (laserHead_r2_fr65); this module turns such an id, or a base outfit plus a stored boost list, into the outfit record and weapon profile
 // the fit evaluator reads, and registers them in the flight equipment tables. The pre-built grades (laserHead_r2, laserHead_u) stay valid:
 // they are the one-boost Rare and the main-only legacy Unique.

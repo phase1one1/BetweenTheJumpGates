@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 // Review fixture, not a runtime authorization or content schema.
 const expectedEdges = '1-2 2-3 3-4 2-9 8-9 6-8 5-6 6-7 9-10 1-13 13-14 11-14 11-12 14-15 15-16 3-20 20-21 17-21 17-18 18-19 4-26 25-26 24-25 22-24 22-23 3-31 30-31 27-30 27-28 29-30 1-35 32-35 32-33 32-34 23-36 36-37 19-38 10-39 39-40 2-35 9-13 3-14 20-31 25-30 9-41 28-41'.split(' ').sort();
 const requirements = {37:'personal_vorlon_main_story',38:'personal_shadow_main_story',39:'personal_technomage_token',40:'personal_technomage_token'};
-// Ordered key, ID, map label and source tier from specification 32.2.
+// Ordered key, ID, map label and source tier from specification 9.2.
 const roster = [
   ['epsilon','Epsilon','R'], ['new_harbor','Ross 128','I'], ['wayfarer','Tau Ceti','I'], ['riftwatch','Sector 14','R'],
   ['sol','Sol','R'], ['proxima','Proxima','R'], ['arcturus','Deneb','R'], ['carthage_reach','Orion','R'],

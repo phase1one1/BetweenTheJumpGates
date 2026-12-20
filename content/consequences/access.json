@@ -1,6 +1,6 @@
 {
  "version": 1,
- "note": "Zones with prerequisites, not a strict ladder (decision 2). stationId is the system id and portId the berth the zones belong to. Absent account access means only the default zone, which must stay open to every pilot (no closedFrom, no clearance, no extra goods) and must offer repair and an earning route. Zone fields: id, label, requires[], default?, services[] (what the zone offers), clearance? (a local warrant or Psi Corps pursuit makes the zone read as closed without deleting the grant), closedFrom? {flag, reason} (a canon milestone flag shuts the zone), goods? {commodityId:[buy,sell,stock]} and outfits? [outfitId] (additions sold only to pilots who can use the zone).",
+ "note": "Zones with prerequisites, not a strict ladder (decision 2). stationId is the system id and portId the berth the zones belong to. Absent account access means only the default zone, which must stay open to every pilot (no closedFrom, no clearance, no extra goods) and must offer repair and an earning route. Zone fields: id, label, requires[], default?, services[] (what the zone offers), clearance? (a local warrant or Psi Corps pursuit makes the zone read as closed without deleting the grant), openedBy? missionId (every pilot holds the zone once that mission is resolved, however it ended), closedFrom? {flag, reason} (a canon milestone flag shuts the zone), goods? {commodityId:[buy,sell,stock]} and outfits? [outfitId] (additions sold only to pilots who can use the zone).",
  "stations": [
   {
    "stationId": "epsilon",
@@ -10,7 +10,7 @@
     {"id": "downBelow", "label": "Down Below", "requires": [], "services": ["blackMarket", "missions", "bar"],
      "goods": {"vree-sensor-glass": [128, 106, 4], "anvil-alloy": [141, 119, 4]}, "outfits": ["pivotJets"]},
     {"id": "red", "label": "Red Sector", "requires": [], "default": true, "services": ["trade", "repair", "outfitter", "shipyard", "missions", "bar"]},
-    {"id": "blue", "label": "Blue Sector", "requires": ["red"], "clearance": true, "services": ["missions", "bar"]},
+    {"id": "blue", "label": "Blue Sector", "requires": ["red"], "openedBy": "ch1-firing-line", "clearance": true, "services": ["missions", "bar"]},
     {"id": "command", "label": "Command", "requires": ["blue"], "clearance": true, "services": ["missions"]},
     {"id": "brown", "label": "Brown Sector", "requires": [], "services": ["missions", "bar"]}
    ]

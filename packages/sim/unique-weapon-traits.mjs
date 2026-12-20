@@ -1,4 +1,4 @@
-// Signature capabilities of the weapon Uniques (spec 27.2; docs/reviews/item-affix-design-20261127.md 3.1). Server authoritative.
+// Signature capabilities of the weapon Uniques (spec 19.1; docs/reviews/item-affix-design-20261127.md 3.1). Server authoritative.
 // A Unique fires its own weapon profile, which carries `signatureTrait` (packages/sim/signature-fx.mjs). flight-combat.mjs calls the
 // small hooks below; everything a trait remembers lives in pilot.uniqueTraits[trait] and is never saved. A trait is visible in play
 // through pilot.traitStatus (HUD pips), world.traitEvents (flash, ring, sound cue at a point) and shot.fx (a changed bolt colour),

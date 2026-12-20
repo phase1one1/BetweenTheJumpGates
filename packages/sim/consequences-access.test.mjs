@@ -20,6 +20,7 @@ import commodities from '../../content/systems/commodities.json' with {type:'jso
 import envelope from '../../content/consequences/envelope.json' with {type:'json'};
 import {attachMissionRewardAdapter} from '../../apps/server/mission-reward-adapter.mjs';
 import {testBrief} from './test-brief.mjs';
+import {definitions as realMissions} from './mission-autoplay-support.mjs';
 
 const grant=(stationId,zone,grantIt=true)=>({type:'access',stationId,zone,grant:grantIt});
 function definition({id='ad',kind='arc',effects=[],requirements={},when,extra={}}={}){
@@ -257,6 +258,36 @@ test('requirements.access gates offers with readable text, and a warrant or cano
  assert.equal(offer2().eligible,true);
  s2.region.missionGraph.flags['canon.narnSurrender']=true;
  assert.equal(offer2().eligible,false);assert.equal(offer2().blockedReason,'Embassy Annex at Narn Homeworld is closed: shut after the homeworld surrendered.');
+});
+
+// ---------- openedBy ----------
+test('1.1 opens Blue Sector however it ends, so a pilot who quits it can still start 2.2',()=>{
+ const blueNeeded=/Blue Sector/,reason=s=>missionSystemView(s.region,s.pilot,realMissions).offers.find(o=>o.id==='ch2-coming-of-shadows')?.blockedReason??'';
+ for(const action of ['abandon','leave']){
+  const s=setup(realMissions),world=()=>s.region.missionGraph;// a transaction replaces the graph, so read it fresh
+  const accept=missionId=>assert.equal(missionOrder(s.region,s.pilot,{action:'accept',missionId,offerRevision:world().worldRevision},realMissions),true,world().notice);
+  accept('ch1-firing-line');
+  const story=()=>world().runs.find(r=>r.definitionId==='ch1-firing-line'),run=story();
+  assert.equal(zoneIdsFor(s.pilot.account,'station',s.w),null,'closed while the mission runs');
+  assert.equal(missionOrder(s.region,s.pilot,{action,runId:run.id,runRevision:run.revision},realMissions),true,world().notice);
+  assert.equal(story().stage,'failure',action);
+  const graph=world(),ctx=accountAccessContext(s.pilot.account,graph,'epsilon');
+  assert.equal(accessZoneStatus(peekAccountConsequences(s.pilot.account),'epsilon','blue',ctx).state,'granted',action);
+  assert.equal(accessZoneStatus(peekAccountConsequences(s.pilot.account),'epsilon','command',ctx).state,'available','Command still needs its own grant');
+  graph.year=2259;graph.resolved.push('ch2-geometry');
+  assert.doesNotMatch(reason(s),blueNeeded);
+  accept('ch2-coming-of-shadows');
+ }
+});
+test('openedBy: read from the world, closed by a warrant, and validated',()=>{
+ const account={},graph={year:2259,flags:{},resolved:['ch1-firing-line']};
+ const state=()=>accessZoneStatus(peekAccountConsequences(account),'epsilon','blue',accountAccessContext(account,graph,'epsilon')).state;
+ assert.equal(state(),'granted');assert.equal(account.consequences?.access?.epsilon,undefined,'nothing is written to the pilot');
+ account.localHeat={epsilon:2};assert.equal(state(),'closed');
+ account.localHeat={};graph.resolved=[];assert.equal(state(),'available');
+ for(const zone of accessRegistry.stations.flatMap(s=>s.zones))if(zone.openedBy)assert.ok(realMissions.some(m=>m.id===zone.openedBy),zone.openedBy+' is a mission');
+ assert.throws(()=>validateAccess(fixture([{...home,openedBy:'some-mission'}])),/openedBy/);
+ assert.throws(()=>validateAccess(fixture([home,{id:'x',label:'X',requires:[],services:[],openedBy:7}])),/openedBy/);
 });
 
 // ---------- settlement ----------

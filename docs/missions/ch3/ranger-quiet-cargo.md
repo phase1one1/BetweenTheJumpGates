@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Canon event | Marcus Cole comes to Babylon 5 as a Ranger; the Rangers train recruits on Minbar as the Shadow war opens (*Matters of Honor*, S3) |
-| Year, place | 2260-2261; Babylon 5, Luminous Reach, Minbar |
+| Year, place | 2260-2261; Babylon 5, Sigma Draconis, Minbar |
 | Contact | Marcus Cole (`epsilon/station`, Sera Imani's counter, approach `bar`), once 3.1 is resolved, for an order-leaning or Vorlon-compact pilot; never for a Shadow-compact pilot |
 | Directors | Marcus Cole (in person, then by message); Sarenn (original, transport pilot); Adrian Kell (original Shadow agent, private channel) |
 | Kind, version | arc, `version: 3`, `sideHelp: 'holds'`, chapter 3 side arc; first of two Ranger escorts (then `ranger-long-watch`) |
@@ -16,7 +16,7 @@ A quiet favour for a Ranger turns into the first time someone tries to buy you. 
 | Node | Player does | Sees and hears | Feeling | Threat, owner | Can fail by | Duration |
 |---|---|---|---|---|---|---|
 | `marcus` | Accept | Marcus, tea, the route crystal | curiosity | none | — | 30 s |
-| `rendezvous` | Fly to Luminous Reach, dock | — | — | none | — | about 80 s |
+| `rendezvous` | Fly to Sigma Draconis, dock | — | — | none | — | about 80 s |
 | `berth` | Undock with the transport | Sarenn counts trainees aboard | warmth | none | — | 30 s |
 | `outbound` | Escort Tirrhan Ve out along the Ranger route to a point far from the lane (8.5 km at her own 160 m/s) | Sarenn: the trainees are waving | calm before | none | transport lost; 4 min | about 50 s |
 | `whisper` | **Fork**: take Kell's 400 cr or refuse | Kell on a private channel | temptation | none | — | 30-60 s |
@@ -71,7 +71,7 @@ A quiet favour for a Ranger turns into the first time someone tries to buy you. 
 
 **Build 2026-12-11, version 2** (storyboard and autoplay fixes):
 - **The route that does not exist.** Tirrhan Ve no longer runs 1.3 km down the public lane: `outbound` takes it 8.5 km out, away from the lane (the whisper comes there), and `raid` sends it back 15 km to the gate, round a second point, at its hull’s own 160 m/s (v3, 2026-12-19), with the new general `reroute` effect (a ward's next leg; `packages/sim/mission-effects.mjs`). The drift point moved to the lane shoulder so it no longer sits on the transport's path.
-- **The player decides the raid.** Before: no-fire succeeded with the transport at 60%, because the Luminous Reach Minbari patrol disabled both corsairs. The mission opts out of side help with the new general option `sideHelp: 'holds'` (`mission-graph.mjs`, `mission-scenarios.mjs`): the Minbari navy stays friendly and forgiving but does not join the fight, because the route officially doesn't exist and the fight must be the pilot's. Every other mission keeps the default (the side's navy helps). After: no-fire loses the transport (12%), solo saves it (97%).
+- **The player decides the raid.** Before: no-fire succeeded with the transport at 60%, because the Sigma Draconis Minbari patrol disabled both corsairs. The mission opts out of side help with the new general option `sideHelp: 'holds'` (`mission-graph.mjs`, `mission-scenarios.mjs`): the Minbari navy stays friendly and forgiving but does not join the fight, because the route officially doesn't exist and the fight must be the pilot's. Every other mission keeps the default (the side's navy helps). After: no-fire loses the transport (12%), solo saves it (97%).
 - The raiders hold fire 4 s after the escort reaches the ward (`escortGraceSeconds`), so an escort arriving from the gate is not met by a damaged transport.
 
 ## Threads

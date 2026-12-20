@@ -407,7 +407,7 @@
   "copper_exchange": "neutral"
  },
  "excluded": {
-  "markab": "Hard override: quarantine and closure come from campaign-spine.mjs (tradeRestricted 2260, dockingClosed 2261). Not modeled as influence (Spec 32.3).",
+  "markab": "Hard override: quarantine and closure come from campaign-spine.mjs (tradeRestricted 2260, dockingClosed 2261). Not modeled as influence (Spec 9.3).",
   "vorlon_approach": "P0 provisional: no mortal influence model for this system; P1 must decide.",
   "vorlon_homeworld": "P0 provisional: no mortal influence model for this system; P1 must decide.",
   "zhadum": "P0 provisional: no mortal influence model for this system; P1 must decide.",
@@ -4169,7 +4169,7 @@
  },
  "regions": {
   "earth": {
-   "cite": "Spec 32.2; core row sol widened",
+   "cite": "Spec 9.2; core row sol widened",
    "derivedFrom": "sol",
    "fixed": [],
    "rows": {
@@ -4446,7 +4446,7 @@
    }
   },
   "centauri": {
-   "cite": "Spec 32.2; core row centauri_prime widened",
+   "cite": "Spec 9.2; core row centauri_prime widened",
    "derivedFrom": "centauri_prime",
    "fixed": [],
    "rows": {
@@ -4724,7 +4724,7 @@
    }
   },
   "narn": {
-   "cite": "Spec 32.2; core row narn widened, so Narn-region originals follow the occupation",
+   "cite": "Spec 9.2; core row narn widened, so Narn-region originals follow the occupation",
    "derivedFrom": "narn",
    "fixed": [],
    "rows": {
@@ -5348,7 +5348,7 @@
    ]
   },
   "minbari": {
-   "cite": "Spec 32.2; core row minbar widened",
+   "cite": "Spec 9.2; core row minbar widened",
    "derivedFrom": "minbar",
    "fixed": [],
    "rows": {
@@ -5625,7 +5625,7 @@
    }
   },
   "drazi": {
-   "cite": "Spec 32.2; core row zhabar widened",
+   "cite": "Spec 9.2; core row zhabar widened",
    "derivedFrom": "zhabar",
    "fixed": [],
    "rows": {
@@ -5902,7 +5902,7 @@
    }
   },
   "neutral": {
-   "cite": "Spec 32.2; neutral League space, design judgement",
+   "cite": "Spec 9.2; neutral League space, design judgement",
    "fixed": [],
    "rows": {
     "2258": {

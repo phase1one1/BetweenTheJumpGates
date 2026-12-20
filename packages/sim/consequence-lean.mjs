@@ -71,7 +71,7 @@ export const hailVariantFor=(graph,systemId,shipId)=>graph?hailVariant(graph,sys
 
 // ---------- (d) Vorlon escalation, 2261 ----------
 // In 2261 a system that held a strong Shadow lean in the canon envelope of 2260 (the year before the Vorlon planet-killers) may answer
-// a hail with a Vorlon warning. Words only: nothing is destroyed, spawned, closed or made hostile (Spec 29.6). E10: read from the
+// a hail with a Vorlon warning. Words only: nothing is destroyed, spawned, closed or made hostile (Spec 21.6). E10: read from the
 // envelope by year, because missions no longer move lean.
 export const escalationYear=2261;
 export const escalationChance=.5;

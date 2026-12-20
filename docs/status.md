@@ -1,5 +1,45 @@
 ﻿# Development status
 
+## 2026-12-20 · Ranger missions name the right systems; the Valens ledger starts at Mokafa
+- **System names.** Quiet Cargo, The Long Watch and 5.2 use the chart's names: Sigma Draconis, Psi Draconis and Vega instead of Luminous Reach, Teshar Gate and Meridian Spur. Wording only. "New Harbor" stays: it is the colony and port at Ross 128.
+- **The ledger (`convoy-valens-ledger`).** Renske Vahl now offers it at Mokafa Station, as its text always said. It used to be picked up and delivered at the same berth in Valen's Passage. The flight is one jump, about 105 seconds. A run already in progress keeps the definition it started with.
+- **Tests that keep it so:** no mission may use an old name kept in a system id, and no shipment may be handed over at the berth it has to be delivered to.
+- **Corrected from the mission 1.1 change:** `campaign-branches.test.mjs` still expected the old lockout, so it failed on main from `19872e6d` until this commit. It now proves the soft-lock check with a zone nothing opens.
+- **Design cards:** new card for the ledger. The clinic and Zagros cards said Copper Exchange and now say Mokafa.
+- **Checked:** focused tests. The first group passed 444 of 446; one failure was the 1.1 test above and one was the new name check catching "New Harbor". After both fixes, 26 files ran: 236 tests passed and 1 was skipped. The ledger was played in both autoplay files. Its storyboard gate passes: 3 pass, 0 fail.
+- **Storyboard rubric (ledger):** player fantasy pass; agency, difficulty and escalation do not apply (no fight, no earlier mission to compare); fork weight gap: "ask" and "take the receipt" differ by two trust with Vahl and carry no pull, as before; canon voices pass (Garibaldi's line is unchanged); pacing pass (10 s longest dead air outside the jump); rewards pass; no known gaps. Merge.
+- **Not checked:** `fast` and a real build.
+
+## 2026-12-20 · Mission 1.1 no longer blocks the story
+- **Mission 1.1.** Blue Sector now opens for the whole campaign once 1.1 is resolved, however it ended. Leaving or abandoning it used to resolve it without the access that 2.2 needs, which stopped a solo campaign.
+  - Extended, not new: a zone in `access.json` can name the mission that opens it (`openedBy`), beside the existing `closedFrom`. The last scene's grant is unchanged.
+  - The access is read from the campaign and never stored, so saves that are already stuck open up on load. No migration, no save change, no mission version change.
+  - In co-op every pilot gets the access, not only the one who acted in the last scene.
+- **Owner decision: fix only what breaks the game, what is really broken, and wrong documentation.** NPC dodging, champion accuracy and the Vorlon fighter's tactics (listed in the next entry) therefore stay as they are.
+- **Checked:** focused tests, 292 of 292 in 9 files. They include quitting 1.1 both ways and then accepting 2.2, and the save corpus. One older test expected the old lockout and now checks that a local warrant shuts the zone.
+- **Known failures:** `input-bindings-semantics-independent-review` and `weapon-group-map-review` in `tools/reference` also fail on main without this change; they read only the old `input-bindings-v0.json` fixture.
+- **Not checked:** `fast` and a real build.
+
+## 2026-12-20 · The design spec describes today's game
+- **Owner decision.** The spec holds no history, only how the game works now, and must be complete enough for a fresh reader to rebuild the game from it alone. `AGENTS.md` says so too.
+- **Rewritten from the code:** sections 1 to 22. Each rule has one home section; the others point to it. History, dates and reasons for past changes are gone.
+- **Generated appendices:** A (data tables) and B (every mission and contract). `node tools/reports/write-spec.mjs` rewrites both in place and `--check` reports a stale copy. The generators stop on a field they don't know instead of dropping it.
+- **Reader checks:** two readers with no access to the code listed what they could not build. Their findings were closed from the code.
+- **Section numbers changed,** so comments and notes that cite them were updated. Three `tools/reference` tests no longer look for old spec wording.
+- **Player guide:** corrected the gate approach (within 1,200 m, up to 400 m/s) and the name Vega Drillworks.
+- **Left out on purpose:** exact model geometry, hull collision boxes, pictures, recordings and most spoken lines.
+- **Checked:** the assembled text has no dead section references, uneven tables or private details, and `write-spec.mjs --check` passes. Focused tests on files that read the spec or cite its sections: 90 of 91 passed; the failure was the stale quest guide. After regenerating it, its file and the content test passed 34 of 34. `fast` was not run.
+- **Not checked:** nobody has rebuilt the game from the new text, and the final version had no new reader.
+- **Problems in the game found while writing** (the spec states what the game does today; none is fixed):
+  - Leaving or abandoning 1.1 before its last scene resolves it without granting Blue Sector. 2.2 needs that zone and 2.3 and chapter 3 need 2.2, so a solo campaign stops. Found by reading, not reproduced.
+  - Ranger missions name Luminous Reach and Teshar Gate, and `chapter5.mjs` names Meridian Spur; the chart shows Sigma Draconis, Psi Draconis and Vega.
+  - `convoy-valens-ledger`: the ledger is picked up and delivered at the same berth, though the text says it comes from Mokafa.
+  - An ordinary NPC gun's hit roll counts only the shooter's sideways speed. Only the two named champions get the accuracy bonus. The Vorlon fighter holds its distance like an escort.
+  - From 2261 a Shadow compact can't be signed or broken.
+  - Psi Corps: a fine paid at tier 3 keeps docking open at tier 4; one port's inspection roll stays the same until it hits; authored cooling can keep last year's bribe count; `bribeDebt` is never read; docking while a courier waits counts as evading the scan.
+  - Guns of a fleet hull flown by a pilot fire 1.1 m rounds; other pilot guns are at least 4 m.
+  - `league-convoy-repairs` never makes its good cheaper. Security weights rise 50% a level and fall 20%. `retreatAfterSeconds` in `npc-traffic.json` is never read. The Narn contracts desk stays a relief office after 2260 without The Long Night. Minbar's hull card names the wrong venue.
+
 ## 2026-12-20 · Cinematic music is in the public copy
 - **Owner decision.** The Cinematic tracks were composed for this project as derivative fan music, so the public copy includes all 20. This replaces the older notes that no licence was recorded and that the copy leaves them out. The README credits them.
 - **Checked:** the files carry no personal tags. The game was not played from the updated public copy.

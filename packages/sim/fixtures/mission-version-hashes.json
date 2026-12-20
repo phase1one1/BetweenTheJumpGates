@@ -68,8 +68,8 @@
   "hash": "339b607234b04105"
  },
  "ch5-ragged-edge": {
-  "version": 6,
-  "hash": "741021fae9ed7d21"
+  "version": 7,
+  "hash": "9d447f0e24682ab9"
  },
  "ch5-tragedy": {
   "version": 17,
@@ -104,8 +104,8 @@
   "hash": "8ef9537543af45e3"
  },
  "convoy-valens-ledger": {
-  "version": 13,
-  "hash": "5fcfa61ee5d0df67"
+  "version": 14,
+  "hash": "d27e9315fb1061b1"
  },
  "convoy-zagros": {
   "version": 15,
@@ -120,12 +120,12 @@
   "hash": "100527d6388dfaf3"
  },
  "ranger-long-watch": {
-  "version": 5,
-  "hash": "30b59c6edc00e0ce"
+  "version": 6,
+  "hash": "4d090cde797edeb0"
  },
  "ranger-quiet-cargo": {
-  "version": 3,
-  "hash": "5e4b97b6c53d90c6"
+  "version": 4,
+  "hash": "f7b39166a8ea8e20"
  },
  "side-body": {
   "version": 15,

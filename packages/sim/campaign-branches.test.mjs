@@ -300,9 +300,9 @@ for(const profile of profiles)test('campaign branches: '+profile+' over '+SEEDS+
   t.diagnostic(paths.size+' distinct choice paths over '+SEEDS+' seeds');
 });
 
-test('the soft-lock check fires: a 1.1 that never grants the Blue Sector strands What an elder owes',()=>{
+test('the soft-lock check fires: a mission that needs a zone nothing opens is stranded',()=>{
   const broken=structuredClone(missionDefinitions);
-  for(const node of Object.values(broken.find(d=>d.id==='ch1-firing-line').nodes))node.enter=(node.enter??[]).filter(effect=>effect.type!=='access');
+  broken.find(d=>d.id==='side-elder').requirements.access={stationId:'epsilon',zone:'command'};
   useCatalog(broken);
   try{assert.throws(()=>campaign('order',1),/side-elder/);}
   finally{useCatalog(missionDefinitions);}

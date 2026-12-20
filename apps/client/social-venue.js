@@ -241,7 +241,7 @@ export function renderSocialVenue(desk, venue, {art, stage, cast = venue?.contac
       speaker.textContent = contact.name;
       speakerRole.textContent = contact.role ?? '';
       nameplateName.textContent = contact.name;
-      nameplateRole.textContent = contact.role ?? ''; // no per-line "Original adaptation" label (spec 3.1(4), owner 2026-11-29)
+      nameplateRole.textContent = contact.role ?? ''; // no per-line "Original adaptation" label (spec 3.5, owner 2026-11-29)
       const reaction = live.word?.greet?.[contact.name];
       if (reaction && !visitGreeting.has(contact.name)) {visitGreeting.set(contact.name, reaction.text); live.wordOrder?.({action: 'wordSeen', reaction: reaction.id});}
       wordBox?.destroy();

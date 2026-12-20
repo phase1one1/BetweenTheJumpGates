@@ -41,7 +41,7 @@ const fallbackValue={weapon:70,shield:100,marines:80,plating:80,scanner:80,thrus
 const designOf=item=>{const id=item.baseOutfitId??item.outfitId??item.template;return bases.get(id)??hardwareGrades().find(grade=>grade.id===id);};
 /**
  * What an outfit is worth to a dealer (before the resale fraction). One rule: the catalog price of the item's outfit type; else the fallback
- * for its category and slot size. A Rare is worth +15 % per extra boost (spec 27.2); a Unique is worth 3x the regular value.
+ * for its category and slot size. A Rare is worth +15 % per extra boost (spec 19.1); a Unique is worth 3x the regular value.
  */
 const catalogPrice=item=>[item.baseOutfitId,item.outfitId,item.template].map(id=>bases.get(id)?.price).find(price=>price>0);
 export function outfitValue(item){
