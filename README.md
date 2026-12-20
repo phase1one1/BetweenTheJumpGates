@@ -2,6 +2,8 @@
 
 A fan-made 3D space game that runs in your browser. You captain your own ship in the Babylon 5 universe from 2258: fly missions, trade, fight, explore and change who trusts you. Play alone or with friends on your home network.
 
+![The launch screen: Babylon 5 and passing ships above a planet, beside the form for creating a pilot](assets/readme/launch-screen.webp)
+
 This is an unofficial, non-commercial fan project. It is not connected to or endorsed by the owners of Babylon 5, whose names and characters belong to them.
 
 ## What you need
