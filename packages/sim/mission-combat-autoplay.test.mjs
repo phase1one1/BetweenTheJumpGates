@@ -14,7 +14,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {playedDefinitions as definitions,wholeSuite} from './mission-autoplay-support.mjs';
-import {combatLeaves,playFlown,measureDifficulty,bandProblems,meridianFloorProblems,chapterShips,difficultyBands,STARTER_LOADOUT,pct} from './mission-combat-flight.mjs';
+import {combatLeaves,playFlown,measureDifficulty,bandProblems,benchmarkFit,difficultyBands,STARTER_LOADOUT,pct} from './mission-combat-flight.mjs';
 
 const combatDefinitions=definitions.filter(definition=>Object.values(definition.nodes).some(node=>combatLeaves(node).length));
 if(combatDefinitions.some(m=>m.id==='ch4-endgame'))
@@ -65,37 +65,27 @@ for(const definition of escortDefinitions){
 // ---- 2. difficulty of the story fights against the chapter bands (plan 9a) -------------------------------------------------------
 const storyFights=combatDefinitions.filter(definition=>definition.chapter!==undefined);
 // Chapter 2 rows still outside the band after the P5 retune (general levers only: attacker count, spawn distance, a sturdier ward).
-// Every one is too easy for the stronger ship (no losses in 20 seeds, or little hull lost); the Meridian floor holds everywhere.
+// Every one is too easy for the stronger ship (no losses in 20 seeds, or little hull lost).
 // A todo still runs: the day a row is in band the test passes and its entry can go. Key: id|loadout|start.
 const tooEasy='todo: chapter 2 band, the expected ship wins every seed or keeps over 80% hull; retune with the weapon balance pass';
 const bandTodo=new Map([
-  ['ch2-coming-of-shadows|frontier-hauler|gate',tooEasy],['ch2-coming-of-shadows|kestrel-interceptor|gate',tooEasy],
+  ['ch2-coming-of-shadows|kestrel-interceptor|gate',tooEasy],
   ['ch2-twilight|kestrel-interceptor|gate',tooEasy],['ch2-twilight|kestrel-interceptor|staging',tooEasy],
-  ['ch2-twilight|frontier-hauler|gate',tooEasy],['ch2-twilight|frontier-hauler|staging',tooEasy],
-  ['side-missing|kestrel-interceptor|gate',tooEasy],['side-missing|kestrel-interceptor|staging',tooEasy],['side-missing|frontier-hauler|staging',tooEasy],['side-missing|frontier-hauler|gate',tooEasy],
-  ['side-missing|meridian-courier|staging','todo: Meridian floor, median hull left 39% against the 40% floor from the anchorage (win 90%); marginal'],
+  ['side-missing|kestrel-interceptor|gate',tooEasy],['side-missing|kestrel-interceptor|staging',tooEasy],
   ['side-body|kestrel-interceptor|gate','Two retrievers, Kestrel gate 1/2. Recheck over the full band.'],
   ['side-body|kestrel-interceptor|staging','Two retrievers, Kestrel staging 0/2 despite 3/3 scripted wins. Check approach timing.'],
   // Re-measured at 10 seeds after the harness input-seq fix: still outside the floor/band, so listed rather than retuned blind.
-  ['ch2-geometry|meridian-courier|gate','todo: Meridian floor, win 40% (hull left 88%) at 10 seeds; the convoy escort loses the ward in the other seeds'],
-  ['ch2-geometry|meridian-courier|staging','todo: Meridian floor, win 40% (hull left 88%) at 10 seeds; the convoy escort loses the ward in the other seeds'],
   ['ch2-coming-of-shadows|kestrel-interceptor|staging','todo: chapter 2 band, win 40% (hull left 85%) at 10 seeds in the Kestrel; retune with the weapon balance pass'],
-  ['side-missing|meridian-courier|gate','todo: Meridian floor, win 50% (hull left 61%) at 10 seeds from the gate; marginal'],
   // 2026-11-28, after escort wards wait for the pilot and pilot fire passes through wards: raised attacker strength once per mission
   // (geometry scouts .7 to .85, shadows raiders .45/.6 to .55/.7, side-body retrievers .35 to .45); the rows below stayed outside the band.
   ['ch2-geometry|kestrel-interceptor|staging','todo: chapter 2 band after one strength raise (.85): win 100%, hull left 89% at 10 seeds; retune with the weapon balance pass'],
   ['ch2-geometry|kestrel-interceptor|gate','todo: chapter 2 band after one strength raise (.85): win 100%, hull left 89% at 10 seeds; retune with the weapon balance pass'],
-  ['ch2-geometry|frontier-hauler|staging','todo: chapter 2 band after one strength raise (.85): win 100% (hull left 77%) at 10 seeds; retune with the weapon balance pass'],
-  ['ch2-geometry|frontier-hauler|gate','todo: chapter 2 band after one strength raise (.85): win 100% (hull left 77%) at 10 seeds; retune with the weapon balance pass'],
-  ['ch2-coming-of-shadows|frontier-hauler|staging','todo: chapter 2 band after one strength raise (.55/.7): win 100%, hull left 83% at 10 seeds; retune with the weapon balance pass'],
-  ['side-body|frontier-hauler|staging','todo: chapter 2 band after one strength raise (.45): win 100%, hull left 87% at 10 seeds; retune with the weapon balance pass'],
-  ['side-body|frontier-hauler|gate','todo: chapter 2 band after one strength raise (.45): win 90%, hull left 91% at 10 seeds; retune with the weapon balance pass'],
 ]);
 // Escorts at full hull speed on longer routes (measured 2026-12-19, 3 seeds): the perfect-aim pilot brings every ward in at 100%, but the human
 // model cannot beat the raiders before the ward is lost. Difficulty waits for the owner's playtest; these replace the older 2.1 numbers above.
 for(const start of ['gate','staging'])bandTodo.set('ch1-firing-line|meridian-courier|'+start,'todo: longer escort route, human model win 0% at 3 seeds (the perfect-aim pilot wins with the ward at 100%)');
 for(const [start,win] of [['gate',67],['staging',33]])bandTodo.set('ch1-mind-war|meridian-courier|'+start,'todo: longer escort route, human model win '+win+'% at 3 seeds (the perfect-aim pilot wins with the ward at 100%)');
-for(const loadout of ['kestrel-interceptor','frontier-hauler','meridian-courier'])for(const start of ['gate','staging'])bandTodo.set('ch2-geometry|'+loadout+'|'+start,'todo: longer escort route, human model win 0% at 3 seeds (the perfect-aim pilot wins with the ward at 100%)');
+for(const start of ['gate','staging'])bandTodo.set('ch2-geometry|kestrel-interceptor|'+start,'todo: longer escort route, human model win 0% at 3 seeds (the perfect-aim pilot wins with the ward at 100%)');
 // Chapter 3 (measured 2026-11-27 at 10 seeds): every hostile that has no ward to attack orbits the pilot at about 170 m, and the harness
 // pilot cannot track it, so those fights read 0% in every ship (severed-dreams disable/destroy, ship-of-tears intercept, shadow-dancing
 // breakout). The ward fights read 50% (severed-dreams secede, frazi) or 100% with little hull lost (shadow-dancing rescue, too easy).
@@ -105,8 +95,8 @@ for(const loadout of ['kestrel-interceptor','frontier-hauler','meridian-courier'
 // band; the rows still listed miss the band because the human model overkills a disable-only target in the strong ships (win 0%), ship-of-tears
 // is a three-on-one disable fight (Meridian 10% / 18% left), or the rescue still differs between ships (Aurora 40%, Flyer 94% left).
 const ch3Todo='todo: chapter 3 band, a disable-only fight the human model overkills in the strong ships (0% win), ship-of-tears three-on-one, or a rescue that is easy in one ship and hard in another';
-for(const id of ['ch3-severed-dreams','ch3-ship-of-tears','ch3-shadow-dancing'])for(const loadout of ['frazi-retrofit','flyer-retrofit','aurora-standard','meridian-courier'])for(const start of ['gate','staging'])bandTodo.set(id+'|'+loadout+'|'+start,ch3Todo);
-for(const loadout of ['frazi-retrofit','flyer-retrofit','aurora-standard','meridian-courier'])for(const start of ['gate','staging'])bandTodo.set('ch3-ship-of-tears|'+loadout+'|'+start,'todo: the flown combat bot can disable but cannot approach and board the courier');
+for(const id of ['ch3-severed-dreams','ch3-ship-of-tears','ch3-shadow-dancing'])for(const start of ['gate','staging'])bandTodo.set(id+'|frazi-retrofit|'+start,ch3Todo);
+for(const start of ['gate','staging'])bandTodo.set('ch3-ship-of-tears|frazi-retrofit|'+start,'todo: the flown combat bot can disable but cannot approach and board the courier');
 // Ranger arc (measured 2026-12-11, 6 seeds): both escorts opt out of navy help (sideHelp 'holds'), so the pilot must kill the Salt Jackals
 // alone, and the human model barely marks them (Quiet Cargo: one raider untouched, the other half its armour, while the unarmoured transport
 // is disabled in 30-40 s). Quiet Cargo raid: win 0-33% in every ship. Long Watch screen (2 standard corsairs): win 0% (Meridian, Aurora,
@@ -114,27 +104,27 @@ for(const loadout of ['frazi-retrofit','flyer-retrofit','aurora-standard','merid
 // both without firing. A tougher transport (toughness 2) put the raid in reach (Meridian 100%) but then it succeeded without the pilot firing.
 // The rows wait for a pilot model that can fight attackers diving on a ward (the chapter 4 screen row above), and the owner's playtest.
 const rangerTodo='todo: the flown human pilot cannot kill the Salt Jackals diving on the ward without navy help (Quiet Cargo raid 0-33%, Long Watch screen 0-17%); owner playtest pending';
-for(const loadout of ['frazi-retrofit','flyer-retrofit','aurora-standard','meridian-courier'])for(const start of ['gate','staging'])bandTodo.set('ranger-quiet-cargo|'+loadout+'|'+start,rangerTodo);
+for(const start of ['gate','staging'])bandTodo.set('ranger-quiet-cargo|frazi-retrofit|'+start,rangerTodo);
 // The Long Watch v3 (2026-12-11): no ward; `hold` is a run for the gate (escapeLeg in mission-combat-flight.mjs) past two green corsairs on the
 // gate approach. Measured at 3 seeds from the rendezvous: Frazi and Aurora win 100% with 100% hull left (too easy on hull), Flyer 67% / 58%
 // left (two runs out of time while it fights). Standard corsairs there: 0% in all three; green corsairs launched behind the pilot: escaped
 // untouched by pressing jump at once. The `hunt` path is not measured here (the sweep takes the first choice). Retune after the owner's playtest.
 const longWatchTodo='todo: The Long Watch run for the gate is out of band (Frazi and Aurora 100% win, 100% hull left; Flyer 67%); owner playtest pending';
-for(const loadout of ['frazi-retrofit','flyer-retrofit','aurora-standard','meridian-courier'])for(const start of ['gate','staging'])bandTodo.set('ranger-long-watch|'+loadout+'|'+start,longWatchTodo);
+for(const start of ['gate','staging'])bandTodo.set('ranger-long-watch|frazi-retrofit|'+start,longWatchTodo);
 test('every chapter that has landed has story fights to measure',wholeSuite,()=>{
   assert.ok(storyFights.some(definition=>definition.chapter===1),'chapter 1 has story fights');
   assert.ok(storyFights.some(definition=>definition.chapter===2),'chapter 2 has story fights');
 });
 for(const definition of storyFights){
-  const band=difficultyBands[definition.chapter],ships=[...new Set([...chapterShips[definition.chapter],STARTER_LOADOUT])];
-  for(const loadout of ships)for(const fromGate of [false,true])
+  const band=difficultyBands[definition.chapter],{loadout,rank}=benchmarkFit(definition.chapter);
+  for(const fromGate of [false,true])
     test('difficulty in band ('+DIFFICULTY_SEEDS+' seeds, human aim, assist on): '+definition.id+' in '+loadout+' from the '+(fromGate?'gate':'staging point'),{todo:bandTodo.get(definition.id+'|'+loadout+'|'+(fromGate?'gate':'staging'))},t=>{
-      const rows=measureDifficulty(definition,{loadout,seeds:DIFFICULTY_SEEDS,fromGate});
+      const rows=measureDifficulty(definition,{loadout,rank,seeds:DIFFICULTY_SEEDS,fromGate});
       assert.ok(rows.length,'the mission has measured fights');
       for(const row of rows){
         t.diagnostic(row.nodeId+': win '+pct(row.win)+', hull left '+pct(row.left)+', time to kill '+(row.ttk===null?'n/a (the objective completes first)':row.ttk.toFixed(0)+' s'));
-        // A node with no hostile in it (boarding a drifting shuttle) is no fight: only the Meridian floor (winnable) applies to it.
-        const problems=[...(row.fought&&chapterShips[definition.chapter].includes(loadout)?bandProblems(row,band):[]),...(loadout===STARTER_LOADOUT?meridianFloorProblems(row):[])];
+        // A node with no hostile in it (boarding a drifting shuttle) is no fight: no band applies to it.
+        const problems=row.fought?bandProblems(row,band):[];
         assert.deepEqual(problems,[],definition.id+'/'+row.nodeId+' in '+loadout);
       }
     });

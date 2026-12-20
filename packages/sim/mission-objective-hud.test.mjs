@@ -39,6 +39,8 @@ const order=(c,extra)=>missionOrder(c.region,c.pilot,{runId:c.run.id,runRevision
 const view=c=>missionSystemView(c.region,c.pilot,c.definitions).active;
 const tick=(c,seconds)=>{for(let i=0;i<seconds;i++)advanceMissionSystem(c.region,1,c.definitions);};
 const scout=c=>findMissionEntities(c.region,c.run,'scout')[0];
+// The ambushers are marked as targets once the pilot has reached the transport.
+const meetMages=c=>{const {x,y,z}=findMissionEntities(c.region,c.run,'mages')[0];c.place(c.epsilon,{docked:false,portId:undefined,x:x+300,y,z});tick(c,2);};
 
 test('geometry convoy: the clock waits for arrival at Epsilon, then counts down from the limit',()=>{
   const c=setup(current);
@@ -53,7 +55,7 @@ test('geometry convoy: the clock waits for arrival at Epsilon, then counts down 
 
 test('geometry convoy: both escorts stay active when the scout is disabled',()=>{
   const c=setup(current);
-  c.place(c.epsilon,{docked:false,portId:undefined,x:0,y:0,z:0});tick(c,2);
+  meetMages(c);
   let row=view(c);
   assert.deepEqual(row.objectives.map(item=>item.line),['Escort the Mage transport to the jumpgate',"Disable the Broker’s scout — don't destroy it",'Escort Elric’s ship to the jumpgate']);
   assert.deepEqual(row.objectives.map(item=>item.status),['active','active','active']);
@@ -85,7 +87,7 @@ test('a run stored on the old definition (no clockFrom) counts from node entry, 
   assert.match(row.objectives[2].line,/^Escort Elric’s ship/);
   const ship=scout(c);
   assert.ok(ship&&!ship.destroyed,'the scout respawned');
-  c.place(c.epsilon,{docked:false,portId:undefined,x:0,y:0,z:0});tick(c,2);
+  meetMages(c);
   assert.equal(trafficSnapshot(c.epsilon).find(entry=>entry.id===ship.id).missionAction,'Disable');
 });
 

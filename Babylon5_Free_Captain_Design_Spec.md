@@ -7284,13 +7284,13 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Spawn `mages` at (-8496, 150, -3694) in Epsilon: Mage transport (cargo, passenger-ferry, toughness 1.5) — friendly; held until released; flies to (2506, 0, 2294), on its own, leaves by the gate, paced.
    - Spawn `elric-ship` at (-9059, 165, -3627) in Epsilon: Elric’s ship (technomage, support, civilian, invulnerable) — friendly; held until released; flies to (2506, 0, 2294) at 160 m/s, on its own, leaves by the gate, paced.
    - Spawn `broker-guns` at (-1540, 225, -1644) in Epsilon: 2× Broker’s hired gun (salt-jackal) — hostile; held until released; friendly until then; hunts `mages`; 8 s before it attacks escorts.
-   - Spawn `scout` at (-3279, 245, 469) in Epsilon: Broker’s scout (salt-jackal, green, toughness 1.5) — hostile; held until released; friendly until then.
+   - Spawn `scout` at (-3279, 245, 469) in Epsilon: Broker’s scout (salt-jackal, green, toughness 2) — hostile; held until released; friendly until then.
    - Hail, Commander Susan Ivanova: “Civilian, I have a Drazi delegation trying to kill each other over a scarf and a technomage asking for a clear lane.”
    - Hail, Elric: “Edda’s letter. Thank you.”
    - Hail, Elric [when a pilot is within 1500 m of `mages`]: “Disable the small dark one.”
-   - Hail, Commander Susan Ivanova [when a pilot is within 1200 m of `scout`]: “Civilian, there’s a small ship riding your wake with its transponder off.”
+   - Hail, Commander Susan Ivanova [when a pilot is within 1200 m of `scout`]: “Civilian, there’s a small ship sitting on your lane with its transponder off.”
    - Event `convoy-away`, when a pilot is within 2500 m of `mages`: release `mages`, `elric-ship`, `broker-guns` and `scout`.
-   - Event `scout-yields`, when the weakest ship of `scout` is at 50% health or less: cripple `scout`, shown at 50% hull.
+   - Event `scout-yields`, when the weakest ship of `scout` is at 70% health or less: cripple `scout`, shown at 70% hull.
    - Event `scout-talks`, when all of `scout` are disabled: hail, Broker’s scout: “All right, all right, I’m dead in the water.”
    - On success → step 5, A road known to one honest pilot.
    - On failure → step 6, The escort is over.
@@ -10142,7 +10142,7 @@ This appendix is generated from the mission definitions by `node tools/reports/w
 - **Offered by:** Renske Vahl at Mokafa Station (Mokafa), in person.
 - **Requires:** Cargo for the Front: preserved food for Zagros ended, as a success or a failure; year 2259 or later.
 - **Situation:** A relief office at Valens Passage keeps a ledger of what every convoy brought to the front.
-- **Card:** Job: Carry Vahl's sealed convoy ledger from Mokafa Station to Oswin Teague at Valens Passage. Success: The ledger reaches Oswin Teague at the Valens Passage relief office. Failure: You leave the ledger for the packet, it is lost, or you abandon the mission. Tags: Faction standing at stake.
+- **Card:** Job: Carry Vahl's sealed convoy ledger from Mokafa Station to the relief office at Valens Passage. Success: The ledger reaches the Valens Passage relief office. Failure: You leave the ledger for the packet, it is lost, or you abandon the mission. Tags: Faction standing at stake.
 - **Speakers:** Renske Vahl (Convoy master); Michael Garibaldi (Babylon 5 security); Oswin Teague (Relief ledger clerk).
 - **Steps**
 1. **A ledger to carry** — Mokafa Station (Mokafa); Renske Vahl face to face

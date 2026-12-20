@@ -78,6 +78,7 @@ The pilot can lose the screen by missing the deadline. After Pollux falls the fa
       "threatOwner": "shared"
     },
     "rescue": {
+      "knownGap": "A limit of the legacy human aimer in a White Star: it circles at full turn and cannot bring the slow nose onto two Starfurys (3 hits in 72 s, own hull 100 %), so it won 0/2 from staging and 0/2 from the gate. The scripted bot won 6/6 in the same ship. The calibrated player model (pilot-model.mjs) won 7/8 in a White Star at average skill and 7/8 at skilled, inside the chapter 4 band. Band rows: packages/sim/mission-combat-autoplay.test.mjs.",
       "playerJob": "escort",
       "withoutPlayer": "failure",
       "withPlayer": "success",

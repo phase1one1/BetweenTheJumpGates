@@ -2,17 +2,15 @@
 // the ship's own turn limits, an upper bound on human aim; the human model (aim-assist-eval.mjs createHumanPilot, through the combat
 // autoplay's own measureDifficulty) has perception lag, a wandering hand and the sticky reticle. A fight the first wins and the second
 // almost never does (or the reverse) is "bots disagree". No second pilot is written here: this only calls the harness.
-import {measureDifficulty,chapterShips,combatLeaves,STARTER_LOADOUT,HUMAN_AIMER} from '../../../packages/sim/mission-combat-flight.mjs';
+import {measureDifficulty,benchmarkFit,combatLeaves,STARTER_LOADOUT,HUMAN_AIMER} from '../../../packages/sim/mission-combat-flight.mjs';
 
 export const DISAGREE_LOW=.3,DISAGREE_HIGH=.7;
 // Chapters 4 and 5 (owner 2026-12-05): a top-tier hull at combat rank 3. Chapters 1 to 3: the chapter's first realistic ship (mission
 // design plan 9a, chapterShips). A mission with no chapter flies the starter Meridian.
-const LATE_FIT={loadout:'white-star-ranger',rank:3};
 /** {loadout, rank} the bots fly for a chapter (loadout null: the starter Meridian). */
 export function chapterFit(chapter){
-  if(chapter===4||chapter===5)return {...LATE_FIT};
-  const ship=chapterShips[chapter]?.[0];
-  return {loadout:ship&&ship!==STARTER_LOADOUT?ship:null,rank:0};
+  const {loadout,rank}=benchmarkFit(chapter);
+  return {loadout:loadout===STARTER_LOADOUT?null:loadout,rank};
 }
 
 /**

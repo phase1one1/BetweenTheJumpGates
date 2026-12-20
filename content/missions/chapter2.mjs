@@ -65,7 +65,7 @@ const continueTo=(id,next,label,consequence,extra={})=>({id,label,consequence,ne
 
 export const chapterTwoMissions=[
   {
-    id:'ch2-geometry',version:20,kind:'campaign',chapter:2,
+    id:'ch2-geometry',version:21,kind:'campaign',chapter:2,
     canon:{event:'Elric and the technomages leave Babylon 5 through the jumpgate to hide from the coming storm, the week Ivanova is promoted to Commander',episode:'The Geometry of Shadows',year:2259},
     title:'2.1 · The Geometry of Shadows',
     contact:{name:'Elric',role:'Technomage',systemId:'epsilon',portId:'station'},
@@ -107,14 +107,14 @@ export const chapterTwoMissions=[
           {id:'ivanova',speaker:'Commander Susan Ivanova, Babylon 5 C&C',text:'Civilian, I have a Drazi delegation trying to kill each other over a scarf and a technomage asking for a clear lane. Guess which one I’m giving priority.',systemId:'epsilon',trigger:{kind:'presence'}},
           {id:'edda-letter',speaker:'Elric, technomage',text:'Edda’s letter. Thank you. I told her children the pump would hold through the cold. I was wrong, which I do not enjoy. She will have her answer.',systemId:'epsilon',trigger:{kind:'presence'}},
           {id:'elric',speaker:'Elric, technomage',text:'Disable the small dark one. Do not destroy it: it is the broker’s eyes, and its recorder sends our road home to him when it dies. The other two are hired guns. As you like.',systemId:'epsilon',trigger:{kind:'proximity',group:'mages',distance:1500}},
-          {id:'wake',speaker:'Commander Susan Ivanova, Babylon 5 C&C',text:'Civilian, there’s a small ship riding your wake with its transponder off. It’s not one of mine, and I don’t like things in my space that aren’t mine.',systemId:'epsilon',trigger:{kind:'proximity',group:'scout',distance:1200}}
+          {id:'wake',speaker:'Commander Susan Ivanova, Babylon 5 C&C',text:'Civilian, there’s a small ship sitting on your lane with its transponder off. It’s not one of mine, and I don’t like things in my space that aren’t mine.',systemId:'epsilon',trigger:{kind:'proximity',group:'scout',distance:1200}}
         ],
         // The rule is a target (card 2.1 idea 1): the hired guns go for the transport and may be destroyed; the one scout
         // shadows and harries the escort, and destroying it fails the charter. The guns hold fire until the escort reaches the
         // transport (escort grace), so the fight starts with the player, not before.
         events:[{id:'convoy-away',after:0,trigger:{kind:'proximity',group:'mages',distance:2500},effects:[{type:'release',groups:['mages','elric-ship','broker-guns','scout']}]},
           // The scout yields while there is still hull to absorb a shot already in flight.
-          {id:'scout-yields',after:0,trigger:{kind:'hull',group:'scout',fraction:.5},effects:[{type:'cripple',group:'scout',hullShown:.5}]},
+          {id:'scout-yields',after:0,trigger:{kind:'hull',group:'scout',fraction:.7},effects:[{type:'cripple',group:'scout',hullShown:.7}]},
           {id:'scout-talks',after:0,trigger:{kind:'disabled',group:'scout'},effects:[],
           hail:{speaker:'Broker’s scout, open band',text:'All right, all right, I’m dead in the water. Tell the mage my employer pays by the vector. I never got one.',systemId:'epsilon'}}],
         text:'Escort the mages’ transport to the Epsilon jumpgate. Jump back to Epsilon. The transport and Elric’s ship are holding twelve kilometres from the gate, beyond the station. Drive off whoever comes for it, and disable the broker’s scout that tracks it: do not destroy it.',
@@ -125,7 +125,7 @@ export const chapterTwoMissions=[
           {type:'spawn',group:'elric-ship',systemId:'epsilon',position:landmarkPoint('epsilon','gate',{across:-5050,up:165,along:-11950}),ships:[{hullId:'technomage',name:'Elric’s ship',role:'support',invulnerable:true,faction:'civilian'}],hold:true,route:{destination:gateStop('epsilon'),speed:160,independent:true,gateDeparture:true,pace:true},formation:'loose',hostile:false},
           {type:'spawn',group:'broker-guns',systemId:'epsilon',position:landmarkPoint('epsilon','gate',{across:-240,up:225,along:-5840}),ships:[{hullId:'salt-jackal',name:'Broker’s hired gun',role:'attacker',count:2,tier:'standard'}],hostile:true,hold:true,hostileOnRelease:true,attackGroup:'mages',escortGraceSeconds:8,formation:'loose'},
           // Ahead on the way, near the guns: a pilot who turned on a scout behind the transport was drawn away and could not catch up again.
-          {type:'spawn',group:'scout',systemId:'epsilon',position:landmarkPoint('epsilon','gate',{across:-2900,up:245,along:-5200}),ships:[{hullId:'salt-jackal',name:'Broker’s scout',role:'attacker',tier:'green',toughness:1.5}],hostile:true,hold:true,hostileOnRelease:true,formation:'loose'}
+          {type:'spawn',group:'scout',systemId:'epsilon',position:landmarkPoint('epsilon','gate',{across:-2900,up:245,along:-5200}),ships:[{hullId:'salt-jackal',name:'Broker’s scout',role:'attacker',tier:'green',toughness:2}],hostile:true,hold:true,hostileOnRelease:true,formation:'loose'}
         ],
         objective:{type:'all',objectives:[{type:'escort',group:'mages',systemId:'epsilon',destination:gateStop('epsilon'),radius:250,minSurvivors:1},
           {type:'disable',group:'scout'},

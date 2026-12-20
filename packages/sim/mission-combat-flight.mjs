@@ -50,11 +50,12 @@ export const STARTER_LOADOUT='meridian-courier';
 
 // Section 9a: the ship a player can own by each chapter, and the bands a story fight is measured against in it.
 export const chapterShips=Object.freeze({1:['meridian-courier'],2:['kestrel-interceptor','frontier-hauler'],3:['frazi-retrofit','flyer-retrofit','aurora-standard'],4:['sky_serpent-retrofit','caravan-hauler'],5:['nial-retrofit','white-star-ranger']});
+// The ship a chapter's fights are measured in: one per chapter, better with each, and a White Star at combat rank 3 from
+// chapter 4 on (owner 2026-12-05, 2026-12-20).
+export const benchmarkFit=chapter=>chapter>=4?{loadout:'white-star-ranger',rank:3}:{loadout:chapterShips[chapter]?.[0]??STARTER_LOADOUT,rank:0};
 export const difficultyBands=Object.freeze({
   1:{win:[.85,1],left:[.5,.9],ttk:60},2:{win:[.75,.95],left:[.4,.8],ttk:75},3:{win:[.7,.95],left:[.3,.7],ttk:90},
   4:{win:[.7,.9],left:[.3,.7],ttk:120},5:{win:[.7,.9],left:[.3,.7],ttk:120}});
-// Every story fight stays winnable in the starter Meridian: a median of 40 % or more left at a win (a pilot who never upgrades is slowed, not stopped).
-export const MERIDIAN_FLOOR=.4;
 export const HUMAN_AIMER='two';
 const ESCORT_LEASH=600,JUMP_REACH=1500;
 
@@ -599,9 +600,6 @@ export function bandProblems(row,band){
   if(row.left===null||row.left<band.left[0]||row.left>band.left[1])problems.push('hull left '+pct(row.left)+' outside '+pct(band.left[0])+'-'+pct(band.left[1]));
   if(row.ttk!==null&&row.ttk>=band.ttk)problems.push('time to kill '+row.ttk.toFixed(0)+' s not under '+band.ttk+' s');
   return problems;
-}
-export function meridianFloorProblems(row){
-  return row.win>0&&row.left!==null&&row.left>=MERIDIAN_FLOOR?[]:['not winnable in the Meridian with '+pct(MERIDIAN_FLOOR)+' left (win '+pct(row.win)+', median left '+pct(row.left)+')'];
 }
 export const pct=value=>value===null||value===undefined?'n/a':Math.round(value*100)+'%';
 // The node flight itself, for mission-measure.mjs (measureNode flies one node from a captured start).

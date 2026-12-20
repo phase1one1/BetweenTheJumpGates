@@ -2,7 +2,7 @@
 
 | Field | Design |
 |---|---|
-| Mission | `convoy-valens-ledger`, independent arc, source version 14 |
+| Mission | `convoy-valens-ledger`, independent arc, source version 15 |
 | Setting | From 2259, after `convoy-zagros` resolves. Relief accounts between Mokafa and Valen's Passage. |
 | Contact | Renske Vahl, convoy master at Mokafa Station |
 | Direction | Vahl hands over the ledger and asks why the Valens books are so clean. Before 2261 Michael Garibaldi adds what his own check of the office found. Oswin Teague receives the ledger. |

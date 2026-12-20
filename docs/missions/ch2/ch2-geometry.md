@@ -6,7 +6,7 @@
 | Year, place | 2259; Babylon 5 (Epsilon) and New Harbor |
 | Contact | Elric, technomage (`epsilon/station`, zone red, approach `person`) |
 | Directors | Elric (his ship flies alongside, invulnerable), Ivanova (C&C) |
-| Kind, version | campaign, `version: 20` (2026-12-19) |
+| Kind, version | campaign, `version: 21` (2026-12-20) |
 
 ## Player fantasy
 You are the pilot a technomage trusts with a secret road. The moment to remember: the transport slips into the gate's light, and Elric asks you to burn the only record of where it went.
@@ -18,7 +18,7 @@ You are the pilot a technomage trusts with a secret road. The moment to remember
 | `request` | Continue ("I'll fly it") | Elric at the noodle stall nobody stands near | wonder, a little fear | none | — | 30-60 s |
 | `edda` | Jump to New Harbor and dock | ISN at undock: Ivanova's promotion, technomages seen packing | errand, the season's news | none | ship lost | 1-2 min |
 | `letter` | Take the letter | Edda Pell: "I'm a little angry" | warmth | none | — | 30 s |
-| `convoy` | Jump home and rendezvous within 2.5 km, 12.5 km from the gate and beyond the station. They fly in at 200 m/s (63 s). Protect the transport until it and Elric cross the gate. **Disable** the scout before or after the crossings | Ivanova's scarf joke; Elric reads Edda's letter; at the transport Elric explains the rule (kill the scout and its recorder bursts the road home); Ivanova spots the dark ship in your wake; the disabled scout talks on the open band | an escort with a rule you can see | Rendezvous releases both sides. Two Standard Salt Jackals take on the reinforced transport after 8 s of grace. One green scout harries the player and yields at half combined shield, armour and hull strength. It must survive; **player** | transport lost; scout destroyed; 7 min | allow time for two gate runs |
+| `convoy` | Jump home and rendezvous within 2.5 km, 12.5 km from the gate and beyond the station. They fly in at 200 m/s (63 s). Protect the transport until it and Elric cross the gate. **Disable** the scout before or after the crossings | Ivanova's scarf joke; Elric reads Edda's letter; at the transport Elric explains the rule (kill the scout and its recorder bursts the road home); Ivanova spots the dark ship on your lane; the disabled scout talks on the open band | an escort with a rule you can see | Rendezvous releases both sides. Two Standard Salt Jackals take on the reinforced transport after 8 s of grace. One green scout harries the player and yields once its combined shield, armour and hull strength falls to 70 %, and drifts with 70 % of its hull left. It must survive; **player** | transport lost; scout destroyed; 7 min | allow time for two gate runs |
 | `navlog` | **Fork A**: burn or keep the route | the gate light; Elric on the open channel | a promise to someone leaving forever | none | — | 30-60 s |
 | `gift` | **Fork B**: an answer (haven) or a tool (reactor) | a box no one could have left | temptation | none | — | 30-60 s |
 | `lost` | Continue | "Pity." | regret | none | — | 30 s |

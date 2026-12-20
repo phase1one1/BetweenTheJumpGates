@@ -47,12 +47,12 @@ const cargo=(id,name,quantity=1)=>({type:'cargo',id,name,quantity});
 // P5 chapter 3 (2026-11-27): Holding the Pier (pier-petition, pier-wayfarer, pier-holding) is merged into the side story side-pier and
 // corps-courier into 3.2 Ship of Tears (content/missions/chapter3.mjs); corps-quiet-word, which needed corps-courier, is cut (plan section 5).
 // Dialogue pass (2026-12-03, docs/plans/dialogue-style.md): speech and scene text only, every arc up by one.
-const arcVersionById={'convoy-clinic-stock':13,'convoy-zagros':15,'corps-stand-down':10,'convoy-valens-ledger':14};
+const arcVersionById={'convoy-clinic-stock':13,'convoy-zagros':15,'corps-stand-down':10,'convoy-valens-ledger':15};
 const arcBriefs={
   'corps-stand-down':{job:'Choose a supervised audit or a signed statement of conduct for Tamsin Roke to file.',success:'You accept the audit or sign the statement, and the immediate pursuit ends.',failure:'You refuse both, or you abandon the mission.',risks:['psi-attention','lasting-choices','faction-standing']},
   'convoy-clinic-stock':{job:'Buy four crates of Medical supplies, carry them together, and dock at Narn’s Relief Anchorage within 30 minutes. Time spent docked counts.',success:'One pilot delivers all four crates at the Narn homeworld.',failure:'The crates are not delivered before the timer expires, or you abandon the mission.',risks:['time-pressure','war-lane']},
   'convoy-zagros':{job:'Clear the Zagros lane for Vahl’s two food haulers.',success:'Stop the ship blocking the route and escort at least one operational hauler to the marked lane.',failure:'Both haulers are lost, the route is not secured in five minutes, or you abandon the mission.',risks:['armed-opposition','escort-at-risk','time-pressure','war-lane','faction-standing'],recommend:'Combat-capable ship recommended'},
-  'convoy-valens-ledger':{job:'Carry Vahl\'s sealed convoy ledger from Mokafa Station to Oswin Teague at Valens Passage.',success:'The ledger reaches Oswin Teague at the Valens Passage relief office.',failure:'You leave the ledger for the packet, it is lost, or you abandon the mission.',risks:['faction-standing']}
+  'convoy-valens-ledger':{job:'Carry Vahl\'s sealed convoy ledger from Mokafa Station to the relief office at Valens Passage.',success:'The ledger reaches the Valens Passage relief office.',failure:'You leave the ledger for the packet, it is lost, or you abandon the mission.',risks:['faction-standing']}
 };
 const arc=(id,title,contactInfo,premise,stakes,requirements,start,rewards,nodes)=>({id,version:arcVersionById[id]??3,kind:'arc',title,contact:contactInfo,premise,brief:arcBriefs[id],stakes,requirements,start,rewards:{credits:rewards,failureCredits:0},nodes});
 // Canon cameo hails: a presence transmission on the message channel, labelled, in a slot so year variants never double up.
@@ -132,8 +132,8 @@ const arcMissions=[
         choice('record','Record the loss','No fee. Vahl trusts you less.','failure',[contact('convoy_master',-3)])]),
     }),
   arc('convoy-valens-ledger','Cargo for the Front: a ledger for the Valens office',vahl,
-    'A relief office at Valens Passage keeps a ledger of what every convoy brought to the front. Its clerk, Oswin Teague, wants Mokafa Station\'s copy brought by a pilot who flew the lanes.',
-    'A sealed ledger to Valens Passage. No planned combat. 180 cr. Teague needs the convoy’s call signs to check the depot receipt against the departure entry.',
+    'A relief office at Valens Passage keeps a ledger of what every convoy brought to the front. Its clerk wants Mokafa Station\'s copy brought by a pilot who flew the lanes.',
+    'A sealed ledger to Valens Passage. No planned combat. 180 cr. The clerk needs the convoy’s call signs to check the depot receipt against the departure entry.',
     {resolved:['convoy-zagros'],minYear:2259},'brief',180,{
       brief:choiceNode('A ledger to carry','Vahl has Mokafa Station\'s copy of the convoy ledger bound and sealed, the cord knotted twice and her stamp pressed into the wax. Teague wants a pilot who can identify the Zagros convoy by its call signs, so he can match the depot’s receipt to the correct departure entry. “Nobody’s books are that clean,” she says. “Find out why his are.”',[
         choice('carry','Carry the ledger to Valens Passage','Carried aboard; it takes no hold space.','run',[cargo('convoy-ledger','Convoy relief ledger',0)]),
