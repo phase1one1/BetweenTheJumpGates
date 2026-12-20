@@ -174,7 +174,7 @@ async function main() {
   if (values.hostname !== undefined && (!values.cert || !/^(?=.{1,253}$)[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$/i.test(values.hostname))) {
     throw new Error('--hostname requires HTTPS and a valid DNS name resolving to the LAN adapter.');
   }
-  if (!windows && process.platform !== 'linux') throw new Error('This launcher supports Windows with Ubuntu-24.04 WSL and Linux.');
+  if (!['win32', 'linux', 'darwin'].includes(process.platform)) throw new Error('This launcher supports Windows with Ubuntu-24.04 WSL, Linux and macOS.');
 
   const address = values.lan ? lanAddress(values.host) : loopback;
   const gamePort = Number(values.port);
@@ -193,6 +193,8 @@ async function main() {
   }
   const origin = new URL(`${tls ? 'https' : 'http'}://${values.hostname || address}:${gamePort}`).origin;
   const pin = (await readFile(new URL('.nvmrc', project), 'utf8')).trim();
+  // Only Linux and WSL have a Node inside .toolchain to fall back on.
+  if (process.platform === 'darwin' && process.versions.node !== pin) throw new Error(`Use Node ${pin}; this is ${process.versions.node}.`);
   const pinnedNode = `./.toolchain/node-v${pin}-linux-x64/bin/node`;
   const runtime = windows || process.versions.node !== pin ? pinnedNode : process.execPath;
   const spawnNode = (args, stdio) => windows

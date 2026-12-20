@@ -1,5 +1,15 @@
 ﻿# Development status
 
+## 2026-12-20 · Cinematic music is in the public copy
+- **Owner decision.** The Cinematic tracks were composed for this project as derivative fan music, so the public copy includes all 20. This replaces the older notes that no licence was recorded and that the copy leaves them out. The README credits them.
+- **Checked:** the files carry no personal tags. The game was not played from the updated public copy.
+
+## 2026-12-20 · Setup steps for Linux and macOS
+- **Owner request.** The README has separate setup steps for Windows, Linux and macOS.
+- **macOS can host.** `scripts/play.mjs` refused to start there; it now runs with Node 24.14.0 and says so when the version is wrong.
+- **Checked:** on Ubuntu with no Node installed, a fresh download from GitHub installed, built, served its page and stopped, by both the Linux steps and the plain Node route the Mac steps use. With the platform faked as macOS, the launcher started and refused a wrong Node version.
+- **Not checked:** a real Mac, saving and home-network play on Linux or macOS.
+
 ## 2026-12-20 · Public copy, setup guide and a smaller repository
 - **Owner request.** Share the game publicly as one fresh commit, with no history or personal details, and keep the full history on the owner's PC.
 - **Publishing.** `node scripts/publish-public.mjs <folder>` writes the public files of `main` to a separate folder. It leaves out old reviews, plans, art masters, archived test scripts and the Cinematic recordings (no licence to share), replaces account paths and the home network address, and fails if any private detail is left. It never commits or uploads.

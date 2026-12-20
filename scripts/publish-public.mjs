@@ -1,5 +1,5 @@
 // Write the public copy of the project: the files of one commit, without its history,
-// private working notes, personal details or the unlicensed soundtrack.
+// private working notes or personal details.
 //
 // Usage: node scripts/publish-public.mjs <empty-or-existing-public-checkout> [revision]
 //
@@ -32,7 +32,6 @@ const leaveOut = [
   /^docs\/(agent-handoff|claude-code-handoff|agent-playtest)/,
   /^assets\/source\/(ports|cockpits|planets)\/.*\.png$/, // masters; the game loads the versions in apps/client
   /^tools\/validation\/archive\//,
-  /^apps\/client\/music\/recorded\/.*\.ogg$/, // no licence to share; the game plays its Original music instead
 ];
 const files = git('ls-tree', '-r', '-z', '--name-only', revision).toString().split('\0').filter(Boolean)
   .filter(path => keep.test(path) || !leaveOut.some(rule => rule.test(path)));

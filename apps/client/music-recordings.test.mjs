@@ -1,13 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {existsSync,readFileSync} from 'node:fs';
+import {readFileSync} from 'node:fs';
 import {cues} from './music/cues/index.mjs';
 import {tracks} from './music/recorded/manifest.mjs';
 import {recordedPlaylist} from './music/recorded-score.mjs';
 
-// The public copy ships without the recordings (scripts/publish-public.mjs); the game then plays Original.
-const included=tracks.some(track=>existsSync(new URL(`./music/recorded/${track.id}.ogg`,import.meta.url)));
-test('director playlists reach every recording and fit the web download budget',{skip:!included && 'recordings not included'},()=>{
+test('director playlists reach every recording and fit the web download budget',()=>{
   const files=new Map();
   for(const cue of Object.keys(cues)){
     for(const level of [1,2,3]){
