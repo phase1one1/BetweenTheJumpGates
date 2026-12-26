@@ -11,6 +11,9 @@ const HARNESS_ALLOWLIST={
   // Eval/test harness support, not runtime sim: it wires the server's reward adapter and ledger into mission playthroughs. Only sim tests,
   // the eval harnesses (mission-combat-flight, mission-engagement-scenarios, mission-evaluator) and tools/ import it; no runtime module does.
   'mission-autoplay-support.mjs':'harness: plays missions against the real server reward adapter and ledger',
+  'quiet-road-support.mjs':'test helper: flies The Quiet Road against the real server reward adapter and ledger',
+  'word-for-mars-support.mjs':'test helper: plays the Mars case and its side mission against the real server reward adapter and ledger',
+  'sanctuary-flight-support.mjs':'test helper: flies the 2.3 battle against the real server reward adapter and ledger, for two test files',
 };
 
 const walk=dir=>readdirSync(dir,{withFileTypes:true}).flatMap(entry=>entry.isDirectory()

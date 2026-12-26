@@ -13,9 +13,9 @@ export function observeReadout(row){
   if(row.state==='stopped')return {state:'obs-stopped',progress:0,text:'Scan stopped: '+(STOPPED[row.reason]??'out of position')};
   const need=[];
   if(row.blocked==='range'||row.distance>row.radius)need.push('move within '+meters(row.radius));
-  if(!hold&&(row.blocked==='speed'||row.speed>row.maxSpeed))need.push('slow to '+row.maxSpeed+' m/s');
-  const live=hold?meters(row.distance)+' away':meters(row.distance)+' away · '+row.speed+' m/s';
-  if(need.length)return {state:'obs-near',progress:0,text:(hold?'Hold position: ':'To scan '+row.subject+': ')+need.join(' and ')+' · '+live};
+  if(row.blocked==='speed'||row.speed>row.maxSpeed)need.push('slow to '+row.maxSpeed+' m/s');
+  const live=hold&&row.maxSpeed===undefined?meters(row.distance)+' away':meters(row.distance)+' away · '+row.speed+' m/s';
+  if(need.length)return {state:'obs-near',progress:0,text:(hold?'Hold position: ':(row.optional?'Optional · to':'To')+' scan '+row.subject+': ')+need.join(' and ')+' · '+live};
   if(row.optionalFirst)return {state:'obs-near',progress:0,text:'In range. Press 0 to scan now, or finish first: '+row.optionalFirst};
   return {state:'obs-near',progress:0,text:'In range · scan starting'};
 }
@@ -23,13 +23,13 @@ export function observeReadout(row){
 // Picks the row to show and remembers when a scan has just finished: the mission moves on at once when the scan was its last objective,
 // so the row vanishes while the last frame was a scan about to finish. Call once per frame with the active run id and a millisecond clock.
 export function createObserveTracker(){
-  let last=null,doneUntil=0;
+  let last=null,doneUntil=0,done='';
   return (runId,rows,now)=>{
     const row=[...(rows??[])].sort((a,b)=>(PRIORITY[a.state]??9)-(PRIORITY[b.state]??9))[0]??null;
-    if(last&&(last.runId===runId||!runId)&&last.state==='scanning'&&last.left<=DONE_AT_SECONDS&&(!row||row.state==='near'||row.id!==last.id))doneUntil=now+DONE_SHOWN_MS;
-    last=row&&{runId,id:row.id,state:row.state,left:row.duration-row.elapsed};
+    if(last&&(last.runId===runId||!runId)&&last.state==='scanning'&&last.left<=DONE_AT_SECONDS&&(!row||row.state==='near'||row.id!==last.id)){doneUntil=now+DONE_SHOWN_MS;done=last.kind==='hold'?'Position held':'Scan complete';}
+    last=row&&{runId,id:row.id,state:row.state,left:row.duration-row.elapsed,kind:row.kind};
     if(row&&row.state!=='near'||now>=doneUntil)return observeReadout(row);
-    return {state:'obs-done',text:'Scan complete',progress:1};
+    return {state:'obs-done',text:done,progress:1};
   };
 }
 

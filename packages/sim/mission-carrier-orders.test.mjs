@@ -7,7 +7,7 @@ function fixture(){
   const defs=structuredClone(missionDefinitions);
   const node=defs.find(d=>d.id==='ch3-severed-dreams').nodes.secede;
   // Make room for the extra test orders within the per-node event budget.
-  node.events=node.events.filter(event=>event.id!=='we-hold');
+  node.events=node.events.filter(event=>!['we-hold','wings-hold'].includes(event.id));
   const wing=node.enter.find(e=>e.group==='ef-furies');
   delete wing.arrival;
   wing.carrierGroup='ef-destroyer';

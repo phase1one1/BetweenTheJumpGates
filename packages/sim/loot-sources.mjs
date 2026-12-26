@@ -11,7 +11,8 @@ export const shippingContainers=Object.freeze(rules.containers.map(container=>Ob
 export const missionRewardOdds=Object.freeze(rules.mission);
 export const eliteUniqueChance=1/20;
 export const canPromoteUnique=odds=>odds?.Unique>0 && odds.Unique<100;
-// Authored tables and the first-stage draw use the combined Unique band.
+// Boarding salvage and containers only: their tables give the combined Unique band, and a twentieth of it is Elite. A mission's odds are shown
+// as they stand, because no mission gives an Elite Unique.
 export function rewardPresentationOdds(odds){
   if(!canPromoteUnique(odds))return odds;
   const elite=odds.Unique/(1/eliteUniqueChance);

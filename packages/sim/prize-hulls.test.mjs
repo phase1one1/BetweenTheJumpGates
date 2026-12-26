@@ -17,7 +17,7 @@ import {createRegion,joinRegion,locate,requestJump,tickRegion} from './regional.
 import {shipBoxes} from './ship-boxes.mjs';
 import {validateShip} from './ship-invariants.mjs';
 
-const excluded=['grid-satellite','shadow-planet-killer','vorlon-planet-killer'];
+const excluded=['cargo-crate','earthforce-one','gallery-breacher','gallery-carrier','gallery-scout','grid-satellite','shadow-planet-killer','shadow-wreck','vorlon-planet-killer'];
 const fleetLoadouts=flightLoadouts.filter(fit=>fit.fleetFit);
 const prizeFit=hullId=>describeLoadout(prizeLoadoutId(hullId));
 const capacity=fit=>fit.hull.outfitMassKg-fit.massKg;

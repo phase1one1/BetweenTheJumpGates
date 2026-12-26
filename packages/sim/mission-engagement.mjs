@@ -4,6 +4,9 @@ import {chaseRange,sensorRange} from './npc-engagement.mjs';
 import {groupAlert} from './npc-wing.mjs';
 import {standingDown} from './mission-stance.mjs';
 import {shroudMasked} from './mission-shroud.mjs';
+import {behaviourSpeed,flyToward} from './npc-performance.mjs';
+import {worldBodies} from './planet-flight.mjs';
+import {hullRadius} from './formations.mjs';
 
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
 export const eligiblePilot=(world,pilot)=>world.pilots.get(pilot.id)===pilot&&pilot.hull>0&&!pilot.disabled&&!pilot.destroyed
@@ -38,15 +41,71 @@ export function fleetTargets(run,record,byId){
   return targets;
 }
 
+// `afterTargets:'circle'` on a friendly spawn: once every ship it was sent for is down (disabled or destroyed), it flies slow circles
+// round the one it was sent for, so it neither freezes nor trails the pilot. The centre is remembered, as a wreck may be cleared away.
+const CIRCLE_RADIUS=180,CIRCLE_SPEED=45,CIRCLE_LEAD=.5;
+function circle(world,ship,[x,y,z],radius,lift,dt,status){
+  const angle=Math.atan2(ship.z-z,ship.x-x)+CIRCLE_LEAD;
+  const speed=Math.hypot(ship.x-x,ship.y-y,ship.z-z)>radius*2?behaviourSpeed(ship,'closing'):Math.min(CIRCLE_SPEED,behaviourSpeed(ship,'closing'));// back to it first, then slowly round
+  flyToward(ship,[x+Math.cos(angle)*radius,y+lift,z+Math.sin(angle)*radius],speed,dt,{world,avoidPlanet:worldBodies(world)});
+  Object.assign(ship,{aggressor:null,npcTarget:null,alertSeconds:0,speed:Math.hypot(ship.vx,ship.vy,ship.vz),status});
+  return true;
+}
+// A ship with orders for a battle that has nobody left to fight keeps moving: slow circles where its last fight ended. A ship at a firing
+// post, and one that never had a target, holds its position.
+function keepWatch(world,ship,dt){
+  if(!ship.missionFought||ship.missionAnchored)return false;
+  if(!ship.missionWatch?.every?.(Number.isFinite)){
+    const radius=Math.min(700,Math.max(CIRCLE_RADIUS,hullRadius(ship.hullId)*5)),yaw=(ship.yaw??0)+Math.PI/2;
+    ship.missionWatch=[ship.x+Math.sin(yaw)*radius,ship.y,ship.z+Math.cos(yaw)*radius,radius];
+  }
+  const [x,y,z,radius]=ship.missionWatch;
+  return circle(world,ship,[x,y,z],radius,0,dt,'Standing guard');
+}
+export function circleDowned(world,ship,run,record,byId,dt){
+  if(record.config?.afterTargets!=='circle'||run.stage!=='active'||ship.missionRetiring)return false;
+  const sent=run.groups[record.config.attackGroup];
+  if(!sent?.ids?.length||sent.systemId!==record.systemId)return false;
+  const ships=sent.ids.map(id=>byId.get(id)).filter(Boolean);
+  if(ships.some(other=>!other.destroyed&&!other.disabled&&other.hull>0&&!other.missionDeparted))return false;
+  const down=ships.find(other=>!other.missionDeparted);
+  if(down)ship.missionCircle=[down.x,down.y,down.z];
+  if(!ship.missionCircle?.every(Number.isFinite))return false;
+  return circle(world,ship,ship.missionCircle,CIRCLE_RADIUS,30,dt,'Standing guard');
+}
+
+// Two ships that hunt each other carry the battle away with every pass (a White Star and a Sun-Hawk went 24 km in two minutes), and the pilot
+// has to fly after it. A ship under battle orders whose target is after it turns back towards the place where that fight began once it is
+// DUEL_LEASH from it, until it is half as far. A target that is not after it (one on a route, a capital at its post) may lead it anywhere.
+const DUEL_LEASH=3000,DUEL_BEGINS=1500;
+function turnsBack(world,ship,target,dt){
+  const away=place=>Math.hypot(ship.x-place[0],ship.y-place[1],ship.z-place[2]);
+  if(ship.missionAnchored||target.npcTarget!==ship.id){delete ship.missionDuelBack;return false;}
+  const at=ship.missionDuel,placed=Array.isArray(at)&&at.every(Number.isFinite);
+  if(!placed||Math.hypot(target.x-at[0],target.y-at[1],target.z-at[2])>DUEL_LEASH*2){
+    delete ship.missionDuelBack;
+    if(distance(ship,target)<=DUEL_BEGINS)ship.missionDuel=[(ship.x+target.x)/2,(ship.y+target.y)/2,(ship.z+target.z)/2].map(Math.round);else delete ship.missionDuel;
+    return false;
+  }
+  if(away(at)>DUEL_LEASH)ship.missionDuelBack=true;else if(away(at)<DUEL_LEASH/2)delete ship.missionDuelBack;
+  if(!ship.missionDuelBack)return false;
+  flyToward(ship,at,behaviourSpeed(ship,'closing'),dt,{world,avoidPlanet:worldBodies(world)});
+  ship.speed=Math.hypot(ship.vx,ship.vy,ship.vz);
+  return true;
+}
+
 export function engageFleet(world,ship,targets,assignments,dt){
   const target=wingTarget(ship,targets,assignments);
   ship.aggressor=null;
   if(!target){
+    if(keepWatch(world,ship,dt))return;
     Object.assign(ship,{npcTarget:null,alertSeconds:0,speed:0,vx:0,vy:0,vz:0,status:'Holding position'});
     return;
   }
   if(ship.kind==='freighter')ship.kind='escort';
+  ship.missionFought=true;delete ship.missionWatch;
   ship.npcTarget=target.id;ship.alertSeconds=3600;ship.status='Engaging enemy fleet';
+  if(turnsBack(world,ship,target,dt))return;
   // Opposing pursuit orders must not each add the other ship's velocity.
   moveOrderedCombat(world,ship,dt,{closeOnNpc:true,preferred:ship.missionCombatStandoff});
 }
@@ -93,8 +152,9 @@ export function missionGroupAlert(record,{world,byId,pilots,hits}){
   }});
   if(hit.some(pilot=>pilots.includes(pilot))){
     record.engaged=true;
-    // The shooting has started: the whole group stops holding its fire.
-    for(const ship of ships)if(ship.missionEscortStaging){
+    // The shooting has started: the whole group stops holding its fire. A group that waits for a pilot (escortWaitSeconds) fights back at
+    // once, but leaves the ward alone until a pilot is there to defend it: a shot at its tail must not cost the race.
+    for(const ship of ships)if(ship.missionEscortStaging&&(ship.missionEscortStaging.wait===undefined||ship.missionEscortStaging.arrived)){
       if(ship.missionEscortStaging.legacy)ship.responseDelay=0;
       delete ship.missionEscortStaging;ship.missionHoldFire=false;
     }

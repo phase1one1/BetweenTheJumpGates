@@ -5,10 +5,11 @@
 import './dock-scene.css';
 import {stateKey} from './state-key.js';
 import {noteRedraw} from './redraw-watch.js';
-import {addArtBanner,briefPlateFile} from './mission-art-banner.js';
+import {addArtBanner,briefPlateFile,scenePictureFile} from './mission-art-banner.js';
 import {portraitIds,portraitUrls} from './mission-scene-art.js';
-import {choiceFactParts} from './choice-facts.js';
+import {choiceFactParts,listedFacts} from './choice-facts.js';
 import {digitQuestion} from './venue-word-ui.js';
+import {drawKeptPage} from './kept-page-ui.js';
 import {formatVoices} from '../../packages/sim/node-voices.mjs';
 import {sceneHeading} from '../../packages/sim/departure-catch.mjs';
 import {debriefRetryHint} from './mission-flight-scenes.mjs';
@@ -45,16 +46,18 @@ export function createDockScene({dock,portScreen,bind,plot,onTabs}){
       const line=add(root,'p','mission-scene');
       speech(row.italicParagraphs?.includes(index)?add(line,'em'):line,paragraph);
     }
+    if(row.keptPage)drawKeptPage(root,row.keptPage);
     for(const voice of formatVoices(row.voices)){
       const line=add(root,'p','mission-voice-line');
       add(line,'strong','',voice.name+':');line.append(' ');
       if(voice.text.includes('“'))speech(line,voice.text);else add(line,'q','','“'+voice.text+'”');
     }
   }
-  // The facts column of an answer: credits over the person who will remember it.
-  function drawFacts(root,{credits,remembers}){
+  // The facts column of an answer: credits over the standing it moves and the person who will remember it.
+  const hasFacts=parts=>Boolean(parts.credits||listedFacts(parts).length);
+  function drawFacts(root,parts){
     const facts=add(root,'span','dock-facts');
-    for(const part of [credits,remembers])if(part)facts.append(part);
+    for(const part of [parts.credits,...listedFacts(parts)])if(part)facts.append(part);
     return facts;
   }
   function drawLabel(root,answer,parts){
@@ -81,7 +84,7 @@ export function createDockScene({dock,portScreen,bind,plot,onTabs}){
       const [only]=answers,parts=choiceFactParts(only.action),button=answerButton(root,'dock-continue',only,row);
       drawLabel(button,only,parts);key(button,'1');
       if(only.consequence){button.setAttribute('aria-description',only.consequence);add(root,'p','mission-choice-consequence',only.consequence);}
-      if(parts.credits||parts.remembers)drawFacts(root,parts).classList.add('inline');
+      if(hasFacts(parts))drawFacts(root,parts).classList.add('inline');
       return;
     }
     for(const entry of answers){
@@ -122,6 +125,7 @@ export function createDockScene({dock,portScreen,bind,plot,onTabs}){
     const stage=document.createElement('section'),{row,art}=entry;
     stage.className=(entry.done?'dock-done':'mission-scene-card')+' dock-stage';
     stage.dataset.scene=row.scene.kind;stage.dataset.runId=row.runId;stage.dataset.art=art.kind;
+    if(art.own)stage.dataset.own='';
     drawArt(stage,art);
     const panel=add(stage,'div','mission-scene-panel'),heading=sceneHeading(row);
     if(heading.kicker)add(panel,'small','mission-scene-kicker',heading.kicker);
@@ -131,7 +135,7 @@ export function createDockScene({dock,portScreen,bind,plot,onTabs}){
       given.setAttribute('role','status');
       add(given,'small','','Your answer');add(given,'strong','',answer.action.label);
       if(answer.action.consequence)add(given,'p','',answer.action.consequence);
-      if(facts.credits||facts.remembers)drawFacts(given,facts).classList.add('inline');
+      if(hasFacts(facts))drawFacts(given,facts).classList.add('inline');
       if(entry.next){const next=add(panel,'div','dock-next');add(next,'small','','Next');add(next,'strong','',entry.next.title);add(next,'p','',entry.next.text);}
       const leave=add(panel,'button','primary port-depart','Request departure ');leave.type='button';leave.dataset.depart='';key(leave,'X');
       return stage;
@@ -186,7 +190,7 @@ export function createDockScene({dock,portScreen,bind,plot,onTabs}){
     fit();
   }
   function entries(){
-    const of=(row,extra)=>({id:'scene:'+row.runId,row,art:sceneArt(row,{year:view.year,portraits:portraitIds,plate:briefPlateFile(row.missionId),failed}),...extra});
+    const of=(row,extra)=>({id:'scene:'+row.runId,row,art:sceneArt(row,{year:view.year,portraits:portraitIds,plate:briefPlateFile(row.missionId),picture:scenePictureFile(row.missionId,row.scene.node),failed}),...extra});
     if(view.rows.length)return view.rows.map(row=>of(row));
     return answer?[of(answer.row,{done:true,next:nextStep(view.live?.(answer.row.runId))})]:[];
   }

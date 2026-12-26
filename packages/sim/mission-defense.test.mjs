@@ -1,3 +1,4 @@
+import {bareMission} from './bare-mission.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {real,raidDefinition,rig5} from './chapter5-fixture.mjs';
@@ -13,7 +14,7 @@ const view=c=>missionSystemView(c.region,c.p,[c.def]).active;
 const step=c=>advanceMissionSystem(c.region,.1,[c.def]);
 function proxima(){
   const def=structuredClone(real('side-proxima'));
-  def.requirements={};def.start='blockade';delete def.policyVersion;delete def.nodes.call;
+  def.requirements={};def.start='blockade';bareMission(def);delete def.nodes.call;
   const c=rig5(354,def,{systemId:'proxima',at:def.nodes.blockade.objective.position});
   for(let i=0;i<285;i++)step(c);
   const item=c.run.definitionSnapshot.nodes.blockade.objective;

@@ -3,13 +3,23 @@
 //   trigger {kind:'hull',group,fraction}      the weakest living ship of `group` has at most `fraction` of its hull, armour and shield left
 //   trigger {kind:'gateArrival',group}       a living ship has begun its scripted arrival charge or already come through the gate
 //   trigger {kind:'gateArrival',group,phase:'emerged'}  a living ship has completed its physical emergence
-//   trigger {kind:'elapsed',since:'flight'}   `after` counts seconds a pilot of the run spends flying in the node's system (not docked)
+//   trigger {kind:'elapsed',since:'flight'}   `after` counts seconds a pilot of the run spends flying in the node's system (not docked);
+//                                             it has not started while everybody is docked, so an event with `after:0` fires as the ship launches, when the line can be heard
+//   trigger {kind:'elapsed',since:'hold'}     `after` counts seconds the wing has held the step's marked place: a talk that stops when the pilot leaves
 //   event.following:'<event id>'              `after` counts seconds from when that event of the same node fired
 import {findMissionEntities} from './mission-scenarios.mjs';
-//   trigger {kind:'down',group}               every ship of `group` has been destroyed or disabled (a mix of the two counts; `destroyed` and `disabled` need all of one kind)
+import {partOut} from './capital-parts.mjs';
+import {carrierCovered} from './mission-cover.mjs';
+import {leafObjectives} from './mission-detection.mjs';
+//   trigger {kind:'down',group,losses?}       every ship of `group` has been destroyed or disabled (a mix of the two counts; `destroyed` and `disabled` need all of one kind); with `losses`, at least that many
 //   trigger {kind:'designated',group}         a live ship of `group` has an active mark from a pilot in this run
 //   trigger {kind:'pressure',group,attackers,distance,atMost|atLeast}  attackers currently targeting a live member of group in range
-export const EXTRA_TRIGGERS=Object.freeze(['range','hull','down','gateArrival','designated','formationReady','fleetClear','pressure']);
+//   trigger {kind:'partOut',group,part}      a working ship of `group` has that part shot out (capital-parts.mjs)
+//   trigger {kind:'scanHeld',group,seconds}  the node's scan has been held that long in all; `group` is the contact the event belongs to
+//   trigger {kind:'posted',group,seconds}    a working ship of `group` has held the post it was sent to (`post`, `maneuver`) that long: a gun that has set up, a craft that has clamped on
+//   trigger {kind:'covered',group}           the pilot with the cargo of this step's smuggle run is hidden by a ship of `group` (mission-cover.mjs); the hail trigger of that name asks any pilot
+export const EXTRA_TRIGGERS=Object.freeze(['range','hull','down','gateArrival','designated','formationReady','fleetClear','pressure','partOut','scanHeld','posted','covered']);
+const coverItem=(node,group)=>leafObjectives(node?.objective).find(item=>item.type==='smuggle'&&item.cover?.group===group);
 const alive=ship=>!ship.destroyed&&ship.hull>0&&!ship.missionDeparted;
 const pool=ship=>ship.hull+(ship.armor??0)+(ship.shield??0),full=ship=>(ship.maxHull??ship.hull)+(ship.maxArmor??ship.armor??0)+(ship.maxShield??ship.shield??0);
 export function eventClock(run,event){
@@ -20,7 +30,7 @@ export function eventClock(run,event){
     const duration=event.afterBeat?run.definitionSnapshot?.nodes?.[run.node]?.events?.find(e=>e.id===event.following)?.beat?.seconds:0;
     return Number.isFinite(duration)?run.elapsed-at-duration:undefined;
   }
-  return event.trigger.since==='flight'?(run.flightElapsed??0):run.elapsed;
+  return event.trigger.since==='flight'?(run.flightElapsed||undefined):event.trigger.since==='hold'?(run.holdSeconds??0):run.elapsed;
 }
 export function noteEventFired(run,event){
   const times=run.eventTimes??={};
@@ -77,9 +87,12 @@ function pressureMet(region,run,trigger,ward){
 export function extraTriggerMet(region,run,trigger){
   const record=run.groups[trigger.group];if(!record)return false;
   if(trigger.kind==='pressure')return pressureMet(region,run,trigger,record);
+  if(trigger.kind==='covered'){const item=coverItem(run.definitionSnapshot?.nodes?.[run.node],trigger.group);return !!item&&carrierCovered(region,run,item);}
+  if(trigger.kind==='scanHeld')return Object.values(run.scans??{}).some(scan=>(scan.elapsed??0)>=trigger.seconds);
   if(trigger.kind==='down'){
-    const outcomes=Object.values(record.outcomes??{});
-    return record.ids.length>0&&outcomes.length===record.ids.length&&outcomes.every(ship=>ship.destroyed||ship.hull<=0||ship.disabled);
+    const outcomes=Object.values(record.outcomes??{}),down=ship=>ship.destroyed||ship.hull<=0||ship.disabled;
+    if(trigger.losses)return outcomes.filter(ship=>!ship.departed&&down(ship)).length>=trigger.losses;
+    return record.ids.length>0&&outcomes.length===record.ids.length&&outcomes.every(down);
   }
   const members=findMissionEntities(region,run,trigger.group);
   if(trigger.kind==='fleetClear'||trigger.kind==='formationReady'){
@@ -100,6 +113,8 @@ export function extraTriggerMet(region,run,trigger){
   }
   const ships=members.filter(alive);
   if(!ships.length)return false;
+  if(trigger.kind==='posted')return ships.some(ship=>!ship.disabled&&ship.missionAnchored&&ship.missionPosted>=trigger.seconds);
+  if(trigger.kind==='partOut')return ships.some(ship=>partOut(ship,trigger.part));
   if(trigger.kind==='designated')return ships.some(ship=>!ship.disabled&&ship.designatedSeconds>0&&run.designations?.some(entry=>entry.id===ship.id));
   if(trigger.kind==='gateArrival')return ['gate','auto'].includes(record.config?.arrival)&&ships.some(ship=>trigger.phase==='emerged'
     ? !ship.missionGateIncoming&&!ship.inTransit : ship.missionGateIncoming?.phase!=='waiting');

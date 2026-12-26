@@ -841,12 +841,12 @@
       "choice": "C",
       "baseline": "Ordinary Unique: Cunningham Rescue Section",
       "boost": "35 boarding points. Breach in 3 s after a hatch scan or 4 s without one.",
-      "tradeoff": "+25 kg. A rescue ends the attempt without loot or a reroll.",
+      "tradeoff": "+25 kg. A rescue on a ship's second failure ends it without loot.",
       "skills": "Capacitor banks keep charge available for an escape after triage.",
       "art": "outfit-art/portMarines_e.webp",
       "signature": {
         "id": "portMarines_e",
-        "text": "If a surveyed breach fails within boarding range, recover the team and prevent the wreck from scuttling. 60 s cooldown.",
+        "text": "If a surveyed breach fails within boarding range, recover the team: a first failure then costs nothing and arms no charges, a second does not scuttle the ship. 60 s cooldown.",
         "cooldownSeconds": 60
       }
     },

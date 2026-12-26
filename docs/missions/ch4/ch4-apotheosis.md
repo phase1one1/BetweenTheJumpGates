@@ -1,17 +1,23 @@
 # 4.1 Falling Toward Apotheosis (patron route)
 
-Built in `content/missions/chapter4.mjs` (version 2, 2026-12-03) from the design card in `docs/plans/chapters/ch4.md`. The card below is the design; **Build notes** say where the build differs and why.
+Built in `content/missions/chapter4.mjs` (version 25, 2026-12-25) from the design card in `docs/plans/chapters/ch4.md`. The card below is the design; **Build notes** say where the build differs and why.
 
 ## Build notes
 
+- It is episode 4.1 of the campaign again and 4.2 needs it resolved, won or lost. It closes once the ancient powers have left.
+- `gate` and `burn` show one clock, “Time to get clear”, which runs 140 seconds across both.
+
 - One offer per definition: 4.1 is offered by Sheridan in Command (approach `person`). The start node `call` (dock at Babylon 5, already docked) branches by compact, as 3.3 does: `orderV` is Neris Quill's message and `orderS` Hadrik Sorel's recording (or the Gorash relay), both played at the Babylon 5 berth; `order` is Sheridan. The Valens Passage and Gorash venues therefore do not offer it.
 - Morden's 2261 lines are hails on `leg` (Tau Ceti), not scene voices: his speaker entry ends in 2260 and his Zócalo presence keys on it, so extending the years would seat him in the Zócalo in 2261. The +100 cr for `secret.ch3.blackShipStopped` rides on the `call` branch into `orderS`.
-- The three transports are three single-ship groups (`coop-long-tare`, `coop-second-shift`, `coop-night-scale`) so their departures stagger (their own 200 m/s, 10.1, 13.9 and 16.5 km from the gate stop; measured with the looters beaten, they are gone at 74, 93 and 106 s, the gate lane and the jump included) and each loss is its own event. `gate` fails when all three are destroyed or disabled. The looters hand off to the next transport when theirs jumps, dies or loses power (`departed` and `down` events with `retarget`; until 2026-12-19 they kept shooting a disabled ship, so an idle pilot still saved two). Any lost transport sets `ch4.coopSurvivors` to `half`.
+- The three transports are three single-ship groups (`coop-long-tare`, `coop-second-shift`, `coop-night-scale`) so their departures stagger (their own 200 m/s, 10.1, 13.9 and 15.5 km from the gate stop; measured with the looters beaten, the first two are gone at 74 and 93 s, the gate lane and the jump included) and each loss is its own event. `gate` fails when all three are destroyed or disabled. The looters hand off to the next transport when theirs jumps, dies or loses power (`departed` and `down` events with `retarget`; until 2026-12-19 they kept shooting a disabled ship, so an idle pilot still saved two). Any lost transport sets `ch4.coopSurvivors` to `half`.
 - `looters2` is a hostile spawn, which may not carry `when`; it rides on a timed event 15 s into `burn` (45 s into the climb) whose `when` is the noisy options (warned, relayed, listed).
 - A node takes at most 8 encounter events, so the card's `gate` is two nodes: `gate` (0-30 s: contacts, the hand-offs and losses) and `burn` (30-120 s: the planet-killer, the second looters, the strike); waits stay within 10-90 s. Each has a timeout past its wait (60 s, 120 s), so a node whose transports are all lost resolves. Group triggers read state, so `burn` repeats the hand-off and loss events without their hails. “Long Tare’s through.” is a hail of its own, because the hand-off event never fires once the looters are down. `burn` carries the card's `gate` expectations, with first contact from 0 s (the looters are already on the lane).
-- The planet-killer arrives by `arrival:'vortex'` as `burn` begins (30 s into the climb) and crosses slowly (32 m/s) to its firing station. `bodyStrike` (shatter, `by:'pk'`, charge 8 s, flag `canon.karDeshDestroyed`) fires 50 s into `burn` (80 s); the planet-killer leaves through the general `jumpOut` effect when `strike` begins. Kel'Rosh's count line is a `strike` hail.
+- **The count.** The answer at the dock decides who is aboard. Warned, relayed, listed or drilled: Long Tare 311, Second Shift 283, Night Scale 206 (800). Silent, jammed or paying: 155, 142 and 103 (400). Kel’Rosh’s numbers follow it, and the manifest at the end gives one line for each ship: how many were aboard and whether she landed.
+- **Kel’Rosh gets out.** 12 seconds into the flight home he says that he left on the last cutter, with the list.
+- **Night Scale’s tow.** Her drive dies 24 s into `burn` (54 s into the climb). She lies still until a pilot flies within 350 m, then follows at 150 m/s while the pilot stays there (`ward-tow.mjs`, the tow of 1.2 and the rescues). The marker and the step’s line point at her. Measured through the real tick: a line taken 5 s after the drive dies has her through at 81 s, one taken at 20 s has her through at 96 s, after Ventari burns off her bow (38° to 84° to the side as she climbs, never astern). Her lane starts 1,800 m above the others, because a transport left dead at the gate’s outer mark blocked the next ship on the same line. With no line she is lost at 110 s with the count halved, and the mission goes on. Flown with the ordinary controls from up to 2.5 km off on each axis, ten starts out of ten bring her home with the looters out of the way, and nine out of ten when the pilot first shoots down all four in the chapter 4 Sky Serpent refit (`sky_serpent-retrofit`); in the tenth the fight lasted until 60 s. No idle pilot does. While she is on the line Kel’Rosh calls Second Shift through and says he will wait for her, and at 79 s, once Ventari has broken, *Night Scale* says she can’t find it on the plot. Both lines are true on the line or off it.
+- The planet-killer arrives by `arrival:'vortex'` as `burn` begins (30 s into the climb) and crosses slowly (32 m/s) to its firing station. `bodyStrike` (shatter, `by:'pk'`, charge 14 s, flag `canon.karDeshDestroyed`) fires 50 s into `burn` (80 s); the planet-killer leaves through the general `jumpOut` effect when `strike` begins. Kel'Rosh's count line comes 6 s into `strike`, so his line as *Night Scale* jumps is read first.
 - Geometry: the sim systems are small (gate about 3.1 km from the port, planet body of radius 3.8 km at the same place in every system), so the lift-lane marker is 7.5 km from the gate, not 9 km above the planet, and the probe sits 8 km out in the belt. The first looters wait 5.0 km down the lane from Long Tare; the second pair appears on the lane ahead of Night Scale. The card’s 10-45 s first-contact window is corrected to 0-45 s: the looters are on the scope as the climb starts, and a pilot who goes out to meet them makes contact within seconds.
-- Rewards: 720 cr; Narn reputation +2 is paid on the noisy (full-bunk) options. Final landing scene `count` at Babylon 5 carries the after-action text; `lost` is a comms scene.
+- Rewards: 720 cr; Narn standing +8 on the options that fill every bunk, −3 on the others. Final landing scene `count` at Babylon 5 carries the after-action text; `lost` is a comms scene.
 - The flight home stops at Tau Ceti (`relief`, a travel node where Kessa Dorn's cutters meet the transports), so no leg is more than two jumps.
 
 
@@ -39,7 +45,7 @@ Built in `content/missions/chapter4.mjs` (version 2, 2026-12-03) from the design
 | 5 | `cover` | travel to the lift-lane marker, radius 1500 m, 9 km above Ventari on the gate side | `kar_desh_belt` | `coop`: 3 × `cargo` "Cooperative transport Long Tare", "Second Shift", "Night Scale" at the orbital lift; route `independent` to the gate with `gateDeparture`, `departs` staggered so they leave about 0, 45 and 90 s into `gate` |
 | 6 | `gate` | wait 150 s; `failWhen` all of `coop` destroyed | `kar_desh_belt` | `looters`: 2 × `salt-jackal` "Belt looter" hostile, `attackGroup:'coop'`, `escortGraceSeconds:15`, from the belt flank. `looters2` (event at 70 s, `when` on the noisy options): 2 × `salt-jackal`. Planet-killer timeline below |
 | 7 | `strike` | wait 20 s | `kar_desh_belt` | the planet-killer turns and leaves through its own jump point |
-| 8 | `home` | dock | offer berth | — |
+| 8 | `home` | dock | offer berth | The messages that used to play over Kar-Desh in `strike` arrive on this flight, as the pilot passes Tau Ceti and Ross 128. |
 | F | `lost` | choice (Continue) | `at` offer berth | failure path from `gate` |
 
 Fight: a hold. Two looters, two more when the captain made noise, against three transports that fly their own route to the gate; the transports never wait for the player. The fork changes how many people are aboard and how big the fight is.
@@ -58,7 +64,7 @@ Fight: a hold. Two looters, two more when the captain made noise, against three 
 | 105 | `bodyStrike` charge begins (need 3) | the emitter glows; light spills on the cloud tops for 8 s | — |
 | 113 | `bodyStrike` fires, `kind:'shatter'`, `by:'pk'` | a beam strikes the surface for 4 s; bright fracture lines spread across the lit hemisphere | **Kel'Rosh:** "…two hundred and six. Two hundred and six on Night Scale." |
 | 117-127 | the world's body state becomes `shattered` | the planet breaks into a glowing, expanding debris shell around a burning core; one long flash (with reduced motion: a fade, no flash); a low roar, then silence. Cosmetic only: no damage to ships | silence on the band for about five seconds |
-| about 135 | Night Scale jumps with Kel'Rosh aboard | gate flare | **Kel'Rosh:** "Night Scale's through. That's the count. That's all of it." |
+| about 135 | Night Scale jumps with Kel'Rosh aboard | gate flare | **Kel'Rosh:** "Night Scale's through. That's the last of them." |
 | 150 | `gate` succeeds if at least one transport jumped | the debris glows red; the belt is lit from the wrong side | — |
 
 From then on `kar_desh_belt` renders the debris field instead of the planet (persistent, per world; flag `canon.karDeshDestroyed`). The cooperative station stays open; in 4.2 the captain flies through what is left.
@@ -95,13 +101,13 @@ From then on `kar_desh_belt` renders the debris field instead of the planet (per
 
 | Route | Option | Card | Consequence |
 |---|---|---|---|
-| Vorlon | ◇ Keep silent as ordered | 0 cr · ◇ · Neris Quill remembers | The relief office staff board; the shift goes on. Half the bunks fill. One looter wave |
-| Vorlon | ◆ Warn the colony | 0 cr · ◆ · Kel'Rosh remembers | Every bunk fills. The noise brings a second looter wave. Quill knows before you leave the dock |
-| Shadow | ◆ Jam the beacon as ordered | +250 cr · ◆ · Hadrik Sorel remembers | A quiet lane, one looter wave, and the transports go out half full |
-| Shadow | ◇ Relay it, as the lanes' rule says | 0 cr · ◇ · Kel'Rosh remembers | Two League freighters answer and take the overflow. So do two more looters |
-| None | ◇ Board by Sheridan's list | 0 cr · ◇ · Sheridan remembers | The list boards in order, slowly; every bunk fills. The noise brings a second wave |
-| None | ◆ Paying passengers first | +200 cr · ◆ · Kel'Rosh remembers | Paying crews board fast and quietly. Half the bunks fill; one wave |
-| Every route | Ask Kel'Rosh to call a leak drill (needs the word `leak-drill`, Va'Leth at G'Thar). ◆ for the Vorlon route, ◇ for the others | 0 cr · Narn +2 · Kel'Rosh remembers | Every bunk fills and only one looter wave comes. Sets `ch4.colony='drill'`, `ch4.coopSurvivors='full'`, `ch4.leakDrill=true` |
+| Vorlon | ◇ Keep silent as ordered | +240 cr · Narn −3 · ◇ · Neris Quill remembers | The relief office staff board; the shift goes on. Half the bunks fill. One looter wave |
+| Vorlon | ◆ Warn the colony | 0 cr · Narn +8 · ◆ · Kel'Rosh remembers | Every bunk fills. The noise brings a second looter wave. Quill knows before you leave the dock |
+| Shadow | ◆ Jam the beacon as ordered | +250 cr · Narn −3 · ◆ · Hadrik Sorel remembers | A quiet lane, one looter wave, and the transports go out half full |
+| Shadow | ◇ Relay it, as the lanes' rule says | 0 cr · Narn +8 · ◇ · Kel'Rosh remembers | Two League freighters answer and take the overflow. So do two more looters |
+| None | ◇ Board by Sheridan's list | 0 cr · Narn +8 · ◇ · Sheridan remembers | The list boards in order, slowly; every bunk fills. The noise brings a second wave |
+| None | ◆ Paying passengers first | +300 cr · Narn −3 · ◆ · Kel'Rosh remembers | Paying crews board fast and quietly. Half the bunks fill; one wave |
+| Every route | Ask Kel'Rosh to call a leak drill (needs the word `leak-drill`, Va'Leth at G'Thar). ◆ for the Vorlon route, ◇ for the others | 0 cr · Narn +8 · Kel'Rosh remembers | Every bunk fills and only one looter wave comes. Sets `ch4.colony='drill'`, `ch4.coopSurvivors='full'`, `ch4.leakDrill=true` |
 
 **Patron-camps entries (builder adds):** `ch4-apotheosis/decideV/silent` serves `valens_relief` (vorlon); `/decideV/warn` none; `/decideS/jam` serves `gorash_broker` (shadow); `/decideS/relay` none; `/decideN/list` serves `sheridan` (vorlon); `/decideN/paying` none. Every Vorlon-camp option is ◇, every Shadow-camp option ◆, and no fork has the same camp on both options. Systematic rule: every option that makes noise (warn, relay, list) fills the bunks and adds `looters2`.
 
@@ -118,7 +124,7 @@ From then on `kar_desh_belt` renders the debris field instead of the planet (per
 
 **Failure aftermath** (`lost`). "None of the transports cleared the belt. The cooperative's beacon kept calling after there was nobody left to answer it."
 
-**Rewards.** 720 cr (plus fork credits). Narn reputation +2 (full evacuation). Remembers as on the cards.
+**Rewards.** 720 cr (plus fork credits). Narn standing +8 (full evacuation) or −3. Remembers as on the cards.
 
 **Flags.** `ch4.colony` = `silent`|`warned`|`jammed`|`relayed`|`listed`|`paying` → 4.3 (Kel'Rosh on Bright Door), 5.3 ledger. `ch4.coopSurvivors` = `full`|`half`|`none` (from the fork and one `destroyed` event per transport) → 4.2, 4.3, 5.3. `canon.karDeshDestroyed` (set by the `bodyStrike` effect) → 4.2 `wreck`, the system's rendering. `secret.ch4.probeScanned` → 5.2.
 
@@ -203,7 +209,7 @@ From then on `kar_desh_belt` renders the debris field instead of the planet (per
       "withoutPlayer": "failure",
       "withPlayer": "success",
       "maxDeadAirSeconds": 25,
-      "maxSeconds": 105,
+      "maxSeconds": 120,
       "threatOwner": "player"
     },
     "relief": {

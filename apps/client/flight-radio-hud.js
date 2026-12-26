@@ -29,14 +29,16 @@ export function createFlightRadioHud(anchor,{focusFlight,play=playRadioCall}={})
   dismiss.setAttribute('data-flight-slot','');
   dismiss.addEventListener('mousedown',event=>event.preventDefault());
   header.append(insignia,sender,wave,title,text);
-  body.append(header,content,actions);
+  // The lines before this one that nobody has had time to read.
+  const earlier=element('div','radio-earlier');earlier.id='flightRadioEarlier';earlier.hidden=true;
+  body.append(header,content,actions,earlier);
   card.append(portraitFrame,body,dismiss);
   // Keep the live region mounted even while the visual card is hidden.
   const announcement=element('span','radio-announcement');
   announcement.setAttribute('role','status');announcement.setAttribute('aria-atomic','true');
   anchor.after(announcement);
   anchor.after(card);
-  let key='',shown,extras,controls,played=new Set(),exit;
+  let key='',before='',shown,extras,controls,played=new Set(),exit;
   dismiss.onclick=()=>{shown?.dismiss?.();focusFlight?.();};
 
   function artwork(image,url){
@@ -45,7 +47,7 @@ export function createFlightRadioHud(anchor,{focusFlight,play=playRadioCall}={})
   }
   function clear(immediate=false){
     if(!key && !immediate)return;
-    key='';shown=undefined;
+    key=before='';shown=undefined;earlier.replaceChildren();earlier.hidden=true;
     announcement.textContent='';
     extras=controls=undefined;content.replaceChildren();actions.replaceChildren();content.hidden=actions.hidden=dismiss.hidden=true;
     clearTimeout(exit);
@@ -54,7 +56,7 @@ export function createFlightRadioHud(anchor,{focusFlight,play=playRadioCall}={})
     card.setAttribute('aria-hidden','true');
     exit=setTimeout(()=>{card.hidden=true;},180);
   }
-  function render(hail){
+  function render(hail,lines=[]){
     if(!hail){clear();return;}
     const next=flightRadioKey(hail);
     shown=hail;
@@ -93,6 +95,13 @@ export function createFlightRadioHud(anchor,{focusFlight,play=playRadioCall}={})
     if(hail.controls!==controls){
       controls=hail.controls;
       actions.replaceChildren(...(controls?[controls]:[]));actions.hidden=!controls;
+    }
+    const rows=lines.map(line=>line.id).join('|');
+    if(rows!==before){
+      before=rows;earlier.hidden=!rows;
+      earlier.replaceChildren(...lines.toReversed().map(line=>{
+        const row=element('p',''),who=element('strong',''),identity=radioIdentity({...line,channel:line.channel??'mission'});
+        who.textContent=identity.speaker;who.style.color=identity.color;row.append(who,' '+line.text);return row;}));
     }
     dismiss.hidden=!hail.dismiss;
   }

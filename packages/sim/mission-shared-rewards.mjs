@@ -10,6 +10,7 @@ import {settleContactRelationships} from './contact-relationships.mjs';
 import {settlePsiMission} from './psi-heat.mjs';
 import {memberBaseCredits,settleContractLevel} from './combat-rank-scaling.mjs';
 import {recordContractWork} from './local-effects.mjs';
+import {settleRival} from './rivals.mjs';
 import {settleStanding} from './mission-standing-effects.mjs';
 import {applyPull,isGeneratedMission,pullIsEmpty} from './pull.mjs';
 import {buildMissionResult,storeMissionResult} from './mission-result.mjs';
@@ -20,6 +21,9 @@ import {settleChapterReset} from './pilot-training-resets.mjs';
 import {ELITE_RARITY,eliteDesignOfItem} from './elite-uniques.mjs';
 import {refreshEliteInstance} from './elite-instances.mjs';
 import {earnedMissionLicences} from './naval-commissions.mjs';
+import {CHAPTER_UNIQUE_PORT,settleChapterUnique} from './chapter-uniques.mjs';
+import {applyGrants,grantMark} from './mission-grants.mjs';
+import {applyRoads} from './mission-lanes.mjs';
 
 const seat=pilot=>pilot.legalId || pilot.id;
 const copy=value=>structuredClone(value);
@@ -47,7 +51,22 @@ export function applyPermitChanges(account,changes,pilot){
 // rewards.gearWhen: the equipment reward needs this predicate to hold when the run ends (world flags and the run's own record).
 export function gearRewardDue(region,run){
   const when=run.definitionSnapshot?.rewards?.gearWhen;
+  if(run.drivenOff)return false;// the captain got away with it (rivals.mjs)
   return !when||testMissionPredicate(when,region.missionGraph??{flags:{},completed:[]},run);
+}
+// rewards.pool: the mission's own list. Alone it follows gearWhen; beside a rewardFamily it is for the runs that earned no family gear.
+export function poolRewardDue(region,run){
+  const {pool,rewardFamily}=run.definitionSnapshot?.rewards??{};
+  return !!pool&&run.stage==='success'&&!region.trainingReplay&&!run.drivenOff&&gearRewardDue(region,run)!==!!rewardFamily;
+}
+// The entry is chosen once, from the ship and gear the pilot has when the mission ends (a pilot who is away keeps both until they return),
+// and stored. A list with nothing left pays its value with the mission's credits, so this runs before the cash is paid.
+function settlePool(region,run,pilot,claim,slot){
+  const drawn=claim.pool==='due'&&!claim.cashPaid&&region.missionRewardAdapter?.drawPool?.(run,slot.nonce,pilot);
+  if(!drawn)return false;
+  if(drawn.item){slot.item=copy(drawn.item);claim.itemStatus='pending';claim.pool='drawn';}
+  else{claim.poolCredits=drawn.credits;claim.credits+=drawn.credits;claim.pool='paid';}
+  return true;
 }
 
 // Apply the current catalog's base policy without changing the committed roll.
@@ -115,7 +134,7 @@ export function finalizeSharedRewards(region,run,finish){
   const data=run.rewardV2;if(!data||data.frozen)return false;
   if(!['success','failure'].includes(run.stage))throw Error('Shared reward outcome is not terminal.');
   if(!finish || !(finish.kind==='atCompletion'||finish.kind==='dock'&&finish.systemId&&finish.portId&&finish.fallback?.systemId&&finish.fallback?.portId))throw Error('Shared reward finish is invalid.');
-  const claims={},gear=gearRewardDue(region,run);
+  const claims={},gear=gearRewardDue(region,run),pool=poolRewardDue(region,run);
   // Co-op rules (runs started with scoreRules): presence decides who is paid; on a generated contract the top scorer alone rolls the gear.
   const keys=Object.keys(data.slots),coop=run.scoreRules===SCORE_RULES_VERSION?settleCoop(region,run,{keys,finish,clock:region.missionGraph?.clock??0}):null;
   const contract=run.definitionSnapshot?.kind==='contract';
@@ -129,7 +148,7 @@ export function finalizeSharedRewards(region,run,finish){
     const amount=memberBaseCredits(run,member)+(run.stage==='success'?crew+bonus:Math.max(0,crew)+Math.max(0,bonus));
     if(!Number.isSafeInteger(amount)||amount<0)throw Error('Shared mission compensation is invalid.');
     const wins=!(coop&&contract)||coop.itemTo===key;
-    claims[key]={credits:amount,cashPaid:false,xp,xpPaid:false,itemStatus:run.stage==='success'&&gear&&wins&&data.slots[key].item?'pending':'none',...(coop&&contract&&{coop:coopView(coop,key,run.stage==='success'&&gear&&!!data.slots[coop.itemTo]?.item)}),
+    claims[key]={credits:amount,cashPaid:false,xp,xpPaid:false,itemStatus:run.stage==='success'&&gear&&wins&&data.slots[key].item?'pending':'none',...(pool&&{pool:'due'}),...(coop&&contract&&{coop:coopView(coop,key,run.stage==='success'&&gear&&!!data.slots[coop.itemTo]?.item)}),
       worker:!!member,workerData:member?{reputation:copy(member.reputation??[]),consequences:copy(member.consequences??[]),consents:copy(member.consents??[]),pull:copy(run.pullEarned??null),pullGenerated:isGeneratedMission(run.definitionSnapshot)}:null,personalDone:false,permitsDone:[],finish:copy(finish)};
   }
   data.frozen={outcome:run.stage,choices:run.history.filter(event=>event.choice).map(event=>event.choice),claims};
@@ -167,6 +186,8 @@ function personalReward(region,run,pilot,claim,changes){
   if(!claim.personalDone){
     const chapter=settleChapterReset(region,run,account);
     if(chapter)claim.skillResetChapter=chapter;
+    const unique=settleChapterUnique(region,run,pilot);
+    if(unique)claim.chapterUnique=copy(unique);
     if(run.stage==='success')for(const license of earnedMissionLicences(run,seat(pilot))){const licenses=account.missionLicenses??={};licenses[license.vendor]=Math.max(licenses[license.vendor]??0,license.level);}
     const applied=settleStanding(account,run,claim.workerData?.reputation);
     // Late item collection can rebuild the same receipt. Persist the actual
@@ -178,6 +199,7 @@ function personalReward(region,run,pilot,claim,changes){
     });
     if(relationships.length)claim.relationships=relationships;
     if(claim.worker){recordContractWork(account,run.definitionSnapshot,run.stage);claim.levelChange=settleContractLevel(account,run.definitionSnapshot,run.stage,run)??undefined;}
+    settleRival(account,run);
     applyAccessChanges(account,claim.workerData?.consequences);
     settlePsiMission(account,claim.workerData?.consequences,{systemId:pilotSystemId(region,pilot),year:region.missionGraph?.year,flags:region.missionGraph?.flags,runId:run.id});
     // E1: every committed pilot (every worker) gets the run's pull, whoever chose the fork. The applied amount is the settlement result.
@@ -186,9 +208,12 @@ function personalReward(region,run,pilot,claim,changes){
       const staged=applyPermitChanges(account,claim.workerData?.consequences,pilot);
       for(const permit of staged.granted)if(!claim.permitsDone.includes(permit))claim.permitsDone.push(permit);
       if(staged.warning)claim.warning=staged.warning;
+      applyRoads(account,claim.workerData?.consequences);
+      const given=applyGrants(pilot,claim.workerData?.consequences,{runId:run.id,title:run.title});
+      if(given.length)claim.granted=given;
     }
     receipt={runId:run.id,missionId:run.definitionId,title:run.title,outcome:run.stage,credits:0,sharedCredits:claim.credits,...(!pullIsEmpty(claim.pullApplied)&&{pull:copy(claim.pullApplied)}),
-      choices:copy(run.rewardV2.frozen.choices),...(run.epilogue&&{epilogue:run.epilogue}),...(claim.permitsDone.length&&{permitsGranted:copy(claim.permitsDone)}),qualificationOnly:true,policyVersion:2,worker:true};
+      choices:copy(run.rewardV2.frozen.choices),...(run.epilogue&&{epilogue:run.epilogue}),...(claim.permitsDone.length&&{permitsGranted:copy(claim.permitsDone)}),...grantMark(claim.granted??[]),qualificationOnly:true,policyVersion:2,worker:true};
     (account.missionReceipts??=[]).push(receipt);claim.personalDone=true;changed=true;
   }
   if(run.stage==='success')for(const permit of rewards.permits??[]){
@@ -222,6 +247,7 @@ export function sharedClaimCollectible(region,run,pilot){
   const data=run.rewardV2,claim=data?.frozen?.claims[seat(pilot)],slot=data?.slots[seat(pilot)];
   if(!claim||!slot)return false;
   if(claim.absent)return !claim.cashPaid;
+  if(claim.pool==='due'&&!claim.cashPaid)return true;
   const finish=claim.finish;
   if(finish.kind==='dock'&&!finish.fallbackReason&&!usable(region,pilot,finish)&&usable(region,pilot,finish.fallback))return true;
   if(claim.personalDone&&personalNeedsUpdate(run,pilot,claim))return true;
@@ -236,11 +262,12 @@ export function collectSharedRewards(region,run,pilot){
   const data=run.rewardV2,key=seat(pilot),claim=data?.frozen?.claims[key],slot=data?.slots[key];
   if(!claim||!slot)return false;
   // Absent from the result system: the result screen and the reason, no credits, gear, reputation or pull.
-  if(claim.absent){if(claim.cashPaid)return false;claim.cashPaid=true;syncMissionResult(run,pilot.account,key,claim,slot);return true;}
-  let changed=resolveFinish(region,pilot,claim);
+  if(claim.absent){if(claim.cashPaid)return false;claim.cashPaid=true;syncMissionResult(region,run,pilot.account,key,claim,slot);return true;}
+  let changed=settlePool(region,run,pilot,claim,slot);
+  changed=resolveFinish(region,pilot,claim)||changed;
   if(!canCollect(region,pilot,claim.finish)){
     const personal=claim.personalDone?personalReward(region,run,pilot,claim):false;
-    if(personal&&claim.cashPaid)syncMissionResult(run,pilot.account,key,claim,slot);
+    if(personal&&claim.cashPaid)syncMissionResult(region,run,pilot.account,key,claim,slot);
     return personal||changed;
   }
   const account=pilot.account;
@@ -265,14 +292,20 @@ export function collectSharedRewards(region,run,pilot){
       }
     }
   }
-  if(changed)syncMissionResult(run,account,key,claim,slot,changes);
+  if(changed)syncMissionResult(region,run,account,key,claim,slot,changes);
   return changed;
 }
 // E7: the pilot's structured result for a shared run. Rebuilt whenever a part of the claim settles (cash, personal outcome, equipment).
-function syncMissionResult(run,account,key,claim,slot,changes){
+function syncMissionResult(region,run,account,key,claim,slot,changes){
   if(!claim.cashPaid)return;
   const item=claim.itemStatus!=='none'&&slot.item?normalizeSharedRewardItem(slot.item):null;
-  const items=item?[{id:item.id,name:item.name,rarity:item.rarity,category:item.category,status:claim.itemStatus==='delivered'?'received':'pending'}]:[];
+  const items=item?[{id:item.id,name:item.name,rarity:item.rarity,category:item.category,status:claim.itemStatus==='delivered'?'received':'pending',...(claim.finish.kind==='dock'&&{berth:claim.finish.portId}),...(claim.pool==='drawn'&&{prize:item})}]:[];
+  items.push(...copy(claim.granted??[]));
+  const unique=claim.chapterUnique;
+  if(unique?.item){
+    const waiting=account.rewardLedger?.pending.some(entry=>entry.item.id===unique.item.id);
+    items.push({id:unique.item.id,name:unique.item.name,rarity:unique.item.rarity,category:unique.item.category,status:waiting?'waiting':'received',berth:CHAPTER_UNIQUE_PORT,prize:unique.item,chapter:unique.chapter});
+  }
   const data=claim.workerData,success=run.stage==='success';
   const licenses=claim.worker&&claim.personalDone&&success?earnedMissionLicences(run,key):[];
   const effects=run.effectText?[run.effectText]:[];
@@ -281,7 +314,7 @@ function syncMissionResult(run,account,key,claim,slot,changes){
     for(const line of previous?.effects??[])if(typeof line==='string'&&line.startsWith('Standing · '))effects.push(line);
   }
   storeMissionResult(account,{...buildMissionResult({run,definition:run.definitionSnapshot,credits:claim.credits,items,licenses,permits:claim.permitsDone,permitWarning:claim.warning??'',
-    reputation:claim.worker&&claim.personalDone?(changes?.length?changes:data?.reputation):[],pull:claim.pullApplied,consequences:claim.worker&&claim.personalDone?data?.consequences:[],contractLevel:claim.levelChange,effects,coop:claim.coop,absent:claim.absent,xp:claim.xpAwarded,skillResetChapter:claim.skillResetChapter}),...(claim.relationships?.length&&{relationships:copy(claim.relationships)})});
+    reputation:claim.worker&&claim.personalDone?(changes?.length?changes:data?.reputation):[],pull:claim.pullApplied,consequences:claim.worker&&claim.personalDone?data?.consequences:[],contractLevel:claim.levelChange,effects,coop:claim.coop,absent:claim.absent,xp:claim.xpAwarded,skillResetChapter:claim.skillResetChapter,poolCredits:claim.poolCredits,chapterCredits:unique?.credits,recordPrize:unique?.held,account,graph:region.missionGraph}),...(claim.relationships?.length&&{relationships:copy(claim.relationships)})});
 }
 
 export function sharedClaimView(region,run,pilot){

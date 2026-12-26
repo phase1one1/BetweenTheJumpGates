@@ -8,7 +8,7 @@ import {isCapitalHull} from './capital-hulls.mjs';
 import {fighterHulls} from './formations.mjs';
 import {shroudLockProblem} from './mission-shroud.mjs';
 
-export const MAX_BATTLE_GROUPS=8;
+export const MAX_BATTLE_GROUPS=10;
 export const BATTLE_SIDES=['allies','enemies'];
 export const fleetWeight=hullId=>isCapitalHull(hullId)?4:fighterHulls.has(hullId)?1:2;
 const DEFAULT_WEIGHT=2;// an outcome saved before weights existed: a medium hull

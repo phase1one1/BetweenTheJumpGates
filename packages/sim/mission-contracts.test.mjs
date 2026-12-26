@@ -20,13 +20,14 @@ import {planetBody} from './planet-flight.mjs';
 const board=(year,epoch=0)=>generateMissionContracts('contracts-test',year,epoch,{flags:{}});
 const portOf=id=>contractPorts.find(port=>port.id===id);
 
-test('every port with a market posts 3-5 contracts, all from its own issuer, and every board validates',()=>{
+test('every port with a market posts 3-5 contracts and sometimes an operation, all from its own issuer, and every board validates',()=>{
   for(const year of [2258,2259,2260,2261,2262]){
     const all=board(year);
     validateMissionDefinitions([...missionDefinitions,...all]);
     for(const port of contractPorts.filter(port=>tradeOpen(port.systemId,year))){
       const mine=all.filter(def=>def.contact.portId===port.id&&!def.contract.favour);
-      assert.ok(mine.length>=3&&mine.length<=5,port.id+' posts '+mine.length+' in '+year);
+      const plain=mine.filter(def=>def.contract.variant!=='operation');
+      assert.ok(plain.length>=3&&plain.length<=5&&mine.length-plain.length<=1,port.id+' posts '+mine.length+' in '+year);
       const issuer=contractIssuer(port,{year});
       for(const def of mine){
         assert.equal(def.kind,'contract');
@@ -131,7 +132,7 @@ test('a B5 survey previews and repairs only the lowest standing without clearing
   assert.ok(account.missionStanding.narn>-30);
   assert.equal(account.missionStanding.centauri,-9);
   assert.equal(account.attackedFactions.narn,45);
-  assert.ok(account.missionResult.effects.some(text=>text.includes('Narn -35 → -25')&&text.includes('Suspicious')),
+  assert.ok(account.missionResult.effects.some(text=>text.includes('Narn Regime +10 (now −25)')&&text.includes('No longer hostile')),
     'the receipt explains the end of hostile standing even when legal incidents remain');
   const row=account.missionResult.reputation.find(row=>row.faction==='narn');
   assert.equal(row.amount,35+account.missionStanding.narn);
@@ -339,7 +340,8 @@ test('success moves issuer standing +1 and leaves a local price effect; failure 
   assert.equal(game.pilot.account.contractsDone['b5-security'],1);
   const result=game.pilot.account.missionResult;
   assert.deepEqual(result.reputation,[{faction:'earth',amount:1}]);
-  assert.equal(result.effects.length,1);
+  assert.deepEqual(result.effects.filter(text=>text.startsWith('Standing')),['Standing · Earth Alliance +1 (now 1).']);
+  assert.equal(result.effects.length,2);
   assert.ok(effectivePrices(game.region.get('epsilon'))[objective.commodityId]<base,'price did not ease');
   // The effect expires after a few contract cycles.
   game.graph().contractEpoch+=4;
@@ -366,6 +368,7 @@ test('a combat contract raises security in its system; the effect lapses after t
   for(let i=0;i<30&&run.stage==='active';i++){
     for(const world of [game.region.get(definition.contract.workSystemId)])for(const ship of world.traffic??[])if(ship.missionRun===run.id)ship.destroyed=true,ship.hull=0;
     advanceMissionSystem(game.region,1,game.definitions);
+    if(run.node==='warned')game.pilot.docked=true;// the flight is down: go home with the pay
   }
   assert.equal(run.stage,'success',run.node);
   assert.equal(securityOf(game.graph(),definition.contract.effect.systemId),1);
@@ -405,7 +408,7 @@ test('after three finished contracts the venue contact wants a word with a bette
   assert.deepEqual(definition.rewards.odds,{Regular:55,Rare:40,Unique:5});
   assert.deepEqual(row.rewards.odds,definition.rewards.odds);
   // Supply pay mostly reimburses the goods (specialties cost 150+ cr a unit), so the favour is compared with work-for-hire contracts.
-  const normal=game.view().contracts.filter(entry=>!entry.id.startsWith('contract-supply')).map(entry=>entry.rewards.credits);
+  const normal=game.view().contracts.filter(entry=>!/^contract-(supply|operation)/.test(entry.id)).map(entry=>entry.rewards.credits);
   assert.ok(definition.rewards.credits>Math.max(...normal));
   assert.ok(accept(game,row.id),game.graph().notice);
   assert.deepEqual(game.graph().runs.at(-1).definitionSnapshot.rewards.odds,definition.rewards.odds);

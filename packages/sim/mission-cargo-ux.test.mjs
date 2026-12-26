@@ -42,3 +42,6 @@ test('docked discard denies missing/destroyed port, mission shipment and fitted 
  assert.equal(c.a.account.crates,1);assert.equal(c.a.account.missionCargo.id,'berth-governor');assert.equal(c.a.account.items.length,2);
  site.departure=[1,0,0];assert.ok(lootOrder(c.world,c.a,{action:'jettison',itemId:'stored'}));assert.deepEqual(c.a.account.items.map(item=>item.id),['fitted']);
 });
+test('a pilot alone is not told who carries the pickup',()=>{
+ const c=fixture(),action=carry(c);assert.equal(action.enabled,true);assert.doesNotMatch(action.consequence??'',/Pickup carrier/);
+});

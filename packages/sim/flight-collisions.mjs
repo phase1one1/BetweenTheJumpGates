@@ -3,7 +3,6 @@ import {stationBodies} from './station-bodies.mjs';
 import {hullBound} from './compound-sweep.mjs';
 import {contact,collisionStrength} from './collision-contact.mjs';
 import {MAX_ASTEROID_SPEED,combatAsteroids} from './outer-asteroids.mjs';
-import {oreBodies} from './mining.mjs';
 import {rockBroken} from './asteroid-fracture.mjs';
 import {admittedTargets} from './space-law.mjs';
 import {sweptContact} from './swept-contact.mjs';
@@ -15,7 +14,25 @@ const active=ship=>!ship.docked && !ship.jump && !ship.inTransit && !ship.destro
 const openWithdrawal=ship=>ship.withdrawal==='transit' && ship.gateTime>=gateChargeSweep;
 const axes=['x','y','z'];
 const SIZE_YIELD=2.5; // an NPC whose hull reach is this many times smaller yields fully in NPC-NPC contact
-const lastNpcContacts=new WeakMap();
+// One contact hurts once, for pilots and NPCs alike. A ship held against a hull of many boxes touches it again and again, a fraction of a
+// second apart (owner playtest 2026-12-25: a Meridian leaning on a Sharlin drained to nothing in 12 s). Touches of the same two bodies
+// belong to one contact until they have been clear of each other this long, and a harder touch adds only what it has over the hardest so far.
+export const CONTACT_CLEAR_SECONDS=2;
+const contactMemory=new WeakMap(); // world -> {clock, pairs: Map(pair key -> {until, strength, lost})}; a loaded save starts with none
+function contactsOf(world,dt) {
+  let memory=contactMemory.get(world);
+  if(!memory)contactMemory.set(world,memory={clock:0,pairs:new Map()});
+  memory.clock+=dt;
+  for(const [key,held] of memory.pairs)if(held.until<memory.clock)memory.pairs.delete(key);
+  return memory;
+}
+function touch(memory,a,b) {
+  const key=JSON.stringify([a.id,b.id].sort());
+  let held=memory.pairs.get(key);
+  if(!held)memory.pairs.set(key,held={strength:0,lost:{}});
+  held.until=memory.clock+CONTACT_CLEAR_SECONDS;
+  return held;
+}
 export function captureShipStarts(world,traffic) {
   return new Map([...world.pilots.values(),...world.targets,...traffic].filter(active)
     .map(({id,x,y,z,yaw,pitch,roll})=>[id,{x,y,z,yaw,pitch,roll}]));
@@ -54,7 +71,11 @@ export function settleOverlap(a,b,moveBoth,share) {
   }
 }
 
-function resolvePair(world,a,b,starts,b0,dt,damage,npcContact) {
+// A mission ship moves before the tick's start poses are taken, so its distance this tick reads ~0: two of a size that touch side by side
+// lose their speed every tick and crawl. Ships marked keepsWay (mission-lure.mjs) keep the way their own helms gave them.
+const ownWay=ship=>ship.keepsWay && !ship.disabled && axes.every(k=>Number.isFinite(ship['v'+k])) ? axes.map(k=>ship['v'+k]) : null;
+
+function resolvePair(world,a,b,starts,b0,dt,damage,npcContact,memory) {
   if (!active(a) || !active(b)) return;
   const a0=starts.get(a.id);
   if (!a0) return;
@@ -82,6 +103,7 @@ function resolvePair(world,a,b,starts,b0,dt,damage,npcContact) {
   }
   // A disabled fighter still yields to a much larger hull. Honor its drift only between comparable ships.
   if (moveBoth && share===.5 && a.disabled!==b.disabled) share=a.disabled ? 0 : b.disabled ? 1 : share;
+  const wayA=npcContact && share>0 && share<1 ? ownWay(a) : null,wayB=wayA && ownWay(b);
   for (const [i,k] of axes.entries()) {
     // A ship that does not yield keeps its own velocity. Scripted ships move before the tick's start poses are taken, so a
     // position-derived velocity would read ~0 and stall a ward (owner playtest 2026-12-06).
@@ -92,34 +114,37 @@ function resolvePair(world,a,b,starts,b0,dt,damage,npcContact) {
       if (share<1 || !npcContact) b['v'+k]=velocityB[i]-normal[i]*closing*1.18*(1-share);
     }
   }
-  // A rotation can put another component through the surface after the first
-  // touch. Stop the pilots' turns at entry if their end poses still intersect.
-  if(contact(a,a,b,b)) {
-    for(const [pilot,start] of moveBoth ? [[a,a0],[b,b0]] : [[a,a0]]) {
-      for(const angle of ['yaw','pitch','roll']) {
-        const initial=start[angle] || 0, change=(pilot[angle] || 0)-initial;
-        pilot[angle]=initial+time*Math.atan2(Math.sin(change),Math.cos(change));
-      }
-    }
+  if (wayA && wayB) {
+    // Only the part of each course that drives them together is lost.
+    const into=Math.max(0,axes.reduce((sum,k,i)=>sum+(wayB[i]-wayA[i])*normal[i],0));
+    for (const [i,k] of axes.entries()) {a['v'+k]=wayA[i]+normal[i]*into*share;b['v'+k]=wayB[i]-normal[i]*into*(1-share);}
   }
+  // A rotation can put another component through the surface after the first touch. The hull then pushes the ship clear and the turn
+  // stands: undoing the turn left a ship that thrust into a hollow of the station unable to steer out of it.
   settleOverlap(a,b,moveBoth,share);
   a.speed=Math.hypot(a.vx,a.vy,a.vz);
   if (moveBoth) b.speed=Math.hypot(b.vx,b.vy,b.vz);
   if (npcContact) {
     a.rejoiningAfterContact=true;
     if (moveBoth) b.rejoiningAfterContact=true;
-    npcContact.current.add(npcContact.key);
-    if (npcContact.previous?.has(npcContact.key)) return;
   }
+  const held=touch(memory,a,b);
   if (closing<2) return;
   const shipImpact=starts.has(b.id);
-  const strength=collisionStrength(closing,shipImpact);
+  const impact=collisionStrength(closing,shipImpact);
+  const strength=Math.max(0,impact-held.strength);
+  held.strength=Math.max(held.strength,impact);
+  const hurt=(ship,other,mode,rammed)=>{
+    const lost=damage(world,ship,strength,other,mode,rammed,held.lost[ship.id] ?? 0);
+    held.lost[ship.id]=(held.lost[ship.id] ?? 0)+(lost || 0);
+    return lost;
+  };
   // Physical separation applies to every contact. Hull damage between pilots
   // requires a current duel and follows the same impact curve as NPC collisions.
   const modeA=peer && strength && admittedTargets(world,a)[b.id]?.mode;
   const modeB=peer && strength && admittedTargets(world,b)[a.id]?.mode;
-  const damageToB=strength && (!peer || modeA) && Number.isFinite(b.armor) && Number.isFinite(b.shield) ? damage(world,b,strength,a,modeA,approachA>=approachB) : 0;
-  const damageToA=strength && (!peer || modeB) ? damage(world,a,strength,b,modeB,approachB>=approachA) : 0;
+  const damageToB=strength && (!peer || modeA) && Number.isFinite(b.armor) && Number.isFinite(b.shield) ? hurt(b,a,modeA,approachA>=approachB) : 0;
+  const damageToA=strength && (!peer || modeB) ? hurt(a,b,modeB,approachB>=approachA) : 0;
   a.lastCollision={tick:world.tick,name:b.name ?? 'Asteroid',closingSpeed:Math.round(closing),damage:damageToA};
   if (moveBoth) b.lastCollision={tick:world.tick,name:a.name,closingSpeed:Math.round(closing),damage:damageToB};
 }
@@ -164,17 +189,14 @@ export function resolveShipCollisions(world,traffic,starts,dt,damage) {
   const contacts=[...world.targets,...traffic].filter(p=>starts.has(p.id) && active(p));
   for(const ship of contacts)slideOffGiants(world,ship);
   const pairs=[];
-  const previous=lastNpcContacts.get(world),current=new Set();
-  lastNpcContacts.set(world,current);
+  const memory=contactsOf(world,dt);
   const contactSet=new Set(contacts);
   const bounds=contacts.map(ship=>hullBound(shipBoxes(ship)));
   const boundOf=new Map(contacts.map((ship,index)=>[ship,bounds[index]])); // each hull's bound is worked out once per pass
   const hullReach=ship=>{let bound=boundOf.get(ship);if(bound===undefined){bound=hullBound(shipBoxes(ship));boundOf.set(ship,bound);}return bound;};
-  const authoredRocks=oreBodies(world);
-  function queueContact(a,b,b0,isNpc) {
+  function queueContact(a,b,b0,npcContact) {
     const hit=contact(starts.get(a.id),a,b0,b);
     if (!hit) return;
-    const npcContact=isNpc ? {previous,current,key:JSON.stringify([a.id,b.id].sort())} : undefined;
     pairs.push({a,b,b0,time:hit.time,npcContact});
   }
   const neighbours=contacts.length>=32?sweptNeighbours(contacts,starts,bounds):null;
@@ -204,12 +226,12 @@ export function resolveShipCollisions(world,traffic,starts,dt,damage) {
     const start=starts.get(a.id);
     const mid={x:(a.x+start.x)/2,y:(a.y+start.y)/2,z:(a.z+start.z)/2};
     const reach=Math.hypot(mid.x-start.x,mid.y-start.y,mid.z-start.z)+hullReach(a)+MAX_ASTEROID_SPEED*dt;
-    for (const b of [...authoredRocks,...combatAsteroids(world,mid,reach)]) {
+    for (const b of combatAsteroids(world,mid,reach)) {
       if(rockBroken(world,b))continue;
       const b0=b.vx!==undefined ? {x:b.x-b.vx*dt,y:b.y-b.vy*dt,z:b.z-b.vz*dt} : b;
       queueContact(a,b,b0,!world.pilots.has(a.id));
     }
   }
   pairs.sort((first,second)=>first.time-second.time);
-  for (const {a,b,b0,npcContact} of pairs) resolvePair(world,a,b,starts,b0,dt,damage,npcContact);
+  for (const {a,b,b0,npcContact} of pairs) resolvePair(world,a,b,starts,b0,dt,damage,npcContact,memory);
 }

@@ -3,7 +3,9 @@
 import {systemNames} from './galaxy-sortie.mjs';
 import {createRegion} from './regional.mjs';
 import {missionEdges as nextOf} from './mission-edges.mjs';
-import {missionRewardOdds,rewardFamilies,rewardPresentationOdds} from './loot-sources.mjs';
+import {sceneOf} from './mission-offers.mjs';
+import {missionRewardOdds,rewardFamilies} from './loot-sources.mjs';
+import {poolKindsText} from './reward-pool.mjs';
 import {combatRanks} from './pilot-record.mjs';
 import {navalLicenceLabel} from './naval-commissions.mjs';
 import commodities from '../../content/systems/commodities.json' with {type:'json'};
@@ -70,9 +72,9 @@ export function buildMissionSteps(definition,{limit=8}={}){
   function describe(item){
     switch(item.type){
       case 'travel':{const systemId=item.systemId??groups.get(item.group)?.systemId,text='Fly to '+place(systemId);if(systemId)here=systemId;return [text];}
-      case 'dock':{const text='Dock at '+berth(item.systemId,item.portId);here=item.systemId??here;return [text];}
+      case 'dock':{const text='Dock at '+berth(item.systemId,item.portId)+(item.orLeave?' or leave the system':'');here=item.systemId??here;return [text];}
       case 'deliver':{const text='Deliver '+cargoName(item.cargo)+' to '+berth(item.systemId,item.portId);here=item.systemId??here;return [text];}
-      case 'smuggle':{const text='Deliver '+cargoName(item.cargo)+' to '+berth(item.systemId,item.portId)+(item.mustAvoidDetection?' without being detected':'');here=item.systemId??here;return [text];}
+      case 'smuggle':{const text=!item.portId?'Bring '+cargoName(item.cargo)+' to '+place(item.systemId)+(item.mustAvoidDetection?' without being detected':''):'Deliver '+cargoName(item.cargo)+' to '+berth(item.systemId,item.portId)+(item.mustAvoidDetection?' without being detected':'');here=item.systemId??here;return [text];}
       case 'supply':{const text='Bring '+item.quantity+' '+(item.commodityId==='ore'?'bulk ore':commodities.goods[item.commodityId]?.name??'supplies')+' to '+berth(item.systemId,item.portId);here=item.systemId??here;return [text];}
       case 'escort':{const names=groups.get(item.group)?.ships??[],saved=definition.rewards?.perSurvivor,extra=saved?.group===item.group?names.length-1:0;// each ship counts, so the line names them all
         const ship=(names[0]??'your charge')+(extra>0?' and '+(extra===1?'one more ':extra+' more ')+(saved.noun??'ship')+(extra===1?'':'s'):''),text='Keep '+ship+' safe until it reaches '+place(item.systemId);here=item.systemId??here;return [text];}
@@ -90,6 +92,9 @@ export function buildMissionSteps(definition,{limit=8}={}){
     visited.add(id);
     const node=definition.nodes[id];
     if(node.objective.type==='choice'){
+      // A debrief: the work is done and the pilot reports back, so the step names the place, not a decision.
+      const debrief=id!==definition.start&&sceneOf(definition,id);
+      if(debrief?.debrief&&(node.choices??[]).every(choice=>terminals.has(choice.next))){steps.push('Report back at '+berth(debrief.systemId,debrief.portId));id=undefined;break;}
       const who=node.speaker?.name??(id===definition.start?definition.contact?.name:undefined);
       const at=id===definition.start&&definition.contact?.portId?' at '+portName(definition.contact.systemId,definition.contact.portId):'';
       steps.push(who?'Talk to '+who+at+' and choose a course':'Choose a course of action');
@@ -117,6 +122,11 @@ export function missionNeeds(definition,{titleOf=id=>id}={}){
   if(needs.standing)out.push('Standing with '+(standingNames[needs.standing.faction]??needs.standing.faction)+' at '+needs.standing.min+' or higher');
   const hold=[...cargoTable(definition).values()].filter(lot=>!lot.register&&Number.isInteger(lot.quantity)).reduce((sum,lot)=>sum+lot.quantity,0);
   if(hold>0)out.push(hold+' free hold unit'+(hold===1?'':'s'));
+  // Goods the pilot has to find: say so, with the space they take.
+  for(const {objective:item} of Object.values(definition.nodes))if(item.type==='supply'){
+    const units=item.quantity*(commodities.goods[item.commodityId]?.hold??1);
+    out.push(units+' free hold unit'+(units===1?'':'s')+' for '+item.quantity+' '+(item.commodityId==='ore'?'bulk ore':commodities.goods[item.commodityId]?.name??'supplies')+', which you buy or bring yourself');
+  }
   if(definition.brief?.recommend)out.push(definition.brief.recommend);
   return out;
 }
@@ -129,16 +139,19 @@ export function rewardLine(rewards={}){
   if(Number.isFinite(rewards.credits)&&rewards.credits>0)parts.push(rewards.credits+' cr per pilot');
   if(rewards.perSurvivor?.credits>0)parts.push(rewards.perSurvivor.credits+' cr for each '+(rewards.perSurvivor.beyond?'extra ':'')+(rewards.perSurvivor.noun??'ship')+' saved');
   if(rewards.possibleGear)parts.push('possible gear: '+rewards.possibleGear);// generated combat contracts at a medium or capital tier ("Rare (35 %)")
+  // rewards.pool (reward-pool.mjs): the kinds of prize on the mission's own list, never their names.
+  const listed=rewards.pool&&(rewards.poolFrom?' from '+rewards.poolFrom:'')+': '+poolKindsText(rewards.pool);
+  if(listed)parts.push(rewards.gear==='depends'&&!rewards.rewardFamily?'maybe one thing'+listed+', depending on what you do':'one thing'+listed+' (chance decides)');
   if(rewards.rewardFamily){
     const family=(rewardFamilies[rewards.rewardFamily]??rewards.rewardFamily).toLowerCase();
-    const odds=rewardPresentationOdds(rewards.odds??missionRewardOdds);
-    const rarities=['Rare','Unique','Elite Unique'].filter(name=>odds[name]>0);
-    const chance=rarities.length>2?rarities.slice(0,-1).join(', ')+', or '+rarities.at(-1):rarities.join(' or ');
-    parts.push(family+(chance?' (chance of '+chance+')':''));
+    const odds=rewards.odds??missionRewardOdds;
+    const chance=['Rare','Unique'].filter(name=>odds[name]>0).join(' or ');
+    // gear:'depends' (gear-offer.mjs): one way through the mission gives it. The card says that much and no more.
+    parts.push(rewards.gear==='depends'?(listed?'or equipment'+(rewards.rewardFamily==='mixed'?'':' ('+family+')')+' of another kind instead':'maybe equipment ('+family+')')+', depending on what you do':family+(chance?' (chance of '+chance+')':''));
   }
   for(const permit of rewards.permits??[])parts.push(permitNames[permit]??permit);
   for(const license of rewards.licenses??[])parts.push(navalLicenceLabel(license)||((licenseVendors[license.vendor]??license.vendor)+' '+(license.level>=4?'advanced':'basic')+' hull license'));
-  return parts.join(' + ')||(rewards.credits===0?'No credit payment':'Reward set by the issuer');
+  return parts.join(' + ').replace(' + or equipment',', or equipment')||(rewards.credits===0?'No credit payment':'Reward set by the issuer');
 }
 
 // ---- generated contracts -----------------------------------------------------------------------------------------
@@ -183,7 +196,9 @@ export function laterNames(definition){
     for(const hail of node.hails??[])add(set,hail.speaker);
     for(const voice of node.voices??[])add(set,voice.speaker);
   }
-  for(const name of [...later])if(known.has(name)||name===contact||contact?.includes(name))later.delete(name);
+  // Somebody the opening scene's own words name is known too: a passenger may speak only once the flight has begun.
+  const opening=definition.nodes[definition.start]?.text??'';
+  for(const name of [...later])if(known.has(name)||opening.includes(name)||name===contact||contact?.includes(name))later.delete(name);
   return [...later];
 }
 const escapeRegex=text=>text.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');

@@ -66,13 +66,13 @@ test('delayed major formation radios both sides to pilots nearby and beyond 25 k
       const line=chatter(missionHailsFor(region,pilot));
       if(line&&!heards[index].has(line.id)){
         heards[index].set(line.id,{...line,time:i*dt});
-        if(line.channel==='battle')firstBattleCall??=i*dt;
+        if(line.channel==='battle')firstBattleCall??={mustering:routeMusterActive(world)};
       }
     }
   }
   const heard=heards.map(calls=>[...calls.values()]);
   t.diagnostic(JSON.stringify(heard.map(calls=>calls.map(({event,time})=>[event,Math.round(time*10)/10]))));
-  assert.ok(firstBattleCall>=20,'an assembly without combat or reserves gives no battle play-by-play');
+  assert.equal(firstBattleCall?.mustering,false,'the opening exchange gives no battle play-by-play');
   assert.ok(range(far,center)>25000&&range(late,center)>25000);
   assert.equal(battleCueFor(world,far),undefined);
   assert.equal(far.input?.pdTarget,undefined);
@@ -91,7 +91,8 @@ test('delayed major formation radios both sides to pilots nearby and beyond 25 k
 
 test('live battle audio cannot follow a pilot into hyperspace, replay or an offline seat',()=>{
   const {region,far,fly}=revisionSample();
-  for(let i=0;i<60/dt&&!chatter(missionHailsFor(region,far));i++)fly();
+  // The report itself also reaches him: wait until only the battle is talking.
+  for(let i=0;i<60/dt&&(!chatter(missionHailsFor(region,far))||far.encounterHail?.expiresAt>region.clock());i++)fly();
   assert.ok(chatter(missionHailsFor(region,far)));
   for(const [carrier,flag,value] of [[far,'jump',{phase:'hyperspace'}],[far,'hyper',{fight:{}}],
     [far,'replayBaseline',{}],[region,'trainingReplay',true],[region,'missionOnline',new Set()]]){

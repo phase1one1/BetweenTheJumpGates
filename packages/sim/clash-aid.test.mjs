@@ -15,6 +15,8 @@ import {encounterPositionClear} from './encounter-locations.mjs';
 import {absentParticipants} from './encounter-outcomes.mjs';
 import {addLocalMissionTraffic} from './fixtures/local-mission-traffic.mjs';
 import {placeAtClashContact} from './fixtures/route-clash-contact.mjs';
+import {battlePay,BATTLE_PAY_MAX,BATTLE_PAY_MIN} from './contract-pay.mjs';
+import {shipThreat} from './ship-threat.mjs';
 import {routeMusterSeconds} from './route-battle-state.mjs';
 
 const step=(world,dt=.1)=>advanceClashes(world,dt,{});
@@ -132,6 +134,45 @@ test('standing aid survives a retreat, serialization, disconnect and an unwatche
   assert.equal(world.clash.phase,'idle');
   assert.equal(pilot.account.missionStanding.narn,2);
   assert.equal(pilot.account.encounterHistory.length,1);
+});
+
+test('a fleet battle pays by the threat beaten, once, and only when the helped side holds',()=>{
+  const settle=({hits=1,finish=false,lost=false,barred=false})=>{
+    const world=battle(),pilot=arrive(world),idle=arrive(world,'idle');
+    startBattle(world);
+    const [a,b]=world.fleetWaves,target=a.members[0],before=pilot.account.credits,idleBefore=idle.account.credits;
+    for(let i=0;i<hits;i++)intervene(world,pilot,target);
+    if(finish)fire(world,pilot,target,100000);
+    if(barred)fire(world,pilot,b.members[0],10);
+    if(lost)for(const ship of b.members)Object.assign(ship,{hull:0,destroyed:true});
+    step(world,world.clash.duration+1);
+    step(world);
+    assert.equal(idle.account.credits,idleBefore,'presence alone pays nothing');
+    return {paid:pilot.account.credits-before,pilot};
+  };
+  const some=settle({}),kill=settle({hits:2,finish:true});
+  assert.ok(some.paid>=BATTLE_PAY_MIN&&some.paid<=BATTLE_PAY_MAX);
+  assert.ok(kill.paid>some.paid&&kill.paid<=BATTLE_PAY_MAX,'a finished ship pays more than a damaged one');
+  assert.match(kill.pilot.account.lawNotice,new RegExp(kill.paid+' cr'));
+  assert.equal(settle({barred:true}).paid,0,'hitting both sides pays nothing');
+  const lost=settle({lost:true});
+  assert.equal(lost.paid,0,'the side they helped is gone');
+  assert.equal(lost.pilot.account.missionStanding.narn,2,'standing does not depend on the outcome');
+});
+
+test('repairing shields cannot be farmed for battle pay, and pay stays inside its range',()=>{
+  const world=battle(),pilot=arrive(world);
+  startBattle(world);
+  const target=world.fleetWaves[0].members[0];
+  for(let i=0;i<30;i++){
+    Object.assign(target,{hull:target.maxHull,armor:target.maxArmor,shield:target.maxShield});
+    intervene(world,pilot,target);
+  }
+  const [row]=world.clash.crew;
+  assert.ok(row.threat<=shipThreat(target.hullId,target.captainTier)*1.25+1e-9);
+  assert.equal(battlePay({beaten:0}),BATTLE_PAY_MIN);
+  assert.equal(battlePay({beaten:1e6,war:3}),BATTLE_PAY_MAX);
+  assert.ok(battlePay({beaten:4})>battlePay({beaten:2}));
 });
 
 for(const mode of ['both','stray','last shot','stray then finish','withdrawing','replay']){

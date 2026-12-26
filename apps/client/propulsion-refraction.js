@@ -1,4 +1,5 @@
 import {Vector2,Vector3,Vector4} from '@babylonjs/core/Maths/math.vector.js';
+import {PLUME_GAS} from './drive-look.mjs';
 
 const LIMIT=4,CANDIDATES=16,MAX_DISTANCE=360;
 export const driveWarpUniforms=['driveAxes','driveWakes','driveView','driveBounds'];
@@ -58,7 +59,7 @@ function projectWake(mesh,camera,view,projection,aspect,head,tip,field,reduced){
   // forward part of its field and avoid a singular projection at the eye.
   const cut=Math.max(near,head.z*.42);
   if(tip.z<cut)Vector3.LerpToRef(head,tip,(head.z-cut)/(head.z-tip.z),tip);
-  const r=Math.min(.18,Math.hypot(m[0],m[1],m[2])*projection[5]/head.z*.93);
+  const r=Math.min(.18,Math.hypot(m[0],m[1],m[2])*projection[5]/head.z*PLUME_GAS*.93);
   if(!(r>.005))return false;
   const x=head.x*projection[0]*aspect/head.z,y=head.y*projection[5]/head.z;
   const dx=tip.x*projection[0]*aspect/tip.z-x,dy=tip.y*projection[5]/tip.z-y;

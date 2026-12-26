@@ -43,14 +43,14 @@ export const venueWord=[
     ],
   },
   {
-    // 3.2, the third answer to Tamsin Roke. Emil Dunn joined Nightwatch in chapter 2. That he leaves it is original.
-    id:'seal-count-sender',title:'Seal, count and sender',from:'Emil Dunn',when:brokeAway,
+    // 3.2, the third answer to Tamsin Roke. Colm Ridley joined Nightwatch in chapter 2. That he leaves it is original.
+    id:'seal-count-sender',title:'Seal, count and sender',from:'Colm Ridley',when:brokeAway,
     ask:'What happened to your armband?',
-    text:'“I handed it in. I’ve left Nightwatch. They wanted a list of everybody who gets letters from Babylon 5, with the names. And I thought, that can’t be right, because I know what goes on a mailbag. It’s the seal, the count and the sender. If it’s got those three, it’s legal anywhere, and there’s no space on it for names. So I showed them the form. They weren’t pleased with me.”',
-    why:'“When it was just people grumbling, I didn’t mind it. Fifty credits a week. Then I got to thinking what a name’s for, and it’s for finding somebody. That’s all they wanted them for. But you can send a sack right across the galaxy, and any inspector will pass it on the count, and he never gets to ask who’s in it. I should have thought of that before I wrote any of them down.”',
+    text:'“I handed it in. I’ve left Nightwatch. They wanted a list of everybody who gets calls from Babylon 5, with the names. And I thought, that can’t be right, because I sign for sealed freight here, and I know what goes on it. It’s the seal, the count and the sender. If it’s got those three, it’s legal anywhere, and there’s no space on it for names. So I showed them the form. They weren’t pleased with me.”',
+    why:'“When it was just people grumbling, I didn’t mind it. Fifty credits a week. Then I got to thinking what a name’s for, and it’s for finding somebody. That’s all they wanted them for. But you can send a sealed crate right across the galaxy, and any inspector will pass it on the count, and he never gets to ask who’s in it. I should have thought of that before I wrote any of them down.”',
     note:'A sealed cargo manifest stays legal with the names cut out, as long as it still shows the seal, the number of items and the sender.',
     tell:[
-      {to:'Mina Vale',label:'Tell Mina Vale names can be left off',
+      {to:'Bridie Cobb',label:'Tell Bridie Cobb names can be left off',
         wants:'Stores keeper at Mokafa, a freeport where people stop on their way out of Earth’s reach. She has to file a passenger list for every ship, and she would like to stop putting their names on it.',
         reply:'“So I needn’t put names? Not any? There was a lad sat where you are this morning and he wouldn’t tell me his, and I said, it’s only for the cup, love, and he still wouldn’t, he’d gone quite white. A count. Well, I can do a count, I count all day long. I do wish you’d come this morning.”',
         standing:{faction:'civilian',amount:2}},
@@ -138,6 +138,8 @@ export const threads={'missing-ships':{chapter:3,
 //   The break: Severed Dreams (S3). Clark's forces bomb Mars; Sheridan declares independence; Delenn's ships turn Earth's away.
 //   Rangers: The Coming of Shadows (S2), Matters of Honor (S3). Delenn leads them once Sinclair is gone (War Without End, S3).
 //   The Shadows: In the Shadow of Z'ha'dum (S2), Z'ha'dum (S3).
+//   Garibaldi flies out and does not come back: Z'ha'dum (S3). G'Kar goes to look for him, alone: The Hour of the Wolf and Whatever Happened to
+//   Mr. Garibaldi? (S4). The Kha'Ri under arrest: The Long, Twilight Struggle (S2). What Sera and Ta'Ren make of it is original.
 export const primers=[
   {id:'president-clark',from:'Dina Holt',title:'President Clark',years:[2260,2260],ask:'What’s martial law?',
     text:'“It’s where the army runs everything and you’re not allowed to mind. President Santiago’s ship blew up, the New Year before last, and his deputy got the job. That’s Clark. Then somebody got a recording onto the news, and it was Clark, planning it. Planning it! So the Senate’s going to ask him, and what does he do? Shuts the Senate and sends in the soldiers.”'},
@@ -147,6 +149,10 @@ export const primers=[
     text:'“Those are the Rangers, that’s humans and Minbari, trained together, and they answer to Ambassador Delenn. They carry news out of places where the news has been stopped, and sometimes they carry people. That’s what the brooch is, it’s a human on one side and a Minbari on the other, holding up the same stone. Most of them hardly say a word to me, but you’ll have met Marcus, and I could listen to him all day, I really could.”'},
   {id:'the-shadows',from:'Tirenn',title:'The Shadows',years:[2260,2261],when:{any:[flag('canon.shadowsRevealed'),danced]},until:ancientsGone,ask:'What are the Shadows?',
     text:'“They are older than any of us, and they had been sleeping. A thousand years ago my people fought them, with the Vorlons at our side. They do not arrive as enemies. Someone courteous comes first, and asks what you want. Then your neighbour’s house is burning, and he has been told that you did it. They believe that war makes a people strong. I have served families after a war, Captain. It is not true.”'},
+  {id:'garibaldi-missing',from:'Sera Imani',title:'What happened to Garibaldi',years:[2261,2261],when:flag('canon.captainAndChiefMissing'),until:flag('canon.captainAndChiefReturned'),ask:'Where’s Garibaldi?',
+    text:'“Nobody knows! The Shadows had their ships all round the station, you could see them out of every window, and he got into a fighter and went out with the other pilots to face them. And then they left, all at once, and the others came back and he didn’t. He’s run security here since the place opened, and he’s in here every day, and now there’s no wreck and no body and no ship to spare to go and look. So Ambassador G’Kar’s gone to look for him, all on his own. You ask Ta’Ren about that. He won’t show it, but he’s furious!”'},
+  {id:'gkar-goes-alone',from:'Ta’Ren',title:'Why G’Kar left the station',years:[2261,2261],when:flag('canon.captainAndChiefMissing'),until:flag('canon.captainAndChiefReturned'),ask:'Why has G’Kar gone to look for Garibaldi?',
+    text:'“He says that he owes him. Mr. Garibaldi treated him as a friend, when he had no rank and no world. So he has taken one bag and gone from port to port to ask for him, alone. The Centauri hold Narn. They arrested the Kha’Ri, who governed us. G’Kar is the only one of our leaders who is still free, and the Centauri want him also. I told him that one human is not worth it. He heard me to the end. Then he went.”'},
 ];
 
 // Reactions. Old news stops being news: nobody greets a pilot with 2260 after 2261.
@@ -159,18 +165,18 @@ export const reactions=[
   {id:'station-scarred',from:'Sera Imani',when:recent(lost('ch3-severed-dreams')),
     text:'“The Minbari came, or there’d be no counter here for you to lean on. But it was so many people, wasn’t it? Dr. Franklin’s not been in since. I send his lunch down and it comes back up with the lid on, and I worry about him, and I worry about you.”'},
   {id:'stamp-cleared',from:'Oren Pike',when:recent(flag('ch3.cutter','disabled'),brokeAway),
-    text:'“Garibaldi sent me some pages out of that Nightwatch cutter’s archive, to check the stamps. There are forty orders with Tomas Rusk’s stamp on them, and he didn’t sign one. I’ve written to tell him so, and I’ve kept two copies, in case anybody should dispute it.”'},
+    text:'“Garibaldi sent me some pages out of that Nightwatch cutter’s archive, to check the stamps. There are forty orders with Tomas Rusk’s stamp on them, and he didn’t sign one. I’ve told him so, and I’ve kept two copies, in case anybody should dispute it.”'},
   {id:'stamp-burned',from:'Oren Pike',when:recent(flag('ch3.cutter','destroyed'),brokeAway),
     text:'“Tomas Rusk called. He wanted to know if any paper came off that cutter before it blew up. One page would do him. It had his old stamp on it, you see, on orders that he never signed, and without a page he can’t prove it. I told him I’d ask you.”'},
   {id:'starfury-boarded',from:'Dina Holt',when:recent(won('ch3-severed-dreams'),flag('ch3.lane','boarded')),
     text:'“Is it right you climbed inside a dead Starfury with two fleets shooting over your head? What for? No, don’t tell me, I’ve got a bet on. Oh, go on, tell me. Was it for the parts? I said it was the parts.”'},
   // 3.2, the list of sleepers
-  {id:'list-to-bester',from:'Mina Vale',when:recent(flag('ch3.manifest','bester')),
+  {id:'list-to-bester',from:'Bridie Cobb',when:recent(flag('ch3.manifest','bester')),
     text:'“Nella’s heard about that list, love, and who you gave it to. She’ll still pour for you, she’s a good girl, only she won’t look up while she does it. I told her you’d have had a reason, and then I couldn’t think what it was. Did you have one?”'},
-  {id:'list-kept',from:'Mina Vale',when:recent(flag('ch3.manifest','kept'),not(flag('ch3.manifestCut'))),
+  {id:'list-kept',from:'Bridie Cobb',when:recent(flag('ch3.manifest','kept'),not(flag('ch3.manifestCut'))),
     text:'“Nella hid that list of yours in my flour bin, and I wasn’t supposed to know. Then two Psi Corps men came through and turned out all my cupboards, and one of them went into the flour right up to his elbow, and I thought I’d faint. And it wasn’t there! She’d moved it the night before, and never said a word to me.”'},
-  {id:'list-cut',from:'Emil Dunn',when:recent(flag('ch3.manifestCut')),
-    text:'“You cut the names out? And they had to take it?” He has to sit down on a mail sack. “Only I’d worked it out, you see, but I’d never tried it. I didn’t know if it was true. And it’s true.”'},
+  {id:'list-cut',from:'Colm Ridley',when:recent(flag('ch3.manifestCut')),
+    text:'“You cut the names out? And they had to take it?” He has to sit down on a crate. “Only I’d worked it out, you see, but I’d never tried it. I didn’t know if it was true. And it’s true.”'},
   {id:'courier-gone',from:'Kessa Dorn',when:recent(lost('ch3-ship-of-tears')),
     text:'“You used my relay to tell Garibaldi that courier got away. He called back an hour after you’d gone. He didn’t mention you. He asked what the weather was like on a planet, any planet. I read him the forecast for Geneva. He sounded tired, Captain.”'},
   // 3.3, six ways through it
@@ -207,26 +213,37 @@ export const reactions=[
     text:'“I am told that you could have caught the man who set that trap, and that you ran for the gate, because you had been asked to. The young ones find it dull. I have told them that you kept your word, and that they should think about that while they eat.”'},
   {id:'watch-hunted',from:'Tirenn',when:recent(flag('rangers.longWatch','hunted'),{completed:'ranger-long-watch'}),
     text:'“The Rangers say that you were told to run for the gate, and that you went after that man Kell first. Two of them argued about you through a whole meal, and raised their voices. That is not done at my table. I do not think they have settled it.”'},
+  // The nine at Procyon (the case quiet-road and its mission side-quiet-road)
+  {id:'nine-vesk',from:'Vesk Nor',when:recent({case:{id:'quiet-road',is:'solved'}}),
+    text:'“Two black ships, all evening at my window. Nine telepaths, they say, where are they? I say, do they need a tow? No? Then mooring is by the hour.”'},
+  {id:'nine-mova',from:'Mova Kur',when:recent({case:{id:'quiet-road',is:'solved'}},not({case:{id:'quiet-road',is:'missed'}})),
+    text:'“The client says that your ferry had nine empty berths. I told him that the berths were real. So they were. I have not refunded him.”'},
+  {id:'nine-pavel',from:'Pavel Nass',when:recent({case:{id:'quiet-road',is:'missed',to:'Pavel Nass'}}),
+    text:'“I have said nothing to anybody about your nine, Captain. I did put by nine breakfasts, in case they came this way. They kept very well.”'},
+  {id:'nine-cup',from:'Colm Ridley',when:recent(won('side-quiet-road')),
+    text:'“Somebody’s left a cup on my rack. Washed. It wasn’t there before they came. I haven’t moved it.”'},
+  {id:'nine-taken',from:'Colm Ridley',when:recent(lost('side-quiet-road')),
+    text:'“I put the rack back. I still say good night to it. I don’t suppose that does any harm.”'},
   // Who was told
   {id:'told-record-ruth',from:'Nessa Boyd',when:recent(told('ultimatum-heard','Ruth Paredes')),
     text:'“Somebody played the Agrippa’s captain over a loudspeaker at Io, dear, right across the yard. They’ve docked the whole shift a day’s pay for it. But it was a good clean copy, and they heard every word he said.”'},
   {id:'told-record-calder',from:'Nessa Boyd',when:recent(told('ultimatum-heard','Commander Mae Calder')),
     text:'“I had a visit. A young man, very nicely spoken. He knew I’d been telling people what I heard, and he wanted to see my eyesight certificate. My eyesight, dear. For the radio. I’ve to be out by the spring.”'},
   {id:'told-sixty-martesh',from:'Mar’Tesh',when:recent(told('dead-on-paper','Mar’Tesh')),
-    text:'“That singer you made me interrupt has had a letter from Minbar. It is not signed, and it complains about the food. She says nobody else in the world complains like that. She has read it to the whole tent.”'},
+    text:'“That singer you made me interrupt has had a message from Minbar. It gives no name, and it complains about the food. She says nobody else in the world complains like that. She has read it to the whole tent.”'},
   {id:'told-sixty-rell',from:'Mar’Tesh',when:recent(told('dead-on-paper','Commodore Tavio Rell')),
     text:'“The Centauri count every passenger for Minbar now. They count them again at the gate, and they cut open the bread. Two ships were turned round. I do not know what they were told, Captain, or by whom. I have stopped saying any numbers aloud.”'},
-  {id:'told-count-mina',from:'Emil Dunn',when:recent(told('seal-count-sender','Mina Vale')),
+  {id:'told-count-mina',from:'Colm Ridley',when:recent(told('seal-count-sender','Bridie Cobb')),
     text:'“There’s a list come through from Mokafa. ‘Passengers, nine, assorted. One sticky.’ It’s got the seal, the count and the sender, so I passed it. That’s nine people. I had to go and stand in the corridor for a bit.”'},
-  {id:'told-count-calder',from:'Emil Dunn',when:recent(told('seal-count-sender','Commander Mae Calder')),
-    text:'“New forms are in. There’s a box for names on the mailbags now, and it won’t go through without it. I only told the one person. Was it you, Captain? I thought you were asking because you were interested.”'},
+  {id:'told-count-calder',from:'Colm Ridley',when:recent(told('seal-count-sender','Commander Mae Calder')),
+    text:'“New forms are in. There’s a box for names on everything sealed now, and it won’t go through without it. I only told the one person. Was it you, Captain? I thought you were asking because you were interested.”'},
   {id:'told-names-ruth',from:'Ruth Paredes',when:recent(told('every-towman','Ruth Paredes')),
     text:'“We took them ninety years of members, on a cargo lift. Paper, every sheet, and Nightwatch had to sign for the weight. Now they want us to tell them which ones are alive. That went to a vote. The vote was no.”'},
   {id:'told-breakfast-franklin',from:'Pavel Nass',when:recent(told('missing-ships:3','Dr. Stephen Franklin')),
-    text:'“Your doctor wrote to me for the names of my eleven, and what each of them had ordered for breakfast. He’d like to say it back to them, he told me. I’m so very glad that somebody will. Would you thank him for me?”'},
+    text:'“Your doctor called me for the names of my eleven, and what each of them had ordered for breakfast. He’d like to say it back to them, he told me. I’m so very glad that somebody will. Would you thank him for me?”'},
   {id:'told-breakfast-mova',from:'Pavel Nass',when:recent(told('missing-ships:3','Mova Kur')),
     text:'“A gentleman from the Psi Corps came and took away the liner’s passenger list, and he has left me another one. Forty-nine names. He asked if I was certain I’d ever counted sixty. I have been counting sleepers for thirty-one years, Captain. I was certain. But I went and looked up my own tally when he’d gone, and it upset me very much that I had to.”'},
-  // Emil Dunn and the four mechanics (ch2.mjs night-repairs).
-  {id:'emil-apology',from:'Emil Dunn',when:recent(brokeAway,told('night-repairs','Emil Dunn')),
-    text:'“You remember those four mechanics you told me about. I wrote to say sorry. It came back marked ‘not at this address’. But I sort the post, so I know they are. They just didn’t want it. Should I write again?”'},
+  // Colm Ridley and the four mechanics (ch2.mjs night-repairs).
+  {id:'emil-apology',from:'Colm Ridley',when:recent(brokeAway,told('night-repairs','Colm Ridley')),
+    text:'“You remember those four mechanics you told me about. I sent them a message to say sorry. It came back marked ‘nobody of that name here’. But I run the relay, so I know there is. They just didn’t want it. Should I try again?”'},
 ];

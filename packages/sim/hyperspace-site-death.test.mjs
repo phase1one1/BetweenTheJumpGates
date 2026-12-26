@@ -100,7 +100,7 @@ test('a wreck shot to zero hull is destroyed, blows up and the site is done',()=
   assert.equal(siteStateOf(r.instance,site.id),'done');
 });
 
-test('a failed boarding scuttles the wreck with the ordinary blast, never repels it for a retry',()=>{
+test('a second failed boarding scuttles the wreck with the ordinary blast',()=>{
   let scuttled=0;
   for(let attempt=0;attempt<6 && !scuttled;attempt++) {
     const r=rig();
@@ -114,7 +114,12 @@ test('a failed boarding scuttles the wreck with the ordinary blast, never repels
     tickBoard(r.region,0.1);
     assert.equal(wreck.boardingState,'boarding','the team is aboard');
     for(let i=0;i<30*12 && wreck.boardingState==='boarding';i++)tickBoard(r.region,step);
-    assert.equal(wreck.boardingState,'scuttled','a failed roll scuttles');
+    assert.equal(wreck.boardingState,'repelled','the first failure leaves one more try');
+    assert.ok(wreck.scuttleMs>0,'with the charges running');
+    withLanePilot(r.region,r.source,r.pilot,(lane,pilot)=>boardPirate(lane,pilot,{action:'plunder',attempt:2,targetId:wreck.id},wreck.boardingRetryAt));
+    assert.equal(wreck.boardingState,'boarding','the second team is aboard');
+    for(let i=0;i<30*20 && wreck.boardingState==='boarding';i++)tickBoard(r.region,step);
+    assert.equal(wreck.boardingState,'scuttled','the second failure scuttles');
     assert.ok(wreck.destroyed);
     assert.ok(r.world.impacts.some(hit=>hit.layer==='destruction' && hit.targetId===wreck.id),'the ordinary self-destruct blast');
     assert.match(r.pilot.account.lawNotice??'',/self-destructing/);

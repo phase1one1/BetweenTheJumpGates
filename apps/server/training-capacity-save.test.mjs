@@ -22,7 +22,7 @@ test('version 7 restores trained capacity on the right seat without changing sto
       const allocation=changeTrainingAllocation(pilot,{revision:pilot.account.training.revision,action:'train',skillId});
       assert.ok(allocation.ok,allocation.reason);
     }
-    grantChapterReset(pilot.account,1);
+    grantChapterReset(pilot.account,3);
     pilot.account.crates=pilot.cargoCapacity;
     snapshot=structuredClone(save.snapshot(region));
     assert.equal(snapshot.version,7);
@@ -57,7 +57,7 @@ test('version 7 restores a loaded hired hold from its original capacity and the 
     Object.assign(pilot.account,{credits:5000,training:{xp:1800,revision:0,ranks:{},cooldowns:{}}});
     serviceOrder(pilot,{id:1,action:'hireHull',hullId:'frontier'},world);
     for(let revision=0;revision<5;revision++)assert.ok(changeTrainingAllocation(pilot,{revision,action:'train',skillId:'cargo-1'}).ok);
-    grantChapterReset(pilot.account,1);
+    grantChapterReset(pilot.account,3);
     const hire=pilot.account.hires[0];
     hire.crates=marketHolds(pilot)[1].free;
     assert.ok(hire.crates>hire.capacity);
@@ -87,7 +87,7 @@ test('a fit over stock mass survives a saved seat reload only with Load Distribu
     assert.ok(save.join(region,'one',key,'First','mage-mirage'));
     const pilot=region.get('epsilon').pilots.get('one');
     pilot.account.training={xp:1800,revision:1,ranks:{'mass-1':5},cooldowns:{}};
-    grantChapterReset(pilot.account,1);
+    grantChapterReset(pilot.account,3);
     pilot.loadoutId=id;
     assert.ok(resolvePilotLoadout(pilot).massKg>describeLoadout('mage-mirage').hull.outfitMassKg);
     assert.equal(describeLoadout(id),undefined);

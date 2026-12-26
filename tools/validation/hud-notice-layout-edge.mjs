@@ -24,8 +24,8 @@ const cardHtml = ({speaker, label, title, text, controls = '', source = ''}) => 
 const answer = (label, consequence, pull, facts) => `<div class="mission-hail-answer"><button type="button" class="has-consequence"><span class="mission-choice-label">${label}</span><span class="mission-choice-consequence">${consequence}</span></button><p class="mission-choice-facts"><span class="mission-choice-fact ${facts ? 'credits gain' : 'empty'}">${facts}</span><span class="mission-choice-fact pull pull-${pull}">${pull === 'order' ? '◇' : '◆'}</span><span class="mission-choice-fact empty"></span></p></div>`;
 const CARDS = {
   call: {html: cardHtml({speaker: 'Tomas Ray', label: 'Civilian channel', title: 'Outbound freight', text: 'Folks at both ends are waiting on this load. Fly safe, pilot.'}), source: ''},
-  choice: {source: 'choice', html: cardHtml({speaker: 'Jessa', label: 'Civilian channel', source: 'choice', title: 'Read it, then sign what you read', text: '“You’ve seen it. Just write what you saw.”',
-    controls: '<div class="mission-actions">' + answer('File the true report', 'Jessa’s injury claim stands and the company has to pay for her hand.', 'order', '') + answer('Sign the company’s report for 60 cr', 'You get the bonus. The form blames Jessa, so she loses her claim.', 'ambition', '+60 cr') + '</div>'})},
+  choice: {source: 'choice', html: cardHtml({speaker: 'Gwen', label: 'Civilian channel', source: 'choice', title: 'Read it, then sign what you read', text: '“You’ve seen it. Just write what you saw.”',
+    controls: '<div class="mission-actions">' + answer('File the true report', 'Gwen’s injury claim stands and the company has to pay for her hand.', 'order', '') + answer('Sign the company’s report for 60 cr', 'You get the bonus. The form blames Gwen, so she loses her claim.', 'ambition', '+60 cr') + '</div>'})},
 };
 const TEXT = {
   combat: 'Combat alert · Raider Zephyr',
@@ -65,7 +65,7 @@ const HELPERS = `(()=>{
     if(s.vector)pin(byId('flightVector'),el=>{el.hidden=false;set(el,s.vector);});
     if(s.fullActions)pin(document.querySelector('#hyperOverlay .hyper-actions'),el=>{for(const e of el.children)if(e.hidden)e.hidden=false;
       set(el.querySelector('.hyper-battle'),'Ventari · Possible fighting · Frontier · Centauri–Narn frontier patrols');set(el.querySelector('.hyper-skip'),'Skip next system  [0]');set(el.querySelector('.hyper-beacon'),'Launch nav beacon [=]');});
-    if(s.aftermath){const e=document.createElement('div');e.className='mission-aftermath';e.dataset.stage='';e.innerHTML='<strong>Report filed</strong><p>Jessa’s claim stands. The company will remember.</p>';document.body.append(e);}
+    if(s.aftermath){const e=document.createElement('div');e.className='mission-aftermath';e.dataset.stage='';e.innerHTML='<strong>Report filed</strong><p>Gwen’s claim stands. The company will remember.</p>';document.body.append(e);}
     if(s.saving){let e=byId('savingIndicator');if(!e){e=document.createElement('div');e.id='savingIndicator';e.dataset.stage='';document.body.append(e);}pin(e,el=>{el.hidden=false;set(el,'Saving…');});}
   }
   const norm=r=>[r.left,r.top,r.right,r.bottom].map(Math.round);

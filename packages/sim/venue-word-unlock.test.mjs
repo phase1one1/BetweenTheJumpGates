@@ -15,6 +15,8 @@ function sceneOf(definition,nodeId){
   place(region,pilot,definition.contact.systemId,{portId:definition.contact.portId});
   assert.ok(missionOrder(region,pilot,{action:'accept',missionId:definition.id,offerRevision:graph.worldRevision},definitions),definition.id+': '+graph.notice);
   const run=graph.runs.find(row=>row.stage==='active');run.node=nodeId;run.history.push({node:nodeId,at:0});
+  // What docking here at the end of the step before would have recorded: the berth its cargo is taken aboard at.
+  run.pickup={systemId:at.systemId??portById.get(at.portId).systemId,portId:at.portId,actor:pilot.legalId,nodeId};
   place(region,pilot,at.systemId??portById.get(at.portId).systemId,{portId:at.portId});
   return {region,pilot,action:id=>missionSystemView(region,pilot,definitions).active.actions.find(row=>row.choiceId===id)};
 }

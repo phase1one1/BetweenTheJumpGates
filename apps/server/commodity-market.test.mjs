@@ -86,7 +86,10 @@ test('mission freight, ore and escrow compete with commodity lots for hold space
   assert.equal(pilot.account.commodityCargo[id],1);
   world.tradeRestricted = true;
   serviceOrder(pilot,request(world,pilot,7,id,1,'sellCommodity'),world);
-  assert.equal(pilot.account.lastOrder,6);
+  // A closed port answers the order and says why, but sells nothing.
+  assert.equal(pilot.account.lastOrder,7);
+  assert.equal(pilot.account.commodityCargo[id],1);
+  assert.match(pilot.account.receipt,/suspended/);
 });
 
 test('named saves retain cargo, stock and last order across restart',()=>{

@@ -4,13 +4,14 @@ Design cards for the three Chapter 3 story missions and one side story. Each car
 
 ## Arc
 
-The year the captain has to stand somewhere. Clark declares martial law, Nightwatch reaches for the station, and Babylon 5 secedes while the captain carries Franklin's patients out from under the guns until Delenn's cruisers arrive (*Severed Dreams*). Bester sits in Garibaldi's chair and asks for a courier's manifest, and the hold of the transport it served turns out to be full of frozen people (*Ship of Tears*). Kosh is killed off screen (*Interludes and Examinations*). Then the war comes out into the open, and the call the captain gets depends on whom they have promised themselves to: the Army of Light's line at the Shadow Dancing battle, Morden's favour at Gorash, or Sheridan's lifepods. Every route ends on the same relay: Sheridan went to Z'ha'dum and did not come back. The year turns to 2261.
+The year the captain has to stand somewhere. Clark declares martial law, Nightwatch reaches for the station, and Babylon 5 secedes while the captain carries Franklin's patients out from under the guns until Delenn's cruisers arrive (*Severed Dreams*). Bester sits in Garibaldi's chair and asks for a courier's manifest, and the hold of the transport it served turns out to be full of frozen people (*Ship of Tears*). Kosh is killed off screen (*Interludes and Examinations*). Then the war comes out into the open, and the call the captain gets depends on whom they have promised themselves to: the Army of Light's line at the Shadow Dancing battle, Morden's favour at Gorash, or, with no promise made, the battle itself and the boats of a dying Minbari cruiser. Every route ends on the same relay: Sheridan went to Z'ha'dum and did not come back. The year turns to 2261.
 
 ## Mission order and how the player reaches each one
 
 | # | Mission | Offered by | Where | Gate |
 |---|---|---|---|---|
 | side | [`side-pier`](side-pier.md) | Joss Harrow, bar | New Harbor Exchange | 2.3 resolved, 2260-2261 (best before 3.1) |
+| side | [`side-quiet-road`](side-quiet-road.md) | Colm Ridley, bar | Procyon | the case `quiet-road` solved (open once 3.1 is resolved), 2260-2261 |
 | 3.1 | [`ch3-severed-dreams`](ch3-severed-dreams.md) | Dr. Franklin, in person | Babylon 5 Red Sector clinic | 2.3 resolved, year 2260 |
 | 3.2 | [`ch3-ship-of-tears`](ch3-ship-of-tears.md) | Garibaldi (Bester in his chair) | Babylon 5 security office | 3.1 resolved |
 | 3.3 | [`ch3-shadow-dancing`](ch3-shadow-dancing.md) | Sheridan, in person | Babylon 5 Blue Sector | 3.2 resolved; branches by compact (V, S, none) |
@@ -21,10 +22,10 @@ The year the captain has to stand somewhere. Clark declares martial law, Nightwa
 
 | Mission | Level | Why |
 |---|---|---|
-| side Pier | quiet, **tense** standoff | A delivery, or a minute of nerves at the pier mouth with a cutter's guns cold. |
+| side Pier | quiet, **tense** standoff | A list of names to carry past a cutter’s scan, or a minute of nerves at the pier mouth with a cutter's guns cold. |
 | 3.1 Severed Dreams | **combat**, then spectacle | A cutter to disable or destroy at the dock, then three Earthforce Starfuries on a hospital ship with two Babylon 5 Starfuries alongside, then the Minbari arrive. |
 | 3.2 Ship of Tears | long haul, **combat** with a disable-and-board | Three Sentris (one the courier), a Narn wing on the escorts, the boarding, the frozen-telepath reveal. |
-| 3.3 Shadow Dancing | finale; **combat** on every route | S: a battlecrab and two Standard interceptors (tuned, version 22). N: four **veteran** scavengers on lifepods. V (v23+): the Shadow line firing on the Army while you join it, then two Shadow scouts after Third Mercy, or a minute holding the line while Third Mercy calls for anyone. |
+| 3.3 Shadow Dancing | finale; **combat** on every route | S: a battlecrab and two Standard interceptors (tuned, version 22). N: green Shadow fighters on the *Neshara*, then on her boats or on the pilot at the Shadow wreck. V (v23+): the Shadow line firing on the Army while you join it, then two Shadow scouts after Third Mercy, or a minute holding the line while Third Mercy calls for anyone. |
 
 Intended shape: the chapter's biggest fight is the first open battle with the Shadows. **Suspicion:** that is true only on Route S. On Route V, the route of the most loyal ◇ players, the finale has no hostile ship at all: the Shadow line spawns `hostile:false` and invulnerable, `formation` is a wait beside a disabled hulk, and `breakout` escorts Third Mercy with nothing chasing it. Route N's rescue may be the hardest fight in the game (four veteran Salt Jackals on three slow pods).
 
@@ -60,7 +61,7 @@ At most +8 from the main story, +2 from the pier. From 2260 the leading side's b
 
 | Flag | Set in | Read in Chapter 3 | Proposed here |
 |---|---|---|---|
-| `ch1.report` | 1.1 | 3.1 Jessa; Pier | — |
+| `ch1.report` | 1.1 | 3.1 Gwen; Pier | — |
 | `ch1.ruskHidden` | 1.3 | 3.1 Rusk | — |
 | `ch1.ionaFate` | 1.2 | 3.2 Bester | — |
 | `ch1.mordenAnswer` | 1.3 | 3.3 Morden | — |

@@ -70,13 +70,29 @@ test('a reset requires a grant, spent points and confirmation, and spends nothin
   assert.equal(editor.state().resets,1);assert.equal(editor.state().available,9);
   assert.equal(editor.state().pending,false);assert.ok(editor.resetReason());
 });
+test('docked, a confirmed reset needs no banked reset, and undocking closes an open confirmation',()=>{
+  const sent=[],editor=createTrainingEditor(adapter,row=>sent.push(row)),training=snapshot(2,{'beam-1':2},pilotTrainingXpForLevel(9));
+  // The client pilot carries its training record, as the server snapshot does.
+  const at=(docked,record=training)=>({docked,training:record});
+  editor.sync(training,'',at(true));
+  assert.equal(editor.state().free,true);assert.equal(editor.resetReason(),'');
+  assert.equal(editor.resetSkills(),false,'one confirmation comes first');
+  editor.confirmReset(true);
+  editor.sync(training,'',at(false));
+  assert.equal(editor.state().confirming,false);assert.match(editor.resetReason(),/Dock/);
+  editor.sync(training,'',at(true));editor.confirmReset(true);
+  assert.equal(editor.resetSkills(),true);assert.deepEqual(sent,[{revision:2,action:'reset'}]);
+  const veteran=snapshot(3,{'beam-1':2});editor.sync(veteran,'',at(true,veteran));
+  assert.equal(editor.state().free,false);assert.match(editor.resetReason(),/banked/);
+});
 test('unsafe flight states and active techniques explain why training waits',()=>{
   const editor=createTrainingEditor(adapter,()=>{}),training={...snapshot(0,{'gun-1':1}),resets:1};
-  for(const pilot of [{jump:{}},{hyper:{}},{disabled:true},{hull:0},{trainingRecoverySeconds:1},{training:{technique:{slot:'dogfightAssist'}}}]){
+  for(const pilot of [{disabled:true},{hull:0},{trainingRecoverySeconds:1},{training:{technique:{slot:'dogfightAssist'}}}]){
     const why=trainingRestriction(pilot);assert.ok(why);
     editor.sync(training);editor.confirmReset(true);editor.sync(training,why);
     assert.equal(editor.train('beam-1'),false);assert.equal(editor.resetReason(),why);assert.equal(editor.state().confirming,false);
   }
+  assert.equal(trainingRestriction({jump:{phase:'hyperspace'},hyper:{}}),'','a jump is no bar to training');
   editor.sync(training,trainingRestriction({}));assert.equal(editor.train('beam-1'),true);
 });
 test('a stale rejection waits for the newer snapshot and replay or session changes clear requests',()=>{

@@ -29,7 +29,9 @@ test('campaign milestones set the current zones, ambient flights and advisories'
   assert.match(campaignAdvisory(y60,'markab'),/medical quarantine/);assert.match(campaignAdvisory(y60,'epsilon'),/independently/);
   assert.equal(shadowWarActive(y60),true);assert.equal(rangerCourierActive(y60),true);
   const y61=atYear(2261);
-  assert.equal(flightOf(y61,'narn'),undefined);assert.equal(campaignAdvisory(y61,'narn'),'');
+  assert.equal(flightOf(y61,'narn'),'Occupation inspection wing');
+  y61.missionGraph.flags={...y61.missionGraph.flags,'canon.narnFreed':true};applyCampaignZones(y61);assert.equal(flightOf(y61,'narn'),undefined);
+  assert.equal(campaignAdvisory(y61,'narn'),'');
   assert.equal(y61.get('markab').dockingClosed,true);assert.equal(flightOf(y61,'markab'),undefined);assert.match(campaignAdvisory(y61,'markab'),/Docking remains closed/);
   assert.equal(shadowWarActive(y61),true);assert.equal(shadowWarActive(atYear(2261,['ch4-into-the-fire'])),false);assert.equal(shadowWarActive(atYear(2261,['campaign-giants'])),false,'a save that finished the retired Giants mission keeps the war over');
   const y62=atYear(2262);

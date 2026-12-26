@@ -48,12 +48,23 @@ export function empBlastSummary(w,numbers=catalogNumbers){
   return 'Splash '+n(w.damage*w.splashFactor)+' to 0 over '+n(blast.radius)+' m. EMP drains '+n(w.damage*w.emp.damageFactor)+' to 0 shields over '+n(w.emp.radius)+' m. Both affect you and allies.';
 }
 
+// Seconds between two pulls of the trigger that both hit: recovery, plus the full charge or lock each shot waits for. Point defense: its fire on ships.
+export const weaponCycleSeconds = w => (w.pointDefense ? w.shipCooldown ?? w.cooldown : w.cooldown) + (w.chargeSeconds || 0) + (w.lockSeconds || 0);
+// The damage one trigger pull does (one interval of a burst is part of the pull). Point defense: its damage to ships.
+export const weaponShotDamage = w => w.pointDefense ? w.shipDamage ?? w.damage : w.damage * (w.burstShots > 1 ? w.burstShots : 1);
+/** The one damage-per-second rule. Every screen that shows the figure calls it. A held beam burns without a pause. */
+export function weaponDamagePerSecond(w) {
+  if (!w) return undefined;
+  return w.heldBeam && w.beamSeconds > 0 ? w.damage / w.beamSeconds : weaponShotDamage(w) / weaponCycleSeconds(w);
+}
+
 export function describeWeapon(weaponOrId,numbers=catalogNumbers) {
   const row=statWriter(numbers);
   const w = typeof weaponOrId === 'string' ? weapons[weaponOrId] : weaponOrId;
   if (!w || !Object.hasOwn(mechanisms, w.primitive)) return undefined;
   const stats = [{label: 'Firing mode', value: w.pointDefense ? 'Automatic missile tracking; selected-ship fire on the primary trigger' : mechanisms[w.primitive]}];
   if(w.trackingTurret)stats[0].value='Hold primary fire to track the selected ship only. Cannot intercept missiles.';
+  row(stats, 'Damage per second', Math.round(weaponDamagePerSecond(w))); // a whole number, as on the outfit card
   if (w.pointDefense) {
     stats.push({label: 'Intercept response', value: 'Tracks one inbound at a time. Switching across the ship takes longer. Fires automatically within interception range.'});
     stats.push({label: 'Ship fire', value: 'Select a ship and hold the primary trigger: the turret tracks and fires at that ship only. It never fires on a ship by itself. Missiles take priority and are still engaged automatically.'});
@@ -85,12 +96,10 @@ export function describeWeapon(weaponOrId,numbers=catalogNumbers) {
     row(stats, 'Muzzle speed', w.speed, ' m/s');
     if (w.primitive === 'beam') stats.push({label:'Beam travel', value:w.beamSeconds>0 ? 'Instant, then held on target' : 'Instant'});
     if (w.beamSeconds>0 && w.heldBeam) {
-      row(stats, 'Damage per second while firing', w.damage / w.beamSeconds, ' HP/s');
       row(stats, 'Capacitor per second while held', w.heldEnergyPerSecond);
       stats.push({label:'Beam behaviour',value:'Burns while the primary trigger is held, until you release it or the capacitor runs dry. Follows the aim of the ship and cuts through every hull on its line.'});
     } else if (w.beamSeconds>0) {
       row(stats, 'Beam duration', w.beamSeconds, ' s');
-      row(stats, 'Damage per second while firing', w.damage / w.beamSeconds, ' HP/s');
       stats.push({label:'Beam behaviour', value:'Follows the aim of the ship and cuts through every hull on its line. Base damage is the whole beam, shared out over its duration.'});
     }
     if (w.burstShots>1 && w.primitive==='beam') {
@@ -114,7 +123,7 @@ export function describeWeapon(weaponOrId,numbers=catalogNumbers) {
   }
   if (!w.heldBeam) {
     row(stats, w.beamSeconds>0 ? 'Base cycle (beam and recovery)' : 'Base cooldown', w.cooldown, ' s');
-    const cycle = w.cooldown + (w.chargeSeconds || 0) + (w.lockSeconds || 0);
+    const cycle = w.cooldown + (w.chargeSeconds || 0) + (w.lockSeconds || 0); // point defense: its intercept rate, not its fire on ships
     const unit = w.primitive === 'burst_projectile' ? ' bursts/s' : w.burstShots>1 ? ' bursts/s' : ' shots/s';
     row(stats, 'Nominal fire rate', 1 / cycle, unit);
     row(stats, w.chargeSeconds?'Capacitor per full wind':w.burstShots>1?'Capacitor per burst':'Capacitor cost', w.energyCost);

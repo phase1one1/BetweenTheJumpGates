@@ -51,6 +51,8 @@ export function seasonTheme(world,mode,sample){
   const choices=mode?eligible.filter(row=>row.mode===mode):eligible;
   if(!choices.length)return null;
   const index=sample===undefined?(world.frontierSequence ?? 0)%choices.length:Math.floor(sample*choices.length);
-  const {id,title,brief,kind,faction}=choices[index];
-  return {id,title,brief,kind,faction};
+  return themeOf(choices[index]);
 }
+
+const themeOf=({id,title,brief,kind,faction})=>({id,title,brief,kind,faction});
+export const seasonThemes=world=>eligibleSeasonIncidents(world).map(themeOf);

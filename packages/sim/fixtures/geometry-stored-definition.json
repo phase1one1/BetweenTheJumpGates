@@ -1,0 +1,489 @@
+{
+ "id": "ch2-geometry",
+ "version": 23,
+ "kind": "campaign",
+ "chapter": 2,
+ "canon": {
+  "event": "Elric and the technomages leave Babylon 5 through the jumpgate to hide from the coming storm, the week Ivanova is promoted to Commander",
+  "episode": "The Geometry of Shadows",
+  "year": 2259
+ },
+ "title": "2.1 · The Geometry of Shadows",
+ "contact": {
+  "name": "Elric",
+  "role": "Technomage",
+  "systemId": "epsilon",
+  "portId": "station"
+ },
+ "offer": {
+  "systemId": "epsilon",
+  "portId": "station",
+  "zone": "red",
+  "by": "Elric",
+  "approach": "person"
+ },
+ "premise": "The technomages are leaving known space, and their last transport needs a pilot with no friends among the brokers. Before it goes, a woman at New Harbor has something to give back to Elric.",
+ "brief": {
+  "job": "Collect a package at New Harbor, then see the technomages’ last transport from Babylon 5 to the Epsilon jumpgate.",
+  "success": "The transport reaches the jumpgate, unfollowed.",
+  "failure": "The transport is destroyed, or someone tracks where it goes.",
+  "risks": [
+   "armed-opposition",
+   "escort-at-risk",
+   "lasting-choices"
+  ],
+  "recommend": "Combat-capable ship recommended"
+ },
+ "stakes": "One jump to New Harbor and back, then an escort to the Epsilon gate. 320 cr for each eligible pilot on success, and a gift from Elric.",
+ "requirements": {
+  "resolved": [
+   "ch1-chrysalis"
+  ],
+  "minYear": 2259,
+  "maxYear": 2259
+ },
+ "start": "request",
+ "rewards": {
+  "credits": 320,
+  "failureCredits": 0,
+  "rewardFamily": "reactor",
+  "gearWhen": {
+   "flag": "ch2.elricGift",
+   "equals": "tool"
+  }
+ },
+ "nodes": {
+  "request": {
+   "title": "A man nobody stands next to",
+   "at": {
+    "systemId": "epsilon",
+    "portId": "station"
+   },
+   "departLine": "Elric is at the hatch before you are, though you never saw him move. “The gate will not hold its door open for us all season, Captain. Decide.”",
+   "text": "A tall man in a dark robe is waiting at a noodle stall where nobody else will stand. He is a technomage, one of a secretive order who use science to do what looks like magic.\n\nElric: “We are leaving, Captain. Not this station. Everything you would call known space.” The noodle vendor finds something to do at the far end of his counter. “Our last transport needs a pilot who has no friends among the brokers. You have a few among the dockworkers. That will do.”\n\nElric: “Before you go: there is a woman at New Harbor with something of mine. She will say that I made her a promise. I did.”",
+   "objective": {
+    "type": "choice"
+   },
+   "choices": [
+    {
+     "id": "accept",
+     "label": "I’ll fly it.",
+     "consequence": "Fly to New Harbor and find Edda Pell at the Exchange.",
+     "next": "edda"
+    }
+   ]
+  },
+  "edda": {
+   "title": "Find Edda Pell at New Harbor",
+   "text": "Jump to New Harbor and dock at New Harbor Exchange. Edda Pell is waiting with something for Elric.",
+   "hails": [
+    {
+     "id": "isn",
+     "speaker": "ISN, station news",
+     "text": "Babylon 5 has a new commander on its roster: Susan Ivanova, promoted this week. In the Zócalo, traders swear they saw technomages packing. C&C declines to comment on either.",
+     "systemId": "epsilon",
+     "trigger": {
+      "kind": "presence"
+     }
+    }
+   ],
+   "objective": {
+    "type": "dock",
+    "systemId": "new_harbor",
+    "portId": "harbor"
+   },
+   "onSuccess": "letter"
+  },
+  "letter": {
+   "title": "A little angry",
+   "at": {
+    "systemId": "new_harbor",
+    "portId": "harbor"
+   },
+   "departLine": "Edda Pell catches you at the hatch, holding out the valve. “Forgetting something? You take it to him, or I will, and I won’t be as nice.”",
+   "text": "Edda Pell, a mechanic, wipes her hands on her overalls and puts a cracked pump valve in yours. It is no metal you know, and it is still faintly warm.\n\nEdda: “He told my kids this would last. It hasn’t. Give it back to him. Tell him I’m not angry.” She thinks about it. “Tell him I’m a little angry.”",
+   "objective": {
+    "type": "choice"
+   },
+   "choices": [
+    {
+     "id": "takeLetter",
+     "label": "Take the valve",
+     "consequence": "Edda’s valve goes in your jacket. Elric’s transport is waiting at Babylon 5.",
+     "next": "convoy",
+     "effects": [
+      {
+       "type": "contact",
+       "contactId": "edda_pell",
+       "remember": "+"
+      }
+     ]
+    }
+   ]
+  },
+  "convoy": {
+   "title": "See the mages to the gate",
+   "hails": [
+    {
+     "id": "ivanova",
+     "speaker": "Commander Susan Ivanova, Babylon 5 C&C",
+     "text": "Civilian, I have a Drazi delegation trying to kill each other over a scarf and a technomage asking for a clear lane. Guess which one I’m giving priority.",
+     "systemId": "epsilon",
+     "trigger": {
+      "kind": "presence"
+     }
+    },
+    {
+     "id": "edda-letter",
+     "speaker": "Elric, technomage",
+     "text": "Edda’s valve. I told her children that it would outlast the winter. It did not. I had forgotten what it is to be wrong. Thank you for the reminder, Captain.",
+     "systemId": "epsilon",
+     "trigger": {
+      "kind": "presence"
+     }
+    },
+    {
+     "id": "elric",
+     "speaker": "Elric, technomage",
+     "text": "Disable the small dark one. Do not destroy it: it is the broker’s eyes, and its recorder sends our road home to him when it dies. The other two are hired guns. As you like.",
+     "systemId": "epsilon",
+     "trigger": {
+      "kind": "proximity",
+      "group": "mages",
+      "distance": 1500
+     }
+    },
+    {
+     "id": "wake",
+     "speaker": "Commander Susan Ivanova, Babylon 5 C&C",
+     "text": "Civilian, there’s a small ship sitting on your lane with its transponder off. It’s not one of mine, and I don’t like things in my space that aren’t mine.",
+     "systemId": "epsilon",
+     "trigger": {
+      "kind": "proximity",
+      "group": "scout",
+      "distance": 1200
+     }
+    }
+   ],
+   "events": [
+    {
+     "id": "convoy-away",
+     "after": 0,
+     "trigger": {
+      "kind": "proximity",
+      "group": "mages",
+      "distance": 2500
+     },
+     "effects": [
+      {
+       "type": "release",
+       "groups": [
+        "mages",
+        "elric-ship",
+        "broker-guns",
+        "scout"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "scout-yields",
+     "after": 0,
+     "trigger": {
+      "kind": "hull",
+      "group": "scout",
+      "fraction": 0.7
+     },
+     "effects": [
+      {
+       "type": "cripple",
+       "group": "scout",
+       "hullShown": 0.7
+      }
+     ]
+    },
+    {
+     "id": "scout-talks",
+     "after": 0,
+     "trigger": {
+      "kind": "disabled",
+      "group": "scout"
+     },
+     "effects": [],
+     "hail": {
+      "speaker": "Broker’s scout, open band",
+      "text": "All right, all right, I’m dead in the water. Tell the mage my employer pays by the vector. I never got one.",
+      "systemId": "epsilon"
+     }
+    }
+   ],
+   "text": "Escort the mages’ transport to the Epsilon jumpgate. Jump back to Epsilon. The transport and Elric’s ship are holding twelve kilometres from the gate, beyond the station. Drive off whoever comes for it, and disable the broker’s scout that tracks it: do not destroy it.",
+   "alert": "Stay with the transport until it and Elric’s ship jump through the gate. Disable the broker’s scout without destroying it. You have seven minutes from reaching Epsilon; the time left shows on your Operations card.",
+   "enter": [
+    {
+     "type": "spawn",
+     "group": "mages",
+     "systemId": "epsilon",
+     "position": [
+      -8496,
+      150,
+      -3694
+     ],
+     "ships": [
+      {
+       "hullId": "cargo",
+       "name": "Mage transport",
+       "role": "passenger-ferry",
+       "toughness": 1.5
+      }
+     ],
+     "hold": true,
+     "route": {
+      "destination": [
+       2505.54958305133,
+       0,
+       2294.1521887656195
+      ],
+      "independent": true,
+      "gateDeparture": true,
+      "pace": true
+     },
+     "formation": "loose",
+     "hostile": false
+    },
+    {
+     "type": "spawn",
+     "group": "elric-ship",
+     "systemId": "epsilon",
+     "position": [
+      -9059,
+      165,
+      -3627
+     ],
+     "ships": [
+      {
+       "hullId": "technomage",
+       "name": "Elric’s ship",
+       "role": "support",
+       "invulnerable": true,
+       "faction": "civilian"
+      }
+     ],
+     "hold": true,
+     "route": {
+      "destination": [
+       2505.54958305133,
+       0,
+       2294.1521887656195
+      ],
+      "speed": 160,
+      "independent": true,
+      "gateDeparture": true,
+      "pace": true
+     },
+     "formation": "loose",
+     "hostile": false
+    },
+    {
+     "type": "spawn",
+     "group": "broker-guns",
+     "systemId": "epsilon",
+     "position": [
+      -1540,
+      225,
+      -1644
+     ],
+     "ships": [
+      {
+       "hullId": "salt-jackal",
+       "name": "Broker’s hired gun",
+       "role": "attacker",
+       "count": 2,
+       "tier": "standard"
+      }
+     ],
+     "hostile": true,
+     "hold": true,
+     "hostileOnRelease": true,
+     "attackGroup": "mages",
+     "escortGraceSeconds": 8,
+     "formation": "loose"
+    },
+    {
+     "type": "spawn",
+     "group": "scout",
+     "systemId": "epsilon",
+     "position": [
+      -3279,
+      245,
+      469
+     ],
+     "ships": [
+      {
+       "hullId": "salt-jackal",
+       "name": "Broker’s scout",
+       "role": "attacker",
+       "tier": "green",
+       "toughness": 2
+      }
+     ],
+     "hostile": true,
+     "hold": true,
+     "hostileOnRelease": true,
+     "formation": "loose"
+    }
+   ],
+   "objective": {
+    "type": "all",
+    "objectives": [
+     {
+      "type": "escort",
+      "group": "mages",
+      "systemId": "epsilon",
+      "destination": [
+       2505.54958305133,
+       0,
+       2294.1521887656195
+      ],
+      "radius": 250,
+      "minSurvivors": 1
+     },
+     {
+      "type": "disable",
+      "group": "scout"
+     },
+     {
+      "type": "escort",
+      "group": "elric-ship",
+      "systemId": "epsilon",
+      "destination": [
+       2505.54958305133,
+       0,
+       2294.1521887656195
+      ],
+      "radius": 250,
+      "minSurvivors": 1
+     }
+    ]
+   },
+   "timeout": 420,
+   "clockFrom": "arrival",
+   "onSuccess": "navlog",
+   "onFailure": "lost"
+  },
+  "navlog": {
+   "title": "A road known to one honest pilot",
+   "at": {
+    "systemId": "epsilon",
+    "portId": "station"
+   },
+   "departLine": "The box on your console chimes once as you reach for the controls. Elric’s recorded voice: “Choose first, Captain. Then fly.”",
+   "text": "You are back at your berth. A small box is sitting on your console, where nobody could have put it. It opens by itself.\n\nElric, recorded: “For a little while, Captain, your ship flew beside ours, and it listened. The signal that opened our road is in your log. I could make your ship forget it. I would rather ask you. A road known to one honest pilot is known, eventually, to everyone.”\n\nElric, recorded: “There is a reactor in this box, for your trouble. Or there is a key to our door. I do not give the key to anyone who keeps a map.”\n\nThe broker who sent those ships is still offering a month’s pay for your log.",
+   "objective": {
+    "type": "choice"
+   },
+   "choices": [
+    {
+     "id": "burn",
+     "label": "Erase the road, and take the key",
+     "pull": "order",
+     "consequence": "You give up the reactor. The haven, where the technomages are hiding, will let your ship in and sell you one of theirs. Nobody can take the road from you, because you no longer have it.",
+     "next": "success",
+     "effects": [
+      {
+       "type": "flag",
+       "key": "ch2.navLog",
+       "value": "burned"
+      },
+      {
+       "type": "flag",
+       "key": "ch2.elricGift",
+       "value": "answer"
+      },
+      {
+       "type": "permit",
+       "permit": "haven"
+      },
+      {
+       "type": "contact",
+       "contactId": "canon_elric",
+       "remember": "+"
+      }
+     ],
+     "epilogue": "The technomages are gone, and so is the only record of the way they went. The haven knows your name."
+    },
+    {
+     "id": "keep",
+     "label": "Keep the road, and take the reactor",
+     "pull": "ambition",
+     "consequence": "You get a reactor, the part that powers your whole ship, and you keep a secret that brokers will pay for. They will come looking for it. Elric will know.",
+     "next": "success",
+     "effects": [
+      {
+       "type": "flag",
+       "key": "ch2.navLog",
+       "value": "kept"
+      },
+      {
+       "type": "flag",
+       "key": "ch2.elricGift",
+       "value": "tool"
+      },
+      {
+       "type": "contact",
+       "contactId": "canon_elric",
+       "remember": "-"
+      }
+     ],
+     "epilogue": "The technomages are gone. You have a reactor, and a road that somebody will want to buy. Under the reactor is a card: “You kept it. I wondered if you would.”"
+    }
+   ]
+  },
+  "lost": {
+   "title": "The escort is over",
+   "text": "The escort ended before the transport could clear the gate under Elric’s terms.",
+   "objective": {
+    "type": "choice"
+   },
+   "choices": [
+    {
+     "id": "pity",
+     "label": "Read the message queue",
+     "consequence": "No fee. The haven stays closed to you for now.",
+     "next": "failure",
+     "epilogue": "Elric sends one word through the station’s message queue: “Pity.” The haven stays closed to you for now."
+    }
+   ]
+  }
+ },
+ "policyVersion": 2,
+ "concurrencyKey": "campaign",
+ "resources": {
+  "reads": [
+   "flag:ch2.elricGift",
+   "site:epsilon:station",
+   "site:epsilon:surface",
+   "site:new_harbor:harbor"
+  ],
+  "writes": [
+   "flag:ch2.elricGift",
+   "flag:ch2.navLog"
+  ]
+ },
+ "completion": {
+  "success": {
+   "navlog": {
+    "kind": "dock",
+    "systemId": "epsilon",
+    "portId": "station",
+    "fallback": {
+     "systemId": "epsilon",
+     "portId": "surface"
+    }
+   }
+  },
+  "failure": {
+   "kind": "atCompletion"
+  }
+ }
+}

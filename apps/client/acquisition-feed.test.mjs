@@ -64,3 +64,12 @@ test('moving equipment or credits out of old trade escrow does not create a new 
   p.account={credits:80,items:[item]};
   assert.deepEqual(tracker.observe(p),[]);
 });
+
+test('a mission result shows its own pay and prize, so no pop-up covers it or names the prize',()=>{
+  const tracker=createAcquisitionTracker(),pilot={id:'p',account:{credits:100,items:[]}};
+  tracker.observe(pilot);
+  pilot.account={credits:520,items:[{id:'prize',name:'Red Hill Carapace',rarity:'Unique'}],missionResult:{runId:'run-1',items:[{id:'prize',prize:{}}]}};
+  assert.deepEqual(tracker.observe(pilot),[]);
+  pilot.account={...pilot.account,credits:560};
+  assert.deepEqual(tracker.observe(pilot).map(row=>[row.key,row.count]),[['credits',40]],'later pay is announced as before');
+});

@@ -8,8 +8,12 @@ import {
   psiRecord,psiTierOf,psiHeatOf,seededRandom,syncPsiYear,updatePsiHiding,accruePsiCarry,recordPsiAssault,splashPsiHeat,psiRefuseScan,
   psiHuntChance,highestHeatPilot,psiDockingDenied,denialText,rollPsiInspection,recordPsiInspection,psiSafeHarbour,earthHeld,
   psiBribe,psiFavour,favourTerms,psiComplianceDeal,complianceDeals,settlePsiFine,psiFine,bribeTerms,originalAdaptationLabel,
-  psiPrincipal,psiCopName,psiLiaisonContactId,psiContext,psiServiceMultiplier,psiHoldNotice,
+  psiPrincipal,psiCopName,psiLiaisonContactId,psiContext,psiServiceMultiplier,psiHoldNotice,takeRoadBerth,
 } from './psi-heat.mjs';
+import {roadTrust,ROAD_WARNS} from './hidden-road.mjs';
+import {simNow} from './sim-random.mjs';
+import {goodNews} from './law-notice.mjs';
+import {TICK_HZ} from './tick-rate.mjs';
 
 export const flaggedMissionIds=Object.freeze([...psiData.flaggedMissionIds]);
 const keyOf=pilot=>pilot.legalId||pilot.id;
@@ -60,6 +64,7 @@ export function psiDockDenied(world,pilot){
 // A flagged manifest is found at an inspection (+6 raw). The delay holds port services for a number of seconds.
 export function psiOnDock(world,pilot,port){
   const ctx=psiContext(world);if(!ctx||!pilot?.account?.consequences?.psi)return null;
+  if(takeRoadBerth(pilot.account,ctx))pilot.account.lawNotice=goodNews('People who hide telepaths have kept your ship off this port’s books. The Psi Corps loses sight of you for a while: its attention falls, and you are hiding. They can do this once a year.');
   const flagged=carriesFlagged(ctx.graph,pilot.account);
   const roll=rollPsiInspection(pilot.account,{pilotKey:keyOf(pilot),portId:port.id,systemId:ctx.systemId,year:ctx.year,flags:ctx.flags,flagged});
   if(!roll.inspected)return roll;
@@ -67,6 +72,26 @@ export function psiOnDock(world,pilot,port){
   pilot.psiHoldSeconds=roll.delaySeconds;
   pilot.account.lawNotice='Psi Corps inspectors checked your manifest and passengers'+(flagged?' and flagged what they found':'')+'. Services resume in '+roll.delaySeconds+' s.';
   return {...roll,found};
+}
+
+// The hidden road warns a pilot it trusts (1 or more) before a Corps inspection. The draw of the next inspection is fixed until it happens
+// (rollPsiInspection), so the warning is always right. One call for each draw; the call uses the slot of a settled word (mission-hails.mjs).
+const ROAD_CALL_MS=20000;
+export function roadWarning(world,pilot,ctx=psiContext(world)){
+  const account=pilot.account;
+  if(!ctx||!account?.consequences?.psi||roadTrust(account)<ROAD_WARNS)return null;
+  const flagged=carriesFlagged(ctx.graph,account);
+  const ports=world.sites.filter(site=>site.kind==='port'&&!site.destroyed)
+    .map(site=>({site,roll:rollPsiInspection(account,{pilotKey:keyOf(pilot),portId:site.id,systemId:ctx.systemId,year:ctx.year,flags:ctx.flags,flagged})})).filter(row=>row.roll.inspected);
+  if(!ports.length)return null;
+  const id='road:'+ctx.systemId+':'+ctx.year+':'+ports[0].roll.counter+':'+(flagged?'cargo':'papers');
+  if(pilot.roadWarned===id)return null;
+  const now=simNow(world);
+  if(pilot.wordHail?.expiresAt>now)return null;
+  pilot.roadWarned=id;
+  return pilot.wordHail={id,speaker:'Unnamed caller',systemId:ctx.systemId,expiresAt:now+ROAD_CALL_MS,
+    text:'You helped one of ours, so listen. Psi Corps inspectors are waiting for your ship at '+ports.map(row=>row.site.name).join(' and ')+'. '+
+      (flagged?'If they find who you are carrying, it will go on your file. Dock somewhere else.':'They will go through your papers and keep you standing about. You can dock somewhere else.')};
 }
 
 // ---------- per-tick driver ----------
@@ -90,6 +115,7 @@ export function advancePsiPursuit(world,dt,move,random){
     if(pilot.psiHoldSeconds>0)pilot.psiHoldSeconds=Math.max(0,pilot.psiHoldSeconds-dt);
     if(!inFlight(pilot))continue;
     if(lot)accruePsiCarry(account,{runId:lot.runId,dt,systemId,year,flags});
+    if((world.tick??0)%TICK_HZ===0)roadWarning(world,pilot,ctx);// once a second is enough
   }
   // Cop upkeep: an unanswered courier that leaves while the pilot is still at tier 2 counts as an evaded scan.
   for(const ship of psiShips(world)){

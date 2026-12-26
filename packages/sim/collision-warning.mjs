@@ -2,7 +2,6 @@ import {shipBoxes} from './ship-boxes.mjs';
 import {asteroidSweep,compoundSweep,hullBound} from './compound-sweep.mjs';
 import {contact,collisionStrength} from './collision-contact.mjs';
 import {stationBodies} from './station-bodies.mjs';
-import {oreBodies} from './mining.mjs';
 import {combatAsteroids,MAX_ASTEROID_SPEED} from './outer-asteroids.mjs';
 import {rockBroken} from './asteroid-fracture.mjs';
 import {sweptContact} from './swept-contact.mjs';
@@ -67,7 +66,7 @@ function candidates(view,pilot,ships,a0,a1,reach) {
     if (piloted && body.id===gateId) continue;
     found.push({body,ship:false});
   }
-  for (const rock of [...oreBodies(view),...combatAsteroids(view,{x:(a0.x+a1.x)/2,y:(a0.y+a1.y)/2,z:(a0.z+a1.z)/2},reach,view.tick)]) {
+  for (const rock of combatAsteroids(view,{x:(a0.x+a1.x)/2,y:(a0.y+a1.y)/2,z:(a0.z+a1.z)/2},reach,view.tick)) {
     if (rockBroken(view,rock)) continue;
     found.push({body:rock,ship:false});
   }

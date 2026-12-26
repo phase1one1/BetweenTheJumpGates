@@ -3,19 +3,28 @@
 // Outfitter tile image, with its listeners) 15 times a second (soak 2026-11-28). A redraw between mousedown and mouseup also
 // swallows the click on "Repair ship" and "Pay local fine" (owner 2026-11-29). Only the countdown is hidden: a side or an
 // attacked faction appearing or ending still changes the key.
-const HIDDEN=['grudge'];
+// Technique cooldowns (training.cooldowns, up to 60 s) and Elite cooldowns (eliteCooldowns, items[].eliteCooldownSeconds) also keep
+// running while docked, and only the flight HUD shows them (owner 2026-12-24: "Sell everything" did nothing after a fight).
+// `career` counts the time flown, for the campaign record (career-record screen).
+const HIDDEN=['grudge','eliteCooldowns','career'];
+const cooling=item=>item?.eliteCooldownSeconds!==undefined;
+const withoutCooldown=item=>{if(!cooling(item))return item;const {eliteCooldownSeconds,...rest}=item;return rest;};
+export const timerlessItems=items=>Array.isArray(items)&&items.some(cooling)?items.map(withoutCooldown):items;
 const SIDES=['contractSide','missionSide'];
 const timerless=side=>side&&typeof side==='object' ? Object.fromEntries(Object.entries(side).filter(([key])=>key!=='seconds')) : side;
 export function portAccountView(account){
   if(!account||typeof account!=='object')return account;
   const timed=SIDES.some(key=>account[key]&&typeof account[key]==='object')||(account.attackedFactions&&typeof account.attackedFactions==='object');
-  if(!timed&&!HIDDEN.some(key=>key in account))return account;
+  const items=timerlessItems(account.items),cooldowns=account.training?.cooldowns!==undefined;
+  if(!timed&&!cooldowns&&items===account.items&&!HIDDEN.some(key=>key in account))return account;
   const view={};
   for(const key in account){
     if(HIDDEN.includes(key))continue;
     view[key]=SIDES.includes(key) ? timerless(account[key]) :
       key==='attackedFactions'&&account[key]&&typeof account[key]==='object' ? Object.keys(account[key]).sort() : account[key];
   }
+  if(items!==account.items)view.items=items;
+  if(cooldowns){const {cooldowns:_,...training}=account.training;view.training=training;}
   return view;
 }
 
@@ -42,7 +51,11 @@ export function portDeskParts({visibleReceipt,p,m,state,psi,zoneIds,selected}){
 }
 /** Bonded Storage (bonded-storage.js render). */
 export function bondedStorageParts({ready,modelVersion,pilot,search,pending,refusalText}){
-  return [ready,modelVersion,pilot?.account?.items,pilot?.account?.hardwareMounts,pilot?.account?.installedItemId,pilot?.training?.ranks,pilot?.loadoutId,search,!!pending,refusalText];
+  return [ready,modelVersion,timerlessItems(pilot?.account?.items),pilot?.account?.hardwareMounts,pilot?.account?.installedItemId,pilot?.training?.ranks,pilot?.loadoutId,search,!!pending,refusalText];
+}
+/** The Outfitter's slot list (outfitter-slot-panel.js draw). `dealer` is the stock and its prices, `storage` the storage view. */
+export function slotListParts({slotId,pilot,dealer,storage,pending,ammoStuck,refusalText,status,trained,sort}){
+  return [slotId,sort,!!trained,dealer,storage,pending,!!ammoStuck,refusalText,status,portAccountView(pilot?.account),pilot?.loadoutId,pilot?.training?.ranks,pilot?.ammo,pilot?.mountAmmo];
 }
 /** The mission system UI: journal, scenes, offers (mission-system-ui.js update). */
 // The time-limit countdown ticks every second and is drawn straight into its own line, so it never forces the mission screen to rebuild.
@@ -50,10 +63,10 @@ export function bondedStorageParts({ready,modelVersion,pilot,search,pending,refu
 const withoutClock=row=>row&&(row.timeLeft!==undefined||row.scans!==undefined)?{...row,timeLeft:undefined,scans:undefined}:row;
 const modelWithoutClock=model=>model&&(model.active?.timeLeft!==undefined||model.active?.scans!==undefined||model.activeRuns?.some(row=>row.timeLeft!==undefined||row.scans!==undefined))?
   {...model,...(model.active&&{active:withoutClock(model.active)}),...(model.activeRuns&&{activeRuns:model.activeRuns.map(withoutClock)})}:model;
-export function missionUiParts({model,state,pilot,rangerReady}){
-  return [modelWithoutClock(model),!pilot?.docked,Boolean(pilot?.jump),Boolean(pilot?.disabled),Boolean(pilot?.trainingRecoverySeconds),pilot?.portId,state.systemId,pilot?.flightAssist!==false,Boolean(state.fullMomentum),Boolean(rangerReady),pilot?.account?.missionReceipts,pilot?.account?.missionResults,pilot?.account?.patrons?.haven,pilot?.account?.patrons?.compact];
+export function missionUiParts({model,state,pilot,rangerReady,pages}){
+  return [modelWithoutClock(model),!pilot?.docked,Boolean(pilot?.jump),Boolean(pilot?.disabled),Boolean(pilot?.trainingRecoverySeconds),pilot?.portId,state.systemId,pilot?.flightAssist!==false,Boolean(state.fullMomentum),Boolean(rangerReady),pilot?.account?.missionReceipts,pilot?.account?.missionResults,pilot?.account?.patrons?.haven,pilot?.account?.patrons?.compact,pages];
 }
 /** One tile of the boarding loot screen (boarding-loot.js): the tile is rebuilt when this changes. */
 export function lootTileSignature(item,pilot){
-  return JSON.stringify([item,pilot.loadoutId,pilot.account.installedItemId,pilot.account.hardwareMounts]);
+  return JSON.stringify([withoutCooldown(item),pilot.loadoutId,pilot.account.installedItemId,pilot.account.hardwareMounts]);
 }

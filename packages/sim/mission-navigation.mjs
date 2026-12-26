@@ -22,12 +22,13 @@ export function missionNavigationDestination(plotted,mission){
 
 // A wait has a destination only when its primary objective has a position.
 // A temporary optional waypoint can replace the top-level position.
-export const passiveWait=row=>row?.objectiveType==='wait' && !(row.navigationLabel?row.objectives?.[0]?.position:row.position);
+// A step whose pilot is the bait (mission-lure.mjs) marks a hunter: the ship to stay in sight of.
+export const passiveWait=row=>row?.objectiveType==='wait' && !row.targetId && !(row.navigationLabel?row.objectives?.[0]?.position:row.position);
 
 export function missionNavigationObjective(current){
   // A scene waiting at a berth the pilot is away from is a place to go: the HUD waypoint and Navigate to objective route there.
   if(current?.objectiveType==='choice' && current.scene?.kind==='landing' && !current.scene.here && current.scene.systemId && current.scene.portId){
-    return {id:current.runId,title:current.title,step:(sceneSpeaker(current)?.name?sceneSpeaker(current).name+' is waiting for your answer':'A scene is waiting for your answer'),
+    return {id:current.runId,title:current.title,step:current.scene.debrief&&sceneSpeaker(current)?.name?'Report to '+sceneSpeaker(current).name:sceneSpeaker(current)?.name?sceneSpeaker(current).name+' is waiting for your answer':'A scene is waiting for your answer',
       systemId:current.scene.systemId,siteId:current.scene.portId};
   }
   if(!current || current.objectiveType==='choice' || passiveWait(current))return;

@@ -7,6 +7,8 @@ import {gatePoint,gateYaw} from './gate-frame.mjs';
 import {borderOf,borderSystems,clashPairs,opposingFactions,stampWorldWar,belligerentRows,warLevelOf} from './faction-war.mjs';
 import {createRegion,plotCourse,tickRegion} from './regional.mjs';
 import {seedSimRandom} from './sim-random.mjs';
+import {hasPartsHull} from './capital-hulls.mjs';
+import {routeClashScale} from './route-battle-fleet.mjs';
 
 const alive=craft=>!craft.destroyed && !craft.disabled && craft.hull>0;
 const warWorld=(systemId,year,flags={})=>{const world=createWorld(systemId);stampWorldWar(world,year,flags,false);return world;};
@@ -59,15 +61,16 @@ test('2259: a pilot in a border system sees a live Centauri-Narn clash within si
   }
 });
 
-test('2258: a border skirmish of one or two raiders a side, only on the border, and the navies pass elsewhere',()=>{
+test('2258: a border skirmish stays small or is a short show of heavy ships, only on the border, and the navies pass elsewhere',()=>{
   const {t,world}=secondsToLiveClash('kar_desh_belt',2258,900);
   assert.ok(t!==null,'a skirmish starts at the border');
   const waves=world.fleetWaves.filter(wave=>wave.clashId!==undefined);
   assert.equal(waves.length,2);
-  for(const wave of waves){
-    assert.ok(wave.members.length<=2,'at most two ships a side');
-    assert.ok(wave.members.every(craft=>!/cruiser|capital/i.test(craft.hullId)),'no cruiser or capital: '+wave.members.map(craft=>craft.hullId));
-  }
+  const heavy=waves.map(wave=>wave.members.filter(craft=>hasPartsHull(craft.hullId)).length);
+  if(routeClashScale(world,world.clash)){
+    assert.equal(routeClashScale(world,world.clash).size,'warships');
+    assert.ok(heavy.every(count=>count>=1&&count<=2),'one or two heavy ships a side: '+heavy);
+  }else for(const [i,wave] of waves.entries())assert.ok(wave.members.length<=2&&!heavy[i],'at most two light ships a side');
   // Ragesh is not on the border, but the skirmish row names it as a theater: the canon Ragesh 3 raid (Midnight on the Firing Line).
   assert.deepEqual(clashPairs(warWorld('ragesh',2258)).map(pair=>pair.id),['centauri-narn-skirmish'],'Ragesh is the canon raid theater');
   assert.deepEqual(clashPairs(warWorld('narn',2258)),[]);

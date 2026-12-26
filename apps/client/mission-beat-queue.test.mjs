@@ -258,3 +258,14 @@ test('a gate handoff expires and never follows a pilot into another system or se
     if(change==='expired'){clock.t+=8001;assert.equal(d.update(musicView(snap,'p',q.view()),clock.t/1000).cue,'quiet.earth');}
   }
 });
+
+test('a held view lasts while the server sends it, leaves the flight keys alone and returns after a reload',()=>{
+  const {q,clock,storage}=make(),held=()=>beat('hold',{hold:true,camera:'watch',seconds:5,expiresAt:clock.t+5000});
+  for(let i=0;i<40;i++){q.update([held()]);clock.t+=1000;}
+  assert.equal(q.live(),true,'forty seconds on it is still there');assert.equal(q.view().quiet,true);assert.ok(q.view().weight>.99);
+  for(const code of ['KeyW','Space','KeyF','Digit1'])assert.equal(beatKeyAction({live:true,camera:'watch',code,validFlight:true}),null,code);
+  assert.equal(beatKeyAction({live:true,camera:'watch',code:'Escape',validFlight:true}),'skip-consume');
+  const again=createMissionBeatQueue({now:()=>clock.t,storage});again.setIdentity({worldId:'w',pilotId:'p'});again.update([held()]);assert.equal(again.live(),true);
+  clock.t+=5200;q.update([]);assert.equal(q.live(),false,'it ends once the server stops');
+  again.skip();again.update([held()]);assert.equal(again.live(),false,'Escape ends it for good');
+});

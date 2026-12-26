@@ -83,7 +83,7 @@
     <aside id="distressHail" hidden><strong></strong><span role="status"></span><div><button type="button" id="plotRescue">Set intercept course</button> <button type="button" id="respondRescue">Hail freighter</button> <button type="button" id="plotRescueAttacker" hidden>Target attacker</button></div></aside>
     <aside id="assignment" aria-label="Operations">
       <small id="opsLabel">OPERATIONS CHANNEL</small>
-      <strong id="objective"></strong><p id="dispatch"></p>
+      <strong id="objective"></strong><small id="dispatchStep"></small><p id="dispatch"></p>
       <ul id="missionChecklist" aria-label="Objectives" hidden></ul><p id="missionClock" role="timer" hidden></p>
       <p id="chargingPlatforms" hidden></p>
       <div id="defenseGrid" role="meter" aria-valuemin="0" aria-valuemax="100" hidden>
@@ -97,7 +97,7 @@
     </aside>
     <section id="courseReadout" aria-label="Course guidance">
       <div id="routeStrip" hidden role="status"><strong id="routeStripText"></strong> <span id="routeStripStatus"></span> <button type="button" id="cancelCourse">Cancel course</button></div>
-      <button type="button" id="oreCourse" hidden>Plot Spur mining belt</button><span id="oreReadout" hidden></span>
+      <button type="button" id="oreCourse" hidden></button><span id="oreReadout" hidden></span>
       <button type="button" id="resumeObjective" hidden>Navigate to objective</button>
       <div id="systemLimitAdvice" hidden></div>
       <span id="bearing"></span> <span id="faceHint"><kbd>G</kbd> <span id="approachHint">+ W to approach</span></span>
@@ -115,7 +115,7 @@
     <button type="button" id="answerHail" hidden></button></div>
     <div class="sight-actions"><div id="targetViewLabel" hidden>Target view · C</div><button id="sightShip" aria-keyshortcuts="Y">Ship nearest sight <kbd>Y</kbd></button> <button id="sightPort" aria-keyshortcuts="U">Destination nearest sight <kbd>U</kbd></button></div>
     <details id="moreFlight"><summary>More controls</summary><div class="flight-secondary">
-    <span class="targetKeys"><kbd>Tab</kbd> next ship · <kbd>T</kbd> closest hostile</span>
+    <span class="targetKeys"><kbd>Tab</kbd> next ship · <kbd>T</kbd> closest hostile · <kbd>'</kbd> next part</span>
     <details id="routeChart"><summary>Jump routes</summary><label>Destination<select id="routeChoice"></select></label><button id="plotGate">Plot gate approach</button> <button id="jumpFromHere" type="button">Fly to the gate and jump</button><p id="wingLocations"></p></details>
     <button id="openActivities" type="button" aria-keyshortcuts="4" aria-haspopup="dialog">Flight actions <kbd aria-hidden="true">4</kbd></button>
     <button id="flightKeys" type="button" aria-keyshortcuts="Shift+0" aria-pressed="false">Command keys <kbd aria-hidden="true">Shift+0</kbd></button>
@@ -127,7 +127,7 @@
       <canvas id="targetModel" width="16" height="12" aria-label="Selected ship as seen from your ship, in its current orientation"></canvas>
       <div id="targetDefenses"></div>
     </div>
-    <div id="targetMineral"></div></div><div id="targetMotion"></div><div id="targetRegistry" hidden></div>
+    <div id="targetMineral"></div></div><div id="targetParts" role="group" aria-label="Ship parts" hidden></div><div id="targetMotion"></div><div id="targetRegistry" hidden></div>
     <details id="targetIntel"><summary>Contact intel</summary><div id="targetDetails"></div></details>
     <div id="targetBoarding"></div><button type="button" id="reviewPrize" hidden>Review boarding · X</button>
   </aside>
@@ -146,6 +146,7 @@
     <p id="recoveryBalance"></p>
     <button type="button" id="confirmRecovery" aria-keyshortcuts="Enter" disabled>Return to flight in this system <kbd>Enter</kbd></button>
   </dialog>
+  <div id="partPip" aria-hidden="true" hidden><i></i><span></span></div>
   <div id="leadPip" aria-label="Estimated projectile lead" hidden><span>LEAD</span></div>
   <p id="collisionWarningLive" class="sr-only" role="status"></p>
   <div id="flightPaused" role="status" hidden>INPUT PAUSED &mdash; click to resume</div>
@@ -259,40 +260,59 @@
 <dialog id="settings" aria-labelledby="settingsTitle">
 <form method="dialog" class="settings-header"><h2 id="settingsTitle">Settings</h2><button class="close" aria-label="Close settings">×</button></form>
 <div class="settings-body">
-<div class="settings-grid">
-<section><h3>Personal settings</h3>
-<label>Rendering resolution<select id="resolution"><option value="0" selected>System resolution</option><option value="1080">1080p</option><option value="720">720p · minimum hardware</option></select></label>
-<label class="sound"><input type="checkbox" id="mute"> Mute flight audio</label>
-<label>Battle chatter<select id="radioChatter"><option value="full">Full · system-wide</option><option value="reduced">Reduced · key events</option><option value="off">Off · keep direct and mission calls</option></select></label>
-<label>Weapon effects quality<select id="vfxQuality"><option value="high" selected>High · glow, contrails, muzzle light, scars</option><option value="medium">Medium · glow, shorter contrails</option><option value="low">Low · fewer particles, no glow</option></select></label>
-<label class="sound"><input type="checkbox" id="minimalHud"> Minimal combat HUD · focus a bracket to see its name</label>
-<label class="sound"><input type="checkbox" id="cinematicFlight"> Cinematic flight · smooth edges and moving clouds at High quality (uses more GPU)</label>
-<label class="sound"><input type="checkbox" id="weaponCameraMotion" checked> Weapon camera shake, ship recoil and FOV kick (clear to reduce motion)</label>
-<label>Personal flight handling<select id="flightHandling"><option value="assisted">Assisted · steer your course</option><option value="drift">Drift · independent momentum</option></select></label>
-<label class="sound"><input id="invertPitch" type="checkbox" checked> Invert flight stick</label>
-<p>Pull back to pitch up with mouse, keys or controller.</p>
-<label>Mouse steering<select id="mouseSteering"><option value="hold" selected>Hold · stays deflected</option><option value="spring">Spring back · centers at rest</option></select></label>
-<p>Hold: counter with the mouse, or center at once with the middle mouse button or Backspace.</p></section>
-<section><h3>Server settings</h3>
-<p id="serverSettingsAccess" role="status"></p>
-<label class="sound"><input id="testMode" type="checkbox" aria-describedby="serverSettingsAccess testModeHelp" disabled> Test mode</label>
-<p id="testModeHelp">All ports sell ships and outfits for 0 cr. Pilots keep their purchases.</p>
-<label class="sound"><input id="fullMomentum" type="checkbox" aria-describedby="serverSettingsAccess momentumHelp" disabled> Force strict momentum mode (Server wide)</label>
-<p id="momentumHelp">All pilots coast when thrust stops and must countersteer to stop rotating.</p>
-<label class="sound"><input id="aimAssist" type="checkbox" aria-describedby="serverSettingsAccess aimAssistHelp" checked disabled> Aim assist (Server wide)</label>
-<p id="aimAssistHelp">A sticky reticle: steering slows and eases toward the aim point when you hold a selected NPC target near the sight. Shots still fly along the nose.</p></section>
-</div>
-<section class="settings-guide" aria-label="Control reference and diagnostics"><details><summary>Keyboard and mouse controls</summary><p>Full menus brake assisted flight. Drift and strict momentum keep coasting; close the menu to maneuver. Hailing leaves flight controls active.</p><dl><dt>C</dt><dd>Toggle Target view of the selected ship</dd><dt>Z</dt><dd>Switch flight handling</dd><dt>W / S</dt><dd>Forward / reverse thrust</dd><dt>B</dt><dd>Brake. Release thrust to coast.</dd><dt>Shift + W (hold)</dt><dd>Overdrive: more top speed and thrust while forward thrust is held, paid from the Charge bar. It needs 30 % Charge to start and cuts out at the marker on the bar (15 %, higher while a missile is inbound and point defense needs the energy). Engine power lowers the cost. Your drive's card shows its figures.</dd><dt>V / Shift+V</dt><dd>Next / previous waypoint</dd><dt>O (hold)</dt><dd>Drift while held: no velocity assist, thrust and strafing add to your current motion. Release to return to your chosen handling.</dd><dt>P (hold)</dt><dd>Flip: steer the nose to retrograde (against your velocity) so you can burn to stop. Then hold W to decelerate, or B to brake. Works in every handling mode.</dd><dt>G (hold)</dt><dd>Align to waypoint. In assisted flight, hold W + G to approach and slow for contact.</dd><dt>Shift + Enter / Esc</dt><dd>Toggle fullscreen / exit fullscreen and release flight controls.</dd><dt>Mouse or trackpad</dt><dd>Move left/right to turn and up/down to pitch. The mouse works like a virtual stick: the deflection stays where you leave it, and a small marker with a line from the screen center shows it. Move the other way to counter it. Click the middle mouse button or press Backspace to re-center at once. Settings can switch to Spring back, which centers steering half a second after the mouse rests. Arrow keys take over immediately. Escape releases the cursor and flight controls. Press L or click open space to resume mouse steering. Keyboard flight keys work whenever the flight view has focus, even without the mouse captured. If the HUD shows INPUT PAUSED, click open space.</dd><dt>HUD markers</dt><dd>Slip is the angle between your nose and your motion. Tags show SPEED CAP, OVERSPEED, ENGINE POWER LOW or AUTO-APPROACH when thrust is limited. Stop shows time and distance to halt with B.</dd><dt>Arrow keys</dt><dd>Yaw and pitch</dd><dt>Q / E</dt><dd>Roll left / right</dd><dt>A / D · R / F</dt><dd>Strafe · rise / descend</dd><dt>H</dt><dd>Hail a ship, station or surface port</dd><dt>Tab</dt><dd>Cycle through all local ships</dd><dt>T</dt><dd>Select the closest hostile ship</dd><dt>Y / U</dt><dd>Select the ship (Y) or destination (U) nearest the reticle. Destinations include ports, jump gate entrances and the tracked local mission waypoint.</dd><dt>Fire at a ship under the sight</dt><dd>Select that contact and fire</dd><dt>Space / J / left click</dt><dd>Primary weapon</dd><dt>Ctrl / ⌘ / K / right click</dt><dd>Secondary weapon. Secondaries of the same type fire together. With mixed types fitted, only the active type fires.</dd><dt>. (period)</dt><dd>Switch the active secondary type (only when more than one type is fitted). The choice is kept per ship for the session; the first fitted type is active by default.</dd><dt>1 / 2 / 3</dt><dd>Transfer 10 percentage points to engines / shields / weapons per tap.</dd><dt>5 / 6 / Shift+7 / Shift+8</dt><dd>Balanced / engines / defenses / weapons</dd><dt>X</dt><dd>Contact nearby site</dd><dt>Shift+B · Shift+G</dt><dd>Boarding a disabled ship: Shift+B sends the boarding team, Shift+G plots the approach. Both keys are fixed and appear on the Flight law &amp; boarding panel.</dd><dt>; (semicolon, hold)</dt><dd>Look at the story moment: during a chapter showcase scene and for a few seconds after, hold it to turn the view toward the action; release to return. Any flight key skips the scene's camera. Off with camera motion off.</dd><dt>M / N</dt><dd>Star chart / Missions</dd><dt>/</dt><dd>Open Settings</dd></dl>
+<nav class="journal-tabs settings-tabs" role="tablist" aria-orientation="vertical" aria-label="Settings categories">
+<button type="button" role="tab" id="settingsTabSound" aria-controls="settingsSound" aria-selected="true" tabindex="0" data-key-first autofocus>Sound</button>
+<button type="button" role="tab" id="settingsTabGraphics" aria-controls="settingsGraphics" aria-selected="false" tabindex="-1" data-key-first>Graphics</button>
+<button type="button" role="tab" id="settingsTabFlight" aria-controls="settingsFlight" aria-selected="false" tabindex="-1" data-key-first>Flight</button>
+<button type="button" role="tab" id="settingsTabControls" aria-controls="settingsControls" aria-selected="false" tabindex="-1" data-key-first>Controls</button>
+<button type="button" role="tab" id="settingsTabServer" aria-controls="settingsServer" aria-selected="false" tabindex="-1" data-key-first>Server</button>
+<button type="button" role="tab" id="settingsTabCredits" aria-controls="settingsCredits" aria-selected="false" tabindex="-1" data-key-first>Credits</button>
+</nav>
+<div class="settings-pages">
+<section id="settingsSound" role="tabpanel" aria-labelledby="settingsTabSound">
+<h3>Sound</h3>
+<div class="setting"><label for="mute">Mute flight audio</label><input type="checkbox" id="mute"></div>
+<div class="setting"><label for="radioChatter">Battle chatter</label><select id="radioChatter"><option value="full">Full · system-wide</option><option value="reduced">Reduced · key events</option><option value="off">Off · keep direct and mission calls</option></select></div>
+</section>
+<section id="settingsGraphics" role="tabpanel" aria-labelledby="settingsTabGraphics" hidden>
+<h3>Graphics</h3>
+<div class="setting"><label for="resolution">Rendering resolution</label><select id="resolution"><option value="0" selected>System resolution</option><option value="1080">1080p</option><option value="720">720p · minimum hardware</option></select></div>
+<div class="setting"><label for="vfxQuality">Weapon effects quality</label><select id="vfxQuality"><option value="high" selected>High · glow, contrails, muzzle light, scars</option><option value="medium">Medium · glow, shorter contrails</option><option value="low">Low · fewer particles, no glow</option></select></div>
+<div class="setting"><label for="cinematicFlight">Cinematic flight</label><input type="checkbox" id="cinematicFlight" aria-describedby="cinematicFlightHelp"><p id="cinematicFlightHelp">Smooth edges and moving clouds at High quality. Uses more GPU.</p></div>
+<div class="setting"><label for="weaponCameraMotion">Weapon camera shake</label><input type="checkbox" id="weaponCameraMotion" aria-describedby="weaponCameraMotionHelp" checked><p id="weaponCameraMotionHelp">Also ship recoil and FOV kick. Turn off to reduce motion.</p></div>
+<div class="setting"><span class="setting-name">Flight performance</span><button id="measureFlight" type="button" aria-describedby="measureFlightHelp">Measure 20 seconds of flight</button><p id="measureFlightHelp">Fly for 20 seconds, then reopen Settings (/) to see frame times and the interval between server updates.</p><p id="flightSampleResult" role="status"></p></div>
+</section>
+<section id="settingsFlight" role="tabpanel" aria-labelledby="settingsTabFlight" hidden>
+<h3>Flight</h3>
+<div class="setting"><label for="flightHandling">Flight handling</label><select id="flightHandling"><option value="assisted">Assisted · steer your course</option><option value="drift">Drift · independent momentum</option></select></div>
+<div class="setting"><label for="mouseSteering">Mouse steering</label><select id="mouseSteering" aria-describedby="mouseSteeringHelp"><option value="hold" selected>Hold · stays deflected</option><option value="spring">Spring back · centers at rest</option></select><p id="mouseSteeringHelp">Hold: counter with the mouse, or center at once with the middle mouse button or Backspace.</p></div>
+<div class="setting"><label for="invertPitch">Invert flight stick</label><input type="checkbox" id="invertPitch" aria-describedby="invertPitchHelp" checked><p id="invertPitchHelp">Pull back to pitch up with mouse, keys or controller.</p></div>
+<div class="setting"><label for="minimalHud">Minimal combat HUD</label><input type="checkbox" id="minimalHud" aria-describedby="minimalHudHelp"><p id="minimalHudHelp">Focus a bracket to see its name.</p></div>
+</section>
+<section id="settingsControls" class="settings-guide" role="tabpanel" aria-labelledby="settingsTabControls" tabindex="0" hidden>
+<h3>Controls</h3>
+<details id="controllerHelp"><summary>Gamepad or flight stick</summary><p id="controllerStatus"></p><p>Standard pad: left stick steers, right stick strafes and lifts, bumpers roll, triggers thrust and reverse. A/X fire primary/secondary, B interacts, left-stick click brakes.</p><p>Flight stick: X/Y steer, third axis twists to roll. Buttons 1–2 fire, 3–4 thrust and reverse, 5 brakes, 6 interacts. Center controls after joining or reopening flight.</p></details>
+<h4>Keyboard and mouse</h4>
+<p>Full menus brake assisted flight. Drift and strict momentum keep coasting; close the menu to maneuver. Hailing leaves flight controls active.</p><dl><dt>C</dt><dd>Toggle Target view of the selected ship</dd><dt>Z</dt><dd>Switch flight handling</dd><dt>W / S</dt><dd>Forward / reverse thrust</dd><dt>B</dt><dd>Brake. Release thrust to coast.</dd><dt>Shift + W (hold)</dt><dd>Overdrive: more top speed and thrust while forward thrust is held, paid from the Charge bar. It needs 30 % Charge to start and cuts out at the marker on the bar (15 %, higher while a missile is inbound and point defense needs the energy). Engine power lowers the cost. Your drive's card shows its figures.</dd><dt>V / Shift+V</dt><dd>Next / previous waypoint</dd><dt>O (hold)</dt><dd>Drift while held: no velocity assist, thrust and strafing add to your current motion. Release to return to your chosen handling.</dd><dt>P (hold)</dt><dd>Flip: steer the nose to retrograde (against your velocity) so you can burn to stop. Then hold W to decelerate, or B to brake. Works in every handling mode.</dd><dt>G (hold)</dt><dd>Align to waypoint. In assisted flight, hold W + G to approach and slow for contact.</dd><dt>Shift + Enter / Esc</dt><dd>Toggle fullscreen / exit fullscreen and release flight controls.</dd><dt>Mouse or trackpad</dt><dd>Move left/right to turn and up/down to pitch. The mouse works like a virtual stick: the deflection stays where you leave it, and a small marker with a line from the screen center shows it. Move the other way to counter it. Click the middle mouse button or press Backspace to re-center at once. Settings can switch to Spring back, which centers steering half a second after the mouse rests. Arrow keys take over immediately. Escape releases the cursor and flight controls. Press L or click open space to resume mouse steering. Keyboard flight keys work whenever the flight view has focus, even without the mouse captured. If the HUD shows INPUT PAUSED, click open space.</dd><dt>HUD markers</dt><dd>Slip is the angle between your nose and your motion. Tags show SPEED CAP, OVERSPEED, ENGINE POWER LOW or AUTO-APPROACH when thrust is limited. Stop shows time and distance to halt with B.</dd><dt>Arrow keys</dt><dd>Yaw and pitch</dd><dt>Q / E</dt><dd>Roll left / right</dd><dt>A / D · R / F</dt><dd>Strafe · rise / descend</dd><dt>H</dt><dd>Hail a ship, station or surface port</dd><dt>Tab</dt><dd>Cycle through all local ships</dd><dt>T</dt><dd>Select the closest hostile ship</dd><dt>&#39; (apostrophe)</dt><dd>Aim at the next part of the selected cruiser or capital ship: engines, turrets, launchers, then the whole ship. Shields must be down before parts take damage.</dd><dt>Y / U</dt><dd>Select the ship (Y) or destination (U) nearest the reticle. Destinations include ports, jump gate entrances and the tracked local mission waypoint.</dd><dt>Fire at a ship under the sight</dt><dd>Select that contact and fire</dd><dt>Space / J / left click</dt><dd>Primary weapon</dd><dt>Ctrl / ⌘ / K / right click</dt><dd>Secondary weapon. Secondaries of the same type fire together. With mixed types fitted, only the active type fires.</dd><dt>. (period)</dt><dd>Switch the active secondary type (only when more than one type is fitted). The choice is kept per ship for the session; the first fitted type is active by default.</dd><dt>1 / 2 / 3</dt><dd>Transfer 10 percentage points to engines / shields / weapons per tap.</dd><dt>5 / 6 / Shift+7 / Shift+8</dt><dd>Balanced / engines / defenses / weapons</dd><dt>X</dt><dd>Contact nearby site</dd><dt>Shift+B · Shift+G</dt><dd>Boarding a disabled ship: Shift+B sends the boarding team, Shift+G plots the approach. Both keys are fixed and appear on the Flight law &amp; boarding panel.</dd><dt>; (semicolon, hold)</dt><dd>Look at the story moment: during a chapter showcase scene and for a few seconds after, hold it to turn the view toward the action; release to return. Any flight key skips the scene's camera. Off with camera motion off.</dd><dt>M / N</dt><dd>Star chart / Missions</dd><dt>/</dt><dd>Open Settings</dd></dl>
 <p>The NOSE edge marker shows the firing direction when the sight leaves the screen.</p>
 <p>In flight, <kbd>,</kbd> toggles hired crews between Hold position (defensive fire) and Engage. <kbd>Shift+H</kbd> opens their radio.</p>
 <p><kbd>4</kbd> opens Flight actions. <kbd>=</kbd> launches a nav beacon while on a hyperspace beam. <kbd>0</kbd>, <kbd>9</kbd>, <kbd>8</kbd> and <kbd>7</kbd> activate the labeled flight options. <kbd>Shift+9</kbd> selects the contact under the reticle. <kbd>Shift+0</kbd> opens the full command list. Use <kbd>[</kbd> and <kbd>]</kbd> for additional commands. In Hail and the command list, hold Shift and press the displayed number (1–6). In flight, <kbd>&#96; / ~</kbd> splits power equally among engines, shields and weapons. <kbd>1</kbd>, <kbd>2</kbd> and <kbd>3</kbd> increase those channels individually. H closes the radio. Station and menu buttons show a digit, letter or Shift combination. Use Tab to leave a text field or dropdown before entering a shortcut.</p>
 <p>Assisted approaches give nearby wingmates separate lanes at ports, gates and rendezvous points.</p>
 <p><kbd>I</kbd> opens your pilot record, ship loadout and inventory. <kbd>H</kbd> calls a selected contact or opens communications when there are choices. Use the displayed keys to choose an action or select a contact.</p>
-</details><details id="controllerHelp"><summary>Gamepad or flight stick</summary><p id="controllerStatus"></p><p>Standard pad: left stick steers, right stick strafes and lifts, bumpers roll, triggers thrust and reverse. A/X fire primary/secondary, B interacts, left-stick click brakes.</p><p>Flight stick: X/Y steer, third axis twists to roll. Buttons 1–2 fire, 3–4 thrust and reverse, 5 brakes, 6 interacts. Center controls after joining or reopening flight.</p></details>
-
-<details><summary>Flight performance</summary><p>Fly for 20 seconds, then reopen Settings (/) to see frame times and the interval between server updates.</p><button id="measureFlight" type="button">Measure 20 seconds of flight</button><p id="flightSampleResult" role="status"></p></details>
-
 </section>
-<button id="switchPilot" type="button" hidden>Save and switch pilot</button>
-</div></dialog>
+<section id="settingsServer" role="tabpanel" aria-labelledby="settingsTabServer" hidden>
+<h3>Server settings</h3>
+<p>These settings apply to every pilot in this world.</p>
+<p id="serverSettingsAccess" role="status"></p>
+<div class="setting"><label for="testMode">Test mode</label><input type="checkbox" id="testMode" aria-describedby="serverSettingsAccess testModeHelp" disabled><p id="testModeHelp">All ports sell ships and outfits for 0 cr. Pilots keep their purchases.</p></div>
+<div class="setting"><label for="fullMomentum">Force strict momentum mode</label><input type="checkbox" id="fullMomentum" aria-describedby="serverSettingsAccess momentumHelp" disabled><p id="momentumHelp">All pilots coast when thrust stops and must countersteer to stop rotating.</p></div>
+<div class="setting"><label for="aimAssist">Aim assist</label><input type="checkbox" id="aimAssist" aria-describedby="serverSettingsAccess aimAssistHelp" checked disabled><p id="aimAssistHelp">A sticky reticle: steering slows and eases toward the aim point when you hold a selected NPC target near the sight. Shots still fly along the nose.</p></div>
+</section>
+<section id="settingsCredits" role="tabpanel" aria-labelledby="settingsTabCredits" tabindex="0" hidden>
+<h3>Sound credits</h3>
+</section>
+</div>
+</div>
+<div class="settings-footer"><button id="switchPilot" type="button" data-key-first hidden>Save and switch pilot</button></div>
+</dialog>
 <script type="module" src="./server-menu.js"></script></body></html>

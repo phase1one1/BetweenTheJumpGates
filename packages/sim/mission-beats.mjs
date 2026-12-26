@@ -2,7 +2,9 @@
 // Gate-arrival shots may last up to 30 seconds. Impact shots allow up to 18 seconds for the strike and reactor breakup.
 // When the event fires the run records the beat, and every pilot of the run in that system gets it in `snapshot.missionBeats`, so the
 // client can frame the showcase (look at the focus group, play a cue, show one line). Presentation only: a beat never changes the sim.
-// Wire shape per seat: {id,focus:{entityIds,x,y,z},seconds,cue:'critical'|'triumph'|null,line:{speaker,text}|null,camera?,continues?,expiresAt}.
+// A node may also ask for a quiet view, `quiet:{systemId, position}`: one held beat for as long as the run stays on quiet nodes. The HUD and
+// labels fade, hails stay, the camera looks from behind the pilot's ship to `position`, and the pilot can still fly.
+// Wire shape per seat: {id,focus:{entityIds,x,y,z},seconds,cue:'critical'|'triumph'|null,line:{speaker,text}|null,camera?,continues?,hold?,expiresAt}.
 import {findMissionEntities,missionPilotKey} from './mission-scenarios.mjs';
 import {locate} from './regional.mjs';
 import {sessionDigest} from './mission-hail-post.mjs';
@@ -12,6 +14,7 @@ export const BEAT_CUES=Object.freeze(['critical','triumph']);
 export const BEAT_SECONDS=Object.freeze({min:3,max:8});
 const KEEP=4,GRACE_MS=1500;// the beat stays deliverable for its length plus a little slack for a slow packet
 const finite=n=>Number.isFinite(n);
+const HOLD_SECONDS=5;// a held beat is renewed with every packet, and ends this long after the last one
 
 // The group's centre: mean of its live ships (destroyed ones too when none live, so a death beat still frames the wreck).
 function centreOf(ships){
@@ -42,7 +45,11 @@ export function missionBeatsFor(region,pilot,now=simNow(region)){
   const world=locate(region,pilot?.id);if(!world||pilot.docked||pilot.jump||pilot.disabled||region.missionOnline&&!region.missionOnline.has(missionPilotKey(pilot)))return [];
   const digest=sessionDigest(pilot.id),out=[];
   for(const run of region.missionGraph?.runs??[]){
-    if(!run.beatEvents?.length||!run.members?.some(m=>m.id===missionPilotKey(pilot)))continue;
+    if(!run.members?.some(m=>m.id===missionPilotKey(pilot)))continue;
+    const quiet=run.stage==='active'?run.definitionSnapshot?.nodes?.[run.node]?.quiet:undefined;
+    if(quiet?.systemId===world.systemId)out.push({id:run.id+':quiet',hold:true,camera:'watch',focus:{entityIds:[],x:quiet.position[0],y:quiet.position[1],z:quiet.position[2]},
+      seconds:HOLD_SECONDS,cue:null,line:null,expiresAt:now+HOLD_SECONDS*1000});
+    if(!run.beatEvents?.length)continue;
     for(const beat of run.beatEvents){
       if(beat.expiresAt<=now||beat.systemId!==world.systemId||!beat.audience.includes(digest))continue;
       const ships=!beat.fixed&&run.groups?.[beat.focus]?findMissionEntities(region,run,beat.focus).filter(s=>live(s)&&(!beat.victim||s.id===beat.victim)):[];

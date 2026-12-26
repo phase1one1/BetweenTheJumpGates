@@ -7,7 +7,7 @@ import {describeLoadout} from '../../packages/sim/flight-content.mjs';
 import {gearTemplates,lootStat} from '../../packages/sim/loot-items.mjs';
 import {serviceOrder} from '../../packages/sim/port-services.mjs';
 import {createRegion,regionalState} from '../../packages/sim/regional.mjs';
-import {attachRewardLedger,drawItem,drawWarrant} from './reward-ledger.mjs';
+import {attachRewardLedger,drawItem} from './reward-ledger.mjs';
 import {auxiliaryRewardPool,rewardOdds} from '../../packages/sim/loot-sources.mjs';
 import {missionDefinitions} from '../../content/missions/index.mjs';
 import {generateMissionContracts} from '../../packages/sim/mission-contracts.mjs';
@@ -79,16 +79,13 @@ test('new favour tables halve random Uniques while pinned and guaranteed mission
   assert.equal(drawItem(bytesAt(edge(.95)),current).rarity,'Unique');
   const pinned={rewardFamily,odds:{Regular:55,Rare:35,Unique:10}};
   assert.equal(drawItem(bytesAt(edge(.90)),pinned).rarity,'Unique');
-  for(const id of ['ch4-into-the-fire','ch5-movements','side-remembrance']){
-    const rewards=missionDefinitions.find(definition=>definition.id===id).rewards;
-    assert.deepEqual(rewards.odds,{Regular:0,Rare:0,Unique:100},id);
+  const sure=missionDefinitions.filter(definition=>definition.rewards?.odds?.Unique===100);assert.ok(sure.length);
+  for(const {id,rewards} of sure){
     assert.equal(drawItem(bytesAt(0),rewards).rarity,'Unique',id);
   }
 });
 
-test('elite warrant is a separate event bonus and a saved pity counter cannot override the gear tier',()=>{
-  assert.ok(drawWarrant(bytesAt(edge(.05)-1)));
-  assert.equal(drawWarrant(bytesAt(edge(.05))),undefined);
+test('a source is sealed once and a saved pity counter cannot override the gear tier',()=>{
   const secret=Buffer.alloc(32),region=createRegion(),world=region.get('epsilon');
   attachRewardLedger(region,secret);
   addPilot(world,'pilot','Pilot');
@@ -99,25 +96,23 @@ test('elite warrant is a separate event bonus and a saved pity counter cannot ov
     const candidate='elite-'+index;
     const seed=JSON.stringify([pilot.id,candidate,'mission',1]);
     const draw=domain=>createHmac('sha256',secret).update(domain).update(seed).digest();
-    if (drawItem(draw('gear-v2')).rarity==='Regular' && drawWarrant(draw('warrant-v2'))) {key=candidate;break;}
+    if (drawItem(draw('gear-v2')).rarity==='Regular') {key=candidate;break;}
   }
   assert.ok(key);
-  const event={key,destination:'station',title:'Elite assignment',elite:true};
+  const event={key,destination:'station',title:'Elite assignment'};
   world.sealLoot(pilot,event);
   world.sealLoot(pilot,event);
   const {sequence,pending,pity}=pilot.account.rewardLedger;
   assert.equal(sequence,1);
-  assert.equal(pending.length,2);
+  assert.equal(pending.length,1);
   assert.equal(pending[0].item.rarity,'Regular');
-  assert.equal(pending[1].item.category,'certificate');
-  assert.notEqual(pending[0].item.id,pending[1].item.id);
   assert.deepEqual(pity,{mission:99,boarding:99});
   const expected=pending.map(claim=>({id:claim.item.id,title:claim.title}));
   Object.assign(pilot,{docked:true,portId:'station'});
   world.claimLoot(pilot);
   world.claimLoot(pilot);
   assert.deepEqual(pilot.account.lastLootDelivery,expected);
-  assert.equal(pilot.account.items.length,2);
+  assert.equal(pilot.account.items.length,1);
 });
 
 test('boarding rolls select the captured champion signature and keep ordinary prizes off champion signatures',()=>{
@@ -207,9 +202,10 @@ test('saved named gear upgrades to its fixed signature and other sealed rolls ke
   world.claimLoot(pilot);assert.equal(pilot.account.items.length,2);
   serviceOrder(pilot,{id:1,action:'fitItem',itemId:sealed.id});assert.equal(lootStat(pilot,'screen'),.13);
   serviceOrder(pilot,{id:2,action:'storeItem',itemId:sealed.id});assert.equal(lootStat(pilot,'screen'),0);
-  const warrant=drawWarrant(bytesAt(0,2**32-1));
+  // A delivery warrant saved before ship orders is one now: the ship is parked, not swapped.
+  const warrant={id:'drop-warrant',name:'Lantern delivery warrant',category:'certificate',template:'lantern',rarity:'Rare',stat:0,tradeable:true};
   pilot.account.items.push(warrant);serviceOrder(pilot,{id:3,action:'redeemCertificate',itemId:warrant.id});
-  assert.equal(pilot.hullId,warrant.template);assert.equal(pilot.account.credits,120);assert.equal(pilot.account.items.length,2);
+  assert.equal(pilot.hullId,'meridian');assert.deepEqual(pilot.account.parkedShips.map(ship=>ship.loadoutId),['lantern-standard']);assert.equal(pilot.account.credits,120);assert.equal(pilot.account.items.length,2);
   serviceOrder(pilot,{id:4,action:'redeemCertificate',itemId:warrant.id});assert.equal(pilot.account.items.length,2);
 });
 

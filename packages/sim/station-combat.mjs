@@ -3,16 +3,20 @@
 //   {type:'stationFire',systemId,portId,group,delay?}  the batteries fire at the living ships of that mission group (a ship flagged
 //     `killableBy:'station'` can be destroyed only by them: named-killer.mjs);
 //   {type:'bombard',systemId,portId,group,delay?}      the living ships of that group fire their own guns at the station (visible
-//     impacts, no station damage model).
+//     impacts, no station damage model). With `aims` (points round the berth, taken in turn) or `at` (another mission group instead of a
+//     port) it is aimed fire (stepAimedFire): `nose:true` turns a ship on station onto its aim before it fires, `burn` holds each beam that
+//     many seconds. Every group keeps its own aimed order.
 // Both go through fireTrafficWeapon (npc-firing.mjs), the function every NPC gun uses: same aim, beam, falloff and accuracy rules.
 // Orders live on the run (`run.stationFire`, `run.bombard`), so a saved run resumes them; timers are sim seconds.
 import epsilonPorts from '../../content/systems/epsilon-ports.json' with {type:'json'};
 import regionalPorts from '../../content/systems/regional-ports.json' with {type:'json'};
-import {fleetWeapons} from './fleet-roster.mjs';
+import {fleetFits,fleetWeapons} from './fleet-roster.mjs';
 import {fireTrafficWeapon} from './npc-firing.mjs';
 import {trafficWeapon} from './flight-traffic.mjs';
 import {npcCapacitor,npcCooldown} from './npc-energy.mjs';
 import {killerId} from './named-killer.mjs';
+import {slewFacing} from './npc-performance.mjs';
+import {between,dot,launchFrame,unit} from './combat-vectors.mjs';
 
 export const MAX_BATTERIES=16;
 const finite=value=>Number.isFinite(value)?value:0;
@@ -64,6 +68,44 @@ export function stepStationFire(world,order,targets,dt){
     fireTrafficWeapon(world,craft,target,weapon);
     order.cool[battery.id]=battery.cooldown??base.cooldown;fired++;
   }
+  return fired;
+}
+// Aimed fire (`bombard` with `aims` or `at`). A ship on station works through the aim points, one salvo each; with `nose` its bow follows them
+// and it fires only when the bow is on. A ship under way fires only at another group (`at`), and only ahead of it. What is fired at a point on a
+// planet flies there and ends there (combat-strike.mjs groundImpact); it hurts nobody.
+export const aimedOrder=order=>!!(order?.aims||order?.at);
+const NOSE_ON=.99,AHEAD=.45,SALVO_GAP=.9;// cosines; the seconds between the first salvoes of one group's ships
+export function stepAimedFire(world,order,ships,targets,dt){
+  const site=order.at?null:world.sites?.find(row=>row.id===order.portId);
+  if(!order.at&&!site)return 0;
+  order.cool??={};order.next??={};
+  const foes=(targets??[]).filter(living);
+  let fired=0;
+  ships.forEach((ship,index)=>{
+    if(!living(ship))return;
+    const cool=order.cool[ship.id]=Math.max(0,finite(order.cool[ship.id]??index*SALVO_GAP)-dt);
+    const moving=!!ship.missionPost||!!ship.missionVortex;
+    if(ship.disabled||ship.missionHold&&moving||ship.missionVortex||moving&&!order.at)return;
+    const turn=order.aims?finite(order.next[ship.id]??index)%order.aims.length:0,spot=order.aims?.[turn];
+    const target=order.at?foes.map(foe=>[foe,reach(ship,foe)]).sort((a,b)=>a[1]-b[1])[0]?.[0]
+      :{id:'station:'+order.portId,x:site.x+spot[0],y:site.y+spot[1],z:site.z+spot[2],vx:0,vy:0,vz:0,ground:order.portId};
+    if(!target)return;
+    const way=unit(between(ship,target));
+    if(order.nose&&!moving)slewFacing(ship,way.x,way.y,way.z,dt);
+    if(cool>0||dot(launchFrame(ship,[0,0,0]).direction,way)<(order.nose&&!moving?NOSE_ON:AHEAD))return;
+    if(ship.kind==='freighter'&&fleetFits[ship.hullId]?.weapon)ship.kind='escort';// an armed hull under orders uses its guns (as in mission-scenarios.mjs)
+    const gun=trafficWeapon(ship);
+    if(!gun||reach(ship,target)>gun.range)return;
+    const weapon=order.burn&&gun.primitive==='beam'?{...gun,beamSeconds:order.burn}:gun,before=fired;
+    for(let shot=0;shot<(weapon.salvoSize??1);shot++){
+      if(npcCapacitor(ship)<weapon.energyCost)break;
+      ship.capacitor-=weapon.energyCost;
+      fireTrafficWeapon(world,ship,target,weapon);fired++;
+    }
+    if(fired===before)return;
+    order.cool[ship.id]=npcCooldown(ship,weapon);
+    if(order.aims)order.next[ship.id]=(turn+1)%order.aims.length;
+  });
   return fired;
 }
 // Bombardment: each living ship of the group fires its main gun at the station while the station is in its reach. The aim point is a

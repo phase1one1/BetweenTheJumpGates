@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {createWorld,addPilot,setInput,snapshot,tick} from './flight.mjs';
+import {callGapSeconds} from './call-variety.mjs';
 import {advanceFrontierEncounters,frontierContactView,frontierProbability,launchFrontierEncounter} from './frontier-encounters.mjs';
 import {distressHail,distressView} from './distress-rescue.mjs';
 import {createBot} from './combat-bot.mjs';
@@ -80,10 +81,13 @@ test('flagged escorts fight while their contraband courier withdraws, and a disa
 test('local security shifts the frontier encounter mix in seeded flight',()=>{
   const {world,pilot}=fixture();
   pilot.account.crates=6;
+  let now=0;
+  world.clock=()=>now;
   const outcomes=level=>{
     world.security=level;
     const seen={raid:0,distress:0,smuggling:0};
-    for(let seed=0;seed<64;seed++){
+    for(let seed=0;seed<192;seed++){
+      now+=callGapSeconds*1000;
       seedSimRandom(world,seed);
       world.frontierEncounter=null;world.frontierClock=0;world.raiders=[];
       advanceFrontierEncounters(world,45,moveAlertTraffic);
@@ -104,10 +108,11 @@ test('Traffic Control relays an actionable incident from clear space, including 
   advanceFrontierEncounters(world,90,moveAlertTraffic,()=>.99);
   assert.equal(world.frontierClock,undefined);
   lead.docked=false;
-  // Two poor rolls still give a new pilot a station transmission at 90 seconds.
-  advanceFrontierEncounters(world,45,moveAlertTraffic,()=>.99);
+  // Poor rolls stay quiet, however many there are.
+  for(let i=0;i<4;i++)advanceFrontierEncounters(world,45,moveAlertTraffic,()=>.99);
   assert.equal(world.frontierEncounter,undefined);
-  advanceFrontierEncounters(world,45,moveAlertTraffic,()=>.99);
+  let rolls=0;
+  advanceFrontierEncounters(world,45,moveAlertTraffic,()=>rolls++===0?.2:.99);
   assert.match(distressView(world,lead).line,/Babylon 5 Traffic Control relaying/);
   assert.equal(distressView(world,wing),null);
   wing.docked=false;assert.equal(distressView(world,wing).id,distressView(world,lead).id);

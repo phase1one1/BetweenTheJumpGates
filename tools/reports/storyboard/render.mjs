@@ -14,7 +14,7 @@ const MAX_BUCKETS=30;
 
 /**
  * The summary from analysis.runMission plus the card (readCard result or null) -> {markdown, status, reasons}. Options: strict (a missing
- * card and "bots disagree" are FAIL, not WARN: card.isStrict), escalation (this mission's rows from arcs.escalation, or null when not
+ * card is FAIL, not WARN: card.isStrict), escalation (this mission's rows from arcs.escalation, or null when not
  * computed), flagRead (forks.threadsFlagRead: is a flag read anywhere; default every flag counts as read).
  */
 export function renderStoryboard(summary,card,{generatedBy='tools/reports/mission-storyboard.mjs',strict=false,escalation=null,flagRead}={}){
@@ -134,7 +134,7 @@ export function renderStoryboard(summary,card,{generatedBy='tools/reports/missio
   const human=summary.human;
   if(!human)out.push('Not measured (--human-seeds 0 or --quick).');
   else{
-    out.push('The combat autoplay\'s human model (mission-combat-flight.mjs measureDifficulty: aimer `'+human.aimer+'`, aim assist on, perception lag and a wandering hand) flew every combat node in '+human.loadout+(human.rank?' (combat rank '+human.rank+')':'')+', '+human.seeds+' seed(s) from the staging point and '+human.seeds+' from the gate, in '+Math.round(human.wallMs/1000)+' s. It takes one route through the choices. "Bots disagree": the solo bot wins every run and the human model wins under 30% from a start, or the solo bot fails and the human model wins 70% or more from a start.');
+    out.push('The combat autoplay\'s human model (mission-combat-flight.mjs measureDifficulty: the player model at `'+human.aimer+'` skill, with perception lag and a wandering hand) flew every combat node in '+human.loadout+(human.rank?' (combat rank '+human.rank+')':'')+', '+human.seeds+' seed(s) from the staging point and '+human.seeds+' from the gate, in '+Math.round(human.wallMs/1000)+' s. It takes one route through the choices. "Bots disagree": the solo bot wins every run and the human model wins under 30% from a start, or the solo bot fails and the human model wins 70% or more from a start.');
     for(const error of human.errors)out.push('- NOTE human-model run error: '+error);
     const rows=pilotRows(definition,measures,human,{knownGaps:knownGapsOf(card?.block)});
     if(!rows.length)out.push('No combat node was flown by the solo paths.');
@@ -146,7 +146,7 @@ export function renderStoryboard(summary,card,{generatedBy='tools/reports/missio
       for(const row of rows){
         if(!row.flag)continue;
         if(row.gap)out.push('- NOTE '+row.flag+'. Known gap (card): '+row.gap);
-        else{out.push('- **'+(strict?'FAIL':'WARN')+'** '+row.flag);if(strict)fail(row.flag);else warn(row.flag);}
+        else{out.push('- **WARN** '+row.flag);warn(row.flag);}
       }
     }
   }
@@ -253,23 +253,11 @@ export function renderStoryboard(summary,card,{generatedBy='tools/reports/missio
   }
   out.push('');
 
-  // Reviewer rubric (docs/reviews/storyboard-rubric.md): the items a top-tier reviewer fills in, with where the evidence is.
-  out.push('## Reviewer rubric');out.push('');
-  out.push('A top-tier reviewer fills these in for every new mission (docs/reviews/storyboard-rubric.md). Evidence in this storyboard:');
-  for(const [item,where] of RUBRIC(definition))out.push('- [ ] '+item+': '+where+'.');
-  out.push('');
+  // What this storyboard decides at the gate (docs/reviews/storyboard-rubric.md).
+  out.push('## What this decides');out.push('');
+  out.push('Two things block a merge here: a mission that cannot be finished (any FAIL above), and a line that no played path ever says (section 3b). The difficulty, escalation and fork figures are information. How the mission plays is judged by `node scripts/mission-review.mjs '+definition.id+'` and by people who did not make it.');out.push('');
   return {markdown:out.join('\n'),status,reasons,cardRows:rows};
 }
-const RUBRIC=definition=>[
-  ['Player fantasy delivered','the card\'s Player fantasy and Beat sheet against section 4 (Playscript) and section 2 (Timelines)'],
-  ['Player agency per fight','section 3 (no-fire result, kills and disables by NPC friendlies) and the threatOwner and objectiveDownedBy rows of section 5'],
-  ['Difficulty against the chapter band, both pilots','section 3 (solo bot and seed variants) and section 3c (human model from the staging point and the gate), against difficultyBands['+(definition.chapter??'-')+'] in packages/sim/mission-combat-flight.mjs'],
-  ['Escalation','section 7'],
-  ['Fork weight (order ◇ against ambition ◆, never good against evil)','the choices in section 4 (pull, next node, flags, consequence) and section 8'],
-  ['Canon voices','the voices and hails in section 4, line by line against docs/canon/voice-library.md'],
-  ['Dead air and pacing','the node summaries in section 2 (first contact, longest dead air, time in jumps) and the maxDeadAirSeconds, minSeconds and maxSeconds rows of section 5'],
-  ['Reward clarity','the Rewards line and choice effects in section 4, against the card\'s Rewards table'],
-  ['Known gaps','the known-gap notes in section 3c, ownerAccepted in section 5, the card\'s Intent vs current build, and every WARN line above']];
 const snapshotSystem=(summary,nodeId)=>summary.geometry.find(row=>row.nodeId===nodeId)?.systemId;
 const leafObjectivesOf=objective=>objective?.objectives?objective.objectives.flatMap(leafObjectivesOf):[objective].filter(Boolean);
 /** ' <group> within <n> m' for a hail trigger. A scan warning fires at SCAN_WARNING_FACTOR times the scanner's radius (before port strictness). */

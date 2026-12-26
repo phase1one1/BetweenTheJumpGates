@@ -10,6 +10,7 @@ import station from './station.mjs';
 import critical,{countdown} from './critical.mjs';
 import {victory,failed,berth,launch,chapter} from './stingers.mjs';
 import {title,ancient,reveal,loss,rupture,homecoming,coda} from './signatures.mjs';
+import {signal,farewell} from './farewell.mjs';
 import {recorded} from './orchestrate.mjs';
 
 // Every cue plays on the recorded orchestra (orchestrate.mjs); critical is written for it directly. Hyperspace keeps a
@@ -26,6 +27,7 @@ export const cues=Object.freeze({
   'stinger.berth':berth,'stinger.launch':launch,'stinger.chapter':chapter,
   [title.id]:title,[ancient.id]:ancient,[reveal.id]:reveal,[loss.id]:loss,
   [rupture.id]:rupture,[homecoming.id]:homecoming,[coda.id]:coda,
+  [signal.id]:signal,[farewell.id]:farewell,
 });
 export const stingerIds=Object.freeze(Object.fromEntries(Object.keys(cues)
   .filter(id=>id.startsWith('stinger.')).map(id=>[id.slice('stinger.'.length),id])));

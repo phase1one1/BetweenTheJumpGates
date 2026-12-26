@@ -1,11 +1,13 @@
 import {neutralSystems} from './faction-war.mjs';
 import {worldRegions} from './world-region.mjs';
 
+// `sizes` weighs how large a battle is (route-battle-fleet.mjs). `scene` is the
+// scene as written; a tier without sizes only stages those.
 const pacing={
-  front:{chance:.80,interval:[120,240]},
-  border:{chance:.62,interval:[180,300]},
-  frontier:{chance:.40,interval:[240,420]},
-  trade:{chance:.20,interval:[360,540]},
+  front:{chance:.80,interval:[120,240],sizes:{patrol:.20,tactical:.25,fleet:.35,major:.20}},
+  border:{chance:.62,interval:[180,300],sizes:{scene:.45,warships:.20,fleet:.25,major:.10}},
+  frontier:{chance:.40,interval:[240,420],sizes:{scene:.50,warships:.25,fleet:.20,major:.05}},
+  trade:{chance:.20,interval:[540,780]},
   core:{chance:.08,interval:[720,1080]},
 };
 const epsilonScenes=['epsilon-runner-intercept','epsilon-freight-rescue'];
@@ -17,15 +19,35 @@ const epsilonRangerPatrols=Object.freeze({
   ...epsilonPatrols,scenes:[...epsilonScenes,'epsilon-beam-intercept'],
 });
 
+// A theatre group can name one of these as its last field. It replaces the
+// sizes of its tier and can name the hull that leads a navy there.
+const localForces={
+  // Before the war both navies show their heavy ships at the border and break off.
+  'border show':{sizes:{scene:.45,warships:.55}},
+  // EarthForce sends no cruiser into Centauri space.
+  'Centauri lanes':{sizes:{scene:.45,warships:.55},lead:{earth:{artemis:1}}},
+  // EarthForce cruisers hunt the larger raider packs. Destroyers stay near Babylon 5 and Sol.
+  'EarthForce cruisers':{sizes:{scene:.70,warships:.30},lead:{earth:{hyperion:1}}},
+  'EarthForce destroyers':{sizes:{scene:.70,warships:.30},lead:{earth:{omega:50,hyperion:50}}},
+  'relief lanes':{sizes:{scene:.60,warships:.40}},
+};
+
 // A fleet engagement is local to its participants. The theatre supplies
 // the route outlook and rotation without changing the faction war table.
 const phaseGroups={
   early:[
-    ['border','Centauri–Narn border patrols',['ragesh'],['border-reprisal','border-probe']],
-    ['frontier','Centauri–Narn frontier patrols',['selari_crossing','kar_desh_belt','gthar_approach','gorash'],['border-reprisal','border-probe']],
-    ['frontier','Earth commerce under raider threat',['vesari_gate','farpoint_relay'],['commerce-raid','commerce-patrol']],
-    ['trade','Earth commerce under escort',['new_harbor','proxima','arcturus','carthage_reach','meridian_spur'],['commerce-raid','commerce-patrol']],
-    ['core','EarthForce commerce patrols',['sol'],['commerce-raid','commerce-patrol']],
+    ['border','Centauri–Narn border patrols',['ragesh'],['border-reprisal','border-probe'],'border show'],
+    ['frontier','Centauri–Narn frontier patrols',['selari_crossing','kar_desh_belt','gthar_approach','gorash'],['border-reprisal','border-probe'],'border show'],
+    ['frontier','Raiders and border patrols on the Centauri lanes',['vesari_gate'],['commerce-raid','border-probe','commerce-patrol','border-reprisal'],'Centauri lanes'],
+    ['trade','Earth commerce under escort',['proxima','arcturus','carthage_reach'],['commerce-raid','commerce-patrol'],'EarthForce cruisers'],
+    ['core','EarthForce commerce patrols',['sol'],['commerce-raid','commerce-patrol'],'EarthForce destroyers'],
+  ],
+  // EarthForce works these lanes from 2258 to 2260, where no other row applies.
+  earthLanes:[
+    ['trade','Earth commerce under escort',['new_harbor'],['commerce-raid','commerce-patrol'],'EarthForce destroyers'],
+    ['trade','Earth commerce under escort',['meridian_spur'],['commerce-raid','commerce-patrol'],'EarthForce cruisers'],
+    ['core','EarthForce patrols on the jump lanes',['wayfarer','copper_exchange','riftwatch'],['commerce-patrol','commerce-raid'],'EarthForce cruisers'],
+    ['frontier','Earth commerce under raider threat',['farpoint_relay'],['commerce-raid','commerce-patrol'],'EarthForce cruisers'],
   ],
   narnWar:[
     ['front','War on the Centauri supply routes',['ragesh','selari_crossing'],['convoy-interception','narn-counterattack']],
@@ -44,7 +66,7 @@ const phaseGroups={
     ['front','Blockade and relief traffic',['zagros'],['relief-defense','zagros-blockade']],
     ['front','Shadows attacking Brakiri shipping',['brakir'],['brakiri-strike','relief-defense']],
     ['border','Shadow strikes on League shipping',['zhabar','thorn_pass','split_crest'],['league-defense','relief-defense']],
-    ['trade','Escorted League relief traffic',['copper_exchange','green_anvil','vreetan'],['relief-defense','league-defense']],
+    ['trade','Escorted League relief traffic',['copper_exchange','green_anvil','vreetan'],['relief-defense','league-defense'],'relief lanes'],
   ],
   shadowWarOpenZagros:[
     ['front','Shadow strikes on relief traffic',['zagros'],['relief-defense','league-defense']],
@@ -90,9 +112,9 @@ const phaseGroups={
 };
 
 const phases=Object.fromEntries(Object.entries(phaseGroups).map(([phase,groups])=>[
-  phase,new Map(groups.flatMap(([tier,title,systems,scenes])=>{
-    const {chance,interval}=pacing[tier];
-    const theatre=Object.freeze({outlook:Object.freeze({tier,title,chance}),interval,scenes,
+  phase,new Map(groups.flatMap(([tier,title,systems,scenes,local])=>{
+    const {chance,interval,sizes}=pacing[tier];
+    const theatre=Object.freeze({outlook:Object.freeze({tier,title,chance}),interval,scenes,sizes,...localForces[local],
       varyFirstScene:phase==='postAncientsLeague'});
     return systems.map(system=>[system,theatre]);
   })),
@@ -112,11 +134,12 @@ export function battleTheatre(world){
     return year>=2261&&ancientsDeparted ? epsilonRangerPatrols : epsilonPatrols;
   if(neutralSystems.has(systemId))return;
   const ancientWar=world.shadowWar&&!ancientsDeparted;
-  if(year===2258)return phases.early.get(systemId);
-  if(year===2259)return (flags['canon.narnSurrender']||flags['canon.narnFreed']?phases.postSurrender:phases.narnWar).get(systemId);
+  if(year===2258)return phases.early.get(systemId)??phases.earthLanes.get(systemId);
+  if(year===2259)return (flags['canon.narnSurrender']||flags['canon.narnFreed']?phases.postSurrender:phases.narnWar).get(systemId)??
+    phases.earthLanes.get(systemId);
   if(year===2260){
     if(systemId==='zagros'&&flags['canon.zagrosBlockadeLifted'])return ancientWar?phases.shadowWarOpenZagros.get(systemId):undefined;
-    return ancientWar?phases.shadowWar.get(systemId):undefined;
+    return ancientWar&&phases.shadowWar.get(systemId)||phases.earthLanes.get(systemId);
   }
   if(year===2261){
     if(ancientWar)return phases.ancientWar.get(systemId);

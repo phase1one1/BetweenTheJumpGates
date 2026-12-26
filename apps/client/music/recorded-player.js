@@ -102,6 +102,32 @@ export function createRecordedPlayer(context,output,{playlist=recordedPlaylist,f
       at(due,()=>{request=undefined;retire(.5);fallback(error);});
     }
   }
+  // Scored cues: buffers wait here from `prepare` until the cue has started. Every part runs on the same clock, `zero` (audio time of the cue's
+  // start), so a pilot who joins late, or a file that arrives late, comes in at the right place.
+  const scores=new Map();let score;
+  const loadScore=arrangement=>{
+    let ready=scores.get(arrangement);
+    if(!ready){
+      ready=Promise.all(arrangement.parts.map(part=>load(part.track,new AbortController().signal)));
+      ready.catch(()=>scores.delete(arrangement));scores.set(arrangement,ready);
+    }
+    return ready;
+  };
+  function endScore(seconds=.6){
+    if(!score)return;
+    score.cancelled=true;for(const voice of score.voices)fade(voice,seconds);score=undefined;
+  }
+  function playPart({from,at:begin,gain},buffer,zero){
+    const source=context.createBufferSource(),node=context.createGain(),voice={source,gain:node,id:'score'},start=Math.max(now()+.02,zero+begin),offset=from+Math.max(0,start-zero-begin);
+    if(offset>=buffer.duration)return undefined;
+    source.buffer=buffer;source.connect(node);node.connect(master);
+    const level=t=>{const i=gain.findIndex(([time])=>time>=t);if(i<0)return gain.at(-1)[1];if(!i)return gain[0][1];const [a,x]=gain[i-1],[b,y]=gain[i];return x+(y-x)*(t-a)/(b-a);};
+    node.gain.setValueAtTime(level(start-zero),start);
+    for(const [time,value] of gain)if(zero+time>start)node.gain.linearRampToValueAtTime(value,zero+time);
+    source.start(start,offset);
+    voices.add(voice);source.onended=()=>release(voice);
+    return voice;
+  }
   function endShot(){
     shot?.abort();shot=undefined;
     if(accent){fade(accent,.16);accent=undefined;}
@@ -149,7 +175,20 @@ export function createRecordedPlayer(context,output,{playlist=recordedPlaylist,f
         }
       }catch{if(!signal.aborted && now()<=lastStart)synthetic(id);}
     },
-    duck(seconds){target(master,.5,.08,seconds);},
+    // One arrangement on its own clock; `failed` plays it another way when a recording cannot be had.
+    prepareScore(arrangement){if(!disposed)loadScore(arrangement).catch(()=>{});},
+    async score(arrangement,zero,failed){
+      if(disposed)return;
+      endScore();
+      const own=score={voices:[],cancelled:false};
+      try{
+        const buffers=await loadScore(arrangement);scores.delete(arrangement);
+        if(own.cancelled||disposed)return;
+        own.voices=arrangement.parts.map((part,i)=>playPart(part,buffers[i],zero)).filter(Boolean);
+      }catch{if(!own.cancelled&&!disposed)failed();}
+    },
+    endScore,
+    duck(seconds,level=.5){target(master,level,.08,seconds);},
     stop(seconds=3){
       cancel();endShot();retire(seconds);
       key=error=undefined;positions.clear();
@@ -157,7 +196,7 @@ export function createRecordedPlayer(context,output,{playlist=recordedPlaylist,f
     get stats(){return {track:current?.id??null,pending:pending??null,stinger:accent?.id??null,
       voices:voices.size,changes,error:error??null};},
     dispose(){
-      disposed=true;cancel();shot?.abort();
+      disposed=true;cancel();shot?.abort();if(score)score.cancelled=true;scores.clear();
       for(const voice of voices)fade(voice,0);
       lift.disconnect();bed.disconnect();master.disconnect();
       current=outgoing=accent=undefined;

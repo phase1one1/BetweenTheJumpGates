@@ -60,6 +60,11 @@ export function cargoPickupLocation(run){
   const issuer=definition?.contact;
   return issuer&&{systemId:issuer.systemId,portId:issuer.portId,actor:run.members[0]?.id,nodeId:null,inferred:true};
 }
+// A run's cargo goes ashore: the lot counts as delivered and nobody carries it. Used by a delivery and by the effect `unload`.
+export function landCargo(region,run,id){
+  for(const pilot of missionPilots(region,run))if(pilot.account.missionCargo?.id===id&&pilot.account.missionCargo.runId===run.id)delete pilot.account.missionCargo;
+  if(run.cargo[id])run.cargo[id].delivered=true;
+}
 export function cargoPickupPilot(region,run,effect,releasedCargo=[]){
   const location=cargoPickupLocation(run),world=region.get(location?.systemId);
   const local=missionPilots(region,run).filter(pilot=>locate(region,pilot.id)===world&&pilot.docked&&pilot.portId===location.portId&&!pilot.jump&&!pilot.disabled&&!pilot.trainingRecoverySeconds);
@@ -73,7 +78,7 @@ export function cargoPickupPilot(region,run,effect,releasedCargo=[]){
     const berth=world?.sites.find(site=>site.id===location?.portId)?.name??location?.portId??'the proven pickup berth';
     const needed=effect.quantity+' free hold '+(effect.quantity===1?'unit':'units');
     if(!local.length)throw Object.assign(Error('Dock a joined pilot at '+berth+' to collect '+effect.name+'; '+needed+' required.'),{pickupAbsent:true});// pickupAbsent: nobody is at the berth (MIS-8 unstick)
-    if(!open.length)throw Error('Enrolled pilots at '+berth+' already carry mission shipments. Deliver the current shipment or abandon its operation before collecting '+effect.name+'; '+needed+' required.');
+    if(!open.length)throw Error('The pilots on this mission at '+berth+' already carry mission shipments. Deliver the current shipment or abandon its operation before collecting '+effect.name+'; '+needed+' required.');
     const label=open.every(p=>free(p)===0)?'Cargo hold full.':'Not enough cargo space.';
     const best=Math.max(0,...open.map(free)),short='Free '+effect.quantity+' hold '+(effect.quantity===1?'unit':'units')+' to take '+effect.name+' (your hold: '+best+' free).';
     throw Object.assign(Error(label+' Collecting '+effect.name+' needs '+needed+'; '+open.map(p=>p.name+' has '+free(p)+' available ('+(occupiedHold(p.account)-(released(p)?p.account.missionCargo.quantity:0))+'/'+p.cargoCapacity+' used)').join(', ')+'. Free space by unloading or jettisoning ordinary cargo from Inventory.'),{blocker:short});

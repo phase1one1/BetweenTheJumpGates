@@ -43,6 +43,8 @@ test('a longer leg costs more mission-clock time than a shorter one, at the ship
 test('real content: a node whose timeout is shorter than its trip fails and is named, not passed silently',{timeout:300000},()=>{
   const tight=structuredClone(mission);
   tight.nodes.field.timeout=3;tight.nodes.field.onFailure='failure';
+  // The shipped clock starts on arrival and running out leads on into the battle; here the trip itself counts and running out fails.
+  delete tight.nodes.field.clockFrom;delete tight.nodes.field.failureBranches;
   const catalog=[...sweepDefinitions.filter(entry=>entry.id!==tight.id),tight];
   const model=playFlown(tight,{...options,definitions:catalog,pilot:{skill:'skilled',seed:1}});
   assert.match(model.error??'',/outlasted the timeout of node field/);

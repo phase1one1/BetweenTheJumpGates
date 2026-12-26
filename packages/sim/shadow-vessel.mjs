@@ -31,3 +31,11 @@ export const battlecrabLimbs=branches.map(path=>{
   rings.push(path.at(-1));
   return rings;
 });
+
+// A piece of a battlecrab cut loose in a battle: part of the core and the starboard shoulder, with its limbs broken off short. Local metres
+// about the middle of the piece. Core rows are [Z, half-width, half-height, Y, X]; `breaks` are the open ends, which glow.
+const wreckZ=30,wreckX=16;
+const wreckLimb=(path,rings)=>battlecrabLimbs[path].slice(0,rings).map(([x,w,h,y,z])=>[x-wreckX,w,h,y,z-wreckZ]);
+export const shadowWreckCore=[[-20,6,4,-1,-8],[-14,12,7,0,-9],[-6,17,10,1,-10],[2,18,12,1,-9],[9,11,8,0,-7],[13,4,3,-1,-6]];
+export const shadowWreckLimbs=[wreckLimb(0,12),wreckLimb(1,6),wreckLimb(3,5),wreckLimb(4,8),wreckLimb(6,4)];
+export const shadowWreckBreaks=shadowWreckLimbs.map(rings=>rings.at(-1));

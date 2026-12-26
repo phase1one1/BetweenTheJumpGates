@@ -9,7 +9,7 @@ import {serviceOrder} from '../../packages/sim/port-services.mjs';
 import {auxiliaryReactorSlot as auxiliary} from '../../packages/sim/systems-stock.mjs';
 import {openMemoryPilotCampaign,saveSeatKey} from './sortie-save.mjs';
 
-test('full outfit mass leaves quest deliveries pending and rejects shipping purchases without debit',()=>{
+test('full outfit mass leaves quest deliveries pending and sends a shipping purchase to Bonded Storage',()=>{
   const region=createRegion(),world=region.get('epsilon');
   addPilot(world,'storage','Storage');const pilot=world.pilots.get('storage');
   Object.assign(pilot,{docked:true,portId:'station'});
@@ -22,9 +22,10 @@ test('full outfit mass leaves quest deliveries pending and rejects shipping purc
   assert.equal(pilot.account.rewardLedger.pending.length,1);
   assert.deepEqual(pilot.account.items,[existing]);
   world.purchaseContainer(pilot,{containerId:shippingContainers[0].id,containerSequence:0});
-  assert.equal(pilot.account.credits,100000);
-  assert.equal(pilot.account.containerSequence,undefined);
-  assert.match(pilot.account.receipt,/Salvage locker needs/);
+  assert.equal(pilot.account.credits,100000-shippingContainers[0].price);
+  assert.equal(pilot.account.containerSequence,1);
+  assert.deepEqual(pilot.account.items,[existing]);
+  assert.equal(pilot.account.bondedStorage.items.length,1);
   pilot.account.items=[];world.claimLoot(pilot);
   assert.deepEqual(pilot.account.items,[earned]);
   assert.equal(pilot.account.rewardLedger.pending.length,0);

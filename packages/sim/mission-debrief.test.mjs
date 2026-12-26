@@ -34,9 +34,9 @@ test('no remaining comms scene is an ending card: every flight card has an answe
   assert.ok(beats>=4&&forks>=10,'beats '+beats+', forks '+forks);
 });
 
-test('navlog (ch2-geometry) is a debrief at Babylon 5',()=>{
+test('the lost escort (ch2-geometry) is a debrief at Babylon 5',()=>{
   const definition=byId('ch2-geometry');
-  const scene=sceneOf(definition,'navlog');
+  const scene=sceneOf(definition,'lost');
   assert.equal(scene.kind,'landing');assert.equal(scene.debrief,true);
   assert.deepEqual([scene.systemId,scene.portId],[offerOf(definition).systemId,offerOf(definition).portId]);
 });

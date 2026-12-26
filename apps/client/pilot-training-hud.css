@@ -20,3 +20,4 @@
 #activeTechnique{position:absolute;left:calc(100% + .5em);top:50%;transform:translateY(-50%);display:inline-flex;align-items:center;gap:.3rem;padding:.1rem .35rem .1rem .15rem;background:#061b20ee;border:1px solid #68bda7;color:#b5f5dd;font:.7rem/1.2 monospace}
 #activeTechnique[hidden]{display:none}
 #activeTechnique img{width:1.25rem;height:1.25rem;object-fit:contain}
+#pilotTrainingHud .pilot-training-slot[hidden]{display:none}

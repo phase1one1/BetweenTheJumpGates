@@ -1,11 +1,11 @@
-# Cargo for the Front · A ledger for the Valens office
+# Cargo for the Front · A ledger for the Valen's Passage office
 
 | Field | Design |
 |---|---|
-| Mission | `convoy-valens-ledger`, independent arc, source version 15 |
+| Mission | `convoy-valens-ledger`, independent arc, source version 18 |
 | Setting | From 2259, after `convoy-zagros` resolves. Relief accounts between Mokafa and Valen's Passage. |
 | Contact | Renske Vahl, convoy master at Mokafa Station |
-| Direction | Vahl hands over the ledger and asks why the Valens books are so clean. Before 2261 Michael Garibaldi adds what his own check of the office found. Oswin Teague receives the ledger. |
+| Direction | Vahl hands over the ledger and asks why the books there are so clean. Before 2261 Michael Garibaldi adds what his own check of the office found. Oswin Teague receives the ledger. |
 
 ## Player fantasy
 
@@ -22,7 +22,7 @@ A quiet errand that turns into a question. The books at the other end balance to
 
 ## Forks and rewards
 
-There is no patron fork. Both answers at the office pay 180 credits. Asking Teague also earns two trust with Vahl. Losing the ledger pays nothing and costs one trust.
+There is no fork. At the office Teague turns the second book round unasked, and the one answer pays 180 credits and earns two trust with Vahl. Losing the ledger pays nothing and costs one trust.
 
 ## Experience
 

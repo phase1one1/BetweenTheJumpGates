@@ -4,6 +4,7 @@
 import {replacementPreview,weapons} from '../../packages/sim/flight-content.mjs';
 import {driveCapability,poweredShieldRecharge} from '../../packages/sim/outfit-performance.mjs';
 import {lootStat} from '../../packages/sim/loot-items.mjs';
+import {weaponCycleSeconds,weaponDamagePerSecond} from '../../packages/sim/catalog-presentation.mjs';
 import {stockOverdrive} from '../../packages/sim/overdrive-profile.mjs';
 import {overdriveDrainRate} from '../../packages/sim/overdrive.mjs';
 import {secondWindModifiers} from '../../packages/sim/pilot-training-active.mjs';
@@ -33,8 +34,8 @@ export function pilotTrainingPreview(subject,{fit,pilot,mountId,installed=false}
     add('range','Range',base.range,trained.range,' m',[type==='beam'?'beam-2':'missile-1'],'','range');
     if(type==='beam')add('fullRange','Full damage to',base.fullRange,trained.fullRange,' m',['beam-1']);
     if(type==='missile')add('turnRate','Missile turn rate',base.turnRate,trained.turnRate,'',['missile-2']);
-    const cycle=w=>w.cooldown+(w.chargeSeconds||0)+(w.lockSeconds||0);
-    add('rate','Fire rate',1/cycle(base),1/cycle(trained),' /s',[type==='pulse'?'gun-1':'gun-2'],'','rate');
+    add('rate','Fire rate',1/weaponCycleSeconds(base),1/weaponCycleSeconds(trained),' /s',[type==='pulse'?'gun-1':'gun-2']);
+    add('dps','Damage per second',weaponDamagePerSecond(base),weaponDamagePerSecond(trained),'',[type==='missile'?'missile-3':type==='pulse'?'gun-1':'gun-2'],'','dps');
     add('energy','Energy per shot',base.energyCost,trained.energyCost,'',['charge-2']);
     const low=applyPilotTrainingWeapon(base,ranks,{...context,chargeRatio:.24});
     if(ranks['charge-3'])add('lowEnergy','Energy per shot',base.energyCost,low.energyCost,'',['charge-2','charge-3'],'Below 25% charge');

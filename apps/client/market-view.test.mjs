@@ -13,6 +13,7 @@ import {dutyRate,DUTY_SECONDS} from '../../packages/sim/hired-crew.mjs';
 import {marketPlan} from '../../packages/sim/market-plan.mjs';
 import {publicStorageAccount} from '../../packages/sim/bonded-storage-state.mjs';
 import {cargoRows,chooseDestination,holdSummary,loadRows,loadTotals,parseQuantity,rankDestinations,reserveFor,sellEverything,sellRow,spendNote,topCards} from './market-view.mjs';
+import {marketPlanner} from './market-planner.js';
 
 function setup(){
   const region=seedSimRandom(createRegion(),77);
@@ -189,4 +190,24 @@ test('the price shown is what the next lot costs, also when the port is overstoc
   const [entry]=loadRows({pilot,rows:[row],typed:new Map([['machine-spares','1']])}).pays;
   assert.ok(entry.buyOne<row.buy);
   assert.equal(entry.buyOne,entry.cost);
+});
+
+// Just enough of the DOM for the load panel to build itself.
+const node=tag=>({tag,children:[],dataset:{},textContent:'',value:'',
+  append(...items){this.children.push(...items);},replaceChildren(...items){this.children=items;},setAttribute(){}});
+const texts=n=>typeof n==='string'?[n]:[n.textContent,...n.children.flatMap(texts)];
+
+test('a destination with no room for even one unit says so and the load panel still builds',t=>{
+  const {pilot,rows,port,intel,routes}=setup();
+  const live=rows('station');
+  const [best]=rankDestinations({pilot,rows:live,port,intel,routes,memo:{}});
+  const full={...best,record:{...best.record,market:best.record.market.map(r=>({...r,stock:2*r.initialStock}))}};
+  const {pays,loses}=loadRows({pilot,rows:live,chosen:full,typed:new Map()});
+  assert.ok([...pays,...loses].some(e=>e.there&&e.sellOne===null));
+  const before=globalThis.document;
+  globalThis.document={createElement:node};
+  t.after(()=>{globalThis.document=before;});
+  const panel=node('div');
+  marketPlanner(panel,{port,pilot,send(){},rows:live,selection:{buyQty:new Map()},ranked:[full],chosen:full,reserve:reserveFor(pilot,full),redraw(){}});
+  assert.ok(texts(panel).includes('No room'));
 });

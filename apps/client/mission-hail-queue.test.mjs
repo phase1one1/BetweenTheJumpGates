@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createMissionHailQueue,MAX_LINES} from './mission-hail-queue.mjs';
+import {createEarlierLines,createMissionHailQueue,MAX_LINES} from './mission-hail-queue.mjs';
 
 const hail=(id,expiresAt=1e9,extra={})=>({id,speaker:'S-'+id,text:'Text '+id,expiresAt,...extra});
 const ids=result=>result.message?.lines.map(line=>line.id);
@@ -36,6 +36,15 @@ test('a hail shows when its event arrives; the box keeps the three most recent, 
   assert.deepEqual([ids(q.update([a,b])),q.update([a,b]).started],[['a','b'],false],'a line a second later joins it, so neither is missed');
   assert.deepEqual(ids(q.update([a,b,hail('c')])),['a','b','c']);
   assert.deepEqual(ids(q.update([a,b,hail('c'),hail('d')])),['b','c','d'],'a fourth pushes the oldest out');
+});
+test('a line the server ends early leaves the box at once, and the next one still shows',()=>{
+  const q=createMissionHailQueue({wallNow:()=>100}),a=hail('a');
+  assert.deepEqual(ids(q.update([a])),['a']);
+  assert.equal(q.update([hail('a',0)]).message,undefined);
+  assert.deepEqual(ids(q.update([hail('a',0),hail('b')])),['b']);
+  // Heard while the box could not show it, and ended before it could.
+  q.update([hail('b',0),hail('c')],false);
+  assert.equal(q.update([hail('c',0)]).message,undefined);
 });
 test('each line leaves when its own event expires',()=>{
   let wall=100;const q=createMissionHailQueue({wallNow:()=>wall});
@@ -149,4 +158,13 @@ test('refresh and reconnection do not replay a seen event; pilot and world histo
   const make=()=>createMissionHailQueue({storage,wallNow:()=>100});const q=make();q.setIdentity({worldId:'main',pilotId:'pilot-a'});assert.equal(q.update([event]).started,true);
   const reloaded=make();reloaded.setIdentity({worldId:'main',pilotId:'pilot-a'});assert.equal(reloaded.update([event]).message,undefined);
   reloaded.setIdentity({worldId:'test',pilotId:'pilot-a'});assert.equal(reloaded.update([event]).started,true);
+});
+test('a line that another one comes over stays under it until there has been time to read it',()=>{
+  const earlier=createEarlierLines(),line=(id,words,extra)=>hail(id,1e9,{text:Array(words).fill('word').join(' '),...extra});
+  const long=line('long',25),short=line('short',3),chatter=line('battle-x-chatter-1',5),names=rows=>rows.map(row=>row.id);
+  assert.deepEqual(names(earlier([long],long,0)),[]);
+  assert.deepEqual(names(earlier([long,short],short,3000)),['long'],'cut off after 3 s: it stays');
+  assert.deepEqual(names(earlier([long,short,chatter],short,9000)),['long'],'battle chatter never stands there');
+  assert.deepEqual(names(earlier([long,short],short,10500)),[],'read by now');
+  const last=line('last',2);assert.deepEqual(names(earlier([short,last],last,4000)),['short'],'even a short line gets a few seconds');
 });

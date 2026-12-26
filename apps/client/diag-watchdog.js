@@ -2,6 +2,17 @@
 // (room.send('clientDiag',[...])) at most once every FLUSH_MS. Always on, no saved state, never throws into the frame.
 // The host writes them to logs/diag/<save>.jsonl (apps/server/diag-log.mjs).
 export const FRAME_GAP_MS=250,STATE_GAP_MS=500,FLUSH_MS=5000,BATCH_MAX=20,QUEUE_MAX=60,WATCH_MS=1000,SLOW_ACTION_MS=2000;
+// The host closes the connection on a message over 8 KB (maxPayload, apps/server/main.mjs), so a batch stops at MESSAGE_MAX_BYTES.
+// The same error is recorded once per ERROR_QUIET_MS; the next record carries how often it came in between (`count`).
+export const MESSAGE_MAX_BYTES=7*1024,ERROR_QUIET_MS=60*1000,ERRORS_KEPT=40;
+// The most bytes a value can take on the wire (msgpack): 9 for a number, 5 for the head of a string, list or map.
+const utf8=new TextEncoder();
+export function wireBytes(value){
+  if(typeof value==='string')return 5+utf8.encode(value).length;
+  if(Array.isArray(value))return value.reduce((sum,item)=>sum+wireBytes(item),5);
+  if(value&&typeof value==='object')return Object.entries(value).reduce((sum,[key,item])=>sum+wireBytes(key)+wireBytes(item),5);
+  return 9;
+}
 
 // Growth and churn alarms. Once a minute the page samples its DOM node count, JS heap and renderer counters into a rolling 10-minute
 // window; a counter that never fell across the whole window and grew past its threshold is recorded once as "growth" (start, end, panel),
@@ -47,6 +58,7 @@ export function createDiagWatchdog({now=()=>performance.now(),wall=()=>Date.now(
       queue.push({time:new Date(wall()).toISOString(),kind,durationMs:Math.round(durationMs),...extra,...snapshot()});
     }catch{}
   }
+  const errorsSeen=new Map();// text -> {until, count}: errors already recorded, and how often each came again
   const lines=error=>{
     const text=String(error?.stack||error?.message||error||'');
     return {message:String(error?.message||error||'').slice(0,300),stack:text.split('\n').slice(0,4).join('\n').slice(0,600)};
@@ -89,7 +101,13 @@ export function createDiagWatchdog({now=()=>performance.now(),wall=()=>Date.now(
     const t=now();
     if(dropped||!queue.length||(!force&&t-lastFlush<FLUSH_MS))return;
     lastFlush=t;
-    try{send(queue.splice(0,BATCH_MAX));}catch{}
+    const batch=[];let bytes=5;
+    while(queue.length&&batch.length<BATCH_MAX){
+      const size=wireBytes(queue[0]);
+      if(bytes+size>MESSAGE_MAX_BYTES){if(batch.length)break;queue.shift();continue;}// the rest waits for the next send; a record too big on its own is dropped
+      batch.push(queue.shift());bytes+=size;
+    }
+    if(batch.length)try{send(batch);}catch{}
   }
   return {
     /** Call at the top of every render-loop frame. */
@@ -141,7 +159,14 @@ export function createDiagWatchdog({now=()=>performance.now(),wall=()=>Date.now(
       }catch{}
     },
     // where: "file:line:col" from a window error event; the host keeps only message and stack, so it leads the stack text.
-    error(error,source='frame',where=''){const l=lines(error);if(where)l.stack=(where+'\n'+l.stack).slice(0,600);record('error',0,{source,...l});flush();},
+    error(error,source='frame',where=''){
+      const l=lines(error);if(where)l.stack=(where+'\n'+l.stack).slice(0,600);
+      const key=source+'\n'+l.message+'\n'+l.stack,t=now(),seen=errorsSeen.get(key);
+      if(seen&&t<seen.until){seen.count++;return;}
+      errorsSeen.delete(key);errorsSeen.set(key,{until:t+ERROR_QUIET_MS,count:0});
+      if(errorsSeen.size>ERRORS_KEPT)errorsSeen.delete(errorsSeen.keys().next().value);
+      record('error',0,{source,...l,...(seen?.count&&{count:seen.count})});flush();
+    },
     /** Timer tick: a loop that never resumes still gets reported (ongoing:true), once per second of stall past the threshold. */
     watch(){
       beat();

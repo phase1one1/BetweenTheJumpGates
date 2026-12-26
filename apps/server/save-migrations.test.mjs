@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {readFileSync} from 'node:fs';
+import {ports} from '../../packages/sim/port-services.mjs';
 import {waypointMissions,waypointReviewed} from './mission-waypoint-migration.mjs';
 import {fleetFits,currentHullId} from '../../packages/sim/faction-fleet.mjs';
 import {dutyRate,DUTY_SECONDS} from '../../packages/sim/hired-crew.mjs';
@@ -122,6 +123,15 @@ test('standing benefits survive migration without renewing a claim, expired purs
   migrateSave(saved);assert.deepEqual(saved,before);
 });
 
+test('the longest gap between standing hunts survives a restart and damage does not',()=>{
+  const seat=standing=>({account:{bountyChecks:{standing}}});
+  const saved={version:7,seats:{a:seat(1500),b:seat(99999),c:seat(null)},worlds:{}};
+  migrateSave(saved);
+  assert.equal(saved.seats.a.account.bountyChecks.standing,1500);
+  assert.equal(saved.seats.b.account.bountyChecks.standing,undefined);
+  assert.equal(saved.seats.c.account.bountyChecks.standing,undefined);
+});
+
 test('chapter resets follow individual successful receipts and never refill on reopening',()=>{
   const won=missionId=>({missionId,outcome:'success'});
   const veteran={account:{missionReceipts:[won('ch1-chrysalis'),won('ch1-chrysalis'),won('ch5-objects-at-rest'),
@@ -130,8 +140,8 @@ test('chapter resets follow individual successful receipts and never refill on r
   const newcomer={account:{}};
   const saved={version:7,seats:{veteran,newcomer},worlds:{},gifts:{}};
   migrateSave(saved);
-  assert.deepEqual(veteran.account.training.resetChapters,[1,4,5]);
-  assert.equal(veteran.account.training.resets,3);
+  assert.deepEqual(veteran.account.training.resetChapters,[5]);// chapters 1, 2 and 4 pay no reset
+  assert.equal(veteran.account.training.resets,1);
   assert.equal(newcomer.account.training.resets??0,0);
   veteran.account.training.resets=0;
   migrateSave(saved);
@@ -164,6 +174,8 @@ import {createRegion} from '../../packages/sim/regional.mjs';
 import {missionDefinitions} from '../../content/missions/index.mjs';
 import {initializeMissionSystem,advanceMissionSystem,missionSystemView,missionOrder} from '../../packages/sim/mission-system.mjs';
 import {addPilot} from '../../packages/sim/flight.mjs';
+import {attachMissionRewardAdapter} from './mission-reward-adapter.mjs';
+import {attachRewardLedger} from './reward-ledger.mjs';
 import {legacyMissionDefinitions as preCanon} from '../../packages/sim/fixtures/mission-catalog-pre-canon.mjs';
 
 test('legacy contact memory seeds personal confidence once without issuing a licence',()=>{
@@ -318,15 +330,23 @@ test('every waypoint repair is reviewed for the mission version that ships',()=>
   }
 });
 
+// Tested against 5.1 as it was before its rebuild (2026-12-24): the pin a run of that time was saved with.
+const tragedyBefore=()=>structuredClone(JSON.parse(readFileSync(new URL('../../packages/sim/fixtures/saves/telepaths-before-telepaths-run.json',import.meta.url),'utf8')).missionGraph.runs.find(row=>row.definitionId==='ch5-tragedy').definitionSnapshot);
 test('Mokafa and Psi Corps upgrades preserve version 7 cargo and an active pursuit',()=>{
   const saved=JSON.parse(readFileSync(new URL('../../packages/sim/fixtures/saves/v7-2026-12-06-mokafa-before-food.json',import.meta.url),'utf8'));
   assert.equal(saved.version,7);
   const region=createRegion();
   region.missionGraph=saved.missionGraph;
   const run=region.missionGraph.runs.find(row=>row.definitionId==='ch5-tragedy');
-  const latest=missionDefinitions.find(row=>row.id===run.definitionId);
+  const latest=tragedyBefore(),catalog=missionDefinitions.map(row=>row.id===latest.id?latest:row);
+  assert.equal(latest.version,21);
   assert.equal(run.node,'food');
   assert.equal(run.definitionVersion,12);
+  // The rebuilt mission tells another story, so a run from before it keeps the one it was accepted with.
+  const kept=structuredClone(region.missionGraph),keptRegion=createRegion();keptRegion.missionGraph=kept;
+  const keptRun=kept.runs.find(row=>row.definitionId==='ch5-tragedy'),keptBefore=structuredClone(keptRun.definitionSnapshot);
+  migrateRegion(keptRegion,missionDefinitions);
+  assert.deepEqual(keptRun.definitionSnapshot,keptBefore);
   const history=structuredClone(run.history);
   const carrier=run.carrier;
   assert.ok(carrier);
@@ -335,7 +355,7 @@ test('Mokafa and Psi Corps upgrades preserve version 7 cargo and an active pursu
   const chase={...structuredClone(run),id:'in-flight-pursuit',node:'chase',elapsed:27};
   const beforeChase=structuredClone(chase);
   region.missionGraph.runs.push(transit,chase);
-  migrateRegion(region,missionDefinitions);
+  migrateRegion(region,catalog);
   assert.equal(run.node,'food');
   assert.equal(run.definitionVersion,latest.version);
   assert.equal(run.definitionSnapshot.nodes.food.onSuccess,'loaded');
@@ -349,6 +369,9 @@ test('Mokafa and Psi Corps upgrades preserve version 7 cargo and an active pursu
   assert.deepEqual(transit.definitionSnapshot.nodes.brown,beforeTransit.definitionSnapshot.nodes.brown);
   assert.deepEqual(transit.definitionSnapshot.nodes.chase,latest.nodes.chase);
   assert.deepEqual(transit.definitionSnapshot.nodes.stopped,latest.nodes.stopped);
+  // The flight and the chase can end in a lost ship: that scene must be in the upgraded run too.
+  for(const upgraded of [run,transit])for(const id of ['run','chase'])for(const branch of upgraded.definitionSnapshot.nodes[id].failureBranches)
+    assert.ok(upgraded.definitionSnapshot.nodes[branch.next],`${id} leads to ${branch.next}`);
   // The upgraded fork may offer new answers: every scene they lead to must be in the upgraded run too.
   for(const upgraded of [run,transit])for(const id of ['runaway','cadet'])for(const choice of upgraded.definitionSnapshot.nodes[id].choices){
     const next=upgraded.definitionSnapshot.nodes[choice.next];
@@ -361,7 +384,7 @@ test('Mokafa and Psi Corps upgrades preserve version 7 cargo and an active pursu
   assert.deepEqual(chase.definitionSnapshot,beforeChase.definitionSnapshot);
   assert.equal(chase.elapsed,beforeChase.elapsed);
   const first=structuredClone(region.missionGraph);
-  migrateRegion(region,missionDefinitions);
+  migrateRegion(region,catalog);
   assert.deepEqual(region.missionGraph,first);
 });
 
@@ -588,7 +611,7 @@ test('a v7 Coriana approach migrates once, while a spawned escort keeps its old 
   assert.equal(run.node,'lift');
   assert.equal(run.definitionVersion,missionDefinitions.find(definition=>definition.id==='ch4-into-the-fire').version);
   assert.equal(run.definitionSnapshot.nodes.lift.onSuccess,'lastOrderN');
-  assert.equal(run.definitionSnapshot.nodes.screen.objective.type,'defend');
+  assert.deepEqual(run.definitionSnapshot.nodes.screen.objective,missionDefinitions.find(definition=>definition.id==='ch4-into-the-fire').nodes.screen.objective);
   assert.deepEqual(run.history,history);
   assert.deepEqual(activeBattle.definitionSnapshot,beforeBattle.definitionSnapshot);
   assert.deepEqual(activeBattle.groups,beforeBattle.groups);
@@ -611,6 +634,16 @@ test('removed checkpoints keep the selected Narn picket and the retired Endgame 
   assert.equal(retired.node,'records');
   assert.equal(retired.groups.hulk,hulk);
   assert.equal(retired.definitionSnapshot.retired,true);
+});
+
+test('an old relief run on the way home from Narn is sent to Babylon 5, where the families land',()=>{
+  const id='ch2-coming-of-shadows',run={id:'relief',stage:'active',node:'posted',definitionId:id,definitionVersion:17,
+    definitionSnapshot:{id,version:17,nodes:{posted:{objective:{type:'travel'}}}},history:[{node:'lane'}]};
+  const region=createRegion();region.missionGraph={flags:{'ch2.lane':'posted'},runs:[run]};
+  migrateRegion(region,missionDefinitions);
+  const {nodes}=run.definitionSnapshot,goal=nodes.reception.objective;
+  assert.equal(run.node,'reception');assert.deepEqual([goal.systemId,goal.portId],['epsilon','station']);
+  assert.equal(nodes.thanks.at.systemId,'epsilon','the closing scene opens where the pilot lands');
 });
 
 test('Ventari saves at Kel’Rosh acquire the warning setup without repeating the briefing',()=>{
@@ -654,8 +687,8 @@ test('a save from before chapters 4 and 5 keeps its progress: a retired mission 
   assert.doesNotThrow(()=>{for(let i=0;i<300;i++)advanceMissionSystem(done,.1,missionDefinitions);});
   const owner=addPilot(done.get('epsilon'),'q','Q');const q=done.get('epsilon').pilots.get('q');Object.assign(q,{docked:true,portId:'station'});
   const view=missionSystemView(done,q,missionDefinitions);
-  assert.ok([...(view.offers??[]),...(view.leads??[])].some(row=>row.id==='ch5-fall'),'the last chapter is reachable (5.4, which now holds the old Objects at Rest as its coda)');
-  assert.ok(![...(view.offers??[]),...(view.leads??[])].some(row=>row.id==='ch5-ragged-edge'&&row.eligible),'5.2 stays closed for a save already past 5.3');
+  assert.ok([...(view.offers??[]),...(view.leads??[])].some(row=>row.id==='ch5-fall'),'the last chapter is reachable (5.6, which now holds the old Objects at Rest as its coda)');
+  assert.ok(![...(view.offers??[]),...(view.leads??[])].some(row=>['ch5-veil','ch5-ragged-edge','ch5-no-answer'].includes(row.id)&&row.eligible),'5.2 to 5.4 stay closed for a save already past 5.5');
   // 2262 saves that finished only Giants, or the old finale Into the Fire, before 4.4 Endgame became the finale: 5.1 opens (no soft-lock).
   for(const finished of [['campaign-giants'],['ch4-into-the-fire','ch4-apotheosis','ch4-long-night']]){
     const mid=createRegion();mid.missionGraph=initializeMissionSystem(mid,missionDefinitions);
@@ -738,6 +771,48 @@ test('a stored Primus becomes an Octurion with its health fractions, pinned 2.3 
   assert.equal(currentHullId('primus'),'octurion');assert.equal(currentHullId('vorchan'),'vorchan');assert.equal(currentHullId('toString'),'toString');
 });
 
+test('a pilot at the Narn council in orbit finishes there on the scene he was in, and finds the new landing pad on the planet',()=>{
+  const saved=JSON.parse(readFileSync(new URL('../../packages/sim/fixtures/saves/council-before-narn-council.json',import.meta.url),'utf8'));
+  const narn=saved.worlds.narn,sites=()=>narn.sites.map(site=>site.id),before=sites();
+  assert.ok(!before.includes('narn-surface'));
+  // A save that already ran the palace court's migration gets the pad all the same.
+  const {run}=migrations.find(entry=>entry.id==='2026-12-25-narn-landing-site');
+  run(narn,{systemId:'narn'});const once=structuredClone(narn);run(narn,{systemId:'narn'});
+  assert.deepEqual(narn,once,'a second pass changes nothing');
+  assert.deepEqual(sites().filter(id=>id!=='narn-surface'),before);assert.equal(sites().find(id=>before.includes(id)&&id.startsWith('narn-')),'narn-port');
+  const job=saved.missionGraph.runs.at(-1);
+  assert.equal(job.node,'councilEnd');
+  assert.deepEqual(job.definitionSnapshot.nodes.councilEnd.at,{systemId:'narn',portId:'narn-port'});
+  // The stored definition is the one that is played, with its own berth.
+  const region=createRegion();attachMissionRewardAdapter(region);attachRewardLedger(region,Buffer.alloc(32,4));
+  const world=region.get('narn'),berth=world.sites.find(site=>site.id==='narn-port');
+  addPilot(world,'keeper','Keeper');const pilot=world.pilots.get('keeper');
+  Object.assign(pilot,{legalId:job.members[0].id,docked:true,portId:'narn-port',x:berth.x,y:berth.y,z:berth.z,speed:0});
+  region.missionOnline=new Set([pilot.legalId]);region.missionGraph=saved.missionGraph;initializeMissionSystem(region,missionDefinitions);
+  const active=region.missionGraph.runs.find(row=>row.id===job.id);
+  assert.ok(missionOrder(region,pilot,{action:'choose',choiceId:'done',runId:active.id,runRevision:active.revision},missionDefinitions),region.missionGraph.notice);
+  advanceMissionSystem(region,.5,missionDefinitions);
+  assert.equal(active.stage,'success');
+});
+
+test('word told to Emil Dunn is remembered as told to Colm Ridley, and nothing else moves',()=>{
+  const {run}=migrations.find(entry=>entry.id==='2026-12-23-relay-technician');
+  const seat={account:{word:{held:{'night-repairs':{at:2259,settled:true,told:'Emil Dunn'},other:{at:2259,told:'Va’Leth'},damaged:7}}}};
+  run(seat);run(seat);
+  assert.deepEqual(seat.account.word.held,{'night-repairs':{at:2259,settled:true,told:'Colm Ridley'},other:{at:2259,told:'Va’Leth'},damaged:7});
+  run({});run({account:{}});run({account:{word:null}});
+});
+
+test('whatever was told to Mina Vale is remembered as told to Bridie Cobb, and nothing else moves',()=>{
+  const {run}=migrations.find(entry=>entry.id==='2026-12-25-mokafa-storekeeper');
+  const seat={account:{word:{held:{'burial-cloth':{at:2259,told:'Mina Vale'},other:{at:2259,told:'Morden'},damaged:7},threads:{'missing-ships:1':'Mina Vale'},
+    cases:{'word-for-mars':{to:'Mina Vale',missedTo:['Oren Pike','Mina Vale']},damaged:null}}}};
+  run(seat);run(seat);
+  assert.deepEqual(seat.account.word,{held:{'burial-cloth':{at:2259,told:'Bridie Cobb'},other:{at:2259,told:'Morden'},damaged:7},threads:{'missing-ships:1':'Bridie Cobb'},
+    cases:{'word-for-mars':{to:'Bridie Cobb',missedTo:['Oren Pike','Bridie Cobb']},damaged:null}});
+  run({});run({account:{}});run({account:{word:null}});
+});
+
 test('Thentus frigates saved without a shield get the standard one; mission ships and damaged hulls keep their state',()=>{
   const {run}=migrations.find(entry=>entry.id==='2026-12-19-thentus-shields');
   const ship=(extra={})=>({hullId:'thentus',hull:199,maxHull:199,armor:92,maxArmor:92,shield:0,maxShield:0,...extra});
@@ -751,4 +826,38 @@ test('Thentus frigates saved without a shield get the standard one; mission ship
   assert.deepEqual([mission.maxShield,frazi.maxShield],[0,0]);
   assert.deepEqual([world.ambientTraffic[0].shield,worn.shield],[0,4],'a wreck stays dark and a worn shield stays worn');
   run({});run({traffic:null,fleetWaves:'x'});
+});
+
+test('a pilot paid 1,500 cr for "What I want" finds an order for the rest at Babylon 5, once; nobody else does',()=>{
+  const {run}=migrations.find(entry=>entry.id==='2026-12-24-cruiser-order');
+  const receipt=(extra={})=>({runId:'run-9',missionId:'ch5-fall',outcome:'success',policyVersion:2,worker:true,choices:['court','want'],...extra});
+  const seat=row=>({account:{credits:900,missionReceipts:row?[row]:[]}});
+  const paid=seat(receipt());run(paid);const once=structuredClone(paid);run(paid);
+  assert.deepEqual(paid,once,'a second pass changes nothing');
+  const [waiting]=paid.account.rewardLedger.pending;
+  assert.equal(waiting.destination,'station');assert.equal(waiting.item.choice.maxValueCr,5700);assert.equal(paid.account.credits,900);
+  // Collected since: the order does not come back.
+  paid.account.rewardLedger.pending=[];run(paid);assert.equal(paid.account.rewardLedger.pending.length,0);
+  for(const row of [null,receipt({choices:['rangers','who']}),receipt({outcome:'failure'}),receipt({granted:['grant-run-9-0']}),receipt({worker:false}),receipt({missionId:'ch4-endgame'})]){
+    const other=seat(row),before=structuredClone(other);run(other);assert.deepEqual(other,before,JSON.stringify(row));}
+  run({});run({account:null});run({account:{missionReceipts:'x'}});
+});
+
+test('the rocks beside Vega Drillworks leave a stored world with their ore, and a second pass changes nothing',()=>{
+  const {run}=migrations.find(entry=>entry.id==='2026-12-25-vega-vein');
+  const loose=[{id:'ore-1',x:1,y:2,z:3}],world={sites:[{id:'spur',kind:'port'},{id:'spur-vein',x:320,y:50,z:720}],
+    mining:{reserve:12,richReserve:3,veinReserves:{'ore-rock-1':4},beltReserves:{'belt-7':9},looseOre:loose,fractures:{'ore-rock-2':{at:1},'belt-7':{at:2}}}};
+  run(world,{systemId:'meridian_spur'});
+  assert.deepEqual(world,{sites:[{id:'spur',kind:'port'}],mining:{beltReserves:{'belt-7':9},looseOre:loose,fractures:{'belt-7':{at:2}}}});
+  const once=structuredClone(world);run(world,{systemId:'meridian_spur'});assert.deepEqual(world,once);
+  for(const odd of [{},{sites:null},{mining:null},{mining:'x'},{sites:[null]}])run(odd,{systemId:'meridian_spur'});
+});
+
+test('a stored landing site takes its port’s landing range, and a second pass changes nothing',()=>{
+  const {run}=migrations.find(entry=>entry.id==='2026-12-25-landing-reach');
+  const reach=ports.find(port=>port.id==='centauri_prime-surface').approach.reach,world={sites:[{id:'centauri_prime-port'},{id:'centauri_prime-surface',surface:true}]};
+  run(world,{systemId:'centauri_prime'});
+  assert.ok(reach>250);assert.deepEqual(world.sites,[{id:'centauri_prime-port'},{id:'centauri_prime-surface',surface:true,reach}]);
+  const once=structuredClone(world);run(world,{systemId:'centauri_prime'});assert.deepEqual(world,once);
+  const plain={sites:[{id:'coriana-surface',surface:true}]};run(plain,{systemId:'coriana'});assert.deepEqual(plain,{sites:[{id:'coriana-surface',surface:true}]});
 });

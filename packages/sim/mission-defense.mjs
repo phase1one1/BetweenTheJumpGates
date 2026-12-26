@@ -30,6 +30,11 @@ export function gridTimeLeft(node,run){
      (gridState(run,item)?.gridLoss??0)>=item.grid.capacity)return;
   return Math.max(0,Math.ceil(event.after-(event.trigger.since==='flight'?run.flightElapsed??0:run.elapsed-(event.following?run.clockStart:0))));
 }
+// The defense grid of the current step has nothing left. Radio lines and orders that need a working grid ask this (condition `gridDown`).
+export function gridDown(run){
+  const item=run?.definitionSnapshot?.nodes?.[run.node]?.objective;
+  return !!item?.grid&&(gridState(run,item)?.gridLoss??0)>=item.grid.capacity;
+}
 const contribution=(run,item)=>item.groups.reduce((sum,id)=>sum+(run.defenseDamage?.[id]?.total??0),0);
 const gridEligible=(run,item)=>(gridState(run,item)?.gridLoss??0)<item.grid.capacity&&contribution(run,item)>=item.minDamage;
 
@@ -60,8 +65,9 @@ export function noteGridImpact(world,portId,attackerId,damage){
   if(!item?.grid||item.systemId!==world.systemId||item.grid.portId!==portId||
     !item.groups.includes(attacker.missionGroup)||gridClosed(run,item))return;
   const record=(run.defenseDamage??={})[item.groups[0]]??={};
-  const {capacity,label}=item.grid,before=capacity-(record.gridLoss??0);
-  record.gridLoss=Math.min(capacity,(record.gridLoss??0)+damage);
+  // `unopposed`: attackers nobody troubles take better aim. It ends for good once the crew's contribution reaches minDamage.
+  const {capacity,label,unopposed=1}=item.grid,before=capacity-(record.gridLoss??0);
+  record.gridLoss=Math.min(capacity,(record.gridLoss??0)+damage*(contribution(run,item)>=item.minDamage?1:unopposed));
   const remaining=capacity-record.gridLoss;
   for(const percent of [50,25]){
     const threshold=capacity*percent/100;
@@ -120,6 +126,13 @@ function contribute(world,target,pilot,damage,drawingFire){
     return;
   }
   for(const previous of Object.keys(damageBy))if(!run.members.some(member=>member.id===previous))delete damageBy[previous];
+  if(drawingFire&&item.drawFireCap!==undefined){
+    // One listed group counts each pilot alone, so the cap is each pilot's too: nobody earns the whole share without a hit.
+    const drawn=(run.defenseDrawn??={})[group]??={},remaining=item.drawFireCap-(drawn[key]??0);
+    if(remaining<=0)return;
+    damage=Math.min(damage,remaining);
+    drawn[key]=(drawn[key]??0)+damage;
+  }
   damageBy[key]=Math.min(item.minDamage,(damageBy[key]??0)+damage);
 }
 

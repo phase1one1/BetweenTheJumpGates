@@ -21,7 +21,7 @@ export function createPilotEntry({byId, localHost, recall, remember, showStatus,
   const recovery = byId('pilotRecovery');
   const owner = byId('ownerKey');
   const intro = byId('entryIntro');
-  const opening = intro.textContent;
+  const opening = intro.textContent, claimLabel = claim.textContent;
   let settings, roster, mode, ready = false, busy = false;
   let lastPilotId, verifiedInvite;
   const deviceKey = () => getKey('epsilon.campaignDeviceKey');
@@ -67,6 +67,10 @@ export function createPilotEntry({byId, localHost, recall, remember, showStatus,
     showPanel('newPilot', newPilot);
     recovery.hidden = !registered;
     claim.hidden = !choosing || !roster.legacyAvailable;
+    claim.textContent = roster?.readyPilot ? 'Take over ' + roster.readyPilot : claimLabel;
+    // A pilot who is ready to fly comes first, above the form for a new one.
+    if (roster?.readyPilot) byId('newPilot').before(help, claim);
+    claim.classList.toggle('primary', !!roster?.readyPilot);
     byId('forgetCampaign').hidden = !roster?.remembered;
     byId('forgetCampaign').textContent = roster?.rememberedHost ? 'Forget host access and require an invite' : 'Require an invite on this browser';
     byId('clearMemberships').hidden = !registered || !(roster?.rememberedHost || new URLSearchParams(location.hash.slice(1)).has('hostKey'));
@@ -80,7 +84,7 @@ export function createPilotEntry({byId, localHost, recall, remember, showStatus,
     lastPlayed.hidden = !Number.isFinite(playedAt);
     lastPlayed.textContent = lastPlayed.hidden ? '' : 'Last played ' + dateFormat.format(playedAt);
     help.hidden = !waiting && !(choosing && !hasPilots);
-    help.textContent = waiting ? 'Connect to the host to find your saved pilots.' : 'Create a pilot to join this campaign.';
+    help.textContent = waiting ? 'Connect to the host to find your saved pilots.' : roster?.readyPilot ? roster.readyPilot + ' is ready to fly. Take over this pilot, or create your own.' : 'Create a pilot to join this campaign.';
     launch.textContent = waiting ? 'Find pilots' : resume ? 'Resume as ' + (selected?.name || 'pilot') : registered ? 'Create pilot and launch' : 'Launch shuttle ↗';
     launch.disabled = busy || !ready || !settings || (resume && !selected);
   }

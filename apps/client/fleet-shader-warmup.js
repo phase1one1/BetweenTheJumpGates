@@ -10,7 +10,9 @@ import {CreateBox} from '@babylonjs/core/Meshes/Builders/boxBuilder.js';
 import {TransformNode} from '@babylonjs/core/Meshes/transformNode.js';
 import {registerTransitHull} from './gate-crossing.js';
 import {applyHullFinish} from './hull-finish.js';
-import {createFlyoverShadow} from './flyover-shadow.js';
+import {firePuffMaterial} from './fire-pool.js';
+import {Constants} from '@babylonjs/core/Engines/constants.js';
+import {receiveSunShadows,warmSunShadows} from './sun-shadows.js';
 import {GroundDetail,PlanetLight} from './planet-detail.js';
 
 // Exercise Babylon's real material and glow paths before the first flight frame.
@@ -38,6 +40,7 @@ export async function warmFleetShaders(flight,glow,diag){
     const base=probe('hull',root),changing=probe('hull before spill',root),fresh=probe('hull with spill',root);
     for(const mesh of root.getChildMeshes())applyHullFinish(mesh.material);
     registerTransitHull(root);
+    receiveSunShadows(root);
 
     // The main colour and glow passes own separate draw wrappers at runtime.
     // Use distinct submeshes here so neither pass replaces the other's effect.
@@ -60,6 +63,11 @@ export async function warmFleetShaders(flight,glow,diag){
     new GroundDetail(planet.material);
     planet.material.diffuseTexture=planet.material.bumpTexture=offset;
 
+    // Warship fires, vents and embers (fire-pool.js).
+    const puff=probe('hull fire puffs');
+    puff.material.dispose();puff.material=firePuffMaterial(warm,'hull fire puffs',mask,Constants.ALPHA_ADD);
+    puff.setVerticesData('color',new Float32Array(puff.getTotalVertices()*4).fill(1));puff.hasVertexAlpha=true;
+
     // Match heatedFinish and scorchFinish in hull-scorches.js. A hot seam
     // and its cooled decal require different variants, even on the same hull.
     function scorch(name,hot){
@@ -71,12 +79,15 @@ export async function warmFleetShaders(flight,glow,diag){
     }
     const hot=scorch('hot scorch',true),cold=scorch('cooled scorch',false);
     const litHot=scorch('hot scorch with spill',true),litCold=scorch('scorch before spill',false);
-    const pilots=new TransformNode('flyover probes',warm);
-    const pilot=probe('flyover hull',pilots),painted=probe('flyover paint',pilots);
-    painted.material.diffuseTexture=paint;
-    createFlyoverShadow().attach(pilots);
-    for(const mesh of pilots.getChildMeshes())applyHullFinish(mesh.material);
-    registerTransitHull(pilots);
+    // High quality draws every hull with sun shadows. The probes above cover the other settings.
+    const shades=new TransformNode('sun shadow probes',warm);
+    const shaded=probe('shaded hull',shades),painted=probe('shaded paint',shades);
+    const lateShaded=probe('shaded hull with spill',shades),latePainted=probe('shaded paint with spill',shades);
+    painted.material.diffuseTexture=latePainted.material.diffuseTexture=paint;
+    warmSunShadows(warm,shades.getChildMeshes());
+    for(const mesh of shades.getChildMeshes())applyHullFinish(mesh.material);
+    registerTransitHull(shades);
+    receiveSunShadows(shades);
 
     async function ready(mesh,name=mesh.name){
       const sub=mesh.subMeshes[0];
@@ -89,15 +100,15 @@ export async function warmFleetShaders(flight,glow,diag){
         await new Promise(resolve=>setTimeout(resolve,8));
       }
     }
-    await Promise.all([base,changing,alpha,unlit,hot,cold,litCold,rock,planet].map(mesh=>ready(mesh)));
+    await Promise.all([base,changing,alpha,unlit,puff,hot,cold,litCold,rock,planet,shaded,painted].map(mesh=>ready(mesh)));
     if(!warm.isDisposed){
       // A newly added light appends defines after LIGHTCOUNT. Babylon uses
       // define order in the effect key, so also compile the first-use case.
       const spill=new PointLight('battery',Vector3.Zero(),warm);
-      spill.includedOnlyMeshes=[changing,fresh,litCold,litHot,pilot,painted,planet];
+      spill.includedOnlyMeshes=[changing,fresh,litCold,litHot,shaded,painted,lateShaded,latePainted,planet];
       warm.incrementRenderId();
       await Promise.all([ready(changing,'hull gaining spill'),ready(fresh),ready(litCold,'cooled scorch gaining spill'),
-        ready(litHot),ready(pilot),ready(painted),ready(planet,'offset terrain gaining spill')]);
+        ready(litHot),ready(shaded,'shaded hull gaining spill'),ready(painted,'shaded paint gaining spill'),ready(lateShaded),ready(latePainted),ready(planet,'offset terrain gaining spill')]);
     }
   }catch(error){
     warm?.dispose();

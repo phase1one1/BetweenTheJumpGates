@@ -38,7 +38,7 @@ export function readRecords(file,includeRotated=false){
 }
 const tally=(records,name)=>{const counts=new Map();for(const record of records){const key=name(record);counts.set(key,(counts.get(key)??0)+1);}return [...counts].sort((a,b)=>b[1]-a[1]);};
 const list=entries=>entries.slice(0,4).map(([name,count])=>name+' x'+count).join(', ');
-const worst=(records,kind)=>{let best;for(const record of records)if(record.kind===kind&&(!best||record.durationMs>best.durationMs))best=record;return best&&best.durationMs+' ms at '+best.time.slice(11,19);};
+const worst=(records,kind)=>{let best;for(const record of records)if(record.kind===kind&&(!best||record.durationMs>best.durationMs))best=record;return best&&best.durationMs+' ms at '+best.time.slice(11,19)+(best.rooms?' ('+Object.entries(best.rooms).slice(0,3).map(([room,ms])=>room+' '+ms).join(', ')+')':best.room?' ('+best.room+')':'');};
 
 export function summarize(records){
   const by=kind=>records.filter(record=>record.kind===kind);

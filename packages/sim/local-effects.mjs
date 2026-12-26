@@ -1,6 +1,6 @@
 // Local effects of finished contracts (mission design plan 4b). They live on the mission graph as
 // graph.localEffects = [{type:'security'|'price',systemId,commodityId?,multiplier?,level?,untilEpoch}] and last until the contract
-// epoch (graph.contractEpoch) reaches untilEpoch. Pure data helpers; the market and the fleet code read them through these functions.
+// epoch (graph.contractEpoch) reaches untilEpoch, or with `untilYear` instead until that campaign year is over. Pure data helpers; the market and the fleet code read them through these functions.
 export const LOCAL_EFFECT_EPOCHS=3;
 export const CONTRACTS_MIN_FOR_FAVOUR=3;
 export const MAX_ACTIVE_CONTRACTS=2;
@@ -15,7 +15,7 @@ export const contractsDone=(account,issuerId)=>account?.contractsDone?.[issuerId
 export const MAX_SECURITY=3;
 
 export const activeLocalEffects=graph=>(graph?.localEffects??[]).filter(effect=>
-  effect.untilEpoch>(graph?.contractEpoch??0) && (effect.untilClock===undefined||effect.untilClock>(graph?.clock??0)));
+  (effect.untilYear!==undefined?effect.untilYear>=(graph?.year??2258):effect.untilEpoch>(graph?.contractEpoch??0)) && (effect.untilClock===undefined||effect.untilClock>(graph?.clock??0)));
 
 // Losses and wins offset each other until each expires. Keep a patrol floor even at the worst level.
 export function securityOf(graph,systemId){
@@ -27,8 +27,11 @@ export function localPriceMultiplier(graph,systemId,commodityId){
   return activeLocalEffects(graph).filter(effect=>effect.type==='price'&&effect.systemId===systemId&&effect.commodityId===commodityId)
     .reduce((product,effect)=>product*effect.multiplier,1);
 }
-export function addLocalEffect(graph,effect,advance=1){
-  const row={...effect,untilEpoch:(graph.contractEpoch??0)+advance+LOCAL_EFFECT_EPOCHS};
+// The mission effect {type:'security',systemId,level,until:'year'}: more patrols (or fewer) in one system for the rest of the campaign year.
+export const securityEffectProblem=item=>!Number.isInteger(item?.level)||!item.level||Math.abs(item.level)>MAX_SECURITY?'security level must be a whole number from -'+MAX_SECURITY+' to '+MAX_SECURITY+', not 0'
+  :item.until!=='year'?"security lasts until 'year'":null;
+export function addLocalEffect(graph,{until,...effect},advance=1){
+  const row={...effect,...(until==='year'?{untilYear:graph.year??2258}:{untilEpoch:(graph.contractEpoch??0)+advance+LOCAL_EFFECT_EPOCHS})};
   graph.localEffects=[...activeLocalEffects(graph),row].slice(-96);
   return row;
 }
@@ -54,8 +57,9 @@ export function securityWeights(contracts,security=0){
   return out;
 }
 export function effectText(effect,systemName){
-  if(effect.type==='security')return (effect.level<0?'Security fell in '+systemName+'. Expect fewer patrols':'Security raised in '+systemName+'. Expect more patrols')+' for '+LOCAL_EFFECT_EPOCHS+' contract cycles.';
-  if(effect.type==='price')return 'In '+systemName+', '+effect.commodityName+' costs about '+Math.round(Math.abs(1-effect.multiplier)*100)+'% '+(effect.multiplier>1?'more':'less')+' for '+LOCAL_EFFECT_EPOCHS+' contract cycles.';
+  const time=effect.untilYear!==undefined?' until the year ends.':' for '+LOCAL_EFFECT_EPOCHS+' contract cycles.';
+  if(effect.type==='security')return (effect.level<0?'Security fell in '+systemName+'. Expect fewer patrols':'Security raised in '+systemName+'. Expect more patrols')+time;
+  if(effect.type==='price')return 'In '+systemName+', '+effect.commodityName+' costs about '+Math.round(Math.abs(1-effect.multiplier)*100)+'% '+(effect.multiplier>1?'more':'less')+time;
   return '';
 }
 

@@ -2,7 +2,7 @@ import {containerPool,eliteUniqueChance,equipmentSources,rewardFamilies,rewardOd
 import {availableRegionalVaults,regionalVaults} from '../../packages/sim/regional-vaults.mjs';
 import {eliteDesign} from '../../packages/sim/elite-uniques.mjs';
 import {rarityLabel} from './rarity-label.mjs';
-import {equipmentMissionSources} from '../../packages/sim/equipment-source-guide.mjs';
+import {auxiliaryPrizeNote,equipmentMissionSources,prizeListNote} from '../../packages/sim/equipment-source-guide.mjs';
 import {containerFrame,preloadContainer} from './shipping-container-reveal.js';
 import {spendNote} from './market-view.mjs';
 
@@ -43,7 +43,7 @@ export function shippingContainerDesk(desk,pilot,send,selection,warrantControl,o
     const head=line(section,'div');head.className='market-head';
     line(head,'h2','Sealed containers');
   }
-  line(section,'p','Each holds one random piece of ship equipment, sent to your storage. You may get something you own or can’t fit. Buying a known item at an outfitter is the sure upgrade.').className='shipping-container-lead';
+  line(section,'p','Each holds one random piece of ship equipment, sent to your ship locker. If it does not fit there, it goes to Bonded Storage. You may get something you own or can’t fit. Buying a known item at an outfitter is the sure upgrade.').className='shipping-container-lead';
   const cards=line(section,'div');cards.className='shipping-container-tiers';
   const acts=new Map();
   for(const container of containers){
@@ -177,9 +177,10 @@ export function equipmentSourceGuide(desk,selection){
     const missions=equipmentMissionSources(family);
     line(row,'dd',(equipmentSources(family).join(', ') || 'Quests and outfitters')+(missions?'. Mission: '+missions+'.':''));
   }
+  line(sources,'p',prizeListNote);
   for(const [captainTier,label] of [['standard','Ordinary captains'],['veteran','Veterans'],['champion','Generated champions']])
     line(sources,'p',label+' · '+rarityOdds(rewardOdds({family:'boarding',captainTier})));
   line(sources,'p','Named champions have their own signature pools. Boarding an innocent vessel can trigger law consequences.');
-  line(sources,'p','Auxiliary components: '+equipmentMissionSources('auxiliary')+' on success. Its Unique pool contains Dawnline Focus Sleeve, Stillwater Pulse Regulator, Wayfarer Lifeline Coil and Latchkey Breach Guidance. The Salt Jackal and Broken Tooth exclusively hold their own signature auxiliaries.');
+  line(sources,'p',auxiliaryPrizeNote+' The Salt Jackal and Broken Tooth exclusively hold their own signature auxiliaries.');
   line(sources,'p','A matching Vorlon or Shadow compact adds compatible patron equipment to ordinary boarding salvage from crews that can roll Unique. Freighters can carry all matching compact designs. Survey craft, runners, fighters and heavy ships carry their role’s component families. Named champions reserve their Unique roll for their signature. Native shops do not sell these Uniques.');
 }

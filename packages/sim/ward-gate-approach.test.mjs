@@ -95,7 +95,7 @@ test('a stop of 0 seconds is a waypoint: the ferry flies out round the lane beac
   assert.ok(top>.95*routePace({},[{hullId:'cargo'}]),'it reaches its hull’s own speed, measured '+Math.round(top));
   assert.ok(nearest<200,'it goes round the beacon');assert.ok(slowest>20,'it never stands still there, slowest '+Math.round(slowest));
   const lines=[...said].join(' | ');
-  assert.match(lines,/We fly out to the lane beacon first, then in to the gate/);assert.match(lines,/We are past the lane beacon/);
+  assert.match(lines,/We fly out to the lane beacon first, then in to the gate/);assert.match(lines,/Beacon’s behind us/);
   assert.doesNotMatch(lines,/First we stop|That is done/);
 });
 

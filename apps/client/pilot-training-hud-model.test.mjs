@@ -2,10 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {techniqueBlocked,trainingHudRows,trainingRejection,trainingKeySlot,validTrainingBindings,DEFAULT_TRAINING_BINDINGS} from './pilot-training-hud-model.mjs';
 
-test('replay locks rank changes without swallowing the three technique keys',()=>{
-  const pilot={training:{editable:false,ranks:{'active-1':1,'active-2':1,'active-3':1}}};
+test('replay locks rank changes without swallowing the technique keys',()=>{
+  const pilot={training:{editable:false,ranks:{'active-1':1,'active-2':1,'active-3':1,'cold-1':1,'transfer-1':1}}};
   for(const [index,row] of trainingHudRows(pilot).entries()){
-    const key={code:'Numpad'+(7+index),target:{tagName:'CANVAS'}};
+    const key={code:DEFAULT_TRAINING_BINDINGS[index],target:{tagName:'CANVAS'}};
     assert.equal(row.enabled,true);
     assert.equal(trainingKeySlot(key,DEFAULT_TRAINING_BINDINGS,techniqueBlocked(pilot,false)),index);
     assert.equal(trainingKeySlot(key,DEFAULT_TRAINING_BINDINGS,techniqueBlocked(pilot,true)),-1);
@@ -29,11 +29,11 @@ test('rejection explains the condition without preventing a retry',()=>{
 test('cooldown cover tracks the fraction remaining even while a technique is active',()=>{
   const pilot={training:{ranks:{'active-1':1,'active-2':1,'active-3':1},cooldowns:{secondWind:40,dogfightAssist:22.5,focusedMeditation:60},technique:{slot:'focusedMeditation',remaining:6.8}}};
   const rows=trainingHudRows(pilot);
-  assert.deepEqual(rows.map(row=>row.cooldownFraction),[1,.5,1]);
+  assert.deepEqual(rows.slice(0,3).map(row=>row.cooldownFraction),[1,.5,1]);
   assert.equal(rows[2].active,true);
   pilot.training.technique=null;
   pilot.training.cooldowns={secondWind:0,dogfightAssist:-1,focusedMeditation:NaN};
-  assert.deepEqual(trainingHudRows(pilot).map(row=>row.cooldownFraction),[0,0,0]);
+  assert.ok(trainingHudRows(pilot).every(row=>row.cooldownFraction===0));
 });
 test('bindings reject collisions and input suppression stops repeats and chat',()=>{
   assert.equal(validTrainingBindings(DEFAULT_TRAINING_BINDINGS,['KeyW']),true);

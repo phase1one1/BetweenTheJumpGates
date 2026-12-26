@@ -35,6 +35,7 @@ function setup(systemId,year,flags={}){
   }
   function loss(reporter,id){
     releaseFrontierEncounter(world);
+    world.raiders=[]; // The last incident's ships have left; the ship budget has room again.
     const theme=seasonIncidents.find(theme=>theme.id===id);
     const event=launchFrontierEncounter(world,reporter,'distress',undefined,false,theme);
     assert.ok(event,id);

@@ -60,7 +60,7 @@ export function startServerBot(h, decide, {hz = 30} = {}) {
     if (!h.region) return;
     const pilot = h.pilotOf(), world = pilot && h.worldOf(pilot);
     if (!pilot || !world || pilot.docked || pilot.jump) return;
-    pilot.seq = Math.max(pilot.seq ?? 0, seq);
+    pilot.seq = seq = Math.max(pilot.seq ?? 0, seq);// a second bot goes on from the first one's count, or its input is ignored
     const cmd = decide(pilot, world, dt);
     if (cmd) setInput(world, pilot.id, {seq: ++seq, ...cmd});
   }, Math.round(1000 / hz));

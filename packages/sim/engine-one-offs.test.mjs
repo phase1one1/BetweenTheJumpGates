@@ -12,7 +12,7 @@ import {missionDefinitions} from '../../content/missions/index.mjs';
 const EXCEPTIONS={
   // Data: a table with one row per mission, with no rule of its own.
   'campaign-replay.mjs':{missions:['ch1-firing-line','ch1-mind-war','ch1-chrysalis','ch2-geometry','ch2-coming-of-shadows','ch2-twilight','ch3-severed-dreams','ch3-ship-of-tears','ch3-shadow-dancing'],reason:'data: the story flags each replayable mission resets; 3.3 also restores the patron compact'},
-  'equipment-source-guide.mjs':{missions:['ch4-into-the-fire','side-proxima','ch5-movements','ch2-geometry','ch3-severed-dreams','side-kindness','side-remembrance'],reason:'data: the guide to which mission gives which gear, kept small for the client'},
+  'equipment-source-guide.mjs':{missions:['ch3-ship-of-tears','ch4-into-the-fire','ch5-movements','side-kindness','side-mars-air','side-quiet-road'],reason:'data: the guide to which mission gives which gear, kept small for the client'},
   'pilot-training-resets.mjs':{missions:['ch1-chrysalis','ch2-twilight','ch3-shadow-dancing','ch4-endgame','ch5-fall','ch5-objects-at-rest'],reason:'data: the mission that ends each chapter'},
   'service-fit.mjs':{missions:['ch2-geometry','compact-vorlon','compact-shadow'],reason:'data: where a pilot earns each service permit'},
   'white-star.mjs':{missions:['ch5-objects-at-rest','ch5-fall','ranger-long-watch'],reason:'data: the choices that earn the Ranger commission, with old saves'},
@@ -23,8 +23,14 @@ const EXCEPTIONS={
   'chapter5-fixture.mjs':{missions:['ch5-fall','ch5-ragged-edge'],reason:'harness: chapter 5 test fixture'},
   'mind-war-evaluation.mjs':{missions:['ch1-mind-war'],reason:'harness: evaluates one mission'},
   'convoy-flight-support.mjs':{contractTypes:1,reason:'harness: picks the convoys of the board for the convoy tests'},
+  'telepaths-support.mjs':{missions:['ch5-tragedy'],reason:'harness: takes a pilot to any step of 5.1, or of the mission it is given, for the tests'},
+  'movements-flight-support.mjs':{missions:['ch5-movements'],reason:'harness: takes a pilot to the yard or to Centauri Prime in 5.5 for its tests'},
   'mission-autoplay-support.mjs':{contractTypes:1,reason:'harness: picks one contract of each type to play'},
   'mission-engagement-scenarios.mjs':{missions:['ch1-chrysalis','ch3-shadow-dancing'],reason:'harness: staged fights of two missions'},
+  'quiet-road-support.mjs':{missions:['ch3-severed-dreams','side-quiet-road'],reason:'harness: puts a pilot who solved the case on the quiet road for its tests'},
+  'word-for-mars-support.mjs':{missions:['ch4-into-the-fire','side-mars-air','side-proxima'],reason:'harness: puts a pilot at the Mars case and its side mission for their tests'},
+  'sanctuary-flight-support.mjs':{missions:['ch1-firing-line','ch1-mind-war','ch1-chrysalis','ch2-geometry','ch2-coming-of-shadows','ch2-twilight'],reason:'harness: flies the Sanctuary battle of 2.3 for its tests'},
+  'shadow-dancing-support.mjs':{missions:['ch3-shadow-dancing'],reason:'harness: puts a pilot into the battle of 3.3 for its tests'},
   // Older special cases: replace them with a general field when you work there.
   'battle-theatres.mjs':{missions:['ch4-into-the-fire','side-proxima','ch5-movements'],reason:'older special case: the war map moves on when these missions are resolved; should read a story flag'},
   'campaign-era.mjs':{missions:['ch4-into-the-fire'],reason:'older special case: the end of the Shadow war; should read a story flag'},

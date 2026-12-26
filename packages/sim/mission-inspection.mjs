@@ -1,5 +1,7 @@
 import {alertFaction,recentPilotAttack} from './flight-traffic.mjs';
-import {SCAN_SECONDS,detectionRange,leafObjectives} from './mission-detection.mjs';
+import {scanSeconds,detectionRange,leafObjectives} from './mission-detection.mjs';
+import {coverOf} from './mission-cover.mjs';
+import {sweepOf,SWEEP_SCAN_RATE} from './mission-sweep.mjs';
 import {findMissionEntities,missionPilotKey,missionPilots,missionTransaction} from './mission-scenarios.mjs';
 import {announceMissionHail} from './mission-hail-post.mjs';
 import {simNow} from './sim-random.mjs';
@@ -26,7 +28,9 @@ export function inspectPatrolCargo(region,run,objective){
     }
     if(!scanner)continue;
     const range=detectionRange(region,item,world.systemId);
-    return {item,carrier,held,world,systemId:world.systemId,scanner,distance:meters,range,inside:meters<=range};
+    // Under cover of a big ship (mission-cover.mjs) the carrier is not seen, however close the scanner is.
+    const cover=coverOf(region,run,item.cover,carrier,world);
+    return {item,carrier,held,world,systemId:world.systemId,scanner,distance:meters,range,cover,inside:meters<=range&&!cover?.covered};
   }
   return null;
 }
@@ -74,9 +78,9 @@ function orderResponse(region,run,{item,world,scanner,pilot},online,{provoked=fa
 export function stepPatrolInspection(region,run,objective,dt,online,commit,blocked=false){
   const inspection=blocked?null:inspectPatrolCargo(region,run,objective);
   // The scan resets as soon as the carrier leaves the ring.
-  if(inspection?.inside)run.scanProgress=(run.scanProgress??0)+dt;
+  if(inspection?.inside)run.scanProgress=(run.scanProgress??0)+dt*(sweepOf(run,inspection.item.cover)?SWEEP_SCAN_RATE:1);// out in the open in a search pass (mission-sweep.mjs)
   else if(run.scanProgress)run.scanProgress=0;
-  const scanned=inspection&&run.scanProgress>=SCAN_SECONDS;
+  const scanned=inspection&&run.scanProgress>=scanSeconds(inspection.item);
   const attacked=blocked?null:attackedDetector(region,run,objective,online);
   if(!scanned&&!attacked)return true;
   const alerts=[];
@@ -86,9 +90,11 @@ export function stepPatrolInspection(region,run,objective,dt,online,commit,block
     const {carrier,held,systemId,scanner,item}=inspection;
     const message='The '+scanner.name+' completed its scan. Your cargo was identified.';
     held.detected=true;held.detectionNote=message;
+    run.scanProgress=0;
+    // A detector that only listens is not the law (mission-step-rules.mjs): it says its line and that is all.
+    if(item.listening)return announceMissionHail(run,'scan-complete',item.listening.speaker,item.listening.text,systemId,[carrier]);
     const heat=carrier.account.localHeat??={};heat[systemId]=(heat[systemId]??0)+1;
     carrier.account.lawNotice=message;
-    run.scanProgress=0;
     if(item.inspectionResponse){
       // Identification also marks the carrier if a different pilot fired first.
       alerts.push(orderResponse(region,run,{...inspection,pilot:carrier},online));

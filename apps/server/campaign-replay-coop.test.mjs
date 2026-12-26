@@ -1,3 +1,7 @@
+import {portById} from '../../packages/sim/port-services.mjs';
+import {describePilotFit} from '../../packages/sim/flight-content.mjs';
+import {mountMagazine,setMountMagazine} from '../../packages/sim/mount-controls.mjs';
+import {fillPlan} from '../client/ammo-order.mjs';
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {createRequire} from 'node:module';
@@ -214,6 +218,17 @@ test('a replay carries real ship damage and spending back, gains nothing, strips
   second.starter.send('portOrder',{id:5000,action:'buyOutfit',itemId:'anything'});
   await new Promise(resolve=>setTimeout(resolve,200));
   assert.equal(sp.account.credits,creditsBefore);
+  // The Outfitter's Fill (ammo-order.mjs) sends only what a replay answers: it buys every round and leaves the reserve alone.
+  const berth=portById.get('station'),room=locate(second.room.region,second.starter.sessionId);
+  Object.assign(sp,{docked:true,portId:berth.id});room.systemId=berth.systemId;sp.account.credits=960;
+  const fit=describePilotFit(sp),gun=fit.weaponGroups.secondary.find(entry=>entry.ammo);
+  setMountMagazine(sp,fit,gun,gun.rounds-6);sp.account.ammoReserve={[gun.ammo]:4};
+  const plan=fillPlan(sp,berth.services.hangar,gun.mountId,{replay:true});
+  assert.deepEqual(plan.orders.map(order=>order.action),['rearm']);
+  second.starter.send('portOrder',{id:5001,action:'loadReserve',ammoId:gun.ammo,quantity:4,mountId:gun.mountId});
+  plan.orders.forEach((order,n)=>second.starter.send('portOrder',{id:5002+n,...order}));
+  await poll(()=>mountMagazine(sp,describePilotFit(sp),gun)===gun.rounds,'the replay magazine is full');
+  assert.equal(sp.account.ammoReserve[gun.ammo],4);assert.equal(sp.account.credits,960-plan.price);
   // A ship destroyed in the replay is lost for real: the normal defeat path runs on the live pilot.
   const generation=pilot.account.shipGeneration||0;
   sp.hull=0;recoverFromNpcDefeat(locate(second.room.region,second.starter.sessionId),sp);

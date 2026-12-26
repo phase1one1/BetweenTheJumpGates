@@ -1,5 +1,5 @@
 import {
-  BOARDING_BASE_PERCENT, BOARDING_CHANNEL_MS, BOARDING_MAX_PERCENT, BOARDING_RADIUS, BOARDING_SPEED, boardingModifiers,
+  BOARDING_BASE_PERCENT, BOARDING_CHANNEL_MS, BREACHED_BONUS_POINTS, SCUTTLE_MS, BOARDING_MAX_PERCENT, BOARDING_RADIUS, BOARDING_SPEED, boardingModifiers,
   DISABLE_HULL_FRACTION, HATCH_BONUS_POINTS, HATCH_MAX_RANGE, HATCH_MAX_SPEED,
   HATCH_MIN_ANGLE, HATCH_MIN_RANGE, boardingDistance, boardingChance, hatchScanStatus,
 } from '../../packages/sim/boarding.mjs';
@@ -57,12 +57,22 @@ const scanPrompt = {
   unavailable: '',
 };
 
+// The countdown on a breached ship; empty on every other.
+export const chargesText = target => Number.isFinite(target.scuttleMs)
+  ? 'Scuttling charges '+Math.ceil(target.scuttleMs/1000)+' s · second attempt +'+BREACHED_BONUS_POINTS : '';
+
+function failureText(target) {
+  if (target.boardingRetry) return 'Failure: team repelled, try again.';
+  if (Number.isFinite(target.scuttleMs)) return 'Failure: ship self-destructs, '+BLAST_WARNING_SECONDS+' s to get clear.';
+  return 'Failure: a third of cargo and credits lost, '+SCUTTLE_MS/1000+' s to try again.';
+}
+
 export function prizeStatus(target) {
   const state = prizeState(target);
   switch (state) {
     case 'boarding': return 'Boarding underway · hold within ' + BOARDING_RADIUS + ' m at ≤' + BOARDING_SPEED + ' m/s';
-    case 'repelled': return 'Ship disabled. A boarding team can make one breach attempt.';
-    case 'disabled': return 'Disabled · '+percent(target.hull/target.maxHull)+' hull · cease fire';
+    case 'repelled': return 'Team repelled. '+(chargesText(target)||'Send another team.');
+    case 'disabled': return 'Disabled · '+percent(target.hull/target.maxHull)+' hull · '+(chargesText(target)||'cease fire');
     case 'scuttled': return 'Boarding failed. Ship scuttled. Cargo and equipment lost.';
     case 'wreck': return 'Boarding failed. Team recovered. The hull stays a disabled wreck and cannot be boarded again.';
     case 'recovered': return 'Cooperative handoff complete.';
@@ -153,8 +163,8 @@ function createPrizeCard(container, targetId, send, plot, inspectLoot) {
       const champion=prizeChampions[target.championKey];
       const tier=crewTierShort(target);
       setText(name, (champion ? target.name+' · Captain '+champion.captain : target.name)+(tier?' · '+tier:''));
-      setText(status, canceled ? 'Boarding interrupted. Return to boarding range and try again.'
-        : state==='disabled' ? 'Disabled · '+percent(target.hull/target.maxHull)+' hull\nCease fire' : prizeStatus(target));
+      setText(status, canceled ? 'Boarding interrupted. Return to boarding range and try again.'+(chargesText(target)&&'\n'+chargesText(target))
+        : state==='disabled' ? 'Disabled · '+percent(target.hull/target.maxHull)+' hull\n'+(target.missionAction==='Destroy' ? 'Your orders: destroy it' : chargesText(target)||'Cease fire') : prizeStatus(target));
       const odds=rewardPresentationOdds(rewardOdds({family:'boarding',key:target.championKey,captainTier:target.captainTier}));
       const championElite=champion&&eliteDesign(gearTemplates.find(item=>item.namedId===champion.signatureId)?.id);
       const championDrops=champion?lootPercent(odds.Unique)+' '+champion.signatureName+
@@ -192,10 +202,11 @@ function createPrizeCard(container, targetId, send, plot, inspectLoot) {
       const delivery = port ? ' Each eligible pilot collects sealed equipment by landing at ' + port + '.' : '';
       const modifiers=boardingModifiers(target,pilot);
       const bonuses=Object.entries(modifiers).filter(([,value])=>value>0).map(([label,value])=>'+'+value+' '+label);
+      if(Number.isFinite(target.scuttleMs))bonuses.push('+'+BREACHED_BONUS_POINTS+' breach cut');
       const breakdown=bonuses.length?' ('+[BOARDING_BASE_PERCENT+' base',...bonuses].join(', ')+')':'';
       setText(terms, target.boardingMode === 'hijack' && underway ? 'Hijack underway · hold position for the boarding team.' : target.cooperativeRecovery ? 'Cooperative handoff. Hold position for '+BOARDING_CHANNEL_MS/1000+' s. The boarding pilot needs free cargo space and an empty mission-cargo slot.' : boarding
         ? percent(boardingChance(target,pilot))+' chance'+(underway?'':breakdown)+' · hold '+
-          BOARDING_CHANNEL_MS/1000+' s · one attempt. Failure: ship self-destructs, '+BLAST_WARNING_SECONDS+' s to get clear.'
+          BOARDING_CHANNEL_MS/1000+' s. '+failureText(target)
         : target.lootManifest?'Credits paid'+(target.prizeManifest?.length?' ('+target.prizeManifest.reduce((sum,share)=>sum+(share.credits??0),0)+' cr, shared by the wing)':'')+'. Cargo and reserved outfits remain aboard until transferred.':delivery.trim());
       terms.hidden = !boarding && state !== 'plundered';
       manifest.hidden = !!target.lootManifest || state !== 'plundered' || !target.prizeManifest?.length;
@@ -215,7 +226,7 @@ function createPrizeCard(container, targetId, send, plot, inspectLoot) {
       const gap = option?.gap;
       setText(hijackTerms, option?.reason ? 'Hijack unavailable: ' + option.reason : option ?
         'Hijack ' + shownChance + ' · ' + (gap ? gap + (gap === 1 ? ' class' : ' classes') + ' above your ship' : 'same class or smaller') +
-        ' · one attempt for the wing · yard: ' + option.portName + '. Failure can scuttle the ship.' : 'Hijack unavailable.');
+        ' · one attempt for the wing · yard: ' + option.portName + '. ' + failureText(target) : 'Hijack unavailable.');
     },
     focus() {
       (plunder.hidden || plunder.disabled ? course : plunder).focus();
@@ -250,10 +261,10 @@ export function createLawHud(send, plot, hail, inspectLoot) {
   // (heat, pilots, protected space), and a forgotten text came back as a fresh banner every time (owner 2026-12-05). The sim clears the
   // notice after a while (law-notice.mjs), so the same text sent again later still shows.
   let bannerText='',bannerTimer;
-  const showBanner=text=>{
+  const showBanner=(text,good)=>{
     if(!text){bannerText='';return;}
     if(text===bannerText)return;
-    bannerText=text;banner.textContent=text;banner.hidden=false;
+    bannerText=text;banner.textContent=text;banner.hidden=false;banner.dataset.tone=good?'good':'';
     clearTimeout(bannerTimer);bannerTimer=setTimeout(()=>{banner.hidden=true;},9000);
   };
   let selectedId,entry,autoOpenedFor,priorSystem;
@@ -303,8 +314,10 @@ export function createLawHud(send, plot, hail, inspectLoot) {
       setText(alert, law.notice || '');
       alert.hidden = !law.notice;
       // The same receipt can arrive through radio and the legal record.
-      // Keep the record, but avoid a second banner over the transmission.
-      if(!state.missionHails?.some(h=>!pilot.docked && h.text===law.notice))showBanner(law.notice);
+      // Keep the record, but avoid a second banner over the transmission. A notice heard on the radio counts as shown: it must not turn up
+      // as a banner once the transmission ends or the pilot docks.
+      if(law.notice && state.missionHails?.some(h=>!pilot.docked && h.text?.startsWith(law.notice)))bannerText=law.notice;
+      else showBanner(law.notice,law.good);
       rules.replaceChildren();
       element(rules, 'p', (law.safe ? 'Protected docking or arrival area' : 'Open flight space') +
         ' · local heat ' + law.heat);

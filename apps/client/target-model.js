@@ -92,7 +92,8 @@ export function createTargetModel(scene,canvas,readSelection,roots,mainCamera){
   }
   // Called every frame, before scene.render().
   function frame(now,pilotPosition,pilotUp,off){
-    if(off){stop();return;}
+    // A mission beat fades the HUD (mission-beat.css), and CSS cannot fade a portrait drawn on the flight canvas: take it down for the beat.
+    if(off || globalThis.document?.body?.classList.contains('beat-live')){stop();return;}
     const contact=readSelection()?.selected;
     // `false` (an ore rock or chunk selected) must not reach `root?.isEnabled()`: optional chaining does not guard `false`, and the throw
     // stopped every frame before scene.render (owner's asteroid freeze, 2026-11-28).

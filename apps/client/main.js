@@ -1,12 +1,17 @@
 import {createMissionSystemUi} from './mission-system-ui.js';
 import {releaseInput} from './input-release.mjs';
+import {createIdleMute} from './idle-mute.mjs';
+import {createPageVersion,startScript} from './page-version.mjs';
 import {createNuclearLaunchAlert,nuclearLaunchText} from './nuclear-launch-alert.mjs';
 let nuclearLaunchAlert=createNuclearLaunchAlert();
 import {createCampaignReplayUi} from './campaign-replay-ui.mjs';
+import {createCampaignCompleteUi} from './campaign-complete-ui.mjs';
 import {addArtBanner} from './mission-art-banner.js';
+import {inventoryArtwork} from './loot-desk.js';
 import {flightInteraction,siteOwnsInteraction,nearbyInteractionSite} from './flight-interaction.mjs';
 import {createScanWarning} from './mission-roles.mjs';
-import {findNavigationContact,missionNavigationObjective,missionNavigationEntity,missionNavigationDestination} from './mission-navigation.mjs';
+import {findNavigationContact,missionNavigationObjective} from './mission-navigation.mjs';
+import {battleMark,operationSite,flightMarks} from './flight-marks.mjs';
 import {hailWaypoint} from './hail-navigation.mjs';
 import {missionGateAction} from './mission-gate-route.mjs';
 import {modalFlightInput} from './modal-flight-input.mjs';
@@ -26,6 +31,7 @@ import {contactSpeedLimit} from '../../packages/sim/jump-timing.mjs';
 import {createRecoveryReceipt} from './recovery-receipt.js';
 import {gateActivationRange} from '../../packages/sim/jump-timing.mjs';
 import {planetAltitude} from '../../packages/sim/planet-flight.mjs';
+import {arrivalReportOf} from '../../packages/sim/ground-look.mjs';
 import {systemBodies} from '../../packages/sim/system-bodies.mjs';
 import {SYSTEM_RADIUS} from '../../packages/sim/outer-asteroids.mjs';
 import {createOperations} from './operations.js';
@@ -39,6 +45,7 @@ import {createFlightShortcuts} from './flight-shortcuts.js';
 import {installInterfaceShortcuts} from './interface-shortcuts.js';
 import {createPilotInformation} from './pilot-information.js';
 import {createPilotTrainingHud} from './pilot-training-hud.js';
+import {createPowerSurgeView} from './power-surge-view.js';
 import {techniqueBlocked} from './pilot-training-hud-model.mjs';
 import {meditationTuning} from '../../packages/sim/pilot-training-active.mjs';
 import {pilotCapacitorMax} from '../../packages/sim/pilot-training-power.mjs';
@@ -52,8 +59,7 @@ import {createDisableWarning} from './disable-warning.js';
 import {createCollisionWarningView} from './collision-warning-view.js';
 import {createDeathReport} from './death-report.js';
 import {createCharts,itinerary} from './charts.js';
-import {gateLabelText,gateLaneActive,routeStatusText,routeStripText} from './route-hud.mjs';
-import {hyperTransmissionTarget} from './hyper-site-nav.mjs';
+import {gateLabelText,routeStatusText,routeStripText} from './route-hud.mjs';
 import {leftLaneBlind} from './transit-visual.mjs';
 import {interactionPoint,interactionRadius,withinSiteRange} from '../../packages/sim/flight.mjs';
 import {BOARDING_RADIUS} from '../../packages/sim/boarding.mjs';
@@ -65,6 +71,7 @@ import { createFlightScene } from './scene.js';
 import {createHomeMenu} from './home-menu.js';
 import {createDiagWatchdog,installDiagWatchdog} from './diag-watchdog.js';
 import {markStable} from './state-key.js';
+import {accountParts,missionParts,stateParts,withKept} from '../../packages/sim/sent-on-change.mjs';
 import {setRedrawSink} from './redraw-watch.js';
 import { createFlightAudio } from './flight-audio.js';
 import {configureRadio} from './radio-presentation.mjs';
@@ -79,10 +86,12 @@ import {createPortDesk} from './port-desk.js';
 import { createFlightController } from './flight-controller.mjs';
 import {createFlightSample} from './flight-sample.mjs';
 import { createFlightContactHud } from './flight-contact-hud.js';
+import {PART_KEY} from './target-parts.mjs';
 import {createFlightPointer} from './flight-pointer.js';
 import { createPilotEntry } from './pilot-entry.js';
 import {setText} from './dom-text.mjs';
 import {loadFeelSettings,saveFeelSettings} from './feel-settings.mjs';
+import {createSettingsPages} from './settings-pages.js';
 import {createHyperOverlay,hyperBeaconKey,hyperBlindKey,hyperSkipKey} from './hyper-overlay.mjs';
 import {createTraitCues} from './trait-cues.js';
 import {updateSavingIndicator} from './saving-indicator.js';
@@ -100,8 +109,9 @@ const chaseGauges=[
   row.append(label,track,value);byId(group).append(row);
   let mark;
   if(key==='capacitor'){mark=document.createElement('b');mark.className='chase-mark';mark.hidden=true;mark.title='Overdrive stops here';track.append(mark);}
-  return {key,fill,value,mark};
+  return {key,fill,value,mark,row};
 });
+const powerSurge=createPowerSurgeView(byId('reactorGauges'),chaseGauges);
 const arrivalArt=import.meta.glob('./arrivals/*.jpg',{eager:true,query:'?url',import:'default'});
 const launch = byId('launchButton');
 const balance=byId('creditBalance');
@@ -158,6 +168,7 @@ const pilotTrainingHud=createPilotTrainingHud({onLevelLatch:()=>audio?.control('
 }});
 const status = byId('status');
 const settings = byId('settings');
+createSettingsPages(settings);
 const contactHud = createFlightContactHud(id=>lawHud.open(id),entity=>{
   if(entity)audio?.control('relay');
   if(chartState && pilot)lawHud.update(chartState,pilot,entity);
@@ -171,7 +182,7 @@ const missionBeats=createMissionBeatView({renderer:{setBeatCamera:spec=>renderer
 const reducedMotion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
 const battleCue=createBattleCueView(byId('battleCue'),{storyFocus:()=>missionBeats.live()||missionBeats.lookAvailable(),inputBlocked:flightInputBlocked,
   allowsMotion:()=>feel.cameraMotion && !reducedMotion?.matches});
-const commsLogUi=createCommsLogUi({pause:()=>{reset();flightPointer.release();},locateBattle:battleCue.locate});
+const commsLogUi=createCommsLogUi({pause:()=>{reset();flightPointer.release();},locateBattle:id=>battleCue.locate(id)&&(room?.send('plotCourse',{destination:systemId,intercept:true,manual:true}),true)});
 let rescueCourse,hailContact,hailNoticeUntil=0;
 function trackDistress(call){
   if(call?.canTrack)room?.send('hail',{kind:'traffic',id:call.freighterId,eventId:call.id,action:'rescue-track'});
@@ -200,7 +211,7 @@ function plotRadioCourse(id,source){
   byId('space').focus();
 }
 const replayUi=createCampaignReplayUi({
-  banner:addArtBanner,
+  banner:addArtBanner,complete:createCampaignCompleteUi({banner:addArtBanner,artwork:inventoryArtwork,getAccount:()=>chartState?.pilots?.find(p=>p.id===room?.sessionId)?.account,onClose:()=>audio?.closing(false),pause:()=>{reset();flightPointer.release();}}),
   send:(action,fields={})=>room?.send('campaignReplay',{action,...fields}),
   refresh:()=>missionUi.refreshReplay(),
   pause:()=>{reset();flightPointer.release();},
@@ -214,6 +225,8 @@ const missionUi=createMissionSystemUi({
   replay:replayUi,
   plot:row=>plotMissionRow(row),
   sceneTabs:tabs=>desk.setScenes(tabs),
+  portOrder:fields=>desk.order(fields),
+  prizeCue:grade=>audio?.control('container.'+grade),
 });
 function plotMissionRow(row){
   {
@@ -253,7 +266,7 @@ const lawHud=createLawHud(order=>room?.send('lawOrder',order),(targetId, offset)
 // A port order is answered when the pilot's account.lastOrder reaches its id (the same signal the port desk uses for its receipt).
 const desk = createPortDesk(order=>{diag.action('portOrder:'+(order.action??'order'),()=>(pilot?.account?.lastOrder??0)>=order.id);room?.send('portOrder',order);},missionUi.venue,()=>bondedStorage.open(),bondedStorage,order=>room?.send('tradeRequest',order),grade=>audio?.control('container.'+grade));
 const tradeRequestPopup=createTradeRequestPopup(order=>room?.send('tradeRequest',order));
-let waypointOverride=null,nearbySite,systemId,localSites=[],jumping=false;
+let battleWaypoint=null,waypointOverride=null,nearbySite,systemId,localSites=[],jumping=false;
 // On a hyperspace lane the pilot flies (steering input drives the lateral offset from the beam); every other jump phase is computer control.
 let hyperLane=false;
 let scanWaypoint;
@@ -372,6 +385,7 @@ function showStatus(message,isError) {
   status.textContent=message;
   status.classList.toggle('error',isError);
 }
+const pageVersion=createPageVersion({own:startScript([...document.scripts].map(script=>script.src).join(' ')),storage:sessionStorage});
 let homeMenu; // the living system behind the pilot menu (home-menu.js); runs only while the menu shows
 const pilotEntry = createPilotEntry({byId,localHost,recall,remember,showStatus,
   previewFit:(fit,row)=>{const hullId=displayLoadout(fit)?.hullId;renderer?.setPreviewHull(hullId);if(!active&&!room)homeMenu?.start(row,hullId);}});
@@ -415,7 +429,9 @@ byId('fullMomentum').onchange=e=>{if(chartState?.canManageSettings)room?.send('f
 byId('flightHandling').onchange=e=>changeFlightAssist(e.target.value==='assisted');
 if (['0','720','1080'].includes(saved)) byId('resolution').value = saved;
 byId('mute').checked = recall('epsilon.muted') === 'true';
-byId('mute').onchange = e => {audio?.setMuted(e.target.checked);remember('epsilon.muted',String(e.target.checked));};
+// The player's own mute box, or nobody at the controls for a minute.
+const idleMute=createIdleMute({onChange:()=>applyMute()}),applyMute=()=>audio?.setMuted(byId('mute').checked||idleMute.idle);
+byId('mute').onchange = e => {applyMute();remember('epsilon.muted',String(e.target.checked));};
 configureRadio({byId,recall,remember,play:cue=>audio?.control(cue),
   controllers,location:()=>({systemId,systemName:chartState?.systemName??allSystemNames[systemId]}),
   portrait:speaker=>radioPortrait(speaker,chartState?.missionSystem?.year??2258)});
@@ -504,7 +520,7 @@ function send(extra = {}) {
   const intent=modalFlightInput({seq:++seq, flightAssist,drift:held.has(DRIFT_KEY),thrust, strafe:axis('KeyD','KeyA') || pad.strafe,
     lift:axis('KeyR','KeyF') || pad.lift, turn, look,roll:axis('KeyE','KeyQ') || pad.roll,brake,
     fire:!!pressed('Mouse0','KeyJ','Space') || pad.fire,kinetic:!!pressed('Mouse2','KeyK','ControlLeft','ControlRight','MetaLeft','MetaRight') || pad.kinetic,
-    pdTarget:contactHud.selectedContact() ?? '',
+    pdTarget:contactHud.selectedContact() ?? '',targetPart:contactHud.selectedPart(),
     overdrive:physical.has('ShiftLeft') || physical.has('ShiftRight'),
     interact:pad.interact,choice:'',power:'',...extra},
     {blocked:flightInputBlocked(),airborne:!!pilot&&!pilot.docked,assisted:flightAssist,fullMomentum:chartState?.fullMomentum,autopilot:!!(pilot?.gateStage||pilot?.interceptStage)});
@@ -619,6 +635,7 @@ window.addEventListener('keydown',event => {
       return;
     }
     if(!event.shiftKey && ['KeyY','KeyU'].includes(event.code)){event.preventDefault();if(!event.repeat)selectNearestToSight(event.code==='KeyU');return;}
+    if(event.code===PART_KEY && !event.shiftKey){event.preventDefault();if(!event.repeat && contactHud.nextPart())audio?.control('relay');return;}
     if(!event.shiftKey && event.code==='Digit4'){event.preventDefault();if(!event.repeat)flightShortcuts.openDialog(()=>byId('openActivities').click());return;}
     if(event.shiftKey && event.code==='Digit9'){event.preventDefault();if(!event.repeat)selectInSights();return;}
     if(event.code==='KeyL' && !event.shiftKey && !flightPointer.flying){
@@ -886,7 +903,7 @@ function draw(state) {
       rescueCourse=undefined;
     }
   }
-  const sectorName=(state.systemName || systemNames[systemId] || 'Epsilon').toUpperCase()+' SYSTEM  /  '+(state.missionSystem?.year || 2258);
+  const sectorName=(state.systemName || systemNames[systemId] || 'Epsilon').toUpperCase()+' SYSTEM  /  '+(state.missionSystem?.shownYear || state.missionSystem?.year || 2258);
   if(sector.textContent!==sectorName)sector.textContent=sectorName;
   localSites=state.sites;
   const own=state.pilots.find(p=>p.id===room.sessionId);
@@ -907,11 +924,8 @@ function draw(state) {
   if(escort?.waypoint && 'escort:'+state.distress.id===waypointOverride){
     localSites=[...localSites,{id:waypointOverride,kind:'escort-rendezvous',name:escort.destinationName,radius:100,...escort.waypoint}];
   }
-  const operation=state.missionSystem?.active;
-  if(operation?.position && operation.systemId===systemId && !operation.siteId && !operation.targetId){
-    const [x,y,z]=operation.position;
-    localSites=[...localSites,{id:'operation-'+operation.runId,name:operation.navigationLabel || operation.nodeTitle || operation.title,x,y,z,radius:100,kind:'mission'}];
-  }
+  const operation=operationSite(state.missionSystem?.active,systemId);
+  if(operation)localSites=[...localSites,operation];
   if(state.mining?.waypoint)localSites=[...localSites,state.mining.waypoint];
   if(state.mining?.contact)localSites=[...localSites,state.mining.contact];
   if(state.mining?.prospect)localSites=[...localSites,state.mining.prospect];
@@ -937,9 +951,11 @@ function draw(state) {
   renderer.update(state,room.sessionId);
   const wasPlayingBeat=missionBeats.live();
   missionBeats.update(state.missionBeats,normalBeatFlight());
-  const intercept=pilot?.interceptStage;
-  const cue=state.battleCue ?? (intercept && {id:'intercept:'+systemId,...intercept.target,members:[]});
-  battleCue.update(cue,normalBeatFlight()&&!state.hyper?pilot:null,!!intercept);
+  const {cue,followed}=battleMark(state,systemId,pilot);
+  battleCue.update(cue,normalBeatFlight()&&!state.hyper?pilot:null,followed);
+  // Another waypoint replaces the battle being followed.
+  if(cue?.tracked&&waypointOverride&&waypointOverride!==battleWaypoint)room?.send('cancelCourse');
+  battleWaypoint=waypointOverride;
   if(!wasPlayingBeat&&missionBeats.live()&&pilot?.training?.technique)room?.send('pilotTechnique','cancel');
   const nuclear=nuclearLaunchAlert(state,performance.now()/1000,!!pilot&&!pilot.docked&&!pilot.jump&&!pilot.trainingRecoverySeconds);
   const nuclearOutput=byId('nuclearLaunchWarning');
@@ -993,31 +1009,21 @@ function draw(state) {
     legKey=nextLeg;
   }
   if((legChanged || waypointFinished) && objectiveHop && !waypointOverride){byId('routeChoice').value=objectiveHop;missionRouteSelected=true;}
-  let missionTarget;
-  if(focus?.systemId===systemId) {
-    const target=findNavigationContact(state,focus.entityId);
-    if(target)missionTarget=missionNavigationEntity(target.entity,target.group,state.missionSystem?.active?.objectiveType,pilot);
-    missionTarget??=localSites.find(s=>s.id===focus.siteId);
-  } else if(objectiveHop)missionTarget=state.sites.find(s=>s.kind==='gate');
-  if(missionTarget)missionTarget={...missionTarget,objectiveLabel:objectiveHop?'Gate to '+state.routes.find(r=>r.destination===objectiveHop)?.name:missionTarget.name};
-  // The one green marker on the open lane: the sim's hyper.transmission (hyper-site-nav.mjs), drawn like any objective.
-  if(hyperLane)missionTarget=hyperTransmissionTarget(globalThis.b5HyperOverride && state.hyper ? {...state,hyper:{...state.hyper,...globalThis.b5HyperOverride}} : state) ?? missionTarget;
   chart.refresh(state);
   const prizeWaypoint=plottedPrize && {...plottedPrize.entity,group:plottedPrize.group,radius:plottedPrize.entity.disabled?BOARDING_RADIUS:210};
   const plottedTarget=waypointOverride && (secondScan || prizeWaypoint || localWaypoint);
-  const radioDestination=missionNavigationDestination(plottedTarget,missionTarget);
-  destination = radioDestination || state.sites[0];
-  if(destination)destination=interactionPoint(destination);
+  const marks=flightMarks({state,systemId,pilot,sites:localSites,focus,hop:objectiveHop,plotted:plottedTarget,
+    lane:hyperLane&&(globalThis.b5HyperOverride && state.hyper ? {...state,hyper:{...state.hyper,...globalThis.b5HyperOverride}} : state)});
+  const {missionTarget,toBattle,chosen:radioDestination}=marks;
+  destination=marks.destination;
   if(destination?.kind==='gate' && rescueCourse && rescueCourse.systemId!==systemId)
     destination={...destination,name:'Gate to '+systemNames[rescueCourse.systemId]+' · Mayday from '+rescueCourse.name};
-  if(missionTarget)missionTarget=interactionPoint(missionTarget);
-  // The battle cue owns the bearing during an intercept. A default port
-  // marker would direct the pilot away from the plotted formation.
-  if(intercept && cue)destination={...cue,name:'Battle intercept'};
-  contactHud.update(state,pilot,intercept?null:destination,missionTarget,minerals);
+  contactHud.update(state,pilot,toBattle?null:destination,missionTarget,minerals);
   // Customs scan: the ring around the scanner at its real trigger range, and a warning tone on entering 1.5 times that range.
   const scan=pilot && !pilot.docked ? state.missionSystem?.active?.detection : undefined;
-  renderer.setScanRing(scan && scan.systemId===systemId ? {entityId:scan.entityId,range:scan.range,scanning:scan.inside && scan.progress>0} : null);
+  // While there is cover to hide in, its outline is the one thing to steer by, so the ring stays off.
+  renderer.setScanRing(scan && scan.systemId===systemId && !scan.cover ? {entityId:scan.entityId,range:scan.range,scanning:scan.inside && scan.progress>0} : null);
+  renderer.setCover(scan && scan.systemId===systemId ? scan.cover : null);
   if(scanWarning(scan))audio?.control('scanWarning');
   const nav = destination && directionTo(pilot,destination);
   byId('faceHint').hidden=!nav || !!chartState?.fullMomentum;
@@ -1040,6 +1046,7 @@ function draw(state) {
     fill.style.width=(level ?? 0)+'%';
     if(mark){mark.hidden=false;mark.style.left=percent(pilot.overdriveFloor ?? 15,capacitorMax)+'%';}
   }
+  powerSurge.update(pilot);
   const overdriveTag=byId('overdriveTag');
   overdriveTag.hidden=pilot.overdrive!==true;
   if(overdriveWas!==(pilot.overdrive===true)){
@@ -1052,7 +1059,10 @@ function draw(state) {
   dryFireTick(triggerDown);
   const dryFireLine=byId('dryFire');
   if(dryFireLine.hidden===false && performance.now()>dryFireUntil)dryFireLine.hidden=true;
-  setText(byId('hullLabel'),(pilot.hullId || 'meridian').toUpperCase());
+  // A mission can have the ship answer to another name (node field `disguise`).
+  const disguise=state.missionSystem?.active?.disguise,hullLabel=byId('hullLabel');
+  setText(hullLabel,(disguise || pilot.hullId || 'meridian').toUpperCase());
+  hullLabel.classList.toggle('disguised',!!disguise);
   const states=secondary.map(w=>({w,state:w.mountId===activeFit.secondary?.mountId?pilot:pilot.weaponControls?.[w.mountId] ?? {}}));
   const charge=states.filter(({w})=>w.chargeSeconds);
   const seekers=states.filter(({w})=>w.primitive==='guided_projectile');
@@ -1127,16 +1137,15 @@ function draw(state) {
   const stageText=routeStatusText(state.course,pilot,jumping);
   setText(byId('transitNotice'),jumping ? jumpHint[state.jump.phase] : stageText || (nearbySite?.kind==='gate' ? state.jumpMessage : ''));
   // Route strip: "Next: Tau Ceti · 4 jumps to Narn", with the cancel control.
-  const strip=pilot.interceptStage?'Battle intercept · Steer to take the helm':routeStripText(state.course);
+  const strip=pilot.interceptStage?'Battle intercept · Steer to take the helm':state.battleCue?.tracked?'Battle marked · You have the helm':routeStripText(state.course);
   byId('routeStrip').hidden=!strip;
   setText(byId('routeStripText'),strip);
   setText(byId('routeStripStatus'),strip && !(state.course?.auto===false && !pilot.gateStage)?stageText:'');
-  // The gate names where it leads for this pilot; the lane lights for the pilot whose route or staging uses it.
+  // The gate names where it leads for this pilot.
   const stageName=pilot.gateStage && (state.routes.find(r=>r.destination===pilot.gateStage.destination)?.name || systemNames[pilot.gateStage.destination]);
   renderer.setGateRoute({
     text:gateLabelText({course:state.course,selectedName:byId('routeChoice').selectedOptions[0]?.text.replace(/ · \d+ hops?$/,''),
       stage:pilot.gateStage && {...pilot.gateStage,destinationName:stageName}}),
-    lane:gateLaneActive({course:state.course,stage:pilot.gateStage}) && !jumping,
   });
   if(nearbySite?.kind==='gate') {
     // X is docking only: the gate button is a plain button, with Shift+X as its key.
@@ -1148,6 +1157,7 @@ function draw(state) {
   contactHud.siteInteraction(siteOwnsInteraction(nearbySite,!byId('dock').hidden&&!byId('dock').disabled));
   if (pilot.docked && byId('port').hidden) {reset();stopMeasurement();}
   byId('port').hidden = !pilot.docked;
+  byId('port').toggleAttribute('data-empty',!!state.emptyPort);
   byId('hud').hidden = !!pilot.docked;
   if (pilot.docked) {
     const port=state.portDirectory?.find(p=>p.id===pilot.portId) || portById.get(pilot.portId ?? 'station') || {id:'unlisted',name:'Local port',berth:'Arrivals',kind:'station',services:{}};
@@ -1160,7 +1170,7 @@ function draw(state) {
     byId('port').setAttribute('aria-label',port.name+' arrivals');
     setText(byId('berthName'),port.name+' / '+port.berth);
     setText(byId('portTitle'),debrief ? (mission.choice === 'rescue' ? 'Two lives ashore' : 'Signal recovered') : port.berth);
-    byId('portReport').textContent = !debrief ? (port.arrivalReport || state.systemProfile?.brief || 'Local traffic control has cleared your berth.') : mission.choice === 'rescue' ?
+    byId('portReport').textContent = !debrief ? (arrivalReportOf(port,state.groundLook) || state.systemProfile?.brief || 'Local traffic control has cleared your berth.') : mission.choice === 'rescue' ?
       'As Medlab wheels her mate inside, Inez asks for a handset. “Tell New Harbor it was the Mercy Bell I heard at Relay Nine. Somebody changed her orders.” A station tender is marking the wreck.' :
       'The survey desk plays back one line twice. “Mercy Bell, change course at Relay Nine.” Dispatch is checking who issued that order. Flight Control has sent the rescue cutter to the Tau Ceti pod.';
     const craft=state.traffic?.[0];
@@ -1231,6 +1241,7 @@ function lobby(message,isError,refreshRoster=false) {
   byId('brief').hidden=false; byId('hud').hidden=true; byId('port').hidden=true;
   pilotEntry.returned(refreshRoster);
   showStatus(message,isError);
+  void pageVersion.renew();
 }
 byId('launch').addEventListener('submit',async event => {
   event.preventDefault(); if (!renderer || launch.disabled) return;
@@ -1240,8 +1251,9 @@ byId('launch').addEventListener('submit',async event => {
     inviteField.reportValidity(); return;
   }
   try {
+    if(await pageVersion.renew())return;// the server was updated while this page was open
     const options = await pilotEntry.joinOptions(() => {
-      audio=createFlightAudio();audio.setMuted(byId('mute').checked);void audio.resume();
+      audio=createFlightAudio();applyMute();void audio.resume();
     });
     if (!options) return;
     showStatus('Requesting departure clearance…',false);
@@ -1276,7 +1288,7 @@ byId('launch').addEventListener('submit',async event => {
       pilot=undefined;audio?.update(null,null);showLinkLoss(false);
     }
     function bindRoom(connection,isArchive=false){
-      let waitingForSnapshot=false,lastOffers=[],lastRoster=[];
+      let waitingForSnapshot=false,lastRoster=[];const kept=new Map();
       if(!isArchive)clearOriginCache=()=>{lastRoster=[];};
       connection.onMessage('comms',message=>{if(active&&room===connection)operations.receive(message);});
       connection.onMessage('pilotTrainingAllocationResult',message=>{
@@ -1286,8 +1298,10 @@ byId('launch').addEventListener('submit',async event => {
       connection.onMessage('bondedStorage',message=>{diag.answered('bondedStorage');if(active&&room===connection)bondedStorage.receive(message);});
       connection.onMessage('state',state=>{
       if(room!==connection || (!active && !waitingForSnapshot))return;
-      // The server sends the mission offer list on change only; keep the last one.
-      if(state.missionSystem){if(state.missionSystem.offers)lastOffers=markStable(state.missionSystem.offers);else state.missionSystem.offers=lastOffers;}
+      // The server sends the large parts that seldom change on change only; keep the last one of each.
+      if(state.missionSystem){withKept(state.missionSystem,missionParts,kept);markStable(state.missionSystem.offers??=[]);}
+      withKept(state,stateParts,kept);
+      const mine=state.pilots?.find(p=>p.id===room.sessionId)?.account;if(mine)withKept(mine,accountParts,kept);
       // The friendly-pilot roster comes on change and about once a second; keep the last one between messages.
       if(state.roster)lastRoster=state.roster;else state.roster=lastRoster;
       // A blind exit (Shift+X, or drifting past the edge) leaves the lane in one snapshot: the whole client view stays on the last lane state
@@ -1331,7 +1345,7 @@ byId('launch').addEventListener('submit',async event => {
         if(isArchive){if(room===connection)replayUi.receive(message);return;}
         if(message.action==='returned'){
           if(room!==joined&&(!archive||room!==archive))return;
-          joiningReplay=false;const old=archive;archive=undefined;clearRoomView(false);clearOriginCache();replayUi.reset();room=joined;active=true;
+          joiningReplay=false;const old=archive;archive=undefined;clearRoomView(false);clearOriginCache();room=joined;active=true;audio?.closing(replayUi.returned());replayUi.reset();
           if(old)void old.leave();if(message.reason==='connectionLost')replayUi.connectionLost();send();return;
         }
         if(message.action==='start'&&message.ok){
@@ -1343,6 +1357,7 @@ byId('launch').addEventListener('submit',async event => {
           }catch{if(!joiningReplay)return;joiningReplay=false;joined.send('campaignReplay',{action:'cancel'});replayUi.receive({action:'start',ok:false,reason:'The replay connection failed. Your campaign flight is returning.'});}
           return;
         }
+        if(message.action==='record'&&!message.ok)audio?.closing(false);
         if(room===joined)replayUi.receive(message);
       });
     }
@@ -1357,8 +1372,8 @@ byId('launch').addEventListener('submit',async event => {
 });
 try {
   const canvas=byId('space');
-  renderer=await createFlightScene(canvas,(project,width,height,boresight,leadPoint,leadRadiusPx,targetViewActive,forwardPoint,targetViewTransition,lookingAtBattle)=>{
-    contactHud.frame(project,width,height,boresight,leadPoint,leadRadiusPx,targetViewTransition||lookingAtBattle);
+  renderer=await createFlightScene(canvas,(project,width,height,boresight,leadPoint,leadRadiusPx,targetViewActive,forwardPoint,targetViewTransition,lookingAtBattle,partPoint)=>{
+    contactHud.frame(project,width,height,boresight,leadPoint,leadRadiusPx,targetViewTransition||lookingAtBattle,partPoint);
     battleCue.draw(project,width,height);
     byId('targetViewLabel').hidden=!targetViewActive;
     const marker=byId('forwardEdgeMarker'),edge=(targetViewActive||lookingAtBattle) && forwardEdge(boresight ?? forwardPoint,width,height);
@@ -1373,6 +1388,7 @@ try {
   applyFeel();
   homeMenu=createHomeMenu({renderer,canvas,onError:error=>diag.error(error,'home-menu'),reducedMotion:()=>!feel.cameraMotion||!!reducedMotion?.matches});globalThis.b5HomeMenu=homeMenu;homeMenu.start(); // warm the simulation up while the roster loads; read-only diagnostics (info) and a tool hook (start) for tools/validation checks
   await pilotEntry.prepare();
+  {const notice=pageVersion.notice();if(notice)showStatus(notice,false);}
 } catch(error) {
   status.classList.add('error');status.textContent='Flight view unavailable. '+error.message;
 }

@@ -15,6 +15,7 @@ import {fleetWaypoint} from './fleet-clearance.mjs';
 import {NPC_ALLOCATION,npcDrive} from './npc-energy.mjs';
 import {flightLoadouts} from './flight-content.mjs';
 import {captainTiers} from './npc-captains.mjs';
+import {engineFactor} from './capital-parts.mjs';
 import hullData from '../../content/systems/npc-hull-performance.json' with {type:'json'};
 import npcTactics from '../../content/systems/npc-tactics.json' with {type:'json'};
 
@@ -51,7 +52,8 @@ export const behaviourThrottle=name=>npcTactics.throttle[name];
 /** What this ship can do right now: hull limits with the crew's turn factor, and the crew's throttle ceiling (use throttle*crewThrottle*speedLimit). */
 export function npcLimits(craft){
   const performance=hullPerformance(craft.hullId),crew=crewFactors(craft);
-  return {speedLimit:performance.speedLimit,accel:performance.ratedAcceleration*eliteThrustFactor(craft),yaw:performance.yawLimit*crew.turn,pitch:performance.pitchLimit*crew.turn,crewThrottle:crew.throttle};
+  const engines=engineFactor(craft);// a capital ship with its engines shot out (capital-parts.mjs)
+  return {speedLimit:performance.speedLimit*engines,accel:performance.ratedAcceleration*eliteThrustFactor(craft)*engines,yaw:performance.yawLimit*crew.turn*engines,pitch:performance.pitchLimit*crew.turn*engines,crewThrottle:crew.throttle};
 }
 /** Speed (m/s) a behaviour asks for: its throttle fraction x the crew throttle x the ship's speed limit. */
 export const behaviourSpeed=(craft,name)=>{const limits=npcLimits(craft);return limits.speedLimit*Math.min(1,limits.crewThrottle*behaviourThrottle(name));};

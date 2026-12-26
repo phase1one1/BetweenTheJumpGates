@@ -92,7 +92,9 @@ export function validateFailureBranches(node,predicate,keys,fail){
   if(!node.onFailure||!Array.isArray(entries)||entries.length<1||entries.length>8)
     fail('failureBranches needs one to eight entries and a fallback');
   for(const entry of entries){
-    keys(entry,['cause','when','next'],'failure branch');
+    // `turn`: the step did not fail, the story took a turn (an offer over the radio, extra time that ran out). It is recorded as done.
+    keys(entry,['cause','when','next','turn'],'failure branch');
+    if(entry.turn!==undefined&&entry.turn!==true)fail('failure branch turn must be true');
     if(typeof entry.next!=='string'||!entry.next||entry.cause===undefined&&entry.when===undefined)
       fail('failure branch needs a condition and an outcome');
     if(entry.cause!==undefined&&(!['timeout','objective','condition'].includes(entry.cause)

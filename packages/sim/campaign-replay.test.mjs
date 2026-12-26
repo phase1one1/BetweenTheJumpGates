@@ -41,6 +41,17 @@ test('every live chapter definition prepares from version 7 member evidence',()=
     assert.deepEqual(replay.checkpoint.berth,{systemId:'epsilon',portId:'station'});
   }
 });
+test('a mission can be replayed when later missions stand before it in the save, without their story facts',()=>{
+  for(const definition of definitions){
+    const {region,pilot,state,original}=setup(definition);
+    // A pilot who flies a mission again leaves the later missions of the first time above it in the list.
+    const flown=missionDefinitions.map((other,i)=>({...structuredClone(original),id:'flown-'+i,definitionId:other.id,definitionSnapshot:structuredClone(other),history:Object.keys(other.nodes).map(node=>({node}))}));
+    state.runs.unshift(...flown);
+    const replay=prepareCampaignReplay(region,pilot,original.id,missionDefinitions);assert.ok(replay.ok,definition.id+': '+replay.reason);
+    if(definition.id==='ch4-apotheosis')assert.equal(replay.region.missionGraph.flags['canon.ancientsDeparted'],undefined);
+    if(definition.id==='ch4-endgame')assert.equal(replay.region.missionGraph.flags['canon.ancientsDeparted'],true,'what came before it still counts');
+  }
+});
 test('terminal chapter outcomes are listed independently of reward-worker eligibility',()=>{
   const {region,pilot,state,original}=setup();
   original.rewardV2={slots:{'pilot-key':{},other:{}},frozen:{claims:{'pilot-key':{worker:true},other:{worker:true}}}};
@@ -264,7 +275,7 @@ test('replacing Mind War never changes the separately consumed Morden lead',()=>
 test('a real Mind War replay follows the other branch and replaces only its narrative outcome',()=>{
   const c=evaluateMindWar({coop:false,choice:'register'}),account=JSON.stringify(c.pilot.account),year=c.graph().year;
   const replay=prepareCampaignReplay(c.region,c.pilot,c.run().id,missionDefinitions);assert.ok(replay.ok,replay.reason);
-  const {region,pilot,run}=replay,choices={ask:'fly',corps:'unregistered',ashore:'homeward'};
+  const {region,pilot,run}=replay,choices={ask:'fly',corps:'later',ramp:'unregistered',ashore:'homeward'};
   for(let steps=0;steps<30&&run.stage==='active';steps++){
     const node=run.definitionSnapshot.nodes[run.node],objective=node.objective;
     if(objective.type==='choice'){

@@ -19,6 +19,13 @@ export function blurLayer(ctx,layer,px){
   ctx.filter='blur('+px+'px)';ctx.drawImage(layer.canvas||layer,0,0);ctx.filter='none';
 }
 
+// A wave that repeats across a tile of `size` pixels (a power of two), as wave(a*x+b*y) with whole-number frequencies a and b.
+// Tiling mottle and rib fields sum many of these per pixel: a lookup replaces the sine.
+export function tileWave(size,phase){
+  const table=Float64Array.from({length:size},(_,i)=>Math.sin(2*Math.PI*i/size+phase)),mask=size-1;
+  return i=>table[i&mask];
+}
+
 // paint(ctx,w,h) runs on a scratch canvas; the result is copied into a new DynamicTexture. invertY is the flag
 // passed to tex.update (the default, true, is the right one for every wrapped or clamped hull texture so far).
 export function canvasTexture(scene,label,w,h,paint,wrap,invertY=true){

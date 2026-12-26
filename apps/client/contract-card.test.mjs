@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {routeLine,contractMeta,contractTerms,boardHead,renderContractDetail,plateOf} from './contract-card.mjs';
+import {routeLine,contractMeta,contractTerms,boardHead,renderContractDetail,plateOf,quietTag,warLine} from './contract-card.mjs';
 import {createContractBoard,chooseRow} from './contract-board.mjs';
 import {buildMissionSteps} from '../../packages/sim/mission-brief.mjs';
 import {generateMissionContracts} from '../../packages/sim/mission-contracts.mjs';
@@ -29,7 +29,7 @@ const all=(n,pred)=>{const out=[];walk(n,x=>{if(pred(x))out.push(x);});return ou
 function boardRows(year=2258,epoch=0){
   const region=newRegion(),world=region.get('epsilon');
   addPilot(world,'ace','Ace');
-  const pilot=world.pilots.get('ace');pilot.legalId='seat:ace';pilot.account.credits=1000;
+  const pilot=world.pilots.get('ace');pilot.legalId='seat:ace';pilot.account.credits=1000;pilot.account.contractLevel=3;// may take an operation
   const definitions=[...missionDefinitions,...generateMissionContracts('contracts-test',year,epoch,{flags:{}})];
   advanceMissionSystem(region,0,definitions);
   place(region,pilot,'epsilon',{portId:'station'});
@@ -73,7 +73,7 @@ test('the terminal rows give short standing lines, a short meta line and a board
     assert.ok(!/^Helps /.test(row.contract.changes.join(' ')),row.id);
     assert.ok(terms.Route,row.id+' has no route');
     const meta=contractMeta(row.contract,contractTemplateOf(row.id));
-    assert.match(meta,/^[A-Z][a-z]+ · (No jump|\d+ jumps?) · (Level \d+|No combat)$/,row.id);
+    assert.match(meta,/^(Supply|[A-Z][a-z]+ · (No jump|\d+ jumps?)) · (Level \d+|No combat|No fight in the job)$/,row.id);
     assert.ok(!/light opposition/i.test(meta),row.id);
     assert.match(boardHead(row.contract),/^Posted by /);
   }
@@ -168,4 +168,11 @@ test('a blocked contract is flagged in the list and its Accept stays disabled',(
     const accept=all(root,n=>n.tag==='button'&&n.textContent==='Accept and track');
     assert.equal(accept.length,1);assert.equal(accept[0].disabled,true);
   }finally{delete globalThis.document;}
+});
+
+test('a job without a fight says so truthfully in a war zone, and claims no raised opposition',()=>{
+  const quiet={war:2,threat:null,jumps:1},fight={war:2,threat:'Two raiders',level:4,jumps:1};
+  assert.equal(quietTag({war:0}),'No combat');assert.equal(quietTag(quiet),'No fight in the job');
+  assert.match(warLine(quiet),/pay is raised/);assert.match(warLine(quiet),/may attack you/);assert.doesNotMatch(warLine(quiet),/opposition|level, pay/);
+  assert.match(warLine(fight),/level, pay and opposition are raised/);
 });

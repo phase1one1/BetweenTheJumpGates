@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import {missionDefinitions as authored,legacyMissionDefinitions} from '../../content/missions/index.mjs';
 import envelope from '../../content/consequences/envelope.json' with {type:'json'};
 import {generateMissionContracts} from './mission-contracts.mjs';
-import {MAX_EPILOGUE_LENGTH,validateMissionDefinitions} from './mission-graph.mjs';
+import {MAX_EPILOGUE_LENGTH,forksOnPath,validateMissionDefinitions} from './mission-graph.mjs';
 import {missionVersionProblems} from './mission-version-hashes.mjs';
 
 import {createRegion} from './regional.mjs';
@@ -21,10 +21,15 @@ import {accountConsequences,applyAccessChanges,applyContactChanges} from './cons
 import {psiRecord} from './psi-heat.mjs';
 import {psiTierOfHeat} from './consequences.mjs';
 import {licenseLevel} from './faction-duty.mjs';
+import {missionNeeds} from './mission-brief.mjs';
+import {occupiedHold} from './cargo.mjs';
+import {personalWithPull} from './pull.mjs';
+import {commodityRows,commodityTotal} from './commodity-market.mjs';
+import {effectivePrices} from './war-economy.mjs';
 
 test('retarget stand-off is bounded and works without the legacy movement flag',()=>{
-  const definition=structuredClone(legacyMissionDefinitions.find(item=>item.id==='ch3-shadow-dancing'));
-  const definitions=legacyMissionDefinitions.map(item=>item.id===definition.id?definition:item);
+  const definition=structuredClone(authored.find(item=>item.id==='ch3-shadow-dancing'));
+  const definitions=authored.map(item=>item.id===definition.id?definition:item);
   const effect=definition.nodes.coverCivilians.events.find(event=>event.id==='switch-last-light').effects[0];
   assert.doesNotThrow(()=>validateMissionDefinitions(definitions));
   effect.combatStandoff=0;
@@ -64,21 +69,28 @@ test('the six canon milestone flags are set by authored campaign missions at the
   const expected={
     'canon.gorashShadowStrike':['ch2-twilight/surrender'],
     'canon.narnSurrender':['ch2-twilight/surrender'],
+    // The declaration of war opens 2.2; the news at the end of chapter 1 stops at "close to war".
+    'canon.narnWarDeclared':['ch2-coming-of-shadows/war'],
     // P5 chapter 2: The Fall of Night reveals the Vorlons (a patron reveal flag read by the pull hint, not an envelope milestone).
     'canon.vorlonsRevealed':['ch2-twilight/fall','ch2-twilight/fallAfter','ch2-twilight/fallLost'],
     // P5 chapter 3: 3.1 Severed Dreams secedes (and its failure ending too); 3.3 reveals the Shadows on every route; Proxima's
     // independence moves to the hearing that follows it (4.3's predecessor) when campaign-patients is merged into 3.1.
     'canon.b5Secession':['ch3-severed-dreams/secede','ch3-severed-dreams/wardLost'],
-    'canon.shadowsRevealed':['ch3-shadow-dancing/drift','ch3-shadow-dancing/launchConvoy','ch3-shadow-dancing/line'],
+    'canon.shadowsRevealed':['ch3-shadow-dancing/hold','ch3-shadow-dancing/launchConvoy','ch3-shadow-dancing/line'],
     // Kosh is killed between 3.2 and 3.3 (Interludes and Examinations): 3.3 opens on it, so his broker scenes can close.
     'canon.koshDead':['ch3-shadow-dancing/call'],
+    // Who is away from the venues (the `away` rows in canon-speakers.json): every ending of 3.3 loses Sheridan and Garibaldi, 4.1 opens with both
+    // back, and 4.3 opens with Garibaldi gone to Mars, until Earth is free.
+    'canon.captainAndChiefMissing':['civilianDebrief','civilianLostDebrief','lineLost','mercyLost','nafter','packageLostDebrief','podsLost','sorelDebrief','sorelLostDebrief','sorelRecoveryDebrief','vafter'].map(node=>'ch3-shadow-dancing/'+node),
+    'canon.captainAndChiefReturned':['ch4-apotheosis/call'],
+    'canon.garibaldiOnMars':['side-proxima/call'],
     // Chapters 4-5 (2026-12-03): the Giants and Witness missions are merged into 4.3 and 5.1, which now write the flags they wrote.
     'canon.proximaIndependence':['ch4-into-the-fire/quiet','ch4-into-the-fire/relieved'],
     'canon.zagrosBlockadeLifted':['ch4-into-the-fire/quiet','ch4-into-the-fire/relieved'],
-    'canon.allianceFounded':['ch5-tragedy/terms'],
-    // Chapter 4: Narn is freed in 4.2 (The Long Night); the ancients leave at the end of 4.3 (Into the Fire). Kar'Desh's flag is
+    'canon.allianceFounded':['ch5-cheap-seats/berth','ch5-tragedy/terms'],
+    // Chapter 4: Narn is freed in The Long Night, won or lost, or by the end of 4.2 (Into the Fire), where the ancients leave. Kar'Desh's flag is
     // written by its bodyStrike effect, not a flag effect. Story-state flags, not envelope milestones.
-    'canon.narnFreed':['ch4-long-night/rising'],
+    'canon.narnFreed':['ch4-into-the-fire/quiet','ch4-into-the-fire/relieved','ch4-long-night/rising','ch4-long-night/seized'],
     'canon.ancientsDeparted':['ch4-into-the-fire/quiet','ch4-into-the-fire/relieved'],
     // Chapter 4 civil war (plan ch4-civil-war.md): 4.3 wounds Ivanova as `cover` begins; 4.4 frees Mars and Earth and closes on Marcus.
     // 4.4's failure exits (glassed, chorusLost) write the same canon: failure does not decide history (review 2026-12-05).
@@ -87,11 +99,11 @@ test('the six canon milestone flags are set by authored campaign missions at the
     'canon.earthLiberated':['ch4-endgame/chorusLost','ch4-endgame/glassed','ch4-endgame/quiet'],
     'canon.clarkDead':['ch4-endgame/chorusLost','ch4-endgame/glassed','ch4-endgame/quiet'],
     'canon.marcusDied':['ch4-endgame/chorusLost','ch4-endgame/glassed','ch4-endgame/marcus'],
-    // Chapter 5 finale (plan ch5-season5.md): 5.4 crowns Londo and takes Centauri Prime out of the Alliance; the lost line writes the same canon.
+    // Chapter 5 finale (plan ch5-season5.md): 5.6 crowns Londo and takes Centauri Prime out of the Alliance; the lost line writes the same canon.
     'canon.centauriWithdrawn':['ch5-fall/broken','ch5-fall/crowning'],
     'canon.londoEmperor':['ch5-fall/broken','ch5-fall/crowning'],
   };
-  const storyState=['canon.vorlonsRevealed','canon.shadowsRevealed','canon.koshDead','canon.narnFreed','canon.ancientsDeparted','canon.ivanovaWounded','canon.marsFreed','canon.earthLiberated','canon.clarkDead','canon.marcusDied','canon.centauriWithdrawn','canon.londoEmperor'];
+  const storyState=['canon.captainAndChiefMissing','canon.captainAndChiefReturned','canon.garibaldiOnMars','canon.narnWarDeclared','canon.vorlonsRevealed','canon.shadowsRevealed','canon.koshDead','canon.narnFreed','canon.ancientsDeparted','canon.ivanovaWounded','canon.marsFreed','canon.earthLiberated','canon.clarkDead','canon.marcusDied','canon.centauriWithdrawn','canon.londoEmperor'];
   assert.deepEqual(Object.fromEntries(Object.entries(found).map(([key,set])=>[key,[...set].sort()])),expected);
   assert.deepEqual([...envelope.flags].sort(),Object.keys(expected).filter(key=>!storyState.includes(key)).sort(),'every registered canon flag has a source');
   // No generated contract can write a canon flag.
@@ -110,7 +122,7 @@ test('every changed mission definition has a new version, recorded in the versio
     assert.ok(!legacyMissionDefinitions.some(item=>item.id===id),id+' is merged into chapter 2 or the compact scenes and deleted');
   for(const id of ['campaign-nightwatch','campaign-patients','telepath-volunteer','pier-petition','pier-wayfarer','pier-holding','corps-courier','corps-quiet-word'])
     assert.ok(!legacyMissionDefinitions.some(item=>item.id===id),id+' is merged into chapter 3 or cut and deleted');
-  // Chapters 4-5: Giants and Witness went into 4.3 Into the Fire and Endgame, Peace into 5.2, telepath-home into 5.1, the remembrance into side-remembrance.
+  // Chapters 4-5: Giants and Witness went into 4.3 Into the Fire and Endgame, Peace into 5.3, telepath-home into 5.1, the remembrance into side-remembrance.
   for(const id of ['campaign-giants','campaign-witness','campaign-peace','telepath-home','culture-remembrance'])
     assert.ok(!legacyMissionDefinitions.some(item=>item.id===id),id+' is merged into chapter 4 or 5 and deleted');
 });
@@ -131,8 +143,8 @@ const arcIds=['corps-stand-down','convoy-clinic-stock','convoy-zagros','convoy-v
 test('the four remaining arcs are refusable at every step, and any definition that declares a chapter obeys the fork and canon-grounding rules',()=>{
   const ids=arcIds;
   assert.equal(authored.filter(item=>ids.includes(item.id)).length,4);
-  assert.deepEqual(authored.filter(item=>item.chapter===3).map(item=>item.id),['compact-vorlon-quill','compact-vorlon-quill-break','ch3-severed-dreams','ch3-ship-of-tears','ch3-shadow-dancing','side-pier','ranger-quiet-cargo','ranger-long-watch']);
-  assert.deepEqual(authored.filter(item=>item.chapter===1).map(item=>item.id),['ch1-firing-line','ch1-mind-war','ch1-chrysalis','side-foundry','side-elder']);
+  assert.deepEqual(authored.filter(item=>item.chapter===3).map(item=>item.id),['compact-vorlon-quill','compact-vorlon-quill-break','ch3-severed-dreams','ch3-ship-of-tears','ch3-shadow-dancing','side-pier','ranger-quiet-cargo','ranger-long-watch','side-quiet-road']);
+  assert.deepEqual(authored.filter(item=>item.chapter===1).map(item=>item.id),['ch1-firing-line','ch1-mind-war','ch1-chrysalis','side-foundry','side-elder','side-raider-yard']);
   assert.deepEqual(authored.filter(item=>item.chapter===2).map(item=>item.id),['ch2-geometry','ch2-coming-of-shadows','ch2-twilight','side-missing','side-body','side-kindness','compact-vorlon','compact-vorlon-break','compact-shadow','compact-shadow-break']);
   // Every arc opens with a choice node that can be declined or refused, or is a plain objective with no penalty for walking away.
   for(const id of ids){
@@ -142,13 +154,14 @@ test('the four remaining arcs are refusable at every step, and any definition th
   // Chapter definitions (P5) must declare canon grounding when they are campaign missions; the validator enforces the fork rules at load.
   for(const definition of authored.filter(item=>item.chapter!==undefined)){
     assert.ok(definition.kind!=='campaign'||definition.canon,definition.id+' campaign missions declare canon {event, episode, year}');
-    const forks=Object.values(definition.nodes).filter(node=>(node.choices??[]).some(choice=>choice.pull!==undefined));
-    assert.ok(forks.length<=3,definition.id+' has at most three forks');
+    const forks=new Set(Object.entries(definition.nodes).filter(([,node])=>(node.choices??[]).some(choice=>choice.pull!==undefined)).map(([id])=>id));
+    assert.ok(forksOnPath(definition,forks)<=3,definition.id+' has at most three forks on any one path');
   }
   // The tier 4 resolution is authored, negative, and needs no fee on one of its two routes.
   const stand=effectsOf(byId('corps-stand-down')).filter(item=>item.effect.type==='psiHeat');
   assert.deepEqual(stand.map(item=>item.effect.amount),[-30,-30]);
   assert.equal(byId('corps-stand-down').requirements.psiHeat.min,80);
+  assert.deepEqual(byId('corps-stand-down').requirements.resolved,['ch1-mind-war'],'the Corps is introduced first');
   assert.ok(effectsOf(byId('corps-stand-down')).filter(item=>item.where==='choice:statement').every(item=>item.effect.type!=='credits'),'the statement route costs no credits');
 });
 
@@ -189,15 +202,19 @@ function achieve(c,objective){
     missionOrder(c.region,c.pilots[0],{action:'interact',runId:c.run.id,runRevision:c.run.revision},missionDefinitions);c.run.scanElapsed=objective.duration;}
 }
 // Plays a run to its end. `picks` maps node id to the choice id to take; any other choice node takes the first enabled choice.
-function play(c,picks={}){
+function play(c,picks={},{optional=false}={}){
   assert.ok(accept(c),c.state.notice);
   for(let attempts=0;attempts<120&&c.run.stage==='active';attempts++){
     const node=c.run.definitionSnapshot.nodes[c.run.node];
+    if(optional&&node.optional&&!c.run.optionalProgress?.status){// an optional scan starts by itself beside the ship
+      const {group,systemId,duration}=node.optional.objective,[ship]=findMissionEntities(c.region,c.run,group);move(c,c.pilots[0],systemId,[ship.x,ship.y,ship.z+100]);
+      for(let t=0;t<duration+1;t+=.25)advanceMissionSystem(c.region,.25,missionDefinitions);assert.equal(c.run.optionalProgress?.status,'complete');continue;}
     if(node.objective.type==='choice'){
       const options=missionSystemView(c.region,c.pilots[0],missionDefinitions).active.actions.filter(item=>item.action==='choose'&&item.enabled),want=picks[c.run.node];
       const option=want?options.find(item=>item.choiceId===want):options[0];assert.ok(option,c.id+'/'+c.run.node+' has the choice '+want);
       assert.ok(missionOrder(c.region,c.pilots[0],{action:'choose',runId:c.run.id,runRevision:c.run.revision,choiceId:option.choiceId},missionDefinitions),c.state.notice);
-    }else{achieve(c,node.objective);advanceMissionSystem(c.region,.05,missionDefinitions);}
+    }else{if(node.enterOnArrival&&node.objective.type==='smuggle'){move(c,c.pilots[0],node.objective.systemId,[0,9000,0]);advanceMissionSystem(c.region,.05,missionDefinitions);}// the scan run starts as the pilot flies in
+      achieve(c,node.objective);advanceMissionSystem(c.region,.05,missionDefinitions);}
   }
   assert.notEqual(c.run.stage,'active',c.id+' stuck at '+c.run.node);
   for(const pilot of c.pilots){const claim=c.run.rewardV2?.frozen?.claims?.[pilot.legalId];if(claim?.finish?.kind==='dock')move(c,pilot,claim.finish.systemId,[0,0,0],claim.finish.portId);collectSharedRewards(c.region,c.run,pilot);}
@@ -209,10 +226,10 @@ const lastFlag=(c,key)=>c.state.flags[key];
 // for canon voices is in canon-speakers.test.mjs.)
 
 test('2.2 The Coming of Shadows: the relief run records the berths, the lane and Ka’Dar’s survival, and Narn regard',()=>{
-  const c=play(context('ch2-coming-of-shadows',{prepare:pilots=>pilots.forEach(p=>applyAccessChanges(p.account,[{kind:'access',stationId:'epsilon',zone:'blue',grant:true}]))}),{berths:'list',lane:'warLane'});
+  const c=play(context('ch2-coming-of-shadows',{prepare:pilots=>pilots.forEach(p=>applyAccessChanges(p.account,[{kind:'access',stationId:'epsilon',zone:'blue',grant:true}]))}),{berths:'list'},{optional:true});
   assert.equal(c.run.stage,'success');
   assert.equal(lastFlag(c,'ch2.berths'),'list');assert.equal(lastFlag(c,'ch2.lane'),'warLane');assert.equal(lastFlag(c,'ch2.reliefSurvived'),true);
-  assert.equal(c.pilots[0].account.missionStanding.narn,3);assert.equal(c.pilots[0].account.missionStanding.centauri,-1);
+  assert.equal(c.pilots[0].account.missionStanding.narn,8);assert.equal(c.pilots[0].account.missionStanding.centauri,-3);
   assert.equal(lastFlag(c,'canon.gorashShadowStrike'),undefined,'the Gorash strike belongs to 2.3');
 });
 
@@ -221,7 +238,7 @@ test('2.3 The Long, Twilight Struggle surrenders Narn, strikes Gorash, reveals t
   assert.equal(c.run.stage,'success');assert.equal(c.state.year,2260);
   for(const key of ['canon.narnSurrender','canon.gorashShadowStrike','canon.vorlonsRevealed'])assert.equal(c.state.flags[key],true,key);
   assert.equal(lastFlag(c,'ch2.clinicCargo'),'declared');assert.equal(lastFlag(c,'ch2.clinicOpen'),true);
-  assert.equal(lastFlag(c,'ch2.narnWounded'),'medlab','Ja’Dor’s wounded reach Medlab');
+  assert.equal(lastFlag(c,'ch2.narnWounded'),'medlab','Na’Kal’s wounded reach Medlab');
   // The blockade run, caught by the occupation customs: the crates are confiscated and the reveal still plays.
   const caught=context('ch2-twilight',{flags:{}});assert.ok(accept(caught));
   for(let i=0;i<40&&caught.run.stage==='active';i++){
@@ -241,7 +258,7 @@ test('3.1 Severed Dreams ends in the secession (4.3 and 5.1 write the later mile
   assert.equal(secession.state.flags['canon.b5Secession'],true);
 });
 
-test('Down Below opens when Rusk is hidden aboard in 1.3 Chrysalis, and Ketra Voss remembers',()=>{
+test('Down Below opens when Rusk, hidden aboard in 1.3 Chrysalis, is brought in, and Ketra Voss remembers',()=>{
   const c=play(context('ch1-chrysalis',{year:2258,flags:{}}),{rusk:'hide'});
   assert.equal(c.run.stage,'success');assert.equal(c.state.year,2259);
   const consequences=c.pilots[0].account.consequences;
@@ -254,11 +271,13 @@ test('One missing person: a telepath flown out raises Psi Corps heat; the liaiso
   const fled=play(context('side-missing',{flags:{'ch1.ionaRegistered':false}}),{missing:'fixer',sera:'fled'});
   assert.equal(fled.run.stage,'success');
   const heatOf=pilot=>pilot.account.consequences?.psi?.heat??0;
-  assert.ok(heatOf(fled.pilots[0])>0,'trading the file and flying her out raised heat');
+  assert.ok(heatOf(fled.pilots[0])>=19.5,'flying her out counts in full at Tau Ceti: '+heatOf(fled.pilots[0]));
+  assert.equal(personalWithPull(fled.pilots[0].account).road,1,'the hidden road trusts the pilot a little more');
   const lawful=play(context('side-missing',{flags:{'ch1.ionaRegistered':true}}),{missing:'liaison',sera:'lawful'});
   assert.equal(lawful.run.stage,'success');
   assert.equal(lawful.pilots[0].account.consequences.contacts.psi_liaison_tamsin_roke.remembers,'+');
   assert.ok(heatOf(lawful.pilots[0])<heatOf(fled.pilots[0]));
+  assert.equal(personalWithPull(lawful.pilots[0].account).road,-1);
   assert.equal(lawful.state.flags['side.sera'],'lawful');assert.equal(fled.state.flags['side.missing'],'fixer');
 });
 
@@ -269,8 +288,8 @@ test('every ending of the remaining arcs and the chapter missions has an epilogu
     endings++;assert.ok(choice.epilogue&&choice.epilogue.length<=MAX_EPILOGUE_LENGTH,id+'.'+choice.id+' epilogue');
   }
   assert.ok(endings>ids.length,'the sweep found the endings ('+endings+' in '+ids.length+' missions)');
-  const docket=play(context('convoy-valens-ledger',{year:2259}),{office:'ask'});
-  const epilogue=byId('convoy-valens-ledger').nodes.office.choices.find(choice=>choice.id==='ask').epilogue;
+  const docket=play(context('convoy-valens-ledger',{year:2259}),{office:'leave'});
+  const epilogue=byId('convoy-valens-ledger').nodes.office.choices.find(choice=>choice.id==='leave').epilogue;
   assert.equal(docket.pilots[0].account.missionResult.epilogue,epilogue);assert.equal(docket.pilots[0].account.missionResult.outcome,'success');
   assert.equal(docket.pilots[0].account.missionReceipts.at(-1).epilogue,epilogue);
   assert.equal(missionSystemView(docket.region,docket.pilots[0],missionDefinitions).history.at(-1).epilogue,epilogue);
@@ -287,11 +306,27 @@ test('the validator accepts an epilogue only on a choice that ends the mission, 
   assert.throws(()=>validateMissionDefinitions([make(d=>{d.nodes.office.choices[0].epilogue='line\nbreak';})]),/epilogue must be/);
 });
 
-test('convoy-clinic-stock fits the starter hold and does not lose money at market prices',()=>{
+test('convoy-clinic-stock: the offer’s hold space and price are the real ones, for a new pilot and in every year',()=>{
   const clinic=byId('convoy-clinic-stock'),supply=clinic.nodes.load.objective;
-  assert.equal(supply.quantity,4);assert.ok(supply.quantity<=5,'a five-unit shuttle can carry it');
-  // Highest observed base ask for medical supplies is 55 cr; four crates with 10 percent of slippage still cost less than the pay.
-  assert.ok(Math.ceil(supply.quantity/5)===1);assert.ok(clinic.rewards.credits>supply.quantity*55*1.1);
+  const region=createRegion(),home=region.get('copper_exchange');addPilot(home,'new','New pilot');
+  const pilot=home.pilots.get('new'),space=pilot.cargoCapacity-occupiedHold(pilot.account);
+  assert.ok(space>=supply.quantity,'a new pilot’s ship can carry the order: '+space);
+  const row=missionNeeds(clinic);assert.deepEqual(row,['4 free hold units for 4 Medical supplies, which you buy or bring yourself']);
+  // Every place that names a price says the same, and it is what four really cost at Mokafa, whatever the pilot's standing there.
+  const quoted=[clinic.brief.job,clinic.stakes,clinic.nodes.load.text].map(text=>Number(text.match(/about (\d+) cr(?:edits)?/)?.[1]));
+  assert.equal(new Set(quoted).size,1);
+  const state=initializeMissionSystem(region,missionDefinitions),cost=(systemId,portId,points)=>{
+    const world=region.get(systemId),line=commodityRows(portId,world.marketStock?.[portId],effectivePrices(world),undefined,{points}).find(entry=>entry.id===supply.commodityId);
+    return commodityTotal(line,'buy',supply.quantity);
+  };
+  for(const year of [2258,2259,2260,2261,2262]){
+    state.year=year;
+    for(const points of [-50,0,100]){
+      const price=cost('copper_exchange','copper_exchange-port',points);
+      assert.ok(Math.abs(price-quoted[0])<=quoted[0]*.1,year+' at standing '+points+': '+price);assert.ok(price<clinic.rewards.credits);
+    }
+    assert.ok(cost('narn','narn-port',0)>clinic.rewards.credits,year+': four cost more than the fee at Narn, as the offer says');
+  }
 });
 
 test('the Blue Sector path (P5 chapter 1): 1.1 grants the zone and Marek Ostrand\'s regard, and What an elder owes needs it open',()=>{
@@ -357,7 +392,7 @@ test('the convoy arc: the supply run, the escort and the ledger complete; a lost
   const escort=play(context('convoy-zagros',{year:2259}),{});
   assert.equal(escort.run.stage,'success');
   assert.ok(escort.pilots[0].account.consequences.contacts.convoy_master.trust>=4);
-  const ledger=play(context('convoy-valens-ledger',{year:2259}),{office:'ask'});
+  const ledger=play(context('convoy-valens-ledger',{year:2259}),{office:'leave'});
   assert.equal(ledger.run.stage,'success');
   assert.equal(ledger.state.flags['lean.known:valens_passage:vorlon'],undefined,'lean discovery is gone');
   // A lost convoy: sink both haulers.

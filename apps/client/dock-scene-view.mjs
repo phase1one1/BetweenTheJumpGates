@@ -13,7 +13,7 @@ import {sceneWaitingText} from './mission-guidance.mjs';
 export const speakerOf=row=>row.scene?.debrief?sceneSpeaker(row):row.speaker;
 const bare=name=>String(name??'').split(/,|\s+·\s+/u,1)[0].trim();
 const labelsOf=row=>[...quoteLabels(row.text),...formatVoices(row.voices).map(voice=>voice.name)];
-const afar=/message|recording|relay|channel|chip|debrief/i;
+const afar=/message|record(?:ed|ing)|relay|channel|chip|debrief/i;
 
 // Is the person shown only heard from elsewhere? True for a hail, a speaker on the message channel, or a person whose every label says so.
 function isRemote(row,person){
@@ -22,9 +22,11 @@ function isRemote(row,person){
   const own=labelsOf(row).filter(label=>{const parts=portraitSlug(label).split('-');return names.some(name=>parts.includes(name));});
   return own.length>0&&own.every(label=>afar.test(label));
 }
-// What stands on the left: the opening's briefing illustration, the person, the person in a comms frame, or the port itself.
-export function sceneArt(row,{year,portraits,plate,failed}={}){
+// What stands on the left: the scene's own picture, the opening's briefing illustration, the person, the person in a comms frame, or the port itself.
+export function sceneArt(row,{year,portraits,plate,picture,failed}={}){
   const person=scenePerson({speaker:speakerOf(row),text:row.text,voices:row.voices},year,portraits);
+  // A scene's own picture (`own`) shows its speaker, so the nameplate stays theirs.
+  if(picture&&!failed?.has(picture))return {kind:'illustration',file:picture,person,own:true};
   if(row.scene?.opening&&plate&&!failed?.has(plate))return {kind:'illustration',file:plate,person};
   if(!person||failed?.has(person.id))return {kind:'port'};
   return {kind:isRemote(row,person)?'message':'person',person};
@@ -32,7 +34,7 @@ export function sceneArt(row,{year,portraits,plate,failed}={}){
 // The nameplate: the person over the port's name, or the port over its system. Never the berth name, which can read as a job title.
 export function sceneName(art,{portId,systemId}){
   const port=portById.get(portId)?.name??'Port',system=systemNames[systemId]??systemId??'';
-  if(art.kind!=='person'&&art.kind!=='message')return {name:port,note:system};
+  if(art.kind!=='person'&&art.kind!=='message'&&!(art.own&&art.person))return {name:port,note:system};
   return {name:art.person.name,note:art.kind==='message'?'By message':port};
 }
 export const sceneTabLabel=(row,art)=>bare(speakerOf(row)?.name??art?.person?.name??labelsOf(row)[0])||'Scene';
@@ -67,7 +69,7 @@ export function sceneAnswers(row){
 }
 
 // Everything a drawn scene shows, for its change key: the same parts mean nothing to redraw.
-export const sceneParts=({row,art,done,next},portId)=>[done,next,art,portId,row.runId,row.revision,row.title,row.nodeTitle,row.text,row.italicParagraphs,speakerOf(row),row.voices,row.scene,row.actions];
+export const sceneParts=({row,art,done,next},portId)=>[done,next,art,portId,row.runId,row.revision,row.title,row.nodeTitle,row.text,row.italicParagraphs,speakerOf(row),row.voices,row.scene,row.actions,row.keptPage];
 
 // What comes after an answer, from the live mission row: the step's title and its first paragraph. A scene that waits at another berth
 // keeps its words for the landing, so it only says who waits where.

@@ -29,9 +29,10 @@ test('a Rare card lists one blue boost line per boost, the main boost first, and
 test('core stats show boosted values and no separate line against the regular version (owner 2026-12-05)',()=>{
   const regular=cardModel(hardwareGrades().find(entry=>entry.id==='laserHead'),{fit,pilot,testMode:true});
   const three=card(rare3);
-  const damage=three.stats.find(row=>row.key==='damage'),rate=three.stats.find(row=>row.key==='rate');
-  assert.equal(damage.value,regular.stats[0].value+3);
-  assert.ok(rate.value>regular.stats.find(row=>row.key==='rate').value,'fire rate boost shows');
+  const damage=three.stats.find(row=>row.key==='damage'),dps=three.stats.find(row=>row.key==='dps');
+  const plain=key=>regular.stats.find(row=>row.key===key).value;
+  assert.equal(damage.value,plain('damage')+3);
+  assert.ok(dps.value/damage.value>plain('dps')/plain('damage'),'the fire rate boost shows in damage per second');
   for(const row of three.stats)assert.equal(row.regularDelta,undefined,'the blue boost lines already show that difference');
   assert.equal(three.regularName,undefined);
 });

@@ -88,7 +88,7 @@ test('variety: levels from 5 up draw different mixes for different contracts, an
   assert.ok(leaders.size>=3,'several leader tiers on the upper ladder: '+[...leaders]);
 });
 test('every combat contract template is rank scaled, the others are not',()=>{
-  for(const definition of every)assert.equal(!!definition.contract.rankScaled,['intercept','strike','favour','convoy','recovery'].includes(definition.contract.variant),definition.id);
+  for(const definition of every)assert.equal(!!definition.contract.rankScaled,['intercept','strike','favour','convoy','recovery','operation'].includes(definition.contract.variant),definition.id);
   const intercept=pick('intercept'),delivery=pick('delivery');
   assert.equal(scaledCredits(delivery,100,12),100);
   assert.equal(scaledCredits(intercept,100,0),100);

@@ -12,6 +12,7 @@ import npcTraffic from '../../content/systems/npc-traffic.json' with {type:'json
 import npcLoadouts from '../../content/systems/npc-loadouts.json' with {type:'json'};
 import npcHullPerformance from '../../content/systems/npc-hull-performance.json' with {type:'json'};
 import psi from '../../content/consequences/psi.json' with {type:'json'};
+import road from '../../content/consequences/road.json' with {type:'json'};
 import patronCamps from '../../content/consequences/patron-camps.json' with {type:'json'};
 import {outcomeTerminals} from './mission-art.mjs';
 import missionArtManifest from '../../content/missions/mission-art.json' with {type:'json'};
@@ -27,11 +28,16 @@ import {checkContractVariety} from './contract-variety-check.mjs';
 import commodities from '../../content/systems/commodities.json' with {type:'json'};
 import lootAffixes from '../../content/loot/affixes.json' with {type:'json'};
 import eliteUniques from '../../content/loot/elite-uniques.json' with {type:'json'};
+import chapterUniques from '../../content/loot/chapter-uniques.json' with {type:'json'};
+import {chapterUniqueProblems} from './chapter-uniques.mjs';
 import {checkEliteUniques} from './elite-content-check.mjs';
 import signatureFx from '../../content/loot/signature-fx.json' with {type:'json'};
 import hyperspace from '../../content/systems/hyperspace.json' with {type:'json'};
 import launch40 from '../../content/systems/launch40.json' with {type:'json'};
 import bodyStrikes from '../../content/systems/body-strikes.json' with {type:'json'};
+import {groundLooks,GROUND_LOOKS} from './ground-look.mjs';
+import stationLights from '../../content/systems/station-lights.json' with {type:'json'};
+import {checkStationLights} from './station-lights.mjs';
 import systemBodies from '../../content/systems/system-bodies.json' with {type:'json'};
 import {LEGACY_PLANET} from './system-bodies.mjs';
 import {SYSTEM_RADIUS} from './outer-asteroids.mjs';
@@ -174,10 +180,40 @@ export function checkNpcCaptains(data,refs){
   return r.problems;
 }
 
+// Flight styles (npc-maneuver.mjs): every number the mover divides by or waits on, and every style a faction names.
+function checkFlightStyles(r,data){
+  const fraction=(value,path)=>{r.number(value,path);if(isNumber(value)&&value>1)r.error(path,'must be at most 1');};
+  const evasion=r.object(data.evasion,'evasion');
+  for(const key of ['slipSeconds','aimSeconds','aimRange'])r.number(evasion[key],'evasion.'+key,{positive:true});
+  fraction(evasion.aimCosine,'evasion.aimCosine');
+  const tiers=r.object(evasion.tiers,'evasion.tiers');
+  for(const tier of npcCaptains.tierOrder){
+    const row=r.object(tiers[tier],'evasion.tiers.'+tier);
+    fraction(row.chance,`evasion.tiers.${tier}.chance`);
+    for(const key of ['reaction','rest'])r.number(row[key],`evasion.tiers.${tier}.${key}`,{positive:true});
+  }
+  const styles=r.object(data.styles,'styles');
+  if(!('steady' in styles))r.error('styles','needs the default style steady');
+  for(const [id,style] of Object.entries(styles)){
+    const path='styles.'+id;
+    r.numbers(style,path);
+    for(const key of ['breakRange','spread','throttle'])r.number(style[key],`${path}.${key}`,{positive:true});
+    r.number(style.evade,path+'.evade');
+    if(style.flee!==undefined){fraction(style.flee,path+'.flee');}
+    if(style.headOn){r.number(style.headOn.breakRange,path+'.headOn.breakRange',{positive:true});fraction(style.headOn.cosine,path+'.headOn.cosine');}
+    if(style.drag){fraction(style.drag.chance,path+'.drag.chance');for(const key of ['minimum','maximum','past'])r.number(style.drag[key],`${path}.drag.${key}`,{positive:true});}
+    if(style.pack)for(const key of ['range','together','alone'])r.number(style.pack[key],`${path}.pack.${key}`,{positive:true});
+  }
+  const factions=r.object(data.factionStyles,'factionStyles');
+  if(!('outlaw' in factions))r.error('factionStyles','needs outlaw, the style of an unmarked pirate');
+  for(const [faction,style] of Object.entries(factions))if(!Object.hasOwn(styles,style))r.error('factionStyles.'+faction,`style '${style}' does not exist`);
+}
+
 export function checkNpcTactics(data,refs){
   const r=new Report('content/systems/npc-tactics.json');
   r.number(data.disengageSeconds,'disengageSeconds');r.number(data.defendingWingPursuitRange,'defendingWingPursuitRange');
   r.numbers(data.throttle,'throttle');
+  checkFlightStyles(r,data);
   const profiles=r.object(data.profiles,'profiles');
   for(const [id,profile] of Object.entries(profiles)){
     r.numbers(Object.fromEntries(Object.entries(profile).filter(([,value])=>typeof value!=='boolean')),'profiles.'+id);
@@ -283,6 +319,18 @@ export function checkPsi(data,refs){
   return r.problems;
 }
 
+export function checkRoad(data,refs){
+  const r=new Report('content/consequences/road.json');
+  for(const [mission,choices] of Object.entries(r.object(data.choices,'choices'))){
+    r.ref(mission,refs.missionIds,'choices','mission');
+    for(const [choice,side] of Object.entries(r.object(choices,'choices.'+mission)))if(side!==1&&side!==-1)r.error('choices.'+mission+'.'+choice,'must be 1 or -1');
+  }
+  const people=r.array(data.people,'people',{min:1});
+  r.unique(people.map(row=>row.name),'people','person');
+  for(const [index,row] of people.entries()){r.string(row.name,'people['+index+'].name');r.string(row.closed,'people['+index+'].closed');}
+  return r.problems;
+}
+
 export function checkBelligerents(data,refs){
   const r=new Report('content/systems/belligerents.json');
   for(const id of r.array(data.neutral,'neutral'))r.ref(id,refs.systemIds,'neutral','system');
@@ -321,6 +369,18 @@ export function checkBodyStrikes(data,refs){
   const rows=r.array(data,'$');
   r.unique(rows.map(row=>row.systemId),'$','system');
   rows.forEach((row,index)=>{r.ref(row.systemId,refs.systemIds,`[${index}].systemId`,'system');r.string(row.flag,`[${index}].flag`);if(row.name!==undefined)r.string(row.name,`[${index}].name`);});
+  return r.problems;
+}
+
+// How a planet landing site looks once a campaign flag holds (see ground-look.mjs).
+export function checkGroundLooks(data,refs){
+  const r=new Report('content/systems/ground-looks.json');
+  r.array(data,'$').forEach((row,index)=>{
+    r.ref(row.systemId,refs.systemIds,`[${index}].systemId`,'system');r.string(row.flag,`[${index}].flag`);r.string(row.equals,`[${index}].equals`);
+    if(!regionalPorts.ports.some(port=>port.id===row.portId&&port.systemId===row.systemId&&port.kind==='planet'))r.error(`[${index}].portId`,`'${row.portId}' is not a landing site of ${row.systemId}`);
+    if(!GROUND_LOOKS.includes(row.look))r.error(`[${index}].look`,`unknown look '${row.look}'`);
+    if(row.arrivalReport!==undefined)r.string(row.arrivalReport,`[${index}].arrivalReport`);
+  });
   return r.problems;
 }
 
@@ -586,6 +646,7 @@ export function checkSystemBodies(data,refs){
       r.string(body.id,where+'.id');r.string(body.name,where+'.name');r.string(body.look,where+'.look');
       if(!['planet','moon'].includes(body.kind))r.error(where+'.kind','must be planet or moon');
       for(const key of ['x','y','z'])r.number(body[key],where+'.'+key,{negative:true});
+      if(body.turn!==undefined&&!(body.primary===true&&Array.isArray(body.turn)&&body.turn.length===3&&body.turn.every(isNumber)))r.error(where+'.turn','must be [pitch, yaw, roll] in radians, on the primary body');
       r.number(body.radius,where+'.radius',{positive:true});r.number(body.clearance,where+'.clearance',{positive:true});
       if(body.primary===true)for(const key of Object.keys(LEGACY_PLANET))if(body[key]!==LEGACY_PLANET[key])
         r.error(where+'.'+key,'the primary body must keep the legacy planet geometry ('+LEGACY_PLANET[key]+')');
@@ -716,6 +777,12 @@ export function checkSocialVenues(data){
       if(seen.has(contact.name))r.error('venues.'+id,"contact name '"+contact.name+"' is used twice");
       seen.add(contact.name);
       if(!Array.isArray(contact.topics)||!contact.topics.length)r.error('venues.'+id+'.'+contact.name,'needs at least one topic');
+      for(const [at,version] of (contact.versions??[]).entries()){
+        const path='venues.'+id+'.'+contact.name+'.versions['+at+']';
+        if(!version.when||!Object.keys(version.when).length||Object.keys(version.when).some(key=>!['year','minYear','maxYear','requires','unless'].includes(key)))r.error(path+'.when','needs a story condition');
+        r.string(version.role,path+'.role');r.string(version.greeting,path+'.greeting');
+        if(version.topics?.length!==contact.topics?.length)r.error(path+'.topics','needs as many topics as the contact: heard topics are kept by number');
+      }
     }
   }
   const ids=new Set();
@@ -733,7 +800,7 @@ export function checkSocialVenues(data){
 // Mission art manifest (docs/plans/mission-art-plan.md section 6). File existence is checked by apps/client/mission-art.test.mjs.
 // Every live authored mission has a briefing plate (or alias), an outcome plate for each success ending and a failure kind for each failure ending.
 // The contract templates that get a plate (recovery has weight 0 today and none).
-const CONTRACT_TEMPLATES_WITH_ART=['intercept','strike','favour','convoy','delivery','supply','observation'];
+const CONTRACT_TEMPLATES_WITH_ART=['intercept','strike','favour','convoy','delivery','supply','observation','operation'];
 export const ART_REQUIRED=true;
 const artPath=/^[a-z0-9_-]+(\/[a-z0-9_-]+)*\/[a-z0-9_-]+\.webp$/;
 export function checkMissionArt(data,refs){
@@ -754,6 +821,14 @@ export function checkMissionArt(data,refs){
   if(ART_REQUIRED)for(const template of CONTRACT_TEMPLATES_WITH_ART)if(!contracts[template])r.error('contracts.'+template,"the '"+template+"' contract template has no plate: add contracts."+template+' (a path, or {"alias": "intercept"})');
   const entries=r.object(data.missions,'missions');
   const nodesOf=mission=>mission.graph?.nodes??mission.nodes??{};
+  if(data.scenes!==undefined)for(const [id,nodes] of Object.entries(r.object(data.scenes,'scenes'))){
+    const mission=missions.get(id);
+    if(!mission){r.error('scenes.'+id,'is not an authored mission');continue;}
+    for(const [nodeId,file] of Object.entries(r.object(nodes,'scenes.'+id))){
+      if(nodesOf(mission)[nodeId]?.objective?.type!=='choice')r.error('scenes.'+id+'.'+nodeId,'is not a scene of '+id+' (a node with a choice objective)');
+      plate(file,'scenes.'+id+'.'+nodeId);
+    }
+  }
   // A pair '<nodeId>/<choiceId>' must be a real choice in the mission's graph; an ending pair must lead to success or failure.
   const choiceAt=(mission,pair)=>{const [nodeId,choiceId]=String(pair).split('/');return nodesOf(mission)[nodeId]?.choices?.find(choice=>choice.id===choiceId);};
   const endingsOf=(mission,next)=>Object.entries(nodesOf(mission)).flatMap(([nodeId,node])=>(node.choices??[]).filter(choice=>choice.next===next).map(choice=>nodeId+'/'+choice.id));
@@ -804,19 +879,24 @@ export function checkMissionArt(data,refs){
       for(const terminal of endingsOf(mission,'failure'))if(!entry.failures||!Object.hasOwn(entry.failures,terminal))r.error(path+'.failures',"failure ending '"+terminal+"' of '"+id+"' maps to no failure kind: add failures['"+terminal+"']");
     }
   }
-  if(ART_REQUIRED)for(const [id,mission] of missions)if(!mission.retired&&!entries[id])r.error('missions.'+id,"live mission '"+id+"' has no entry in mission-art.json: add a brief, its outcomes and its failure kinds (or an alias)");
+  if(ART_REQUIRED)for(const [id,mission] of missions)if(!mission.retired&&!mission.apart&&!entries[id])r.error('missions.'+id,"live mission '"+id+"' has no entry in mission-art.json: add a brief, its outcomes and its failure kinds (or an alias)");
   return r.problems;
 }
 
+export function checkChapterUniques(data){
+  const r=new Report('chapter-uniques');
+  for(const problem of chapterUniqueProblems(data))r.error('$.chapters',problem);
+  return r.problems;
+}
 export const contentChecks=[
   ['outfit-catalog',()=>outfitCatalog,checkOutfitCatalog],['npc-captains',()=>npcCaptains,checkNpcCaptains],
   ['npc-tactics',()=>npcTactics,checkNpcTactics],['npc-traffic',()=>npcTraffic,checkNpcTraffic],
   ['npc-loadouts',()=>npcLoadouts,checkNpcLoadouts],['npc-hull-performance',()=>npcHullPerformance,checkNpcHullPerformance],
-  ['psi',()=>psi,checkPsi],['belligerents',()=>belligerents,checkBelligerents],['loot-sources',()=>lootSources,checkLootSources],
+  ['psi',()=>psi,checkPsi],['road',()=>road,checkRoad],['belligerents',()=>belligerents,checkBelligerents],['loot-sources',()=>lootSources,checkLootSources],
   ['bonded-storage',()=>bondedStorage,checkBondedStorage],['port-bulletins',()=>portBulletins,checkPortBulletins],
   ['epsilon-ports',()=>epsilonPorts,checkEpsilonPorts],['regional-ports',()=>regionalPorts,checkRegionalPorts],['commodities',()=>commodities,checkCommodities],
-  ['loot-affixes',()=>lootAffixes,checkLootAffixes],['elite-uniques',()=>eliteUniques,checkEliteUniques],['signature-fx',()=>signatureFx,checkSignatureFx],['hyperspace',()=>hyperspace,checkHyperspace],
-  ['launch40',()=>launch40,checkLaunch40],['public-2258',()=>public2258,checkPublic2258],['flight-equipment',()=>flightEquipment,checkFlightEquipment],['patron-camps',()=>patronCamps,checkPatronCamps],['mission-art',()=>missionArtManifest,checkMissionArt],['social-venues',()=>({venues:socialVenues,rumours:venueRumours}),checkSocialVenues],['venue-word',()=>defaultWordCatalogue,(cat,refs)=>checkVenueWord(cat,{missions:refs?.missions??missionDefinitions})],['body-strikes',()=>bodyStrikes,checkBodyStrikes],['system-bodies',()=>systemBodies,checkSystemBodies],['contract-variety',()=>contractVariety,checkContractVariety],
+  ['loot-affixes',()=>lootAffixes,checkLootAffixes],['elite-uniques',()=>eliteUniques,checkEliteUniques],['chapter-uniques',()=>chapterUniques,checkChapterUniques],['signature-fx',()=>signatureFx,checkSignatureFx],['hyperspace',()=>hyperspace,checkHyperspace],
+  ['launch40',()=>launch40,checkLaunch40],['public-2258',()=>public2258,checkPublic2258],['flight-equipment',()=>flightEquipment,checkFlightEquipment],['patron-camps',()=>patronCamps,checkPatronCamps],['mission-art',()=>missionArtManifest,checkMissionArt],['social-venues',()=>({venues:socialVenues,rumours:venueRumours}),checkSocialVenues],['venue-word',()=>defaultWordCatalogue,(cat,refs)=>checkVenueWord(cat,{missions:refs?.missions??missionDefinitions})],['body-strikes',()=>bodyStrikes,checkBodyStrikes],['ground-looks',()=>groundLooks,checkGroundLooks],['station-lights',()=>stationLights,(data,refs)=>checkStationLights(data,refs,new Report('content/systems/station-lights.json'))],['system-bodies',()=>systemBodies,checkSystemBodies],['contract-variety',()=>contractVariety,checkContractVariety],
 ];
 
 export function validateAllContent(refs=contentReferences()){

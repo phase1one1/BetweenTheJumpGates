@@ -29,7 +29,7 @@ const dock=(env,portId)=>Object.assign(env.pilot,{docked:true,portId});
 
 test('real content: holding every piece adds only a few KB to the seat, and the join gives the Journal its text back',()=>{
   const env=setup(),bare=JSON.stringify(env.view()).length;
-  env.pilot.account.word={held:Object.fromEntries(real.venueWord.map(piece=>[piece.id,{at:2258}])),primers:real.primers.map(primer=>primer.id),
+  env.pilot.account.word={held:Object.fromEntries(real.venueWord.map(piece=>[piece.id,{at:piece.years?.[0]??2258}])),primers:real.primers.map(primer=>primer.id),
     threads:Object.fromEntries(real.wordThreads.flatMap(thread=>thread.chapters.map(row=>[thread.id+':'+row.chapter,'Michael Garibaldi'])))};
   const view=env.view(),full=JSON.stringify(view).length,word=JSON.stringify(view.word).length;
   console.log('word block '+word+' bytes; seat '+bare+' -> '+full+' bytes ('+real.venueWord.length+' pieces, '+real.primers.length+' primers)');

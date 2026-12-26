@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import speakersData from '../../content/consequences/canon-speakers.json' with {type:'json'};
 import phrasesData from '../../content/consequences/canon-phrases.json' with {type:'json'};
 import {consequenceArcMissions as arcs} from '../../content/missions/consequences-arcs.mjs';
-import {legacyMissionDefinitions as authored} from '../../content/missions/index.mjs';
+import {legacyMissionDefinitions as authored,missionDefinitions} from '../../content/missions/index.mjs';
 // Chapter 3 replaced the pier arcs that carried most cameos and signature phrases, so the cameo rules scan arcs and chapter 3 together.
 const cameoMissions=[...arcs,...authored.filter(mission=>mission.chapter===3)];
 import * as canonModule from './canon-speakers.mjs';
@@ -89,17 +89,19 @@ test('the registry and allowlist load, carry citations and the shared label, and
   assert.deepEqual(canonSpeakersIn('Vivid Bestery'),[],'whole-word matches only');
 });
 
-test('every canon name in the arcs is registered and available for every year its text can be shown',()=>{
+test('every canon character in the arcs appears and speaks only in their years; others may name them in any later year',()=>{
   let mentions=0;
   for(const mission of cameoMissions)for(const item of strings(mission)){
     for(const speaker of canonSpeakersIn(item.value)){
       mentions++;
       const [from,to]=item.window;
       assert.ok(from<=to,mission.id+' '+item.nodeId+' has an empty window');
-      assert.ok(canonSpeakerAvailable(speaker.id,from,to),mission.id+'/'+item.nodeId+': '+speaker.id+' is registered for '+speaker.years.from+'-'+speaker.years.to+' but this '+item.kind+' can show in '+from+'-'+to);
+      // Text that only names somebody is fine after they have left or died, never before they are known.
+      const present=/speaker|contact|ship/i.test(item.kind);
+      assert.ok(present?canonSpeakerAvailable(speaker.id,from,to):from>=speaker.years.from,mission.id+'/'+item.nodeId+': '+speaker.id+' is registered for '+speaker.years.from+'-'+speaker.years.to+' but this '+item.kind+' can show in '+from+'-'+to);
       // A role that ends at a canon milestone inside its last year may appear only in a hail gated on that flag.
       // A mission whose offer is itself gated on that flag (requirements.when) cannot start once the role has ended (the Ranger arc, 2026-12-11).
-      if(speaker.untilFlag)assert.ok(item.hail&&gatedBy(item.hail.when,speaker.untilFlag)||gatedBy(mission.requirements?.when,speaker.untilFlag),mission.id+': '+speaker.id+' must be gated on '+speaker.untilFlag);
+      if(present&&speaker.untilFlag)assert.ok(item.hail&&gatedBy(item.hail.when,speaker.untilFlag)||gatedBy(mission.requirements?.when,speaker.untilFlag),mission.id+': '+speaker.id+' must be gated on '+speaker.untilFlag);
       // A canon ship must be invulnerable (none is spawned in this pass).
       if(item.kind==='ship')assert.equal(item.ship.invulnerable,true,mission.id+' '+item.value);
     }
@@ -121,7 +123,7 @@ test('canon lines: one speaker per header, short plain text, each arc family has
   }
   // corps- dropped: its cameo carriers (corps-courier, corps-quiet-word) were cut in chapter 3; corps-stand-down has none.
   for(const family of ['ch3-','convoy-'])assert.ok(cameoMissions.filter(m=>m.id.startsWith(family)).some(m=>canonHails(m).length),family+' has a canon cameo');
-  assert.doesNotThrow(()=>validateMissionDefinitions(arcs));
+  assert.doesNotThrow(()=>validateMissionDefinitions(missionDefinitions),'the whole catalogue: one arc waits for 1.2');
 });
 
 test('signature phrases: allowlisted, confirmed, spoken by their own character, in year (no per-mission cap)',()=>{
@@ -167,9 +169,9 @@ test('voices validate as part of the mission graph: 1-3 lines, trimmed, no contr
   const ok=withVoices([{speaker:clerk,text:'The crates are on the left.'},{speaker:garibaldi,text:'I read the margins.',when:early}]);
   assert.doesNotThrow(()=>validateMissionDefinitions([ok]));
   const bad=(voices,pattern)=>assert.throws(()=>validateMissionDefinitions([withVoices(voices)]),pattern);
-  bad([],/1–3 lines/);
-  bad(Array.from({length:4},(_,i)=>({speaker:clerk,text:'Line '+i})),/1–3 lines/);
-  bad('nope',/1–3 lines/);
+  bad([],/1–6 lines/);
+  bad(Array.from({length:7},(_,i)=>({speaker:clerk,text:'Line '+i})),/1–6 lines/);
+  bad('nope',/1–6 lines/);
   bad([{speaker:clerk,text:'Bell\u0007 rang'}],/invalid voice text/);
   bad([{speaker:'Tab\there',text:'Fine'}],/invalid voice speaker/);
   bad([{speaker:clerk,text:' padded '}],/invalid voice text/);
@@ -189,7 +191,7 @@ test('canon voices: registered characters in their years, one speaker per header
   assert.deepEqual(problems([{speaker:clerk,text:'Captain Hidoshi sends word.'}]),[]);
   // Sheridan and Kosh are registered (2026-11-26), so their registered years apply instead.
   assert.match(problems([{speaker:clerk,text:'Sheridan sends word.'}]).join(),/sheridan is registered for 2259-2262/);
-  assert.match(problems([{speaker:clerk,text:'Kosh is at the embassy.',when:{yearAtLeast:2261}}]).join(),/kosh is registered for 2258-2260/);
+  assert.deepEqual(problems([{speaker:clerk,text:'Kosh died here.',when:{yearAtLeast:2261}}]),[],'people may still talk about somebody who is gone');
   assert.match(problems([{speaker:morden,text:'Every year, no gate.'}]).join(),/registered for 2258-2260/);
   assert.match(problems([{speaker:morden,text:'Gated too late.',when:{yearAtLeast:2261}}]).join(),/registered for 2258-2260/);
   assert.match(problems([{speaker:garibaldi,text:'Impossible window.',when:{all:[{yearAtLeast:2261},early]}}]).join(),/empty year window/);
@@ -203,6 +205,13 @@ test('canon voices: registered characters in their years, one speaker per header
   assert.deepEqual(problems([{speaker:gkar,text:'Four crates is not many.',when:{all:[{not:{yearAtLeast:2259}},{not:{flag:'canon.narnSurrender',equals:true}}]}}]),[]);
   assert.throws(()=>validateCanonVoices([withVoices([{speaker:morden,text:'No gate.'}])]),/node voices break the canon rules/);
   assert.deepEqual(whenYearWindow({all:[{yearAtLeast:2259},{not:{yearAtLeast:2261}}]}),[2259,2260]);
+});
+
+test('a job that turns the year when it is taken: its later steps run in the new year, its opening scene does not',()=>{
+  const line=[{speaker:'Captain Lochley',text:'Late.'}],job=(year,at)=>({id:'m',start:'open',requirements:{minYear:2261,maxYear:2261},nodes:{open:{enter:year?[{type:'year',value:year}]:[],...(at==='open'&&{voices:line})},after:at==='after'?{voices:line}:{}}});
+  assert.deepEqual(canonVoiceProblems(job(2262,'after')),[]);
+  assert.match(canonVoiceProblems(job(2262,'open')).join(),/lochley is registered/);
+  assert.match(canonVoiceProblems(job(0,'after')).join(),/lochley is registered/);
 });
 
 test('signature phrases in voices: allowlisted, confirmed, own character, in year, inside original dialogue; repeats are allowed',()=>{

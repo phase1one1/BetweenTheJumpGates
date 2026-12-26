@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {NullEngine} from '@babylonjs/core/Engines/nullEngine.js';
 import {Scene} from '@babylonjs/core/scene.js';
+import {FreeCamera} from '@babylonjs/core/Cameras/freeCamera.js';
 import {TransformNode} from '@babylonjs/core/Meshes/transformNode.js';
 import {Vector3} from '@babylonjs/core/Maths/math.vector.js';
 import {Mesh} from '@babylonjs/core/Meshes/mesh.js';
@@ -11,7 +12,9 @@ import {vortexPlane} from './transit-plane.mjs';
 import {createPropulsionWash,driveBank,PROPULSION_WASH_LIMIT} from './propulsion-wash.js';
 import {createShipEffects} from './ship-effects.js';
 import {DRIVE,FULL} from './propulsion-detail.mjs';
-import {driveSockets,PLUME_SOCKET_OFFSET,plumeLength,plumeWidth} from '../../packages/sim/drive-plume.mjs';
+import {driveHeft,flameLength,flameLevel,flameWidth,plumeShare,pointShare} from './drive-look.mjs';
+import {viewPixel} from './beam-range.mjs';
+import {driveSockets,PLUME_SOCKET_OFFSET,plumeLength} from '../../packages/sim/drive-plume.mjs';
 import {reactorSpillPlan} from './reactor-spill.mjs';
 import {applyHullFinish,updateHullReflection} from './hull-finish.js';
 
@@ -49,7 +52,7 @@ test('plasma starts on the surveyed socket, ignites, boosts, coasts, idles and p
   const mount=createShipEffects(scene,{quality:()=>quality}),update=mount(root,'meridian');
   const drives=root.getChildMeshes().filter(m=>m.name==='drive exhaust');
   const collars=root.getChildMeshes().filter(m=>m.name==='drive nozzle'&&m.position.z<0);
-  const [plume,twin]=drives,[x,y,z,diameter]=driveSockets('meridian')[0][0];
+  const [plume,twin]=drives,[x,y,z]=driveSockets('meridian')[0][0];
   assert.deepEqual(plume.position.asArray(),[x,y,z-PLUME_SOCKET_OFFSET]);
   assert.equal(plume.geometry,twin.geometry);
   assert.notEqual(plume.metadata.phase,twin.metadata.phase);
@@ -69,10 +72,12 @@ test('plasma starts on the surveyed socket, ignites, boosts, coasts, idles and p
   const {clock,intensity}=plume.metadata;
   assert.equal(plume.metadata.ignition,0);
   assert.ok(glow()>idle);
-  assert.ok(Math.abs(plume.scaling.z-plumeLength(diameter,1,0,false))<.001);
-  assert.ok(Math.abs(plume.scaling.x-diameter*plumeWidth(1,0))<.001);
+  const full=plume.scaling.clone();
+  step(.3,1);
+  assert.ok(plume.scaling.z<full.z && plume.scaling.x<full.x && plume.metadata.intensity<intensity,'the flame follows the throttle');
+  step(1,1);
   step(1,1,true);
-  assert.ok(plume.scaling.z>plumeLength(diameter,1,0,false) && plume.metadata.intensity>intensity && plume.metadata.clock>clock);
+  assert.ok(plume.scaling.z>full.z && plume.scaling.x>full.x && plume.metadata.intensity>intensity && plume.metadata.clock>clock);
   step(0,.05);
   assert.ok(plume.isEnabled() && plume.metadata.intensity>0);
   step(0,1);
@@ -114,11 +119,63 @@ test('hull families light their collars and distant plumes in the same palette',
     const collar=root.getChildMeshes().find(m=>m.name==='drive nozzle'&&m.position.z<0);
     assert.ok(paletteChecks[color](collar.metadata.cowlLight),id+' cowling');
     near(0,1,undefined,0,undefined,false,DRIVE);
-    wash.begin(Vector3.Zero(),'high');near.distant(1,undefined,1,1);wash.end();
+    wash.begin(new Vector3(0,0,-5000),'high');near.distant(1,undefined,40,1);wash.end();
     assert.equal(wash.stats.distant,1);
     assert.ok(paletteChecks[color](mesh.getVerticesData('color').slice(distantSlot,distantSlot+3)),id+' distant plume');
     root.dispose();
   }
+});
+
+test('a bigger ship burns a bigger flame, and a dead drive burns none',()=>{
+  const flame=(id,level,surge=0,reverse=false)=>{
+    const sockets=driveSockets(id),anchors=sockets.flat(),heft=driveHeft(anchors),diameter=sockets[0][0][3],shown=flameLevel(level,heft);
+    return {length:flameLength(diameter,shown,surge,reverse,heft),width:flameWidth(diameter,shown,surge,heft),burning:plumeLength(diameter,level,surge,reverse),diameter};
+  };
+  const ladder=['sentri','aurora','bulk-freighter','omega'].map(id=>flame(id,.6));
+  for(let i=1;i<ladder.length;i++)assert.ok(ladder[i].length>ladder[i-1].length && ladder[i].width>ladder[i-1].width);
+  const fighter=flame('aurora',.6),capital=flame('octurion',.6);
+  assert.ok(capital.length/capital.diameter>fighter.length/fighter.diameter,'more than its nozzles alone would give');
+  for(const id of ['aurora','bulk-freighter','octurion','gquan']){
+    const [idle,cruise,full,boost]=[flame(id,.1),flame(id,.6),flame(id,1),flame(id,1,1)];
+    assert.ok(idle.length<cruise.length && cruise.length<full.length && full.length<boost.length,id);
+    assert.ok(cruise.length>cruise.burning,id+' never burns past the end of the flame a pilot sees');
+  }
+  assert.equal(flameLevel(0,1),0);
+  assert.equal(flameLevel(1,1),1);
+});
+
+test('the point of light and the plume change over without a gap or a dark step',t=>{
+  for(const diameter of [.6,1.4,5.7,9.8,60]){
+    let last=0;
+    for(let metres=3500;metres>20;metres*=.97){
+      const pixel=metres*.0013,point=pointShare(diameter,pixel),plume=plumeShare(diameter,pixel);
+      assert.ok(point>=0 && point<=1 && plume>=0 && plume<=1);
+      assert.ok(point+plume>=1,diameter+' m nozzle at '+metres);
+      assert.ok(plume>=last-1e-9,'the plume only grows on approach');last=plume;
+    }
+    assert.ok(plumeShare(diameter,2.6)===0 && pointShare(diameter,2.6)===1,'plumes stop being drawn unseen');
+  }
+  const engine=new NullEngine(),scene=new Scene(engine),wash=createPropulsionWash(scene);
+  t.after(()=>{wash.dispose();scene.dispose();engine.dispose();});
+  const camera=new FreeCamera('eye',Vector3.Zero(),scene);camera.fov=.88;
+  const root=new TransformNode('Octurion',scene),update=createShipEffects(scene,{wash})(root,'octurion',undefined,()=>{});
+  const shine=metres=>{
+    root.position.set(0,0,metres);root.computeWorldMatrix(true);camera.getViewMatrix(true);
+    wash.begin(camera.position,'high');update(.6,1,undefined,0,undefined,false,DRIVE);
+    update.distant(.6,[0,0,0,0,0],viewPixel(scene,root.position),1);wash.end();
+    const plume=root.getChildMeshes().find(m=>m.name==='drive exhaust');
+    return {points:wash.stats.distant,plume:plume.metadata.intensity,shown:plume};
+  };
+  const far=shine(2500),middle=shine(1000),close=shine(200);
+  assert.ok(far.points===4 && far.plume===0);
+  assert.ok(middle.points===4 && middle.plume>0);
+  assert.ok(close.points===0 && close.plume>middle.plume);
+  // The distance model hides the plume of a ship that is still winding down: its point must be there at once.
+  close.shown.isVisible=false;
+  assert.ok(shine(200).points>0);
+  close.shown.isVisible=true;
+  wash.begin(camera.position,'high');update(0,2,undefined,0,undefined,false,DRIVE);update.distant(0,[0,0,0,0,0],.3,1);wash.end();
+  assert.ok(!close.shown.isEnabled() && wash.stats.distant===0,'a drive that is off stays dark');
 });
 
 test('large separated nacelles keep the shared hull light near one engine',t=>{
@@ -231,7 +288,7 @@ test('drive, reverse, maneuver and overdrive submit only their active nozzle was
   engine.dispose();
 });
 
-test('distant combat plumes use a fitted nozzle and share the bounded wash draw',t=>{
+test('distant drives use the fitted nozzles, need the stern in view and share the bounded wash draw',t=>{
   const engine=new NullEngine(),scene=new Scene(engine),wash=createPropulsionWash(scene);
   t.after(()=>{wash.dispose();scene.dispose();engine.dispose();});
   const camera=Vector3.Zero(),root=new TransformNode('Meridian',scene);
@@ -248,14 +305,21 @@ test('distant combat plumes use a fitted nozzle and share the bounded wash draw'
   assert.equal(draw('high',0),0);
   assert.equal(draw('high',.5),1);
   const base=PROPULSION_WASH_LIMIT*9*3,positions=mesh.getVerticesData('position');
-  assert.ok(positions[base]<0 && positions[base+2]<5000,'starts at an aft drive on an end-on view');
+  assert.ok(Math.abs(positions[base])<.01 && positions[base+2]<5000,'far off, the aft drives read as one point between them');
+  root.rotation.y=Math.PI;
+  assert.equal(draw('high',.5),0,'nose on, the hull hides its drive');
+  root.rotation.y=Math.PI/2;
+  assert.equal(draw('high',.5),1,'side on, the plume shows');
+  root.rotation.y=0;
+  wash.begin(camera,'high');update.distant(.5,[0,0,0,0,0],1,1);wash.end();
+  assert.equal(wash.stats.distant,2,'closer in, each drive shows');
+  root.rotation.y=Math.PI;
   assert.equal(draw('high',-.5),1);
-  assert.ok(mesh.getVerticesData('position')[base+2]>5000,'uses the bow reverse socket');
+  assert.ok(mesh.getVerticesData('position')[base+2]<5000,'uses the bow reverse socket');
+  root.rotation.y=0;
   assert.equal(draw('high',0,[1,0,0,0,0]),1);
-  assert.ok(mesh.getVerticesData('position')[base]<0,'uses a steering port opposite applied thrust');
-  assert.equal(draw('low',.5,undefined,20),2);
-  assert.equal(draw('medium',.5,undefined,20),4);
-  assert.equal(draw('high',.5,undefined,20),6);
+  const most=['low','medium','high'].map(quality=>draw(quality,.5,undefined,200));
+  assert.ok(most[0]>=16 && most[0]<most[1] && most[1]<most[2] && most[2]<200,'a bounded number at every quality');
   assert.equal(scene.meshes.length,originalMeshes);
   assert.equal(scene.lights.length,0);
   root.gateCut=[1,0,0,50];

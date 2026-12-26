@@ -11,14 +11,12 @@ const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
 
 export function asteroidAssay(rock){
   const tungsten=rock.radius>=42 && Math.hypot(rock.x,rock.y,rock.z)>=deepAssayRadius;
-  const rich=rock.id==='ore-rock-4';
-  return {oreType:tungsten?tungstenId:'ore',oreName:tungsten?'Tungsten concentrate':rich?'High-grade bulk ore':'Bulk ore',
+  return {oreType:tungsten?tungstenId:'ore',oreName:tungsten?'Tungsten concentrate':'Bulk ore',
     maxIntegrity:rock.giant?GIANT_INTEGRITY_FACTOR*Math.round(30+maxRockRadius*1.2):Math.round(30+rock.radius*1.2)};
 }
 
 export function rockReserve(world,rock){
-  if(Number.isFinite(rock.initialOre))return world.mining?.beltReserves?.[rock.id] ?? rock.initialOre;
-  return world.mining?.veinReserves?.[rock.id] ?? 0;
+  return world.mining?.beltReserves?.[rock.id] ?? rock.initialOre ?? 0;
 }
 export function rockBroken(world,rock){
   return world.mining?.fractures?.[rock.id]?.integrity===0;
@@ -72,12 +70,7 @@ export function damageAsteroid(world,rock,damage,pilot){
   }
   storage.saveRevision=(storage.saveRevision??0)+1;// a rock broke: worth a checkpoint of its own
   const units=rockReserve(world,rock);
-  if(Number.isFinite(rock.initialOre))(storage.beltReserves??={})[rock.id]=0;
-  else{
-    storage.veinReserves[rock.id]=0;
-    storage.reserve-=units;
-    if(rock.id==='ore-rock-4')storage.richReserve=0;
-  }
+  (storage.beltReserves??={})[rock.id]=0;
   spawnChunks(world,rock,record,units);
   if(pilot && rock.giant)pilot.account.miningMessage='Giant asteroid shattered into '+GIANT_FRAGMENTS+' rocks. Cut them for ore.';
   else if(pilot)pilot.account.miningMessage=units?'Rock fractured. Fly through the '+oreName.toLowerCase()+' fragments to collect '+units+' crates.':'Barren rock fractured. No minerals recovered.';

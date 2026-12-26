@@ -12,7 +12,9 @@ const make=(parent,tag,className,text)=>{
 };
 
 // options.art: ()=>Node thumbnail. options.about: false leaves the About toggle out (hover cards).
-// Returns {root,actions,foot,note}; callers put their buttons into `actions`.
+// options.statView: {trained,keepOpen,toggle(open)} adds the "With pilot skills" switch beside "Show detailed stats".
+// Returns {root,slot,actions,notes,price,note}. Callers put their buttons into `actions`, a sentence about those buttons into `notes`,
+// and the ammunition row or the mount picker into `slot`.
 function renderComparison(root,model,cmp,view) {
   const box=make(root,'div','oc-cmp '+view);
   if(cmp.problem) {
@@ -26,10 +28,9 @@ function renderComparison(root,model,cmp,view) {
     else {
       head.append('vs ');
       make(head,'b',undefined,model.counterName);
-      head.append(' (installed)');
+      head.append(' (fitted)');
     }
   }
-  if(cmp.summary)make(box,'div','oc-note',cmp.summary);
   const lines=[...cmp.rows,...cmp.ship];
   if(lines.length) {
     const list=make(box,'ul','oc-dlist');
@@ -37,6 +38,7 @@ function renderComparison(root,model,cmp,view) {
       const li=make(list,'li');
       make(li,'span','oc-k',row.label);
       const value=make(li,'span','oc-v',row.text+' ');
+      if(!row.delta)continue;
       const delta=make(value,'span',undefined,'('+row.delta+')');
       delta.dataset.dir=row.dir;
     }
@@ -56,7 +58,7 @@ function renderComparison(root,model,cmp,view) {
   }
 }
 
-export function renderOutfitCard(parent,model,{art,about=true,fieldGuide,foot:showFoot=true}={}) {
+export function renderOutfitCard(parent,model,{art,about=true,fieldGuide,foot:showFoot=true,statView}={}) {
   const root=make(parent,'div','oc');
   root.dataset.grade=model.grade;
   root.dataset.itemId=model.id??'';
@@ -72,8 +74,9 @@ export function renderOutfitCard(parent,model,{art,about=true,fieldGuide,foot:sh
   const type=make(id,'div','oc-type');
   // The slot is left out when it only repeats the type (a drive in the Drive slot).
   const repeats=model.slot&&model.slot.toLowerCase()===model.type.toLowerCase().replace(/^(rare|elite unique|unique) /,'');
-  make(type,'span','oc-type-text',[model.type,model.boostLabel,repeats?'':model.slot,model.massText].filter(Boolean).join(' · '));
-  if(model.installed)make(type,'span','oc-badge','Installed');
+  // A plain weapon's type is clear from its mount: "Chin mount · 320 kg".
+  make(type,'span','oc-type-text',[model.weapon&&model.grade==='regular'?'':model.type,model.boostLabel,repeats?'':model.slot,model.massText].filter(Boolean).join(' · '));
+  if(model.installed)make(type,'span','oc-badge','Fitted');
   if(model.ident)make(root,'div','oc-ident',model.ident);
 
   if(model.stats.length) {
@@ -95,6 +98,12 @@ export function renderOutfitCard(parent,model,{art,about=true,fieldGuide,foot:sh
       const trained=model.skillStats?.[index]?.delta;
       if(trained){const delta=make(cell,'div','oc-delta oc-skilled-value',trained.text);delta.dataset.dir=trained.direction;delta.title='Compared with '+model.counterName+' with pilot skills';}
     }
+  }
+  if(model.capacitor){
+    const line=make(root,'div','oc-capacitor');
+    make(line,'span','oc-k','Capacitor lasts');
+    make(line,'span','oc-v oc-fitted-value',model.capacitor.fitted);
+    make(line,'span','oc-v oc-skilled-value',model.capacitor.trained);
   }
   if(model.training){
     const section=make(root,'div','oc-skill-preview');
@@ -135,10 +144,13 @@ export function renderOutfitCard(parent,model,{art,about=true,fieldGuide,foot:sh
     const unmet=model.reqs.find(req=>!req.met&&req.reason);
     if(unmet)make(root,'div','oc-unmet',unmet.reason);
   }
+  const slot=make(root,'div','oc-slot');
   // Secondary numbers: collapsed, grouped, two columns. A new card always starts closed.
+  const moreRow=make(model.details?.length||statView?root:undefined,'div','oc-more-row');
+  let more;
   if(model.details?.length) {
-    const more=make(root,'details','oc-more');
-    const summary=make(more,'summary',undefined,'Show detailed stats');
+    more=make(moreRow,'details','oc-more');more.open=!!statView?.keepOpen;
+    const summary=make(more,'summary',undefined,more.open?'Hide detailed stats':'Show detailed stats');
     more.addEventListener('toggle',()=>{summary.textContent=more.open?'Hide detailed stats':'Show detailed stats';});
     const list=make(more,'dl','oc-details');
     for(const group of model.details) {
@@ -150,11 +162,18 @@ export function renderOutfitCard(parent,model,{art,about=true,fieldGuide,foot:sh
       }
     }
   }
+  if(statView) {
+    const view=make(moreRow,'button','oc-stat-view','With pilot skills');
+    view.type='button';view.dataset.action='stat-view';view.setAttribute('aria-pressed',String(statView.trained));
+    view.title='Show the figures with your pilot’s trained skills';
+    view.onclick=()=>statView.toggle(!!more?.open);
+  }
   const foot=make(showFoot?root:undefined,'div','oc-foot');
-  if(model.price!==undefined)make(foot,'span','oc-price',model.price);
+  const price=model.price===undefined?undefined:make(foot,'span','oc-price',model.price);
   const actions=make(foot,'div','oc-actions');
   actions.setAttribute('role','group');
   actions.setAttribute('aria-label','Actions for '+model.name);
+  const notes=make(foot,'div','oc-notes');
   let note;
   if(about) {
     const details=make(root,'details','oc-about');
@@ -170,5 +189,5 @@ export function renderOutfitCard(parent,model,{art,about=true,fieldGuide,foot:sh
     }
     note=body;
   }
-  return {root,actions,foot,note};
+  return {root,slot,foot,actions,notes,price,note};
 }

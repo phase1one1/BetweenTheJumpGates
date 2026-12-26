@@ -134,13 +134,21 @@ function frontWith(size,options){
   assert.fail('no '+size+' front among seeded visits');
 }
 
-test('seeded front contacts cover four size bands and exclude early patrols, borders and Epsilon',t=>{
+test('seeded contacts follow the sizes their theatre allows, and Epsilon stays small',t=>{
   const counts={patrol:0,tactical:0,fleet:0,major:0};
   for(let seed=1;seed<=160;seed++)counts[scale(visit(seed).world).size]++;
-  for(const [tier,share] of Object.entries({patrol:.30,tactical:.35,fleet:.25,major:.10}))
+  for(const [tier,share] of Object.entries({patrol:.20,tactical:.25,fleet:.35,major:.20}))
     assert.ok(Math.abs(counts[tier]/160-share)<.08,tier+' '+counts[tier]);
-  for(const options of [{year:2258},{systemId:'gthar_approach'},{systemId:'epsilon'},{year:2259,systemId:'zhabar',flags:{'canon.narnSurrender':true}}])
-    assert.equal(scale(visit(4,options).world),undefined);
+  for(const [options,allowed] of [
+    [{year:2258},['warships']],
+    [{systemId:'new_harbor',year:2258},['warships']],
+    [{systemId:'gthar_approach'},['fleet','major','warships']],
+    [{systemId:'epsilon',year:2258},[]],
+  ]){
+    const seen=new Set();
+    for(let seed=1;seed<=40;seed++)seen.add(scale(visit(seed,options).world)?.size);
+    assert.deepEqual([...seen].sort(),[...allowed,undefined],JSON.stringify(options));
+  }
   t.diagnostic(JSON.stringify(counts));
 });
 
@@ -254,10 +262,12 @@ test('a major operation with no more reserve arrivals withdraws after combat goe
   assert.equal(world.clash.endedAt,null);
   for(let i=0;i<27&&world.clash.endedAt===null;i++)advance(world,4);
   assert.ok(world.clash.endedAt<world.clash.duration);
-  assert.ok(wings(world).every(wave=>wave.members.every(craft=>craft.retreating)));
+  const gone=wings(world).filter(wave=>wave.exit);
+  assert.equal(gone.length,1,'one side leaves, the other holds the field');
+  assert.ok(gone[0].members.every(craft=>craft.withdrawal||craft.retreating));
 });
 
-test('turning away from an expanded fight sends its survivors out through the gate',()=>{
+test('turning away from an expanded fight sends its survivors out of the system',()=>{
   const flight=frontWith('major'),{world,pilot}=flight;
   contact(flight);
   const leaving=wings(world);
@@ -268,6 +278,7 @@ test('turning away from an expanded fight sends its survivors out through the ga
   for(const wave of leaving){
     assert.ok(world.fleetWaves.includes(wave));
     assert.equal(wave.clashId,undefined);
-    assert.ok(wave.members.every(craft=>craft.retreating));
+    assert.ok(wave.members.every(craft=>craft.withdrawal||craft.retreating));
+    assert.ok(wave.members.every(craft=>!craft.coversRetreat),'without another shot');
   }
 });

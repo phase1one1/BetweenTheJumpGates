@@ -23,6 +23,6 @@ export const wordStages = {
   ],
   5: [
     {state: {resolved: [...c1, ...c2, ...c3, ...c4], year: 2262, zones, flags: {'canon.clarkDead': true, 'canon.earthLiberated': true, 'canon.ivanovaWounded': true}}},
-    {state: {resolved: ['ch5-tragedy', 'ch5-ragged-edge'], year: 2262}},
+    {state: {resolved: ['ch5-tragedy', 'ch5-veil', 'ch5-ragged-edge'], year: 2262}},
   ],
 };

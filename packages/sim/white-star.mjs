@@ -1,4 +1,5 @@
 import {hullOffset} from './capital-hulls.mjs';
+import {perHistory} from './derived-cache.mjs';
 
 export const whiteStarId='white-star';
 export const rangerFitId='white-star-ranger';
@@ -10,9 +11,14 @@ const rangerChoices={'campaign-peace':['open','private'],'ch5-objects-at-rest':[
 // A Ranger who signs the Shadow compact loses the commission for good (owner plan 2026-12-11; ship-shop.mjs withdrawRangerCommission).
 export const rangerCommissionShipId='ranger-commission';
 // Receipts alone (no withdrawal or compact check).
-export const rangerEarned=account=>account.missionReceipts?.some(receipt=>Object.hasOwn(rangerChoices,receipt.missionId)&&receipt.outcome==='success'&&(receipt.policyVersion!==2||receipt.worker===true)&&receipt.choices?.some(choice=>rangerChoices[receipt.missionId].includes(choice)))===true;
+const earnedIn=perHistory(receipts=>receipts.some(receipt=>Object.hasOwn(rangerChoices,receipt.missionId)&&receipt.outcome==='success'&&(receipt.policyVersion!==2||receipt.worker===true)&&receipt.choices?.some(choice=>rangerChoices[receipt.missionId].includes(choice))));
+export const rangerEarned=account=>!!account.missionReceipts&&earnedIn(account.missionReceipts);
 // Qualified: earned, not withdrawn, and not bound to the Shadows (a Shadow-compact holder never qualifies, owner 2026-12-11).
 export const rangerQualified=account=>account.rangerCommissionWithdrawn!==true&&account.patrons?.compact!=='shadow'&&rangerEarned(account);
+
+/** What Delenn can still offer this pilot: 'open', 'held' (a White Star is already theirs, or earned and waiting at Minbar) or 'closed' (Shadow compact, or withdrawn). */
+export const rangerCommission=account=>account?.rangerCommissionWithdrawn===true||account?.patrons?.compact==='shadow'?'closed':account&&(account.rangerCommissionClaimed===true||rangerEarned(account))?'held':'open';
+export const commissionStates=Object.freeze(['open','held','closed']);
 
 // Hull-local metres in the model's +Z-forward frame.
 const pulseMounts=[

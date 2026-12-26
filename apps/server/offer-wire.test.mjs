@@ -86,3 +86,65 @@ test('the real 5.4 line at its peak (every group spawned, marks and a lock) keep
   const bytes=Buffer.byteLength(JSON.stringify(state));
   assert.ok(bytes<65536,'full snapshot at the 5.4 peak under 64 KB ('+bytes+' bytes, '+(region.get('centauri_prime').traffic.length)+' ships)');
 });
+
+test('5.5 over Centauri Prime (fleet, fighters, family ships, beams and ground hits) keeps the full snapshot under 64 KB',async()=>{
+  const {overThePlanet}=await import('../../packages/sim/movements-flight-support.mjs');
+  const {regionalState}=await import('../../packages/sim/regional.mjs');
+  const s=overThePlanet();attachMissionRewardAdapter(s.region);
+  const engine=attachMissionEngine({region:s.region,onMessage(){}},[]);let peak=0,steps=0;
+  s.until(()=>!['approach','lift','landing'].includes(s.run().node),110,()=>{s.fly();if(++steps%30)return;const state=regionalState(s.region,s.pilot.id);engine.project(s.pilot,state);peak=Math.max(peak,Buffer.byteLength(JSON.stringify(state)));});
+  assert.ok(s.region.missionGraph.runs.at(-1).history.some(row=>row.node==='lift'),'got to the fight');
+  assert.ok(peak>20000&&peak<65536,'peak '+peak+' bytes');console.log('# 5.5 snapshot peak '+peak);
+});
+
+// The owner's host, 2026-12-25: about 145 KB a message for a pilot with a long history, most of it receipts, results and gear that had not changed.
+test('two pilots with a long history: steady snapshots stay far under 64 KB, and each client still has everything',async()=>{
+  const {createFlightRoom}=await import('./main.mjs');
+  const {createArrivalPasses}=await import('./arrival-passes.mjs');
+  const {locate}=await import('../../packages/sim/regional.mjs');
+  const {accountParts,missionParts,withKept}=await import('../../packages/sim/sent-on-change.mjs');
+  const {publicStorageAccount}=await import('../../packages/sim/bonded-storage-state.mjs');
+  const Room=createFlightRoom(null,null,undefined,undefined,createArrivalPasses(),'long-history',undefined,undefined,{B5_PLAYTEST_LOG:'0',B5_DIAG_LOG:'0'});
+  const room=Object.create(Room.prototype);let step,frame=0;
+  for(const name of ['patchRate','roomId','clients','clock'])Object.defineProperty(room,name,{value:undefined,writable:true,configurable:true});
+  Object.assign(room,{clients:[],onMessage(){},setFixedTimestep:run=>{step=run;},broadcast(){}});
+  room.setup();
+  // A client as main.js keeps its state: the last message, with the parts it left out put back.
+  const join=name=>{
+    const seat={sessionId:name,auth:{name,loadoutId:'meridian-courier'},kept:new Map(),send(type,state){
+      if(type!=='state')return;
+      this.wire=JSON.stringify(state);this.state=JSON.parse(this.wire);
+      withKept(this.state.missionSystem,missionParts,this.kept);withKept(this.own=this.state.pilots.find(row=>row.id===name).account,accountParts,this.kept);
+    }};
+    room.clients.push(seat);room.onJoin(seat);return seat;
+  };
+  const live=seat=>locate(room.region,seat.sessionId).pilots.get(seat.sessionId).account;
+  const long=(seat,rows=400)=>Object.assign(live(seat),{
+    missionReceipts:Array.from({length:rows},(_,n)=>({runId:seat.sessionId+'-run-'+n,missionId:'contract-old-'+n,title:'Old work '+n,outcome:'success',credits:900,choices:['a','b'],policyVersion:2,worker:true})),
+    missionResults:Array.from({length:20},(_,n)=>({runId:seat.sessionId+'-run-'+n,title:'Old work '+n,epilogue:'It is done. '.repeat(60)})),
+    items:Array.from({length:40},(_,n)=>({id:seat.sessionId+'-item-'+n,name:'Old gear',category:'outfit',massKg:1,note:'x'.repeat(200)}))});
+  const run=steps=>{for(let n=0;n<steps;n++)step({dt:1/30,tick:++frame});};
+  const whole=seat=>{const shown=JSON.parse(JSON.stringify(publicStorageAccount(live(seat))));for(const part of accountParts)assert.deepEqual(seat.own[part],shown[part],seat.sessionId+' '+part);};
+  const a=join('ada');long(a);run(2);
+  const first=a.wire.length,offers=a.state.missionSystem.offers;
+  assert.ok(first>65536,'the first snapshot carries it all: '+first);
+  const b=join('bea');long(b);run(2);whole(a);whole(b);
+  assert.ok(b.state.missionSystem.offers.length>0,'a second pilot gets the offers too');
+  run(30);
+  for(const seat of [a,b]){
+    const bytes=Buffer.byteLength(seat.wire);
+    assert.ok(bytes<65536/2,seat.sessionId+' steady snapshot is '+bytes+' bytes');
+    for(const row of ['-run-','-item-'])assert.ok(!seat.wire.includes((seat===a?'bea':'ada')+row),'nothing of the other pilot’s history');
+    whole(seat);
+  }
+  assert.deepEqual(a.state.missionSystem.offers.map(row=>row.id),offers.map(row=>row.id));
+  live(a).missionReceipts.push({runId:'new',missionId:'contract-new',title:'New work',outcome:'success',credits:1,choices:[]});live(a).missionReceipts[0].credits=901;
+  run(2);assert.ok(a.wire.includes('contract-new')&&!b.wire.includes('contract-new'));whole(a);
+  // A send that fails is made good by the next snapshot.
+  const send=b.send;let failed=0;b.send=function(type,state){if(type==='state'&&!failed++)throw new Error('link');return send.call(this,type,state);};
+  live(b).missionReceipts.push({runId:'late',missionId:'contract-late',title:'Late work',outcome:'success',credits:1,choices:[]});
+  run(6);b.send=send;assert.ok(failed>1);whole(b);assert.equal(b.own.missionReceipts.at(-1).missionId,'contract-late');
+  // Gear lost while the link was down: the client that comes back must not go on showing it.
+  room.onDrop(a,4000);delete live(a).items;run(2);room.onReconnect(a);run(2);
+  whole(a);assert.equal(a.own.items,undefined);assert.ok(a.wire.includes('contract-old-399'),'a returning client gets the whole history');
+});

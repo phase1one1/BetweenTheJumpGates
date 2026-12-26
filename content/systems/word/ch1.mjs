@@ -25,7 +25,7 @@ export const venueWord=[
     id:'sealed-crates',title:'The sealed crates',from:'Oren Pike',years:[2258,2258],
     ask:'Anything in the bonded store you didn’t like?',
     text:'“Six crates, left with us for safe keeping. They had Narn markings and a diplomatic seal, which means I’m not permitted to scan them or open them, and I did neither. They were then signed out to a freighter I had never heard of, with a human crew, and one Narn who wouldn’t leave the crates alone. I kept the bond receipt, and I’d like you to have a copy. I want it known that I wrote it down.”',
-    why:'“A seal like that is meant for an ambassador’s letters. It’s a promise that nobody looks inside. Now, the raiders on this lane have got military guns, and people ask how thieves come to buy those. I’m a bond clerk, I’m not permitted to guess. I can state that there were six crates, that they were very heavy, and that the seal was some embassy’s. If somebody draws a conclusion from that, it wasn’t me.”',
+    why:'“A seal like that is meant for an ambassador’s papers. It’s a promise that nobody looks inside. Now, the raiders on this lane have got military guns, and people ask how thieves come to buy those. I’m a bond clerk, I’m not permitted to guess. I can state that there were six crates, that they were very heavy, and that the seal was some embassy’s. If somebody draws a conclusion from that, it wasn’t me.”',
     note:'Six Narn crates left New Harbor unopened under a diplomatic seal, on an unknown freighter with a human crew and one Narn watching over them, and you have a copy of the bond receipt.',
     tell:[
       {to:'Pava Astini',label:'Sell Pava Astini the bond receipt',
@@ -108,10 +108,10 @@ export const venueWord=[
     ],
   },
   {
-    // The Quality of Mercy (S1): Franklin runs an unlicensed free clinic in Down Below. Mina doesn't know who the doctor is. Psi Corps law: see
+    // The Quality of Mercy (S1): Franklin runs an unlicensed free clinic in Down Below. Bridie doesn't know who the doctor is. Psi Corps law: see
     // the psi-corps primer. Morden never says he wants telepaths, and the Corps learns nothing certain in 2258: it only links the telepath
     // railroad to Babylon 5 in 2259 (A Race Through Dark Places, S2).
-    id:'down-below-clinic',title:'The clinic in Down Below',from:'Mina Vale',years:[2258,2259],
+    id:'down-below-clinic',title:'The clinic in Down Below',from:'Bridie Cobb',years:[2258,2259],
     ask:'Where do people go when they can’t pay a doctor?',
     text:'“Babylon 5, if they can get there. Down Below, that’s the bottom of the station, where you end up when you can’t afford the ticket home. There’s a clinic, my grandson told me, or was it the lad with the crates? Anyway, the doctor doesn’t ask for your identicard, and he doesn’t ask if you’re a telepath either. I send them bandages, and I put them in the book as pump seals, and then I lie awake about the book.”',
     why:'“Well, a telepath who won’t join the Psi Corps is breaking Earth law, so the ones in hiding don’t dare see a doctor, because a proper doctor has to write it down. And if the Corps hears there’s one who doesn’t, they’ll sit outside his door, won’t they, and wait. You will look hard at who’s asking, love?”',
@@ -174,7 +174,7 @@ export const primers=[
     text:'“I have read the act. If you’re born hearing what other people think, there are three choices. You join the Psi Corps, and they decide where you live and what you do. You go to prison. Or you take the drugs for life, and those shut it off, along with most of you. If you run, the Corps has its own police, called Psi Cops. So if a customer has a letter that she won’t open, I don’t ask. I’m not obliged to.”'},
   {id:'raiders',from:'Kessa Dorn',title:'Raiders',years:[2258,2259],ask:'Who are the raiders?',
     text:'“Thieves with ships. No flag, so there’s no government to complain to. They wait by a jump gate, because a freighter comes out slow and usually alone. They want the cargo. Some of them leave the crew air, and then I get a call. Some don’t, and I find out when the ship’s late. Lately they’ve got better guns than the people I send.”'},
-  {id:'league-worlds',from:'Mina Vale',title:'The League worlds',ask:'Who are all the others, the Drazi and the Brakiri?',
+  {id:'league-worlds',from:'Bridie Cobb',title:'The League worlds',ask:'Who are all the others, the Drazi and the Brakiri?',
     text:'“Oh, there’s ever so many. Small worlds with big neighbours. There’s the Drazi, who’ll fight you and then buy you lunch, and the Brakiri, who’ll lend you money, and the Markab and the Vree and a good few I always forget, and then I feel bad. They sit together on Babylon 5, the League of Non-Aligned Worlds, because one at a time nobody listens. And when the big powers start shoving it’s League freight gets stepped on, and it’s their crews I’ve got eating here.”'},
 ];
 
@@ -186,13 +186,13 @@ const before13=(...tests)=>recent(...tests,{not:{resolved:'ch1-chrysalis'}});
 export const reactions=[
   // 1.1, the accident report and the governor that never came
   {id:'report-truth',from:'Oren Pike',when:recent(flag('ch1.report'),{not:flag('ch1.reportCasting')}),
-    text:'“The company has paid Jessa’s claim. I had never seen one go through, so I checked the signature, twice, and it’s genuine. She says it was your report that did it.”'},
+    text:'“The company has paid Gwen’s claim. I had never seen one go through, so I checked the signature, twice, and it’s genuine. She says it was your report that did it.”'},
   {id:'report-casting',from:'Oren Pike',when:recent(flag('ch1.reportCasting')),
-    text:'“The foundry has had the bill and Jessa has had her claim. The shift supervisor says that it was his idea. For the record, it was yours. I’ve put your name on our copy, with the date.”'},
+    text:'“The foundry has had the bill and Gwen has had her claim. The shift supervisor says that it was his idea. For the record, it was yours. I’ve put your name on our copy, with the date.”'},
   {id:'report-company',from:'Oren Pike',when:recent(flag('ch1.report','company')),
-    text:'“Jessa’s appeal came over my counter. I’m authorised to stamp it ‘received’, and I did. She says the machine was at fault. Your report says that she was.”'},
+    text:'“Gwen’s appeal came over my counter. I’m authorised to stamp it ‘received’, and I did. She says the machine was at fault. Your report says that she was.”'},
   {id:'governor-lost',from:'Oren Pike',when:recent(lost('ch1-firing-line'),{not:{any:[flag('ch1.report'),flag('ch1.report','company')]}}),
-    text:'“That governor never arrived, so they’re shifting the loads by hand. Jessa is out there too, with one good hand. I don’t believe that’s allowed. I’ve asked, in writing.”'},
+    text:'“That governor never arrived, so they’re shifting the loads by hand. Gwen is out there too, with one good hand. I don’t believe that’s allowed. I’ve asked, in writing.”'},
   {id:'casting-on-paper',from:'Dina Holt',when:recent(flag('ch1.reportCasting')),
     text:'“You put my batch number on a form? A proper one? I only told you so I’d have somebody to shout at! And you went and did it! Sit down, have a cup. Have two.”'},
   // 1.1, the weapons log and the escort
@@ -212,8 +212,15 @@ export const reactions=[
   {id:'iona-lost',from:'Oren Pike',when:recent(flag('ch1.ionaFate','ferry-failed')),
     text:'“The Psi Corps has sent Iona Vale a second packet. I have no address to forward it to, and I’m supposed to report that. I haven’t yet.”'},
   // 1.3, the man in the dark suit
-  {id:'morden-want',from:'Sera Imani',when:recent(flag('ch1.mordenAnswer','want')),
+  {id:'morden-want',from:'Sera Imani',when:recent(flag('ch1.mordenAnswer','want'),{not:{any:[flag('ch1.mordenWant','money'),flag('ch1.mordenWant','ship'),flag('ch1.mordenWant','name')]}}),
     text:'“You had a long talk with that man in the dark suit. He’s got lovely manners and he tips very well and he’s never once touched his drink, and I don’t like him, and I couldn’t tell you why.”'},
+  // `ch1.mordenWant` says which want it was; a save from before those answers has only `ch1.mordenAnswer`.
+  {id:'morden-want-money',from:'Sera Imani',when:recent(flag('ch1.mordenWant','money')),
+    text:'“You told that man in the dark suit you wanted money. I wasn’t listening, I was wiping the next table. He asked me if your ship was paid off, and I said I sell lunch. What does he want to know that for?”'},
+  {id:'morden-want-ship',from:'Sera Imani',when:recent(flag('ch1.mordenWant','ship')),
+    text:'“You told that man in the dark suit you wanted a ship nobody would shoot at. Well, so would I, if I flew. Only he didn’t laugh, he nodded, like I do when somebody orders the soup, and I didn’t care for that.”'},
+  {id:'morden-want-name',from:'Sera Imani',when:recent(flag('ch1.mordenWant','name')),
+    text:'“I heard you tell that man in the dark suit you’re tired of carrying other people’s boxes. We all say that, don’t we, all of us in here. But he pulled his stool in closer to hear it, and I’ve never seen him do that for anybody.”'},
   {id:'morden-duty',from:'Sera Imani',when:recent(flag('ch1.mordenAnswer','duty'),{not:flag('ch1.mordenAsked')}),
     text:'“That man in the suit bought your drink and left! Most people give him half an hour, and I never like to see it. I’m glad you had work to get to.”'},
   {id:'morden-asked',from:'Sera Imani',when:recent(flag('ch1.mordenAsked')),
@@ -243,16 +250,16 @@ export const reactions=[
   {id:'elder-custom',from:'Kessa Dorn',when:recent(won('side-elder'),flag('side.elder','custom')),
     text:'“Message from Ta’Ren. The plant arrived alive. He says the hold was clean, and he checks. Those three workers got the next ship home.”'},
   {id:'elder-passage',from:'Kessa Dorn',when:recent(won('side-elder'),flag('side.elder','passage')),
-    text:'“Those three kitchen workers got home. All three, I checked. They sent a jar of something Narn, and a letter I can’t read. Your name’s in it twice.”'},
+    text:'“Those three kitchen workers got home. All three, I checked. They sent a jar of something Narn, and a message I can’t follow. Your name’s in it twice.”'},
   {id:'elder-lost',from:'Kessa Dorn',when:recent(lost('side-elder')),
-    text:'“Ta’Ren held his observance without the plant. He wrote to say it wasn’t my fault. He didn’t mention you. I’m telling you because I’d want to be told.”'},
+    text:'“Ta’Ren held his observance without the plant. He called to say it wasn’t my fault. He didn’t mention you. I’m telling you because I’d want to be told.”'},
   // Who was told
   {id:'told-pell',from:'Nessa Boyd',when:recent(told('casting-fault','Oren Pell')),
     text:'“Pell pulled that governor off the freight lift and it came apart in his hands. Six people ride that lift, dear. He went quite white. He wants to thank you.”'},
   {id:'told-mova',from:'Dina Holt',when:recent(told('casting-fault','Mova Kur')),
     text:'“Brakir sent us a warning about that governor. Paying customers only, it says! So who’s got one over their head and hasn’t paid? Did you ask? I gave you that for free!”'},
   {id:'told-pava',from:'Oren Pike',when:recent(told('sealed-crates','Pava Astini')),
-    text:'“Beta Hydri is opening every Narn crate that lands. They wrote to thank me, and they quoted my receipt number. Anybody could look that up, Captain. I haven’t been sleeping.”'},
+    text:'“Beta Hydri is opening every Narn crate that lands. They called to thank me, and they quoted my receipt number. Anybody could look that up, Captain. I haven’t been sleeping.”'},
   {id:'told-kelrosh',from:'Oren Pike',when:recent(told('sealed-crates','Kel’Rosh')),
     text:'“Two Narn came in and asked to see where those crates signed out. They read the one line and thanked me, very courteously. Then they asked if I was always on this shift. I said that it varied, which it doesn’t.”'},
   {id:'told-mirello',from:'Kel’Rosh',when:before13(told('ragesh-seized','Mirello Rast')),
@@ -261,9 +268,9 @@ export const reactions=[
     text:'“I told the crews about Ragesh. Two of them have moved to the other table. Sit, there’s room at this one.”'},
   {id:'told-garibaldi',from:'Sera Imani',when:before13(told('ragesh-seized','Michael Garibaldi')),
     text:'“You should have seen it! Garibaldi got up on a crate and read that gate record to the Narn and the Centauri at once, and they both booed him, and nobody threw a thing. I was sure they would. I was shaking.”'},
-  {id:'told-pike',from:'Mina Vale',when:recent(told('down-below-clinic','Oren Pike')),
+  {id:'told-pike',from:'Bridie Cobb',when:recent(told('down-below-clinic','Oren Pike')),
     text:'“That girl from New Harbor got to the clinic, the one with the fever, and she’s back at work. I’d been so worried, after I told you about it. Thank you, love.”'},
-  {id:'told-morden',from:'Mina Vale',when:recent(told('down-below-clinic','Morden')),
+  {id:'told-morden',from:'Bridie Cobb',when:recent(told('down-below-clinic','Morden')),
     text:'“They had to move the clinic, all in one night, beds and all, and by morning there were two men at the old door that nobody knew. I only told four people. I’ve asked the other three, and I did so want it to be one of them.”'},
   // The three missing-ships reports
   {id:'ships-garibaldi',from:'Kessa Dorn',when:before13(told('missing-ships:1','Michael Garibaldi')),
@@ -274,4 +281,15 @@ export const reactions=[
     text:'“A young man came for my tapes, dear. He had the right form, and he took all four. He asked if I worked nights on my own.”'},
   {id:'ships-morden-mikel',from:'Mikel Saint',when:recent(told('missing-ships:1','Morden')),
     text:'“My log says ‘equipment fault’ now. It is very like my handwriting. I have also been offered a better post, a long way from here.”'},
+  // The Folding Chair (the case raider-yard)
+  {id:'yard-mina-patrol',from:'Bridie Cobb',when:recent(won('side-raider-yard'),flag('side.yardBook','patrol')),
+    text:'“Two men from the patrol sat where you’re sitting, a whole afternoon, about six cans of fuel. They were quite nice about it. I told them about the soup, and one of them wrote it down, and I thought, oh, now what have I done to that boy.”'},
+  {id:'yard-mina-sold',from:'Bridie Cobb',when:recent(won('side-raider-yard'),flag('side.yardBook','sold')),
+    text:'“My name was in a raider’s book, did you know that? A Brakiri lady called me up to say it isn’t any more. I don’t know what I’m supposed to feel, love. I only ever sold them fuel.”'},
+  {id:'yard-kessa-won',from:'Kessa Dorn',when:recent(won('side-raider-yard')),
+    text:'“Hanne Roth has gone back to work. Different ship. She messaged me from her first port. She didn’t have to. I’ve kept it.”'},
+  {id:'yard-kessa-lost',from:'Kessa Dorn',when:recent(lost('side-raider-yard')),
+    text:'“I’ve taken Tamarind off the late list. She’s on the other one now.”'},
+  {id:'yard-vesk',from:'Vesk Nor',when:recent(won('side-raider-yard')),
+    text:'“So the ceiling was Coriana! I would have towed him there. Fair price.”'},
 ];

@@ -10,21 +10,25 @@ test('the shipped content has no validation problems',()=>{
 });
 
 test('every runtime content file with no other validator is covered',()=>{
-  assert.deepEqual(contentChecks.map(([name])=>name).sort(),['belligerents','body-strikes','bonded-storage','commodities','contract-variety','elite-uniques','epsilon-ports','flight-equipment','hyperspace','launch40','loot-affixes','loot-sources','mission-art','npc-captains','npc-hull-performance','npc-loadouts','npc-tactics','npc-traffic','outfit-catalog','patron-camps','port-bulletins','psi','public-2258','regional-ports','signature-fx','social-venues','system-bodies','venue-word']);
+  assert.deepEqual(contentChecks.map(([name])=>name).sort(),['belligerents','body-strikes','bonded-storage','chapter-uniques','commodities','contract-variety','elite-uniques','epsilon-ports','flight-equipment','ground-looks','hyperspace','launch40','loot-affixes','loot-sources','mission-art','npc-captains','npc-hull-performance','npc-loadouts','npc-tactics','npc-traffic','outfit-catalog','patron-camps','port-bulletins','psi','public-2258','regional-ports','road','signature-fx','social-venues','station-lights','system-bodies','venue-word']);
 });
 
 // One seeded mistake per check: [check name, mutate(clone), expected path fragment].
 const mistakes=[
+  ['chapter-uniques',d=>{d.chapters={1:[{id:'no-such-design',story:'A line.'}]};},'$.chapters'],
   ['contract-variety',d=>{d.premises.convoy[0].title='Cover for {gang}';},'premises.convoy'],
   ['contract-variety',d=>{d.premises.lair[0].topic='no-such-topic';},'topic'],
   ['contract-variety',d=>{d.topicByCulture.narn=d.topicByCulture.narn.slice(0,1).map(row=>({...row,minYear:2262}));},'topicByCulture.narn'],
   ['social-venues',d=>{d.venues.station.contacts[0].regular=false;},'venues.station'],
+  ['station-lights',d=>{Object.values(d['zagros-port'].rows).find(row=>row.kind==='windows').count=400;},'zagros-port.rows'],
   ['system-bodies',d=>{d.systems[0].bodies[0].x=1;},'bodies[0].x'],
   ['system-bodies',d=>{d.systems[2].bodies[1].kind='moon';},'bodies[1]'],// a moon far from the primary (Tau Ceti f)
   ['system-bodies',d=>{Object.assign(d.systems[2].bodies[1],{x:2000,y:0,z:9000});},'bodies[1]'],// a planet near the primary, not far out
   ['system-bodies',d=>{d.systems[2].bodies[1].radius=9000;},'bodies[1]'],// a planet reaching past the 30 km system boundary
   ['system-bodies',d=>{d.systems[2].bodies[1].clearance=5800;},'bodies[1]'],// the planet fits but orbital protection would push a ship outside
   ['body-strikes',d=>{d[0].systemId='nowhere';},'systemId'],
+  ['ground-looks',d=>{d[0].portId='centauri_prime-port';},'portId'],// a station is no landing site
+  ['ground-looks',d=>{d[0].look='haunted';},'look'],
   ['outfit-catalog',d=>{d.pulseHead.weapon='noSuchWeapon';},'pulseHead.weapon'],
   ['outfit-catalog',d=>{d.laserHead.price=-5;},'laserHead.price'],
   ['outfit-catalog',d=>{d.laserHead.weaponProfile.damage=Number.NaN;},'laserHead.weaponProfile.damage'],
@@ -33,6 +37,9 @@ const mistakes=[
   ['npc-captains',d=>{d.tiers.green.structure=0;},'tiers.green.structure'],
   ['npc-tactics',d=>{d.hulls.starfury='noProfile';},'hulls.starfury'],
   ['npc-tactics',d=>{d.hulls.notAHull='escort';},'hulls'],
+  ['npc-tactics',d=>{d.factionStyles.narn='noStyle';},'factionStyles.narn'],
+  ['npc-tactics',d=>{delete d.evasion.tiers.veteran.rest;},'evasion.tiers.veteran.rest'],
+  ['npc-tactics',d=>{d.styles.press.headOn.cosine=2;},'styles.press.headOn.cosine'],
   ['npc-tactics',d=>{d.profiles.escort.minimum=d.profiles.escort.maximum+1;},'profiles.escort'],
   ['npc-traffic',d=>{d.navies.earth.fighter='nopeFighter';},'navies.earth.fighter'],
   ['npc-traffic',d=>{d.patrols.security.nowhere={navy:'earth',escorts:[1,1],capital:false};},'patrols.security'],
@@ -45,6 +52,7 @@ const mistakes=[
   ['npc-hull-performance',d=>{d.hulls.omega.loadedMassKg=0;},'hulls.omega.loadedMassKg'],
   ['npc-hull-performance',d=>{d.hulls.ghost=structuredClone(d.hulls.omega);},'hulls'],
   ['psi',d=>{d.flaggedMissionIds.push('no-such-mission');},'flaggedMissionIds'],
+  ['road',d=>{d.choices['no-such-mission']={hide:1};},'choices'],
   ['belligerents',d=>{d.rows[0].theaters=['nowhere'];},'rows[0].theaters'],
   ['belligerents',d=>{d.rows[1].a='atlantis';},'rows[1].a'],
   ['belligerents',d=>{d.rows[1].windows=[{from:2262,to:2259}];},'rows[1].windows[0]'],

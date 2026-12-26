@@ -3,10 +3,10 @@ export const CHAMPION_UNIQUE_PERCENT=lootSources.namedChampion.Unique;
 
 export const prizeChampions=Object.freeze({
   'salt-jackal-prize':{
-    captain:'Tavi Rusk',signatureId:'redshift-drive-governor',signatureName:'Redshift Drive Governor',
+    captain:'Tavi Lorne',signatureId:'redshift-drive-governor',signatureName:'Redshift Drive Governor',
     hail:'Twelve years I towed wrecks home. Keep chasing me and you’ll want my old number.',
-    tactic:'crossingPass',watch:'Rusk crosses your sights at speed. Watch for her turn at the end of a pass.',
-    brief:'Tavi Rusk used to tow cargo into New Harbor. A tug engineer recognized her rebuilt drive governor when the Salt Jackal overtook his convoy.',
+    tactic:'crossingPass',watch:'Lorne crosses your sights at speed. Watch for her turn at the end of a pass.',
+    brief:'Tavi Lorne used to tow cargo into New Harbor. A tug engineer recognized her rebuilt drive governor when the Salt Jackal overtook his convoy.',
     hull:130,armor:70,shield:46,weapon:'jackalRepeater',
   },
   'broken-tooth-prize':{

@@ -73,7 +73,7 @@ export function createFlightStarfield(B,scene){
     const uniforms=warp?['worldViewProjection','cloakLens','cloakPulse',...driveWarpUniforms]:['worldViewProjection'];
     const material=new ShaderMaterial(name,scene,{vertexSource:vertexSource(warp),fragmentSource},{
       attributes:['position','color'],uniforms,needAlphaBlending:true,
-    },!warp);
+    },false); // each material keeps its own program, or the stars blank for a frame at every swap
     material.pointsCloud=true;
     material.alphaMode=Constants.ALPHA_ADD;
     material.disableDepthWrite=true;
@@ -84,7 +84,7 @@ export function createFlightStarfield(B,scene){
   const lens=new Vector4(0,0,1,1),pulse=new Vector2();
   warped.setVector4('cloakLens',lens).setVector2('cloakPulse',pulse);
   bindDriveWarp(warped,null);
-  // The warped material retains its compiled program while the plain sky draws.
+  // Compiled ahead of the first swap.
   warped.isReady(stars);
   const refreshMaterial=()=>{
     stars.material=(lensActive||driveFrame) && !warped.getEffect()?.getCompilationError()?warped:plain;

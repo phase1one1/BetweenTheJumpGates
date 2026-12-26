@@ -128,3 +128,24 @@ test('camera motion off leaves both the gate shot and automatic target chase ina
   assert.equal(state.spec.camera,null);
   assert.equal(state.spec.weight,0);
 });
+
+test('without camera motion a quiet view is one cut to the watch framing and one cut back, and Escape leaves the arrow',()=>{
+  for(const motion of [false,true]){
+    const {state,view,frame}=rig();state.motion=motion;state.now=1000;
+    const place={entityIds:[],x:0,y:0,z:-900},held=()=>({id:'run:quiet',hold:true,camera:'watch',focus:place,seconds:5,expiresAt:state.now+5000});
+    const weights=[];
+    view.update([held()],true);
+    for(let i=0;i<60;i++){frame();weights.push(state.spec.weight);assert.equal(state.spec.camera,'watch');state.now+=100;view.update([held()],true);}
+    assert.equal(weights.at(-1),1);
+    if(motion){assert.equal(weights[0],0);assert.ok(new Set(weights).size>10,'with motion it eases in');}
+    else assert.deepEqual([...new Set(weights)],[1],'the first frame is already the whole view');
+    // The server stops: full view to the last frame, then the ordinary one.
+    if(!motion){while(state.spec){assert.equal(state.spec.weight,1);state.now+=100;view.update([],true);frame();}}
+    // Escape: the view goes at once, the look target stays while the server keeps asking, and goes when it stops.
+    const again=rig();again.state.motion=motion;
+    again.view.update([held()],true);again.frame();again.view.skip();
+    for(let i=0;i<20;i++){again.state.now+=1000;again.view.update([{...held(),expiresAt:again.state.now+5000}],true);again.frame();
+      assert.equal(again.view.live(),false);assert.equal(again.view.lookAvailable(),true);assert.equal(again.state.spec.camera,null);assert.equal(again.state.spec.weight,0);}
+    again.state.now+=5100;again.view.update([],true);assert.equal(again.view.lookAvailable(),false);
+  }
+});

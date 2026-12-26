@@ -1,6 +1,5 @@
 import {resolvePilotLoadoutSafe as resolvePilotLoadout} from './flight-content.mjs';
 import {eliteItemAt,eliteNow,eliteWindow,startEliteCooldown} from './elite-state.mjs';
-import {oreBodies,miningDefinition} from './mining.mjs';
 import {asteroidAssay,rockBroken,rockReserve,tungstenId} from './asteroid-fracture.mjs';
 import {nearbyAsteroids} from './outer-asteroids.mjs';
 import {between,dot,launchFrame,length,unit} from './combat-vectors.mjs';
@@ -37,11 +36,11 @@ export function cancelEliteMageTool(pilot){
 
 function rockInSight(world,pilot) {
   const from=launchFrame(pilot,[0,0,0]);
-  return [...oreBodies(world),...nearbyAsteroids(world,pilot,2000)].filter((rock)=>{
+  return nearbyAsteroids(world,pilot,2000).filter((rock)=>{
     const aim=between(from,rock),distance=length(aim);
     return distance<=2000 && dot(unit(aim),from.direction)>.9 && planetWall(world,from,unit(aim),distance)===null &&
       !rockBroken(world,rock) && rockReserve(world,rock)>0 &&
-      (rock.id===miningDefinition.richRockId || asteroidAssay(rock).oreType===tungstenId);
+      asteroidAssay(rock).oreType===tungstenId;
   }).sort((a,b)=>length(between(from,a))-length(between(from,b)) || a.id.localeCompare(b.id))[0];
 }
 
@@ -127,7 +126,7 @@ export function eliteOreMark(world,pilot) {
   const survey=probes.get(pilot);
   if (!survey || survey.world!==world || survey.until<=eliteNow(world) ||
       survey.generation!==(pilot.account?.shipGeneration ?? 0) || !mounted(pilot,'probe')) return null;
-  const rock=[...oreBodies(world),...nearbyAsteroids(world,survey.mark,1600)].find(({id})=>id===survey.id);
+  const rock=nearbyAsteroids(world,survey.mark,1600).find(({id})=>id===survey.id);
   if (!rock || rockBroken(world,rock) || !(rockReserve(world,rock)>0)) return null;
   const {x,y,z,id,radius}=rock;
   return {id,x,y,z,radius,kind:'asteroid',name:'Homunculus surveyed deposit',remaining:Math.ceil(survey.until-eliteNow(world))};

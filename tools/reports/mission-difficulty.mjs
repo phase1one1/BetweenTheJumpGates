@@ -3,6 +3,7 @@
 // from the gate. Usage: node tools/reports/mission-difficulty.mjs [--seeds 10] [--chapter 1] [--aimer four]
 import {definitions} from '../../packages/sim/mission-autoplay-support.mjs';
 import {combatLeaves,benchmarkFit,difficultyBands,measureDifficulty,bandProblems,HUMAN_AIMER,pct} from '../../packages/sim/mission-combat-flight.mjs';
+import {loadoutName} from '../../packages/sim/benchmark-loadouts.mjs';
 const arg=(name,fallback)=>{const at=process.argv.indexOf('--'+name);return at>0?process.argv[at+1]:fallback;};
 const seeds=Number(arg('seeds',10)),chapter=arg('chapter'),aimer=arg('aimer',HUMAN_AIMER);
 const only=arg('mission');
@@ -14,7 +15,7 @@ for(const definition of story){
   for(const fromGate of [false,true]){
     for(const row of measureDifficulty(definition,{loadout,rank,seeds,fromGate,aimer})){
       const problems=bandProblems(row,band);
-      console.log('| '+definition.id+' | '+row.nodeId+' | '+loadout+' | '+(fromGate?'gate':'staging')+' | '+pct(row.win)+' | '+pct(row.left)+' | '+(row.ttk===null?'n/a':row.ttk.toFixed(0)+' s')+' | '+(problems.join('; ')||'in band')+' |');
+      console.log('| '+definition.id+' | '+row.nodeId+' | '+loadoutName(loadout)+' | '+(fromGate?'gate':'staging')+' | '+pct(row.win)+' | '+pct(row.left)+' | '+(row.ttk===null?'n/a':row.ttk.toFixed(0)+' s')+' | '+(problems.join('; ')||'in band')+' |');
     }
   }
 }

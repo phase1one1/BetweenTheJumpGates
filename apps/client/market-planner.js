@@ -1,4 +1,4 @@
-import {canLoad,loadRows,loadTotals,parseQuantity,topCards} from './market-view.mjs';
+import {canLoad,loadRows,loadTotals,parseQuantity,sellsThere,topCards} from './market-view.mjs';
 import {commodityTotal} from '../../packages/sim/market-quotes.mjs';
 import {button,credits,el,plural,quantityInput,signedCredits} from './market-dom.js';
 
@@ -70,7 +70,7 @@ export function marketPlanner(parent,ctx){
     el(name,'small',row.stock+' in stock'+(row.hold>1?' · takes '+row.hold+' spaces':''));
     // What the next lot really costs: an overstocked port sells below its list price.
     el(tr,'td',credits(entry.buyOne??row.buy));
-    if(!plain)el(tr,'td',entry.there?credits(entry.sellOne):'Not bought');
+    if(!plain)el(tr,'td',sellsThere(entry,credits));
     const input=quantityInput(el(tr,'td'),{focus:'buy-'+row.id,label:row.name+' to buy',value:entry.quantity});
     const gain=plain?undefined:el(tr,'td');
     const buy=button(el(tr,'td'),'Buy');

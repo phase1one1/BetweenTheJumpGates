@@ -1,18 +1,18 @@
 // Projectile launch, contact resolution, hit application, impact records and sustained beams (split from flight-combat.mjs, code moved unchanged).
 import {planetWall} from './planet-flight.mjs';
 import {noteClashHit} from './clash-aid.mjs';
+import {openingExchange} from './route-battle-state.mjs';
 import {recordNuclearLaunch} from './nuclear-launch-events.mjs';
-import {oreBodies} from './mining.mjs';
 import {damageAsteroid,rockBroken} from './asteroid-fracture.mjs';
 import {combatAsteroids,MAX_ASTEROID_SPEED} from './outer-asteroids.mjs';
 import {pilotDefeatTiming} from './pilot-defeat.mjs';
 import {recordNpcDestruction} from './pilot-record.mjs';
 import {hiredContacts,hireThreat,silentRunning} from './hired-contacts.mjs';
-import {resolvePrizeDamage} from './boarding.mjs';
+import {DISABLE_HULL_FRACTION,resolvePrizeDamage} from './boarding.mjs';
 import {reportCivilianAssault} from './npc-captains.mjs';
 import {admittedTargets,legalCandidates,recordPlayerHit,safeSpace,settleRecovery} from './space-law.mjs';
 import {damageTypes,weapons} from './flight-content.mjs';
-import {immuneTo,friendlyFire,boardingGuard} from './named-killer.mjs';
+import {immuneTo,friendlyFire,boardingGuard,takeAliveClamp,takeAliveGuard} from './named-killer.mjs';
 import {crippleShip,noteWardHit} from './mission-cripple.mjs';
 import {shroudHit,shroudMasked} from './mission-shroud.mjs';
 import {withdrawClamp,withdrawing} from './mission-withdraw.mjs';
@@ -28,6 +28,7 @@ import {measuredPilots} from './pilot-observer.mjs';
 import {creditHit} from './hit-credit.mjs';
 import {delayNpcShields} from './npc-shields.mjs';
 import {noteDefenseDamage,noteGridImpact} from './mission-defense.mjs';
+import {spotPoint,wearPart} from './capital-parts.mjs';
 import {shieldBubbleActive,shieldBubbleEntry,shotProfile} from './hit-volumes.mjs';
 import {TICK_HZ} from './tick-rate.mjs';
 import * as traits from './unique-weapon-traits.mjs';
@@ -69,11 +70,16 @@ export function applyHit(target,weapon,range,contact,source) {
   if(target.scriptedHullFloor&&target.disabled)return;
   if(immuneTo(target,source?.attackerId)||friendlyFire(target,source?.world,source?.attackerId)){
     if(!weapon.shieldPulse)noteWardHit(target,source,damageAtRange(weapon,range));
+    // Spawn field `partsRecover`: the ship itself is untouchable, but its parts can be silenced for a time.
+    if(target.partsRecover>0&&!weapon.shieldPulse&&!friendlyFire(target,source?.world,source?.attackerId)&&
+      hitPart(target,weapon,contact,source,damageAtRange(weapon,range)*damageTypes[weapon.damageType].hull))return 'armor';
     return 'shield';
   }
+  if(openingExchange(target,source))return 'shield'; // a battle still waiting for a pilot (route-battle-state.mjs)
   if(shroudHit(target))return 'shroud'; // a shrouded mission hull (mission-shroud.mjs): hits pass through it until a designation unmasks it
   if(withdrawing(target))return 'shield'; // a mission ship that has reached its `withdrawAt` threshold takes no further damage while it jumps out (mission-withdraw.mjs)
   if(boardingGuard(target))return 'shield'; // an open boarding channel shields its prize from all fire
+  if(takeAliveGuard(target,source?.world))return 'shield'; // just disabled, and wanted alive: the rest of the salvo does nothing (named-killer.mjs)
   // Pulse strength is already in shield HP. Respect hit immunity and credit, but never
   // run a second set of hit reactions, multiply the damage or touch the lower layers.
   if(weapon.shieldPulse){
@@ -89,7 +95,7 @@ export function applyHit(target,weapon,range,contact,source) {
   if(target.designatedSeconds>0&&target.designatedMultiplier>1)damage*=target.designatedMultiplier;// designated by a pilot (target-designation.mjs)
   const eliteDefense=eliteSystemHitBegin(target,weapon,source,contact,damage);
   if(eliteDefense?.absorbed)return 'shield';
-  const oldHull=target.hull,oldPool=target.shield+target.armor+target.hull;
+  const oldHull=target.hull,armorBefore=target.armor,oldPool=target.shield+target.armor+target.hull;
   const before=source && target.account ? [target.shield,target.armor,target.hull] : null;
   const trait=traitHitBegin(target,weapon,source,damage); // unique-traits hook
   if(trait?.absorbed)return 'shield';
@@ -111,10 +117,12 @@ export function applyHit(target,weapon,range,contact,source) {
     if (!damage) break;
   }
   if(trait)traitHitEnd(trait,target,source,impactLayer); // unique-traits hook
+  if(!target.account)hitPart(target,weapon,contact,source,armorBefore-target.armor+oldHull-target.hull);
   if(impactLayer && source?.world)eliteUtilityDamaged(source.world,target);
   eliteSystemHitEnd(target,weapon,source,eliteDefense,impactLayer);
   if(target.hull<oldHull && target.account && source?.world)noteEliteMageHullHit(source.world,target);
   if(target.withdrawAt>0)withdrawClamp(target); // `withdrawAt` spawn field: never below the threshold, however big the hit (mission-withdraw.mjs)
+  takeAliveClamp(target,source?.world,target.maxHull*DISABLE_HULL_FRACTION,source?.attackerId,armorBefore-target.armor+oldHull-target.hull); // `takeAlive`: the disabling hit never destroys it
   // Physical damage counts up to the reserve. Only a scripted fatal hit can finish the disabled hull.
   if(target.scriptedHullFloor&&target.hull<=Math.max(1,Math.round(target.maxHull*target.scriptedHullFloor)))crippleShip(target,target.scriptedHullFloor);
   if(contact && !impactMute && target.hull<oldHull && Number.isFinite(contact.x) && Number.isFinite(target.x)){
@@ -141,10 +149,19 @@ export function applyHit(target,weapon,range,contact,source) {
   return impactLayer;
 }
 
+// A hit near a part of a capital ship wears that part too (capital-parts.mjs). The one that finishes it leaves a `part` impact for the effect and the notice.
+function hitPart(target,weapon,contact,source,damage){
+  const hit=wearPart(target,contact,damage),world=source?.world;
+  if(hit?.out&&world?.impacts)world.impacts.push({id:++world.serial,tick:world.tick,ownerId:source.attackerId,targetId:target.id,targetName:target.name,
+    weaponId:weapon.id,layer:'part',part:hit.kind,localPoint:[...hit.spot],...spotPoint(target,hit.spot),expiresAt:world.tick+IMPACT_LIFE_TICKS});
+  return hit;
+}
+
 function recordDamage(target,weapon,source,before,removed,oldHull){
   if(before)recordPilotDamage(target,source,before,weapon);
   else if(source?.attackerId!==undefined && !target.account){
     creditHit(target,source.attackerId,removed,oldHull);
+    if(removed>0&&source.world?.pilots?.has(source.attackerId))target.stung=true;// its crew may slip aside (npc-maneuver.mjs)
     noteDefenseDamage(source.world,target,source.attackerId,removed);
   }
 }
@@ -225,7 +242,7 @@ export function closestContact(world,from,axis,limit,weapon,licenses,starts,targ
   }
   const end=along(from,axis,limit);
   const outer=combatAsteroids(world,along(from,axis,limit*.5),limit*.5+weapon.radius+MAX_ASTEROID_SPEED/TICK_HZ);
-  for(const rock of [...oreBodies(world),...outer]){
+  for(const rock of outer){
     if(rockBroken(world,rock))continue;
     const previous=starts && rock.vx!==undefined ? {x:rock.x-rock.vx/TICK_HZ,y:rock.y-rock.vy/TICK_HZ,z:rock.z-rock.vz/TICK_HZ} : rock;
     const entry=sweptContact(from,end,previous,rock,rock.radius+weapon.radius)*limit;
@@ -377,6 +394,23 @@ function beamCanFire(craft){
   return craft && craft.hull>0 && !craft.disabled && !craft.docked && !craft.jump && !craft.destroyed && !craft.inTransit &&
     !craft.trainingRecoverySeconds && craft.withdrawal!=='transit';
 }
+// Fire laid on a point of a port or a planet (`shot.ground`, npc-firing.mjs): it ends at the first building or the ground there and hurts no ship.
+// The impact is marked `ground`, so the client can show it from kilometres away (ground-hits.js).
+export function groundImpact(world,shot,point,damage=0){
+  noteGridImpact(world,shot.ground.portId,shot.ownerId,damage);
+  world.impacts.push({id:++world.serial,tick:world.tick,ownerId:shot.ownerId,targetId:'station:'+shot.ground.portId,weaponId:shot.weaponId,layer:'structure',ground:true,
+    x:point.x,y:point.y,z:point.z,expiresAt:world.tick+IMPACT_LIFE_TICKS});
+  return false;
+}
+const GROUND_SPARK_TICKS=12;
+function groundBeamStep(world,shot,base,from,dt){
+  const axis=unit(between(from,shot.ground)),weapon={...base,id:shot.weaponId,damage:shot.damage};
+  shot.direction=axis;shot.yaw=Math.atan2(axis.x,axis.z);shot.pitch=Math.asin(Math.max(-1,Math.min(1,axis.y)));
+  shot.range=Math.min(closestContact(world,from,axis,weapon.range,weapon,undefined,undefined,[],shot.ground.portId).range,length(between(from,shot.ground)));
+  shot.impact=true;
+  if(dt>0&&shot.sparkTick++%GROUND_SPARK_TICKS===0)groundImpact(world,shot,along(from,axis,shot.range),shot.damage*Math.min(1,GROUND_SPARK_TICKS*dt/shot.span));
+  return true;
+}
 export function sustainedBeamStep(world,shot,base,dt){
   const owner=beamOwner(world,shot.ownerId),pilotOwned=world.pilots.has(shot.ownerId);
   if(!beamCanFire(owner) || (pilotOwned && (owner.account.shipGeneration || 0)!==shot.ownerGeneration))return false;
@@ -389,6 +423,7 @@ export function sustainedBeamStep(world,shot,base,dt){
     shot.focused=!!direction;
     shot.direction=direction || from.direction;
   }
+  else if(shot.ground)return groundBeamStep(world,shot,base,from,dt);
   else{
     victim=beamOwner(world,shot.victimId);
     if(!beamCanFire(victim) || safeSpace(world,victim))return false;

@@ -38,6 +38,8 @@ function endsFailed(c,node,closeChoice){
   assert.equal(c.run.rewardCredits,c.target.rewards.failureCredits??0);
 }
 
+// Missions that cannot fail on purpose. Their card has to say so.
+const CANNOT_FAIL=new Map([['ch5-no-answer','the convoy comes through whether or not anybody answers; what the pilot does decides how many ships live']]);
 test('no authored mission is left that can fail only by abandonment, and every brief still audits clean',()=>{
   const failing=definition=>{
     const seen=new Set(),queue=[definition.start];
@@ -47,7 +49,9 @@ test('no authored mission is left that can fail only by abandonment, and every b
     return false;
   };
   // A compact scene has no failure by design: "Not yet" keeps the broker's offer open (compact-scenes.md).
-  assert.deepEqual(legacyMissionDefinitions.filter(item=>item.kind!=='compact'&&!failing(item)).map(item=>item.id),[]);
+  // A flight apart is an epilogue: there is nothing to fail, and leaving early closes it.
+  assert.deepEqual(legacyMissionDefinitions.filter(item=>item.kind!=='compact'&&!item.apart&&!CANNOT_FAIL.has(item.id)&&!failing(item)).map(item=>item.id),[]);
+  for(const id of CANNOT_FAIL.keys())assert.match(legacyMissionDefinitions.find(item=>item.id===id).brief.failure,/cannot fail/,id);
   const audit=briefAudit(legacyMissionDefinitions);
   assert.deepEqual([audit.total,audit.missing.length,audit.invalid.length,audit.spoilers.length],[legacyMissionDefinitions.length,0,0,0],JSON.stringify(audit.spoilers));
 });
@@ -101,15 +105,13 @@ test('3.2 version 7 saved run retains its old mission snapshot and disable behav
   assert.equal(c.run.node,'seized');assert.equal(c.run.definitionSnapshot.version,6);
 });
 
-// P5 chapter 2 (credential-vorlon went with the credential contracts): 2.1 fails if the broker's scout is destroyed instead of
-// disabled, or if the mages' transport is lost; disabling the scout and seeing the transport home does not.
-test('2.1 The Geometry of Shadows: destroying the scout or losing the transport fails the run',()=>{
-  const toConvoy=c=>{choose(c,'accept');const p=c.pilots[0];for(const world of c.region.values())world.pilots.delete(p.id);c.region.get('new_harbor').pilots.set(p.id,p);Object.assign(p,{docked:true,portId:'harbor'});step(c);choose(c,'takeLetter');assert.equal(c.run.node,'convoy');move(c,'epsilon',[200,80,700]);step(c);};
-  for(const group of ['scout','mages']){
-    const c=context('ch2-geometry');toConvoy(c);wreck(c,group);step(c);
-    endsFailed(c,'lost','pity');
-  }
-  const kept=context('ch2-geometry');toConvoy(kept);cripple(kept,'scout');step(kept);assert.equal(kept.run.node,'convoy','a disabled scout keeps the run going');
+// 2.1 fails when a mage ship burns: while the pilot is the bait, or after the trick is over. Every mage ship survives either way.
+test('2.1 The Geometry of Shadows: a burned mage ship ends the trick, during the hunt and after it',()=>{
+  const c=context('ch2-geometry');choose(c,'accept');move(c,'epsilon',c.target.nodes.launch.objective.position);step(c);step(c);assert.equal(c.run.node,'bait');
+  const burn=share=>{const [ship]=findMissionEntities(c.region,c.run,'last-mages');Object.assign(ship,{shield:0,armor:0,hull:Math.round((ship.maxHull+ship.maxArmor+ship.maxShield)*share)});assert.ok(ship.hull<=ship.maxHull);};
+  burn(.4);step(c);step(c);
+  endsFailed(c,'lost','pity');
+  assert.ok(findMissionEntities(c.region,c.run,'last-mages').every(ship=>!ship.destroyed));
 });
 
 test('supply orders: the Kilo foundry order and the Narn clinic order lapse when the delivery window closes',()=>{

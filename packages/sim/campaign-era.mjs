@@ -4,7 +4,7 @@ import {resolveSystemAuthority} from './system-authority.mjs';
 export const firstCampaignYear=2258;
 export const campaignYear=region=>region.missionGraph?.year??firstCampaignYear;
 
-// Shadow war: fleet routes and `world.shadowWar` run in 2260 and 2261 until 4.3 Into the Fire is finished (campaign-giants, merged into it, still counts for saves that finished it).
+// Shadow war: fleet routes and `world.shadowWar` run in 2260 and 2261 until 4.2 Into the Fire is finished (campaign-giants, merged into it, still counts for saves that finished it).
 export function shadowWarActive(region){
   const graph=region.missionGraph;
   return !!graph&&graph.year>=2260&&graph.year<=2261&&!graph.resolved.includes('ch4-into-the-fire')&&!graph.resolved.includes('campaign-giants');

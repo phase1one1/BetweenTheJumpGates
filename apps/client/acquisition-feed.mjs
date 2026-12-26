@@ -37,21 +37,27 @@ export function createAcquisitionTracker(){
     observe(pilot,suppressed=false,openingItemId){
       if(!pilot?.account){last=seat=undefined;return [];}
       const next=holdings(pilot.account),before=last;
+      // A prize that arrives with its mission's result is opened there: naming it here would give it away.
+      const result=pilot.account.missionResult;
+      next.resultId=result?.runId;
+      const settled=!!before&&!!next.resultId&&before.resultId!==next.resultId;// the result screen shows this pay itself
+      const opening=new Set(settled?(result?.items??[]).filter(item=>item.prize).map(item=>item.id):[]);
       const baseline=!before || seat!==pilot.id;
       last=next;seat=pilot.id;
       if(baseline || suppressed || pilot.trainingRecoverySeconds)return [];
       const gains=[];
       for(const [id,amount] of next.amounts){
         const count=amount-(before.amounts.get(id) ?? 0);
-        if(count<=0)continue;
+        if(count<=0||settled&&id==='credits')continue;
         const office=id.startsWith('office:');
         const name=commodities.goods[office?id.slice(7):id]?.name ?? (id==='ore'?'Ore':id);
         gains.push({key:id,count,name:id==='credits'?'cr':name,detail:office?'Prize office':''});
       }
       for(const [id,item] of next.items){
-        if(id!==openingItemId&&!before.items.has(id))gains.push({key:'item:'+id,count:1,name:inventoryDisplayName(item),detail:rarityLabel(item.rarity)});
+        if(id!==openingItemId&&!opening.has(id)&&!before.items.has(id))gains.push({key:'item:'+id,count:1,name:inventoryDisplayName(item),detail:rarityLabel(item.rarity)});
       }
-      for(const [key,entry] of next.pending){
+      const told=settled&&(result?.items??[]).some(item=>item.status==='waiting');// the result screen says where it waits
+      if(!told)for(const [key,entry] of next.pending){
         const count=entry.count-(before.pending.get(key)?.count ?? 0);
         if(count>0)gains.push({key:'pending:'+key,count,name:'Sealed reward',detail:'Collect at '+entry.name});
       }

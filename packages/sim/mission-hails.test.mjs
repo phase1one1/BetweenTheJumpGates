@@ -35,3 +35,14 @@ test('serialized receipts survive restart, hails remain private and failed durab
  c.lead.docked=true;assert.deepEqual(missionHailsFor(c.region,c.lead,1100),[]);c.lead.docked=false;c.region.missionOnline.delete('seat-lead');assert.deepEqual(missionHailsFor(c.region,c.lead,1100),[]);
  const other=fixture();other.lead.docked=false;other.lead.x=1000;assert.throws(()=>triggerMissionHails(other.region,other.run,other.defs[0].nodes.work,()=>{other.region.storageFatal=true;throw Object.assign(Error('uncertain save'),{storageFatal:true});},1000),/uncertain save/);assert.equal(other.region.storageFatal,true);assert.equal(other.region.missionGraph.runs[0].hailEvents,undefined);
 });
+test('a presence hail reaches a pilot on a hyperspace lane as the ship passes that system, never sooner and never to another pilot',()=>{
+ const c=fixture(),node=c.defs[0].nodes.work;Object.assign(node.hails[0],{systemId:'new_harbor',trigger:{kind:'presence'}});
+ Object.assign(c.lead,{docked:false,jump:{phase:'hyperspace'},hyper:{passed:[]}});c.outsider.docked=false;
+ triggerMissionHails(c.region,c.run,node,undefined,1000);assert.equal(c.run.hailEvents,undefined,'not before the ship has passed');
+ c.lead.hyper.passed.push('new_harbor');triggerMissionHails(c.region,c.run,node,undefined,1100);assert.equal(c.run.hailEvents.length,1);
+ c.lead.hyper.passed.push('wayfarer');assert.equal(missionHailsFor(c.region,c.lead,1200)[0].text,message.text,'the line stays up past the next system');
+ assert.deepEqual(missionHailsFor(c.region,c.outsider,1200),[]);
+ triggerMissionHails(c.region,c.run,node,undefined,1300);assert.equal(c.run.hailEvents.length,1,'delivered once');
+ const near=fixture(),work=near.defs[0].nodes.work;work.hails[0].systemId='epsilon';Object.assign(near.lead,{docked:false,x:1000,jump:{phase:'hyperspace'},hyper:{passed:['epsilon']}});
+ triggerMissionHails(near.region,near.run,work,undefined,1000);assert.equal(near.run.hailEvents,undefined,'a proximity hail needs the ship there');
+});

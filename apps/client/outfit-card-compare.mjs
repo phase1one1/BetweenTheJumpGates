@@ -1,9 +1,12 @@
 // The compact comparison on the stat card (spec "Compact comparison", owner 2026-12-05): a fit problem first, then only
-// the stats that change as "value (+delta)", ship-level effects (at most two) and one fitting line. An empty mount says
-// "New in the <mount>" with the three key stats. No "— →" rows, no line against the regular version.
+// the stats that change as "value (+delta)", ship-level effects (at most two) and one fitting line. The card's own big
+// figures carry their change themselves, so they are not repeated. An empty mount says "New in the <mount>". No "— →" rows, no line against the regular version.
 import {replacementPreview} from '../../packages/sim/flight-content.mjs';
-import {driveCapability,poweredShieldRecharge} from '../../packages/sim/outfit-performance.mjs';
+import {capacitorRechargeRate,driveCapability,poweredShieldRecharge} from '../../packages/sim/outfit-performance.mjs';
+import {NPC_ALLOCATION as balancedPower} from '../../packages/sim/npc-energy.mjs';
 import {lootStat} from '../../packages/sim/loot-items.mjs';
+import {weaponCycleSeconds,weaponDamagePerSecond} from '../../packages/sim/catalog-presentation.mjs';
+import {baseCapacitorMax,trainingCapacitorMax} from '../../packages/sim/pilot-training-power.mjs';
 import {mountLabel} from './mount-labels.mjs';
 import {fmt,weaponOf} from './outfit-card-details.mjs';
 import {applyPilotTrainingWeapon,derivePilotTrainingEffects,pilotTrainingWeaponKind} from '../../packages/sim/pilot-training.mjs';
@@ -16,6 +19,8 @@ export function deltaText(diff,decimals=0,unit=''){
   // Rounded to the precision the value itself shows, so "42" carries "(−1)", never "(−0.52)".
   return (diff>0?'+':MINUS)+fmt(Math.abs(diff),decimals)+unit.replace(/^ /,' ');
 }
+// A value as the number on screen says it, so a change is the difference between two numbers the pilot can see.
+export const shown=(value,decimals=0)=>Number(fmt(value,decimals).replaceAll(',',''));
 // {label,text,delta,dir} when the figure changes, else undefined. `low` means a smaller number is better.
 function changed(label,value,before,unit='',decimals=0,low=false){
   if(!finite(value)||!finite(before))return;
@@ -24,25 +29,43 @@ function changed(label,value,before,unit='',decimals=0,low=false){
   return {label,text:fmt(value,decimals)+unit,delta:deltaText(diff,decimals,unit),dir:(diff>0)!==low?'up':'down'};
 }
 
-// Figures that are not core stats of the card but matter when choosing: damage per second, full damage range, capacitor cost.
-function extraFigures(subject,{pilot,training=false}={}){
-  let w=weaponOf(subject);
-  if(!w)return [];
-  if(training&&!w.pointDefense){
-    const ranks=pilot?.training?.ranks??pilot?.account?.training?.ranks??{};
-    const base={...w,damage:w.damage*(1+lootStat(pilot,'focus')),energyCost:w.energyCost*(1-lootStat(pilot,'regulator'))};
-    w=applyPilotTrainingWeapon(base,ranks,{kind:pilotTrainingWeaponKind(base),energyWeapon:base.energyCost>0});
-  }
-  const cycle=(w.pointDefense?(w.shipCooldown??w.cooldown):w.cooldown)+(w.chargeSeconds||0)+(w.lockSeconds||0);
-  const damage=(w.pointDefense?(w.shipDamage??w.damage):w.damage)*(w.burstShots>1&&!w.pointDefense?w.burstShots:1);
-  const direct=w.primitive!=='guided_projectile'&&w.primitive!=='charged_projectile'&&!w.pointDefense;
-  return [
-    {label:'Damage per second',value:damage/cycle,decimals:0},
-    direct&&w.fullRange>0?{label:'Full damage to',value:Math.min(w.fullRange,w.range),unit:' m'}:undefined,
-    {label:'Capacitor per shot',value:w.energyCost,decimals:1,low:true},
-  ].filter(Boolean);
+const ranksOf=pilot=>pilot?.training?.ranks??pilot?.account?.training?.ranks??{};
+// The weapon as this pilot fires it: fitted auxiliaries, then trained skills. Neither applies to point defense.
+export function trainedWeapon(weapon,pilot){
+  if(!weapon||!pilot||weapon.pointDefense)return weapon;
+  const base={...weapon,damage:weapon.damage*(1+lootStat(pilot,'focus')),energyCost:weapon.energyCost*(1-lootStat(pilot,'regulator'))};
+  if(finite(weapon.heldEnergyPerSecond))base.heldEnergyPerSecond=weapon.heldEnergyPerSecond*(1-lootStat(pilot,'regulator'));
+  const trained=applyPilotTrainingWeapon(base,ranksOf(pilot),{kind:pilotTrainingWeaponKind(base),energyWeapon:base.energyCost>0});
+  if(base.energyCost>0&&finite(base.heldEnergyPerSecond))trained.heldEnergyPerSecond=base.heldEnergyPerSecond*trained.energyCost/base.energyCost;
+  return trained;
 }
-export function damagePerSecond(subject){return extraFigures(subject).find(f=>f.label==='Damage per second')?.value;}
+/** The damage per second every card, row, tile and hover shows. Takes a card subject or a weapon profile. */
+export const damagePerSecond=of=>weaponDamagePerSecond(of?.outfit?weaponOf(of):of);
+
+/** How long a full capacitor feeds this weapon alone at the default Balanced power setting: {seconds,text}. Infinity when the reactor keeps up. */
+export function capacitorLasts(weapon,fit,pilot){
+  const use=weapon.heldBeam?weapon.heldEnergyPerSecond:(weapon.energyCost??0)/weaponCycleSeconds(weapon);
+  const recharge=capacitorRechargeRate(driveCapability(balancedPower,fit.drive).weaponPower,fit.drive.capacitorRechargeScale)*(pilot?1+lootStat(pilot,'capacitor'):1);
+  const charge=pilot?trainingCapacitorMax({training:{ranks:ranksOf(pilot)}},fit):baseCapacitorMax(fit);
+  const seconds=use>recharge?charge/(use-recharge):Infinity;
+  return {seconds,text:finite(seconds)?fmt(seconds,1)+' s':'does not run out'};
+}
+// Full damage range: matters when choosing, but is not a core stat of the card.
+function fullDamageTo(w){
+  return w.fullRange>0&&w.primitive!=='guided_projectile'&&w.primitive!=='charged_projectile'&&!w.pointDefense?Math.min(w.fullRange,w.range):undefined;
+}
+// What the comparison lists besides the big figures. With nothing in the mount there is no change to show, only how long the capacitor lasts.
+function weaponRows(subject,counter,fit,{pilot,training}){
+  const own=weaponOf(subject),held=counter&&weaponOf(counter);
+  if(!own)return [];
+  const profile=w=>training?trainedWeapon(w,pilot):w,lasts=w=>capacitorLasts(profile(w),fit,training?pilot:undefined);
+  const now=lasts(own),row={label:'Capacitor lasts',text:now.text};
+  if(!held)return [row];
+  const before=lasts(held),rows=[changed('Full damage to',fullDamageTo(profile(own)),fullDamageTo(profile(held)),' m')];
+  if(finite(now.seconds)&&finite(before.seconds))rows.push(changed(row.label,shown(now.seconds,1),shown(before.seconds,1),' s',1));
+  else if(now.text!==before.text)rows.push({...row,delta:'was '+(finite(before.seconds)?before.text:'unlimited'),dir:finite(now.seconds)?'down':'up'});
+  return rows.filter(Boolean);
+}
 
 function shipEffects(fit,next,pilot,training=false){
   if(!pilot?.allocation||!next?.hull?.drive)return [];
@@ -67,8 +90,8 @@ function problemOf(subject,preview,mountText,overKg){
   }
 }
 
-// ctx: {fit,pilot,mountId,counter,stats}. Returns undefined when nothing is compared (no ship, already installed).
-export function buildComparison(subject,{fit,pilot,mountId,counter,stats=[],counterName,training=false}){
+// ctx: {fit,pilot,mountId,counter,counterName,training}. Returns undefined when nothing is compared (no ship, already installed).
+export function buildComparison(subject,{fit,pilot,mountId,counter,counterName,training=false}){
   if(!fit||!subject.outfit)return;
   const weapon=subject.kind==='weapon';
   const auxiliaryReactor=subject.kind==='reactor'&&mountId===auxiliaryReactorSlot;
@@ -93,15 +116,11 @@ export function buildComparison(subject,{fit,pilot,mountId,counter,stats=[],coun
   out.problem=problemOf(subject,preview,mountText,out.fit?.over);
   if(counter){
     out.header='vs '+(counterName??counter.outfit?.name);
-    const before=new Map(extraFigures({...subject,outfit:counter.outfit,item:counter.outfit},figures).map(f=>[f.label,f]));
-    for(const f of extraFigures(subject,figures)){
-      const row=changed(f.label,f.value,before.get(f.label)?.value,f.unit,f.decimals,f.low);
-      if(row)out.rows.push(row);
-    }
+    out.rows=weaponRows(subject,counter,fit,figures);
   }else if(weapon||auxiliaryReactor){
     out.isNew=true;
     out.header='New in the '+(auxiliaryReactor?'auxiliary reactor bay':mountText??'weapon mount');
-    if(weapon)out.summary=stats.slice(0,3).map(row=>row.label+' '+row.text).join(' · ');
+    out.rows=weaponRows(subject,undefined,fit,figures);
   }
   out.ship=next?shipEffects(fit,next,pilot,training):[];
   if(!out.problem&&!out.rows.length&&!out.ship.length&&!out.isNew&&!out.fit)return;

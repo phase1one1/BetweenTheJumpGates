@@ -1,4 +1,830 @@
-﻿# Development status
+﻿### 2026-12-26: A mission flown again can be replayed
+
+- **Fault (owner's server log):** replaying 4.1 was refused with "The archived mission could not be prepared." A replay takes its story facts from every run listed before the chosen one. In a save where 4.2 stands before the latest 4.1, those facts say that the Vorlons and the Shadows have left, and 4.1 is only offered while they are here.
+- **Fix:** `campaign-replay.mjs` ignores runs of missions that only open after the replayed one. Saves are not changed.
+- **Checked:** a new test puts every mission before each numbered one: it failed on 4.1 with the same message, and passes now. 24 of 24 tests in 2 files. The owner's save was not opened, so that its order of runs is the cause is inferred.
+
+### 2026-12-26: Test pilot gets off a hull it is pressed against
+
+- **Fault:** in 5.0 the test pilot lay against Babylon 5's hull. The hull check ran only with a target selected, and the way out turned with the engine lit for 7 s, which spun it in place.
+- **Fix (`tools/playtest/hands.mjs`, the game is unchanged):** the check comes before the choice of a target; the pilot turns for 2 s, then flies straight out.
+- **Checked:** 45 of 45 tests in 2 files. One traced 5.0 flight, same seed: it no longer stays on the hull (before: 24 s at 0 to 13 m/s) and goes on fighting; it still lost the mission. 5.0 and 5.4 have not been reviewed again with it.
+
+### 2026-12-26: 3.1 defense grid 25% stronger; Elite Uniques in test mode
+
+- **3.1 (owner's playtest):** Babylon 5's defense grid has 844 integrity instead of 675. In the strongest White Star, with every ship at the gate destroyed, the owner still lost it. A run already in progress keeps the old value. No mission flights or storyboard were rerun, as the owner asked.
+- **Test mode:** the test Outfitter sells every Elite Unique for 0 cr, as the real item. A part made for one hull is listed only while that hull is flown. Ordinary dealers never sell one. `ship-shop.mjs` reuses `eliteInstanceForBase`.
+- **Faction standing (owner's decision):** losses from story choices stay as they are (−3 and −5, floor −14). On paper about 11% of players with mixed choices ever reach −10.
+- **Checked:** 26 of 26 tests in 5 files, with a new one that buys every Elite Unique the test hull can list. Not looked at in a browser.
+
+### 2026-12-26: The game mutes itself after a minute without input
+
+- **Request (owner):** no keyboard or mouse input for a minute mutes the sound until there is activity again.
+- **Built:** `apps/client/idle-mute.mjs` (new: nothing in the client watched for an absent player). Keyboard, mouse, touch and gamepad count; a held key or button counts; a pointer lying still does not. It works beside the player's own mute box and volumes and changes neither. It also mutes long scenes watched without touching anything.
+- **Checked:** 4 of 4 new tests, and one run in a real browser on a disposable host: sound on, no change after 50 s, silent after 60 s, back at the first key press, mute box unchanged. Gamepad and touch were not tried with real hardware.
+
+### 2026-12-26: 161 clearer lines in chapters 1 to 4 (owner approved the whole list)
+
+- **Changed:** hails, scene lines, endings, choice labels, mission cards and titles in 30 missions of chapters 1 to 4 (2.2 was done earlier). Each line now says what happened, why it matters to the speaker and what they need. No rewards, objectives or conditions changed. Six side missions have new names: "A plant for the Narn holy day", "The crew of the Tamarind", "Shaal’s brother", "A heater for Procyon", "Breaking the Vorlon compact", "Breaking the compact with Morden". Ha’Rin is a woman in every scene now.
+- **Not on the list, changed to match it:** 3.3's card also says which year follows, and the job line of Neris Quill's compact names the Vorlons.
+- **Canon check:** the registry refused any docked line that so much as named a character outside the years they appear in, and that stopped the server from loading. It now limits who speaks. Others may name a character in any later year (owner: follow canon, not made-up rules). Naming someone before they are known is still refused.
+- **Saves:** mission versions raised by one; the resume table follows for the missions it lists. 4.2 stays as it was there on purpose.
+- **Checked:** 24 test files, 615 tests: 612 passed at first, and the three that quoted old wording or repeated the old canon rule pass after the fix (101 of 101 in 5 files). Every corpus save loads. Not read in the running game.
+
+### 2026-12-26: Eight unclear lines rewritten (owner approved each one)
+
+- **Why:** the owner found some dialogue too cryptic, and asked to see every rewrite before it goes in. These eight were shown old next to new and approved.
+- **Changed:** 5.0 White Star leader (shorter, and two seconds earlier, because it was cut off on screen); 3.2 Garibaldi's two messages before Ledger Nine; 4.1 Neris Quill's two messages after Ventari, and Ventari traffic control when the planet-killer arrives; 4.2 the Drazi Sun-Hawk. 2.3 loses the narrator's thought about Morden's question.
+- **Checked:** 489 of 489 tests in 12 files on the integration worktree. Mission versions, hashes, spec tables and quest guide regenerated; the resume table follows 3.2 and 4.1. Not heard in the running game.
+- **Next:** about 200 more proposals for chapters 1 to 4 are drafted, not in the game, and wait for the owner. 5.2 has no blocks in the mission review; 5.5 is blocked only by two scenes that no flight has reached.
+
+### Skills can be trained during jumps; new mission result screen (2026-12-25)
+
+- Owner: skills should be usable in hyperspace, and the mission complete screen needed better UX. Skills can now be trained and reset in the gate, in the hyperspace lane and in a lane ambush. Server and client share one refusal (`trainingRefusal` in `pilot-training-resets.mjs`).
+- Result screen: the picture, the ending and "What you did" (side goals and at most three lines; only scenes with two or more answers) on the left; pay, prizes, standing with the new value and what it opened on the right; the next story step and Continue at the bottom. O opens a prize, Enter continues. The right column scrolls as one.
+- A run's history records how many answers a scene offered (`offered`, additive). Older runs count their stored definition.
+- By design a pilot who was away gets no pop-up, only the Journal's "Not paid" entry.
+- Checked on its branch: 85 tests in 17 files, then 54 in 10 files after the second round, 0 failures; pictures at 1280×720 of a full result, a prize, a chapter's two prizes, a failure, co-op with an absent pilot, and the Journal. Not verified: the owner's playtest.
+
+### Mission review: a step that goes on the same way when it is lost (2026-12-25)
+
+- The review said that an idle pilot wins "Thirty windows" (5.0). He loses the windows, but won and lost both lead to the next step, so the flights can't show which it was. Such a step is now a note, when the mission says what losing it is. This applies to every mission.
+- `docs/reviews/storyboard-rubric.md` lists the check that words, markers and ships agree. It was already in the tool.
+- Checked: `tools/review/review.test.mjs`, 32 tests, 0 failures.
+
+### 5.0: the windows can be saved, the White Stars don't hang still, "destroy it" no longer reads "cease fire" (2026-12-25)
+
+- "Thirty windows": a pilot with perfect aim in a White Star as she is delivered managed two of the three pushes, so nobody in that ship could save the windows. The wreck is lighter (toughness 4 → 2.6): steady fire now clears all thirty with a few seconds left, and a pilot who does nothing still loses them.
+- Support ships whose enemy is beaten circle it (`afterTargets`) also when no pilot is near. They froze before. The White Stars of 5.0 use it.
+- A disabled ship that the orders say to destroy no longer reads "Cease fire" in the flight-law and boarding panels.
+- Test pilot: shoots a disabled ship marked "Objective: Destroy". Before, it parked beside the last boarding craft for ten minutes. Review tool: the words of a scene that waits for an answer no longer count as cut short when the pilot answers.
+- Checked: two new tests with the real mission (all windows cleared by a steady shooter; the White Stars keep moving). The second set of flights was flown before these changes; its other findings are notes.
+
+### 2.2: no form in mid-flight, plainer writing (2026-12-25)
+
+- The owner found "Who boards" vague and its first line a spoiler, the "Two roads home" card annoying, and "Everyone who boarded" badly written. The boarding scene now states the problem, and Varo's offer comes as a surprise.
+- The road card is gone. After the escort the pilot flies home, and a burned freighter by the Narn gate is an optional scan (150 cr, Centauri −3, two scavengers). Flying past keeps Earth's favour. `ch2.lane` keeps its values; it is now set on docking at Babylon 5. The order/ambition pull of that fork is gone (chapters 1 and 2: at most +20, was +22).
+- The closing scene is rewritten, and one 2.3 line follows the change. Runs saved on the old version finish on their stored definition (tested).
+- Checked on its branch: 283 tests in 15 files, 0 failures. The mission review gives 1 block (escort: 43 s with nothing asked, limit 30 s); the old content also blocks there (38 s).
+- Not verified: no review flight took the scan (a scripted pilot does it in 25 s in a test), and nothing was seen in a browser. Runs moved on load from very old saves to the flight home have no freighter.
+
+### Two stories told in the bars: Garibaldi, and G'Kar and Narn (2026-12-25)
+
+- Sera Imani and Dr. Franklin tell what happened to Garibaldi in 2261. Ta'Ren tells how G'Kar was captured and how Narn went free. Three new pieces of news each have two people to tell. The choice changes a later greeting for all three, and a mission line for five of the six answers (telling Leth Oran changes only her greeting). No choice changes a canon outcome. Plan: `docs/plans/gossip-landmarks-20261225.md`; every line in story order: `docs/plans/gossip-landmarks-lines-draft.md`.
+- Sheridan and Garibaldi are out of the venues from the end of 3.3 until 4.1 opens, and Garibaldi again from 4.3 until Earth is free. Ivanova passes on 4.1 meanwhile. Campaigns without the new flags behave as before. Garibaldi is no longer called station security after he resigns.
+- General additions: absences for canon speakers (`away`), versions of a venue contact by story time (`versions`), and a piece of news with its own second question (`askWhy`). Someone who has only an explanation to give now appears in the bar.
+- Changed missions: 3.3, 4.1, The Long Night, 4.3, 4.4 and 5.3. No save format change or migration.
+- A fresh reader followed both stories and found twelve contradictions or unclear lines; all twelve are rewritten. The rewritten lines have not been read by a second fresh reader.
+- Checked on the story's branch: 152 tests in 11 files, `chapter4` 41, and earlier batches with the save corpus and `offer-wire`, all passing.
+- Not verified: storyboard gate, filtered autoplay and a browser check. Franklin still stands in the bar while canon has him on Mars, and Sheridan while he is a prisoner between 4.3 and 4.4.
+
+### 5.4: the second White Star stays in the fight, and only real targets are marked (2026-12-25)
+
+- The second set of flights of 5.4 left three faults. White Star Twelve now turns on Red Knife when the fighters are down, instead of hanging still. The three warships that can't be stopped no longer carry a "Target" marker, which had sent the test pilot to stand by for 40 s. "Between them" leads to the early war only when a freighter was still in the lane, so the record says plainly that a pilot who did nothing lost it.
+- In every mission, a disabled ship loses its "Target" marker unless an objective still wants it destroyed, boarded or scanned, or it reads "Disabled ✓".
+- Checked: 84 tests in 6 files, then `campaign-branches` 5 of 5 after its helper learned to find a stand-off at any depth. 5.4 has not been flown again since; 5.0's second set of flights is still running.
+
+## 2026-12-25 — 5.0 and 5.4 repaired before the owner flies them
+
+The owner asked for the known faults of 5.0 *The Cheap Seats* and 5.4 *No Answer* to be fixed first. `docs/reviews/mission-predictions-20261225.md` says which predictions that removes; one was wrong.
+
+**5.4 No Answer**
+- The call is no longer a wait. A Brakiri trader runs for the gate while White Star Five calls for help, and the player stays in front of the warship that wants to shoot her. If nobody does, she dies, and the story goes on.
+- A player who does nothing at "Between them" loses the peace early. It used to end well by itself.
+- One freighter is searched instead of two, both lifepods are one stop, and the goodbye is said on the way home, where it can be read.
+- A stand-off's marker is named after the ship ("In front of Drazi warship Red Knife").
+
+**5.0 The Cheap Seats**
+- "Knock them off" and "Both ends" are one step with four craft. Two ships run at the end, and the order says which to take first. A counter shows how far the wreck has to be pushed.
+- The wreck that hits the windows now counts as a step that went wrong (nothing else changes).
+- The White Stars finish the big alien warship when they say they will. It used to fight on beside the player after "Leave nothing" and "Five minutes" began: two test pilots chased it for 19 minutes.
+
+**Engine, for every mission**
+- Extended: ships that have further targets and nobody left to fight circle where their last fight ended, instead of hanging still.
+- New: two mission ships that hunt each other stay near where the duel began (3 km). In 5.4 White Star Five and a Sun-Hawk went 24 km in two minutes. Nothing that exists limits a moving duel: a post holds a ship still.
+- Mission ships may be up to 40 times as tough.
+
+**Checks:** 20 battle and chapter test files, 279 tests, 277 pass, 0 fail, 2 todo. 22 content, page and tool test files, 257 tests: 2 failed (an outdated guide, and a test that could not lose a stand-off); both fixed, and those files with 6 more: 147 of 147 pass. Before this, `fast` on `735d0921`: 6,104 tests, 9 failures in 7 files. Two of the files were the page check that `9a93cfde` had fixed, two caught files half edited, one was the outdated guide, and two held lists older than the rebuilt 3.3 and 5.5. All are fixed. Storyboard: 5.0 passes with notes; in 5.4 its pilot cannot stand in front of a ship (`knownGap` on the card).
+
+**Not verified:** no fresh reader has seen the new versions, and no person has flown them.
+## 2026-12-25 · An open page follows a server update; supply orders say what to bring
+
+**Empty Contracts terminal (owner report).** The owner's page was the build from before the lag fix, left open while the host was updated. The host now sends the contract list only when it changes, and the old page kept offers but not contracts. Reproduced: the build of 15:13 against the current server shows "No contracts are posted" at Babylon 5 and Narn in 2258, 2261 and 2262; the current page lists five at each. Now `apps/client/page-version.mjs` compares the page's build with the host's when the pilot launches and when a connection ends, and reloads once with a notice. Pages opened before this change still need one manual refresh.
+
+**Supply orders (owner report: "What is the full order").** Every line gives the amount ("Bring 2 units of Vree sensor glass to Beta Hydri"). The card and the active step name the nearest seller only when this pilot has docked there (owner 2026-12-25). An accepted job reads "Accepted" and "You have already accepted this job.", and a supply order no longer says "No jump".
+
+**Mission reviews on a frozen copy, and single scenes.** Every run of `scripts/mission-review.mjs` works in its own copy of the source, made at the start (149 MB, 1 to 3 s on Windows), so the game can be edited meanwhile. `--scene <step> [--scenes N]` flies and films part of a mission, reached through its own steps, and names what it set; it never counts for the gate.
+
+Checked: focused tests over 15 files (386 tests: 380 passed; the six failures were wording limits and test patterns, fixed and passing in a rerun of those four files); `page-version-edge.mjs` 5 of 5 in a browser; the new card looked at in a browser, before and after accepting. Not checked: the full `fast` run on this revision; the seller line in a browser for a pilot who has docked at a seller (covered by a test). A supply job accepted before this change keeps its old text until it ends.
+
+## 2026-12-25 — 5.5 after its readers, ships that wait, and a rule for words, markers and ships
+
+- **Ships that are told to leave too early.** A group that no later step names is released and flies to the gate. In 5.2 the Kha’Mak left while Na’Toth was crossing over. In *No Answer* both lifepods flew off as the pilot came for them, and in *A Body* the funeral ship did. All three wait now. `collect` takes a `group`, which is then aboard the pilot's own ship. `mission-ships-stay.test.mjs` checks every mission. Found by the new review rule, not by a reader.
+- **5.5.** The stop beside Writ of Ash is a hold of 3 s, at up to 80 m/s. Burning Sky asks the pilot to guard the six family ships and counts the lost ones. The marker shows the first ship under way. Somebody who hails is shown with their own face or none. No commendation from a navy whose own mission ship was shot. No everyday greeting from somebody whose mission you fly. Plainer words for ships that can't be kept. The Drazi captain's last line at Zhabar is short enough to be read.
+- **Review rule “Words, markers and ships agree”.** It blocks when the marker carries the title of the step though the panel names a ship that is there, and when a hold is counted for somebody flying past. It notes lines about ships that were not in the picture. On the 5.2 that the readers saw, it finds both faults they named.
+- **The test pilot reports its own mistakes** (jumped away, strayed, stood still). The time limits leave them out.
+- **Checked.** Full tests on `7de8ffd7`: 6,074 of 6,089 passed, 10 skipped, 5 failed. Four came from files edited during the run and pass now. The fifth was the branch walker, which could not fail a step whose clock waits for lift-off: fixed. Focused runs since: 157 of 162; the five failures came from two slips in the new code and pass since.
+- **Not checked.** 5.2 and 5.5 have not been filmed since. Save files: a run in progress keeps its own copy of the mission, so it still has the old steps.
+- **Versions:** `ch5-movements` 37, `ch5-veil` 11, `ch5-no-answer` 6, `side-body` 21.
+
+## 2026-12-25: 5.2 after its first film, Sheridan's lines, and the old scripts gone
+
+- **5.2 (The Lady in the Veil).** Two fresh readers watched the film. Both would play on, and both found the same faults:
+  - The marker at the Narn transport said “One jump”. A marker where a friendly mission ship waits now carries the ship's name, in every mission.
+  - The hold beside the transport counted at 166 m/s. A hold can now have a top speed (`maxSpeed` on `wait`); here it is 60 m/s.
+  - The dark column now really sails dark (`unlit` on a release) and never speaks when bumped (`silent` on a ship). The green light on her belly is less than half as bright.
+  - The view looks at the column for five seconds when all seven ships turn.
+  - The clock stands still while the pilot reads on the pad, for every mission whose clock starts with an event after lifting off.
+  - One radio line fewer after lift-off, a reason why the captain doesn't carry her all the way, and no more night landing in daylight.
+- **Palace city.** The edge ends block by block instead of house by house, and the island town follows a round shape.
+- **Sheridan (owner: “too cryptic, written by an AI trying to be clever”).** All 91 pieces with him were read; 16 lines in nine missions now say plainly what happened, why it matters and what he needs.
+- **Chapter 5, 90 more lines.** An Opus editor read all of chapter 5 and the finale for the same fault. Callbacks now say what the player did (“You hid Iona Vale from me” instead of “I do so admire a consistent person”), and two story faults are gone: Na’Kesh no longer promises to spare a city he has already fired on, and the survey boat no longer thanks the pilot for something nobody did.
+- **Settings (owner: “reorganize these settings so they look more professional”).** Six categories, one page at a time, every setting in the same row shape, “Save and switch pilot” in the footer. No setting, id or stored value changed. The Journal and Settings share one tab helper (`tab-list.mjs`). Checked in headless Edge at 1280×720 and 1920×1080, as guest and host, in flight and docked; switching pilots from the footer on a saved world and a connected gamepad are not checked.
+- **Test pilot.** It no longer jumps again when the marker is in the same system, and no longer stops because the ship hunting it asks. Its picture banks with its ship.
+- **Dogfights, measured once.** The banked picture brought the pilot no closer to how people fly (0.35 with both, limit 0.29). Tuning stops until people have logged more fights (`docs/reviews/pilot-parity-20261224.md`).
+- **Old scripts.** 273 files that nothing uses are deleted: the archive, 32 checks, nine report writers and eight hosts (`docs/plans/harness-pruning-20261225.md`).
+- **Checks.** The changed parts in 40 targeted test files: all pass after seven pinned wordings were updated, saves included (`save-corpus`, `save-migrations`). Automatic review of 5.2: nothing blocks it; the fighter pilots win three times of three (about 230 s), and a pilot sent to be caught is caught.
+- **Not checked yet.** 5.2 has not been filmed again: the look at the turning column, the dark hulls and the new city edge are unseen. The full `fast` run follows on `main`. Fresh readers' findings on 5.5 are next.
+
+## 2026-12-25 · 5.2 and 5.5: radio lines a player can read
+
+The radio shows one mission line at a time, and a new line replaces the old one. In the rebuilt 5.2 and 5.5 the automatic review found nine lines that were gone before anybody could read them, most of them in the breakers' yard.
+
+- 5.5 (`ch5-movements` 34): the lines in the yard and at the wreck are shorter and further apart. On the road for the dead only the doctor speaks first; the demolition captain is heard only when both crews come.
+- 5.2 (`ch5-veil` 8): Na'Toth's name is short, so her instruction to hide beneath the ship comes at once. The lines under the ship and after a capture are spaced out.
+- Two lines of the Palace Guard are still cut off when the pilot is being caught.
+- The review tool reused old flights when a mission was edited twice without a commit. Each edit now gets its own flights.
+
+**Checks.** Focused tests on both missions, chapter 5, saves, canon and the guide: 397 of 397. **Open:** the general test pilots fail at the gate lane in 5.2 and at the wreck in 5.5, so the review knows nothing about the later steps. The missions' own flown tests do get through both. Neither mission has been filmed since the rebuild: filming takes most of the processor, and the owner was playing.
+
+**Lag on the owner's server.** After the restart with both fixes the log shows 11 slow updates in 14.5 minutes, 0.8 a minute, against 48 a minute before. The old log could write more than one line for one slow moment, so the real gain is somewhat smaller.
+
+## 2026-12-25 · The campaign ends on Mara's light; the full test run on main
+
+**The ending.** 5.6 used to close with three cards about 2281, which gave away Sleeping in Light before the pilot could fly it. It now ends that night at the dock desk, when Mara Venn turns the light off. The three cards (Coriana VI, Babylon 5, the pilot's own log) are pages on the campaign record, with the same lines for the same answers. They are open for a pilot who has flown Sleeping in Light. Anyone else is told that the flight is in the Journal, and can press "Read the pages instead". The title, the prize and the date of the campaign's end are unchanged. Owner approved.
+
+- Extended: a flight that stands apart can carry pages (`apart.pages`), and an ending picture can name the ending of an older version (`formerTerminal`), so a run already under way still finishes and still gets its picture.
+- `ch5-fall` 30, `sleeping-in-light` 4. No save change: the pages are worked out from flags the save already has.
+
+**The full run on main (`284fe8a0`).** 6,078 tests: 6,059 passed, 9 skipped, 10 failed in 7 files. None was a fault a player would meet:
+
+- 5.5 boarding, 5.1 night at the lock, the clinic run, the licence check and the list of position lookups: the tests lagged behind the new missions and are updated. The licence test edited a past result in place, which the game never does.
+- 5.2: the check for steps without a marker did not know that a pilot hiding beneath a ship is sent to that ship. It does now.
+- 1.3: the briefing named Tomas Rusk before the story does. It now says "the officer who stamped it" (`ch1-chrysalis` 29).
+
+**Checks.** 19 files, 515 of 515, including the save corpus and migrations; then 12 files, 111 of 111. The record screen was opened in a real build in both states: no page errors. Not checked: the screen for a pilot who has flown it (only its tests), and the full run was not repeated.
+
+## 2026-12-25 · Server lag with two pilots, second part
+
+- **What is sent:** offers, contracts, history, claims, receipts, results, items, consequences and wing gifts go out only when they change; the client keeps the last one (`packages/sim/sent-on-change.mjs`). With a long history an update for one pilot shrinks from about 130 KB to 23 KB. A join, a reconnect, the end of a replay or a failed send sends everything again.
+- **Asteroids:** the quick check that nothing is near now runs in every system. The simulation takes 5.5 ms a step instead of 6.9 ms.
+- **Both parts together,** in the bench with two pilots in 2262: a whole update takes about 9 ms, before the first part 21 to 25 ms.
+- **Same game:** after 600 steps the old and the new code give the same world, 93,243 values, apart from the random draw of a mission's reward, which also differs between two runs of the old code.
+- **The diagnostic log** names the room on each line, includes campaign replays and writes one line for each slow round.
+- **Outfitter:** no more page error when the link drops while it is open.
+- **Checked:** 19 focused files, 96 tests: all pass. One real build in a browser with a dropped connection, before the Outfitter fix.
+- **Not checked:** two real players at once, and the owner's own server.
+- **Open:** the 35 systems without a pilot cost about 2.9 ms a step. Updating them less often would change how fleets fight, so it is the owner's call.
+
+## 2026-12-25 · Story faults in chapter 5
+
+- **How they were found:** two readers who had never seen the missions read the rebuilt chapter in play order. Of 13 findings, some were wrong and changed nothing.
+- **5.1:** the choice names the runaway, Sera or Jory. Zack says on the radio that Byron has a gun on the fuel, before the windows flash. The first scene no longer tells 5.0 again.
+- **5.4 and 5.5:** Londo is called the Centauri prime minister. 5.5 opens by saying who declared war and why. Lyta says something is waiting in the last ship. A lost ship now says who picks you up.
+- **5.6:** Sheridan and Franklin speak differently to a pilot who sold what was found. Sheridan says who sent the empty ships, without a name. Vorro orders the crews to put out their lights by hand, on both endings.
+- **The night of the dead:** Leth and her father now have a scene of their own after the list.
+- **Two tests changed:** the placement rule accepts attackers ordered to a post beside the pilot (5.5's cutters), and the test that walks every ending stages 3.1's hospital ship as lost on the way, because in the battle she now gets to safety.
+- **Checked:** 18 test files with 225 tests and the placement rules with 51: all pass after those two changes. The test pilot plays 3.1 to its end; the simpler combat pilot still loses its ship there, as before.
+- **Not checked:** the new timing of the stand-down and the night scene were not flown or seen in a browser.
+- **Waiting for the owner:** 5.6 shows its closing cards from 2281 although Sleeping in Light can be flown after it.
+
+## 2026-12-25 · Server lag with two pilots, first part
+
+- **What the owner saw:** heavy lag near Babylon 5 with a second pilot. The world updated about 6 times a second instead of 30.
+- **Cause, from a 10 s profile of the owner's running server:** half of its time went into the mission list, rebuilt 15 times a second for each pilot. Every fighting contract worked out its enemies, pay and gear again, for every level up to the pilot's.
+- **Now:** those answers are kept for each contract, and the walks through a pilot's past missions for each history (`packages/sim/derived-cache.mjs`). Pay, danger and enemies are the same as before: a test compares both ways over three years, five levels and four pasts.
+- **Measured** with two pilots in 2262 at level 30, in a bench: the mission list takes 1.4 ms instead of 9.6 ms while flying, and a whole update 13.0 ms instead of 21.5 ms.
+- **Checked:** 194 focused tests, then 275 more with the save corpus: all pass.
+- **Not checked:** the owner's own server and save with the fix, which needs a restart.
+- **Next:** what is sent to each pilot is over its size budget, and the cost of collisions and traffic.
+
+## 2026-12-25 · Mission review tool
+
+- **`node scripts/mission-review.mjs <mission>`** flies a mission with several test pilots and blocks on long waits, a mechanic repeated in the next mission, ships that hang still or shots from nobody, steps where the player does nothing, panels that don't say what to do, steps nobody can finish, and radio lines nobody can read. It also makes picture and text packets for readers who know nothing about the mission (`docs/reviews/cold-reader-prompt.md`). Limits are in `tools/review/limits.json`; only the owner adds a waiver.
+- **Tried on the chapter 5 the owner had flown:** 9 of the owner's 11 points were caught by the rules, the readers or the chapter sheet. Missed: Vega's rocks (the new place pictures show them) and "It is in a tray". An independent judge called 13 of the first 31 blocks false alarms; two kinds are fixed since.
+- **Checked:** its own tests.
+- **Open:** many radio blocks are expected in chapters 1 to 4 and nobody has judged them. Test pilots can't start in the middle of a mission, and none is offered the gossip missions. The full command has not been run from start to end since its last changes.
+
+## 2026-12-25 · Story faults in chapters 1 to 4
+
+- **How they were found:** two readers per round who had never seen the missions read every line of a chapter in play order, in two rounds. A writer checked each finding in the files; some were wrong and changed nothing.
+- **Chapter 1:** the failed ending of 1.3 tells what happened to Garibaldi and the President. Telling Morden what you want is now a short scene with three wants (`ch1.mordenWant`), and Sera Imani mentions it later. Mina Vale is Bridie Cobb and Jessa is Gwen, because their names were too close to Iona Vale and Kessa (migration `2026-12-25-mokafa-storekeeper`). The Liaison's Ledger waits for 1.2.
+- **Chapter 2:** nobody speaks from two places at once; the endings of 2.3 match what was saved; Kosh is seen before he catches Sheridan.
+- **Chapter 3:** every ending of 3.3 says that Sheridan and Garibaldi are missing. In 3.1 Ivanova is hit at 87 s and ejects at 90 s. In Holding the Pier the cutter comes in close, turns and leaves.
+- **Chapter 4:** every ending of 4.3 and 4.4 tells how Sheridan was taken and freed; the First Ones are explained before they come; the count of people saved is given ship by ship; a pilot who never flew The Long Night hears that Narn is free.
+- **Checked:** 28 test files, 689 tests: all pass after two lists of scenes were brought up to date. Old saves and the corpus included.
+- **Not checked:** none of it was flown or seen in a browser, among it the new movement in Holding the Pier and the new timing in 3.1.
+- **Waiting for the owner:** nine changes that would redesign a step, a reward or the order.
+
+## 2026-12-25 · Chapter 5 after the owner's first flight
+
+- **What the owner found (`docs/plans/chapter5-fixes-20261225.md`):** missions out of order, panels that only name a place, three minutes of hiding, a yard with nothing to do, a fleet hanging still, shots from nowhere, no job in the bombardment, a toy palace, crude rocks at Vega.
+- **Order:** 5.0 The Cheap Seats, 5.1 A Tragedy of Telepaths, 5.2 The Lady in the Veil, 5.3 The Ragged Edge, 5.4 No Answer, 5.5 Movements of Fire and Shadow, 5.6 The Fall of Centauri Prime. Each needs the one before. Older saves are never sent back or stuck.
+- **Guidance, all chapters:** the flight panel and the Journal say on each step what to do now. Story contacts are named, and the current chapter has "The story so far".
+- **The Lady in the Veil (v7):** about 25 s under the battleship at 100 m/s, with a camera that looks up at her and search lights that pass twice. The passenger now crosses while the pilot holds beside the transport; before, she crossed as the pilot flew past, and customs then found her aboard and raised the pilot's heat.
+- **5.5 rebuilt:** the breakers' yard blows up around the pilot, two demolition crews come for the last ship, then a chase. At Centauri Prime the fleets fly in, destroy the two ships that stayed, stop two kilometres above the palace and fire their own guns down at it. The pilot gets family ships out: three of six must leave, and a pilot who does nothing loses. 5.6 fires from its own ships, and its two waits are 15 s each.
+- **Palace:** low and wide, in a coastal capital of about 2,667 houses. **Vega:** the charted rocks are gone (saves migrated). Nineteen Empty Cradles' reading takes 12 s, not 15.
+- **Checked:** the focused tests of each part and of the merge, old saves and stored runs included; pictures of the yard, the fleets, the beams from above and from the side.
+- **Not checked:** 5.5 with the new palace in a browser, 5.6's beams in a browser, co-op, how hard any of it is for a person. 5.5's storyboard was run on one path (no FAIL); the human model wins the chase in one try of two. 5.5's reviewer rubric is not filled in: the new review does that next.
+- **Known story faults, still to fix:** selling the proof in 5.5 changes nothing in what people say later; 5.6's closing cards tell what Sleeping in Light then plays.
+
+## 2026-12-25 · Skills and gossip cases on main
+
+- **The full tests on main:** 850 files, 6,003 of 6,015 tests passed, 9 skipped, 3 failed in 3 files. Two were a transit list and the quest guide, not brought up to date. The third was real: three prizes were weaker than parts any shop sells.
+- **Prizes:** Under the Keel (v2) and Nineteen Empty Cradles (v2) give the Convoy Lantern shield generator instead of the Last Ferry, and Nineteen Empty Cradles gives the Mothwing Crown thrusters instead of Tugmaster's Pirouette. A run in progress keeps its old list.
+- **Checked:** the three files and the tests that touch the two missions, after the fixes.
+
+## 2026-12-25 · One Word tab in the Journal
+
+- **The Casebook tab is gone (owner).** Its questions, clues and answers now stand at the top of the Journal's Word tab, with the rest of the news below. Questions that are over fold away near the end.
+- **Checked:** the page's tests, including the order; both browser scripts for the cases, with every step passing and the pictures looked at.
+
+## 2026-12-25 · Gossip cases 1 to 5
+
+- **Five puzzles, one for each season,** from the accepted scripts (`docs/plans/scripts/case-*.md`). The pilot collects clues in bars, puts them together in the Journal or with a person, and a wrong answer costs something in the world. None names its answer.
+  - 2258 "Where do raiders sleep?" opens The Folding Chair (`side-raider-yard`).
+  - 2259 "Who is writing it down?" changes the pier mission and 3.1.
+  - 2260 "The road that isn't there" opens The Quiet Road (`side-quiet-road`), a stealth flight that ends with a private road on the pilot's star chart.
+  - 2261 "The word for Mars" opens the Lamp Room at New Harbor and Air for Mars (`side-mars-air`). The two crane drivers fly in 4.5 if they were helped.
+  - 2262 "It isn't them" opens Nineteen Empty Cradles (`side-cradles`) and a second way into the yard in 5.3.
+- **Engine, all as general fields:** answers picked from the pilot's own clues, a tag "might listen" that gives nothing away, locked choices that say what they need, `{case:{id,is:'missed',to}}`, and the mission effects `security` (until the year ends) and `road` (a private road, at most 8, saved on the account). A locked choice with no effects is a way round and is not counted as an option.
+- **"Try again" works when the ship came from an earlier step.** A run keeps a copy of the ships that decide a step from the moment the step begins (`retry-reset.mjs`), and a retry puts them back. Before, ten steps in seven missions (5.3 when Writ of Ash broke up, 3.1's cutter) failed again at once. An older run without a copy is not offered a retry that can't work. Checked on every such step (`mission-borrowed-retry.test.mjs`).
+- **Not proven:** nobody has played these missions. The escort in Nineteen Empty Cradles is recorded as a `knownGap`: the average pilot model lost 2 of 2, the skilled one won 1 of 2. The missions reuse existing pictures.
+
+## 2026-12-25 · Pilot skills: quick tweaks
+
+- **Shield Transfer:** 5 s cooldown (owner's number; the proposal said 8). A press pours up to half the maximum charge into the shield at 0.24 to 0.40 shield for each unit by rank, so a bigger capacitor gives more. Energy guns hold fire while it flows, and it ends early when nothing more can move. It keeps the charge that point defense needs.
+- **Resets:** banked after chapter 3 and after the campaign only. Free port resets end at level 10. No save change: pilots keep banked resets, ranks and points. The 2026-12-13 migration asks the same rule, so a new save isn't paid for chapters 1, 2 and 4 when it loads.
+- **Numbers and texts:** Second Wind 15 s, Cold Drift 20 s. Beam alignment +50 %, never past the falloff knee, which a capital main gun would otherwise pass. Texts of Second Wind, Pulse timing and Beam alignment corrected.
+- **Measured** (rank 5, Balanced, pressed on every cooldown for 120 s with the trigger held; energy guns' share of unlimited fire, without → with): Meridian 0.6 shield/s, 54 → 48 %; White Star 2.4 shield/s, 50 → 35 %; Omega 18 shield/s, 100 → 79 %. Saving half the capacitor for each press: 3.9, 3.9 and 22 shield/s, with guns at 15, 24 and 10 %.
+- **Checked:** focused skill, save and client tests; a real build of the Skills page, with every step passing and the pictures looked at.
+- **Unverified:** how it plays, above all on 600-charge warships. The larger rework (ten ranks, masteries, fewer skills) is not built.
+
+## 2026-12-25 · Integration ready for main
+
+- **`fast` on integration:** 839 files, 5,914 of 5,929 tests passed, 10 skipped, 5 failed in 4 files. All five are fixed and those files pass on rerun: 5.1 couldn't be opened from the replay archive (a real bug), 5.0's fork cost a standing size nothing else uses (now Earth −3, salvage 250 cr), the pacing check now knows a battle on the station's hull, and two lists of scene speakers now include Zack Allan.
+- **Slow gate, convoy, boarding and engagement flights:** 52 passed, 2 todo, after the change to steering against a hull.
+- **Saves:** format unchanged. The save corpus and the migrations pass.
+- **Not proven:** nobody has played The Cheap Seats. The test pilots clear its first two battles but none finished the mission; the plain bot won 10 of 10. 3.1 and 4.3 have not been flown again since the test pilot stopped obeying old radio.
+- **Skills.** A review of every skill and a proposal (`docs/plans/skills-proposal-20261225.md`) wait for the owner's decision. Nothing is built.
+
+## 2026-12-25 · Eight pictures from Codex (integration)
+
+- **Portraits:** Mack and Bo (new), Londo as ambassador from 2259, Zack Allan 2262, and Neris Quill with data crystals in place of letters. **Scenes:** two for The Cheap Seats, and Varo and the tray, no longer smiling.
+- Each was compared with its brief at full size. The cut edges are clean on dark. Source: OpenAI ImageGen through Codex, run by the owner (`assets/source/outfitter-art-provenance.json`).
+- **Checked.** The portrait and picture tests pass; three scenes were photographed in the real build at 1280×720 without a page error. Marcus Cole is now the only canon character in a venue without a portrait.
+
+## 2026-12-25 · The test pilot heard old radio (integration)
+
+- A story walked in seconds left the radio lines of its last missions waiting. "All ships, stay with us" from 3.1 played at the start of 5.0, and the pilot obeyed it. Walked stories now drop them. In the game itself the lines run out by the clock.
+- With several ships to shoot, the pilot now puts the one under the job's own marker first, as a player does. It used to take the nearest, which in 5.0 are the two decoys.
+- Flights of 3.1 and 4.3 made before this don't count as evidence about those missions.
+
+## 2026-12-25 · 5.0 The Cheap Seats, and a ship that couldn't steer (integration)
+
+- **The Cheap Seats** (`ch5-cheap-seats`, *A View from the Gallery*) opens season 5: scouts, boarding craft that clamp to the hull, a burning warship over thirty lit windows, and a last craft to destroy or board. 5.1 follows it; a save that has already reached 2262 goes straight to 5.1. Three alien ships (scout, breacher, carrier) exist only for this mission.
+- **General additions.** Trigger `posted`; `maneuver` takes `within`, `facing`, `presses` and `blind`; `count` works in events. A target's mark says what the current step wants ("Destroy", not "Disable"), which fixed 3.1, 4.3, 5.2 and 5.3.
+- **A ship pressed against a hull keeps its steering.** A collision undid the pilot's turn. A White Star held against Babylon 5 with the throttle on could not turn at all. Found by a test pilot; now a test.
+- **5.1.** The quarantine flight ends in the isolation ward. It used to end in the escape's closing scene. Found on film.
+- **Narn's landing text** fits the pad you see. Film: the marker, the pad and the change to the painted scene are in order.
+- **Checked.** Cheap Seats 95 tests in its last batch; the fixes 154 tests in 11 files and 69 in 7. Two scenes filmed in the real build.
+- **Open.** Portraits for Mack and Bo and two pictures (`docs/plans/codex-art-20261225.md`). The storyboard's player model loses the boarding step 4 of 4 because it chases the escorts.
+
+## 2026-12-25 · The whole story flown by three test pilots (integration)
+
+- Three characters flew the story from 1.1 to the ending: 45 of 54 missions won within two tries, and none was ever blocked. This was before The Cheap Seats and before the change below.
+- **The pilot's mission skills had never been switched on**: turning back to a ward, following radio orders, aiming at a named part. They are now, together with going back into a marked area and shooting the ship the job names. 4.2 went from 1 of 5 to 3 of 3.
+- It also took calls to other pilots, and "Keep the gate approach clear", as orders to stop shooting. Fixed.
+- **4.2 and 5.4** are listed as known results in the combat sweep. They wait for the owner's flight. The test pilot finds broken missions; it doesn't measure difficulty.
+
+## 2026-12-25 · Every changed mission passes its storyboard (integration)
+
+- 2.3, 5.3 and 5.4 were run again after their fixes: 3 of 3, no failure (warnings only). 2.3's battle and 5.3's chase pass with a recorded gap on the card.
+- **4.4.** Its combat checks failed because their two older pilots never mark a destroyer for the fleet, which is the job of that fight. The player model marks and won 3 of 3. Recorded as a known result; nothing changed in the mission.
+- **The Long Night and 3.2** were flown without a failure. **Open:** the combat runs of 5.4, 4.1 and 4.2.
+
+## 2026-12-25 · The flown check uses each chapter's ship (integration)
+
+- The "flown combat reaches success" check flew every mission in the starter ship, chapter 5 included. Story missions from chapter 2 on now fly in the ship their chapter is measured in (`benchmarkFit`); chapter 1 and jobs without a chapter keep the starter.
+- **Result:** the plain bot wins 2.1, 2.3 (from the port and from the gate) and 5.3. Their three entries on the list of known failures are gone.
+- **3.1 is listed instead.** The bot lasts 163 s in `secede` rather than 43 s, and the check counts a lost ship as a failure, though the game gives a replacement there. The storyboard, which takes the replacement, wins.
+- **Checked.** 5.3's combat run: no failure. The other changed missions of chapters 3 to 5 are being flown now.
+
+## 2026-12-25 · Friendly ships stay for as long as they are talking (integration)
+
+- **Found by filming 5.2's raid.** The two White Stars jumped out in the seconds after the raiders went dark, while Teral asked the pilot to look inside a wreck and later said the Rangers had searched them. A group that no later step names goes home at once, and the `look` step did not name them.
+- **New general step field, `stays`:** groups that remain in place while a step lasts, and in the steps that lead to it. The content check refuses a group the mission never spawns. Reused: the engine already keeps every group a later step names.
+- **5.2 (version 13).** The Rangers stay with the wrecks and jump out 25 s into the way home.
+- **1.3 (version 26).** Same fault: Earthforce One's four Starfuries left for the gate when the pilot reached the crates, while Escort One said "I can't leave her". They now stay to the end at Io.
+- **Every other mission was searched** for friendly ships that leave while the radio still talks. The others have finished their job or are ordered away.
+- **Pictures looked at.** 5.2's raid twice, start to finish (the hidden ship unmasked and driven off, the hulls dark together, the look inside, the way home); 5.1's runaway, Jory's version, the handover and the green lamp. No other fault. Still not pictured: the flight to quarantine.
+- **5.3 passes its storyboard** to its endings.
+- **Checked.** 120 of 120 in 11 files; save migrations, corpus, retirement and dock scenes 318 of 318.
+
+## 2026-12-25 · The storyboard bots reach 5.3's endings (integration)
+
+- **The plain test bot never let go of an empty beam.** A held beam that runs dry fires again only after the trigger is released (`beamSpent`); the bot in `combat-bot.mjs` held it for good, so in a White Star it stopped shooting after the first burst. It now lets go. The player model and the older aimer already did, so their results stand. Players are not affected.
+- **5.3's chase can be won.** The storyboard's bot now shoots at a ship to be taken alive when an ally is trying to destroy it, and stops Writ of Ash in 13 to 15 s. With no shot fired she is lost. The player model still loses because it fights her two escorts first; that is recorded on the card (`knownGap`). Difficulty is unchanged.
+- **Storyboard tool.** A replayed leg that ends on a timed line could not be skipped, which left 5.3 unchecked after the patrol. It can now.
+- **4.1.** Two tests pinned the old moment when Night Scale's drive dies; they now read it from the mission. Measured again: a line taken up to 33 s after it dies still saves everyone, and one taken after 5 s or 20 s has her through at 81 s or 96 s, as before.
+- **Known results recorded, nothing tuned:** 4.3 and 5.3's chase are easy for the bots; 2.3's battle is about even for the player model, and one flight of the plain bot in the starter ship dies there.
+- **Save steps checked.** Five older steps for 2.3 and 5.1 accept only fixed mission versions. That is right: a run they skip keeps the mission it was saved with.
+- **Checked.** Storyboards without a failure: side-pier, 4.1, 4.3, 4.4, 4.5. 2.3 failed only because the bots disagree about its battle and 5.3 only on one card value; both cards are corrected and both are to be run again. 195 of 195 in the 16 other test files that fly the bot; 4.1's pilot tests pass. 2.1 flown: no failure.
+
+## 2026-12-25 · Radio lines that nobody could hear, and a storyboard pilot that never marked a target (integration)
+
+- **Found by filming 2.3 in a real build.** Two lines were spent unheard and three arrived at once. ISN's news of the surrender fired while the ship was still docked: a timed event counted from flight (`since:'flight'`) with `after:0` was already due. The flight clock now starts when somebody flies, for every mission. Ko'Mar's line came 12 s into the flight home, as the gate charged.
+- **2.3 (version 59).** On the way home there is one call at each place: Ko'Mar over Narn, Sha'Tel, Sheridan at Kar Desh, Ves'Tara, Ha'Rin's relay at New Harbor, and at Babylon 5 Franklin (wounded aboard) or C&C. Filmed again: all seven lines out and all six home play, one at a time.
+- **Old saves.** The step that updates 2.3 runs from before the gate battle kept a hand-written list of mission versions and would have stopped working with this one; it now accepts every later version.
+- **Storyboards.** The second pilot was the oldest one and never marked a target, so 4.4's line "lost" every run. It now flies the current player model; that model won the line in six of six runs (55 to 83 s). 4.4's `cover` is recorded as a shared fight: allies take two of the three fighters, but only a pilot can stop their leader, and a pilot who never fires still loses.
+- **4.1 (version 23).** Night Scale stops two seconds earlier; one path had 25.8 s of quiet against a limit of 25.
+- **2.1 filmed.** Five ships at the gate, the chase, Elric's farewell, Londo's coat and the box: no fault seen.
+- **Test pilot, second look at the held-out dogfights: failed**, 0.39 against a floor of 0.33 (first look 0.40). Fifteen more versions brought the practice fights to the floor and did not help on unseen ones. The pilot of the first look stays. It may show broken missions; it may not judge difficulty. More tuning waits for new flights by people. Record: `docs/reviews/pilot-parity-20261224.md`.
+- **Play log.** Fights now name the pilot's allies as groups, and where and when each group came in.
+- **Checked.** Saves and hashes 299 of 299; 2.3 flight, choreography and guide tests pass. **Open:** `mission-combat-autoplay` over eleven missions passed its two-hour limit without a result and is run again in smaller parts.
+
+## 2026-12-25 · 3.1 and 4.4 need their pilot; the Narn council meets on Narn (integration)
+
+- **3.1 (version 40).** The storyboard's idle pilot kept Babylon 5's grid alive in 8 of 8 runs: hovering near the destroyers drew enough fire, 572 of the 675 the grid holds, against 506 to 527 for a pilot who fights. The attackers' hits now count 1.35 times until the crew has made its combat contribution (`grid.unopposed`). The idle pilot loses the station; the measured fighting run is unchanged, because it contributes before the first hit on the grid.
+- **4.4 (version 14).** The fleet can only hurt a destroyer a pilot has marked (`markGuard`). At Ivanova's ship only pilots can hurt the leader of the attacking fighters. In probes a pilot who never fires loses `line` and `cover`; the solo pilot won 5 of 5 starts. A pilot who marks and never shoots may still pass `line`.
+- **The Long Night (version 18).** Its council branch ends at a new landing site on Narn, in the square the picture shows. A migration adds the pad to old saves.
+- **Checked.** 442 of 442 in 14 files. Storyboards: 2.1, 2.3 and 3.2 without a failure; 3.1 failed on the point above and has not been run again in full. **Open:** full storyboards of 4.4 and The Long Night.
+
+## 2026-12-25 · One full test run on the merged missions, and its fixes (integration)
+
+- **Run.** `fast` once on the merged branch: 836 files, 5,886 tests, 5,846 pass, 30 fail in 21 files, 10 skipped, 1,059 s. It started before the battle endings were merged; those files ran afterwards with the failed ones (61 files, 830 of 838).
+- **Real faults, fixed.**
+  - Stillwater Pulse Regulator, Wayfarer Lifeline Coil and Latchkey Breach Guidance could no longer be won as Uniques: 5.3 had given them before prize lists. They are on its list again (5.3 is version 24).
+  - The equipment guide in the Outfitter and the outfit catalog still named 2.1, 5.3 and the remembrance as sources of a gear family. They now name the missions that pay, and a test compares them with the prize lists.
+  - Escorts of a leaving cruiser took their places by list order, so one flew into the cruiser. Each now takes the nearest free place.
+  - The content checker refused a mission with a scene merely named "standoff".
+- **Old expectations.** The other failures were tests that described content since rebuilt. They were updated, and each failed file passes on rerun.
+- **Open.** One pilot test is marked `todo`: 3.2 has fewer escorts now, so no friend blocks the line there. The four Elite auxiliaries still have no source (owner's decision).
+
+## 2026-12-25 · Fleet battles end with one side leaving (integration)
+
+- **Owner playtest.** After a large Narn and Centauri battle the survivors of both sides sat together at the gate. Both had been ordered to the same gate, where nobody may fire.
+- **Rule (spec 17).** The loser, or a raid already on its way out, leaves. Cruisers and capitals open a jump point where they are and take up to 8 escorts through it; other fleets use the gate, but stay away while enemy warships guard it. The winner holds the field until 30 s after the last enemy warship is gone. The battle closes after at most 150 s. Leaving ships can be fired on and answer.
+- **Measured, 180 s after the end.** Seconds beside an enemy without firing: 147 to 0 (war 2), 71.5 to 0 (the Narn raid), 53 to 0 (war 4), 33 to 11.5 (war 3). What is left is single badly hurt ships flying home.
+- **Checked.** 87 of 87 in 6 files. Old saves with both sides retreating convert when the battle next advances. **Open:** not seen in a real build yet; the winner of the raid with a G'Quan changed from Narn to Centauri in the one sample there is.
+
+## 2026-12-25 · Eight mission branches merged for one test run (integration)
+
+The owner's rule: no suites in each worktree. Everything is merged first, then tested once here. Results of that run follow in the next entry.
+
+- **2.1 The Geometry of Shadows (v26).** Five mage ships instead of about a hundred, each marked and counted. The bait takes 50 to 61 s in test flights, with six hunters at most, and beating them all ends it. Londo's coat and Elric's box are two cards, and all nine of Elric's readings name something a later scene shows.
+- **2.3 The Long, Twilight Struggle (v58).** Refugee ships pass on the way out, and the council feed plays one line per system. Two wounded Narn and Ves'Tara speak on the way home. The pilot who sold the cruiser is thanked by nobody, also not in 3.1. Londo saw nothing, in the Zócalo. The battle is unchanged.
+- **3.1 Severed Dreams (v39).** After the owner's playtest all six destroyers are standard crews. The *Churchill* fights beside the pilot and rams the *Roanoke*. Defense grid capacity 815 to 675, so that an idle crew still fails.
+- **3.2 Ship of Tears (v39).** Allies circle the ships they brought down (`afterTargets`), the Starfury says the courier is yours, and the goal says to board. **Holding the Pier (v12):** the petition must pass a Nightwatch scan.
+- **Chapter 4 tuning.** 4.1 (v22): two short lines in the quiet of the tow, and the count comes after the jump. 4.2 (v37): the fleets hunt Tavenn and Hard Skin, not Ta'Ren's tug escort.
+- **5.4 The Fall of Centauri Prime (v24).** The standoff over the city, the burning capital, and a first wing only pilots can stop. Decided at the merge: the Rangers' stores give three Uniques and 6,100 cr instead of six Elites, after the owner's prize rule.
+- **Prizes.** No mission gives an Elite Unique. Finishing the campaign gives one, on the campaign record. The prize the owner thought lost was in the ship locker: the case was closed unopened and nothing said so. The result now says where a prize is, and a notice repeats it. Hovering boarding loot no longer throws.
+- **Painted scenes.** The tray (5.3), the palace stair (The Lady in the Veil, two scenes), the quake (the foundry) and the Narn council (The Long Night) have their own picture. OpenAI ImageGen through Codex.
+- **Test pilot.** Judged once on 26 held-out dogfights: 0.40 against a floor of 0.33, so it does not fly like a person yet and gives no difficulty verdict. `changes` compares two versions of the missions and sees 8 of 12 breaks tried.
+- **Open.** 4.4: a pilot who never fires gets through two fights the card says are lost. 5.4's first battle is won by the human model in 30% to 50% of flights; the owner's playtest decides. 2.3's refugee ships have not been seen on screen since they were raised. Four Elite auxiliaries have no source. Londo has no 2259 portrait. `docs/plans/gossip-puzzles.md` waits for the owner's pick.
+
+## 2026-12-25 · One collision hurts once; message pictures full size (integration)
+
+- **Owner playtest.** A Meridian held at full thrust against a patrolling Sharlin at Minbar took 275 damage in about 12 s and died. Every touch of the hull's boxes was billed as a new crash.
+- **Rule (spec 7.1).** Touches of the same two bodies are one contact until they are clear for 2 s, for pilots and NPCs alike. A harder touch adds only the difference, and the 15% cap covers the whole contact. A ram after flying clear hurts in full. Nothing new is saved.
+- **Docked scenes.** A person heard by message now fills the height like a person in the room (owner report on 3.3). It applies to all seven scenes with that frame.
+- **Checked.** 296 of 296 tests in 7 files, with the sanctuary battle, ward movement and the save corpus. The new lean test fails on the old code. `dock-scene-edge` passes at four window sizes; the 3.3 picture was looked at.
+- **Open.** `fast` not run. The hold-G autopilot does not steer round capital ships, and the collision warning may still warn about a bump that no longer hurts.
+
+## 2026-12-24 · Prize lists for the rebuilt missions (integration)
+
+- 3.3, 5.1, 5.2, 5.3, No Answer, He Left on Tuesday and Remembrance now draw one prize per pilot from their own list, as `docs/plans/mission-rewards.md` has them. 5.3's fixed Unique auxiliary and Remembrance's fixed Unique thruster are replaced by the lists. 5.2 offers a regime boarding squad instead of the plan's Tugmaster's Pirouette, which is weaker than a shop's thrusters.
+- **Checked:** 439 of 441 tests in 16 files. The two failures used these missions as examples of the old fixed reward; both tests now take theirs from missions that still pay that way, and pass. After No Answer and He Left on Tuesday were added, 338 of 338 in 10 files.
+- **Quest guide:** its check for a stale guide missed every mission file added since chapter 3. It now covers the whole folder.
+- **Open:** 2.3's list waits for the owner's playtest. The drawn prizes have not been seen on a result screen for these seven missions.
+
+## 2026-12-24 · 3.3 Shadow Dancing rebuilt (integration)
+
+- The no-patron route is now a battle: hold fighters off the Neshara while up to four lifeboats leave, then escort the boats or scan a Shadow wreck. The Vorlon route shares the ending. Morden's case is a marked fork. 4.1 and 4.2 remember the choices.
+- **Engine:** `down` `losses`, `reroute` `abreast` and `independent`, forks counted per path, 10 battle groups per side, fleeing small craft avoid capital ships, `shadow-wreck` hull.
+- **Checked:** with everything merged so far, 738 of 739 tests in 45 files. The failure was a row dropped from the transit audit in the merge; restored, and that file passes 4 of 4. Storyboard gate PASS with one WARN (`salvage` 106 s against 90). One filmed rescue with all four boats saved. `hold` with two pilots took 2.5 ms at the 95th percentile. The gate, film and timing came before this merge.
+- **Known gap:** the human model wins `rescue` 10% from staging and 50% from the gate in the Frazi. Not tuned; the owner's playtest decides.
+- **Unverified:** salvage and the Vorlon and Shadow routes in a browser, and the fixes made after the last flight (wreck stays put, two moved lines, boats protected from the pilot's fire).
+
+## 2026-12-24 · Chapters 1 and 2 tuned (integration)
+
+- **1.1** has a second raider to stop in one piece, or let go. **1.2** has a stranger on the lane. **One missing person** ends in a scan run and **A body is not a banner** in a hold under Neroon's guns, both in place of escorts. **A kindness** has a frightened apprentice in a dark ship; firing on him changes who is waiting. Both Ranger flights show the black ship. Fork payments follow the script.
+- **What an elder owes:** traffic warns on arrival and Londo makes his offer once the raider is down. A pilot who outruns it does not hear him.
+- **Operations card:** an optional objective is listed from the moment it opens, with its pay, then ticked or struck out. In 2.3 this display is the only change.
+- **Engine:** `optionalComplete` by id, event clock `since:'hold'`, the condition `groupDamaged`, optional goals about ships an event brings in.
+- **Port screen:** the flight-hours counter had been redrawing it on every update in flight, on integration only. Fixed.
+- **Checked:** with 5.1 and No Answer, 574 of 574 tests in 26 files. Storyboard gate passed on the tuned missions and one 1.1 flight was filmed, before this merge.
+- **Unverified:** the 2.3 battle in `chapter2-edge.mjs` ends in `cruiserLost`, so its last checks fail; the struck-out line has not been seen in a browser; the last-leg scan run is not flown end to end.
+
+## 2026-12-24 · 5.1 A Tragedy of Telepaths rebuilt (integration, version 22)
+
+- **What you do.** Feed Brown Sector past patrols that listen for the stowaway, meet Byron, wait at the outer lock while his people leave, and decide what happens to a runaway. Hiding them brings a Black Omega chase to Tau Ceti.
+- **The night at the lock is silent.** The windows go dark one by one, the lamp turns red, and nothing is on the radio for 14 seconds until Lochley speaks.
+- **Engine.** New general fields: `listening` on `smuggle`, `patience` on `travel`, `noHold` on `wait`, the hail trigger `port`, and `radio:'clear'` on a step. Station windows that are switched off now go dark. Runs in progress finish on their stored definition.
+- **Checked:** 639 of 639 tests in 35 files together with integration, then 109 of 109 after low flight was removed; storyboard gate PASS; autoplay 4 pass, 5 skipped; four filmed flights.
+- **Unverified:** difficulty, escalation, pictures of the handover, the quarantine and Jory's version. A pilot beside the lock can dock at once and skip the silence.
+
+## 2026-12-24 · Low flight over planets dropped (integration)
+
+- **Owner's decision.** Low flight looked amateurish and no mission needed it. Landing on a planet stays short and opens a painted scene instead.
+- **Removed:** the `horizon` field on `smuggle` steps (a planet hiding a low ship), its test and its HUD line. No mission, saved run or corpus file used it. The ground scenery and rocks were never merged; their branch is deleted.
+- **Kept:** a ground look may carry its own `arrivalReport`. The burning palace now has one, so landing there no longer reads as a quiet evening.
+- **Next:** four scene pictures, briefed in `docs/plans/planet-scenes-codex.md` (Narn's square, two at the palace, Weather Station Kilo). Docked scenes get their own picture field when they arrive.
+- Checked: 91 of 91 tests in 10 files (landing looks, detection, cover, hails, mission system, import rules).
+
+## 2026-12-24 · Full test run on what main received
+
+- **`fast` at `d0c43acd`** (all of main before the Outfitter): 790 files, 5,401 tests, 5,390 pass, 1 fail, 10 skipped, 53 minutes with 2 workers.
+- **The failure was an old expectation.** `commodity-market.test.mjs` expected no answer from a closed port. Since the selling fix, the port refuses the order and says why. The test now checks that nothing is sold and that the reason is given.
+- **Outfitter on main (`db924df1`).** Checked on a throwaway host started from main: 14 of 14 ammunition checks and 15 swap checks with real clicks, no page errors. `fast` has not run on the Outfitter code; its 476 focused tests have.
+
+
+
+## 2026-12-24 · Playtest saves, and Zack and G’Kar in the Zócalo (integration)
+
+- `tools/admin/playtest-save.mjs` writes a new `try-` save that starts right before a chosen mission, by walking the earlier missions through their real offers and answers. Its pilot has no owner and is marked `handover`; the first player who asks takes it over, once. Save format stays 7, no migration.
+- Zack Allan and G’Kar were missing from the Zócalo, so Sera Imani gave No Answer and He Left on Tuesday. Both now stand there and give their own missions. Zack has no portrait yet (art backlog).
+- **Checked.** 9 new tests through the real server for 2.1, 5.1 to 5.4, No Answer and Sleeping in Light; 297 save, roster and sweep tests; 57 venue, offer and speaker tests, one failure fixed (5.2’s `thanks` scene was missing from a comms list) and its file rerun 8 of 8. One browser run: take over, resume, Zack offers No Answer.
+- **Known.** Late saves keep some ships from walked missions near Babylon 5. Five side jobs still show a different giver: culture-house, corps-stand-down and the three convoy jobs.
+
+## 2026-12-24 · 5.2 The Ragged Edge, No Answer and He Left on Tuesday (integration)
+
+- **5.2 rebuilt (version 11).** The unanswered lamp, the button, the raid, the empty bridge and the flask at home. Garibaldi pays 500 cr; telling Sheridan gives Rangers +8. Masked ships are drawn masked. The three raiders reach Green Ninth one at a time (27, 42 and 53 s); all together they crippled her at 20 s. Without help she is destroyed at 57 s, and a raid cannot be won with her crippled.
+- **No Answer (new side story, between 5.2 and 5.3).** A standoff at the Delta Pavonis gate: fly in front of the ship that is about to fire. It cannot fail, on purpose, and its card says so. **He Left on Tuesday (new, during 5.4's farewells).**
+- **Engine, all general.** Step field `standoff`; a calling ship's guns show a short faint pointer. A gate escort of one ship shows the order, not a tally, and ships from alternative steps are no longer counted twice.
+- **Harness.** The storyboard pilot brakes for scans and flies standoffs. The campaign walk plays decoys, waits that end on an event and open ends that wait for a line, and skips `apart` flights.
+- **Checked on the merged copies.** 524 of 529 tests in 26 files, then the two failing files corrected and passed (campaign walk 5 of 5, storyboard tool rerun passed). No Answer's copy: 656 of 658, both corrected. Storyboards: 5.2 PASS; He Left on Tuesday 13 pass, 0 fail.
+- **Known, bots only.** No Answer's storyboard fails on the early fight (human model 0 of 2 from staging, 2 of 2 from the gate) and the autoplay bot dies there (`knownGap`, owner playtest). 5.2's autoplay has the same three raid failures as before the rebuild.
+- **Unverified.** The new raid arrivals in a browser; co-op in a browser.
+
+## 2026-12-24 · 5.3 Movements of Fire and Shadow rebuilt (integration)
+
+- **The mission.** Vir Cotto gives it. Franklin and Lyta look for the Centauri dead at Zhabar: a breakers' yard under cover, a chase the Drazi want to end by destroying the ship, a call to Garibaldi's desk that is or is not answered (`ch5.flask`), and a landing at Centauri Prime under falling fire. Vir's message ends in a tray. Garibaldi has a line for pilots who flew No Answer (`ch5.gatePods`).
+- **Engine, all general.** Spawn fields `noQuarter` (a ship that shoots to destroy: a prize it did most of the damage to breaks up) and `unlit`; effect `unload`; `takeAlive` also covers ships protected until release; a released ship's tag names the current step's job.
+- **Saves.** Runs in progress finish on their stored definition. Two corpus saves added.
+- **Checked.** Agent: 387 of 387 tests in 12 files, storyboard gate passed, two real-build flights to the result screen. Merged copy: 578 of 579 in 34 files; the one failure was the prize-list problem in a bare mission copy, already fixed here, and that file then passed.
+- **Known.** Bots only: hull left in the chase 82 to 88% against a 30 to 70% band, wins 80 to 90%. The plain bot fights the gate picket instead of running and dies (`todo`).
+- **Unverified on screen.** The White Star's final place at the gate, the moored hulls through the chase, the unanswered-call road, Varo Senn's portrait on the palace steps.
+
+## 2026-12-24 · A planet hides a low ship (integration)
+
+- **Horizon stealth**, step 1 of the landing places: on a `smuggle` step with `horizon`, a patrol cannot scan, chase or hail a carrier that the planet hides, and its scan ring may reach 5,000 m. The HUD says HIDDEN · Below the horizon. A hunter that chases from the start comes on round the curve.
+- **Ground looks** may carry their own arrival words.
+- No content uses either yet. No save change: stored runs without the field see as before.
+- **Checked.** Merged copy: 105 of 106 tests in 16 files; the one failure was a speed test whose bare copy of 4.4 now has a prize list, corrected. A paper flight over Narn: at 80 m it takes about 50 s with 5 to 7 turns and is not scanned; at 600 m it never arrives; straight in is scanned.
+- **Unverified.** The readout and the arrival words in a browser, and whether low flight is fun. One filmed run over Narn is next.
+
+## 2026-12-24 · Portraits: Tomas Rusk in 2258 and Na'Toth in 2262 (integration)
+
+- **Two pictures supplied by the owner** (OpenAI ImageGen through Codex, from `docs/reviews/rusk-2258-portrait-brief.md` and `natoth-2262-portrait-brief.md`): Rusk in his customs tunic for 1.3, and Na'Toth in the Centauri gown for *The Lady in the Veil*. Until now Rusk had no face before 2261 and Na'Toth had none.
+- They are chosen by name and year, as every portrait is. Hashes and briefs are in `assets/source/outfitter-art-provenance.json`; the prompts did not come with the pictures.
+- **New check:** `tools/validation/portrait-scene-edge.mjs` photographs any docked scene, now also those that open on landing.
+- **Checked.** 39 tests in 5 files; both scenes viewed in a real build at 1280×720. Unverified: Na'Toth's small picture on the radio in flight.
+
+## 2026-12-24 · Each story mission has its own prizes (integration)
+
+- **Prize lists on 22 missions:** chapters 1 to 4, their side missions, *Quiet Cargo* and *The Lady in the Veil*. Each names who gives the prize, and one is drawn by chance. The mission card shows the kinds of prize; the quest guide shows the odds.
+- **2.1 The Geometry of Shadows** has a list of one: a House twin fusion core from "a well-spoken stranger", only for a pilot who sold Morden the course.
+- **3.1** gives everyone a prize, and its Starfury scan pays 100 cr. In **4.2** the patrons pay 200 cr up front and the footage fee is 100 cr, so the sides are within 10 cr on the estimate.
+- **Still without a list:** 2.3 and chapter 2's unique (after the owner's 2.3 playtest), 3.3 and chapter 5 (being rebuilt), *Remembrance*.
+- **Fixed on the way.** The epilogue's brief named a ship before it appears. Three tests did not know the epilogue or the new lists. The fleet size test left out the extra room a major front battle brings and was not seeded, so it failed about every second run; the game itself was right.
+- **Checked.** 65 of 66 files on the merged copy: 62 passed at once, three needed the test corrections above and now pass (last run 13 files, 122 of 125, 3 skipped). 15 browser checks on 1.1. `mission-combat-autoplay` was started by mistake as part of that list and stopped before it finished.
+- **Unverified.** Storyboards and autoplay with the new lists, `fast`, and how the prizes feel in play. The *Foundry* outcome picture may show a reactor while the gift is now a drive part.
+
+## 2026-12-24 · Beating the campaign: Sleeping in Light and the campaign record (integration)
+
+- **The last flight.** After 5.4, Zack Allan offers *Sleeping in Light*, set in 2281 in a region of its own (`apart`). The pilot takes a place in the line outside Babylon 5 and switches on the running lights as the last shuttle passes.
+- **The end of the station.** The HUD goes and the view holds the station (node field `quiet`). The lights go out deck by deck, 83 demolition charges run round each cut and along the hull, a heavy last charge parts it, and the ships leave a few at a time (`stationBreakup.charges`, `runningLights`).
+- **Music.** Silence until the first charge, then one scored cue whose peak falls on the last charge, in both soundtracks. No melody from the series.
+- **The record.** A campaign-complete screen: five years and what you chose, who remembers you, your numbers, what you keep. It opens again from the Journal.
+- **Reduced motion.** A quiet view is one plain cut to the station and one cut back.
+- **Faults found on the way.** The record looked for the last chapter 5 mission in file order and would have picked the optional *The Lady in the Veil*; it now uses the chapter's end. A client error that repeats every frame can no longer grow its report past the message limit and disconnect the pilot.
+- **Checked.** Merged copy: 639 of 641 (38 files); the two were test lists that did not know the epilogue, now passing. Storyboard PASS (8 paths, 0 fail). Real-build flights 24 of 24 with motion and 24 of 24 with reduced motion.
+- **Unverified.** Frame time on a real graphics card (software graphics: 168 ms against 163 ms), two pilots watching together, the arrow after Escape in a real flight, and the music by ear.
+
+## 2026-12-24 · 2.1 The Geometry of Shadows, rebuilt as the decoy (integration)
+
+- **The mission.** The pilot wears the mages' disguise, draws the hunters after them while one hundred technomages leave through the gate, then turns back when the trick is seen through and saves the last eight. Morden buys the course the ship was told, not the truth.
+- **A fair chase.** Hunters hold their fire on the last mage ships until a pilot is within 2 km, or for two minutes (`escortWaitSeconds`, an option of escort grace). A shot from afar does not end that hold. A pilot who turns at once arrives before the first hit from 5, 8.6, 15.5 and 25 km (1/18/38/66 s against 25/37/60/88 s).
+- **Its own ending.** Losing only the chase is "The last eight": nobody dies, half the fee (160 cr), haven closed. A failed bait pays nothing.
+- **"Try again" everywhere.** A retry repairs surviving wards from earlier steps and sends the attackers again. Before, such a step failed again at once.
+- **Morden** has a line for the pilot who sold him the course (`compact-shadow` 9). The canon table was checked against the Lurker's Guide.
+- **Checked.** Merged copy: 527 of 528 (27 files); the one failure was four 1.3 fields missing from the flight coverage list, now added and passing. Storyboard PASS (19 pass, 0 fail, 14 skip), flown runs 4 pass, 0 fail, 3 todo, 5 skipped; one real-build flight won.
+- **Unverified.** Difficulty by a person: the pilot model loses the chase (it stays on one hunter with an empty capacitor). The new ending and Morden's new line have not been seen on screen. Mage ships at the gate show one distance label each, which crowds the view.
+
+## 2026-12-24 · Chapters 4 and 5 in order, story faults, rewards and 1.3 at Io (integration)
+
+- **Order.** Falling Toward Apotheosis is 4.1, Into the Fire 4.2, No Surrender 4.3, Between the Darkness 4.4, Endgame 4.5. The Long Night is a side story between 4.1 and 4.2. Narn is freed once, on every ending of The Long Night or in 4.2. In 4.3 Heracles surrenders after the pilot has done their share. Deadlines are stated and shown.
+- **Story faults.** The listed faults in chapters 1 to 3, the Ranger arc and the side missions are fixed, except those in 2.3, which waits for the owner. Choice cards say what each answer does, and both answers about telepaths move faction standing.
+- **Rewards.** A mission can draw a prize from its own list, a finished chapter gives one unique from a small set, and a ship can be a prize as an order. No mission has a list yet.
+- **1.3 at Io (v24).** The beacon and the raider at Babylon 5 are gone. The courier follows the second lot of crates to Io, scans them while Escort One's warning runs out, and sees Earthforce One lost. One unmarked ship follows, then the way home that the fork about Rusk decides. The scan changes Ivanova's line and the ship's log in the Journal. A scan of a group is measured from its nearest ship; a step may hold 6 conditional voices.
+- **Chapter 5 files.** Each season 5 mission now has its own file; the data is identical.
+- **Saves.** Runs in progress keep their stored steps and finish; two new corpus saves cover 1.3.
+- **Checked.** `fast` before 1.3: 5,533 tests, 5,515 pass, 8 fail, 10 skipped; the eight are fixed. Focused files on the combined copy: 490 of 492, then the two findings fixed and 292 of 292 (6 files). Flights of the changed missions fail only where integration failed before (3.1's pilot, 4.2, 4.5, 5.4, difficulty bands). 1.3: storyboard PASS (26 pass, 0 fail, 18 skip), missions 7 pass, 5 skipped, two successful real-build flights.
+- **Unverified.** Difficulty by a person; co-op at Io; music by ear; a real mission flown to a prize; two live clients receiving prizes; PostgreSQL with the new fields.
+
+## 2026-12-24 · The Lady in the Veil, a new season 5 mission
+Integration only. `ch5-veil` comes from A Tragedy of Telepaths. Vir sends the captain to a night landing at the palace on Centauri Prime. Na'Toth leaves on the captain's ship, hidden beneath a dark battleship while the Palace Guard scans departures. The captain then decides who gets the sensor log.
+- **General rules, for any mission:** `cover` on a smuggle run (hide beside or beneath a ship by distance and matched speed), runs that end at a point in space, a scan time per run, and planet landing sites with their own buildings and a look that follows a story flag.
+- **Coordinator's changes in review:** Delenn's answer also gives Minbari +4, so both answers weigh about the same. The offer is in Blue Sector, where the embassies are.
+- **Saves:** migration `2026-12-24-landing-sites` adds the palace court to stored worlds; one new corpus save, taken under cover.
+- **Checked on the copy combined with the kit:** 17 files, 366 of 367 tests; the one failure was the version list, since fixed, and the 4 affected files then passed 78 of 78. Storyboard gate PASS (17 pass, 0 fail, 10 skipped). Mission flights: 4 pass, 5 skipped. Two real-build flights, before the canon rewrite of the lines. Review: `docs/reviews/vision-rubrics-20261224.md`.
+- **Not checked:** co-op in a browser, how hard the cover is for a person, and damage taken at Delta Pavonis in one of the two real flights. The burning-palace look needs better flames before 5.4 uses it. Portraits are still to be made.
+
+## 2026-12-24 · Mission kit: nine general features for the campaign rebuild
+Integration only. Any mission can now use: ships that join a group already in the field, a line from a ward as it leaves a stop, a ship that moves only while a pilot tows it, a permit that pays credits to a pilot who already holds it, station lights that go dark or sweep, falling fire around a place, a page kept in the Journal, a battle seen far away, and the Shadow fade.
+- Checked on the copy combined with integration: 23 files, 411 of 411 tests, including the save corpus, migrations, snapshot size and spawn sweep. The coordinator looked at the pictures.
+- No save migration is needed: `account.keptPages` is optional and capped.
+- Not checked: any of it in a finished mission; the missions that use it are still being built.
+- Found on the way: `apps/client/shroud-look.js` swaps materials on instanced meshes, which Babylon ignores, so the shrouded ship in 5.2 may look solid. The 5.2 builder gets this.
+
+## 2026-12-24: Scripts checked against the series (integration, documents only)
+
+- Every approved script for 3.3, 5.1 to 5.4 and the tuning batch was compared with the episode synopses and guide pages, beat by beat (`docs/plans/scripts/canon-notes.md`). Of 176 lines by canon speakers, 86 were kept and 90 rewritten.
+- Corrected facts: Delenn is missing until the surrender and is not a prisoner; Vir is ambassador only after the crowning; the deal in Brown Sector is Byron’s offer; Garibaldi was security on Europa; Corwin and not Ivanova announces the second force in 3.1.
+- Voice library: new entries for Neroon, Corwin, the Regent, Tafiq Azir and Dr. Hobbes, thirteen deeper ones, and a rule for how Drazi speak. Speaker registry: Neroon and Tafiq added, five entries corrected.
+- Checked: the canon-speaker, canon-campaign and consequence-content tests, 40 of 40. Not settled by any source: how Drazi captains and doctors are worded, and Neroon’s title in 2258. No mission has changed yet.
+
+## 2026-12-24 · Server timing before and after the big merge
+
+- **Why.** With two pilots on, the owner's host logged about 24,000 late updates between 10:23 and 10:43, clean since 10:45. Either the merged code was slower, or the coordinator's `fast` run and browser checks on the same PC were in the way.
+- **Measured.** `a0726245` (before the merge) against `207c0682`, alternating, two runs each, one flight run alongside. Quiet systems: typical update 7.0 to 7.6 ms on both. Twelve-ship fleet battle with two pilots: typical 7.7 and 7.8 ms against 7.8 and 7.9 ms, 95th percentile 12.0 and 11.8 against 11.9 and 12.1. The budget is 33 ms.
+- **Conclusion.** The merged code is not measurably slower. The likely cause is the load from the tests; that part is inferred, not shown.
+- **Not measured.** Network, saves to PostgreSQL, long sessions, and a system full of ordinary traffic.
+
+## 2026-12-24 · Mission report, fork review and season 5 plan (no mission changed)
+
+- **What.** `docs/reviews/mission-report-20261224.md` covers every mission and contract type: 33 proven faults, a verdict and one change per mission, and full plans for 2.1, 1.3 at Io, 3.3, telepath choices, season 5 and landing places. Beside it: `fork-review-20261224.md`, `season5-plan-draft.md`, `owner-mission-feedback-20261224.md`.
+- **Evidence.** 117 test flights over all 54 missions and contract types (harness `671d9fe2`), read by five reviewers. 40 of their claims traced in the code: 26 true, 11 partly true, 3 false. Series facts checked against episode guides. Telepath amounts computed with `psi-heat.mjs`.
+- **Not judged.** Difficulty; 2.3 (the owner plays it); most ◆ answers, patron routes and remembered choices in flight; the rescue half of 4.2; whether free flying meets big battles. Those flights are still running.
+- **Waiting on the owner.** Go-ahead for the faults, the 2.1 script, which large mission comes first, Apotheosis as episode 4.1, the five landing places, the finale (three parts) and a last choice of equal worth.
+
+## 2026-12-24 · Play log: other pilots nearby and whom the enemies are after
+
+- The owner approved these two fields, merged alone to main. Each fight line now has `others.count` (the most other pilots in flight in the system at once), and each enemy group has `onYou` (percent of its living time spent after this pilot, near live fire). They show which fights were really flown alone. No names, ids or save changes; old lines still read. Spec 18.12.
+- **Checked.** Focused tests 48 of 48 in 8 files, with a real raider that turns from one pilot to the other. The full `fast` run was not repeated for this addition.
+- **Unverified.** A live host. Recording starts when the host is next started with `--build`.
+
+## 2026-12-24 · Play log: flight details for comparing the test pilot with players
+
+- The owner approved these additions to the local play log, and merging only this change to main.
+- **Fight lines** carry a session seat number, half-second rows of the pilot's controls and state (`hands`), and shots at a ship wanted alive in the 3 s after it is disabled (`spared`). A new **hail line** records how soon a pilot changes target, course or trigger after a mission hail. A player who damaged another is logged as `pilot`, never by callsign.
+- No names, account ids or save changes. Old lines still read. Spec 18.12.
+- **Checked.** Full `fast` run on this change: files 793  tests 5432  pass 5422  fail 0  todo 0  skipped 10  failed-files 0  3190s  (jobs. New tests 5 of 5 on real contracts with two seats. A long fight line is about 5 KB; `log.tick` with four pilots fighting rose from 0.09 to 0.18 ms.
+- **Unverified.** A live host. Recording starts when the host is next started with `--build`.
+
+## 2026-12-24 · Outfitter redesign
+
+- **Owner's request.** Drop the Fitted tab, show what fits a slot at once, show damage per second everywhere, make restocking easy; approved in full with a merge to main when ready. Design: `docs/reviews/outfitter-ux-review-20261224.md`.
+- **One list per slot.** Clicking a slot shows the fitted part, the ship locker, Bonded Storage when something there fits, and the dealer. "All equipment" brings the three tabs back. The hover shows figures only.
+- **Damage per second.** One rule (`weaponDamagePerSecond`) feeds every row, tile, hover, card, the Shipyard, the field guide, loot and mission rewards, with the change against the fitted part. The White Star beam's figure is right now.
+- **Ammunition.** Every weapon has one row. Fill loads the reserve first and buys the rest; Restock all does the whole ship, beacons included. Counts stand on the ship picture while a slot isn't full.
+- **Layout and keyboard.** The station picture is gone from the Outfitter. Restock all, Repair, the weapon mount and a local fine stand under the ship. At 1280x720 all of it fits without scrolling the page. Enter, arrows and Escape work the slot list; focus and scroll survive an order.
+- **Fixed on the way.** Install on a Bonded Storage row in a slot list was always refused. Cards now say when loaded rounds are lost or a replaced part isn't kept.
+- **Unchanged.** Server rules, orders, prices and the save format. Sim changes are the shared damage figure and one formula moved to a shared function.
+- **Checks.** Agent, on the final code: 34 focused files, 476 of 476 pass, including the port-action sweep, save corpus and migrations. Two browser walks with real clicks, 33 checks pass; six edge scripts pass. The coordinator read the diff and looked at the finished screens.
+- **Not checked.** `fast` on this code. Dragging in a browser, two players at one port, the edited `outfitter-stacks`, `nuclear-outfitter` and `client-soak` scripts. `mission-settlement-edge` looks for an old button name.
+- **Open for the owner.** Replacing a shield or scanner that came with the ship discards the old part, as before; the card now says so. Keeping it needs a server change.
+
+# Development status
+
+## 2026-12-24 · Port buttons work again after a fight (on `integration/fun-review`)
+
+- **Owner's report.** "Sell everything" did nothing at Cutter Anchorage.
+- **Cause.** Technique cooldowns (30 to 60 s after use) and Elite cooldowns count down while docked. They were part of what the port desk compares, so it redrew 15 times a second and lost any click held across a redraw. The owner's log shows that churn on three tabs over 17 seconds; it names the account, not the field, so the cooldown is an inference that fits.
+- **Change.** Cooldowns no longer count as a change (`port-key.mjs`). The port desk also holds redraws while a control is pressed, for 5 s at most (`press-hold.mjs`, new: the client had nothing like it). Orders at a suspended or destroyed port now say why they were refused.
+- **Checks.** Agent: 50 of 50 in six files, port-action sweep 47 of 47. In Edge: on the old client a press during a cooldown sold nothing; on the fixed one a 300 ms press sold both seals for 68 cr, also with redraws forced.
+- **Not checked.** `fast`. Mission answers and the Journal have the same press protection (97 of 97 docked-scene browser checks; no press was held across a forced redraw there).
+
+## 2026-12-24 · The Outfitter changes only the slot you selected (on `integration/fun-review`)
+
+- **Owner:** with a mount selected, "I only want that replaced or not".
+- **Cause.** The Dealer treated the selected slot as a preference. It ignored it for weapons missing from the weapon catalogue (both tracking turrets) and when a mount had been picked earlier for the same item, and then used the first mount where the mass fits. A Twin-grid tracking turret is too heavy for the Meridian's chin, so it replaced the flank weapon.
+- **Now** a selected slot is the only target. The card names it ("Goes in the selected slot: Chin · Lumen pulse laser") and shows no mount picker. A part too heavy for it says "Too heavy to install" and how much to free. With no slot selected, the picker works as before. The locker, Bonded Storage and drag already kept to the slot; they now share the rule (`slotMount`).
+- **Checks.** Six Outfitter test files, 33 of 33, with a new test over every weapon that fits one Meridian mount and not the other. In Edge at 1280×720 on a temporary host: the Twin-grid turret refused in the chin slot; a Lumen turret bought for the chin after the flank had been picked, with only the chin changed. The new line's place on the card was read from the page, not looked at in a picture. `fast` not run.
+
+## 2026-12-24 · Review of every fork (on `integration/fun-review`)
+
+- [The fork review](reviews/fork-review-20261224.md) covers all 48 real forks in the 39 offered missions: 18 strong, 18 fine, 10 weak, 2 broken. It was read from the mission scripts, not played, and no mission was changed. The verdicts are design judgement.
+- **Checked by the coordinator in the code:** refusing Morden in 3.3 still leads to his case; the three Coriana lines in 5.4 test values that 4.1 never saves; Rusk's last lines wait for a flag only a retired mission sets; the Nial licence of "What I want" is given to everyone who finishes 5.4, and a pilot with the Shadow compact is refused the White Star of "Who I am".
+- **Waiting on the owner:** which proposals to build. The playtest harness will add what each answer changes in play.
+- The spec now says that an answer card shows what the choice leads to before it is made, as the game does.
+
+## 2026-12-24 · The nine storyboards left over from the standing changes (on `integration/fun-review`)
+
+- **Run on cdb5b87a, 8,487 s.** WARN: 3.2, 3.3, 4.4, 5.3 and 5.4. FAIL: 2.3, 3.1, 4.1 and 5.1. None of the failures comes from the standing changes.
+- **2.3 and 3.1** already failed on main. **4.1** repeats the known gap on its card with the same numbers: 8 of 14 runs and all 20 variants lost, because the flight-check pilot leaves a leader flying.
+- **5.1** failed on an outdated card row: `run` expected no contact, but two Black Omega Lightnings have been part of that leg since 2026-12-07. It fails the same way on 0f99e3ed, before the evening's gameplay merges. The row now expects contact within 15 s; the storyboard was not run again with it.
+- **Checked further in 5.1.** In the main flight the pilot now reached the gate in 22.5 s with 53% health, against 11.5 s and 97% on 0f99e3ed. Sixteen replays of that leg on each version all gave 11.1 s and 97%, so the difference is put down to the random rolls. The replays vary little, so they do not show how often a bad run happens.
+- **Open.** On the last leg of 5.1 (`drop`) the flight-check pilot sticks for 620 s in 3 of 8 replays before the merges and 4 of 8 after. The playtest harness is checking whether a person would be stuck too.
+
+## 2026-12-24 · Two port bugs the playtest harness found are fixed (on `integration/fun-review`)
+
+- **Trading post.** A destination whose stock of a good is full now shows "No room". Before, the missing price broke the page (seen at Optics Guild Transfer).
+- **Sealed containers and regional vaults.** A piece that does not fit the ship locker now goes to Bonded Storage with no fee, and the receipt says so. Before, the purchase was refused without charge, and the same piece came up on every retry until the pilot made room. It is refused only when Bonded Storage is full too. `lastContainer` gained an optional `storage` field; old saves load unchanged.
+- **Checks.** Agent: save corpus and import cycles pass, and the new market test fails without the fix. After a wording fix: 9 files, 93 tests, 92 passed, 1 skipped, including the sweep of every port action. One screenshot of the reveal looked at. Not checked: `fast`, and "No room" in a browser.
+
+## 2026-12-24 · Story choices move faction standing, and favours open faction gear (on `integration/fun-review`)
+
+- **Owner approved** the standing proposal. The patrol-cover idea in it was not built; hunters for low standing became a general rule (its own entry).
+- **Sizes, the same in every chapter** (`content/missions/standing.mjs`): small favour +4; favour +8, and −3 with a rival who finds out; an answer that changes the war +12 and −5; a wrong −3. Story losses stop at −14, so no patrol, port or price turns on a pilot for a story choice. Hired hunters can still come from −10 down, and the result screen says so.
+- **What it opens.** Five signature outfits open at +15 at Babylon 5 (they needed +40). Earth and the Drazi offer a Rare at home at +15. At +40 a faction licenses its basic hull while the standing lasts.
+- **Screens.** Every answer shows the standing it moves for this pilot, and the result says what it opened or cost and who noticed. 29 answers gained one plain sentence; no character line changed. 27 missions have a new version. Answers already given are unchanged, and no saved field was added.
+- **Checks.** Agent: 967 focused tests with one failure, then 131 of 131 after the fix. The mission's side is the same as before in all 41 missions. `fast` on the combined revision, with the battle markers, drive plumes, hunters, chapter 2 benchmark and encounter mix: 789 files, 5,390 tests, 5,377 passed, 10 skipped, 3 failed. All three were tests to update, and pass now: two add an event to the 3.1 battle, which is at its limit of 32 events, and one expected a forced call at Epsilon, which no longer exists.
+- **Storyboards.** 16 of the 25 affected were finished: six pass, six warn, four fail. Of the four, side-elder and side-kindness fail the same way without this change, and culture-house and corps-stand-down have no design card. 2.3, 3.1, 3.2, 3.3, 4.1, 4.4, 5.1, 5.3 and 5.4 were not finished at the merge.
+- **Not checked:** a real playthrough of the choices.
+
+## 2026-12-24 · Fewer calls for help, more battles between big ships (on `integration/fun-review`)
+
+- **Owner's feedback.** Low-value encounters came too often, and battles with capital ships almost never.
+- **Calls.** A pilot is offered no call for help or customs bulletin within 8 minutes of the last one they heard, in any system, and new stories come before old ones (`call-variety.mjs`, in memory only).
+- **Battles.** Each theatre now chooses its battle sizes, and a new "warships" size puts a capital ship at the head of each navy. In 2258 Narn and Centauri heavy ships meet only on their own border, and EarthForce cruisers hunt raiders on the Earth lanes. Babylon 5 has none. The radio names the big ships. No battle starts while hunters are after a pilot.
+- **Measured** over 12 simulated hours per chapter; the baseline predates the marker fix. Calls per hour in chapters 1, 2, 3 and 4: 13.3, 13.6, 13.4 and 10.3 before; 3.7, 4.1, 4.4 and 3.8 after. Repeated stories: 38%, 45%, 41% and 24% before; 0%, 5%, 2% and 0% after. Announced battles with a cruiser or capital ship per hour: 0, 1.8, 0 and 0.8 before; 2.3, 4.7, 0.9 and 1.9 after.
+- **Coordinator's decisions.** Chapter 2 stays at 2.7 staged capital battles an hour (the plan said about 1.3), because it is the year of the Narn–Centauri war. Sector 83 has no theatre, because its place in the series is uncertain, so chapter 3 stays the quietest.
+- **Side effect.** Raids on the pilot in chapter 1 fell from 1.25 to 0.25 an hour (small sample), partly because a battle in the system blocks a raid.
+- **Checks.** Agent: 580 of 580 in 49 files, then 16 of 16. After the merge: 53 files, 431 tests, all passing. Not checked: `fast`, a battle flown from start to finish, and getting away from a capital battle.
+
+## 2026-12-24 · Chapter 2 is benchmarked in the owner's own ship (on `integration/fun-review`)
+
+- **Owner's request.** Benchmark chapter 2 on the ship they had after 1.3, and chapter 3 too if its ship was weaker.
+- **Change.** The refitted Meridian (Lumen laser, coilgun, point-defense minigun, escort shield, ablative plates, fusion core, gimbal jets; 2,392 of 2,600 kg, hold 9) is `meridian-refit` in `packages/sim/benchmark-loadouts.mjs` and replaces the Kestrel in chapter 2's flights and storyboards. Chapter 3 keeps the Frazi, which has more armor and a quicker turn. No mission or balance number changed.
+- **Measured.** Average player model, Kestrel to refit, wins of 20: geometry 16 to 20, coming-of-shadows 16 to 13, twilight 8 to 11, side-missing 19 to 20, side-body 17 to 19. Chapter 3, Frazi against refit: 73 and 72 wins of 120.
+- **Known gaps.** All ten chapter 2 band rows are outside the band and stay `todo` with their numbers: that pilot fires only the primary weapon. Difficulty is the owner's to judge. The flown check of 2.3 in the starter Meridian fails (pilot destroyed at `sanctuaryBattle`), as already recorded on main.
+- **Checks.** After the merge: 23 files, 220 tests, all passing. Not run: `fast` and new storyboards.
+
+## 2026-12-24 · Low standing brings hunters (on `integration/fun-review`)
+
+- **Owner's decision.** Low standing in general sends hunters, in aggressive numbers, with warships before −90 and a fleet at −90.
+- **Rule.** Any of six factions (not the Rangers) hunts a pilot at −10 or lower: two hired ships, three from −30, a cruiser with three fighters from −60, and a six-ship fleet with a capital ship from −90 that takes no payment. One hunt at a time, sent by the lowest standing, with a saved gap of 25, 20, 15 and 15 minutes. Never at Babylon 5, in protected space, in training, or during story missions, calls or battles. Rules are in `packages/sim/standing-hunters.mjs`; the ships use the existing hunter code.
+- **Also fixed.** Ships of one flight no longer destroy each other by flying the same line. The hail no longer shows a second time over the crosshair for these hunts; warrant and Psi Corps hails still do.
+- **Measured.** 1.3 to 1.4 hunts an hour at −12, 1.4 to 1.7 at −40, 2.0 to 2.2 at −70, 2.4 at −95 (10 simulated hours each in two systems).
+- **Checks.** After the merge: 30 files, 401 tests, all passing, with the save corpus and migrations. The slowest starter and a Kestrel reach the gate in every band. Two screens read at 1280x720.
+- **Known.** Outlasting warships in the open usually fails: a gate or port is the real way out from −60. A fleet never fits Riftwatch.
+- **Not checked.** Real play, a full per-seat snapshot with a fleet, a pilot heading for a farther gate past the warships, and `fast`.
+
+## 2026-12-24 · Bigger drive plumes and a smooth changeover (on `integration/fun-review`)
+
+- **Owner's request.** Plumes larger and longer, above all on capital ships, and as bright close up as the distant point of light.
+- **Change.** Plume size follows one client rule from nozzle and hull size (`apps/client/drive-look.mjs`). An Octurion at 27 m/s shows 86 m of flame (was 29 m). The point of light and the plume overlap during the changeover. The burning zone is unchanged, so the visible flame reaches further than it burns.
+- **Checks.** Worst measured brightness drop on approach is 6% (was 93%). 744 to 745 draw calls in a busy scene. After the merge: 10 files, 53 tests, all passing. Coordinator read the before-and-after and changeover sheets.
+- **Not checked.** Frame rate on the owner's graphics card, motion through the changeover in play, and `fast`.
+
+## 2026-12-24 · Battle markers stay, and battles are there before the pilot is (on `integration/fun-review`)
+
+- **Owner's report.** The battle marker went away when steering towards it, and ships were not there until very close.
+- **Change.** Steering ends only the autopilot. The marker and the wait stay until arrival, cancel or the end of the battle; a report nobody follows shows for 30 s. Ships are created at 14 km instead of 4 and trade harmless fire until a pilot is close. Unreached battles jump out. No saved state.
+- **Checks.** Agent: 55 files, 373 tests, all passing; battle frequency unchanged in three systems. After the merge: 37 files, 463 tests, one failing: a test whose "nearby" witness now stood 13.5 km away. Test corrected, then 35 of 35 in the two files concerned. One browser flight kept the marker from 16 to 2.4 km.
+- **Known.** Small ships are hard to see beyond about 6 km; the marker does the guiding.
+- **Not checked.** Large battles and jump arrivals in a browser, and `fast`.
+
+## 2026-12-24 · The medicine run says what to buy, where, and who pays (on `integration/fun-review`)
+
+- **Owner's report.** The cargo requirements of "Cargo for the Front" were confusing.
+- **Change.** The offer names the goods, price, hold space, deadline and where the pay is. The flight panel counts supplies aboard. While docked, the banner shows the tracked mission's step and clock and names other missions in one line. After delivery every screen sends the pilot back to Vahl. The wording is shared, so other supply and debrief missions gain it.
+- **Timer wording.** The foundry job and generated supply contracts promised 30 minutes "of flight time", but the clock also runs while docked. They now say so, and that undelivered goods stay the pilot's. Foundry is version 10, supply contracts version 13.
+- **Unchanged.** Price, pay, quantity and timers. Runs in progress keep their old text. No saved fields.
+- **Checks.** Agent: 50 files, 610 tests, all passing, with later reruns of 92 and 278 also passing. After the merge: 32 files, 507 tests, all passing. Storyboards for both missions pass, but their card checks were skipped as not measured. Coordinator read the text and four before-and-after sheets at 1280x720 from a staging host.
+- **Not checked.** A flown run, the storyboard rubric, and `fast`. Three texts in other missions still say "the receiving berth" without naming it.
+
+## 2026-12-24 · The heavier ship comes with a radio warning, not a prompt (on `integration/fun-review`)
+
+- **Owner's decision.** No prompt. The port thanks the pilot, warns of the backup and offers a bonus; the fee is safe, and the pilot decides by flying.
+- **Change.** The ship arrives after a head start based on the way home (30 to 85 s in 314 sampled postings). Docking at any berth or leaving the system ends the contract with its pay, before or after it arrives; destroying it pays the bonus. Co-op partners who leave early keep the fee; before, one who had left more than 60 s earlier lost it.
+- **Engine.** `dock` objectives gained `orLeave` and nodes gained `clockLabel`. Intercept contracts are version 16. No saved fields were added; stored runs keep the old choice.
+- **Checks.** Agent: twist, flown, save and offer-wire tests, 256 of 256; filtered autoplay of one intercept, 5 passed and 5 skipped. After the merge: 18 files, 428 tests, 428 passing, 0 failing.
+- **Not checked.** A real gate jump during the head start, and the panel in a browser. Two straight-line bot flights home took longer than their head start; the cause was not confirmed. `runner` and `surrender` still have the 60 s rule for a partner who jumps out. `fast` was not run.
+
+## 2026-12-24 · Jumpgates lose the blue ring and line (on `integration/fun-review`)
+
+- **Owner's decision.** The ring and approach line in front of a gate go, and the "To <system>" label must not sit under the weapon label.
+- **Change.** The staging ring, the approach lane and the code that lit them are gone. The gate label moves above the reticle, weapon labels and warnings, or below them when the gate is under the sight, easing in from the sides.
+- **Checks.** Agent: 7 files, 20 tests, all passing. After the merge: 9 files, 37 tests, all passing. Before and after pictures at 1280x720 from 5 km, 2 km, 600 m and off to one side.
+- **Not checked.** Steering past the label in live flight, high-DPI screens and the collision warning on screen. `fast` was not run.
+
+## 2026-12-24 · The Dealer no longer offers what the ship locker cannot take (on `integration/fun-review`)
+
+- **Owner's report.** "Buy and install" was offered although the part being replaced had no room in the ship locker; the server then refused and named a button the Dealer lacks.
+- **Change.** The button now reads "Ship locker full" or "Cargo would not fit", with the kilograms to free and the ways to do it. The client asks the yard's own `buyOutfit` order on a copy of the pilot. No masses, prices, limits or saves changed.
+- **Checks.** Agent: 21 files, 174 tests, all passing, with a sweep of dealer items and mounts on two hulls that compares the button with the server. After the merge: 19 files, 125 tests, 125 passing, 0 failing. Before and after pictures at 1280x720.
+- **Not checked.** `fast` was not run. Installing from the Bonded Storage tab was not part of this.
+
+## 2026-12-24 · Smoother arrivals: the next system is made ready on the way (on `integration/fun-review`)
+
+- **What changed (owner approved the plan).** On the hyperspace lane, or staging for a one-jump trip, the client loads the next system's planet images and builds up to 6 likely hull models, guessed from the sim's own patrol and route seeds. Ships near the arrival point appear nearest first over a few frames. The last system's planet no longer shows in the new one. Nial, Torotha and Tinashi paint the same pixels in less time.
+- **Measured** (RTX 5070, High, long frames over 33 ms in the first 1.5 s, all runs): first Minbar visit 658 to 1176 ms before, 284 to 379 after; Epsilon 276 to 316, now 49 to 200; New Harbor 472 to 535, now 212 to 339; second Minbar visit 240 to 332, now 104 to 170. Only one of the after runs per leg is the final code. The machine was shared with other jobs.
+- **Cost.** On a first visit the lane gains separate hitches of 40 to 103 ms. Extra memory 57 to 69 MB per destination (calculated); Sol about 183 MB.
+- **Checks.** After the merge: 42 files, 192 tests, 192 passing, 0 failing. No blank frames in the recorded entries.
+- **Not checked.** Sol, an early drop-out, co-op, and docking or dying during a load were not flown (unit tests only). Freighters, the Omega and the Salt Jackal still build on arrival.
+
+## 2026-12-24 · 1.2: Iona, not Talia, speaks on arrival at Tau Ceti (on `integration/fun-review`)
+
+- **Owner's question.** Had the pilot met Talia Winters when she hails at Tau Ceti? No: nothing before it named her, and nothing said why she called.
+- **Change.** Iona tells you from the ferry what Talia said to her, just before the choice on the dock. If the ferry is lost, New Harbor traffic control asks for its last position. `ch1-mind-war` source version 20; ids, triggers and choices unchanged.
+- **Checks.** The agent's 15 focused files: 353 tests, all passing. After the merge and a wording edit, 6 files: 268 tests, all passing.
+- **Not checked.** Not seen in a browser. A 1.2 run already in progress keeps the old words.
+
+## 2026-12-24 · Ship lights, distant drives and the flash on entering a system
+
+- **Windows and running lights (owner approved the windows from pictures).** Every light has a true size and dims with range instead of swelling. Running lights are a white point in a soft glow; strobes stay off with reduced motion, where they had shown as grey balls. Windows need hull all round them and vary in brightness. The bulk freighter's cabin lost its windows to that rule.
+- **Distant drives (owner request).** A burning drive shows as a point of light to 14 km whenever the stern is in view, for every ship, not only those in a fight within 6.9 km. The owner asked for it slightly brighter; that version is in.
+- **Sky flash fixed.** On High, the stars, nebula and Milky Way vanished for one frame when the last nearby plume stopped bending the sky: Babylon threw the plain sky's shader away at each material swap. Each sky material now owns its shader. Same fault on main.
+- **Hulls, station or planet vanishing for about 0.1 s fixed.** When the gate light went out, Babylon refused the old shader while the new one compiled. `light-switch.js` turns a light off without that.
+- **Checks.** Real build on the RTX 5070, High, reduced motion, four entries: before, a black sky frame on 4 of 4 and two hull blanks; after, none on 4 of 4 and no page errors. Drives and lights photographed at 200 m to 10 km. 47 client and boundary test files: 227 tests, all passing.
+- **Not checked.** Frame time in a busy fight, normal motion and Low or Medium quality after the fix. First visits still stutter (about 0.4 to 0.6 s of long frames in the first 1.5 s); preloading is not built.
+
+## 2026-12-23 · Three missions brought in line with the series, and no more letters (on `integration/fun-review`, waiting for the owner)
+- **Owner's decisions.** The Procyon mail sorter goes. The three remaining differences from the series are corrected, with as little churn as possible.
+- **Procyon.** Emil Dunn is replaced by Colm Ridley, a relay technician. The Nightwatch story, the portrait and the saved ids stay. Letters became messages: seventeen that nobody answers in their own name, and Wren Addy's last log, stuck in a relay since 2258.
+- **5.4.** Centauri warships towed Delenn and Lennier's damaged ship to Centauri Prime. Sheridan goes to stop the bombing and bring her home, and he is never a prisoner. Sheridan and a Ranger on the White Star bridge have the radio lines Delenn and Lennier had. Words only.
+- **3.1.** Ivanova leads the Starfuries by radio, is hit late in the battle and ejects on Sheridan's order. Lieutenant Corwin has the C&C lines. Two timed hails added. No ship of hers is in the battle, so the fight's balance is unchanged.
+- **2.3.** The Narn cruiser is the series' ship, under Na'Kal, and she always gets away. A lost fight cripples her at 5% hull, and she limps out hours later with a hundred dead. The mission still fails, with the same flags. Her name is left out because sources disagree on it.
+- **Engine.** Extended: a friendly ward may now combine `scriptedHullFloor` with `friendGuard`. Nothing new.
+- **Saves.** Migration `2026-12-23-relay-technician` renames a stored `told` value, with a new corpus file. Runs in progress keep the mission they started with. 2.3 v57 and 3.2 v33 were added to the reviewed repair lists.
+- **Checks.** 23 focused files with 297 tests: three failures in two files (guide not regenerated, my own new test fixture), fixed. Then 19 files with 394 tests, all passing, including the save corpus, save migrations and the 2.3 battle flown six ways: a pilot who fights gets the cruiser out, one who idles or only follows sees her crippled. The storyboards of 2.3 and 3.1 fail, as earlier checks did on main (the scripted pilot loses both fights). 5.4's storyboard has no failure, two warnings. The filtered playthrough of 2.3: 13 tests, 5 pass, 1 fail, 2 todo, 5 skipped. The failure is the scripted pilot destroyed in the Sanctuary battle, which earlier runs recorded on main too. Five changed scenes and Colm Ridley's bar were photographed and looked at.
+
+## 2026-12-23 · Every other story scene checked against the series (on `integration/fun-review`, waiting for the owner)
+- **What was asked.** Go through the dialog of every mission, check it against canon and how the characters are known to talk, and change scenarios that don't make sense.
+- **Scenarios changed.**
+  - 2.2 ends at Babylon 5, where the Narn families land, instead of at a clerk's desk in Tau Ceti. G'Kar thanks the pilot in person. The four hundred are survivors of the Quadrant 14 colony. The Emperor is a guest who never reaches his reception. The ISN documentary moved to 2.3, because that episode comes later.
+  - *The Long Night*: Cartagia dies on Narn, not Centauri Prime, and G'Kar has refused the throne.
+  - 3.3: Morden's four debriefs now happen before Z'ha'dum. He has his coat on and expects a guest at home. Garibaldi changes the codes. The endings say he flew out against the Shadow ships and vanished.
+  - 4.4: the transports carry the frozen telepaths from *Ship of Tears*. Lyta wakes them from Mars.
+- **Voices changed.** Kosh (patron offer and break), Morden (3.3, 4.1), Vir, Refa's attaché, Ivanova after 3.1, Franklin's message about Marcus, G'Kar in 2.2.
+- **No letters.** Mail, cards and letters became calls, messages or things handed over, in the missions and the word-of-mouth lines. The Procyon mail sorter followed in the entry above.
+- **Differences found, corrected in the entry above.** 5.4 had Sheridan and Delenn captured together. 3.1 had Ivanova in C&C. Ja'Dor's cruiser in 2.3 was our own ship, because the player could lose it.
+- **Sources.** Transcripts and episode guides on the web gave samples for G'Kar, Vir, Refa, Delenn, Lennier, Kosh, Morden, Garibaldi, Ivanova, Franklin and Marcus. None were found for Lochley, Zack, Lyta, Byron, Lefcourt or Lorien. Two facts rest on memory of the series, not a page that was read: Morden at Z'ha'dum, and Garibaldi flying out at the end of that episode.
+- **Engine and saves.** Nothing new in the engine. Flags and values are unchanged, and a run in progress keeps the mission it started with.
+- **Checks.**
+  - 126 docked scenes photographed before the rewrites (119 opened; the seven others, patron talks and the 3.3 opening choice, were read as text). Changed scenes photographed again and looked at, except those seven.
+  - 2.2, whose route changed: storyboard gate passes with a warning (6 paths, 20 pass, 0 fail, 8 skip). Flown playthroughs: 13 tests, 6 passed, 0 failed, 2 known gaps, 5 skipped. Rubric verdict: merge.
+  - The other missions changed only in words, so they were not flown again.
+  - `fast` on the story commit: 780 files, 5,292 tests, 5,274 passed, 8 failed, 10 skipped. All eight came from the story work and are fixed. Three tests described the old 1.2 and 2.1 scenes. Five showed that old-save repairs switch off when a mission's version goes up. Each route was compared with the new mission (only 2.2 changed in structure) and approved, and a test now covers the 2.2 repair.
+  - After the fixes the failed files and the save corpus were rerun and pass. `fast` was not run again.
+
+## 2026-12-23 · Story scenes rewritten in 1.2, 1.3 and 2.1 (on `integration/fun-review`, waiting for the owner)
+- **What changed.** The owner approved the script in `docs/reviews/story-scenes-20261223.md` ("Build them").
+  - 1.2: you decide about Iona on the dock at Tau Ceti, after the escort. Bester only asks; Talia calls once, later.
+  - 1.3: Rusk's crates came with an Earthforce waiver. Ivanova gives the news about Garibaldi and asks about Rusk. Handing Rusk over now counts against you with him. Down Below opens once he reaches Babylon 5.
+  - 2.1: Edda returns a pump valve instead of a letter. Elric's two choices are one: erase the road for the haven key, or keep it with the reactor. Keeping it counts against you with him.
+- **Owner decisions.** The Earthforce signature on the crates is new to our story. One Elric choice, so 2.1 gives pull once, not twice. A 2258 portrait of Rusk: brief in `docs/reviews/rusk-2258-portrait-brief.md`, picture not made.
+- **Also changed.** *A kindness without an audience* and two chapter 5 lines: Elric's letter became a box with his voice. If the ferry is lost in 1.2 there is no choice, so no pull and no `ch1.ionaRegistered`; chapter 5 no longer has a lost Iona writing from the Corps.
+- **Engine.** Nothing new.
+- **Saves.** Same flags and values. A run in progress keeps its stored mission, but its result screen shows no outcome picture in 1.2 and 2.1, because the pictures now follow the new choices.
+- **Checks.** 18 test files, 412 tests, all passed. Scenes looked at in a browser at 1280×720.
+  - Storyboard gate: 1.3 and 2.1 warn. 1.2 fails on `depart/ferry-hit`, as on main. *A kindness without an audience* fails on first contact (37.2 s; its card says 40 s at the earliest). Only its wording changed.
+  - Flown playthroughs of the four missions: 26 tests, 15 passed, 2 failed, 4 known gaps, 5 skipped. The two failures are the bot's fight with the 1.3 hunter (90 s and 73 s to finish; the band is 60 s; one start also won only 80%). That fight was changed earlier on this branch and not by the story work. The owner judges it by playing.
+
+
+## 2026-12-23 · Fun review: boarding, enemies, intercepts, warship parts and choices (on `integration/fun-review`, waiting for the owner)
+- **What changed.** Boarding failures cost part of the prize instead of all of it. Factions fly differently and good crews dodge. Three in four intercepts have a twist, some contracts are three linked fights, and captains can escape and return. Engines, turrets and launchers of warships can be shot out. At least one choice in each chapter changes a later flight. Quiet stretches in story flights are shorter. Smaller wins: battle pay, free skill reset, two techniques and a power surge.
+- **Decisions.** Seventeen, with reasons, in `docs/plans/fun-review-build.md`. The owner allowed them in advance and can change any.
+- **What to fly.** `docs/reviews/fun-review-playtest-20261223.md`.
+- **Dodging rule.** Only a ship fighting a pilot dodges. Raiders a story sends after a ward fly plainly. Before this rule, the escorts of 2.3 and 3.3 could not be won. Hyperspace ambushers fly plainly too.
+- **Found by the playthroughs and flight checks, and fixed.**
+  - The mission marker stayed on the first goal of a step after it was done. It now moves to the next open goal, in every mission.
+  - 5.4: the President's ship left without the pilot, which failed the escort.
+  - 1.3: the new compulsory fight had two raiders and the starter ship lost every run. It has one, which runs at 60% hull.
+  - 4.1: White Star 2 fell before a pilot could stop the two flight leaders. Each leader now has one wingman and a green crew.
+  - A pilot could no longer outrun a Centauri ambush in hyperspace. All six ambush cases measured now match main.
+  - The choice notice covered the crosshair in flight; it now lasts 6 seconds there.
+- **Saves.** The format stays at version 7 and new fields are optional. The save corpus and migration tests pass. No copy of the owner's own save was tried.
+- **Tests.** `fast`: 5,271 tests, 5,261 pass, 0 fail, 10 skipped. The ambush fix came after it, with 297 targeted tests, all passing. Slow combat tests: 62 tests, 54 pass, 3 fail, 5 todo. The three failures (player path of 2.3, 5.4 and Objects at Rest) are the same on main.
+- **Full playthroughs.** All 56 missions were flown once: 43 clean, 13 with a failure. 1.3 was caused by this batch and is fixed. 4.1's loss from the gate was made worse by this batch: the scripted pilot, which shoots the nearest ship, won 7 of 10 on main and none here. A pilot that follows the objective wins 6 of 12 (skilled 5 of 6, average 1 of 6); every loss is a leader left flying. 5.4 is also lower for the scripted pilot, and the one that follows the objective wins 4 of 4. The other ten fail the same checks on main: 2.3, 3.1, 4.3, 4.4, 5.1, 5.3, Objects at Rest, Remembrance, The Long Watch and Proxima.
+- **Flight checks.** Fourteen changed missions: 10 pass, 4 fail. 3.1 fails the same fight on main, and 4.3 fails fights that fail in main’s playthroughs. 4.1 is a known gap on its card. 2.3 fails on both, in different places; replayed 24 more times, its Sanctuary battle was won once on each branch. The flight home of 2.3 also failed once, to a random hyperspace ambush; six replays passed. 2.3 was not checked again in full after the ambush fix.
+- **Rubric (chapters 4 and 5).** Fantasy, forks, voices, pacing and rewards pass. Agency passes after the 4.2 fix. Difficulty needs a human; escalation was not judged. Known gaps: the secession fight of 3.1, player agency in 3.2, the list road of 2.2 and the Sanctuary battle of 2.3.
+- **Test tools.** The storyboard pilot now docks after a fight, and replays fly the leg being tested instead of skipping it. The playthrough skips retired missions.
+- **Owner decision.** The heavy missile banner and tone were built and then removed. Missile warnings work as on main.
+- **Not checked.** Difficulty needs a human. Two technique icons borrow existing art; the brief is in the playtest list.
+
+## 2026-12-23 · Graphics: warship damage and wrecks, sun shadows, hull lights, speed dust
+- **Warship deaths.** Steel warships burn from 55 % hull, lose power section by section in the reactor warning and, on High, leave drifting wreck sections for 80 s (at most three wrecks).
+- **Sun shadows (High).** Ships, stations and gates shade themselves and each other; near the camera the sun is harder. This replaces the flyover shadow. Clear on Babylon 5 and close warships, slight on the G'Quan and at fleet distance.
+- **Hull lights (High).** Window rows on the Hyperion, G'Quan and bulk freighter, and running lights on other built hulls. Dropped as too weak: lights on Babylon 5 and service pods.
+- **Speed dust.** Faint streaks from 30 m/s, full at 220 m/s. A modest effect, seen in motion.
+- **Frame time**, RTX 5070, 1280x720, uncapped, three rounds each, main / without shadows / all four: 75 ships 4.33 / 4.51 / 4.94 ms; six burning warships 4.42 / 4.72 / 5.15; three wrecks 6.63 / 7.17 / 7.48; Babylon 5 1.59 / 1.54 / 1.66. The worst frame while four warships die fell from 97-120 ms to 64-70 ms. All four cost 14 % in the 75-ship fleet, over the 10 % target set for this work.
+- **Checks.** `fast`: 5202 tests, 5191 passed, 1 failed, 0 todo, 10 skipped. The failure (`tools/reports/mission-storyboard.test.mjs`, the wait-node test) also fails on main. In a browser, with no page errors: quality switching, docking, system change, a ship half through a gate, hyperspace.
+- **Combined with the fun review batch** on `integration/fun-review`. `fast`: 5296 tests, 5286 pass, 0 fail, 0 todo, 10 skipped. In a browser on High: an Omega's launchers shot out, and an Omega and an Octurion burned and destroyed, with no page errors. Frame time and full missions were not checked in the combined build.
+- **Not checked.** Weaker graphics cards, joining after a warship has died, and how the effects feel in play. Switching to Low caused one 122 ms frame; main was not measured for this.
+
+## 2026-12-22 · Browser checks no longer lock the Windows account
+- Edge tries an empty Windows password in every new profile, and Windows counts that as a failed sign-in. Ten in ten minutes lock the account for ten minutes. The browser checks used a new profile each time.
+- `tools/validation/lib/edge-profile.mjs` now writes the answer into a new profile, so Edge skips the test. `launchEdge` and the four current scripts that start Edge themselves use it. AGENTS.md has the rule.
+- Checked: one launch with a plain new profile raised the failed sign-in counter by one; three launches through `launchEdge` raised it by none. The new test passes 2 of 2, and it fails when a script outside the archive starts a browser with an unprepared profile.
+- Not changed: about 23 archived scripts in `tools/validation/archive/`, Windows settings and the password. The owner approved the merge.
+
+## 2026-12-22 · Cutter Anchorage arrival art
+- Replaced the waterfront backdrop shared by the Tau Ceti arrival screens with an orbital maintenance bay. ImageGen created the original art from a prompt for a rescue cutter on service clamps, overhead gantries, a solid working deck and a view of the planet through sealed windows.
+- The owner approved the before-and-after Edge captures of the 1.3 Rusk scene at 1280×720. The check staged the approach and confirmed that docking opened Rusk's scene with both choices visible.
 
 ## 2026-12-20 · Story escorts: the remaining checks, and a sturdier scout in 2.1
 - **2.1 The Geometry of Shadows.** The broker's scout, which the pilot must disable and not destroy, is tougher (2, was 1.5) and yields at 70 % combined strength (was 50 %). It then drifts with 92 hull (was 50), so shots already in flight are less likely to destroy it. No simulated pilot destroyed it before or after, so the fault itself was not reproduced. Ivanova's line now says the ship is "sitting on your lane", which also fits while it is parked.

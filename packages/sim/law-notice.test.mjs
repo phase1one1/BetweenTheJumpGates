@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {addPilot,createWorld,tick} from './flight.mjs';
 import {legalView} from './space-law.mjs';
 import {ports,serviceOrder} from './port-services.mjs';
-import {NOTICE_SECONDS} from './law-notice.mjs';
+import {NOTICE_SECONDS,goodNews,isGoodNews} from './law-notice.mjs';
 
 const step=1/30;
 const run=(world,seconds)=>{for(let i=0;i<Math.round(seconds/step);i++)tick(world,step);};
@@ -33,4 +33,10 @@ test('a notice loaded from an old save expires too, and the age is never in the 
   run(world,NOTICE_SECONDS+1);
   assert.equal(pilot.account.lawNotice,'');
   assert.deepEqual(Object.keys(pilot.account).filter(key=>/noticeAge|noticeSeen/i.test(key)),[]);
+});
+
+test('only good news is flagged for the client',()=>{
+  const pilot={account:{lawNotice:goodNews('Paid · 45 cr.')}};
+  assert.equal(isGoodNews(pilot.account.lawNotice),true);
+  assert.equal(isGoodNews('Watch your fire!'),false);
 });

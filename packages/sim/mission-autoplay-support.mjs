@@ -15,15 +15,17 @@ import {generateMissionContracts} from './mission-contracts.mjs';
 import {attachMissionRewardAdapter} from '../../apps/server/mission-reward-adapter.mjs';
 import {attachRewardLedger} from '../../apps/server/reward-ledger.mjs';
 import {missionDefinitions} from '../../content/missions/index.mjs';
+import {TWISTS} from './contract-twists.mjs';
 import {contactPrograms} from './contact-confidence.mjs';
 
 // Contracts are generated per epoch; take the first epoch that yields each template so every template is exercised once.
 // Plan 4b: every template, including the strike on the issuer's enemy and the favour, is played once (a Narn port at war in 2260 posts the strike).
 function generatedContracts(){
+  // An intercept is played once for each of its twists and once without one (contract-twists.mjs), and one operation is played.
   const seen=new Map();
-  for(let epoch=0;epoch<6&&seen.size<8+Object.keys(contactPrograms).length;epoch++)
+  for(let epoch=0;epoch<6&&seen.size<9+Object.keys(TWISTS).length+Object.keys(contactPrograms).length;epoch++)
     for(const contract of generateMissionContracts('autoplay',2260,epoch)){
-      const base=contract.contract.relationship?'relationship-'+contract.contract.relationship:contract.contract.variant;
+      const base=contract.contract.relationship?'relationship-'+contract.contract.relationship:contract.contract.variant+(contract.contract.scene&&contract.contract.twist?'-'+contract.contract.twist:'');
       if(!seen.has(base))seen.set(base,contract);
     }
   return [...seen.values()];
@@ -51,6 +53,16 @@ export function place(region,pilot,systemId,{portId,position}={}){
 export function landWard(ship,destination){
   [ship.x,ship.y,ship.z]=destination;
   if(ship.missionRoute?.stop)ship.missionStop={arrived:true,left:0,done:true};
+}
+// A step whose pilot is the bait (mission-lure.mjs): the pilot keeps moving in sight of a hunter until the step is over.
+export function holdAttention(region,pilot,run,lure){
+  const node=run.node,systemId=run.groups[lure.groups[0]].systemId;
+  for(let second=0;second<900&&run.stage==='active'&&run.node===node;second++){
+    const hunter=lure.groups.flatMap(group=>findMissionEntities(region,run,group)).find(ship=>!ship.destroyed&&!ship.disabled&&ship.hull>0);
+    if(hunter)place(region,pilot,systemId,{position:[hunter.x+600,hunter.y,hunter.z]});
+    pilot.speed=200;
+    advanceMissionSystem(region,1,definitions);
+  }
 }
 // Structural walks stage the result through the real hit entry point. Flown
 // combat and the no-fire control are exercised independently in Chapter 3.
@@ -89,10 +101,12 @@ export function prepare(region,definition,pilot){
   advanceMissionSystem(region,0,definitions);// builds the real mission graph
   const graph=region.missionGraph,needs=definition.requirements??{};
   graph.year=Math.max(graph.year,needs.minYear??2258);
+  if(definition.apart)graph.apart=definition.id;// what prepareApartFlight sets (apart-flight.mjs)
   for(const id of needs.completed??[])if(!graph.completed.includes(id))graph.completed.push(id);
   for(const id of [...(needs.resolved??[]),...(needs.completed??[])])if(!graph.resolved.includes(id))graph.resolved.push(id);
   // Personal gates: a pilot who meets each one exactly (zone access, contact trust, Psi Corps heat).
   if(needs.contractWork)(pilot.account.contractsDone??={})[needs.contractWork.issuer]=needs.contractWork.min;
+  if(needs.contractLevel)pilot.account.contractLevel=Math.max(pilot.account.contractLevel??0,needs.contractLevel);
   if(definition.contract?.relationship){
     const contactId=definition.contract.relationship;
     applyContactChanges(pilot.account,[{contactId}]);
@@ -115,8 +129,11 @@ function meet(test,graph,account){
   if(test.pullLeads){const other=test.pullLeads==='order'?'ambition':'order';pull[test.pullLeads]=Math.max(pull[test.pullLeads]??0,(pull[other]??0)+1);}
   if(test.compact)test.compact==='none'?delete (account.patrons??={}).compact:(account.patrons??={}).compact=test.compact;
   if(typeof test.word==='string')((account.word??={held:{}}).held??={})[test.word]={at:graph.year};
+  // A gossip case, answered right at the first try (or wrong once, for `missed`).
+  if(test.case)((account.word??={held:{}}).cases??={})[test.case.id]={tries:test.case.is==='missed'?1:0,hints:[],at:graph.year,...(['right','solved'].includes(test.case.is)&&{solved:'right'})};
   if(test.yearAtLeast)graph.year=Math.max(graph.year,test.yearAtLeast);
   if(typeof test.flag==='string')graph.flags[test.flag]=test.equals;
+  if(typeof test.resolved==='string'&&!graph.resolved.includes(test.resolved))graph.resolved.push(test.resolved);
   if(typeof test.completed==='string'&&!graph.completed.includes(test.completed))graph.completed.push(test.completed);
 }
 // First available choice from which the node graph can still reach success.
@@ -134,7 +151,7 @@ export function tickWorlds(region,dt){
   for(const world of worldsOf(region))if(world.pilots.size)tick(world,dt);
 }
 export function dockAtPickup(region,pilot,run){
-  const at=cargoPickupLocation(run);place(region,pilot,at.systemId,{portId:at.portId});
+  const step=run.definitionSnapshot?.nodes?.[run.node],at=step?.requirePresence?step.at:cargoPickupLocation(run);place(region,pilot,at.systemId,{portId:at.portId});
 }
 export function newRegion(){
   // The same server-side reward plumbing the room attaches: shared rewards and sealed equipment need both.

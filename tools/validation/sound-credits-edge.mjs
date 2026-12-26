@@ -30,7 +30,7 @@ try {
   c('Sound test lists recorded clips', !!panel && /fire\.pulse|missile\.detonation/.test(panel));
   await page.js(`document.getElementById('soundTestPanel')?.remove()`);
   await page.js(`document.getElementById('controls')?.click()`); await sleep(500);
-  await page.js(`document.getElementById('soundCredits')?.setAttribute('open','')`);
+  await page.click('#settingsTabCredits');
   await page.js(`document.getElementById('soundCredits')?.scrollIntoView({block:'center'})`); await sleep(400);
   await page.shot('01-sound-credits');
 } catch (e) { c('script', false, e.message); }

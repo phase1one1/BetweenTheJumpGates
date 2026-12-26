@@ -10,19 +10,21 @@ import {fleetFits,npcShipCount,shipBudgetFor,activeFleetContacts} from './factio
 import {frontierPatrolRadius,raiderProbability,securedRaiderChance} from './raider-encounters.mjs';
 import {civilianEscortCovered,stepDistress} from './distress-rescue.mjs';
 import {simRandom} from './sim-random.mjs';
-import {eligibleSeasonIncidents,seasonTheme,seasonIncidentMode} from './encounter-seasons.mjs';
+import {eligibleSeasonIncidents,seasonTheme,seasonThemes,seasonIncidentMode} from './encounter-seasons.mjs';
 import {worldRegions} from './world-region.mjs';
 import {requestRouteClash} from './fleet-ops.mjs';
 import {battleTheatre} from './battle-theatres.mjs';
 import {localRouteLanes} from './route-clashes.mjs';
 import {resolveSystemAuthority} from './system-authority.mjs';
-import {civilianIncident,civilianTheme,epsilonPassageBand,recordCivilianPassage} from './civilian-incidents.mjs';
+import {civilianIncident,civilianTheme,civilianThemes,epsilonPassageBand} from './civilian-incidents.mjs';
+import {callDue,callKind,freshCall,noteCall,noteCallHeard} from './call-variety.mjs';
 import {planCivilianEscort,stepCivilianEscort,stepClinicReturn} from './civilian-escort.mjs';
 
 const trafficInterval=45;
-const quietRouteChance=.15;
-const departureRecoveryChance=.31,departureSmugglingChance=.14,departureTheatreShare=.4;
-const lastLaneCall=new WeakMap();
+const quietRouteChance=.075;
+const departureRecoveryChance=.155,departureSmugglingChance=.07,departureTheatreShare=.4;
+// A result that is a call, not a raid, is kept this often on the frontier roll and on an arrival.
+const callShare=.5;
 // The established frontier risk and raid sizes saturate on the original survey scale.
 const frontierRiskRadius=20000;
 // A raider on a freighter that a pilot hits turns on that pilot for this long after the last hit, like a mission raider on its ward.
@@ -74,7 +76,7 @@ function clearedPassage(world,passages){
       passages.delete(pilot);
     }else if(!protectedApproach(world,pilot)){
       passages.delete(pilot);
-      cleared??={pilot,lane:passage.lane};
+      if(!cleared || !callDue(world,cleared.pilot)&&callDue(world,pilot))cleared={pilot,lane:passage.lane};
     }
   }
   return cleared;
@@ -112,7 +114,7 @@ function routeArrival(world,lanes,oldGateLanes){
     // approach. Stage NPCs on the shoulder, never a raid inside the gate.
     if(!lane && !gateEntry && !(pilot.gateStage && previous?.world!==world && lanes.length && (theatre??=battleTheatre(world))))continue;
     lastPassage.set(pilot,{world,dockCount:pilot.dockCount});
-    if(!arrival || gateEntry && !arrival.gateEntry)arrival={pilot,lane,gateEntry,
+    if(!arrival || gateEntry && !arrival.gateEntry || gateEntry===arrival.gateEntry && !callDue(world,arrival.pilot) && callDue(world,pilot))arrival={pilot,lane,gateEntry,
       battleLane:previous?.world!==world&&(lane??lanes[0])};
   }
   return arrival;
@@ -257,11 +259,11 @@ export function launchFrontierEncounter(world,pilot,type,random=simRandom(world)
   if((battleTheatre(world)||event.escort)&&npcShipCount(world,{includeIncoming:true})+members.length>shipBudgetFor(world.systemId,world.warLevel))return;
   world.frontierSequence=sequence;
   world.frontierEncounter=event;
-  lastLaneCall.set(world,event.mode==='recovery'||civilian&&event.type==='distress'?'recovery':event.type);
   (world.raiders??=[]).push(...members);
   if(type==='raid')pilot.account.lawNotice='Multiple raider signatures closing on your ship.';
   if(type==='smuggling')pilot.account.lawNotice='Customs bulletin: confirmed smuggling convoy nearby. Seizure authorized.';
   if(type==='distress')stepDistress(world,event,0);
+  noteCallHeard(world,event,members.find(ship=>ship.id===event.freighterId));
   return event;
 }
 
@@ -274,22 +276,18 @@ function launchRouteOpportunity(world,pilot,lane,random){
 
 function launchQuietRouteOpportunity(world,pilot,lane,random){
   const theme=seasonTheme(world,'recovery');
-  // Vary the extra civilian call without changing the original encounter roll.
-  const last=lastLaneCall.get(world);
-  const smuggling=last==='recovery'||(last!=='smuggling'&&random()<(theme ? .35 : .5));
+  const smuggling=random()<(theme ? .35 : .5);
   const civilian=!smuggling&&!theme?civilianTheme(world,'assistance',random()):null;
-  const event=placeRouteOpportunity(world,pilot,lane,random,{smuggling,theme:smuggling?null:theme??civilian,recovery:!smuggling});
-  if(civilian)recordCivilianPassage(world,{theme:civilian,admitted:!!event});
-  return event;
+  return placeRouteOpportunity(world,pilot,lane,random,{smuggling,theme:smuggling?null:theme??civilian,recovery:!smuggling,peaceful:true});
 }
 
 function rollStationDeparture(world,{pilot,lane},random){
   const roll=random();
   if(roll<departureRecoveryChance){
     const theme=seasonTheme(world,'recovery',roll/departureRecoveryChance);
-    placeRouteOpportunity(world,pilot,lane,random,{theme,recovery:true});
+    placeRouteOpportunity(world,pilot,lane,random,{theme,recovery:true,peaceful:true});
   }else if(roll<departureRecoveryChance+departureSmugglingChance){
-    placeRouteOpportunity(world,pilot,lane,random,{smuggling:true});
+    placeRouteOpportunity(world,pilot,lane,random,{smuggling:true,peaceful:true});
   }else if(roll<departureRecoveryChance+departureSmugglingChance+
       (battleTheatre(world)?.outlook.chance??0)*departureTheatreShare){
     requestRouteClash(world,lane,pilot);
@@ -298,17 +296,40 @@ function rollStationDeparture(world,{pilot,lane},random){
 
 function rollEpsilonPassage(world,{pilot,lane},random){
   const roll=random();
-  const band=epsilonPassageBand(world,roll,battleTheatre(world).outlook.chance);
-  if(band==='quiet'||band==='security'){
-    recordCivilianPassage(world,{band,admitted:band==='security'&&requestRouteClash(world,lane,pilot)});
-    return;
-  }
+  const band=epsilonPassageBand(roll,battleTheatre(world).outlook.chance);
+  if(band==='security')requestRouteClash(world,lane,pilot);
+  if(band==='quiet'||band==='security')return;
   const theme=civilianTheme(world,band,random());
-  const event=placeRouteOpportunity(world,pilot,lane,random,{theme,smuggling:theme.id==='customs'});
-  recordCivilianPassage(world,{band,theme,admitted:!!event});
+  placeRouteOpportunity(world,pilot,lane,random,{theme,smuggling:theme.id==='customs',peaceful:true});
 }
 
-function placeRouteOpportunity(world,pilot,lane,random,{smuggling,theme,recovery}){
+const callRow=theme=>({theme});
+const fighting=call=>['attack','breakout'].includes(callKind(call));
+// The other calls this system could make now. A peaceful offer has no attackers in it.
+function callPool(world,random,peaceful){
+  // Babylon 5 tells its seasonal stories through its own civilian families.
+  const epsilon=world.systemId==='epsilon',calls=epsilon?[]:[{},...seasonThemes(world).map(callRow)];
+  const occupied=resolveSystemAuthority(world.systemId,{year:world.campaignYear,belligerents:world.belligerents}).occupation;
+  if(world.warLevel>0 || occupied)calls.push({recovery:true});
+  else calls.push(...civilianThemes(world,random).map(callRow));
+  return peaceful?calls.filter(call=>!fighting(call)):calls;
+}
+
+function placeRouteOpportunity(world,pilot,lane,random,{peaceful=false,...drawn}){
+  if(!callDue(world,pilot))return;
+  // A story without room here (an escort needs a clear route) makes way for another.
+  const tried=[],told=call=>call.theme?.id??callKind(call);
+  const others=()=>callPool(world,random,peaceful).filter(call=>!tried.includes(told(call)));
+  for(let call=drawn;tried.length<3;call=undefined){
+    const next=freshCall(pilot,call,others,random);
+    if(!next)return;
+    const event=placeCall(world,pilot,lane,random,next);
+    if(event)return event;
+    tried.push(told(next));
+  }
+}
+
+function placeCall(world,pilot,lane,random,{smuggling,theme,recovery}){
   const civilian=civilianIncident(theme);
   const themeMode=seasonIncidentMode(theme);
   const count=smuggling || themeMode==='breakout'||civilian?.mode==='escort'?2:recovery || civilian || themeMode==='recovery'?1:3;
@@ -372,7 +393,7 @@ function frontierOccupied(world){
   let moving=0;
   for(const ship of world.raiders??[]){
     if(ship.disabled || ship.destroyed)continue;
-    if(ship.transitEventId && !ship.withdrawal)return true;
+    if((ship.transitEventId || ship.standingHunterFaction) && !ship.withdrawal)return true;
     if(ship.frontierEventId && ++moving>=4)return true;
   }
   return false;
@@ -382,24 +403,29 @@ function frontierOccupied(world){
 // uses the same clearance and suppression checks as the scheduler.
 export function frontierOpportunity(world,seasonal=eligibleSeasonIncidents(world).length>0,lanes=freightLane(world,seasonal)){
   if(frontierOccupied(world))return null;
-  let pilot,relayPilot,chance=0;
+  let pilot,relayPilot,caller,chance=0,callerRisk=0;
   for(const candidate of world.pilots.values()){
     if(!available(candidate))continue;
-    if(world.systemId==='epsilon')relayPilot??=candidate;
+    if(world.systemId==='epsilon'&&callDue(world,candidate))relayPilot??=candidate;
     const route=onRoute(world,candidate,lanes);
     const laneRisk=world.warLevel>=1 ? .28 : seasonal ? .12 : .06;
     const risk=Math.max(frontierProbability(candidate),route?laneRisk:0);
-    if(risk<=chance || protectedApproach(world,candidate))continue;
-    pilot=candidate;chance=risk;
+    const calls=risk>callerRisk && callDue(world,candidate);
+    if(risk<=chance && !calls || protectedApproach(world,candidate))continue;
+    if(calls){caller=candidate;callerRisk=risk;}
+    if(risk>chance){pilot=candidate;chance=risk;}
   }
-  if(pilot)return {pilot,chance,relay:false};
-  if(relayPilot)return {pilot:relayPilot,chance:.55,relay:true};
+  // A raid finds the most exposed pilot, a call the most exposed one who is due a call.
+  if(pilot)return {pilot,chance,relay:false,caller};
+  // The relay only ever passes on calls, so it waits for a pilot who is due one.
+  if(relayPilot)return {pilot:relayPilot,chance:.55*callShare,relay:true,caller:relayPilot};
   return null;
 }
 
 export function advanceFrontierEncounters(world,dt,move,random=simRandom(world)){
   if(dt<=0)return;
   const event=world.frontierEncounter;
+  if(event)noteCallHeard(world,event,world.raiders?.find(ship=>ship.id===event.freighterId)??world.traffic.find(ship=>ship.id===event.freighterId));
   const before=world.frontierClock??0;
   // A miss or completed incident cools down through docking and travel. Only
   // the positive clock for a new periodic roll requires exposed flying time.
@@ -435,7 +461,7 @@ export function advanceFrontierEncounters(world,dt,move,random=simRandom(world))
   if(!event){
     if(epsilon&&(world.dockingClosed||worldRegions.get(world)?.trainingReplay))return;
     if(before<0)return;
-    let subject,relay=false,preferredBattle;
+    let subject,caller,relay=false,preferredBattle;
     if(arrival){
       if(frontierOccupied(world)||pendingAuthoredFleetEncounter(world))return;
       // Preserve the old gate roll and its mix. The added chance on the real
@@ -444,14 +470,14 @@ export function advanceFrontierEncounters(world,dt,move,random=simRandom(world))
       const oldChance=world.warLevel>=1?.48:seasonal?.16:.07;
       const routeChance=world.warLevel>=1?.52:.43;
       const roll=random();
-      subject=arrival.pilot;
+      subject=caller=arrival.pilot;
       // The theatre band starts at the upper edge of the ordinary route
       // chance and wraps. The existing gate lottery still gets its raid.
       preferredBattle=theatre&&(roll-routeChance+1)%1<theatre.outlook.chance;
       if(arrival.deferred && !preferredBattle)return;
       if(!arrival.gateEntry || roll>=oldChance){
         if(preferredBattle&&requestRouteClash(world,arrival.battleLane,subject))return;
-        if(arrival.lane && roll<routeChance && launchRouteOpportunity(world,subject,arrival.lane,random))world.frontierClock=0;
+        if(arrival.lane && roll<routeChance*callShare && launchRouteOpportunity(world,subject,arrival.lane,random))world.frontierClock=0;
         // Only use a slice of previously quiet outcomes. No extra admission roll, no
         // change to the chance of a personal raid, no reroll on redocking.
         if(arrival.battleLane && roll>=routeChance && roll<routeChance+quietRouteChance){
@@ -464,13 +490,13 @@ export function advanceFrontierEncounters(world,dt,move,random=simRandom(world))
     }else{
       const opportunity=frontierOpportunity(world,seasonal,lanes);
       if(!opportunity)return;
-      ({pilot:subject,relay}=opportunity);
+      ({pilot:subject,relay,caller}=opportunity);
       world.frontierClock=before+dt;
       const check=Math.floor(world.frontierClock/trafficInterval);
       if(check<1 || check===Math.floor(before/trafficInterval) || pendingAuthoredFleetEncounter(world))return;
       // Keep Traffic Control's timed relay on long flights and the normal
       // cargo risk in the outer system.
-      if(random()>=opportunity.chance && !(world.systemId==='epsilon' && check>=(relay?2:3)))return;
+      if(random()>=opportunity.chance)return;
     }
     world.frontierClock=0;
     const roll=random();
@@ -482,12 +508,20 @@ export function advanceFrontierEncounters(world,dt,move,random=simRandom(world))
     const smuggling=baseSmuggling+(raid-baseRaid)*(1-baseSmuggling)/(1-baseRaid);
     const type=relay?(roll<.35?'smuggling':'distress'):roll<raid?'raid':roll<smuggling?'smuggling':'distress';
     if(preferredBattle&&type!=='raid'&&requestRouteClash(world,arrival.battleLane,subject))return;
+    if(type!=='raid'){
+      // Half of the calls stay silent, in the same proportion for both types. The relay's own chance is already halved.
+      const [from,to]=type==='smuggling'?[raid,smuggling]:[smuggling,1];
+      if(!relay && roll>=from+(to-from)*callShare || !caller || !callDue(world,caller))return;
+      subject=caller;
+    }
     const dispatch=relay && type==='distress' && adjacentRescueDispatch.get(world);
     if(dispatch && random()<.25 && dispatch(subject,random)){
+      noteCall(world,subject,{});
       world.frontierClock=-60;
       return;
     }
-    const theme=seasonal && type==='distress' && random()<.75 ? seasonTheme(world) : null;
+    const drawn={smuggling:type==='smuggling',theme:seasonal && type==='distress' && random()<.75 ? seasonTheme(world) : null};
+    const theme=type==='distress'?freshCall(subject,drawn,()=>[{},...seasonThemes(world).map(callRow)],random).theme:null;
     launchFrontierEncounter(world,subject,type,random,relay,theme);
     return;
   }

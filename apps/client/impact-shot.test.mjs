@@ -52,3 +52,14 @@ test('ordinary flight input preserves the impact shot, Escape skips',()=>{
   assert.equal(beatKeyAction({...input,code:'KeyW'}),null);
   assert.equal(beatKeyAction({...input,code:'Escape'}),'skip-consume');
 });
+test('a ship lost from within is seen with the planet behind her, and the view draws back as she breaks',()=>{
+  const planet={x:-2312,y:-1709,z:6868,radius:3800},at=[-500,420,2700];
+  const lost={kind:'internal',victim:'liner',from:at,to:at,radius:140};
+  const early=impactShot([lost],['liner'],null,{planet}),late=impactShot([{...lost,impact:true,impactAge:6}],['liner'],null,{planet});
+  const gap=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z),ship={x:at[0],y:at[1],z:at[2]};
+  assert.deepEqual(early.aim,ship);
+  assert.ok(gap(early.eye,planet)>gap(ship,planet),'the camera stands on the far side from the planet');
+  assert.ok(gap(late.eye,ship)>gap(early.eye,ship)&&gap(early.eye,ship)>lost.radius*2);
+  assert.ok([early,late].every(shot=>Object.values(shot.eye).every(Number.isFinite)));
+  assert.ok(Object.values(impactShot([lost],['liner'],null,{}).eye).every(Number.isFinite),'and works with no planet');
+});

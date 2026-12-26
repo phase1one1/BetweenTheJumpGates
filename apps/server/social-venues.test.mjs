@@ -10,7 +10,7 @@ test('every staffed public and private berth projects one distinct venue with na
   const region = createRegion();
   attachRestrictedSystems(region);
   const privatePorts = [...region.values()].flatMap(world => world.privatePort ? [world.privatePort] : []);
-  const unattended=new Set(['harbor-surface','spur-surface','coriana-surface']);
+  const unattended=new Set(['harbor-surface','spur-surface','coriana-surface','centauri_prime-surface','narn-surface']);
   const staffedPorts=ports.filter(port=>!unattended.has(port.id));
   assert.deepEqual(Object.keys(socialVenues).sort(), staffedPorts.map(port => port.id).sort());
   assert.deepEqual(Object.keys(privateSocialVenues).sort(), privatePorts.map(port => port.id).sort());

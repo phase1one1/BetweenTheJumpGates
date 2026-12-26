@@ -61,6 +61,13 @@ function open(leader,followers,arriving,{lanes,radius,depth,gap}=layout(leader,f
   }
 }
 
+// A navy fleet on its way out (fleet-withdraw.mjs) uses the same lanes and the same mouth, without the mission's orders.
+export const departureSlots=(leader,followers)=>layout(leader,followers).lanes.slice(1).map(({x,y,z})=>offset({...leader,roll:0},x,y,z));
+export function openSharedDeparture(leader,followers){
+  if(followers.length)open(leader,followers,false);
+  else beginJumpOut(leader);
+}
+
 export function joinArrival(world,leader,wing){
   const fx=leader?.missionVortex;
   if(!live(leader)||!world.traffic.includes(leader)||!hasOwnJumpPoint(leader.hullId)||fx?.kind!=='arrive'||fx.age!==0){

@@ -1,4 +1,5 @@
 import {landmarkPoint} from '../../packages/sim/mission-routes.mjs';
+import {wronged} from './standing.mjs';
 // Faction consequences P8: four short original arcs that give the consequence systems something to do in play.
 // All characters are original. Each arc is refusable at every step, none removes the neutral berth, and every shared
 // consequence (influence, relief, war) is stated in the offer text before acceptance (Spec 10.2).
@@ -6,7 +7,7 @@ import {landmarkPoint} from '../../packages/sim/mission-routes.mjs';
 //   b. (deleted in P5 chapter 1; Blue Sector access now comes from 1.1 Midnight on the Firing Line.)
 //   c. The Liaison's Ledger - a favour and cooling path with Tamsin Roke, ending in the tier 4 resolution (psiHeat, contact).
 //   d. Cargo for the Front  - convoys into Narn and Zagros (supply link, authored relief, a failure that raises war) and one
-//      Vorlon discovery at Valens Passage.
+//      Vorlon discovery at Valen’s Passage.
 // Story pass (version 2, 2026-11-25, docs/reviews/arc-story-review-20261125.md): text only. Every id, objective, choice id,
 // effect, requirement, fee and reward is unchanged from version 1. The text now ties each arc to the year it is played in:
 // Clark's Earth and its Ministry of Peace (2259 on), the missing ships and silent lanes civilians see from 2258
@@ -22,7 +23,8 @@ const choice=(id,label,consequence,next,effects,when,requirement)=>({id,label,co
 const speaker=(name,role,channel='local')=>({name,role,channel});
 const choiceNode=(title,text,choices,extra={})=>({title,text,objective:{type:'choice'},choices,...extra});
 const contact=(contactId,trust)=>({type:'contact',contactId,trust});
-const rep=(faction,amount)=>({type:'reputation',faction,amount});
+// Which form she filed, on the pilot’s own record with her (read with contactFlag): 4.3 has a line for each.
+const rokeFile=flag=>({type:'contact',contactId:'psi_liaison_tamsin_roke',flag,value:true});
 const cargo=(id,name,quantity=1)=>({type:'cargo',id,name,quantity});
 // Version 3 (2026-11-25, docs/reviews/arc-fixes-20261125.md): closing epilogues on every ending, a flyable convoy-clinic-stock
 // (four crates, 260 cr) and a real errand for blue-door. Epilogues are applied from the table at the foot of this file.
@@ -47,12 +49,12 @@ const cargo=(id,name,quantity=1)=>({type:'cargo',id,name,quantity});
 // P5 chapter 3 (2026-11-27): Holding the Pier (pier-petition, pier-wayfarer, pier-holding) is merged into the side story side-pier and
 // corps-courier into 3.2 Ship of Tears (content/missions/chapter3.mjs); corps-quiet-word, which needed corps-courier, is cut (plan section 5).
 // Dialogue pass (2026-12-03, docs/plans/dialogue-style.md): speech and scene text only, every arc up by one.
-const arcVersionById={'convoy-clinic-stock':13,'convoy-zagros':15,'corps-stand-down':10,'convoy-valens-ledger':15};
+const arcVersionById={'convoy-clinic-stock':15,'convoy-zagros':17,'corps-stand-down':13,'convoy-valens-ledger':18};
 const arcBriefs={
   'corps-stand-down':{job:'Choose a supervised audit or a signed statement of conduct for Tamsin Roke to file.',success:'You accept the audit or sign the statement, and the immediate pursuit ends.',failure:'You refuse both, or you abandon the mission.',risks:['psi-attention','lasting-choices','faction-standing']},
-  'convoy-clinic-stock':{job:'Buy four crates of Medical supplies, carry them together, and dock at Narn’s Relief Anchorage within 30 minutes. Time spent docked counts.',success:'One pilot delivers all four crates at the Narn homeworld.',failure:'The crates are not delivered before the timer expires, or you abandon the mission.',risks:['time-pressure','war-lane']},
+  'convoy-clinic-stock':{job:'Buy 4 units of Medical supplies (about 180 cr at Mokafa’s Trading post), dock at Narn Relief Anchorage within 30 minutes, then return to Vahl for your pay.',success:'You dock at Narn Relief Anchorage with all 4 in your own hold. Vahl pays you 260 cr back at Mokafa Station.',failure:'The 30 minutes run out, time spent docked included, or you abandon the mission. No pay, but the Medical supplies you bought stay yours.',risks:['time-pressure','war-lane']},
   'convoy-zagros':{job:'Clear the Zagros lane for Vahl’s two food haulers.',success:'Stop the ship blocking the route and escort at least one operational hauler to the marked lane.',failure:'Both haulers are lost, the route is not secured in five minutes, or you abandon the mission.',risks:['armed-opposition','escort-at-risk','time-pressure','war-lane','faction-standing'],recommend:'Combat-capable ship recommended'},
-  'convoy-valens-ledger':{job:'Carry Vahl\'s sealed convoy ledger from Mokafa Station to the relief office at Valens Passage.',success:'The ledger reaches the Valens Passage relief office.',failure:'You leave the ledger for the packet, it is lost, or you abandon the mission.',risks:['faction-standing']}
+  'convoy-valens-ledger':{job:'Carry Vahl\'s sealed convoy ledger from Mokafa Station to the relief office at Valen’s Passage.',success:'The ledger reaches the Valen’s Passage relief office.',failure:'You leave the ledger for the packet, it is lost, or you abandon the mission.',risks:['faction-standing']}
 };
 const arc=(id,title,contactInfo,premise,stakes,requirements,start,rewards,nodes)=>({id,version:arcVersionById[id]??3,kind:'arc',title,contact:contactInfo,premise,brief:arcBriefs[id],stakes,requirements,start,rewards:{credits:rewards,failureCredits:0},nodes});
 // Canon cameo hails: a presence transmission on the message channel, labelled, in a slot so year variants never double up.
@@ -80,11 +82,11 @@ const arcMissions=[
   // ---------------- c. The Liaison's Ledger (P5 chapter 3: corps-courier merged into 3.2 Ship of Tears; corps-quiet-word cut) ----------------
   arc('corps-stand-down','The Liaison\'s Ledger: when the wing stands down',roke,
     'Veyre’s Psi Corps wing has orders to pursue you. Tamsin Roke will carry one resolution to her superiors if you give her something she can put on the record.',
-    'Offered only to a pilot at the highest level of Psi Corps pursuit (heat 80 or more). One resolution, in writing. No fee is paid. A supervised audit costs 300 credits; a signed statement costs civilian goodwill. Either lowers your heat by 30 and ends the immediate pursuit; neither removes your name from the Corps\' files.',
-    {psiHeat:{min:80},minYear:2258},'terms',0,{
+    'Offered only to a pilot at the highest level of Psi Corps pursuit (heat 80 or more). One resolution, in writing. No fee is paid. A supervised audit costs 150 credits; a signed statement costs civilian goodwill. Either lowers your heat by 30 and ends the immediate pursuit; neither removes your name from the Corps\' files.',
+    {resolved:['ch1-mind-war'],psiHeat:{min:80},minYear:2258},'terms',0,{
       terms:choiceNode('Put it in writing','Roke sets two forms on the desk and turns them to face you. “This one, you pay for a supervised audit. A clerk reads your manifests, your logs, your passenger lists. This one costs nothing. You sign, and the Corps posts your name as cooperating.” A small, patient smile. “Either way Mr. Veyre goes home. Nobody wants a confession. They want something they can show.”',[
-        choice('audit','Accept a supervised audit','Costs 300 credits now. Psi Corps heat falls by 30 and Roke\'s regard rises.','success',[{type:'credits',amount:-300,scope:'actor',timing:'immediate'},{type:'psiHeat',amount:-30,scope:'actor',reason:'A supervised audit set the pursuit aside'},contact('psi_liaison_tamsin_roke',4)]),
-        choice('statement','Sign a statement of conduct','No fee. Psi Corps heat falls by 30. Civilian goodwill falls; the statement is public.','success',[{type:'psiHeat',amount:-30,scope:'actor',reason:'A signed statement set the pursuit aside'},rep('civilian',-2),contact('psi_liaison_tamsin_roke',2)]),
+        choice('audit','Accept a supervised audit','Costs 150 credits now. Psi Corps heat falls by 30 and Roke\'s regard rises.','success',[{type:'credits',amount:-150,scope:'actor',timing:'immediate'},{type:'psiHeat',amount:-30,scope:'actor',reason:'A supervised audit set the pursuit aside'},contact('psi_liaison_tamsin_roke',4),rokeFile('standDownAudit')]),
+        choice('statement','Sign a statement of conduct','No fee. Psi Corps heat falls by 30. Civilian goodwill falls; the statement is public.','success',[{type:'psiHeat',amount:-30,scope:'actor',reason:'A signed statement set the pursuit aside'},contact('psi_liaison_tamsin_roke',2),rokeFile('standDownStatement'),...wronged('civilian','The Corps posted your name as cooperating.')]),
         decline('Refuse both','No change. The pursuit continues.')],{speaker:speaker('Tamsin Roke','Psi Corps liaison'),voices:[
         {speaker:'Psi Cop Halden Veyre, Black Vigil Wing',text:'Veyre, Black Vigil. My wing holds at the edge of the scan until Ms. Roke files one of those forms. I do not care which. Choose.'},
         canonVoice('Mr. Bester, Psi Corps, by Corps relay','Captain. Mr. Veyre tells me you’ve been hard to find. Coming from him, that’s almost a compliment. Ms. Roke goes first. Sign either form; I really don’t mind which. I’d hate for this to become personal.')]}),
@@ -92,36 +94,38 @@ const arcMissions=[
 
   // ---------------- d. Cargo for the Front ----------------
   arc('convoy-clinic-stock','Cargo for the Front: medicine for the Narn lanes',vahl,
-    'Narn\'s clinics are counting bandages by the roll, and every convoy master is quoting war-risk rates. Renske Vahl wants four crates of medical supplies delivered to the Narn port in your own hold.',
-    'Deliver four crates of medical supplies together to the Narn homeworld. The 30-minute timer starts when you accept, even while docked. Needs four free hold units, one per crate, so a starter shuttle with five units can fly it. Buy the crates at a trading post first: four cost roughly 165 to 220 cr at ordinary market prices, and the pay of 260 cr covers them with a margin. No planned combat.',
+    'Narn\'s clinics are counting bandages by the roll, and every convoy master is quoting war-risk rates. Renske Vahl, convoy master at Mokafa Station, wants a pilot to buy 4 units of Medical supplies and carry them to Narn Relief Anchorage.',
+    'Deliver 4 units of Medical supplies in one load to Narn Relief Anchorage. The 30-minute timer starts when you accept and runs while you are docked. They need 4 free hold units. You buy them yourself: about 180 cr for 4 at Mokafa’s Trading post, and more than the fee at Narn. Renske Vahl pays 260 cr at Mokafa Station after the delivery. No planned combat.',
     {minYear:2258},'load',260,{
-      load:{title:'Four crates for the Narn port',speaker:speaker('Renske Vahl','Convoy master','message'),text:'Buy four crates of Medical supplies if needed, carry all four in your hold, and dock at Narn’s Relief Anchorage within 30 minutes. The clock runs while you’re docked, too. Vahl\'s quartermaster there will count them in. Vahl has the relief office\'s stencil pinned to the chart beside the lane insurance rates. “Those rates are robbery,” she says. “The clinics won’t ask where the crates came from, and the pay covers the crates with a bit left for the lane. They’re counting bandages by the roll out there. Go.”',
+      load:{title:'Buy 4 Medical supplies and dock at Narn Relief Anchorage',instruction:'Buy 4 units of medical supplies and dock with them at the Narn Relief Anchorage.',speaker:speaker('Renske Vahl','Convoy master','message'),text:'“Buy four units of Medical supplies at Mokafa’s Trading post. That’s about 180 credits and four units of hold space. Narn’s Trading post has them too, but four cost more there than I’m paying you. Dock at Narn Relief Anchorage with all four in your own hold and my quartermaster takes them off you. You’ve got 30 minutes, and the clock runs while you’re docked. Then come back to me at Mokafa Station and I’ll pay you the 260.”',
         hails:[cameo('gkar-bandages','embassy','Ambassador G\'Kar, relayed from Babylon 5','Captain, this is G\'Kar. Four crates is not many. My people will open them with knives, and they will remember that a stranger brought bandages while the council counted ships. Narn have long memories.','narn',{all:[before(2260),{not:{flag:'canon.narnSurrender',equals:true}}]})],
         objective:{type:'supply',commodityId:'medical-supplies',quantity:4,systemId:'narn',portId:'narn-port'},timeout:clinicWindow,onSuccess:'receipt',onFailure:'late'},
-      receipt:choiceNode('The quartermaster\'s count','The quartermaster counts four crates onto a trolley, one finger tapping each lid, and writes a short receipt in a tired hand. Behind her a clinic runner is already prising the first lid with a knife. She seals the receipt for Vahl at Mokafa.',[
-        choice('send','Send the receipt to Renske Vahl','Renske Vahl trusts you more. 260 cr.','success',[contact('convoy_master',4)])]),
-      late:choiceNode('The clinics could not wait','The crates did not reach the Narn port in time. The clinics bought what they could at war-risk prices, and the wards that could not pay went on counting bandages by the roll.',[
-        choice('tell','Tell Renske Vahl the crates were late','No fee. Vahl trusts you a little less.','failure',[contact('convoy_master',-1)])]),
+      receipt:choiceNode('Delivered: collect 260 cr from Renske Vahl','All 4 units of Medical supplies are delivered. The quartermaster at Narn Relief Anchorage counted them in and signed your receipt, and a clinic runner had the first lid off before she finished. Renske Vahl pays you 260 cr for that receipt at Mokafa Station. There is no time limit on the way back.',[
+        choice('send','Hand Renske Vahl the receipt','Vahl pays you 260 cr and trusts you more.','success',[contact('convoy_master',4)])]),
+      late:choiceNode('Too late for the clinics','The 30 minutes ran out before all 4 units of Medical supplies reached Narn Relief Anchorage. The clinics bought what they could at war-risk prices, and Renske Vahl pays nothing for a late order. Any Medical supplies in your hold are still yours. You can sell them at any Trading post.',[
+        choice('tell','Tell Renske Vahl you were late','No fee. Vahl trusts you a little less.','failure',[contact('convoy_master',-1)])]),
     }),
   arc('convoy-zagros','Cargo for the Front: preserved food for Zagros',vahl,
     'Renske Vahl has two unarmed haulers of preserved food waiting at the Zagros lane for a Drazi colony that is running short. She needs an escort for the run to the marked lane.',
     'Escort at least one hauler and clear the route within five minutes. 260 cr.',
     {resolved:['convoy-clinic-stock'],minYear:2259},'reach',260,{
-      reach:{title:'Reach the Zagros lane',text:'Fly to the Zagros departure lane where the haulers are holding. They are loaded and will leave on your signal. Their hulls are streaked with scorch from earlier runs. Nothing else is moving on the lane, not even the usual ore haulers.',objective:{type:'travel',systemId:'zagros',position:zagrosStart,radius:700},onSuccess:'launch'},
-      launch:{title:'Two haulers, one lane',speaker:speaker('Renske Vahl','Convoy master','message'),text:'Vahl on the convoy channel: “Stay with Quiet Margin and Late Tide. Stop the lead raider and get at least one hauler to the marked lane. You have five minutes.”',
+      reach:{title:'Reach the Zagros lane',instruction:'Fly to Zagros and meet the two haulers at the marked departure lane.',text:'Fly to the Zagros departure lane where the haulers are holding. They are loaded and will leave on your signal. Their hulls are streaked with scorch from earlier runs. Nothing else is moving on the lane, not even the usual ore haulers.',
+        hails:[{id:'vahl-opens',speaker:'Renske Vahl, convoy channel',text:'Vahl. The Drazi colony here is running out of food, and Quiet Margin and Late Tide are taking it in. Centauri patrols scared the honest ships off this lane, so raiders have moved onto it. My haulers don’t carry guns. That’s what you’re for.',systemId:'zagros',trigger:{kind:'presence'}}],
+        objective:{type:'travel',systemId:'zagros',position:zagrosStart,radius:700},onSuccess:'launch'},
+      launch:{title:'Two haulers, one lane',instruction:'Stay with Quiet Margin and Late Tide.',speaker:speaker('Renske Vahl','Convoy master','message'),text:'Quiet Margin and Late Tide pull away from the departure lane.\n\nVahl on the convoy channel: “They’re moving. Go with them.”',
         enter:[
           {type:'spawn',group:'zagros-haulers',systemId:'zagros',position:zagrosStart,ships:[{hullId:'cargo',name:'Convoy hauler Quiet Margin',role:'convoy'},{hullId:'cargo',name:'Convoy hauler Late Tide',role:'convoy'}],route:{destination:zagrosLane},formation:'loose',hostile:false}],
         // The raiders belong to the escort itself. Launch ends after one second.
         hails:[{id:'convoy',speaker:'Convoy hauler Quiet Margin',text:'Escort, Quiet Margin. Raiders on our beam. We’re staying with Late Tide. Keep them off us!',systemId:'zagros',trigger:{kind:'proximity',group:'zagros-haulers',distance:1800}}],
         objective:{type:'wait',seconds:1},onSuccess:'escort'},
-      escort:{title:'Clear the Zagros lane',text:'Disable or destroy the lead raider blocking the route. Stay with Quiet Margin and Late Tide until at least one reaches the marked lane.',
+      escort:{title:'Clear the Zagros lane',instruction:'Stop the lead raider and get at least one hauler to the marked lane.',text:'Disable or destroy the lead raider blocking the route. Stay with Quiet Margin and Late Tide until at least one reaches the marked lane.',
         alert:'Stop the lead raider and arrive with an operational hauler within five minutes. The convoy fails if both haulers are disabled or destroyed.',
         enter:[
           {type:'spawn',group:'zagros-lane-raiders',systemId:'zagros',position:landmarkPoint('zagros','gate',{across:2490,up:165,along:-2030}),ships:[{hullId:'frazi',name:'Lane raider',role:'attacker',tier:'green'}],hostile:true,attackGroup:'zagros-haulers',formation:'screen'},
           {type:'spawn',group:'zagros-lead',systemId:'zagros',position:landmarkPoint('zagros','gate',{across:2720,up:185,along:-700}),ships:[{hullId:'frazi',name:'Lead raider',role:'attacker',tier:'green'}],hostile:true,formation:'screen'}
         ],
-        hails:[{id:'vahl-embassy',speaker:'Renske Vahl, convoy channel',text:'Vahl. I asked the Centauri embassy. Ambassador Mollari’s office regrets the inconvenience, at length, and can’t discuss fleet movements. So the patrols are real, and nobody’s calling them off.',systemId:'zagros',trigger:{kind:'presence'},when:before(2261)},
-          {id:'vahl-recording',speaker:'Renske Vahl, convoy channel',text:'Vahl. Every crew on this lane has the same recording tonight: an Earthforce warship, a White Star, Ivanova on the open channel. “I am Death Incarnate, and the last living thing that you are ever going to see.” Half my haulers cheered. The rest have cousins in Earthforce. Fly.',systemId:'zagros',trigger:{kind:'presence'},when:during(2261,2261)}],
+        hails:[{id:'vahl-embassy',speaker:'Renske Vahl, convoy channel',text:'Vahl. I asked the Centauri embassy to call off those patrols. Ambassador Mollari’s office regrets the inconvenience, at length, and can’t discuss fleet movements. So the patrols stay, and so do the raiders.',systemId:'zagros',trigger:{kind:'presence'},when:before(2261)},
+          {id:'vahl-recording',speaker:'Renske Vahl, convoy channel',text:'Vahl. Every crew on this lane has the same recording tonight. It’s Ivanova of Babylon 5, talking to the Earthforce warships that came to stop her: “I am Death Incarnate, and the last living thing that you are ever going to see.” Half my haulers cheered. The rest have cousins in Earthforce. Fly.',systemId:'zagros',trigger:{kind:'presence'},when:during(2261,2261)}],
         objective:{type:'all',objectives:[
           {type:'escort',group:'zagros-haulers',systemId:'zagros',destination:zagrosLane,radius:230,minSurvivors:1},
           {type:'down',group:'zagros-lead'}
@@ -131,18 +135,17 @@ const arcMissions=[
       lost:choiceNode('The convoy did not get through','The colony never received the food. The colony was short already. Now it is shorter.',[
         choice('record','Record the loss','No fee. Vahl trusts you less.','failure',[contact('convoy_master',-3)])]),
     }),
-  arc('convoy-valens-ledger','Cargo for the Front: a ledger for the Valens office',vahl,
-    'A relief office at Valens Passage keeps a ledger of what every convoy brought to the front. Its clerk wants Mokafa Station\'s copy brought by a pilot who flew the lanes.',
-    'A sealed ledger to Valens Passage. No planned combat. 180 cr. The clerk needs the convoy’s call signs to check the depot receipt against the departure entry.',
+  arc('convoy-valens-ledger','Cargo for the Front: a ledger for the Valen’s Passage office',vahl,
+    'A relief office at Valen’s Passage keeps a ledger of what every convoy brought to the front. Its clerk wants Mokafa Station\'s copy brought by a pilot who flew the lanes.',
+    'A sealed ledger to Valen’s Passage. No planned combat. 180 cr. The clerk needs the convoy’s call signs to check the depot receipt against the departure entry.',
     {resolved:['convoy-zagros'],minYear:2259},'brief',180,{
       brief:choiceNode('A ledger to carry','Vahl has Mokafa Station\'s copy of the convoy ledger bound and sealed, the cord knotted twice and her stamp pressed into the wax. Teague wants a pilot who can identify the Zagros convoy by its call signs, so he can match the depot’s receipt to the correct departure entry. “Nobody’s books are that clean,” she says. “Find out why his are.”',[
-        choice('carry','Carry the ledger to Valens Passage','Carried aboard; it takes no hold space.','run',[cargo('convoy-ledger','Convoy relief ledger',0)]),
+        choice('carry','Carry the ledger to Valen’s Passage','Carried aboard; it takes no hold space.','run',[cargo('convoy-ledger','Convoy relief ledger',0)]),
         decline('Leave it for the packet','No cargo and no payment.')],{speaker:speaker('Renske Vahl','Convoy master'),voices:[
-        canonVoice('Michael Garibaldi, Babylon 5 security','Garibaldi, security. Vahl asked me to run that Valens office. No address, no complaints, books balanced to the credit. That’s a saint or a front, and I’ve met maybe one saint. Carry it. Watch your back.',before(2261))]}),
-      run:{title:'Deliver the ledger',text:'Dock at Valens Passage and hand the ledger to Oswin Teague at the relief office. The passage is a long quiet approach through a gap in the dust, and the traffic thins until your own engines are the loudest thing on the scan.',objective:{type:'deliver',cargo:'convoy-ledger',systemId:'valens_passage',portId:'valens_passage-port'},onSuccess:'office',onFailure:'lost'},
-      office:choiceNode('The office and its books','Teague reads the ledger against a second, thicker book and doesn’t say what it is. “Mm. Yes. That one.” The office is warm and still, and the air smells of nothing at all. You have felt that kind of stillness once before, outside the one embassy door on Babylon 5 that never opens.',[
-        choice('ask','Ask Teague what he checks in the second book','Teague shows you which entries were paid by an unnamed patron. 180 cr.','success',[contact('convoy_master',2)]),
-        choice('leave','Take the receipt and say nothing','You collect the ledger receipt. 180 cr.','success')],
+        canonVoice('Michael Garibaldi, Babylon 5 security','Garibaldi, security. Vahl asked me to run a check on that office at Valen’s Passage. No address, no complaints, books balanced to the credit. That’s a saint or a front, and I’ve met maybe one saint. Carry it. Watch your back.',before(2261))]}),
+      run:{title:'Deliver the ledger',instruction:'Fly to Valen’s Passage and dock at the Passage Survey Shelter with the ledger.',text:'Dock at Valen’s Passage and hand the ledger to Oswin Teague at the relief office. The passage is a long quiet approach through a gap in the dust, and the traffic thins until your own engines are the loudest thing on the scan.',objective:{type:'deliver',cargo:'convoy-ledger',systemId:'valens_passage',portId:'valens_passage-port'},onSuccess:'office',onFailure:'lost'},
+      office:choiceNode('The office and its books','Teague reads the ledger against a second, thicker book and doesn’t say what it is. “Mm. Yes. That one.” Teague turns the thicker book round for you without being asked. A third of the entries were paid by a patron with no name.\n\nThe office is warm and still, and the air smells of nothing at all. You have felt that kind of stillness once before, outside the one embassy door on Babylon 5 that never opens.',[
+        choice('leave','Take the receipt','You collect the receipt. 180 cr.','success',[contact('convoy_master',2)])],
         {speaker:speaker('Oswin Teague','Relief ledger clerk')}),
       lost:choiceNode('The ledger was lost','The sealed ledger never reached the relief office. Vahl will want to know why. So, you suspect, will Teague.',[
         choice('tell','Tell Vahl','No fee.','failure',[contact('convoy_master',-1)])]),
@@ -157,16 +160,15 @@ const epilogues={
     statement:"Your statement goes up on the public registry in plain type, where the neighbours can read it. Roke files it as cooperation and orders Veyre to stand down. A few people on the dock stop meeting your eye.",
     decline:"Roke squares both forms and slides them into a drawer. \"I'll keep these here,\" she says. \"People usually come back for them.\" Veyre’s pursuit order stays in force."},
   'convoy-clinic-stock':{
-    send:"The receipt goes to Mokafa Station in the next packet, and the clinic runner is already carrying the first crate down the corridor. Vahl pins it to the chart beside the lane insurance rates. \"Good,\" she says. \"Next run costs more.\"",
-    tell:"Vahl crosses the order off the chart beside the lane insurance rates and writes the clinic's name under it. \"They paid the war rate,\" she says. \"Somebody always does.\""},
+    send:"Vahl checks the quartermaster’s signature and pays you 260 cr. “All four signed for. Good. That keeps the clinics going for the week.” She pins the receipt to the chart beside the lane insurance rates.",
+    tell:"Vahl crosses the order off the chart. “They had to buy at the war rate. No delivery, no fee. If you’ve still got the supplies, sell them and get your money back.”"},
   'convoy-zagros':{
     log:"Vahl checks the convoy’s arrival reports against the departure list and files the depot receipt. At the Zagros depot a Drazi child eats preserved food off the rail while a Centauri patrol sweeps past on the scan. The lane is open this week. Nobody on it is betting on next week.",
     record:"Vahl writes the missed delivery in her log and asks the depot to keep listening. Zagros goes a little hungrier tonight. She doesn't ask you to say it wasn't your fault."},
   'convoy-valens-ledger':{
-    decline:"Vahl hands the sealed ledger to the packet clerk with the cord still knotted twice. It reaches Valens Passage three days late, and the office there asks no one why.",
-    ask:"Teague points to a circle beside the Zagros entry. The same mark appears on two other runs Vahl thought went unpaid. \"A circle means the fuel bill is already settled,\" he says. The column where the payer’s name should go is blank. Vahl wanted to know who was paying for those runs. This is the first thing you can bring her in writing.",
+    decline:"Vahl hands the sealed ledger to the packet clerk with the cord still knotted twice. It reaches Valen’s Passage three days late, and the office there asks no one why.",
     leave:"You take the receipt and say nothing, and the office says nothing back. The stillness follows you out through the gap in the dust, and the traffic stays thin until the first beacon.",
-    tell:"Vahl enters the missing ledger in her book without a word. A week later Valens Passage sends her a polite note asking for it by its seal number, which she never gave them."},
+    tell:"Vahl enters the missing ledger in her book without a word. A week later Valen’s Passage sends her a polite note asking for it by its seal number, which she never gave them."},
 };
 const used=new Set();
 export const consequenceArcMissions=arcMissions.map(mission=>({...mission,nodes:Object.fromEntries(Object.entries(mission.nodes).map(([nodeId,node])=>[nodeId,node.choices?{...node,choices:node.choices.map(item=>{

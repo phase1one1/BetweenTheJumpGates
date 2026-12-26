@@ -1,5 +1,6 @@
 // The scripted cripple (packages/sim/mission-cripple.mjs, chapter 4.3). Two inputs from the pilot's own snapshot:
 //   state.traffic[].crippled   true on a crippled ship (lights out, hull-scorches.js handles physical damage)
+//   state.traffic[].unlit      true on a ship lying dark on purpose (spawn field `unlit`): the same dimming, no damage
 //   state.crippleBeams         [{id, from:[x,y,z], to:[x,y,z], progress 0..1}]  the one heavy beam that cripples the ward (cosmetic, no damage)
 // `modelFor(shipId)` returns a ship's client root (a TransformNode with child meshes). A crippled ship's materials lose their emissive light (the
 // originals are kept and put back if it ever stops being crippled), avoiding shared effect materials. At most
@@ -8,7 +9,7 @@ import {releaseBombSwarm} from './shadow-planet-killer.js';
 import {ancientBeamFrame} from './ancient-optics.mjs';
 import {createShadowCloudView} from './shadow-cloud-view.js';
 import {createDeathCloudMissiles} from './death-cloud-missile.js';
-const MAX_SHIPS=4,MAX_BEAMS=4;
+const MAX_SHIPS=4,MAX_UNLIT=12,MAX_BEAMS=4;
 const clamp=value=>Math.max(0,Math.min(1,value));
 
 export function createCrippleView(B,scene,{modelFor}){
@@ -118,7 +119,7 @@ export function createCrippleView(B,scene,{modelFor}){
       shadowCloud.sync(state.traffic);
       const now=new Set();
       for(const row of state.traffic??[]){
-        if(!row.crippled||now.size>=MAX_SHIPS)continue;
+        if(!(row.crippled&&now.size<MAX_SHIPS||row.unlit&&now.size<MAX_UNLIT))continue;
         const root=modelFor?.(row.id);
         if(!root)continue;
         now.add(row.id);

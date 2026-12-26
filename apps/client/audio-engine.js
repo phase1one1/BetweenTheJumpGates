@@ -2,6 +2,7 @@ import {dbToGain,eventSpec,levelWithCeiling,ownSpace,pitchedLoop,shadeShot,varia
 import {actionCueNames,renderActionCue,renderBlastWarning,renderContainerChime,renderDryFire,renderMissileLock,renderNuclearLaunch,renderScanWarning} from './action-audio.js';
 import {renderGateCue} from './gate-audio.js';
 import {renderVortexSound} from './vortex-sound.mjs';
+import {renderThud} from './demolition-audio.mjs';
 import {renderBeamHum,renderEngineRumble} from './weapon-audio.mjs';
 import {renderDischarge,renderHullFailure} from './discharge-audio.mjs';
 import {gateChargeSeconds,gateAlignSeconds,vortexSeconds} from '../../packages/sim/jump-timing.mjs';
@@ -35,6 +36,8 @@ export const synths={
   beamHumLow:()=>({wave:renderBeamHum(174),rate:22050}),
   beamHumHigh:()=>({wave:renderBeamHum(246),rate:22050}),
   engineRumble:()=>({wave:renderEngineRumble(22050),rate:22050}),
+  stationThud:()=>({wave:renderThud(22050),rate:22050}),
+  stationLastThud:()=>({wave:renderThud(22050,true),rate:22050}),
   heavyFailure:()=>({wave:renderHullFailure(false),rate:24000}),
   capitalFailure:()=>({wave:renderHullFailure(true),rate:24000}),
 };

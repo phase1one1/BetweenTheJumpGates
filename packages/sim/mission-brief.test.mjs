@@ -106,6 +106,12 @@ test('every authored and generated mission yields readable steps',()=>{
   }
 });
 
+test('a card says where to report back, and what goods and space an order needs',()=>{
+  assert.deepEqual(buildMissionSteps(byId('convoy-clinic-stock')),['Bring 4 Medical supplies to Narn Relief Anchorage (Narn)','Report back at Mokafa Station (Mokafa)']);
+  const order=deck('needs').find(m=>m.id.startsWith('contract-supply')),item=order.nodes.supply.objective;
+  assert.ok(missionNeeds(order).some(need=>need.startsWith(item.quantity+' free hold units for '+item.quantity+' ')&&need.endsWith(', which you buy or bring yourself')),missionNeeds(order).join());
+});
+
 test('requirements read from the configuration',()=>{
   const needs=missionNeeds(byId('ch3-severed-dreams'),{titleOf:id=>byId(id)?.title??id});
   assert.ok(needs.includes('Only during 2260'));
@@ -117,7 +123,7 @@ test('requirements read from the configuration',()=>{
 });
 
 test('one-line reward',()=>{
-  assert.equal(rewardLine({credits:520,rewardFamily:'plating',odds:{Regular:80,Rare:15,Unique:5}}),'520 cr per pilot + armor plating (chance of Rare, Unique, or Elite Unique)');
+  assert.equal(rewardLine({credits:520,rewardFamily:'plating',odds:{Regular:80,Rare:15,Unique:5}}),'520 cr per pilot + armor plating (chance of Rare or Unique)');
   assert.equal(rewardLine({credits:110}),'110 cr per pilot');
   assert.equal(rewardLine({credits:90,rewardFamily:'weapon',odds:{Regular:100,Rare:0,Unique:0}}),'90 cr per pilot + weapons');
   assert.match(rewardLine({credits:100,permits:['haven']}),/technomage haven authorization/);

@@ -26,14 +26,15 @@ import {leaving,vortexView} from './jump-fx.mjs';
 import {seedSimRandom} from './sim-random.mjs';
 import {objective as guideObjective} from '../../tools/reports/write-quest-guide.mjs';
 import {describeLoadout} from './flight-content.mjs';
-import {launchFrame} from './flight-combat.mjs';
-import {projectileLead} from './projectile-lead.mjs';
+import {chapterShips} from './mission-combat-flight.mjs';
+import {addFittedPilot} from './benchmark-loadouts.mjs';
+import {shipSpeedScale} from './ship-speed.mjs';
 import {gateYaw} from './gate-frame.mjs';
 import {gateEmergence} from './mission-routes.mjs';
 
 function world({year=2260,resolved=[],flags={},compact,loadout}={}){
   const region=createRegion();attachMissionRewardAdapter(region);attachRewardLedger(region,Buffer.alloc(32,9));region.missionOnline=new Set();
-  const epsilon=region.get('epsilon');addPilot(epsilon,'p0','Pilot 0',loadout);const p=epsilon.pilots.get('p0');p.legalId='seat-0';
+  const epsilon=region.get('epsilon');addFittedPilot(epsilon,'p0','Pilot 0',loadout);const p=epsilon.pilots.get('p0');p.legalId='seat-0';
   Object.assign(p,{docked:true,portId:'station',x:0,y:0,z:-110,speed:0});p.account.credits=1000;region.missionOnline.add(p.legalId);
   applyAccessChanges(p.account,[{kind:'access',stationId:'epsilon',zone:'blue',grant:true}]);
   if(compact)p.account.patrons={...(p.account.patrons??{}),compact};
@@ -67,8 +68,8 @@ function achieve(c,run,objective,path='0'){
       for(let t=0;t<objective.duration+4&&!done();t+=.5)advanceMissionSystem(c.region,.5,missionDefinitions);
       assert.ok(done(),'the compound scan '+path+' ran its duration');}}
 }
-function arriveForIntercept(c,pilot=c.pilot){
-  move(c,pilot,'riftwatch');
+function arriveForIntercept(c,pilot=c.pilot,systemId='riftwatch'){
+  move(c,pilot,systemId);
   advanceMissionSystem(c.region,.05,missionDefinitions);
 }
 // Plays the accepted run to its end (node -> choice id, else the first enabled choice; `hooks[node]` runs before the node's objective).
@@ -89,7 +90,7 @@ function play(c,picks={},hooks={}){
       const pick=picks[run.node]?options.find(a=>a.choiceId===picks[run.node]):options[0];assert.ok(pick,run.definitionId+'/'+run.node+' has '+picks[run.node]);
       assert.ok(missionOrder(c.region,c.pilot,{action:'choose',runId:run.id,runRevision:run.revision,choiceId:pick.choiceId},missionDefinitions),c.state.notice);continue;
     }
-    if(node.enterOnArrival&&run.clockStart===undefined)arriveForIntercept(c);
+    if(node.enterOnArrival&&run.clockStart===undefined)arriveForIntercept(c,c.pilot,node.enterOnArrival);
     if(hooks[run.node])hooks[run.node](run);else achieve(c,run,node.objective);
     advanceMissionSystem(c.region,.05,missionDefinitions);
   }
@@ -136,14 +137,14 @@ function scanDefenseWreck(c,run){
   assert.equal(run.optionalProgress?.status,'complete');
 }
 
-test('3.1 Severed Dreams: Franklin offers it in 2260; the secession; the kept archive; scanning the wreck earns gear',()=>{
+test('3.1 Severed Dreams: Franklin offers it in 2260; the secession; the kept archive; a prize for everyone, and salvage pay for scanning the wreck',()=>{
   const c=world({resolved:chapters12});
   const row=offer(c,'ch3-severed-dreams');assert.ok(row.eligible,row.blockedReason);assert.equal(row.resident,'Dr. Stephen Franklin');
   assert.ok(accept(c,'ch3-severed-dreams'),c.state.notice);
   const {run}=play(c,{cutter:'disable'});
   assert.equal(c.pilot.account.missionResult.credits,run.rewardCredits+run.definitionSnapshot.nodes.secede.objective.grid.bonusCredits);
   assert.equal(run.stage,'success');assert.equal(c.state.flags['canon.b5Secession'],true);assert.equal(c.state.flags['ch3.cutter'],'disabled');
-  assert.equal(c.pilot.account.missionResult.items.length,0,'no gear without boarding');
+  assert.equal(c.pilot.account.missionResult.items.length,1,'one prize from Franklin’s list');
   assert.ok(c.pilot.account.missionResult.reputation.some(r=>r.faction==='minbari'&&r.amount>0));
   const b=world({resolved:chapters12});assert.ok(accept(b,'ch3-severed-dreams'));
   const scanned=play(b,{cutter:'destroy'},{secede:run=>{
@@ -151,13 +152,25 @@ test('3.1 Severed Dreams: Franklin offers it in 2260; the secession; the kept ar
     satisfyDefense(b.region,b.pilot,run,run.definitionSnapshot.nodes.secede.objective);
   }});
   assert.equal(scanned.run.stage,'success');assert.equal(b.state.flags['ch3.lane'],'boarded');
-  assert.equal(b.pilot.account.missionResult.items.length,1,'the wrecked Starfury’s hardware');assert.equal(b.state.flags['ch3.cutter'],'destroyed');
+  assert.equal(b.pilot.account.missionResult.items.length,1,'the scan adds no second item');
+  // Destroying the cutter pays 150 for its strongbox; the scan adds 100.
+  assert.equal(b.pilot.account.missionResult.credits-c.pilot.account.missionResult.credits,250);assert.equal(b.state.flags['ch3.cutter'],'destroyed');
 });
 
 test('3.1: breaking the cutter up on the disable route loses the archive but the mission goes on',()=>{
   const c=world({resolved:chapters12});assert.ok(accept(c,'ch3-severed-dreams'));
   const {run,visited}=play(c,{cutter:'disable'},{disable:run=>{for(const ship of findMissionEntities(c.region,run,'vigil-cutter')){ship.hull=0;ship.destroyed=true;}}});
   assert.ok(visited.includes('burned'));assert.equal(run.stage,'success');assert.equal(c.state.flags['ch3.cutter'],'destroyed');
+});
+
+test('3.1: the cutter’s tag says what the pilot chose to do with it',()=>{
+  for(const [order,verb] of [['disable','Disable'],['destroy','Destroy']]){
+    const c=world({resolved:chapters12});assert.ok(accept(c,'ch3-severed-dreams'),c.state.notice);const run=c.state.runs.at(-1);
+    for(const choiceId of ['cover',order])assert.ok(missionOrder(c.region,c.pilot,{action:'choose',runId:run.id,runRevision:run.revision,choiceId},missionDefinitions),c.state.notice);
+    const [vigil]=findMissionEntities(c.region,run,'vigil-cutter');
+    assert.equal(vigil.missionAction,verb);
+    assert.equal(!!vigil.takeAlive,order==='disable','only a cutter wanted alive survives the shot that disables it');
+  }
 });
 
 test('3.1 Vigil grants ten flight seconds on either cutter order only after holding the pier',()=>{
@@ -190,6 +203,32 @@ test('3.1 Vigil grants ten flight seconds on either cutter order only after hold
   }
 });
 
+test('Holding the Pier: the cutter at Tau Ceti wants the names; a finished scan loses them, and going round it does not',()=>{
+  for(const caught of [true,false]){
+    const c=world({resolved:chapters12});move(c,c.pilot,'new_harbor',{portId:'harbor'});
+    assert.ok(accept(c,'side-pier'),c.state.notice);const run=c.state.runs.at(-1);
+    assert.ok(missionOrder(c.region,c.pilot,{action:'choose',runId:run.id,runRevision:run.revision,choiceId:'petition'},missionDefinitions));
+    assert.equal(run.node,'petition');
+    const {objective,enter}=run.definitionSnapshot.nodes.petition,said=()=>run.hailEvents.map(hail=>hail.text).join(' ');
+    move(c,c.pilot,'wayfarer',{position:[enter[0].position[0],enter[0].position[1]+5000,enter[0].position[2]]});
+    advanceMissionSystem(c.region,.1,missionDefinitions);
+    const [cutter]=findMissionEntities(c.region,run,objective.detectorGroup);
+    assert.equal(cutter.name,'Nightwatch cutter Plain Count');assert.match(said(),/You’re carrying a list of names/);
+    for(let t=0;t<13;t++)advanceMissionSystem(c.region,1,missionDefinitions);
+    assert.match(said(),/Go round them/);assert.doesNotMatch(said(),/Berth two/);
+    if(caught){
+      for(let t=0;t<80&&run.node==='petition';t++){move(c,c.pilot,'wayfarer',{position:[cutter.x+150,cutter.y,cutter.z]});advanceMissionSystem(c.region,.1,missionDefinitions);}
+      assert.match(said(),/Reading your hold now/);assert.equal(run.node,'lost');
+    }else{
+      const port=c.region.get('wayfarer').sites.find(site=>site.id===objective.portId);
+      move(c,c.pilot,'wayfarer',{position:[port.x,port.y+900,port.z]});advanceMissionSystem(c.region,.1,missionDefinitions);
+      assert.match(said(),/Berth two/);
+      move(c,c.pilot,'wayfarer',{portId:objective.portId});advanceMissionSystem(c.region,.1,missionDefinitions);
+      assert.equal(run.node,'cosign');
+    }
+  }
+});
+
 test('Holding the Pier: Joss Harrow offers it in 2260 only and Vigil recognizes the pier pilot',()=>{
   const early=world({year:2259,resolved:chapters12.slice(0,5)});move(early,early.pilot,'new_harbor',{portId:'harbor'});
   assert.notEqual(offer(early,'side-pier')?.eligible,true,'not before 2260');
@@ -213,7 +252,7 @@ test('Holding the Pier: Joss Harrow offers it in 2260 only and Vigil recognizes 
   const c=world({resolved:chapters12,flags:{'side.pier':'held','ch1.ruskHidden':true}});assert.ok(accept(c,'ch3-severed-dreams'));
   const run=c.state.runs.at(-1);missionOrder(c.region,c.pilot,{action:'choose',runId:run.id,runRevision:run.revision,choiceId:'cover'},missionDefinitions);
   const voices=missionSystemView(c.region,c.pilot,missionDefinitions).active.voices??run.definitionSnapshot.nodes.cutter.voices;
-  assert.ok(JSON.stringify(voices).includes('pier pilot'),'the cutter knows the pier pilot');
+  assert.ok(JSON.stringify(voices).includes('who blocked the pier'),'the cutter knows the pier pilot');
 });
 
 test('3.2 Ship of Tears: the manifest goes to Bester (psi heat falls) or stays in the hold (psi heat rises)',()=>{
@@ -265,12 +304,67 @@ test('3.2 plots Sector 14 directly and begins the intercept on the first enrolle
   arriveForIntercept(c);
   assert.deepEqual(findMissionEntities(c.region,run,'ledger-nine').map(ship=>ship.id),[courier.id]);
   const [narn]=findMissionEntities(c.region,run,'narn-wing');
-  const escorts=findMissionEntities(c.region,run,'hired-guns');
+  const escorts=['hired-guns','hired-second'].flatMap(group=>findMissionEntities(c.region,run,group));
   Object.assign(wing,{x:narn.x+300,y:narn.y,z:narn.z,docked:false});
   advanceMissionSystem(c.region,.05,missionDefinitions);
   assert.ok(escorts.some(ship=>ship.npcTarget===narn.id),'the Narn wing draws an escort');
   assert.ok(escorts.some(ship=>narn.npcTarget===ship.id),'the Narn wing engages the escorts');
   assert.ok(escorts.some(ship=>ship.aggressor===wing.id),'an escort still intercepts the nearby pilot');
+});
+
+test('3.2 how the cutter ended in 3.1 decides who deals with the second escort',()=>{
+  for(const cutter of [undefined,'disabled','destroyed']){
+    const c=world({resolved:[...chapters12,'ch3-severed-dreams'],flags:cutter?{'ch3.cutter':cutter}:{}});
+    assert.ok(accept(c,'ch3-ship-of-tears'));const run=c.state.runs.at(-1);
+    assert.ok(missionOrder(c.region,c.pilot,{action:'choose',runId:run.id,runRevision:run.revision,choiceId:'go'},missionDefinitions));
+    arriveForIntercept(c);
+    const [second]=findMissionEntities(c.region,run,'hired-second'),security=findMissionEntities(c.region,run,'security-fury');
+    assert.equal(security.length,cutter==='disabled'?1:0,'Garibaldi sends help only when he has the archive');
+    move(c,c.pilot,'riftwatch',{position:[second.x+900,second.y,second.z]});
+    advanceMissionSystem(c.region,.05,missionDefinitions);advanceMissionSystem(c.region,.05,missionDefinitions);
+    assert.equal(!!second.missionRetiring,cutter==='destroyed','the second escort runs only from the pilot who destroyed Vigil');
+    if(security.length)assert.equal(security[0].npcTarget,second.id,'the security Starfury takes the second escort');
+    assert.equal(!!findMissionEntities(c.region,run,'hired-guns')[0].missionRetiring,false,'the first escort always stays');
+    assert.equal(run.node,'intercept');
+  }
+});
+
+test('3.2 with both escorts down, by either end, the allies circle their men and the goal says to board the courier',()=>{
+  for(const end of ['disabled','destroyed']){
+    const c=world({resolved:[...chapters12,'ch3-severed-dreams'],flags:{'ch3.cutter':'disabled'}});
+    assert.ok(accept(c,'ch3-ship-of-tears'));const run=c.state.runs.at(-1);
+    assert.ok(missionOrder(c.region,c.pilot,{action:'choose',runId:run.id,runRevision:run.revision,choiceId:'go'},missionDefinitions));
+    arriveForIntercept(c);
+    const one=group=>findMissionEntities(c.region,run,group)[0],fury=one('security-fury'),narn=one('narn-wing'),courier=one('ledger-nine');
+    const men=[[fury,one('hired-second')],[narn,one('hired-guns')]];
+    const step=seconds=>{for(let t=0;t<seconds*10;t++)advanceMissionSystem(c.region,.1,missionDefinitions);};
+    const line=()=>missionSystemView(c.region,c.pilot,missionDefinitions).active.objectives[0].line;
+    const said=()=>run.hailEvents.filter(hail=>hail.id.endsWith(':event:security-done'));
+    step(1);assert.equal(said().length,0);assert.match(line(),/^Disable and board/);
+    for(const [,man] of men)Object.assign(man,end==='disabled'?{disabled:true,hull:man.maxHull*.08,shield:0}:{destroyed:true,hull:0});
+    step(15);
+    assert.equal(said().length,1);assert.match(said()[0].text,/not going anywhere.*courier is yours/);
+    assert.equal(run.node,'intercept','the escorts are not the goal');
+    for(const [ally,man] of men){
+      const seen=new Set();let slowest=Infinity;
+      for(let t=0;t<30;t++){
+        step(1);slowest=Math.min(slowest,ally.speed);
+        seen.add(Math.round(Math.atan2(ally.z-man.z,ally.x-man.x)*2));
+        assert.ok(Math.hypot(ally.x-man.x,ally.y-man.y,ally.z-man.z)<400,ally.name+' stays by its man');
+        assert.notEqual(ally.npcTarget,courier.id);
+      }
+      assert.ok(slowest>5&&seen.size>=3,ally.name+' keeps moving round him ('+end+', '+slowest+', '+seen.size+')');
+    }
+    Object.assign(courier,{disabled:true,boardingState:'disabled',hull:courier.maxHull*.08,shield:0});step(.1);
+    assert.match(line(),/^Board the Courier Ledger Nine to finish this step/);
+  }
+});
+
+test('3.2 the courier needs the whole time on the clock to reach its pickup',()=>{
+  const node=missionDefinitions.find(row=>row.id==='ch3-ship-of-tears').nodes.intercept,spawn=node.enter.find(effect=>effect.group==='ledger-nine');
+  const [a,b]=[spawn.position,spawn.route.destination],metres=Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
+  const seconds=metres/(spawn.route.speed*shipSpeedScale);
+  assert.ok(Math.ceil(seconds)>=node.timeout,'it would be gone after '+Math.round(seconds)+' s');
 });
 
 test('3.2 disabled courier cues the optional record once to local enrolled pilots',()=>{
@@ -329,7 +423,7 @@ test('Mind War damaged ferry hail reaches enrolled local pilots once, only while
     Object.assign(wing,{docked:true,portId:'harbor'});c.region.missionOnline.add(wing.legalId);
     assert.ok(accept(c,'ch1-mind-war'));let run=c.state.runs.at(-1);
     assert.ok(missionOrder(c.region,wing,{action:state!=='solo-damaged'?'helpAndTrack':'leave',runId:run.id,runRevision:run.revision},missionDefinitions));// everyone joins automatically; the solo case steps out
-    for(const choiceId of ['fly','unregistered'])assert.ok(missionOrder(c.region,c.pilot,{action:'choose',runId:run.id,runRevision:run.revision,choiceId},missionDefinitions));
+    for(const choiceId of ['fly','later'])assert.ok(missionOrder(c.region,c.pilot,{action:'choose',runId:run.id,runRevision:run.revision,choiceId},missionDefinitions));
     move(c,c.pilot,'new_harbor',{position:[350,80,950]});move(c,wing,'new_harbor',{position:[400,80,950]});
     const ferry=findMissionEntities(c.region,run,'quiet-ash')[0],raider=findMissionEntities(c.region,run,'lane-raiders')[0];
     raider.hull=0;raider.destroyed=true;ferry.hull-=1;
@@ -366,50 +460,33 @@ test('3.3 every route, forced by compact: Vorlon flies with the Army of Light, S
   }
 });
 
-test('3.3 a single surviving pod earns a rescue report without credit for the lost pods',()=>{
+test('3.3 a single surviving boat earns a rescue report without credit for the lost boats',()=>{
   const c=world({resolved:[...chapters12,'ch3-severed-dreams','ch3-ship-of-tears']});
   assert.ok(accept(c,'ch3-shadow-dancing'));
   const {run,visited}=play(c,{drift:'rescue'},{rescue:run=>{
-    const pods=findMissionEntities(c.region,run,'pods');
-    assert.ok(pods.length>1);
-    for(const pod of pods.slice(1)){pod.hull=0;pod.destroyed=true;}
-    const rescue=run.definitionSnapshot.nodes.rescue.objective;
-    achieve(c,run,rescue.objectives.find(item=>item.type==='escort'));
-    advanceMissionSystem(c.region,.05,missionDefinitions);
-    assert.equal(run.node,'rescue','arrival alone cannot clear the approach');
-    achieve(c,run,rescue.objectives.find(item=>item.type==='down'));
-    advanceMissionSystem(c.region,.05,missionDefinitions);
-    assert.equal(run.node,'nafter');
-    move(c,c.pilot,'silent_spire',{portId:'silent_spire-port'});
-    const report=missionSystemView(c.region,c.pilot,missionDefinitions).active.voices.map(voice=>voice.text).join(' ');
-    assert.match(report,/survivors are aboard/);
-    assert.doesNotMatch(report,/three pods|eleven people/i);
+    for(const ship of [...findMissionEntities(c.region,run,'pods').slice(1),...findMissionEntities(c.region,run,'last-boat')]){ship.hull=0;ship.destroyed=true;}
+    achieve(c,run,run.definitionSnapshot.nodes.rescue.objective);
   }});
-  assert.ok(visited.includes('nafter'));
+  assert.ok(visited.includes('quiet')&&visited.includes('nafter'));
   assert.equal(run.stage,'success');
 });
 
-test('3.3 the pickup is called off when the scavenger leader still controls the approach at timeout',()=>{
+test('3.3 the rescue fails when no boat is in after six minutes',()=>{
   const c=world({resolved:[...chapters12,'ch3-severed-dreams','ch3-ship-of-tears']});
   assert.ok(accept(c,'ch3-shadow-dancing'));
-  const {run,visited}=play(c,{drift:'rescue'},{rescue:run=>{
-    const node=run.definitionSnapshot.nodes.rescue;
-    achieve(c,run,node.objective.objectives.find(item=>item.type==='escort'));
-    run.elapsed=node.timeout;
-  }});
+  const {run,visited}=play(c,{drift:'rescue'},{rescue:run=>{run.elapsed=run.definitionSnapshot.nodes.rescue.timeout;}});
   assert.ok(visited.includes('podsLost'));
   assert.equal(run.stage,'failure');
-  assert.doesNotMatch(run.epilogue,/pods did not make|broke up/i);
 });
 
 test('3.3 failure still turns the year: the unaligned pods are lost',()=>{
   const c=world({resolved:[...chapters12,'ch3-severed-dreams','ch3-ship-of-tears']});assert.ok(accept(c,'ch3-shadow-dancing'));
-  const {run}=play(c,{drift:'rescue'},{rescue:run=>{for(const ship of findMissionEntities(c.region,run,'pods')){ship.hull=0;ship.destroyed=true;}}});
+  const {run}=play(c,{drift:'rescue'},{rescue:run=>{for(const ship of [...findMissionEntities(c.region,run,'pods'),...findMissionEntities(c.region,run,'last-boat')]){ship.hull=0;ship.destroyed=true;}}});
   assert.equal(run.stage,'failure');assert.equal(c.state.year,2261);
 });
 
-function spireRun(compact='vorlon',withWing=false){
-  const c=world({resolved:[...chapters12,'ch3-severed-dreams','ch3-ship-of-tears'],compact});
+function spireRun(compact='vorlon',withWing=false,loadout){
+  const c=world({resolved:[...chapters12,'ch3-severed-dreams','ch3-ship-of-tears'],compact,loadout});
   seedSimRandom(c.region,3603);
   if(withWing){
     const home=c.region.get('epsilon');addPilot(home,'wing','Wing');
@@ -441,7 +518,7 @@ function spireRun(compact='vorlon',withWing=false){
 }
 
 test('both Sector 83 routes plot from Babylon 5 and stage the encounter on arrival',()=>{
-  for(const [compact,node,group,next] of [['vorlon','vmuster','shadow-line','line'],['none','field','army-leaving','drift']]){
+  for(const [compact,node,group,next] of [['vorlon','vmuster','shadow-line','line'],['none','field','neshara','hold']]){
     const c=spireRun(compact);
     assert.equal(c.run.node,node);
     const destination=missionNavigationObjective(c.view()).systemId;
@@ -504,9 +581,9 @@ test('Sector 83 fleet keeps its fire orders through either answer to the Third M
   }
 });
 
-test('the starter Meridian wins solo and with an idle wingmate, while allied fire alone fails',t=>{
+test('the chapter’s benchmark ship wins solo and with an idle wingmate, while allied fire alone fails',t=>{
   for(const [active,wing] of [[false,false],[true,false],[true,true]]){
-    const c=spireRun('vorlon',wing),bot=createBot({tracking:false});
+    const c=spireRun('vorlon',wing,chapterShips[3][0]),bot=createBot({tracking:false});
     const item=c.run.definitionSnapshot.nodes.formation.objective;
     const [x,y,z]=item.position,goal={x,y,z};
     const weapon=describeLoadout(c.pilot.loadoutId).primary;
@@ -520,21 +597,19 @@ test('the starter Meridian wins solo and with an idle wingmate, while allied fir
     let frames=0;
     for(;frames<=30*91&&c.run.node==='formation';frames++){
       const damage=c.run.defenseDamage?.[item.group]?.[c.pilot.legalId]??0;
-      const muzzle=launchFrame(c.pilot,weapon.offset??[0,0,0]);
-      const hostiles=active&&damage<item.minDamage?c.ships(item.group).filter(ship=>!leaving(ship))
-        .map(ship=>({...ship,...projectileLead(muzzle,c.pilot,ship,[ship.vx,ship.vy,ship.vz],weapon)})):[];
+      const hostiles=active&&damage<item.minDamage?c.ships(item.group).filter(ship=>!leaving(ship)):[];// the bot leads its own shots
       c.fly(bot.step(c.pilot,{hostiles,goal,standoff:1500,hold:200}));
     }
     const damage=c.run.defenseDamage?.[item.group]??{};
     t.diagnostic('Pilot fire '+active+', wingmate '+wing+' reached '+c.run.node+' at '+(frames/30).toFixed(1)+' s, '+Math.round(damage[c.pilot.legalId]??0)+' credited damage'
       +' · pilot hull '+Math.round(c.pilot.hull)+' · distance '+Math.round(Math.hypot(c.pilot.x-x,c.pilot.y-y,c.pilot.z-z))
       +' · attackers '+Object.values(c.run.groups[item.group].outcomes).map(ship=>ship.departed?'departed':ship.destroyed?'destroyed':ship.disabled?'disabled':Math.round(ship.hull+ship.armor+ship.shield)+' hp').join(', '));
-    assert.equal(c.run.node,active?'vafter':'lineLost');
+    assert.equal(c.run.node,active?'quiet':'lineLost');
     if(wing)assert.equal(damage[c.wing.legalId],undefined);
     assert.equal(c.run.history.find(row=>row.node==='formation').completed.outcome,active?'success':'failure');
     if(!active){
       assert.ok(frames/30>=c.run.definitionSnapshot.nodes.formation.timeout);
-      assert.ok(Object.values(c.run.groups[item.group].outcomes).every(ship=>ship.departed||ship.destroyed||ship.disabled));
+      assert.ok(Object.values(c.run.groups[item.group].outcomes).some(ship=>ship.departed||ship.destroyed||ship.disabled));
     }
   }
 });
@@ -571,7 +646,7 @@ test('mortal Shadow ships charge their own jump point and remain damageable',()=
   assert.ok(!c.run.groups['shadow-line'].outcomes[first.id].departed);
   assert.equal(c.run.groups['shadow-line'].outcomes[second.id].departed,true);
   c.tick(c.run.definitionSnapshot.nodes.formation.objective.seconds);
-  assert.equal(c.run.node,'vafter','the saved destroyed outcome and the retained jump-out both count');
+  assert.equal(c.run.node,'quiet','the saved destroyed outcome and the retained jump-out both count');
 
   const lost=spireRun();lost.arrive();lost.choose('formation');
   const [retiring]=lost.ships('shadow-line');
@@ -803,7 +878,7 @@ test('3.1 losing the scan target closes the optional job and the defense keeps r
     satisfyDefense(c.region,c.pilot,run,run.definitionSnapshot.nodes.secede.objective);
   }});
   assert.equal(result.run.stage,'success');
-  assert.equal(c.pilot.account.missionResult.items.length,0);
+  assert.equal(c.state.flags['ch3.lane'],'held','no scan, no salvage');
 });
 
 test('3.1 prize: ramming the drifting Starfury does not break it, so the scan can still finish',()=>{

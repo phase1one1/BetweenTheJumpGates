@@ -1,17 +1,20 @@
 // The flight HUD's view of a node's objective: time-limit countdown, checklist lines and the objective verb on target ships.
-// Real content (2.1 The Geometry of Shadows, node convoy), real entry points (missionOrder, advanceMissionSystem, missionSystemView, trafficSnapshot).
+// A stored definition (2.1 as runs begun before the decoy still have it, node convoy), real entry points (missionOrder, advanceMissionSystem, missionSystemView, trafficSnapshot).
+import stored from './fixtures/geometry-stored-definition.json' with {type:'json'};// 2.1 as runs begun before 2026-12-24 have it
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {missionDefinitions} from '../../content/missions/index.mjs';
 import {createRegion} from './regional.mjs';
 import {addPilot} from './flight.mjs';
+import {shownClock} from './mission-objective-lines.mjs';
+import {validateMissionDefinitions} from './mission-graph.mjs';
 import {initializeMissionSystem,missionOrder,advanceMissionSystem,missionSystemView} from './mission-system.mjs';
 import {accountConsequences} from './consequences.mjs';
 import {findMissionEntities} from './mission-scenarios.mjs';
 import {trafficSnapshot} from './flight-traffic.mjs';
 import {attachMissionRewardAdapter} from '../../apps/server/mission-reward-adapter.mjs';
 
-const id='ch2-geometry',current=missionDefinitions.find(item=>item.id===id);
+const id='ch2-geometry',current=stored;
 // The definition as stored in runs begun before clockFrom existed.
 const old=structuredClone(current);old.version=current.version-1;delete old.nodes.convoy.clockFrom;
 const withDefinition=definition=>missionDefinitions.map(row=>row.id===id?definition:row);
@@ -96,4 +99,18 @@ test('clockFrom is validated: only arrival, only with a timeout',()=>{
   assert.throws(()=>initializeMissionSystem(createRegion(),withDefinition(bad)),/clockFrom/);
   const bare=structuredClone(current);delete bare.nodes.convoy.timeout;
   assert.throws(()=>initializeMissionSystem(createRegion(),withDefinition(bare)),/clockFrom/);
+});
+
+test('a named clock runs on across steps: 4.1’s climb and 4.2’s hold count down without a jump',()=>{
+  const nodes=id=>missionDefinitions.find(d=>d.id===id).nodes;
+  const {gate,burn}=nodes('ch4-apotheosis'),at=(node,elapsed)=>shownClock(node,{elapsed,clockStart:0});
+  assert.deepEqual(at(gate,0),{clockLabel:'Time to get clear',timeLeft:140});
+  // The run enters `burn` 30 s into `gate`: both clocks name the same moment.
+  assert.equal(gate.clock.seconds-burn.clock.seconds,30);assert.deepEqual(at(burn,0),at(gate,30));
+  const {screen}=nodes('ch4-into-the-fire');
+  assert.deepEqual(at(screen,90),{clockLabel:'Hold for',timeLeft:60},'“one minute” is said at 90 s');
+  assert.deepEqual(at(screen,160),{clockLabel:'Stop the leaders in',timeLeft:screen.timeout-160},'then the time left to finish');
+  for(const clock of [{seconds:0,label:'x'},{seconds:10},{seconds:10,label:''}]){
+    const bad=structuredClone(missionDefinitions.filter(d=>d.id==='ch4-apotheosis'));bad[0].nodes.gate.clock=clock;assert.throws(()=>validateMissionDefinitions(bad),/clock/);
+  }
 });

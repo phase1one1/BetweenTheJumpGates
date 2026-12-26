@@ -12,7 +12,7 @@ test('illegal choice and stalled evaluation preserve the diagnostic trace',()=>{
     assert.ok(error.trace.some(event=>event.kind==='scene'&&event.actions.length));
     return true;
   });
-  assert.throws(()=>evaluateMission({missionId:'ch1-mind-war',choices:{ask:'fly',corps:'register'},maxSteps:3,
+  assert.throws(()=>evaluateMission({missionId:'ch1-mind-war',choices:{ask:'fly',corps:'later'},maxSteps:3,
     onObjective(c){c.advance(.01);}}),error=>{
     assert.match(error.message,/stuck/);assert.equal(error.trace.at(-1).kind,'advance');return true;
   });
@@ -22,10 +22,10 @@ for(const choice of ['register','unregistered'])for(const survives of [true,fals
   test(`Mind War ${choice}, ferry ${survives?'survives':'lost'}: real mission and co-op settlement`,()=>{
     const c=evaluateMindWar({choice,survives}),run=c.run(),flags=c.graph().flags;
     assert.equal(run.stage,survives?'success':'failure');
-    assert.equal(flags['ch1.ionaRegistered'],choice==='register');
+    assert.equal(flags['ch1.ionaRegistered'],survives?choice==='register':undefined,'the fork comes after the crossing');
     assert.equal(flags['ch1.ionaFate'],survives?(choice==='register'?'registered':'free'):'ferry-failed');
     assert.equal(flags['ch1.mordenPending'],true);
-    assert.equal(run.pullChoices[0].side,choice==='register'?'ambition':'order');
+    assert.equal(run.pullChoices?.[0]?.side,survives?(choice==='register'?'ambition':'order'):undefined);
     assert.ok(c.trace.some(e=>e.kind==='scene'&&e.node==='corps'));
     assert.ok(c.trace.some(e=>e.kind==='advance'&&e.node===(survives?'crossing':'ferryLost')));
     const saved=JSON.parse(serializeMissionTrace(c));
@@ -40,7 +40,7 @@ for(const choice of ['register','unregistered'])for(const survives of [true,fals
       assert.equal(claims['seat-3'].credits,fee);
       assert.equal(claims['seat-3'].finish.systemId,'wayfarer');
       assert.equal(claims['seat-3'].finish.portId,'wayfarer-port');
-      assert.match(c.trace.find(e=>e.kind==='scene'&&e.node==='ashore')?.voices[0]?.text??'',choice==='register'?/I signed at the liaison’s desk/:/still sealed/);
+      assert.match(c.trace.find(e=>e.kind==='scene'&&e.node==='ashore')?.voices[0]?.text??'',choice==='register'?/They gave me the black gloves/:/yours next to it/);
       assert.equal(c.pilots[3].account.credits,1000,'present pilot must dock to collect');
       c.place(c.region,c.pilots[3],'new_harbor',{portId:'harbor'});
       assert.equal(collectSharedRewards(c.region,run,c.pilots[3]),false,'docking at the departure port cannot collect');
@@ -86,8 +86,8 @@ test('trace includes physical and HUD navigation details and excludes injected n
 
 test('injected catalog negative control detects reversed Corps pull',()=>{
   const draft=structuredClone(definitions),mission=draft.find(d=>d.id==='ch1-mind-war');
-  mission.nodes.corps.choices.find(c=>c.id==='register').pull='order';
+  mission.nodes.ramp.choices.find(c=>c.id==='register').pull='order';
   const run=evaluateMindWar({coop:false,definitions:draft}).run();
   assert.throws(()=>assert.equal(run.pullChoices[0].side,'ambition'),assert.AssertionError);
-  assert.equal(definitions.find(d=>d.id==='ch1-mind-war').nodes.corps.choices.find(c=>c.id==='register').pull,'ambition');
+  assert.equal(definitions.find(d=>d.id==='ch1-mind-war').nodes.ramp.choices.find(c=>c.id==='register').pull,'ambition');
 });

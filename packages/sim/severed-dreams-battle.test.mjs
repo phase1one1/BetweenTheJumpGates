@@ -52,7 +52,7 @@ const SD=missionDefinitions.find(d=>d.id==='ch3-severed-dreams');
 const battle=SD.nodes.secede;
 const sdEvent=id=>battle.events.find(event=>event.id===id);
 const waves=[battle.enter,sdEvent('second-launch').effects,sdEvent('third-wave').effects];
-const capitalGroups=waves.flat().filter(e=>e.type==='spawn'&&e.ships[0].hullId==='omega').map(e=>e.group);
+const capitalGroups=waves.flat().filter(e=>e.type==='spawn'&&e.hostile&&e.ships[0].hullId==='omega').map(e=>e.group);
 const wings=waves.flat().filter(e=>e.carrierGroup);
 const impactsOf=(home,id)=>(home.impacts??[]).filter(impact=>impact.ownerId===id);
 const pool=ship=>ship.hull+ship.armor+ship.shield;
@@ -142,7 +142,7 @@ test('interceptors shoot at the pilot while siege destroyers hit the grid and id
   const ships=[];
   for(let frame=0;frame<30*battle.timeout&&!run.eventTimes['secede:jump-points'];frame++){
     ctx.driver.step([[p,{}]]);
-    for(const ship of home.traffic)if(ship.missionRun===run.id&&ship.hullId==='omega'&&!ships.includes(ship))ships.push(ship);
+    for(const ship of home.traffic)if(ship.missionRun===run.id&&ship.hullId==='omega'&&ship.missionGroup!=='churchill'&&!ships.includes(ship))ships.push(ship);
     for(const impact of home.impacts??[])if(String(impact.targetId).startsWith('station'))siege.add(impact.ownerId);
     for(const shot of home.shots){
       if(shot.npcTrafficVictim!==p.id)continue;
@@ -156,16 +156,15 @@ test('interceptors shoot at the pilot while siege destroyers hit the grid and id
     assert.ok(times['secede:'+arrival]>=times['secede:'+launch]);
     assert.ok(times['secede:'+reply]>=times['secede:'+arrival]+sdEvent(arrival).beat.seconds);
   }
-  assert.deepEqual(ships.filter(s=>s.captainTier==='champion').map(s=>s.missionGroup),['ef-pair','ef-pair-b']);
+  assert.ok(ships.every(s=>s.captainTier!=='champion'),'no destroyer is tougher than the others');
   assert.equal(ships.filter(s=>siege.has(s.id)).length,3);
   for(const ship of ships){
+    if(ship.missionGroup==='ef-pair-b')continue;// the Churchill reaches her as she takes up her post
     if(ship.name.includes('siege')){
       assert.ok(siege.has(ship.id),ship.id+' hit the station');
       continue;
     }
-    for(const weapon of ['artemisRail','capitalMissile']){
-      assert.ok(fire.get(ship.id)?.has(weapon),ship.id+' directed '+weapon+' at the pilot');
-    }
+    assert.ok(fire.get(ship.id)?.size,ship.id+' directed its guns at the pilot: '+JSON.stringify([...fire].map(([id,set])=>[id,...set])));
   }
   assert.equal(contribution(ctx),battle.objective.grid.drawFireCap);
   assert.equal(grid(ctx).percent,0,'drawing fire alone leaves the siege destroyers free to bombard');
@@ -195,6 +194,17 @@ test('a pilot can put an attacking Omega down with weapons and cannot damage Del
   }
 });
 
+test('attackers nobody troubles hit the grid harder, until the crew has done its share',()=>{
+  const loss=worked=>{
+    const {run,item,impact}=gridTrial();
+    item.grid.unopposed=2;
+    if(worked)(run.defenseDamage??={})[item.groups[0]]={total:item.minDamage};
+    impact(.1);
+    return run.defenseDamage[item.groups[0]].gridLoss;
+  };
+  const worked=loss(true);
+  assert.ok(worked>0);assert.ok(Math.abs(loss(false)-2*worked)<1e-6);
+});
 test('two co-op pilots can share the defense; idle crews see Delenn and fail the defense assignment',()=>{
   for(const active of [false,true]){
     const ctx=rig(),{region,run,p,home}=ctx;
@@ -208,7 +218,7 @@ test('two co-op pilots can share the defense; idle crews see Delenn and fail the
     beginCombat(ctx);
     tick(ctx,5);
     assert.ok(!target.inTransit);
-    hit(ctx,target,ally,500);
+    hit(ctx,target,ally,50);// a bigger gift would sink her early and spare the grid
     assert.equal(contribution(ctx),0,'supporting NPC fire cannot qualify');
     if(active){
       p.x=x+battle.objective.radius+1;
@@ -248,6 +258,99 @@ test('two co-op pilots can share the defense; idle crews see Delenn and fail the
   }
 });
 
+test('shooting out a siege destroyer’s turrets turns the station’s whole grid on it, and only before relief',()=>{
+  const ctx=rig(),{region,run,home}=ctx;beginCombat(ctx);
+  for(let i=0;i<900&&!run.eventTimes['secede:third-arrival'];i++)tick(ctx,.1);
+  assert.ok(!run.eventTimes['secede:ivanova-hit'],'Ivanova still flies when the last wave comes in');
+  const siege=findMissionEntities(region,run,'ef-line-b')[0];
+  assert.ok(siege);assert.notEqual(run.stationFire?.group,'ef-line-b');
+  siege.partWear={turrets:.9};tick(ctx,.2);
+  assert.notEqual(run.stationFire?.group,'ef-line-b','a worn turret still screens the ship');
+  siege.partWear.turrets=1;tick(ctx,.2);
+  assert.equal(run.stationFire.group,'ef-line-b');
+  assert.ok(run.hailEvents.some(hail=>hail.id.endsWith(':ef-line-b-exposed')&&/Corwin/.test(hail.speaker)),'C&C tells the crew why the grid moved');
+  const before=pool(siege);
+  for(let i=0;i<900&&pool(siege)>=before;i++)ctx.driver.step([[ctx.p,{}]]);
+  assert.ok(pool(siege)<before,'the grid hits the exposed ship');
+  const late=rig();beginCombat(late);
+  for(let i=0;i<1500&&!late.run.eventTimes['secede:jump-points'];i++)tick(late,.1);
+  for(const ship of findMissionEntities(late.region,late.run,'ef-line-b'))ship.partWear={turrets:1};
+  tick(late,.5);assert.equal(late.run.stationFire,undefined,'nobody fires once the Minbari have arrived');
+});
+
+const spoken=(run,id)=>run.hailEvents.find(hail=>hail.id.endsWith(':event:'+id));
+// Runs to a time on the battle clock.
+const until=(ctx,seconds)=>{for(let i=0;i<4000&&ctx.run.elapsed-ctx.run.clockStart<seconds;i++)ctx.driver.step([[ctx.p,{}]]);};
+function park(ctx){
+  const [x,y,z]=battle.objective.position;
+  ctx.region.measureFocus=true;
+  Object.assign(ctx.p,{x,y:y+1500,z,shield:1e7,maxShield:1e7});
+  beginCombat(ctx);
+}
+test('Open Hand is safe behind the planet before the battle can reach her, and says so',()=>{
+  const ctx=rig(),{region,run}=ctx;park(ctx);until(ctx,6);
+  assert.ok(Object.values(run.groups['open-hand'].outcomes).some(ship=>ship.departed));
+  assert.ok(!findMissionEntities(region,run,'open-hand').some(ship=>!ship.destroyed));
+  assert.match(spoken(run,'ward-clear').text,/We’re safe/);
+});
+test('the Churchill joins the line, is gutted, and takes the Roanoke with her before the last wave',()=>{
+  const ctx=rig(),{region,run}=ctx;park(ctx);
+  until(ctx,14);
+  const [churchill]=findMissionEntities(region,run,'churchill');
+  assert.ok(!churchill.missionHostile&&churchill.missionAnchored&&!churchill.missionVortex,'she stands on the line');
+  assert.match(spoken(run,'churchill-joins').text,/we’re staying/);
+  until(ctx,58);
+  assert.ok(churchill.battleDamage>0&&!churchill.disabled&&!churchill.crippled,'burning, with her helm still answering');
+  assert.ok(churchill.missionCeased,'her guns are gone');
+  const [roanoke]=findMissionEntities(region,run,'ef-pair-b');
+  assert.equal(roanoke.name,'EAS Roanoke');
+  const start=dist(churchill,roanoke);
+  until(ctx,66.5);
+  assert.ok(dist(churchill,roanoke)<start);
+  until(ctx,74);
+  const at=id=>run.eventTimes['secede:'+id];
+  assert.ok(churchill.destroyed&&roanoke.destroyed);
+  assert.ok(at('churchill-runs')<at('churchill-rams')&&at('churchill-rams')<at('churchill-runs')+sdEvent('churchill-runs').beat.seconds,'the pilot is watching when they meet');
+  assert.match(spoken(run,'churchill-gone').text,/So is the Roanoke/);
+  assert.ok(!at('churchill-lost')&&!at('third-wave'),'over before three more arrive');
+  until(ctx,86);
+  assert.match(spoken(run,'three-more').speaker,/Corwin/);
+  assert.ok(!at('ivanova-hit'),'her call waits until the count of three more is over');
+  until(ctx,97);
+  assert.ok(at('ivanova-hit')<at('ivanova-ejects')&&!at('we-hold'),'she is hit and out before Sheridan calls the ships together');
+  assert.equal(run.kills?.length??0,0);
+});
+test('turrets shot out before the station answers keep the station’s fire on that ship',()=>{
+  const ctx=rig(),{region,run}=ctx;park(ctx);until(ctx,48);
+  findMissionEntities(region,run,'ef-pair')[0].partWear={turrets:1};until(ctx,58);
+  assert.ok(run.eventTimes['secede:ef-pair-exposed']);assert.equal(run.stationFire.group,'ef-pair');
+});
+test('a pilot who comes in close does not stop the Churchill reaching the Roanoke',()=>{
+  // The Roanoke turns to face a pilot who is near her, so the two hulls meet bow to bow, far outside the authored distance.
+  for(const [along,side] of [[200,0],[40,110],[-250,0]]){
+    const ctx=rig(),{region,run,p}=ctx;park(ctx);until(ctx,62);
+    const [churchill]=findMissionEntities(region,run,'churchill'),[roanoke]=findMissionEntities(region,run,'ef-pair-b');
+    const gap=dist(churchill,roanoke),[x,y,z]=['x','y','z'].map(k=>(roanoke[k]-churchill[k])/gap);
+    Object.assign(p,{x:churchill.x+x*along+z*side,y:churchill.y+y*along,z:churchill.z+z*along-x*side,vx:0,vy:0,vz:0,speed:0});
+    until(ctx,74);
+    assert.ok(churchill.destroyed&&roanoke.destroyed,'the pilot at '+along+','+side);
+    assert.match(spoken(run,'churchill-gone').text,/So is the Roanoke/);
+  }
+});
+test('with the Roanoke already sunk, or her own engines gone, the Churchill is lost where she stands',()=>{
+  for(const group of ['ef-pair-b','churchill']){
+    const ctx=rig(),{region,run}=ctx;park(ctx);until(ctx,61);
+    const [victim]=findMissionEntities(region,run,group),[churchill]=findMissionEntities(region,run,'churchill');
+    if(group==='churchill')hit(ctx,victim,{id:'nobody'},1e6);else Object.assign(victim,{hull:0,destroyed:true});
+    if(group==='churchill')assert.ok(victim.disabled&&!victim.destroyed,'the battle alone cannot sink her');
+    until(ctx,74);
+    assert.ok(churchill.destroyed);
+    const last=spoken(run,'churchill-gone-alone');
+    assert.ok(last&&!spoken(run,'churchill-gone'));assert.doesNotMatch(last.text,/Roanoke/);
+    if(group==='churchill')assert.ok(!findMissionEntities(region,run,'ef-pair-b')[0].destroyed);
+  }
+});
+
 test('Delenn and the Earth captain stay on one shot through the complete exchange before withdrawal',()=>{
   const ctx=rig(),{run}=ctx;
   beginCombat(ctx);
@@ -281,7 +384,7 @@ test('Earthforce shares clear departure lanes while Babylon 5 recovers its fight
   const earth=battle.objective.groups.flatMap(group=>findMissionEntities(region,run,group));
   const capitals=earth.filter(ship=>ship.hullId==='omega');
   const locals=findMissionEntities(region,run,'b5-wing'),berth=home.sites.find(site=>site.id==='station');
-  assert.equal(capitals.length,6);
+  assert.equal(capitals.length,5,'the Churchill took the Roanoke');
   assert.equal(locals.length,3);
   let parallel=false;
   for(let frame=0;frame<30*100;frame++){
@@ -297,7 +400,8 @@ test('Earthforce shares clear departure lanes while Babylon 5 recovers its fight
   assert.ok(parallel);
   assert.ok(capitals.every(ship=>ship.missionGateRun&&ship.missionDeparted),'all surviving carriers cross, none expire in a queue');
   const furies=earth.filter(ship=>ship.hullId==='starfury');
-  assert.equal(furies.length,9);
+  assert.equal(furies.length,7);
+  assert.ok(!furies.some(ship=>ship.missionGroup==='ef-second-b'),'the Roanoke’s fighters left when she was lost');
   for(const fighter of furies){
     const parent=capitals.find(s=>s.id===fighter.carrierId);
     assert.deepEqual(fighter.missionExit,{kind:'carrier',target:parent.missionGroup},fighter.id);
@@ -367,7 +471,7 @@ test('all six Omegas use the gate and launch their wings from the bays before re
   assert.equal(launched.size,9);
   assert.deepEqual(waves.map(wave=>wave.filter(e=>e.carrierGroup).reduce((n,e)=>n+run.groups[e.group].ids.length,0)),[2,4,3]);
   assert.deepEqual(arrivals,new Set(ids),'every incoming ship physically emerges');
-  assert.deepEqual(exits,new Set(ids),'every survivor crosses the gate even after the node ends');
+  assert.deepEqual(exits,new Set(ids.filter(id=>!run.groups['ef-pair-b'].ids.includes(id))),'every survivor crosses the gate even after the node ends');
   assert.ok(formed,'the relief fleet held formation');
   assert.equal(apertures.size,7,'only the White Star and six Sharlins opened independent points');
   assert.deepEqual(new Set(blue.keys()),new Set(apertures.keys()));

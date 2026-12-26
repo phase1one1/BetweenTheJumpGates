@@ -1,7 +1,7 @@
 // Mission design plan P1: E1 pull, E2 compact predicate and break-once, E3 fork rules in the validator, save-format-4 account default.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {validateMissionDefinitions,testMissionPredicate} from './mission-graph.mjs';
+import {forksOnPath,validateMissionDefinitions,testMissionPredicate} from './mission-graph.mjs';
 import {initializeMissionSystem,missionOrder,missionSystemView,advanceMissionSystem} from './mission-system.mjs';
 import {createRegion} from './regional.mjs';
 import {addPilot} from './flight.mjs';
@@ -196,7 +196,7 @@ test('validator fork rules apply to definitions that declare a chapter', () => {
   const chapter=(extra={},forks=1)=>fixture({id:'ch',kind:'campaign',forks,extra:{chapter:1,canon:{event:'Raid on Ragesh III',episode:'Midnight on the Firing Line',year:2258},...extra}});
   assert.doesNotThrow(()=>validateMissionDefinitions([chapter()]));
   assert.doesNotThrow(()=>validateMissionDefinitions([chapter({},3)]),'three forks are allowed');
-  assert.throws(()=>validateMissionDefinitions([chapter({},4)]),/4 forks; at most 3/);
+  assert.throws(()=>validateMissionDefinitions([chapter({},4)]),/4 forks on one path; at most 3/);
   // Four options at one node.
   const many=chapter();many.nodes.n0.choices.push(option('x','success',{pull:'order'}),option('y','success',{pull:'ambition'}));
   assert.throws(()=>validateMissionDefinitions([many]),/more than 3 options/);
@@ -205,6 +205,11 @@ test('validator fork rules apply to definitions that declare a chapter', () => {
   assert.throws(()=>validateMissionDefinitions([twin]),/one order and one ambition/);
   const untagged=chapter();delete untagged.nodes.n0.choices[1].pull;
   assert.throws(()=>validateMissionDefinitions([untagged]),/needs pull order or ambition/);
+  // Answers that only record what was said, and all lead on to the same step, are a reply: up to three, no pull.
+  const said=chapter(),say=value=>[{type:'flag',key:'said',value}];said.nodes.n0.choices=['a','b','c'].map(id=>option(id,'success',{effects:say(id)}));
+  assert.doesNotThrow(()=>validateMissionDefinitions([said]));
+  said.nodes.n0.choices[2].effects.push({type:'credits',amount:5});
+  assert.throws(()=>validateMissionDefinitions([said]),/needs pull order or ambition/,'an answer that pays is a fork');
   // Three options need both sides present.
   const three=chapter();three.nodes.n0.choices.push(option('c','success',{pull:'order'}));
   assert.doesNotThrow(()=>validateMissionDefinitions([three]));
@@ -230,8 +235,18 @@ test('validator fork rules apply to definitions that declare a chapter', () => {
   assert.throws(()=>validateMissionDefinitions([fixture({id:'badpull',extra:{}})].map(x=>{x.nodes.n0.choices[0].pull='good';return x;})),/choice pull must be order or ambition/);
 });
 
-test('real content: all 41 definitions validate; real chapter and compact definitions accept or reject the fork rules correctly', () => {
-  assert.equal(missionDefinitions.length,41,'chapter 3 added the Ranger side arc (ranger-quiet-cargo, ranger-long-watch; 39 before). chapter 5 then added 5.2 and 5.4 (ch5-ragged-edge, ch5-fall) and kept the retired ch5-objects-at-rest in the list (37 before). Chapter 4 added 4.3 and 4.4 (ch4-darkness-light, ch4-endgame); chapters 4 and 5 added 9 missions after five legacy missions were retired (campaign-giants, campaign-witness, campaign-peace, telepath-home, culture-remembrance). 41 before P5 chapter 1: 12 deleted and 5 added; chapter 2 deleted 11 and added 6 and 4 compact scenes; chapter 3 deleted 8 and added 4 and 2 compact scenes (Neris Quill)');
+test('a locked choice that pays nothing is a way round, not a fork; one with consequences still needs its pull',()=>{
+  const base=()=>{const def=fixture({id:'round',extra:{chapter:3},forks:1});def.nodes.n0.choices=def.nodes.n0.choices.slice(0,1);delete def.nodes.n0.choices[0].pull;return def;};
+  const way={id:'way',label:'Another way',consequence:'It leads round.',next:'success',when:{flag:'x',equals:true},requirement:'Somebody knows.'};
+  const plain=base();plain.nodes.n0.choices.push(way);assert.doesNotThrow(()=>validateMissionDefinitions([plain]));
+  for(const extra of [{effects:[{type:'credits',amount:5}]},{when:undefined,requirement:undefined,effects:[{type:'credits',amount:5}]},{epilogue:'It ended otherwise.'}]){
+    const real=base();real.nodes.n0.choices.push(JSON.parse(JSON.stringify({...way,...extra})));
+    assert.throws(()=>validateMissionDefinitions([real]),/needs pull order or ambition/,JSON.stringify(extra));
+  }
+});
+
+test('real content: all 50 definitions validate; real chapter and compact definitions accept or reject the fork rules correctly', () => {
+  assert.equal(missionDefinitions.length,50,'The gossip cases added four side missions (side-raider-yard, side-quiet-road, side-mars-air, side-cradles; 46 before). The Cheap Seats (ch5-cheap-seats) opens chapter 5. No Answer and He Left on Tuesday (ch5-no-answer, side-tuesday) and Sleeping in Light joined chapter 5. The Lady in the Veil joined chapter 5 (ch5-veil; 41 before). chapter 3 added the Ranger side arc (ranger-quiet-cargo, ranger-long-watch; 39 before). chapter 5 then added 5.2 and 5.4 (ch5-ragged-edge, ch5-fall) and kept the retired ch5-objects-at-rest in the list (37 before). Chapter 4 added 4.3 and 4.4 (ch4-darkness-light, ch4-endgame); chapters 4 and 5 added 9 missions after five legacy missions were retired (campaign-giants, campaign-witness, campaign-peace, telepath-home, culture-remembrance). 41 before P5 chapter 1: 12 deleted and 5 added; chapter 2 deleted 11 and added 6 and 4 compact scenes; chapter 3 deleted 8 and added 4 and 2 compact scenes (Neris Quill)');
   // Every chapter story or side definition is a real chapter definition: canon grounding and tagged forks.
   for(const definition of missionDefinitions.filter(d=>d.chapter!==undefined&&d.kind!=='compact'))for(const node of Object.values(definition.nodes))if((node.choices?.length??0)>=2&&node.choices.some(choice=>choice.pull!==undefined)){
     const sides=node.choices.map(choice=>choice.pull);
@@ -239,11 +254,11 @@ test('real content: all 41 definitions validate; real chapter and compact defini
     assert.ok(sides.includes('order')&&sides.includes('ambition'),definition.id+' opposes order and ambition');
   }
   const mordenDefinition=missionDefinitions.find(d=>d.id==='ch3-shadow-dancing'),morden=mordenDefinition.nodes.morden,refusal=mordenDefinition.nodes.mordenRefusal;
-  assert.ok(morden.choices.some(choice=>choice.next==='mordenRefusal'),'Morden offers the refusal rejoin');
-  assert.equal(refusal.choices.length,1);assert.equal(refusal.choices[0].next,'mordenTake');
-  assert.ok(morden.choices.every(choice=>choice.pull===undefined&&!choice.effects?.length),'the Morden rejoin carries no pull or effects');
-  assert.deepEqual(refusal.at,morden.at,'the refusal rejoins at Morden’s location');
-  assert.equal(refusal.choices[0].pull,undefined);assert.equal(refusal.choices[0].effects,undefined);
+  assert.deepEqual(morden.choices.map(choice=>[choice.id,choice.pull,choice.next]),[['listen','ambition','mordenTake'],['refuse','order','mordenRefusal']],'Morden’s favour is a marked fork');
+  assert.equal(refusal.choices.length,1);assert.equal(refusal.choices[0].pull,undefined,'the answer was already given');assert.deepEqual(refusal.at,morden.at);
+  // Its four forks lie on three routes: no pilot meets more than two.
+  const forks=new Set(Object.entries(mordenDefinition.nodes).filter(([,node])=>node.choices?.some(choice=>choice.pull)).map(([id])=>id));
+  assert.deepEqual([...forks].sort(),['choose','drift','line','morden']);assert.equal(forksOnPath(mordenDefinition,forks),2);
   assert.doesNotThrow(()=>validateMissionDefinitions(structuredClone(missionDefinitions)));
   const withDefinition=replacement=>missionDefinitions.map(d=>d.id===replacement.id?replacement:structuredClone(d));
   // A real chapter fork with both options on the same side is rejected, as is a missing canon grounding.

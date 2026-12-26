@@ -2,7 +2,8 @@
 import {canonSpeakerById} from './canon-speakers.mjs';
 import {systemNames} from './galaxy-sortie.mjs';
 import {contactById} from './consequences.mjs';
-import {whereIs} from './venue-word-core.mjs';
+import {whereIs,cluesOf,caseUses} from './venue-word-core.mjs';
+import {checkCases,caseUseProblems} from './venue-case-validation.mjs';
 import {TIP_PLACEHOLDERS,TIP_KINDS} from './venue-tips.mjs';
 import {LEAD_PLACEHOLDERS} from './venue-word-leads.mjs';
 import {validateMissionPredicate} from './mission-graph.mjs';
@@ -63,18 +64,22 @@ export function checkVenueWord(cat,{missions=[]}={}){
   };
   const threadKeys=new Set((cat.wordThreads??[]).flatMap(thread=>(thread.chapters??[]).map(row=>thread.id+':'+row.chapter)));
   const chapters=new Map((cat.wordThreads??[]).flatMap(thread=>(thread.chapters??[]).map(row=>[thread.id+':'+row.chapter,row])));
+  const clues=new Map(cluesOf(cat).map(clue=>[clue.id,clue]));
   // A `when` or `until` must be a predicate the mission engine accepts, and every word it names must be a real piece or thread chapter with that taker.
   const predicate=(test,path)=>{
     if(test===undefined)return;
-    try{validateMissionPredicate(test);}catch(caught){if(!/unknown word/.test(String(caught?.message)))error(path,'is not a valid predicate: '+String(caught?.message).replace(/^Mission configuration: /,''));}
+    try{validateMissionPredicate(test);}catch(caught){if(!/unknown (word|case) |nobody of that name hears /.test(String(caught?.message)))error(path,'is not a valid predicate: '+String(caught?.message).replace(/^Mission configuration: /,''));}
+    for(const problem of caseUseProblems(test,cat.cases??[]))error(path,problem);
     for(const [id,to] of wordRefs(test)){
-      const target=pieces.get(id)??chapters.get(id);
+      const target=pieces.get(id)??chapters.get(id)??clues.get(id);
       if(!target)error(path,"names word '"+id+"', which is not a piece or a thread chapter");
       else if(to!==undefined&&!(target.tell??[]).some(row=>row.to===to))error(path,"asks whether '"+id+"' was told to '"+to+"', who is not one of its takers");
     }
   };
   const uses=wordUses(missions.map(mission=>[mission.requirements,mission.nodes??mission.graph?.nodes]));
-  for(const id of uses)if(!pieces.has(id)&&!threadKeys.has(id))error('missions',"a word predicate names '"+id+"', which is not a piece or a thread chapter");
+  for(const id of uses)if(!pieces.has(id)&&!threadKeys.has(id)&&!clues.has(id))error('missions',"a word predicate names '"+id+"', which is not a piece or a thread chapter");
+  for(const problem of new Set(caseUseProblems(missions.map(mission=>[mission.requirements,mission.nodes??mission.graph?.nodes]),cat.cases??[])))error('missions','a case predicate '+problem);
+  checkCases(cat,{error,contact,predicate,unique,factions:FACTIONS});
   for(const [at,piece] of (cat.venueWord??[]).entries()){
     const path='venueWord['+at+']('+piece?.id+')';
     unique(piece.id,path);
@@ -84,6 +89,7 @@ export function checkVenueWord(cat,{missions=[]}={}){
     predicate(piece.when,path+'.when');predicate(piece.until,path+'.until');
     contact(piece.from,path+'.from',piece.years);
     if(piece.careful!==undefined&&!text(piece.careful))error(path+'.careful','must say why');
+    if(piece.askWhy!==undefined&&!text(piece.askWhy))error(path+'.askWhy','must be the question');
     const takers=piece.tell;
     if(takers!==undefined&&(!Array.isArray(takers)||takers.length<1||takers.length>3))error(path+'.tell','lists 1 to 3 takers');
     (Array.isArray(takers)?takers:[]).forEach((row,index)=>taker(row,path+'.tell['+index+']',piece.years));
@@ -147,6 +153,12 @@ export function checkVenueWord(cat,{missions=[]}={}){
     for(const id of [...Object.keys(cat.wordAbout??{}),...Object.keys(cat.wordTruth??{})])if(!cat.venueWord?.some(piece=>piece.id===id))error('wordAbout.'+id,'names no piece');
   }
   if(cat.venueWord?.length&&!cat.tipLines?.human?.quiet?.length)error('tipLines.human.quiet','a human quiet line is required as the fallback');
+  // An answer that a gossip case opens says what is missing while it is locked, and leaves another answer open.
+  for(const mission of missions)for(const [nodeId,node] of Object.entries(mission.nodes??mission.graph?.nodes??{})){
+    const locked=(node.choices??[]).filter(choice=>caseUses(choice.when).length);
+    if(locked.length&&locked.length===node.choices.length)error(mission.id+'.'+nodeId,'one answer must stay open without a case');
+    for(const choice of locked)if(!text(choice.requirement))error(mission.id+'.'+nodeId+'.'+choice.id,'an answer locked by a case needs a requirement text');
+  }
   // Third answers: a choice that needs word sits on a docked scene (`at`), has a requirement text, and the fork keeps an always-open answer.
   for(const mission of missions){
     for(const [nodeId,node] of Object.entries(mission.nodes??mission.graph?.nodes??{})){

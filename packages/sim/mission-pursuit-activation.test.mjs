@@ -103,6 +103,26 @@ test('explicit staging holds all fire until arrival and a finite grace, without 
  moveMissionEntities(c.region,c.run,1/30);assert.equal(c.attacker.missionHoldFire,false);assert.equal(c.attacker.missionEscortStaging,undefined);
 });
 
+// escortWaitSeconds: the hold ends by itself after the longest wait, and a hit before anyone has arrived does not end it.
+function waiting(wait){
+ const c=fixture('far');c.world.traffic=c.world.traffic.filter(ship=>ship!==c.attacker);delete c.run.groups.attackers;
+ applyMissionEffect(c.region,{},c.run,{type:'spawn',group:'waiting',systemId:'epsilon',position:[0,6000,1500],ships:[{hullId:'starfury',name:'Attacker'}],hostile:true,attackGroup:'ward',escortGraceSeconds:4,escortWaitSeconds:wait},'waiting');
+ c.attacker=findMissionEntities(c.region,c.run,'waiting')[0];return c;
+}
+test('a hold with a longest wait ends without a pilot, and survives a save',()=>{
+ const c=waiting(10),before=health(c.ward);
+ assert.equal(advance(c,240).size,0);assert.equal(health(c.ward),before);
+ Object.assign(c.attacker,JSON.parse(JSON.stringify(c.attacker)));
+ assert.ok(c.attacker.missionEscortStaging.wait>0&&c.attacker.missionEscortStaging.wait<10);
+ advance(c,600);assert.equal(c.attacker.missionEscortStaging,undefined);assert.ok(health(c.ward)<before,'nobody came: the ward is shot at');
+});
+test('a hold with a longest wait: arrival starts the short grace, long before the wait is over',()=>{
+ const c=waiting(300),before=health(c.ward);advance(c,60);
+ Object.assign(c.pilot,{x:c.ward.x,y:c.ward.y,z:c.ward.z});
+ assert.equal(advance(c,90).size,0);assert.equal(health(c.ward),before);
+ advance(c,400);assert.equal(c.attacker.missionEscortStaging,undefined);assert.ok(health(c.ward)<before);
+});
+
 test('a saved legacy hold resumes once, but a saved rebind never adopts it',()=>{
  for(const rebound of [false,true]){
   const c=fixture('far');Object.assign(c.attacker,{missionHoldFire:true,missionEscortSeen:false,missionAge:0,responseDelay:8,...(rebound&&{missionCombatMovement:true})});

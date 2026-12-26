@@ -35,8 +35,8 @@ export function chartReports(row){
     const items=[];
     if(changes.security)items.push(changes.security>0?'More patrols expected':'More raiders expected');
     for(const {name,pct} of changes.prices)items.push(name+' '+(pct>0?'+':'')+pct+'%');
-    lines.push('Local changes · '+items.join(' · ')+'. Next change in '+changes.next+' contract '+(changes.next===1?'cycle':'cycles')+
-      (changes.minutes?' or '+changes.minutes+' min, whichever comes first.':'.'));
+    lines.push('Local changes · '+items.join(' · ')+(changes.next===undefined?'. Lasts until the year ends.':'. Next change in '+changes.next+' contract '+(changes.next===1?'cycle':'cycles')+
+      (changes.minutes?' or '+changes.minutes+' min, whichever comes first.':'.')));
   }
   return lines;
 }

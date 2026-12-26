@@ -23,7 +23,9 @@
     {"id": "pier", "label": "Commercial Pier", "requires": [], "default": true, "services": ["trade", "repair", "outfitter", "shipyard", "missions", "bar"]},
     {"id": "brokerRow", "label": "Broker Row", "requires": ["pier"], "services": ["missions", "bar"]},
     {"id": "bondedVault", "label": "Bonded Vault", "requires": ["brokerRow"], "clearance": true, "services": ["trade", "blackMarket"],
-     "goods": {"anvil-alloy": [140, 118, 4]}}
+     "goods": {"anvil-alloy": [140, 118, 4]}},
+    {"id": "lampRoom", "label": "The Lamp Room", "requires": ["pier"], "services": ["blackMarket"],
+     "goods": {"vree-sensor-glass": [122, 102, 4]}, "outfits": ["pulseHead", "surveyLance", "mediumLauncher"]}
    ]
   },
   {

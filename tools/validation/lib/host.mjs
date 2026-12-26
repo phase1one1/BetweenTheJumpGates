@@ -23,7 +23,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const distro = 'Ubuntu-24.04';
 const windows = process.platform === 'win32';
 const pin = () => readFileSync(join(root, '.nvmrc'), 'utf8').trim();
-const linuxNode = () => `./.toolchain/node-v${pin()}-linux-x64/bin/node`;
+export const linuxNode = () => `./.toolchain/node-v${pin()}-linux-x64/bin/node`;
 
 /** C:\a\b -> /mnt/c/a/b */
 export const wslPath = (p) => resolve(p).replace(/^([A-Za-z]):/, (_, d) => '/mnt/' + d.toLowerCase()).replace(/\\/g, '/');
@@ -102,7 +102,7 @@ export async function startStagingHost({script, port, staticRoot, controlDir, ad
     }
     throw new Error('Staging host did not answer ' + name);
   };
-  return {url: `http://${address}:${port}/#invite=${TEST_INVITE}`, secrets: [TEST_INVITE], command, stop};
+  return {url: `http://${address}:${port}/#invite=${TEST_INVITE}`, secrets: [TEST_INVITE], command, stop, log: () => run.lines().filter(Boolean).map((l) => redact(l))};
 }
 
 /** Browser side: launch screen -> flying. Returns true when the HUD is up. Also clicks the canvas so flight keys work. */

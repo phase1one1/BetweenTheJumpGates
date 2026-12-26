@@ -4,6 +4,7 @@
 // guns are worth to the fleet, not navigation. The flythrough evidence for movement comes from the storyboard loop. An idle pilot (left at
 // the staging marker) loses the line; the marking pilot breaks the line and covers the fleet's withdrawal. Relations, not tuning numbers.
 // Slow (several simulated minutes per seed), so it is in scripts/test.mjs SLOW_FILES.
+import {bareMission} from './bare-mission.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {missionDefinitions} from '../../content/missions/index.mjs';
@@ -11,12 +12,12 @@ import {rig,ships,hover} from './fleet-battle-fixture.mjs';
 
 const real=missionDefinitions.find(d=>d.id==='ch4-darkness-light');
 function battleDefinition(){
-  const def=structuredClone(real);def.requirements={};def.start='line';delete def.policyVersion;
+  const def=structuredClone(real);def.requirements={};def.start='line';bareMission(def);
   delete def.nodes.muster;delete def.nodes.leg;
   return def;
 }
 const battleSeconds=real.nodes.line.timeout+real.nodes.cover.timeout+real.nodes.withdraw.timeout;
-const targets={line:['hybrids'],cover:['wing3','rear','spine'],withdraw:['wing3']};
+const targets={line:['hybrids'],cover:['wing3-lead','wing3','rear','spine'],withdraw:['wing3']};
 // Flies until the battle is decided (the run leaves the withdrawal) or the limit.
 function fly(seed,fights){
   const r=rig(seed,battleDefinition()),at=real.nodes.leg.objective.position;Object.assign(r.p,{x:at[0],y:at[1],z:at[2]});

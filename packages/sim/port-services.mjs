@@ -1,3 +1,4 @@
+import {goodNews} from './law-notice.mjs';
 import {storageChangeAllowed} from './outfit-storage.mjs';
 import {inventoryOrder} from './loot-items.mjs';
 import {gradeIdOf} from './item-affixes.mjs';
@@ -19,7 +20,6 @@ import {ammunition,baseLoadoutId,describePilotFit,resolvePilotLoadout,addRetrofi
 import {authorizedLocation,patronRoadOpen} from './location-access.mjs';
 import {worldRegions} from './world-region.mjs';
 import {serviceFitEarned,serviceFitRequirement} from './service-fit.mjs';
-import {isProtectedProperty} from './property-protection.mjs';
 import {retrofitOrder} from './hardpoint-retrofit.mjs';
 import {zoneIdsFor} from './consequences.mjs';
 import {beaconAmmoId,beaconKit} from './hyperspace-beacons.mjs';
@@ -32,13 +32,16 @@ import {clampCapacitor} from './pilot-training-power.mjs';
 import {needsRepair,repairPrice} from './repair-price.mjs';
 
 export const {commodity} = directory;
-export const ports = [...directory.ports.map(port=>({...port,systemId:"epsilon"})), ...region.ports,...galaxyPorts];
+const listed = [...directory.ports.map(port=>({...port,systemId:"epsilon"})), ...region.ports,...galaxyPorts];
+// Code that reads "the port" of a system takes the first: a landing site below a galaxy system's station is listed after it.
+const beneath = new Set(region.ports.filter(port=>port.kind==='planet'&&galaxyPorts.some(other=>other.systemId===port.systemId)));
+export const ports = [...listed.filter(port=>!beneath.has(port)),...beneath];
 export const portById = new Map(ports.map(port=>[port.id,port]));
 export const portApproach = port => ({id:port.id,name:port.name+' · '+port.berth,kind:'port',surface:port.kind==='planet',...port.approach});
 const bars = new Set();
 for (const port of ports) {
   if (portById.size !== ports.length || !['station','planet'].includes(port.kind) ||
-      !Number.isFinite(port.approach.radius) || port.approach.radius <= 0)
+      !Number.isFinite(port.approach.radius) || port.approach.radius <= 0 || port.approach.reach!==undefined && !(port.approach.reach>=port.approach.radius && port.approach.reach<=2000))
     throw new Error('Invalid port record '+port.id);
   if (port.services.bar) {
     if (bars.has(port.services.bar.name)) throw new Error('Duplicate bar name at '+port.id);
@@ -93,14 +96,16 @@ export function warrantFine(account,systemId) {
 export const MAX_ORDER_JUMP=10000;
 export function serviceOrder(pilot, order, world, context) {
   const testPurchase=world?.testMode && ['buyFleetHull','tradeHull','switchHull','buyOutfit','fitItem','storeItem','storeFactory','swapFactory','rearm','loadReserve','refit','installRetrofit','installRetrofitWeapon','swapRetrofitWeapon','removeRetrofit'].includes(order?.action);
-  if (!pilot?.docked || (world?.tradeRestricted && !testPurchase) || !order || !Number.isSafeInteger(order.id) || order.id<=pilot.account.lastOrder || order.id>(pilot.account.lastOrder??0)+MAX_ORDER_JUMP) return;
+  if (!pilot?.docked || !order || !Number.isSafeInteger(order.id) || order.id<=pilot.account.lastOrder || order.id>(pilot.account.lastOrder??0)+MAX_ORDER_JUMP) return;
+  // A refusal always says why: the desk may still show the button for a moment after the port closes.
+  if(world?.tradeRestricted && !testPurchase){pilot.account.lastOrder=order.id;pilot.account.receipt='Trade is suspended at this port. Nothing was bought or sold.';return;}
   if(world?.privatePort && !authorizedLocation(pilot.account,world.permit))return;
   // The ancients have left (patron-departure.mjs): their homeworld berths no longer trade. The pilot is moved out on the next tick.
   if(world?.privatePort && !patronRoadOpen(worldRegions.get(world)?.missionGraph,world.permit)){pilot.account.receipt='The '+(world.name||'homeworld')+' berth is closed. Its makers have gone beyond the Rim.';return;}
   const port=world?.privatePort ?? portById.get(pilot.portId);
   if(port?.id!==pilot.portId)return;
   if (!port || (world && world.systemId!==port.systemId)) return;
-  if(world?.sites.find(site=>site.id===port.id)?.destroyed)return;
+  if(world?.sites.find(site=>site.id===port.id)?.destroyed){pilot.account.lastOrder=order.id;pilot.account.receipt='This port is out of service. Nothing was bought or sold.';return;}
   const baseServices=testPurchase ? testHangar(port.services) : port.services;
   // P5: effectiveMissionStock is world.missionStock itself unless war intensity 3 adds military outfits as unavailable.
   const stockPolicy=world&&effectiveMissionStock(world);
@@ -130,7 +135,7 @@ export function serviceOrder(pilot, order, world, context) {
     if (a.credits<fine) {a.receipt='Insufficient credits to settle the local warrant.';return;}
     a.credits-=fine;a.localHeat[port.systemId]=0;
     clearNavyMark(world,a,port.systemId);// the owning navy forgets the recent attack too (owner 2026-12-04)
-    a.receipt='Local warrant cleared.'+(services.hangar?' Hangar services restored.':'');a.lawNotice=a.receipt;
+    a.receipt='Local warrant cleared.'+(services.hangar?' Hangar services restored.':'');a.lawNotice=goodNews(a.receipt);
     return;
   }
   if (order.action==='settlePsiFine') {
@@ -147,7 +152,7 @@ export function serviceOrder(pilot, order, world, context) {
     return;
   }
   if(commodityOrder(pilot,order,world,port))return;
-  if (!testPurchase && (a.localHeat?.[port.systemId] || 0)>=2 && ['purchaseHull','redeemCertificate','fitItem','refit','loadReserve'].includes(order.action)) {
+  if (!testPurchase && (a.localHeat?.[port.systemId] || 0)>=2 && ['purchaseHull','fitItem','refit','loadReserve'].includes(order.action)) {
     a.receipt='Local warrant: the hangar refused your exchange or refit.';return;
   }
   switch(order.action) {
@@ -201,13 +206,9 @@ export function serviceOrder(pilot, order, world, context) {
     case 'storeItem':
       if(services.hangar && inventoryOrder(pilot,order))return;
       break;
-    case 'redeemCertificate':
     case 'purchaseHull': {
-      const certificate=order.action==='redeemCertificate' && a.items?.find(i=>i.id===order.itemId && i.category==='certificate' && !isProtectedProperty(i));
-      if(order.action==='redeemCertificate' && !certificate)break;
-      const requestedHull=certificate?certificate.template:order.hullId;
-      const sale=shipSales.find(s=>s.hullId===requestedHull);
-      const price=certificate?0:sale?exchangePrice(pilot,sale):Infinity;
+      const sale=shipSales.find(s=>s.hullId===order.hullId);
+      const price=sale?exchangePrice(pilot,sale):Infinity;
       if (!services.hangar || !sale || !eligibleSale(pilot,sale) || sale.hullId===pilot.hullId || a.credits<price) break;
       const fit=describePilotFit(pilot,sale.loadoutId);
       if(!storageChangeAllowed(pilot,{...a,hardwareMounts:{},installedItemId:undefined},fit)){a.receipt='The new ship cannot carry your stored outfits. Free outfit mass first.';return;}
@@ -224,7 +225,6 @@ export function serviceOrder(pilot, order, world, context) {
       next.mountAmmo=carryMountAmmo(pilot,fit);
       next.capacitor=clampCapacitor(pilot.capacitor,next.maxCapacitor);
       a.credits-=price;
-      if(certificate)a.items=a.items.filter(i=>i.id!==certificate.id);
       Object.assign(pilot,next);delete pilot.hullScars;delete a.hardwareMounts;delete a.activeRetrofit;delete a.installedItemId;
       a.activeShipId=(a.activeShipId??'ship-'+(pilot.legalId||pilot.id))+'-exchange-'+order.id;
       delete a.activeShipProvenance;

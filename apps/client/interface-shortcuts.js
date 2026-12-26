@@ -20,6 +20,10 @@ export function assignHudKeys(controls,keys=hudKeys,fixedKeyOf=el=>el.dataset?.f
   return result;
 }
 
+// Menu keys go out in page order. Controls marked data-key-first come before the rest, so the keys of a menu's tabs and
+// of its footer stay the same whichever page is shown.
+export const menuKeyOrder=controls=>[...controls].sort((a,b)=>Number(b.dataset.keyFirst!==undefined)-Number(a.dataset.keyFirst!==undefined));
+
 export function installInterfaceShortcuts({activateFlight}){
   const hud=document.getElementById('hud'),port=document.getElementById('port'),brief=document.getElementById('brief');
   const selector='button, summary, a[href], [role="button"]';
@@ -58,7 +62,7 @@ export function installInterfaceShortcuts({activateFlight}){
     page=flight?0:Math.min(page,pageCount-1);
     const start=page*keys.length;
     if(flight)for(const [el,key] of assignHudKeys(controls,keys))active.set(el,key);
-    else [...controls].slice(start,start+keys.length).forEach((el,i)=>active.set(el,keys[i]));
+    else menuKeyOrder(controls).slice(start,start+keys.length).forEach((el,i)=>active.set(el,keys[i]));
     pages.hidden=flight || pageCount===1;
     if(!pages.hidden){
       if(pages.parentNode!==root)root.append(pages);

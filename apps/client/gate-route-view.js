@@ -1,4 +1,3 @@
-import {gateApproachDistance} from '../../packages/sim/jump-timing.mjs';
 import {gateClipZ} from '../../packages/sim/jump-timing.mjs';
 import {gateLocal,gatePoint,gateYawOf} from '../../packages/sim/gate-frame.mjs';
 
@@ -14,13 +13,49 @@ export function gateLabelScale(distance,fov,viewportHeight) {
   return Math.min(20,Math.max(.05,gateLabelPixels*worldPerPixel/labelBaseHeight));
 }
 
-// Route furniture at a gate: a name label above the ring, a highlighted approach lane in front of it for
-// the pilot whose route uses the gate, and the flash at the vortex mouth when a ship enters or emerges.
+// Where the label goes so it never covers the reticle block (reticle, weapon labels, collision warning). Screen
+// pixels, y down; `label` is centred on x,y. A label centred above `pivotY` is lifted over the block, one below it
+// is pushed under. The move eases in from the sides, and the label is faded out while it changes over, so nothing
+// jumps as the pilot steers. Near `topLimit` (the HUD band) a lifted label fades away.
+export function gateLabelClear({x,y,width,height},block,pivotY,topLimit) {
+  const gap=6,sideRamp=60,fade=24,unit=value=>Math.min(1,Math.max(0,value));
+  if(!block)return {y,alpha:1};
+  const side=unit(1-Math.max(0,block.left-(x+width/2),x-width/2-block.right)/sideRamp);
+  const up=y<=pivotY;
+  const need=up?y+height/2-(block.top-gap):block.bottom+gap-(y-height/2);
+  if(!(side>0 && need>0))return {y,alpha:1};
+  const away=Math.abs(y-pivotY)/fade,move=need*side*unit(2*away),moved=up?y-move:y+move;
+  const alpha=1-side*(1-unit(2*away-1));
+  return {y:moved,alpha:up?alpha*unit((moved-topLimit)/fade):alpha};
+}
+
+// The reticle block in CSS pixels, from the flight HUD's own elements. Its size is read ten times a second (a layout
+// read); its place follows the reticle's translate every frame.
+function reticleBlockReader() {
+  let box=null,readAt=-Infinity;
+  return ()=>{
+    const reticle=globalThis.document?.getElementById('reticle');
+    if(!reticle || reticle.hidden)return null;
+    const [x,y]=String(reticle.style.translate).split(' ').map(parseFloat);
+    if(!Number.isFinite(x) || !Number.isFinite(y))return null;
+    const now=performance.now();
+    if(now-readAt>100) {
+      readAt=now;
+      const own=reticle.getBoundingClientRect(),cx=own.left+own.width/2,cy=own.top+own.height/2;
+      const rects=[own,...[...reticle.children].map(child=>child.getBoundingClientRect()).filter(r=>r.width>0 && r.height>0)];
+      box={left:Math.min(...rects.map(r=>r.left))-cx,right:Math.max(...rects.map(r=>r.right))-cx,
+        top:Math.min(...rects.map(r=>r.top))-cy,bottom:Math.max(...rects.map(r=>r.bottom))-cy};
+    }
+    return box && {left:x+box.left,right:x+box.right,top:y+box.top,bottom:y+box.bottom,centreY:y};
+  };
+}
+
+// Route furniture at a gate: a name label above the gate and the flash at the vortex mouth when a ship enters or emerges.
 // Visual only. `B` is the scene's Babylon namespace object (see scene.js).
 export function createGateRouteView(B,scene) {
-  const ink=new B.Color3(.45,.92,.98);
-  let label,labelTexture,labelText='',labelWanted=false,labelAnchor=null,gateAt=null,lane,ring,flash,laneMaterial,flashMaterial,shown=false,reduced=false;
+  let label,labelTexture,labelText='',labelWanted=false,labelAnchor=null,gateAt=null,flashMaterial,shown=false;
   const flashes=new Map();
+  const reticleBlock=reticleBlockReader();
   const flashBlue=new B.Color3(.85,.97,1),flashOrange=new B.Color3(1,.72,.34);
 
   function build() {
@@ -32,13 +67,7 @@ export function createGateRouteView(B,scene) {
     labelMaterial.opacityTexture=labelTexture;labelMaterial.disableLighting=true;labelMaterial.backFaceCulling=false;
     label=B.MeshBuilder.CreatePlane('gate route label',{width:420,height:52.5},scene);
     label.material=labelMaterial;label.billboardMode=B.Mesh.BILLBOARDMODE_ALL;label.isPickable=false;
-    laneMaterial=new B.StandardMaterial('gate route lane',scene);
-    laneMaterial.emissiveColor=ink;laneMaterial.disableLighting=true;laneMaterial.alpha=.3;laneMaterial.backFaceCulling=false;
-    lane=B.MeshBuilder.CreateBox('gate approach lane',{width:10,height:1.2,depth:gateApproachDistance-40},scene);
-    lane.material=laneMaterial;lane.isPickable=false;
-    ring=B.MeshBuilder.CreateTorus('gate staging ring',{diameter:240,thickness:3,tessellation:64},scene);
-    ring.rotation.x=Math.PI/2;ring.material=laneMaterial;ring.isPickable=false;
-    label.setEnabled(false);lane.setEnabled(false);ring.setEnabled(false);
+    label.setEnabled(false);
   }
 
   // Keep the label at a bounded on-screen size: scale it with camera distance, and pin it inside the viewport
@@ -56,11 +85,21 @@ export function createGateRouteView(B,scene) {
     const half=gateLabelPixels/2+10;
     // Off screen or under the top HUD band: hide rather than pin over the header (seen at ~200 m from the gate).
     if(projected.x<half||projected.x>width-half||projected.y<height*.14||projected.y>height-half){label.setEnabled(false);return;}
-    // Stay at the world anchor above the ring. (A screen-to-ray round trip misplaced the label on high-DPI
-    // displays, where render pixels and picking coordinates differ by the hardware scaling level.)
-    label.position.copyFrom(labelAnchor);
-    label.scaling.setAll(gateLabelScale(distance,camera.fov,height));
-    label.setEnabled(true);
+    // Stay at the world anchor above the gate, moved only along the camera's up to clear the reticle. (A screen-to-ray
+    // round trip misplaced the label on high-DPI displays, where render pixels and picking coordinates differ by the
+    // hardware scaling level.)
+    const scale=gateLabelScale(distance,camera.fov,height);
+    const depth=B.Vector3.Dot(labelAnchor.subtract(eye),camera.getDirection(new B.Vector3(0,0,1)));
+    const worldPerPixel=2*depth*Math.tan(camera.fov/2)/height;
+    const tall=labelBaseHeight*scale/worldPerPixel,pixel=1/engine.getHardwareScalingLevel();
+    const css=reticleBlock();
+    const block=css && {left:css.left*pixel,right:css.right*pixel,top:css.top*pixel,bottom:css.bottom*pixel};
+    const clear=gateLabelClear({x:projected.x,y:projected.y,width:tall*8,height:tall},block,
+      ((css?.centreY??0)+20)*pixel,height*.14);
+    label.position.copyFrom(labelAnchor.add(camera.getDirection(new B.Vector3(0,1,0)).scale((projected.y-clear.y)*worldPerPixel)));
+    label.scaling.setAll(scale);
+    label.visibility=clear.alpha;
+    label.setEnabled(clear.alpha>0);
   }
 
   function paint(text) {
@@ -90,26 +129,20 @@ export function createGateRouteView(B,scene) {
   }
 
   return {
-    // label: text or ''; lane: whether to light the approach lane; gate: the gate site; reducedMotion: no pulsing.
-    sync(gate,text,laneOn,reducedMotion) {
-      reduced=!!reducedMotion;
-      if(!gate || (!text && !laneOn)){if(shown){label.setEnabled(false);lane.setEnabled(false);ring.setEnabled(false);shown=false;}labelWanted=false;return;}
+    // gate: the gate site; text: the label, or ''.
+    sync(gate,text) {
+      if(!gate || !text){if(shown){label.setEnabled(false);shown=false;}labelWanted=false;return;}
       build();
       shown=true;
-      paint(text || '');
-      labelWanted=!!text;
+      paint(text);
+      labelWanted=true;
       gateAt=new B.Vector3(gate.x,gate.y,gate.z);
-      const anchor=gatePoint(gate,0,190,gateClipZ),laneAt=gatePoint(gate,0,0,-gateApproachDistance/2-20),ringAt=gatePoint(gate,0,0,-gateApproachDistance);
+      const anchor=gatePoint(gate,0,190,gateClipZ);
       labelAnchor=new B.Vector3(anchor.x,anchor.y,anchor.z);
       placeLabel();
-      lane.setEnabled(!!laneOn);ring.setEnabled(!!laneOn);
-      lane.position.set(laneAt.x,laneAt.y,laneAt.z);lane.rotation.y=ring.rotation.y=gateYawOf(gate);
-      ring.position.set(ringAt.x,ringAt.y,ringAt.z);
     },
-    frame(elapsed) {
-      if(!shown || !laneMaterial)return;
-      placeLabel();
-      laneMaterial.alpha=reduced?.34:.24+.14*Math.sin(elapsed*3);
+    frame() {
+      if(shown)placeLabel();
     },
     // Flash at the vortex mouth in the ship's lane. amount is 0..1; 0 hides it.
     // x, y (and z when the gate is turned): where the ship is; the flash sits in its lane across the mouth.

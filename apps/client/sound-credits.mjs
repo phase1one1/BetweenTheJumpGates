@@ -1,14 +1,13 @@
-// "Sound credits" list in Settings, built from sound-credits.json (committed data: title, author, source URL, licence).
+// The Credits page of Settings, built from sound-credits.json (committed data: title, author, source URL, licence).
 // Pure DOM building: the document and the credits are passed in, so a Node test can check it.
 export function creditLines(credits){
   return credits.required.map(c=>({text:`"${c.title}" by ${c.author}, ${c.licence}. Edited for the game. ${c.use}.`,source:c.source,licenceUrl:c.licenceUrl}));
 }
-// Insert a collapsed "Sound credits" section after the settings guide (once). Returns false when there is no place for it.
+// Fill the Credits page (once). Returns false when there is no place for it.
 export function mountSoundCredits(credits,doc=globalThis.document){
-  const anchor=doc?.querySelector?.('#settings .settings-guide');
-  if(!anchor || doc.getElementById('soundCredits'))return false;
-  const box=doc.createElement('details');box.id='soundCredits';
-  const summary=doc.createElement('summary');summary.textContent='Sound credits';box.append(summary);
+  const page=doc?.getElementById?.('settingsCredits');
+  if(!page || doc.getElementById('soundCredits'))return false;
+  const box=doc.createElement('div');box.id='soundCredits';
   const list=doc.createElement('ul');
   for(const line of creditLines(credits)){
     const item=doc.createElement('li');item.append(line.text+' ');
@@ -28,5 +27,5 @@ export function mountSoundCredits(credits,doc=globalThis.document){
     const link=doc.createElement('a');link.href=credits.music.source;link.textContent='Source';link.target='_blank';link.rel='noopener noreferrer';
     music.append(link);box.append(music);
   }
-  anchor.after(box);return true;
+  page.append(box);return true;
 }

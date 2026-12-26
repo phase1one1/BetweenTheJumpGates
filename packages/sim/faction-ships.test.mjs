@@ -102,7 +102,7 @@ test('a package never bypasses licence, training, commission or issuing port',()
     buy({action:'purchaseHull'});
     if(sale.minPilotLevel){a.training.xp=0;buy();a.training.xp=pilotTrainingXpForLevel(sale.minPilotLevel);}
     if(sale.faction==='ranger'){a.rangerCommissionWithdrawn=true;buy();}
-    if(sale.vendor){a.missionLicenses={};buy();}
+    if(sale.level>2){a.missionLicenses={};buy();}// a Trusted pilot already holds the basic licence
     assert.equal(a.credits,start,sale.name);
     assert.equal(a.parkedShips?.length??0,0);
   }

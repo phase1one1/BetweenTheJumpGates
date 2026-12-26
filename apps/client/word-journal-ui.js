@@ -1,6 +1,6 @@
 // The Journal's "Word" tab (docs/plans/word-of-mouth.md). The server sends ids and state; they are joined here with the authored catalogue
-// (venue-word-join.mjs). Order: the tip, the missing ships, two stories, open word someone still wants, then told or finished word and
-// Who's who, both collapsed. `line`, `navigateButton` and `disclosure` are the Journal's own helpers (open state and focus survive redraws).
+// (venue-word-join.mjs). Order: the questions to work out (casebook-ui.js), the tip, the missing ships, two stories, open word someone still wants, then questions that
+// are over, told or finished word and Who's who, all collapsed. `line`, `navigateButton` and `disclosure` are the Journal's own helpers (open state and focus survive redraws).
 import {noteRedraw} from './redraw-watch.js';
 import {venueWord,wordThreads,primers} from '../../content/systems/venue-word.mjs';
 import {joinWordJournal} from '../../packages/sim/venue-word-join.mjs';
@@ -8,7 +8,7 @@ import {CLOSES} from './venue-word-ui.js';
 
 const catalogue={venueWord,wordThreads,primers};
 
-export function renderWordJournal(root,slim,{line,navigateButton,disclosure}){
+export function renderWordJournal(root,slim,{line,navigateButton,disclosure,casebook}){
   noteRedraw('word-journal');
   root.replaceChildren();
   const word=joinWordJournal(slim,catalogue);
@@ -30,6 +30,8 @@ export function renderWordJournal(root,slim,{line,navigateButton,disclosure}){
     else if(piece.wants)takers(card,piece.wants,piece.closes,piece.quiet);
     return card;
   };
+  const cases=slim.cases??[];
+  casebook?.open(root,cases);
   if(word.tip){
     const tip=line(root,'section',undefined,'word-tip');
     line(tip,'h3','Worth a look');
@@ -77,6 +79,7 @@ export function renderWordJournal(root,slim,{line,navigateButton,disclosure}){
   const singles=word.held.filter(piece=>!piece.conflict);
   const open=singles.filter(piece=>piece.wants?.length),past=singles.filter(piece=>!piece.wants?.length);
   if(open.length){const section=line(root,'section',undefined,'word-held');line(section,'h3','Word someone still wants');for(const piece of open)pieceCard(section,piece);}
+  casebook?.past(root,cases);
   if(past.length){
     const folder=disclosure(root,'word:past','Told or finished ('+past.length+')');
     for(const piece of past){

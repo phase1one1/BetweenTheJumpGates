@@ -19,8 +19,8 @@ function settleFinale(id,{replay=false,outcome='success'}={}){
   for(const pilot of pilots)collectSharedRewards(region,run,pilot);
   return c;
 }
-test('chapter finales award one banked reset per worker, disclosed on the result even without a year change',()=>{
-  for(const [id,number] of [['ch1-chrysalis',1],['ch2-twilight',2],['ch3-shadow-dancing',3],['ch4-endgame',4],['ch5-fall',5]]){
+test('chapters 3 and 5 award one banked reset per worker, disclosed on the result even without a year change',()=>{
+  for(const [id,number] of [['ch3-shadow-dancing',3],['ch5-fall',5]]){
     const {region,run,pilots}=settleFinale(id);
     for(const pilot of pilots.slice(0,2)){
       const {account}=pilot;
@@ -38,14 +38,26 @@ test('chapter finales award one banked reset per worker, disclosed on the result
     }
   }
 });
-test('failed finales, replays and ordinary missions grant no reset',()=>{
-  for(const [id,options] of [['ch4-endgame',{outcome:'failure'}],['ch4-endgame',{replay:true}],['ch2-geometry',{}]]){
+test('other chapters, failed finales, replays and ordinary missions grant no reset',()=>{
+  for(const [id,options] of [['ch1-chrysalis',{}],['ch2-twilight',{}],['ch4-endgame',{}],['ch3-shadow-dancing',{outcome:'failure'}],['ch3-shadow-dancing',{replay:true}],['ch2-geometry',{}]]){
     const {pilots}=settleFinale(id,options);
     for(const {account} of pilots){
       assert.equal(trainingView(account).resets,0);
       assert.equal(account.missionResult.skillResetChapter,undefined);
       if(options.outcome==='failure')assert.equal(account.missionResult.chapterEnd,undefined);
     }
+  }
+});
+test('banked resets survive a finale already paid for, and a new paying one adds only itself',()=>{
+  for(const [id,paid,expected] of [['ch3-shadow-dancing',[1,2,3],3],['ch5-fall',[1,2,3],4]]){
+    const c=fixture(),{region,run,pilots,finish}=c,[first]=pilots;
+    first.account.training={xp:0,revision:0,ranks:{},cooldowns:{},resets:3,resetChapters:paid};
+    const definition=missionDefinitions.find(m=>m.id===id);
+    Object.assign(run,{definitionId:id,definitionSnapshot:definition,title:definition.title});
+    admitSharedRewards(region,run,pilots);run.stage='success';finalizeSharedRewards(region,run,finish);
+    collectSharedRewards(region,run,first);
+    assert.equal(trainingView(first.account).resets,expected,id);
+    assert.equal(first.account.missionResult.skillResets,expected===4?4:undefined);
   }
 });
 test('an old default roll stays sealed and an unfilled slot uses the current default odds',()=>{
@@ -114,7 +126,7 @@ test('failed, replay and historical frozen claims do not award training XP',()=>
 });
 test('training XP, chapter reset and payment flags roll back with a failed mission transaction',()=>{
   const c=fixture(),p=c.pilots[0];
-  c.run.definitionSnapshot=missionDefinitions.find(m=>m.id==='ch4-endgame');
+  c.run.definitionSnapshot=missionDefinitions.find(m=>m.id==='ch3-shadow-dancing');
   c.run.definitionId=c.run.definitionSnapshot.id;
   admitSharedRewards(c.region,c.run,[p]);finalize(c);
   assert.throws(()=>missionTransaction(c.region,()=>collectSharedRewards(c.region,c.run,p),()=>{throw Error('disk');}),/disk/);

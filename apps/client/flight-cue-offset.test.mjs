@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {captionOffset} from './flight-cue-offset.mjs';
+import test from 'node:test';import assert from 'node:assert/strict';import {captionOffset,crowded} from './flight-cue-offset.mjs';
 const viewport={width:1280,height:720}, groups=[{left:330,right:520,top:590,bottom:680},{left:542,right:800,top:590,bottom:680}];
 const box=(left,top,width=170,height=28)=>({left,top,right:left+width,bottom:top+height});
 test('only intersecting chase captions move above their conflicting instruments',()=>{assert.equal(captionOffset(box(10,300),groups,viewport),null);const source=box(600,620),offset=captionOffset(source,groups,viewport);assert.deepEqual(offset,{x:0,y:-63});assert.equal(source.top+offset.y+28,585);});
@@ -33,4 +33,10 @@ test('a transmission edge cue clears the route and distress panels',()=>{
   for(const b of [box(u.x-13,u.y-13,26,26),box(u.caption.left,u.caption.top,size.w,size.h)])
    assert.ok(obstacles.every(o=>b.right<=o.left||b.left>=o.right||b.bottom<=o.top||b.top>=o.bottom));
  }
+});
+
+test('a secondary label knows when its full form would cover a warning or another label',()=>{
+  const warning={left:560,top:400,right:720,bottom:440};
+  assert.equal(crowded({x:640,y:405},'Target · Raider · 120 m',[warning]),true);
+  assert.equal(crowded({x:640,y:500},'Target · Raider · 120 m',[warning]),false);
 });

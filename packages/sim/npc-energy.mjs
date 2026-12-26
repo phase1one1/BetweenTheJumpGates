@@ -13,7 +13,7 @@ import captainRules from '../../content/systems/npc-captains.json' with {type:'j
 // reference player drive: the Kestrel escort for fighter-class hulls, the Meridian shuttle for everything else.
 export const NPC_ALLOCATION=Object.freeze({engines:.42,defenses:.18,weapons:.40});
 export const NPC_CAPACITY=100;
-const fighterHulls=new Set(['starfury','psi-starfury','thunderbolt','shadow-fighter','frazi','sentri','nial','salt-jackal','kestrel','vorlon-fighter']);
+const fighterHulls=new Set(['starfury','psi-starfury','thunderbolt','shadow-fighter','frazi','sentri','nial','salt-jackal','kestrel','vorlon-fighter','gallery-scout','gallery-breacher']);
 // Capital hulls (isCapitalHull, class scale capitalClassScale) get a reactor derived from hull scale s and fed through the same
 // driveCapability path as a player drive (reactor -> weaponPower -> recharge and cooldown). Reactor and
 // essential load scale with hull volume (s^3); the weapon rating scales with emitter area (s^2), so

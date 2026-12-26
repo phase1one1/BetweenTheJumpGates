@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {createRequire} from 'node:module';
-import {mkdtemp,rm,writeFile} from 'node:fs/promises';
+import {mkdtemp,readFile,rm,writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -14,7 +14,8 @@ import {startHost} from './main.mjs';
 
 const poll=async(predicate)=>{for(let i=0;i<100;i++){if(predicate())return;await new Promise(resolve=>setTimeout(resolve,30));}throw Error('Timed out waiting for room state');};
 // The live room can refresh docked market observations on any tick after a pilot returns.
-const accountWithoutPortIntel=({portIntel,portIntelRevision,...account})=>account;
+// Port news and the flight clock (career) belong to the live world, which runs on during a replay.
+const accountWithoutPortIntel=({portIntel,portIntelRevision,career,...account})=>account;
 const request=(room,action,fields={})=>new Promise((resolve,reject)=>{
   const timer=setTimeout(()=>{off();reject(Error('Timed out waiting for '+action));},5000);
   const off=room.onMessage('campaignReplay',message=>{if(message.action===action){clearTimeout(timer);off();resolve(message);}});
@@ -28,7 +29,7 @@ test('SDK replay ticket isolates the parked seat, expires after use, and restore
   const oldSocket=globalThis.WebSocket;globalThis.WebSocket=createRequire(import.meta.resolve('@colyseus/sdk'))('ws');
   const {Client}=await import('@colyseus/sdk');let server;
   t.after(async()=>{await server?.gracefullyShutdown(false);globalThis.WebSocket=oldSocket;await rm(root,{recursive:true,force:true});});
-  ({server}=await startHost({B5_PORT:String(port),B5_PUBLIC_ORIGIN:origin,B5_INVITE:invite,B5_DIAG_LOG:'0'},root));
+  ({server}=await startHost({B5_PORT:String(port),B5_PUBLIC_ORIGIN:origin,B5_INVITE:invite,B5_DIAG_DIR:join(root,'diag')},root));
   const connect=()=>new Client(origin+'/game',{headers:{Origin:origin}});
   const captain=await connect().joinOrCreate('epsilon',{invite,name:'Captain'});
   const other=await connect().joinOrCreate('epsilon',{invite,name:'Other'});
@@ -65,6 +66,9 @@ test('SDK replay ticket isolates the parked seat, expires after use, and restore
   assert.equal(replayRoom.region.missionGraph.runs.length,1);
   assert.notEqual(replayRoom.region.testMode,true);assert.notEqual(replayRoom.region.fullMomentum,true);
   assert.deepEqual(pilot.account,account);assert.deepEqual([pilot.x,pilot.y,pilot.z,pilot.hull,pilot.portId],position);
+  // A replay writes to the campaign's diagnostic log, under its own name.
+  replayRoom.diagLog.serverError(new Error('replay check'),'test');await replayRoom.diagLog.flush();
+  assert.match(await readFile(replayRoom.diagLog.file,'utf8'),/"room":"campaign-replay".*replay check/);
   const run=replayRoom.region.missionGraph.runs[0];run.stage='failure';run.epilogue='Replay failed.';
   await poll(()=>local.region.missionGraph.replayOutcomes?.['completed-replay-fixture']);
   assert.equal(local.region.missionGraph.replayOutcomes['completed-replay-fixture'].status,'failure');

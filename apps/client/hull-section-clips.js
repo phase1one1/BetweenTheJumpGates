@@ -34,6 +34,29 @@ export function clipSectionMaterials(meshes,low,high,own){
   return {planes,mats:[...copies.values()]};
 }
 
+// Whether a hull-local box reaches the kept side of a cut. A mesh is only
+// drawn in a piece that can contain it. A long continuous skin may be shared,
+// while a wingtip or nozzle stays with its single piece.
+export function touchesCut({min,max},cut,sign){
+  if(!cut)return true;
+  const {n,point,z:along=0}=cut;
+  const x=sign*n.x>0?min.x:max.x;
+  const y=sign*n.y>0?min.y:max.y;
+  const z=sign*n.z>0?min.z:max.z;
+  return sign*(n.x*(x-(point?.x??0))+n.y*(y-(point?.y??0))+n.z*(z-(point?.z??along)))<=0;
+}
+
+// The box of a mesh in the frame whose inverse world matrix is given.
+export function boundsWithin(mesh,inverse){
+  const relative=mesh.computeWorldMatrix(true).multiply(inverse);
+  const min=new Vector3(Infinity,Infinity,Infinity),max=new Vector3(-Infinity,-Infinity,-Infinity),point=new Vector3();
+  for(const corner of mesh.getBoundingInfo().boundingBox.vectors){
+    Vector3.TransformCoordinatesToRef(corner,relative,point);
+    min.minimizeInPlace(point);max.maximizeInPlace(point);
+  }
+  return {relative,min,max};
+}
+
 // Adjacent pieces use opposite sides of a shared hull-local cut. Move each
 // plane into the section's current world frame as its piece spins away.
 export function placeSectionPlane(cut,sign,matrix,plane,scratch){

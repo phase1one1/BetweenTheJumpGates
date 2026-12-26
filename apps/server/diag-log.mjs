@@ -70,7 +70,7 @@ export function cleanClientRecord(raw){
   const out={kind:raw.kind,clientTime:text(raw.time,40),durationMs:num(raw.durationMs),ongoing:flag(raw.ongoing),ended:flag(raw.ended),source:text(raw.source,40),
     message:text(raw.message,300),stack:text(raw.stack,600),tick:num(raw.tick),systemId:text(raw.systemId,64),primaryHeld:flag(raw.primaryHeld),secondaryHeld:flag(raw.secondaryHeld),
     weapon:text(raw.weapon,64),targetId:text(raw.targetId,64),targetKind:text(raw.targetKind,32),activeMeshes:num(raw.activeMeshes),totalMeshes:num(raw.totalMeshes),
-    particleSystems:num(raw.particleSystems),activeParticleSystems:num(raw.activeParticleSystems),asteroidMeshes:num(raw.asteroidMeshes),visibleRocks:num(raw.visibleRocks),
+    particleSystems:num(raw.particleSystems),activeParticleSystems:num(raw.activeParticleSystems),asteroidMeshes:num(raw.asteroidMeshes),
     usedJSHeapSize:num(raw.usedJSHeapSize),materials:num(raw.materials),textures:num(raw.textures),
     counter:text(raw.counter,40),start:num(raw.start),end:num(raw.end),count:num(raw.count),panel:text(raw.panel,64)};
   for(const key of Object.keys(out))if(out[key]===undefined)delete out[key];
@@ -95,31 +95,58 @@ export function commitRecord(record){
   return out;
 }
 
-export function createDiagLog({env=process.env,now=()=>new Date(),warn=message=>console.warn(message)}={}){
+// One process steps every room, back to back whenever its timers fire, so a slow step in one room holds up all the others. What is logged is
+// therefore the whole fire: how long all rooms took together and which of them took it. Kept per log file, like the writers.
+const fires=new Map(); // log file -> {steps, start, end, rooms: Map(room -> ms), open, close}
+function fireFor(file){
+  const key=resolve(file);
+  if(!fires.has(key))fires.set(key,{steps:0,end:undefined,rooms:new Map(),open:false,close(){}});
+  return fires.get(key);
+}
+
+/** room: the name every line of this log carries, so rooms that share one file can be told apart. */
+export function createDiagLog({env=process.env,room,now=()=>new Date(),warn=message=>console.warn(message)}={}){
   if(env.B5_DIAG_LOG==='0')return {enabled:false,flush(){},clientDiag(){},serverError(){},seat(){},serverTick(){},checkpoint(){},commit(){},timeTick:fn=>fn,timeCheckpoint:fn=>fn};
   const file=diagLogPath(env),save=env.B5_DEV_SAVE?String(env.B5_DEV_SAVE):'temporary';
   let warned=false;
   function warning(error){if(!warned){warned=true;try{warn('Diagnostic log: '+(error?.message??error));}catch{}}}
   const lastClientAt=new Map();
   // Normal writes and rotation are asynchronous and serialized per path.
-  function flush(){return writers.get(resolve(file))?.flush()??Promise.resolve();}
+  function flush(){fires.get(resolve(file))?.close();return writers.get(resolve(file))?.flush()??Promise.resolve();}
   function append(line){
     try{
-      const data=JSON.stringify({time:now().toISOString(),save,...line})+'\n';
+      const data=JSON.stringify({time:now().toISOString(),save,room,...line})+'\n';
       writerFor(file,warning).append(data);
     }catch(error){warning(error);}
   }
-  const timed=(kind,threshold,fn,gapKind)=>{
-    let previousEnd;
+  const timed=(kind,threshold,fn)=>(...args)=>{
+    const start=performance.now();
+    try{return fn(...args);}
+    finally{const ms=performance.now()-start;if(ms>threshold)append({kind,durationMs:num(ms)});}
+  };
+  function closeFire(fire){
+    if(!fire.open)return;
+    fire.open=false;
+    const ms=fire.end-fire.start,rooms=[...fire.rooms].sort((a,b)=>b[1]-a[1]);
+    if(ms>SLOW_TICK_MS)append({kind:'server-tick',durationMs:num(ms),steps:fire.steps,room:rooms[0]?.[0],
+      ...(rooms.length>1&&{rooms:Object.fromEntries(rooms.slice(0,6).map(([name,spent])=>[name,num(spent)]))})});
+  }
+  // The timers of one fire all run before the next setImmediate. A gap counts only for a room that has stepped before: the time
+  // before a room opened is no stall.
+  const timedStep=fn=>{
+    let stepped=false;
     return (...args)=>{
-      const start=performance.now();
-      if(gapKind && previousEnd!==undefined && start-previousEnd>threshold)
-        append({kind:gapKind,durationMs:num(start-previousEnd)});
+      const fire=fireFor(file),start=performance.now(),name=room??'room';
+      if(!fire.open){
+        if(stepped&&start-fire.end>SLOW_TICK_MS)append({kind:'server-tick-gap',durationMs:num(start-fire.end),room:'host'});
+        Object.assign(fire,{open:true,start,steps:0,rooms:new Map(),close:()=>closeFire(fire)});
+        setImmediate(fire.close);
+      }
+      stepped=true;
       try{return fn(...args);}
       finally{
-        previousEnd=performance.now();
-        const ms=previousEnd-start;
-        if(ms>threshold)append({kind,durationMs:num(ms)});
+        fire.end=performance.now();fire.steps++;
+        fire.rooms.set(name,(fire.rooms.get(name)??0)+fire.end-start);
       }
     };
   };
@@ -155,8 +182,8 @@ export function createDiagLog({env=process.env,now=()=>new Date(),warn=message=>
      * a retry (normal confirmations take 25-60 ms and are not logged, so the log does not fill up).
      */
     commit:(record)=>{const line=commitRecord(record);if(!line)return;if(line.kind==='commit-confirmed'&&!(line.ms>=SLOW_COMMIT_MS||line.attempts>1))return;append(line);},
-    /** Track both callback runtime and time from the end of one simulation callback to the next start. */
-    timeTick:fn=>timed('server-tick',SLOW_TICK_MS,fn,'server-tick-gap'),
+    /** Time a room's simulation step. One line per timer fire of all rooms, and one for a long wait between two fires. */
+    timeTick:timedStep,
     timeCheckpoint:fn=>timed('checkpoint',SLOW_CHECKPOINT_MS,fn)
   };
 }

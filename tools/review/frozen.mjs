@@ -1,0 +1,102 @@
+// The frozen source of a review run. A review and its film take up to forty minutes, and the game may be edited meanwhile. So every run works
+// in its own copy of the source, as it stood at the start: tracked files with their uncommitted edits, and new files that git does not ignore.
+//   const copy=await freeze(root)      {folder, label, files, megabytes, seconds}: run everything with `folder` as its working directory
+//   removeCopy(copy.folder)            at the end, also after a failure
+// Copied and not served through import (scripts/test-snapshot.mjs), because much is read as a file: index.html and the client's JSON
+// (tools/playtest/browser.mjs), the design cards, the list of harness files behind its hash, and everything Vite builds the client from,
+// pictures and sounds included. Only what git ignores is linked: node_modules and the pinned Linux Node.
+// Results go to the live tree: places.mjs reads which one that is from frozen.json in the copy.
+import {spawnSync} from 'node:child_process';
+import {createHash} from 'node:crypto';
+import {existsSync,lstatSync,mkdirSync,readFileSync,readdirSync,realpathSync,rmdirSync,statSync,symlinkSync,unlinkSync,writeFileSync} from 'node:fs';
+import {copyFile,stat} from 'node:fs/promises';
+import {dirname,join} from 'node:path';
+import {hereIs,MARK} from './places.mjs';
+
+const TOP=new Set(['apps','packages','content','tools','scripts','assets','docs']),AT_ONCE=32,ROUNDS=5;
+// What no flight, build or page reads: drawings the game's own were made from, written plans and reviews (the sounds under evidence/ are built in), and the old saves of the tests.
+const UNREAD=/^(assets\/source|docs\/(?!missions\/|canon\/|reviews\/evidence\/)|packages\/sim\/fixtures\/saves)/;
+/** Does a review read this file? `path`: from the root, as git names it. Files at the root itself all count. */
+export const wanted=path=>!path.includes('/')||TOP.has(path.split('/')[0])&&!UNREAD.test(path);
+// The label says which version of the game was flown. The harness has a hash of its own (tools/playtest/version.mjs).
+const GAME=/^(apps|packages|content)\//;
+
+// A worktree made under Windows names its git folder the Windows way, which git under Linux cannot follow.
+const gitFolder=root=>{try{const found=/^gitdir: (.*?)\s*$/m.exec(readFileSync(join(root,'.git'),'utf8'))?.[1];return found&&hereIs(found)!==found?['--git-dir='+hereIs(found),'--work-tree='+root]:[];}catch{return [];}};
+const git=(root,...words)=>{const run=spawnSync('git',[...gitFolder(root),...words],{cwd:root,encoding:'utf8',maxBuffer:1<<28});if(run.status)throw Error('git '+words[0]+' failed: '+run.stderr);return run.stdout;};
+const list=text=>text.split('\0').filter(Boolean);
+const files=root=>[...new Set(list(git(root,'ls-files','-z','--cached','--others','--exclude-standard')))].filter(wanted);
+const edited=root=>[...list(git(root,'diff','HEAD','--name-only','--no-renames','-z')),...list(git(root,'ls-files','-z','--others','--exclude-standard'))].filter(path=>GAME.test(path)&&wanted(path));
+
+/** Copies the source of `root` into `folder`, and goes over it again until nothing was edited while it was being read: the copy is the tree at one moment. */
+export async function copySource(root,folder){
+  const have=new Map(),made=new Set(),dirty=new Set();let head='';
+  for(let round=0;round<ROUNDS;round++){
+    const names=files(root),here=new Set(names),now=git(root,'rev-parse','--short=8','HEAD').trim();let changed=now!==head;head=now;
+    for(const path of edited(root))dirty.add(path);
+    for(const path of have.keys())if(!here.has(path)){have.delete(path);unlinkSync(join(folder,path));changed=true;}
+    let next=0;await Promise.all(Array.from({length:AT_ONCE},async()=>{
+      while(next<names.length){
+        const path=names[next++],to=join(folder,path);let row;try{row=await stat(join(root,path));}catch{row=null;} // deleted, and the deletion not committed
+        const stamp=row?.isFile()?row.mtimeMs+'/'+row.size:null;if((have.get(path)?.stamp??null)===stamp)continue;
+        changed=true;if(!stamp){have.delete(path);unlinkSync(to);continue;}
+        const parent=dirname(to);if(!made.has(parent)){mkdirSync(parent,{recursive:true});made.add(parent);}
+        try{await copyFile(join(root,path),to);have.set(path,{stamp,size:row.size});}catch(error){if(existsSync(join(root,path)))throw error;}
+      }
+    }));
+    if(round&&!changed)return {head,dirty:[...dirty].sort(),files:have.size,bytes:[...have.values()].reduce((sum,row)=>sum+row.size,0)};
+  }
+  throw Error('The source is being changed all the time, so no copy of one moment could be made. Try again when the others are done.');
+}
+/** The name of the version in `folder`: the commit, and a hash of the edits in it. Flights are kept under this name. */
+export function labelOf(folder,head,dirty){
+  if(!dirty.length)return head;
+  const hash=createHash('sha256');for(const path of dirty){const file=join(folder,path);hash.update(path+'\0').update(existsSync(file)?readFileSync(file):'deleted').update('\0');}
+  return head+'dirty'+hash.digest('hex').slice(0,8);
+}
+
+const isLink=path=>{try{return lstatSync(path).isSymbolicLink();}catch{return false;}},unlink=path=>{try{rmdirSync(path);}catch{unlinkSync(path);}}; // a junction goes with rmdir, a Linux link with unlink
+/** Deletes a folder and never follows a link: what a junction or link points to stays as it is. (A delete that followed junctions once emptied the main checkout.) */
+export function removeTree(folder){
+  if(isLink(folder))return unlink(folder);
+  if(!existsSync(folder))return;
+  for(const row of readdirSync(folder,{withFileTypes:true})){const path=join(folder,row.name);
+    if(row.isSymbolicLink()||isLink(path))unlink(path);else if(row.isDirectory())removeTree(path);else unlinkSync(path);}
+  rmdirSync(folder);
+}
+const homeOf=root=>join(root,'.tmp/mission-review/.source'),markerOf=folder=>folder+'.json';
+/** Removes one copy: the links first, then the files, then the note that says whose it was. Tries again while a program that is just ending still holds a file. */
+export function removeCopy(folder){
+  for(let i=0;;i++)try{
+    for(const link of [join(folder,'node_modules'),...(existsSync(join(folder,'.toolchain'))?readdirSync(join(folder,'.toolchain')).map(name=>join(folder,'.toolchain',name)):[])])if(isLink(link))unlink(link);
+    removeTree(folder);if(existsSync(markerOf(folder)))unlinkSync(markerOf(folder));return true;
+  }catch(error){if(i>=10){console.error(`The frozen copy could not be removed (${error.code??error.message}): ${folder}. The next review clears it.`);return false;}Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,300);}
+}
+const alive=pid=>{try{process.kill(pid,0);return true;}catch(error){return error.code==='EPERM';}};
+/** Clears the copies of runs that are dead. Each copy has a note beside it, written before the folder and deleted after it. */
+export function clearLeftovers(home){
+  if(!existsSync(home))return [];
+  const gone=[],names=new Set(readdirSync(home).map(name=>name.replace(/\.json$/,'')));
+  for(const name of names){
+    const folder=join(home,name);let note=null;try{note=JSON.parse(readFileSync(markerOf(folder),'utf8'));}catch{}
+    // Linux cannot see a Windows process, nor the other way round: such a copy is only cleared when it is two days old.
+    const old=note&&Date.now()-note.at>2*864e5;if(note&&!old&&(note.platform!==process.platform||alive(note.pid)))continue;
+    if(removeCopy(folder))gone.push(name);
+  }
+  return gone;
+}
+let count=0;
+/** Makes the copy for this run. `live`: the tree whose .tmp/ gets the results. */
+export async function freeze(root,{live=root,onStart}={}){
+  const began=performance.now(),home=homeOf(live),cleared=(mkdirSync(home,{recursive:true}),clearLeftovers(home)),folder=join(home,process.pid+'-'+Date.now().toString(36)+(count++||''));
+  writeFileSync(markerOf(folder),JSON.stringify({pid:process.pid,platform:process.platform,at:Date.now()}));onStart?.(folder);
+  try{
+    mkdirSync(folder);
+    const {head,dirty,files,bytes}=await copySource(root,folder),label=labelOf(folder,head,dirty);
+    const pin=readFileSync(join(folder,'.nvmrc'),'utf8').trim(),runtime=`node-v${pin}-linux-x64`;mkdirSync(join(folder,'.toolchain'));
+    // The real folders, not the links a worktree has to them.
+    for(const name of ['node_modules','.toolchain/'+runtime]){const from=join(root,name);if(existsSync(from))symlinkSync(realpathSync(from),join(folder,name),'junction');}
+    writeFileSync(join(folder,MARK),JSON.stringify({live,label}));
+    return {folder,label,files,cleared,megabytes:Math.round(bytes/1e6),seconds:Math.round((performance.now()-began)/100)/10};
+  }catch(error){removeCopy(folder);throw error;}
+}

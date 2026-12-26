@@ -1,6 +1,6 @@
 import {pointerFor} from './mission-beat-queue.mjs';
 
-const cueMs=11000;
+const cueMs=30000; // a report stays up long enough to be read and followed; a tracked battle has no limit
 const radarMs=2800;
 const rangeText=metres=>metres<1000?`${Math.round(metres)} m`:`${(metres/1000).toFixed(1)} km`;
 

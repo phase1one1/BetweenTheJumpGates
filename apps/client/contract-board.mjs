@@ -27,7 +27,7 @@ export function createContractBoard(ctx){
     const line=el(cap,'span',undefined,'contract-item-line');
     el(line,'span',contractMeta(row.contract||{},contractTemplateOf(row.id)),'contract-item-meta');
     el(line,'span',payOf(row)||'Pay','contract-item-pay');
-    if(row.blockedReason){const flag=el(item,'span','Unavailable','contract-item-flag');flag.title=row.blockedReason;}
+    if(row.blockedReason){const flag=el(item,'span',row.contract?.accepted?'Accepted':'Unavailable','contract-item-flag');flag.title=row.blockedReason;}
     item.onclick=()=>{focusedId=String(row.id);select(row.id);};
     return item;
   }

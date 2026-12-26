@@ -6,6 +6,7 @@ import {neutralSystems,opposingFactions} from './faction-war.mjs';
 import {chaseRange,SENSOR_RANGE_MIN,SENSOR_RANGE_MAX} from './npc-engagement.mjs';
 import {planPatrolResponse,commitPatrolOrder} from './patrol-response.mjs';
 import {fleetFits,effectiveTime} from './fleet-roster.mjs';
+import {fightingRetreat} from './fleet-withdraw.mjs';
 
 const separation=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
 const NON_NAVY_FACTIONS=new Set(['civilian','outlaw','pirate','smuggler']);
@@ -41,14 +42,13 @@ export function acquireRivals(world,departureQueue) {
     if(ready && !craft.inTransit && !craft.disabled && !craft.destroyed && (armed||scene)){
       const responder=!!localScene && !scene && respond && (faction===localScene.a||faction===localScene.b) &&
         !craft.retreating && !craft.withdrawal && !craft.missionHold && !craft.missionHoldFire && navyTrafficShip(craft,faction);
-      ships.push({craft,faction,scene,lead,major,armed,responder});
+      ships.push({craft,faction,scene,lead,major,armed,responder,leaving:fightingRetreat(craft)});
     }
     else craft.npcTarget=null;
   }
   for(const wave of world.fleetWaves){
     wave.members.forEach((craft,i)=>{
-      if(mustering && wave.clashId===world.clash.count)craft.npcTarget=null;
-      else if(wave.standing)enlist(craft,wave.faction,!craft.retreating && !craft.withdrawal,
+      if(wave.standing)enlist(craft,wave.faction,!craft.retreating && !craft.withdrawal || fightingRetreat(craft),
         wave.clashRow&&routeScene(wave.clashRow),i===0,majorId!==undefined&&wave.clashId===majorId,
         wave.clashId===undefined&&!wave.retired&&!wave.shadowAmbush);
       else enlist(craft,wave.faction,effectiveTime(wave,i)>=5 && effectiveTime(wave,i)<departureQueue,undefined,false,false,!wave.gatePhase);
@@ -66,8 +66,8 @@ export function acquireRivals(world,departureQueue) {
   const ambushed=new Set(),protectedShips=new Map();
   for(const wave of world.fleetWaves)if(wave.shadowAmbush)for(const member of wave.members)ambushed.add(member);
   const sheltered=craft=>{let value=protectedShips.get(craft);if(value===undefined){value=inProtectedSpace(world,craft);protectedShips.set(craft,value);}return value;};
-  for(const {craft,faction,scene,lead,major,armed,responder} of ships){
-    if(ambushed.has(craft))continue;
+  for(const {craft,faction,scene,lead,major,armed,responder,leaving} of ships){
+    if(ambushed.has(craft)||leaving)continue;
     if(scene&&!armed){craft.npcTarget=null;continue;}
     const acquireRange=major?3800:1700;
     let closest=Infinity,target=null,answeringReport=false,ownFight=false;
@@ -87,6 +87,7 @@ export function acquireRivals(world,departureQueue) {
         if(scene||enemy.scene){
           if(faction===enemy.faction)continue;
           if(scene!==enemy.scene){
+            if(mustering)continue;// the opening exchange is between the two formations
             const canJoin=scene ? scene===localScene&&enemy.responder :
               responder&&enemy.scene===localScene&&enemy.armed&&!enemy.craft.cloaked;
             if(!canJoin)continue;
@@ -106,7 +107,8 @@ export function acquireRivals(world,departureQueue) {
         if(ownFight&&!sameFight)continue;
         const keeping=enemy.craft.id===craft.npcTarget;
         const reach=keeping?keepRange:responding?reportRange:Math.max(acquireRange,joining?SENSOR_RANGE_MIN:0);
-        const score=keeping?-1:range;
+        // A ship that is running away comes after every enemy that still fights.
+        const score=enemy.leaving?reportRange+range:keeping?-1:range;
         if(range<reach&&(!ownFight&&sameFight||score<closest)){
           target=enemy.craft;closest=score;answeringReport=responding;ownFight=sameFight;
         }
@@ -119,5 +121,14 @@ export function acquireRivals(world,departureQueue) {
     else routePatrolTargets.delete(craft);
     if(craft.npcTarget!==chosen)craft.responseDelay=craft.flightCrew?.reaction ?? .9;
     craft.npcTarget=chosen;
+  }
+  // A ship on its way out picks no fight. It answers the nearest enemy that has it as a target.
+  for(const {craft,armed,leaving} of ships)if(leaving){
+    let foe=null,nearest=3000;
+    if(armed&&!sheltered(craft))for(const other of ships){
+      const range=other.craft.npcTarget===craft.id&&!sheltered(other.craft)?separation(craft,other.craft):Infinity;
+      if(range<nearest){foe=other.craft;nearest=range;}
+    }
+    craft.npcTarget=foe?.id??null;
   }
 }

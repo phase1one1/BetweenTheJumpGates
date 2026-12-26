@@ -16,6 +16,8 @@ import {chooseShape,classSpacing,formationShapes,formationSlots,hullClass,hullHa
 import {reformDelaySeconds,stepStance} from './fleet-stance.mjs';
 import {isCapitalHull,resolveAbstractClash,retreat,retreatAim,retreatClearance} from './fleet-ops.mjs';
 import {campaignYear} from './campaign-era.mjs';
+import {routeFleetHeadroom} from './route-battle-fleet.mjs';
+import {seedSimRandom} from './sim-random.mjs';
 
 const alive=craft=>!craft.destroyed && !craft.disabled && craft.hull>0;
 const standing=world=>world.fleetWaves.filter(wave=>wave.standing && wave.clashId===undefined);
@@ -40,7 +42,9 @@ test('occupation replaces Narn station patrols and preserves civilian fleet traf
   assert.ok(standing(world).some(w=>w.occupation && w.faction==='centauri'));
   assert.ok(standing(world).filter(w=>w.faction==='narn').every(w=>w.retired && w.members.every(c=>c.withdrawal)));
   if(civilian)assert.ok(world.fleetWaves.includes(civilian),'civilian wave remains');
-  stampWorldWar(world,2261,{},false);tick(world,.1);
+  stampWorldWar(world,2261,{'canon.narnSurrender':true},false);tick(world,.1);
+  assert.ok(standing(world).some(w=>w.occupation&&!w.retired),'still occupied when 2261 opens');
+  stampWorldWar(world,2261,{'canon.narnSurrender':true,'canon.narnFreed':true},false);tick(world,.1);
   assert.ok(standing(world).filter(w=>w.occupation).every(w=>w.retired));
 });
 
@@ -100,9 +104,9 @@ test('occasional reinforced occupation raids respect capacity and withdraw toget
   assert.equal(firingEscorts.size,3,'capital and both fighters fire before breaking off');
   assert.ok(anvilBlast,'the Anvil detonated in the fixed-step flight');
   assert.ok(allBreakingOff,'the surviving ships break off together');
-  assert.ok(wave.members.filter(c=>withdrawing.has(c.id)).every(c=>c.departed),'all withdrawing survivors reach the gate');
-  assert.ok(wave.members.every(c=>c.destroyed),'all survivors completed the gate departure');
-  assert.ok(wave.members.some(c=>c.departed),'at least one ship used gate transit');
+  // The occupiers may still fire on it as it goes, so not every ship has to make it.
+  assert.ok(wave.members.every(c=>c.destroyed),'nobody is left behind');
+  assert.ok(wave.members.filter(c=>withdrawing.has(c.id)).some(c=>c.departed),'the wing got away');
   const ordinary=start(2).fleetWaves.find(w=>w.clashId!==undefined && w.faction==='narn');
   assert.deepEqual(ordinary.members.map(c=>c.hullId),['dagkar']);
   const crowded=start(1,true).fleetWaves.find(w=>w.clashId!==undefined && w.faction==='narn');
@@ -257,7 +261,8 @@ test('the belligerents list: years, flags, citations and neutral Babylon 5',()=>
   assert.deepEqual(pairs(2259),['centauri-narn-war']);
   assert.deepEqual(pairs(2259,{'canon.narnSurrender':true}),['centauri-narn-occupation']);
   assert.deepEqual(pairs(2260),['centauri-narn-occupation']);
-  assert.deepEqual(pairs(2261),['earth-loyalist-alliance'],'the Narn are liberated in early 2261: no occupation row');
+  assert.deepEqual(pairs(2261),['centauri-narn-occupation','earth-loyalist-alliance'],'2261 opens with Narn still occupied');
+  for(const flag of ['canon.narnFreed','canon.ancientsDeparted'])assert.deepEqual(pairs(2261,{[flag]:true}),['earth-loyalist-alliance'],flag+' ends the occupation');
   assert.deepEqual(pairs(2262),[]);
   assert.deepEqual(pairs(2260,{},true),['centauri-narn-occupation','shadow-hostile']);
   for(const row of belligerents.rows){
@@ -492,17 +497,19 @@ test('a staged battle never starts while a story mission has ships in the system
 });
 
 test('a clash fits the system ship budget and war level scales its size',()=>{
-  for(const [system,year,flags] of [['kar_desh_belt',2259,{}],['ragesh',2259,{}],['gorash',2259,{}],['proxima',2261,{}]]){
-    const world=warWorld(system,year,flags);
+  // A major operation brings its own extra capacity (routeFleetHeadroom); everything else stays inside the system's budget.
+  for(const [system,year,flags] of [['kar_desh_belt',2259,{}],['ragesh',2259,{}],['gorash',2259,{}],['proxima',2261,{}]])for(const seed of [1,2,3]){
+    const world=seedSimRandom(warWorld(system,year,flags),seed);
     flyingPilot(world,'w',{x:0,y:0,z:1800});
     for(let i=0;i<30;i++)tick(world,.5);
     world.clash.timer=0;
-    let peak=0;
+    let peak=0,headroom=0;
     for(let t=0;t<800;t++){
       tick(world,.5);
+      headroom=Math.max(headroom,routeFleetHeadroom(world));
       peak=Math.max(peak,activeFleetContacts(world).length+world.traffic.length+(world.ambientTraffic?.length ?? 0));
     }
-    assert.ok(peak<=shipBudgetFor(system,world.warLevel)+4,system+' peak '+peak+' vs budget '+shipBudgetFor(system,world.warLevel));
+    assert.ok(peak<=shipBudgetFor(system,world.warLevel)+4+headroom,system+' seed '+seed+' peak '+peak+' vs budget '+shipBudgetFor(system,world.warLevel)+' and headroom '+headroom);
     assert.ok(world.clash.log.length>=1 || world.fleetWaves.some(w=>w.clashId!==undefined),system+' staged a clash');
   }
   assert.ok(shipBudgetFor('narn',2)>shipBudgetFor('narn',0));

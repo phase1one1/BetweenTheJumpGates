@@ -86,7 +86,7 @@ test('Cargo Stowage follows existing and new escorts per hold, without changing 
       assert.equal(account.hires[index].rate,quotes[index].rate);
     }
   }
-  grantChapterReset(account,1);
+  grantChapterReset(account,3);
   assert.ok(changeTrainingAllocation(pilot,{revision:5,action:'reset'}).ok);
   assert.deepEqual(account.hires,contracts);
   assert.deepEqual(publicStorageAccount(account).hires.map(h=>h.capacity),quotes.map(q=>q.capacity));
@@ -116,7 +116,7 @@ test('a paid escort can load its trained limit and blocks a refund even with ano
   assert.equal(account.credits,loaded.credits);
   assert.deepEqual(account.hires,loaded.hires);
   delete account.missionCargo;
-  grantChapterReset(account,1);
+  grantChapterReset(account,3);
   const refund={revision:5,action:'reset'};
   const before=structuredClone(account);
   const refused=changeTrainingAllocation(pilot,refund);

@@ -4,25 +4,28 @@ import {readFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {missionDefinitions} from '../../content/missions/index.mjs';
 import {questGuideData as guide} from './quest-guide-data.mjs';
-import {updatedCopy,sourceIdentity} from '../../tools/reports/write-quest-guide.mjs';
+import {updatedCopy,sourceIdentity,paths} from '../../tools/reports/write-quest-guide.mjs';
 
 test('guide source identity detects content changes requiring regeneration',async()=>{
+ assert.deepEqual(guide.sourcePaths,paths,'Regenerate the guide after adding or removing a mission file');
  assert.equal(await sourceIdentity(guide.sourcePaths),guide.identity,'Regenerate and review the guide after mission content changes');
 });
 test('all current authored missions, requirements, objectives and branches have guide entries',()=>{
  assert.equal(guide.authored.length,missionDefinitions.length);assert.deepEqual(new Set(guide.authored.map(x=>x.id)),new Set(missionDefinitions.map(x=>x.id)));
  for(const m of missionDefinitions){const g=guide.authored.find(x=>x.id===m.id);assert.equal(g.version,m.version);assert.ok(g.contact&&g.system&&g.premise&&g.stakes&&g.requirements.length&&g.rewards.length,m.id);assert.equal(g.steps.length,Object.keys(m.nodes).length,m.id);assert.equal(g.start,m.nodes[m.start].title);for(const [index,n] of Object.values(m.nodes).entries()){const s=g.steps[index];assert.equal(s.title,n.title);assert.equal(s.choices.length,(n.choices||[]).length,m.id+': '+s.title);if(n.objective)assert.ok(s.objective,m.id+': '+s.title);for(const [i,c] of (n.choices||[]).entries()){assert.equal(s.choices[i].label,c.label);assert.equal(s.choices[i].consequence,updatedCopy(c.consequence));assert.ok(s.choices[i].next);}}for(const id of [...(m.requirements?.completed||[]),...(m.requirements?.resolved||[])])assert.ok(g.requirements.some(x=>x.includes(missionDefinitions.find(x=>x.id===id).title)),m.id+': '+id);}
 });
-test('generated guide documents each contract type',()=>{assert.equal(guide.generated.length,6,'six terminal variants (the favour offer is a venue follow-up, not sampled; recovery is off the boards until tuned, 2026-11-28)');for(const m of guide.generated){assert.ok(m.steps.length&&m.rewards.length&&m.stakes);}});
+test('generated guide documents each contract type',()=>{assert.equal(guide.generated.length,7,'six terminal variants and the operation (the favour offer is a venue follow-up, not sampled; recovery is off the boards until tuned, 2026-11-28)');for(const m of guide.generated){assert.ok(m.steps.length&&m.rewards.length&&m.stakes);}});
 
 test('guide source uses current mission and favour odds and preserves promised guarantees',async()=>{
  const {make}=await import('../../tools/reports/write-quest-guide.mjs');
  const {generateMissionContracts}=await import('../../packages/sim/mission-contracts.mjs');
- const story=missionDefinitions.find(mission=>mission.id==='ch2-geometry');
- const guaranteed=missionDefinitions.find(mission=>mission.id==='side-remembrance');
+ const guaranteed=missionDefinitions.find(mission=>mission.rewards?.odds?.Unique===100);
  const favour=generateMissionContracts('guide-odds',2258,0).find(mission=>mission.contract.favour);
- assert.match(make(story).rewards.join(' '),/Regular 65%, Rare 30%, Unique 4.75%, Elite Unique 0.25%/);
- assert.match(make(favour).rewards.join(' '),/Regular 55%, Rare 40%, Unique 4.75%, Elite Unique 0.25%/);
+ for(const story of missionDefinitions.filter(mission=>mission.rewards?.pool)){
+  const line=make(story).rewards.find(text=>/One prize per/.test(text));assert.ok(line,story.id+' prints its list');
+  const total=[...line.matchAll(/(\d+(?:\.\d+)?)%/g)].reduce((sum,[,share])=>sum+Number(share),0);assert.ok(Math.abs(total-100)<1.5,story.id+' odds add up to '+total);
+ }
+ assert.match(make(favour).rewards.join(' '),/Regular 55%, Rare 40%, Unique 5%/);
  assert.match(make(guaranteed).rewards.join(' '),/Regular 0%, Rare 0%, Unique 100%/);
  assert.doesNotMatch(make(guaranteed).rewards.join(' '),/Elite Unique/);
 });

@@ -3,6 +3,7 @@
 import {findMissionEntities} from './mission-entities.mjs';
 import {announceMissionHail} from './mission-hail-post.mjs';
 import {systemNames} from './galaxy-sortie.mjs';
+import {towWord} from './ward-tow.mjs';
 
 export const ESCORT_RANGE=2500;
 const ONCE=['outbound','stopped','resumed','gate'];
@@ -23,10 +24,14 @@ export function stepWardStop(region,run,ship,mates,dt,contacts){
   if(ship.missionStop.left<=0)ship.missionStop.done=true;
 }
 
+// The groups sent against a ward's group are not beaten yet: a ship of theirs can still fight, or their second wave is still to come.
+const pressed=(region,run,ship,contacts)=>Object.entries(run.groups).some(([group,{config,systemId}])=>systemId===run.groups[ship.missionGroup]?.systemId&&
+  (config?.attackGroup===ship.missionGroup||config?.otherTargets?.includes(ship.missionGroup))&&!beaten(region,run,group,contacts));
+
 // A stop at the route's own end is a wait for a berth: it flies there as to any destination, and has arrived when the wait is over.
 const endsAt=ship=>!!ship.missionRoute?.stop&&ship.missionRoute.stop.position.every((v,i)=>v===ship.missionRoute.destination[i]);
 const gone=ship=>!!(ship.missionGateRun||ship.missionGateDone);
-export const wardStateOf=ship=>gone(ship)?'jumping':!ship.missionJoined?'waiting':ship.missionArrived?(ship.missionAtGate?'gate':'arrived')
+export const wardStateOf=ship=>gone(ship)?'jumping':!ship.missionJoined?'waiting':ship.missionArrived?(ship.missionAtGate?'gate':ship.missionPressed?'pressed':'arrived')
   :pendingStop(ship)?(ship.missionStop?.arrived?'stopped':endsAt(ship)?'underway':'outbound'):ship.missionStop?.done?(endsAt(ship)?'arrived':'resumed'):'underway';
 // The ships of a ward's group that can still fly. They are the ones a gate hop waits for (mission-system.mjs): a lost or disabled ship holds nobody up.
 export function wardMates(region,run,ship,contacts){
@@ -39,7 +44,7 @@ export function wardGroupState(mates){
   if(mates.some(gone))return mates.every(gone)?'jumping':'following';
   const states=mates.map(wardStateOf);
   if(states.includes('gate'))return states.every(state=>state==='gate')?'gate':'gathering';
-  return ['stopped','arrived','outbound','resumed','underway','waiting'].find(state=>states.includes(state));
+  return ['stopped','pressed','arrived','outbound','resumed','underway','waiting'].find(state=>states.includes(state));
 }
 
 const me=many=>many?'us':'me';
@@ -48,22 +53,26 @@ const wardHailText={
   underway:many=>'Under way. Stay with '+me(many)+'.',
   outbound:(many,stop,hop)=>stop.seconds===0?'We fly out to '+stop.name+' first, then '+(hop?'in to the gate':'on')+'. Stay with '+me(many)+'.':'First we stop at '+stop.name+'. Then we fly '+(hop?'back to the gate':'on')+'. Stay with '+me(many)+'.',
   stopped:(many,stop)=>stop.hail,
-  resumed:(many,stop,hop)=>stop?.seconds===0?'We are past '+stop.name+'. '+(hop?'Straight in to the gate now.':'Straight on from here.')+' Stay with '+me(many)+'.':'That is done. '+(hop?'Back to the gate now.':'Under way again.')+' Stay with '+me(many)+'.',
+  resumed:(many,stop,hop)=>stop?.passed?stop.passed:stop?.seconds===0?'We are past '+stop.name+'. '+(hop?'Straight in to the gate now.':'Straight on from here.')+' Stay with '+me(many)+'.':'That is done. '+(hop?'Back to the gate now.':'Under way again.')+' Stay with '+me(many)+'.',
   gathering:()=>'I am at the gate. The others are still on their way. Please wait for them before you jump.',
   gate:many=>many?'We are all at the gate. Jump when you are ready and we will go through with you.':'At the gate. Jump when you are ready and I will go through with you.',
   following:()=>'The others have gone through. I will follow them when I reach the gate.',
   jumping:()=>'Going through with you.',
-  arrived:()=>'We have arrived. Thank you for the cover.'
+  pressed:(many,stop,hop,{near})=>'I am in, but they are still after '+me(many)+'. '+(near?'Get them off '+me(many)+'.':'Please come back.'),
+  arrived:(many,stop,hop,{all,near})=>!near?'We have arrived, but you are a long way off. Come within '+(ESCORT_RANGE/1000)+' km and the job is done.'
+    :all?'We have arrived. Thank you for the cover.':'I am in, and safe here. The others are still on their way.'
 };
 const km=meters=>(meters/1000).toFixed(1)+' km';
 const nearest=(ship,pilots)=>Math.min(...pilots.map(pilot=>Math.hypot(pilot.x-ship.x,pilot.y-ship.y,pilot.z-ship.z)),Infinity);
 // The escort objective's progress line for the ward the pilot should look after: its name, its state and a distance. Engine-generated for every mission.
 export function escortWardLine(ship,item,pilots){
   const state=wardStateOf(ship),flying=pilots.filter(pilot=>!pilot.docked),gap=flying.length?nearest(ship,flying):null,stop=pendingStop(ship);
+  if(towWord(ship)&&state!=='jumping')return towWord(ship)+(gap===null?'':' · '+km(gap));
   if(state==='waiting')return ship.name+' is waiting for you'+(gap===null?'':' · '+km(gap));
   if(state==='jumping')return ship.name+' is going through the gate with you';
   if(state==='gate')return ship.name+(item.awaitJump?' is holding at the gate, jump and it goes with you':' is holding at the gate, follow it through')+(gap===null?'':' · '+km(gap));
   if(state==='arrived')return ship.name+' has arrived'+(gap!==null&&gap>ESCORT_RANGE?' · fly within '+km(ESCORT_RANGE):'');
+  if(state==='pressed')return ship.name+' has arrived, still under attack'+(gap===null?'':' · '+km(gap));
   if(state==='stopped')return ship.name+' is at '+ship.missionRoute.stop.name+(endsAt(ship)?' · berth free in ':' · leaves in ')+Math.ceil(ship.missionStop.left)+' s'+(ship.missionRoute.stop.threat?', sooner if you beat the raiders':'');
   const goal=stop?.position??item.destination;
   return ship.name+(stop&&!endsAt(ship)?' is flying to '+stop.name:' underway')+' · '+km(Math.hypot(ship.x-goal[0],ship.y-goal[1],ship.z-goal[2]))+' to go';
@@ -83,16 +92,21 @@ export function gateHopProgress(survivors,item,pilots){
 }
 // Records the ward's state and, on a change, sends one hail for its whole group to the wing flying in its system (at least ESCORT_HAIL_GAP seconds apart;
 // what it says once on a leg, at its stop and at the gate, never waits: a fast freighter is at the gate before the gap is over). `hop`: the route ends at a gate that the pilot's jump takes it through.
-export function reportWard(region,run,world,ship,mates,wing,hop,dt){
+export function reportWard(region,run,world,ship,mates,wing,hop,dt,contacts){
+  const contested=pressed(region,run,ship,contacts);
+  for(const mate of new Set([ship,...mates]))if(contested&&!mate.missionSheltered)mate.missionPressed=true;else delete mate.missionPressed;
   // For the whole group first: one that has only just arrived would otherwise read as arrived somewhere else than the gate.
-  for(const mate of new Set([ship,...mates]))mate.missionAtGate=!!mate.missionArrived&&Math.hypot(mate.x-world.gate.x,mate.y-world.gate.y,mate.z-world.gate.z)<GATE_HOLD_RANGE;
+  // Only a gate hop holds for the pilot's jump. A route that merely ends beside a gate has arrived, and nobody is asked to jump.
+  for(const mate of new Set([ship,...mates]))mate.missionAtGate=hop&&!!mate.missionArrived&&Math.hypot(mate.x-world.gate.x,mate.y-world.gate.y,mate.z-world.gate.z)<GATE_HOLD_RANGE;
   const state=wardGroupState(mates),ready=ONCE.includes(state);
   ship.missionWardClock=(ship.missionWardClock??0)+dt;
   if(state==='gathering')ship.missionGathering=(ship.missionGathering??0)+dt;else delete ship.missionGathering;
   if(ship.missionGathering<GATHER_WORD)return;
+  if(ship.missionRoute?.silent)return;// the scene speaks for it
   if(!wing.length||state===ship.missionWardAnnounced||!ready&&ship.missionWardClock-(ship.missionWardHailAt??-Infinity)<ESCORT_HAIL_GAP)return;
   for(const mate of mates){mate.missionWardHailAt=mate.missionWardClock??0;mate.missionWardAnnounced=state;}
   ship.missionWardHails=(ship.missionWardHails??0)+1;
-  const speaker=state==='gathering'?mates.find(mate=>wardStateOf(mate)==='gate'):state==='following'?ship:mates[0];
-  announceMissionHail(run,'ward:'+ship.id+':'+ship.missionWardHails,speaker.name,wardHailText[state](mates.length>1,ship.missionRoute?.stop,hop),world.systemId,wing);
+  const speaker=state==='gathering'?mates.find(mate=>wardStateOf(mate)==='gate'):state==='following'?ship:['arrived','pressed'].includes(state)?mates.find(mate=>wardStateOf(mate)===state):mates[0];
+  const landed={all:mates.every(mate=>wardStateOf(mate)==='arrived'),near:nearest(speaker,wing)<=ESCORT_RANGE};
+  announceMissionHail(run,'ward:'+ship.id+':'+ship.missionWardHails,speaker.name,wardHailText[state](mates.length>1,ship.missionRoute?.stop,hop,landed),world.systemId,wing);
 }

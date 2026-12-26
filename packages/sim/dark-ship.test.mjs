@@ -37,7 +37,7 @@ test('a dark ship passes the ship invariants and has its own collision boxes',()
   assert.ok(shipBoxes({kind:'raider',hullId:'dark-ship'}).length>10);
 });
 
-test('Centauri Prime has a moon the 5.4 battle can hide behind',()=>{
+test('Centauri Prime has a moon the 5.6 battle can hide behind',()=>{
   const moon=systemBodies('centauri_prime').find(body=>body.id==='centauri_prime-moon');
   assert.ok(moon&&moon.kind==='moon');
   assert.ok(moon.radius>=700&&moon.radius<=1000);

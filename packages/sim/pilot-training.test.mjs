@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import {PILOT_TRAINING_SKILLS, PILOT_TRAINING_RANK_FACTORS, pilotTrainingLevel, pilotTrainingXpForLevel, validatePilotTrainingRanks, derivePilotTrainingEffects, applyPilotTrainingWeapon, pilotTrainingDamageAtRange, trainingCapacity} from './pilot-training.mjs';
 import {weapons} from './flight-content.mjs';
 
-test('catalogue contains every stable ID and all 145 rank gates',()=>{
-  assert.equal(PILOT_TRAINING_SKILLS.length,31);
-  assert.equal(new Set(PILOT_TRAINING_SKILLS.map(s=>s.id)).size,31);
+test('catalogue contains every stable ID and all rank gates',()=>{
+  assert.equal(PILOT_TRAINING_SKILLS.length,33);
+  assert.equal(new Set(PILOT_TRAINING_SKILLS.map(s=>s.id)).size,33);
   for(const s of PILOT_TRAINING_SKILLS) for(let rank=1;rank<=5;rank++) {
     const ranks={};
     for(let d=1;d<s.depth;d++) ranks[`${s.path}-${d}`]=3;
@@ -60,7 +60,7 @@ test('specialties are exclusive by discipline, including weapons; swaps work',()
   assert.equal(validatePilotTrainingRanks(ranks,40).ok,true);
 });
 test('diminishing totals and combined improvements are bounded',()=>{
-  for(let rank=0;rank<=5;rank++) assert.equal(derivePilotTrainingEffects({'beam-1':rank}).beamFullRange,.25*PILOT_TRAINING_RANK_FACTORS[rank]);
+  for(let rank=0;rank<=5;rank++) assert.equal(derivePilotTrainingEffects({'beam-1':rank}).beamFullRange,.5*PILOT_TRAINING_RANK_FACTORS[rank]);
   const ranks={'shield-2':5,'shield-3':5,'drive-1':5,'drive-3':5,'jets-2':5,'veteran-2':5,'beam-3':5};
   const e=derivePilotTrainingEffects(ranks,{shieldRatio:.2,speedRatio:.8});
   assert.equal(e.shieldRecharge,.33); assert.equal(e.forwardAcceleration,.33); assert.equal(e.braking,.25); assert.equal(e.beamFalloffRecovery,.35);
@@ -71,7 +71,7 @@ test('isolated rank-five effects apply the approved normal and conditional limit
   // This deliberately combines mutually exclusive specialties to exercise every effect independently; it is not a playable build.
   const ids=['beam-1','beam-2','beam-3','gun-1','gun-2','gun-3','missile-1','missile-2','missile-3','charge-1','charge-2','charge-3','shield-1','shield-2','shield-3','drive-1','drive-2','drive-3','jets-1','jets-2','jets-3','veteran-1','veteran-2','veteran-3'];
   const ranks=Object.fromEntries(ids.map(id=>[id,5])),normal=derivePilotTrainingEffects(ranks),conditional=derivePilotTrainingEffects(ranks,{chargeRatio:.2,shieldRatio:.2,speedRatio:.8,reversingLateral:true,rangeRatio:0});
-  for(const [name,expected] of Object.entries({beamFullRange:.25,beamRange:.18,beamFalloffRecovery:.35,pulseIntervalReduction:.15,kineticIntervalReduction:.18,missileRange:.25,missileTurnRate:.33,missileDamage:.25,capacitor:.25,energyCostReduction:.12,shieldCapacity:.2,shieldRecharge:.16,forwardAcceleration:.2,forwardSpeed:.12,lateralAcceleration:.2,braking:.25,driftCorrection:.25,turnResponse:.2}))assert.ok(Math.abs(normal[name]-expected)<1e-9,name);
+  for(const [name,expected] of Object.entries({beamFullRange:.5,beamRange:.18,beamFalloffRecovery:.35,pulseIntervalReduction:.15,kineticIntervalReduction:.18,missileRange:.25,missileTurnRate:.33,missileDamage:.25,capacitor:.25,energyCostReduction:.12,shieldCapacity:.2,shieldRecharge:.16,forwardAcceleration:.2,forwardSpeed:.12,lateralAcceleration:.2,braking:.25,driftCorrection:.25,turnResponse:.2}))assert.ok(Math.abs(normal[name]-expected)<1e-9,name);
   for(const [name,expected] of Object.entries({closeDamage:.25,energyCostReduction:.25,shieldRecharge:.33,forwardAcceleration:.33,lateralAcceleration:.33,turnResponse:.33}))assert.ok(Math.abs(conditional[name]-expected)<1e-9,name);
 });
 test('real fitted weapon copies retain affixes and respect band and damage limits',()=>{
@@ -81,7 +81,7 @@ test('real fitted weapon copies retain affixes and respect band and damage limit
   const trained=applyPilotTrainingWeapon(fitted,{'beam-1':5,'beam-2':5,'charge-2':5},{kind:'beam'});
   assert.deepEqual(fitted,old); assert.ok(trained.range>fitted.range); assert.ok(trained.fullRange<=fitted.range);
   assert.ok(trained.energyCost<=fitted.energyCost); assert.equal(trained.damage,fitted.damage);
-  const nearLimit={...fitted,fullRange:fitted.range*.95};
+  const nearLimit={...fitted,fullRange:fitted.range*.95,falloffRange:undefined};
   assert.equal(applyPilotTrainingWeapon(nearLimit,{'beam-1':5,'beam-2':5},{kind:'beam'}).fullRange,nearLimit.range);
   assert.equal(pilotTrainingDamageAtRange(50,100,{'beam-3':5},{kind:'beam'}),67.5);
   assert.equal(pilotTrainingDamageAtRange(120,100,{'beam-3':5},{kind:'beam'}),100);

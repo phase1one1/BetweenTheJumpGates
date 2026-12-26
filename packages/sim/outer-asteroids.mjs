@@ -204,8 +204,8 @@ export function nearbyAsteroids(world, position, range, tick=world.tick, giantsO
   return scanAsteroids(world,position,range,tick,giantsOnly,false).next().value ?? [];
 }
 
-// Negative broad phase for many ships steering, colliding and firing in the
-// same patch of sky. Keep a conservative list per 800 m cell for eight seconds.
+// Negative broad phase for ships steering, colliding and firing in the same
+// patch of sky, in every system: most fleets fly where no pilot is. Keep a conservative list per 800 m cell for eight seconds.
 // Scan without clearance or fractures: a possible giant encloses both its
 // ordinary fallback and all fragments. Only the exact scan emits contacts,
 // preserving slot order, live site clearances and same-tick mining changes.
@@ -213,7 +213,7 @@ const combatCells=new WeakMap();
 const cellWidth=800,windowSeconds=8,drift=MAX_ASTEROID_SPEED*windowSeconds+1;
 export function combatAsteroids(world,position,range,tick=world.tick,giantsOnly=false){
   const exact=()=>nearbyAsteroids(world,position,range,tick,giantsOnly);
-  if(!(world.traffic?.length>=32) || !(range>=0 && range<=1400))return exact();
+  if(!(range>=0 && range<=1400))return exact();
   if(world.combatSpace||world.hyper)return [];
   const clock=beltSeconds(world,tick);
   if(!Number.isFinite(clock)||Math.abs(clock)>1e10)return exact();

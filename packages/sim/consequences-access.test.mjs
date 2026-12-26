@@ -362,7 +362,8 @@ test('rollback: a failed choice stages nothing, and a thrown transaction restore
 const shopFixture=JSON.parse(readFileSync(new URL('./fixtures/shop-output-pre-p3.json',import.meta.url),'utf8'));
 test('old accounts see exactly the shop output recorded before P3 at every port',()=>{
  let checked=0;
- for(const port of ports){
+ // Landing sites added since the recording have no shop to compare.
+ for(const port of ports.filter(port=>shopFixture[port.id]||port.services?.hangar||port.services?.commodities)){
   const before=shopFixture[port.id];assert.ok(before,port.id+' is in the pre-P3 fixture');
   assert.deepEqual(commodityRows(port.id,{},{}),before.commodities,port.id+' commodities');
   assert.deepEqual(commodityRows(port.id,{},{},{}),before.commodities,port.id+' with an empty zone map');

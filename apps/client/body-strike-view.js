@@ -1,9 +1,10 @@
 // A planet strike (packages/sim/body-strike.mjs), drawn on the system's planet. Two inputs from the pilot's own snapshot:
-//   state.bodyStrikes   [{id, kind:'shatter'|'bombard', charge, age, from?}]  a strike under way, only for the run's members in the system
+//   state.bodyStrikes   [{id, kind:'shatter'|'bombard', charge, age, from?, city?}]  a strike under way, only for the run's members in the system
 //   state.bodyShattered {name}                                                a debris field, for a pilot whose flags list the system
 // Shatter timeline (seconds from the start): beam grows for `charge`, full beam and fracture lines for 4 s, then one flash, the globe is
 // swapped for an expanding debris shell around a glowing core over 10 s, and that final state stays as the debris field. Bombard: the
-// beam charges, then impact flashes scatter over the night side while the strike lasts. Under reduced motion the flash is a slow fade.
+// beam charges, then impact flashes scatter over the night side while the strike lasts. With `city` (a direction from the planet's centre)
+// they fall there instead, and that place burns: fires lying on the ground, under a red glow. Under reduced motion the flash is a slow fade.
 // The debris is made of the belt's asteroid models (near and far detail, thin instances), a small hot set near the core, and a lit, cracked
 // remnant core. While a strike charges, a HUD alert counts down and points at the planet; the break adds a shock ring and a camera shake.
 // Everything is cosmetic. Meshes, materials, textures and the HUD elements are created once on first use and disposed with the view.
@@ -11,6 +12,8 @@ import {buildRock,createBeltRockMaterial,rockProfileCount} from './outer-asteroi
 import {createGlassStrikeView} from './glass-strike-view.js';
 import {planetKillerFocus} from '../../packages/sim/vorlon-ships.mjs';
 import {strikeMuzzle} from './strike-presentation.mjs';
+import {createCityFires} from './city-fires.js';
+import {createGroundHits} from './ground-hits.js';
 import {CHUNKS,HOT_CHUNKS,VARIANTS,layoutChunks,chunkDistance,chunkScale,nearFlags,needsRepartition,seeded} from './body-strike-layout.js';
 const BEAM_FULL=4,SHELL_SECONDS=10,CRACK_STAGES=3,FLASHES=10,RING_SECONDS=3;
 const clamp=value=>Math.max(0,Math.min(1,value));
@@ -20,6 +23,8 @@ const ease=value=>value*value*(3-2*value);
 export function createBodyStrikeView(B,scene,{planet,atmosphere,body,sunDirection,onShake}){
   const centre=new B.Vector3(body.x,body.y,body.z),radius=body.radius;
   const glass=createGlassStrikeView(B,scene,{body,onShake});// the failure cinematic (kind 'glass'): its own small meshes, built on its first strike
+  const fires=createCityFires(B,scene,{centre,radius});
+  const ground=createGroundHits(B,scene,{centre});// hits on the ground from the ships' own guns
   const materials=[],textures=[],meshes=[];
   let built=false,beam,beamMaterial,beamAura,muzzle,beamParticles=[],cracks=[],core,coreMaterial,halo,haloMaterial,hot,hotMaterial,ring,debrisRoot,flashElement,alertElement,markerElement,pool=[];
   let markerMode='',alertText='',alertLive=false,reducedMotion=false,lastSeconds=0,crackImpact;
@@ -298,7 +303,7 @@ export function createBodyStrikeView(B,scene,{planet,atmosphere,body,sunDirectio
     const interval=reduced?1.3:.45;
     if(now-lastNightFlash>=interval){
       lastNightFlash=now;const random=seeded(Math.floor(now*100)+7),spark=pool.reduce((a,b)=>a.born<b.born?a:b);
-      const d=nightPoint(random);spark.disc.position.copyFrom(centre.add(d.scale(radius*1.004)));spark.born=now;spark.size=radius*(.05+random()*.07);spark.disc.setEnabled(true);
+      const d=strike.city?fires.pointNear(strike.city,random):nightPoint(random);spark.disc.position.copyFrom(centre.add(d.scale(radius*1.004)));spark.born=now;spark.size=radius*(.05+random()*.07)*(strike.city?.35:1);spark.disc.setEnabled(true);
     }
   }
   function tickSparks(now){
@@ -332,8 +337,9 @@ export function createBodyStrikeView(B,scene,{planet,atmosphere,body,sunDirectio
       lastSeconds=seconds;reducedMotion=reduced;
       const realspace=!state.hyper && !state.combatSpace;
       const rows=realspace?state.bodyStrikes??[]:[];
-      const strikes=rows.filter(strike=>strike.kind!=='glass'),shattered=realspace && state.bodyShattered;
-      glass.sync(rows,seconds,reduced);
+      ground.sync(realspace?state.impacts:[],seconds,reduced);
+      const strikes=rows.filter(strike=>!['glass','burning'].includes(strike.kind)),shattered=realspace && state.bodyShattered;
+      glass.sync(rows,seconds,reduced);fires.sync(rows.find(strike=>['bombard','burning'].includes(strike.kind)&&strike.city&&strike.age>=strike.charge)?.city??null,seconds,reduced);
       if(!strikes.length&&!shattered){
         if(built){showGlobe(true);hideShell();hideEffects();updateAlert(seconds);}
         else{planet.isVisible=true;atmosphere.isVisible=true;}
@@ -364,7 +370,7 @@ export function createBodyStrikeView(B,scene,{planet,atmosphere,body,sunDirectio
     },
     state:()=>({globeVisible:planet.isVisible,built,chunks:built?CHUNKS+HOT_CHUNKS:0,meshesEnabled:meshes.filter(mesh=>mesh.isEnabled()).length,alert:alertLive?alertText:''}),
     dispose(){
-      glass.dispose();
+      glass.dispose();fires.dispose();ground.dispose();
       planet.isVisible=true;atmosphere.isVisible=true;
       for(const mesh of meshes)mesh.dispose(false,true);debrisRoot?.dispose();
       for(const mat of materials)mat.dispose(false,true);for(const texture of textures)texture.dispose();

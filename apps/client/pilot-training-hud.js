@@ -2,7 +2,9 @@ import {TRAINING_SLOTS,DEFAULT_TRAINING_BINDINGS,trainingHudRows,trainingRejecti
 import './pilot-training-hud.css';
 import {createTrainingXpController} from './pilot-training-xp.mjs';
 
-const art=[new URL('./pilot-skills/active-1.png',import.meta.url).href,new URL('./pilot-skills/active-2.png',import.meta.url).href,new URL('./pilot-skills/active-3.png',import.meta.url).href];
+const art=[new URL('./pilot-skills/active-1.png',import.meta.url).href,new URL('./pilot-skills/active-2.png',import.meta.url).href,new URL('./pilot-skills/active-3.png',import.meta.url).href,
+  // Outfit art, the same pictures the Skills page uses for these two.
+  'outfit-art/phaseDrive_e.webp','outfit-art/latticeShield_e.webp'];
 const bindingLabel=code=>code.startsWith('Shift+')?'Shift+'+bindingLabel(code.slice(6)):code.startsWith('Numpad')?'Num '+code.slice(6):code.replace(/^Key/,'').replace(/^Digit/,'');
 // The caller routes keydown only while the flight session is current, passing
 // its modal/chat input block and its existing reserved code list.
@@ -27,6 +29,7 @@ export function createPilotTrainingHud({activate,onLevelLatch,bindings=DEFAULT_T
   });
   function use(i){
     const row=rows[i];if(!row)return;
+    if(row.active&&row.cancel){activate?.('cancel');return;}
     if(row.enabled){localNotice='';localUntil=0;activate?.(row.id);}
     else{localNotice=row.name+': '+row.status;localUntil=performance.now()+4000;cue.textContent=localNotice;}
   }
@@ -37,7 +40,7 @@ export function createPilotTrainingHud({activate,onLevelLatch,bindings=DEFAULT_T
     activeChip.hidden=activeIndex<0;
     if(activeIndex>=0){
       const row=rows[activeIndex];
-      if(activeArt.src!==art[activeIndex])activeArt.src=art[activeIndex];
+      if(activeArt.getAttribute('src')!==art[activeIndex])activeArt.src=art[activeIndex];
       const label=row.timer===null?'Active':`Active · ${row.timer}s`;
       if(activeLabel.textContent!==label)activeLabel.textContent=label;
     }
@@ -51,6 +54,7 @@ export function createPilotTrainingHud({activate,onLevelLatch,bindings=DEFAULT_T
     wasDogfight=dogfight;
     for(let i=0;i<buttons.length;i++){
       const row=rows[i],entry=buttons[i];if(!row)continue;
+      entry.button.hidden=!row.rank;
       entry.button.setAttribute('aria-disabled',String(!row.enabled));entry.button.dataset.state=row.active?'active':row.cooldown>0?'cooldown':row.enabled?'ready':'unavailable';
       entry.button.style.setProperty('--cooldown-fill',row.cooldownFraction);
       entry.timer.textContent=row.timer===null?'':row.timer+'s';

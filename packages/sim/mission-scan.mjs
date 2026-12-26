@@ -15,8 +15,10 @@ export const SCAN_STOP_SHOWN=6;
 // The HUD says what to do once a pilot is within this many scan radii of the contact.
 const NEAR_FACTOR=3;
 
-export function scanSpot(region,run,item){
-  const ship=item.group?findMissionEntities(region,run,item.group).find(alive):undefined;
+// Where the scan is measured from. Of a group, the ship nearest to this pilot counts: beside any of six crates is beside the crates.
+export function scanSpot(region,run,item,pilot){
+  const ships=item.group?findMissionEntities(region,run,item.group).filter(alive):[],away=ship=>gap(pilot,[ship.x,ship.y,ship.z]);
+  const ship=pilot?ships.reduce((best,next)=>best&&away(best)<=away(next)?best:next,undefined):ships[0];
   return {position:item.position??(ship&&[ship.x,ship.y,ship.z]),systemId:item.systemId??(item.group&&run.groups[item.group])?.systemId};
 }
 
@@ -24,7 +26,7 @@ export function scanSpot(region,run,item){
 // 'range' or 'speed'.
 export function scanBlock(region,run,item,pilot){
   if(!pilot||pilot.docked||pilot.jump||pilot.disabled||pilot.trainingRecoverySeconds||pilot.destroyed||pilot.hull<=0)return 'left';
-  const {position,systemId}=scanSpot(region,run,item);
+  const {position,systemId}=scanSpot(region,run,item,pilot);
   if(!position||pilotSystemId(region,pilot)!==systemId)return 'left';
   if(gap(pilot,position)>item.radius)return 'range';
   return pilot.speed>(item.maxSpeed??25)?'speed':null;
@@ -43,26 +45,26 @@ export function scanHeldForOptional(region,run,node,item,path){
 
 // The pilot who starts an open scan: the nearest one that is ready (ties by key, so the order of pilots never matters).
 export function scanStarter(region,run,item,pilots){
-  const {position}=scanSpot(region,run,item);
-  return pilots.filter(pilot=>!scanBlock(region,run,item,pilot)).map(pilot=>({pilot,key:missionPilotKey(pilot),away:gap(pilot,position)}))
+  return pilots.filter(pilot=>!scanBlock(region,run,item,pilot)).map(pilot=>({pilot,key:missionPilotKey(pilot),away:gap(pilot,scanSpot(region,run,item,pilot).position)}))
     .sort((a,b)=>a.away-b.away||(a.key<b.key?-1:a.key>b.key?1:0))[0]?.pilot;
 }
 
 // Record that the scan stopped, and why. Called only on the tick that stops it.
-export function stopScan(run,scan,reason){scan.elapsed=0;scan.interrupted=true;scan.reason=reason;scan.stoppedAt=run.elapsed;}
+// A scan objective with `keeps:true` holds on to the seconds already banked, and goes on from there.
+export function stopScan(run,scan,reason,item){if(!item?.keeps)scan.elapsed=0;scan.interrupted=true;scan.reason=reason;scan.stoppedAt=run.elapsed;}
 
 // One row of the mission view for a joined pilot who is flying in the contact's system and near it, or null. `state` is one of
 // near (move or slow down: see distance, speed, radius, maxSpeed, blocked), scanning, stopped (reason) and complete.
 export function scanRow(region,run,node,{item,path},pilot,key,subject){
-  const scan=run.scans?.[path],{position,systemId}=scanSpot(region,run,item);
+  const scan=run.scans?.[path],{position,systemId}=scanSpot(region,run,item,pilot);
   if(!pilot||pilot.docked||pilot.jump||pilot.disabled||pilot.trainingRecoverySeconds||!position||pilotSystemId(region,pilot)!==systemId)return null;
-  const base={id:path,kind:'scan',subject,duration:item.duration,radius:item.radius,maxSpeed:item.maxSpeed??25},elapsed=Math.min(item.duration,scan?.elapsed??0);
+  const base={id:path,kind:'scan',...(path==='optional'&&{optional:true}),subject,duration:item.duration,radius:item.radius,maxSpeed:item.maxSpeed??25},elapsed=Math.min(item.duration,scan?.elapsed??0);
   if(elapsed>=item.duration)return {...base,state:'complete',elapsed};
   if(path==='optional'&&run.optionalProgress?.status)return null;
   if(scan&&!scan.interrupted)return {...base,state:'scanning',elapsed,mine:scan.actor===key};
-  if(scan?.reason&&scan.actor===key&&run.elapsed-(scan.stoppedAt??-Infinity)<=SCAN_STOP_SHOWN)return {...base,state:'stopped',elapsed:0,reason:scan.reason};
+  if(scan?.reason&&scan.actor===key&&run.elapsed-(scan.stoppedAt??-Infinity)<=SCAN_STOP_SHOWN)return {...base,state:'stopped',elapsed:item.keeps?elapsed:0,reason:scan.reason};
   const away=gap(pilot,position);
   if(away>item.radius*NEAR_FACTOR)return null;
-  return {...base,state:'near',elapsed:0,distance:Math.round(away),speed:Math.round(pilot.speed??0),blocked:scanBlock(region,run,item,pilot),
+  return {...base,state:'near',elapsed:item.keeps?elapsed:0,distance:Math.round(away),speed:Math.round(pilot.speed??0),blocked:scanBlock(region,run,item,pilot),
     ...(scanHeldForOptional(region,run,node,item,path)&&{optionalFirst:node.optional.label})};
 }

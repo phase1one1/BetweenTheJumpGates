@@ -8,7 +8,7 @@ import {serveStaging} from './lib/host.mjs';
 import {findMissionEntities,wardGateHop} from '../../packages/sim/mission-scenarios.mjs';
 import {leafObjectives} from '../../packages/sim/mission-detection.mjs';
 import {missionOrder} from '../../packages/sim/mission-system.mjs';
-import {definitions,prepare} from '../../packages/sim/mission-autoplay-support.mjs';
+import {definitions,landWard,prepare} from '../../packages/sim/mission-autoplay-support.mjs';
 
 const site=(h,systemId,siteId)=>h.region.get(systemId).sites.find(entry=>entry.id===siteId);
 const active=h=>h.region.missionGraph?.runs?.find(run=>run.stage==='active');
@@ -27,7 +27,9 @@ await serveStaging({
     // dock the pilot there. The server projects the scene and takes the answer as usual. An earlier active run is dropped first, unless cmd.keep.
     scene(cmd, h) {
       const definition=definitions.find(entry=>entry.id===cmd.missionId),node=definition?.nodes[cmd.node],pilot=h.pilotOf();
-      if(!node?.at)throw Error('no docked scene '+cmd.missionId+'/'+cmd.node);
+      // A scene without `at` opens on landing: the berth is the one that the docking before it names.
+      const at=node?.at??Object.values(definition?.nodes??{}).find(entry=>entry.onSuccess===cmd.node&&entry.objective?.type==='dock')?.objective;
+      if(!node||!at)throw Error('no docked scene '+cmd.missionId+'/'+cmd.node);
       const graph=prepare(h.region,definition,pilot);
       graph.year=definition.requirements?.minYear??2258;// scenes may be staged out of story order
       Object.assign(graph.flags,cmd.flags);// earlier answers a gated voice looks at
@@ -38,8 +40,8 @@ await serveStaging({
       if(!missionOrder(h.region,pilot,{action:'accept',missionId:definition.id,offerRevision:graph.worldRevision},definitions))throw Error(String(h.region.missionGraph.notice));
       const run=h.region.missionGraph.runs.find(entry=>entry.stage==='active'&&entry.definitionSnapshot.id===definition.id);
       if(run.node!==cmd.node){run.node=cmd.node;run.history.push({node:cmd.node,at:0});run.revision++;graph.revision++;}
-      const berth=site(h,node.at.systemId,node.at.portId);
-      h.place(pilot,node.at.systemId,[berth.x,berth.y,berth.z],{portId:node.at.portId});
+      const berth=site(h,at.systemId,at.portId);
+      h.place(pilot,at.systemId,[berth.x,berth.y,berth.z],{portId:at.portId});
       return run.node;
     },
     // Commodity cargo a player would have mined or bought (supply objectives).
@@ -50,16 +52,20 @@ await serveStaging({
       const node=run.definitionSnapshot.nodes[run.node],pilot=h.pilotOf();
       for(const item of leafObjectives(node.objective)){
         if(item.type==='travel')h.place(pilot,item.systemId,item.position,{yaw:Math.PI});
+        if(item.type==='wait'&&item.position){h.place(pilot,item.systemId,item.position,{yaw:Math.PI});run.holdSeconds=item.seconds;}// the place held for as long as it asks
         if(item.type==='escort'){
           for(const ship of findMissionEntities(h.region,run,item.group)){
-            Object.assign(ship,{x:item.destination[0],y:item.destination[1],z:item.destination[2]});
+            landWard(ship,item.destination);
             // This command stages an already completed fight. ward-gate-crossing.test exercises the physical jump.
             if(wardGateHop(run.definitionSnapshot,run.node,item))ship.missionGateDone=true;
           }
           h.place(pilot,item.systemId,[item.destination[0]+60,item.destination[1],item.destination[2]],{yaw:0});
         }
-        if(item.type==='destroy')for(const ship of findMissionEntities(h.region,run,item.group)){ship.hull=0;ship.destroyed=true;}
+        if(['destroy','down'].includes(item.type))for(const ship of findMissionEntities(h.region,run,item.group)){ship.hull=0;ship.destroyed=true;}
         if(item.type==='disable')for(const ship of findMissionEntities(h.region,run,item.group))Object.assign(ship,{disabled:true,hull:Math.max(1,ship.maxHull*.08),shield:0,boardingState:'disabled'});
+        // A step that waits for a shown count (mission-counter.mjs): the count as a pilot who held on would have it.
+        const counted=(item.until?.any??[item.until]).find(test=>test?.counter)?.counter;
+        if(counted&&run.counters?.[counted.id]){run.counters[counted.id].value=counted.atLeast;run.elapsed=Math.max(run.elapsed,item.seconds??0);}
       }
       return run.node;
     },

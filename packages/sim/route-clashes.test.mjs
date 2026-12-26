@@ -200,7 +200,7 @@ test('a nearby witness hears the transport’s actual status exactly once and ea
     [{disabled:true},/is disabled/],
     [{},/still on our scopes/],
   ]){
-    const {world,pilot}=visit('gthar_approach',2259,3);
+    const {world,pilot}=visit('gthar_approach',2259,7);
     step(world);
     const call=pilot.encounterHail.text;
     assert.match(call,/Narn evacuation ship taking Centauri fire, \d+ o’clock, [\d.]+ km/);
@@ -241,7 +241,7 @@ test('no closing call for an unheard opening, a pilot who left the area or a bus
 });
 
 test('a qualifying pilot hears one acknowledgement, then personal thanks with the actual capped changes',()=>{
-  const {world,pilot,region}=visit('gthar_approach',2259,3);
+  const {world,pilot,region}=visit('gthar_approach',2259,7);
   pilot.account.missionStanding={narn:99};
   step(world);
   const target=waves(world)[0].members[0];
@@ -302,7 +302,7 @@ test('credited pilots receive the observed transport status and settled standing
     [{disabled:true},/is disabled/,false],
     [{},/still on our scopes/,true],
   ]){
-    const {world,pilot}=visit('gthar_approach',2259,3);
+    const {world,pilot}=visit('gthar_approach',2259,7);
     step(world);
     const [attack,defense]=waves(world);
     help(world,pilot,attack.members[0]);
@@ -323,13 +323,13 @@ test('noncargo thanks report the known outcome and capped standing',()=>{
   step(world);
   help(world,pilot,waves(world)[0].members[0]);
   advanceClashes(world,world.clash.duration,{});
-  assert.match(pilot.account.encounterHistory[0].text,/guns have fallen silent.*Standing unchanged/);
-  assert.match(pilot.encounterHail.text,/guns have fallen silent.*Standing unchanged/);
+  assert.match(pilot.account.encounterHistory[0].text,/The Centauri ships are breaking off\..*Standing unchanged/);
+  assert.match(pilot.encounterHail.text,/The Centauri ships are breaking off\..*Standing unchanged/);
 });
 
 test('a transport is never a source of aid credit and hitting it disqualifies mixed fire',()=>{
   for(const mixed of [false,true]){
-    const {world,pilot}=visit('gthar_approach',2259,3);
+    const {world,pilot}=visit('gthar_approach',2259,7);
     step(world);
     const [attack,defense]=waves(world),cargo=defense.members.find(s=>s.kind==='freighter');
     hit(world,pilot,cargo);
@@ -431,7 +431,7 @@ test('actual convoy impacts drive distinct anonymous radio with a paced circuit 
 });
 
 test('a transport off scopes stops its own active chatter and opposing ships can still report real fire',()=>{
-  const {world,pilot,region}=visit('gthar_approach',2259,3);
+  const {world,pilot,region}=visit('gthar_approach',2259,7);
   let now=0;
   region.clock=()=>now;
   step(world);
@@ -455,7 +455,7 @@ test('a transport off scopes stops its own active chatter and opposing ships can
 
 test('live ships recognize the nearby pilot by actual standing without offering terms or assigning sides',()=>{
   for(const [standing,event] of [[45,'friendly'],[0,'neutral'],[-35,'hostile']]){
-    const {world,pilot,region}=visit('gthar_approach',2259,3);
+    const {world,pilot,region}=visit('gthar_approach',2259,7);
     pilot.account.missionStanding={narn:standing};
     let now=0;
     region.clock=()=>now;
@@ -526,13 +526,13 @@ test('neither side of the ancient crossfire can promise or grant ordinary standi
   advanceClashes(world,1.2,{});
   hit(world,pilot,shadow);
   advanceClashes(world,world.clash.duration,{});
-  assert.match(pilot.encounterHail.text,/Shadow and Vorlon fire has ceased/);
+  assert.match(pilot.encounterHail.text,/The Shadow ships are breaking off\. The Vorlon ships hold the field\./);
   assert.equal(battleCueFor(world,pilot),undefined);
   assert.equal(pilot.account.encounterHistory,undefined);
 });
 
 test('the live cue follows the transport only for nearby pilots who heard the battle',()=>{
-  const {world,pilot}=visit('gthar_approach',2259,3);
+  const {world,pilot}=visit('gthar_approach',2259,7);
   step(world);
   const cargo=waves(world)[1].members.find(s=>s.kind==='freighter');
   const cue=battleCueFor(world,pilot);

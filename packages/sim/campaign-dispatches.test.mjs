@@ -20,14 +20,14 @@ function start(id,year){
 const choose=(c,id)=>assert.ok(missionOrder(c.region,c.pilot,{action:'choose',runId:c.run.id,runRevision:c.run.revision,choiceId:id},missionDefinitions),c.region.missionGraph.notice);
 const news=(region,systemId,routes=[])=>landingNews(region,region.get(systemId),{systemName:systemId,routes});
 
-test('Chrysalis terminal outcomes record the open war dispatch alongside their own epilogues',()=>{
+test('Chrysalis terminal outcomes report the border fighting, not a war, alongside their own epilogues',()=>{
   for(const [node,choice,outcome,phrase] of [['record','whole','success','sealed and complete'],['record','copy','success','private copy'],['seized','reportSeizure','failure','no record of how the crates came aboard']]){
     const c=start('ch1-chrysalis',2258);
-    assert.ok(!news(c.region,'epsilon').some(row=>row.headline==='Centauri and Narn at war'));
+    assert.ok(!news(c.region,'epsilon').some(row=>/^Centauri and Narn/.test(row.headline)));
     // Stage actual terminal choices, without claiming the preceding mission was flown.
     c.run.node=node;choose(c,choice);
     assert.equal(c.run.stage,outcome);assert.equal(c.region.missionGraph.year,2259);
-    assert.deepEqual(campaignDispatches(c.region).map(row=>row.id),['centauri-narn-war']);
+    assert.deepEqual(campaignDispatches(c.region).map(row=>row.id),['centauri-narn-border']);
     const result=buildMissionResult({run:c.run,definition:c.def});
     assert.deepEqual(result.dispatches,campaignDispatches(c.region));assert.ok(result.epilogue.includes(phrase));
     const [report]=result.dispatches;
@@ -37,11 +37,21 @@ test('Chrysalis terminal outcomes record the open war dispatch alongside their o
   }
 });
 
+test('the declaration of war is news from the opening of 2.2, once, and an older save keeps the news it was given',()=>{
+  const c=start('ch2-coming-of-shadows',2259),headlines=region=>news(region,'epsilon').map(row=>row.headline).filter(line=>/^Centauri and Narn/.test(line));
+  assert.deepEqual(campaignDispatches(c.region).map(row=>row.id),['centauri-narn-war']);
+  assert.deepEqual(c.run.dispatches.map(row=>row.id),['centauri-narn-war']);assert.deepEqual(headlines(c.region),['Centauri and Narn at war']);
+  const fresh=newRegion();fresh.missionGraph={year:2259,flags:{},resolved:[]};assert.deepEqual(headlines(fresh),['Centauri and Narn close to war']);
+  // Saves from before the declaration had its own flag: told of the war at the end of 1.3, or past the relief run.
+  fresh.missionGraph.campaignDispatches=[{id:'centauri-narn-war'}];assert.deepEqual(headlines(fresh),['Centauri and Narn at war']);
+  delete fresh.missionGraph.campaignDispatches;fresh.missionGraph.flags['ch2.reliefSurvived']=false;assert.deepEqual(headlines(fresh),['Centauri and Narn at war']);
+});
+
 test('open-war dispatch is one-way, repeatable per run and not backfilled to old saves',()=>{
   const state={year:2258,flags:{},campaignDispatches:[]},first={},replay={};
   let before=captureCampaignDispatchState(state);state.year=2259;recordCampaignDispatchTransitions(state,first,before);
   before=captureCampaignDispatchState(state);state.flags['canon.narnSurrender']=true;recordCampaignDispatchTransitions(state,{},before);
-  assert.deepEqual(state.campaignDispatches.map(row=>row.id),['centauri-narn-war','narn-occupation']);
+  assert.deepEqual(state.campaignDispatches.map(row=>row.id),['centauri-narn-border','narn-occupation']);
   before=captureCampaignDispatchState(state);state.flags['canon.narnSurrender']=false;recordCampaignDispatchTransitions(state,{},before);
   assert.equal(state.campaignDispatches.length,2,'clearing a flag cannot invent another open-war transition');
   state.year=2258;before=captureCampaignDispatchState(state);state.year=2259;recordCampaignDispatchTransitions(state,replay,before);
@@ -60,33 +70,30 @@ test('real Twilight surrender records the live dispatch mid-run and carries it i
   assert.ok(news(c.region,'gthar_approach',[{destination:'narn',name:'Narn',hops:1}]).some(row=>row.headline===entries[0].headline));
 });
 
-test('Shadow Dancing year transition records liberation and v7 saves show current news without invented history',()=>{
+test('Shadow Dancing leaves Narn occupied, and v7 saves show current news without invented history',()=>{
   const c=start('ch3-shadow-dancing',2260);assert.equal(narnOccupied(c.region.missionGraph),true);
   // Stage the real final choice to isolate the resolution-year effect; no earlier mission objectives are claimed as played.
   c.run.node='civiliansEscaped';place(c.region,c.pilot,'gorash',{position:[0,0,0]});
   advanceMissionSystem(c.region,.05,missionDefinitions);
   place(c.region,c.pilot,'epsilon',{portId:'station'});advanceMissionSystem(c.region,.05,missionDefinitions);
   assert.equal(c.run.node,'civilianDebrief');choose(c,'tend');assert.equal(c.region.missionGraph.year,2261);
-  assert.deepEqual(campaignDispatches(c.region).map(row=>row.id),['narn-liberation']);
-  assert.deepEqual(c.run.dispatches,campaignDispatches(c.region));
-  assert.deepEqual(buildMissionResult({run:c.run,definition:c.def}).dispatches,c.run.dispatches);
-  const old=newRegion();old.missionGraph={year:2261,flags:{},resolved:[]};
+  assert.equal(narnOccupied(c.region.missionGraph),true);assert.deepEqual(campaignDispatches(c.region),[]);
+  assert.equal(buildMissionResult({run:c.run,definition:c.def}).dispatches,undefined);
+  assert.ok(news(c.region,'narn').some(row=>row.headline==='Narn under occupation'));
+  const old=newRegion();old.missionGraph={year:2261,flags:{'canon.ancientsDeparted':true},resolved:[]};
   assert.deepEqual(campaignDispatches(old),[]);assert.ok(news(old,'narn').some(row=>row.headline==='Narn occupation ends'));
   old.missionGraph.year=2260;assert.ok(news(old,'narn').some(row=>row.headline==='Narn under occupation'));
   assert.ok(!news(old,'epsilon').some(row=>row.headline==='Narn under occupation'));
   old.missionGraph.year=2259;assert.ok(!news(old,'narn').some(row=>row.headline==='Narn under occupation'));
 });
 
-test('the recovered case debrief publishes liberation once',()=>{
+test('the recovered case debrief does not free Narn either',()=>{
   const c=start('ch3-shadow-dancing',2260);
   // Earlier recovery and delivery are staged; use the shipped debrief and its real choice.
   c.run.node='sorelRecoveryDebrief';place(c.region,c.pilot,'epsilon',{portId:'station'});
   choose(c,'send');
   assert.equal(c.run.stage,'success');assert.equal(c.region.missionGraph.year,2261);
-  assert.deepEqual(campaignDispatches(c.region).map(row=>row.id),['narn-liberation']);
-  assert.deepEqual(buildMissionResult({run:c.run,definition:c.def}).dispatches.map(row=>row.id),['narn-liberation']);
-  advanceMissionSystem(c.region,.05,missionDefinitions);
-  assert.equal(campaignDispatches(c.region).length,1);
+  assert.equal(narnOccupied(c.region.missionGraph),true);assert.deepEqual(campaignDispatches(c.region),[]);
 });
 
 test('same-system crew get the dispatch result and an absent crew member is not interrupted',()=>{
@@ -95,8 +102,8 @@ test('same-system crew get the dispatch result and an absent crew member is not 
     assert.ok(missionOrder(c.region,p,{action:'helpAndTrack',runId:c.run.id,runRevision:c.run.revision},missionDefinitions),c.region.missionGraph.notice);}
   const wing=home.pilots.get('wing'),absent=home.pilots.get('absent');place(c.region,wing,'epsilon',{portId:'station'});place(c.region,absent,'wayfarer',{portId:'wayfarer-port'});
   c.run.node='record';choose(c,'whole');
-  assert.deepEqual(c.pilot.account.missionResult.dispatches.map(row=>row.id),['centauri-narn-war']);
-  assert.deepEqual(wing.account.missionResult.dispatches.map(row=>row.id),['centauri-narn-war']);
+  assert.deepEqual(c.pilot.account.missionResult.dispatches.map(row=>row.id),['centauri-narn-border']);
+  assert.deepEqual(wing.account.missionResult.dispatches.map(row=>row.id),['centauri-narn-border']);
   assert.equal(absent.account.missionResult,undefined);
 });
 
@@ -106,7 +113,7 @@ test('a private replay records its transition without altering live dispatch his
   const history=structuredClone(c.region.missionGraph.campaignDispatches);
   const replay=prepareCampaignReplay(c.region,c.pilot,c.run.id,missionDefinitions);assert.ok(replay.ok,replay.reason);
   replay.run.node='record';assert.ok(missionOrder(replay.region,replay.pilot,{action:'choose',runId:replay.run.id,runRevision:replay.run.revision,choiceId:'copy'},missionDefinitions),replay.region.missionGraph.notice);
-  assert.deepEqual(replay.run.dispatches.map(row=>row.id),['centauri-narn-war']);
+  assert.deepEqual(replay.run.dispatches.map(row=>row.id),['centauri-narn-border']);
   assert.deepEqual(c.region.missionGraph.campaignDispatches,history);
 });
 
@@ -127,5 +134,7 @@ test('replays retain their own dispatch and a flag reversal is not a liberation'
   before=captureCampaignDispatchState(state);state.flags['canon.narnSurrender']=true;recordCampaignDispatchTransitions(state,replay,before);
   assert.deepEqual(replay.dispatches,first.dispatches);assert.equal(state.campaignDispatches.length,1);
   before=captureCampaignDispatchState(state);state.year=2261;recordCampaignDispatchTransitions(state,replay,before);
+  assert.deepEqual(state.campaignDispatches.map(row=>row.id),['narn-occupation'],'a new year alone frees nobody');
+  before=captureCampaignDispatchState(state);state.flags['canon.narnFreed']=true;recordCampaignDispatchTransitions(state,replay,before);
   assert.deepEqual(state.campaignDispatches.map(row=>row.id),['narn-occupation','narn-liberation']);
 });

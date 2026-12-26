@@ -17,7 +17,7 @@ function rig(){
     setMotion:value=>{motion=value;},blockInput:()=>{blocked=true;}};
 }
 
-test('a plotted intercept keeps its bearing until the helm is released',()=>{
+test('a battle the pilot is heading for keeps its marker for as long as he follows it',()=>{
   const {view,draw,advance,element}=rig();
   view.update(cue,pilot,true);
   advance(45000);
@@ -46,7 +46,7 @@ test('the marker follows the live encounter, gives a short radar cue and expires
   assert.equal(label.textContent,'Battle behind · 500 m');
   assert.equal(arrow.style.rotate,'0rad','a behind-right contact still points right');
   assert.equal(view.presentation(.016),null);
-  advance(8000);
+  advance(27000);
   view.update(closer,pilot);
   draw({x:900,y:360,behind:true});
   assert.equal(element.hidden,true);
@@ -56,7 +56,7 @@ test('the marker follows the live encounter, gives a short radar cue and expires
 test('Comms can locate the exact active battle again and losing flight clearance leaves no stale cue or glance',()=>{
   const {view,draw,element,advance}=rig();
   view.update(cue,pilot);
-  advance(12000);
+  advance(31000);
   assert.equal(view.locate('battle-elsewhere'),false);
   assert.equal(view.locate(cue.id),true);
   draw({x:800,y:300});

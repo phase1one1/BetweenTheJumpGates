@@ -1,4 +1,4 @@
-import {canShareArrival,hasOwnJumpPoint} from './mission-transit.mjs';
+import {canShareArrival,hasOwnJumpPoint,leavesByItself} from './mission-transit.mjs';
 
 // Keep the exact source of each order. A shared group can have different
 // spawn variants on mutually exclusive branches of the same mission.
@@ -39,9 +39,11 @@ function* findings(mission){
       if(type==='spawn'&&variant.spawn===source){
         if(arrival==='vortex')yield {...row,reason:'arrival=vortex'};
         if(arrival==='shared'&&!canShareArrival(source.opener,source.effect))yield {...row,reason:'arrival=shared without opener'};
+        if(leavesByItself(variant.ship.hullId))continue;
         if(route?.jumpOut)yield {...row,reason:'route.jumpOut'};
         for(const reason of ['jumpOutAt','withdrawAt'])if(variant.ship[reason]>0)yield {...row,reason};
-      }else if(type==='jumpOut')yield {...row,reason:'jumpOut'};
+      }else if(leavesByItself(variant.ship.hullId))continue;
+      else if(type==='jumpOut')yield {...row,reason:'jumpOut'};
       else if(type==='transit'&&route?.jumpOut)yield {...row,reason:'transit.route.jumpOut'};
     }
   }

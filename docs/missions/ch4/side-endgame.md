@@ -57,8 +57,8 @@ Fight: a scan under fire: hold still near the wreck while two fighters try to mo
 
 | Option | Card | Consequence |
 |---|---|---|
-| ◇ File Rusk's full record, as Sheridan asks | 0 cr · ◇ · Tomas Rusk remembers | He signs beside the names of the officials who gave the orders, and beside his own |
-| ◆ File the sanitised record Varo's counsel pays for | +200 cr · ◆ · Varo Senn remembers | The hearing closes neatly. Clark's officials are not in it |
+| ◇ File Rusk's full record, as Sheridan asks | 0 cr · Civilian +8, Earth −3 · ◇ · Tomas Rusk remembers | He signs beside the names of the officials who gave the orders, and beside his own |
+| ◆ File the sanitised record Varo's counsel pays for | +200 cr · Earth +8, Civilian −3 · ◆ · Varo Senn remembers | The hearing closes neatly. Clark's officials are not in it |
 
 **Patron-camps entries:** `side-endgame/testimony/full` serves `sheridan` (vorlon); `/testimony/sanitized` serves `clark` (shadow: Clark's officials kept out of the record).
 

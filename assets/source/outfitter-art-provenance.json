@@ -4,7 +4,10 @@
     "source": "exec-c177d4eb-396c-4378-b44e-e2ad92342515.png",
     "assetDirectory": "apps/client/pilot-skills",
     "count": 27,
-    "dimensions": [96, 96],
+    "dimensions": [
+      96,
+      96
+    ],
     "promptDocumentation": "docs/plans/pilot-training-art.md"
   },
   "assets": [
@@ -1911,6 +1914,176 @@
       "export": "Aspect-preserving WebP conversion with edge-color padding where required.",
       "reviewNotes": "The heavy open web girder is visibly wider and lower than the other conversions. The exposed blue bypass conduit follows the side.",
       "approval": "Owner approved the reviewed art on December 10, 2026."
+    },
+    {
+      "file": "tomas-rusk-2258.webp",
+      "path": "apps/client/social/v2/portraits/tomas-rusk-2258.webp",
+      "sha256": "1b1f450dd831bf990cdf7fd7ab6d903dbb189b1bfa17c6dca181bb07635d3ee5",
+      "kind": "portrait",
+      "name": "Tomas Rusk, 2258",
+      "tool": "OpenAI ImageGen through Codex, run by the owner on 2026-12-24.",
+      "prompt": "Not returned with the picture. The brief is docs/reviews/rusk-2258-portrait-brief.md.",
+      "reference": "tomas-rusk-2261.webp (likeness), canon-gkar-2262.webp (finish)",
+      "runtimeDimensions": [
+        768,
+        1152
+      ],
+      "export": "Stored as delivered (WebP with alpha).",
+      "reviewNotes": "The same man as in 2261, in the navy customs tunic with silver piping and a plain shield; he turns his ring. No text.",
+      "approval": "Requested and supplied by the owner on December 24, 2026."
+    },
+    {
+      "file": "canon-natoth-2262.webp",
+      "path": "apps/client/social/v2/portraits/canon-natoth-2262.webp",
+      "sha256": "ccd2341df1d7dfc1b5874c4145b4f56ddc83e3e21d658a35843bae6322217113",
+      "kind": "portrait",
+      "name": "Na'Toth, 2262",
+      "tool": "OpenAI ImageGen through Codex, run by the owner on 2026-12-24.",
+      "prompt": "Not returned with the picture. The brief is docs/reviews/natoth-2262-portrait-brief.md.",
+      "reference": "canon-gkar-2262.webp (Narn skin, spots and eyes)",
+      "runtimeDimensions": [
+        768,
+        1152
+      ],
+      "export": "Stored as delivered (WebP with alpha).",
+      "reviewNotes": "Narn woman, spotted scalp, red eyes, hollow cheeks, wine and gold Centauri gown, the veil folded in her hands. No text.",
+      "approval": "Requested and supplied by the owner on December 24, 2026."
+    },
+    {
+      "file": "canon-mack-2262.webp",
+      "path": "apps/client/social/v2/portraits/canon-mack-2262.webp",
+      "sha256": "4298a328781a868ec63cc7c5e5f5bb898ad9d5902ba6d3f00caefb789f904f59",
+      "kind": "portrait",
+      "name": "Mack, 2262",
+      "tool": "OpenAI ImageGen through Codex, run by the owner on 2026-12-25.",
+      "prompt": "The brief is docs/plans/codex-art-20261225.md. The exact prompts stay with the masters in the owner's checkout.",
+      "reference": "canon-lochley-2262.webp (framing and light)",
+      "runtimeDimensions": [
+        768,
+        1152
+      ],
+      "export": "Stored as delivered (WebP, quality 85, with alpha keyed from a solid green background).",
+      "reviewNotes": "A tired maintenance man in his fifties: worn coverall, spanner, torch and wire on the belt. No text.",
+      "approval": "Requested and supplied by the owner on December 25, 2026."
+    },
+    {
+      "file": "canon-bo-2262.webp",
+      "path": "apps/client/social/v2/portraits/canon-bo-2262.webp",
+      "sha256": "059decec801fff2f2ad57441304b461a24c80f7004c06b7ac8fa1a63199d3475",
+      "kind": "portrait",
+      "name": "Bo, 2262",
+      "tool": "OpenAI ImageGen through Codex, run by the owner on 2026-12-25.",
+      "prompt": "The brief is docs/plans/codex-art-20261225.md. The exact prompts stay with the masters in the owner's checkout.",
+      "reference": "canon-lochley-2262.webp (framing and light), canon-mack-2262.webp (uniform)",
+      "runtimeDimensions": [
+        768,
+        1152
+      ],
+      "export": "Stored as delivered (WebP, quality 85, with alpha keyed from a solid green background).",
+      "reviewNotes": "A man in his late twenties in the same, newer coverall, cable on his shoulder, an empty belt clip. No text.",
+      "approval": "Requested and supplied by the owner on December 25, 2026."
+    },
+    {
+      "file": "brief.webp",
+      "path": "apps/client/mission-art/ch5-cheap-seats/brief.webp",
+      "sha256": "eb1a6cb2f96b73e796fa1acbcee6906ec717617491c0b11f10caccd97373d8c4",
+      "kind": "mission scene",
+      "name": "The Cheap Seats, before the battle",
+      "tool": "OpenAI ImageGen through Codex, run by the owner on 2026-12-25.",
+      "prompt": "The brief is docs/plans/codex-art-20261225.md. The exact prompts stay with the masters in the owner's checkout.",
+      "reference": "canon-mack-2262.webp, canon-bo-2262.webp",
+      "runtimeDimensions": [
+        1280,
+        720
+      ],
+      "export": "Stored as delivered (WebP, quality 85).",
+      "reviewNotes": "Mack and Bo look up from the ramp repair at a red alert; the handset lies in the lunch pail.",
+      "approval": "Requested and supplied by the owner on December 25, 2026."
+    },
+    {
+      "file": "outcome-ramp.webp",
+      "path": "apps/client/mission-art/ch5-cheap-seats/outcome-ramp.webp",
+      "sha256": "3f758f6453322fa6050c266c402679dea4317531a2ff7c17847c8ab54a6045d5",
+      "kind": "mission scene",
+      "name": "The Cheap Seats, afterwards",
+      "tool": "OpenAI ImageGen through Codex, run by the owner on 2026-12-25.",
+      "prompt": "The brief is docs/plans/codex-art-20261225.md. The exact prompts stay with the masters in the owner's checkout.",
+      "reference": "canon-mack-2262.webp, canon-bo-2262.webp",
+      "runtimeDimensions": [
+        1280,
+        720
+      ],
+      "export": "Stored as delivered (WebP, quality 85).",
+      "reviewNotes": "Mack and Bo sit on the ramp with room for a third, and Mack holds out a fork.",
+      "approval": "Requested and supplied by the owner on December 25, 2026."
+    },
+    {
+      "file": "scene-fall.webp",
+      "path": "apps/client/mission-art/ch5-movements/scene-fall.webp",
+      "sha256": "84067f4069eeda764c0af531f377c1efaf9d2a7fe65b9a229bccca11b3fe61b0",
+      "kind": "mission scene",
+      "name": "Varo and the tray",
+      "tool": "OpenAI ImageGen through Codex, run by the owner on 2026-12-25.",
+      "prompt": "The brief is docs/plans/codex-art-20261225.md. The exact prompts stay with the masters in the owner's checkout.",
+      "reference": "the first centauri-tray picture, varo-senn.webp",
+      "runtimeDimensions": [
+        1536,
+        864
+      ],
+      "export": "Stored as delivered (WebP, quality 85).",
+      "reviewNotes": "Replaces the first picture, in which Varo smiled. The burning palace, the family, the crystal and the tray are kept.",
+      "approval": "Requested and supplied by the owner on December 25, 2026."
+    },
+    {
+      "file": "canon-londo-2259.webp",
+      "path": "apps/client/social/v2/portraits/canon-londo-2259.webp",
+      "sha256": "30e69164b7eeadf22f7a378d20ac075a690b3692678231725fd8a44d1b603a83",
+      "kind": "portrait",
+      "name": "Londo Mollari, 2259",
+      "tool": "OpenAI ImageGen through Codex, run by the owner on 2026-12-25.",
+      "prompt": "The brief is docs/plans/codex-art-20261225.md. The exact prompts stay with the masters in the owner's checkout.",
+      "reference": "canon-londo-2262.webp and private reference stills",
+      "runtimeDimensions": [
+        768,
+        1152
+      ],
+      "export": "Stored as delivered (WebP, quality 85, with alpha keyed from a solid green background).",
+      "reviewNotes": "Full crest, plum court coat, ruffles and small medals: the ambassador, not the emperor. No text.",
+      "approval": "Requested and supplied by the owner on December 25, 2026."
+    },
+    {
+      "file": "canon-zack_allan-2262.webp",
+      "path": "apps/client/social/v2/portraits/canon-zack_allan-2262.webp",
+      "sha256": "7688ba8bb38a02eeccd8cf3311c8bf9b69534a267fb4f3533859920df9e8a5e1",
+      "kind": "portrait",
+      "name": "Zack Allan, 2262",
+      "tool": "OpenAI ImageGen through Codex, run by the owner on 2026-12-25.",
+      "prompt": "The brief is docs/plans/codex-art-20261225.md. The exact prompts stay with the masters in the owner's checkout.",
+      "reference": "a private reference still, canon-garibaldi-2260.webp (framing and uniform)",
+      "runtimeDimensions": [
+        768,
+        1152
+      ],
+      "export": "Stored as delivered (WebP, quality 85, with alpha keyed from a solid green background).",
+      "reviewNotes": "Security uniform with an uneven collar, thumbs at the belt, the hand link visible. No text.",
+      "approval": "Requested and supplied by the owner on December 25, 2026."
+    },
+    {
+      "file": "neris-quill.webp",
+      "path": "apps/client/social/v2/portraits/neris-quill.webp",
+      "sha256": "bb443ffcaa29896ea5389579034e97d79783f127e3109b749961a9822836ee7a",
+      "kind": "portrait",
+      "name": "Neris Quill",
+      "tool": "OpenAI ImageGen through Codex, run by the owner on 2026-12-25.",
+      "prompt": "The brief is docs/plans/codex-art-20261225.md. The exact prompts stay with the masters in the owner's checkout.",
+      "reference": "neris-quill.webp",
+      "runtimeDimensions": [
+        768,
+        1152
+      ],
+      "export": "Stored as delivered (WebP, quality 85, with alpha keyed from a solid green background).",
+      "reviewNotes": "Replaces the first picture, in which she held letters: now a pouch of six data crystals. No text.",
+      "approval": "Requested and supplied by the owner on December 25, 2026."
     }
   ]
 }

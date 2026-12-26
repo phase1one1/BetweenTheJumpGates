@@ -4,6 +4,15 @@
 // pilot, not the account, so it is never saved: a notice loaded from an old save simply expires NOTICE_SECONDS after the seat joins.
 export const NOTICE_SECONDS=30;
 
+// Which notices are good news (pay, a prize, a commendation): the client must not draw them as a red alert. Only the wording is held, never
+// saved, and capped.
+const good=new Set();
+export function goodNews(text){
+  if(text){good.delete(text);good.add(text);if(good.size>100)good.delete(good.values().next().value);}
+  return text;
+}
+export const isGoodNews=text=>good.has(text);
+
 export function ageLawNotice(pilot,dt) {
   const account=pilot?.account;
   if(!account?.lawNotice){pilot && (pilot.lawNoticeSeen=undefined);return;}

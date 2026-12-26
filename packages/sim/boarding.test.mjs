@@ -3,7 +3,7 @@ import {lootOrder} from './boarding-loot.mjs';
 import {startTestDuel} from './pilot-duels.fixture.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {advanceBoarding,boardPirate,boardingChance,boardingTargets,hatchScanStatus,scanHatch,restorePrizeRunners,BOARDING_CHANNEL_MS,BOARDING_RADIUS,resolvePrizeDamage} from './boarding.mjs';
+import {advanceBoarding,boardPirate,boardingChance,boardingTargets,hatchScanStatus,scanHatch,restorePrizeRunners,boardingCredits,BOARDING_CHANNEL_MS,BOARDING_REPEL_MS,SCUTTLE_MS,BOARDING_RADIUS,resolvePrizeDamage} from './boarding.mjs';
 import {replacementFit,describeLoadout} from './flight-content.mjs';
 import {fireMount,trainingResponse} from './flight-combat.mjs';
 import {trafficWeapon,reactToAttack} from './flight-traffic.mjs';
@@ -164,7 +164,7 @@ test('the wing triangulates one hatch from two distinct bearings and the server 
 });
 
 test('one pilot can map both bearings and a failed breach scuttles even a surveyed prize',()=>{
-  const rolls=[.43],{world,target,pilot}=encounter(()=>rolls.shift());
+  const rolls=[.43,.999],{world,target,pilot}=encounter(()=>rolls.shift());
   const scan={targetId:target.id};
   pilot.loadoutId=replacementFit(describeLoadout(pilot.loadoutId),'gateScanner').id;
   pilot.speed=31;
@@ -183,7 +183,7 @@ test('one pilot can map both bearings and a failed breach scuttles even a survey
   boardPirate(world,pilot,'plunder',0);
   assert.equal(hatchScanStatus(pilot,target),'unavailable');
   advanceBoarding(world,undefined,BOARDING_CHANNEL_MS);
-  assert.equal(target.boardingState,'scuttled');
+  assert.equal(target.boardingState,'repelled');
   boardPirate(world,pilot,{action:'plunder',attempt:2,targetId:target.id},target.boardingRetryAt);
   advanceBoarding(world,undefined,target.boardingEndsAt);
   assert.equal(target.boardingState,'scuttled');
@@ -224,8 +224,8 @@ test('only a current ready pilot can reserve the authored prize, and drift cance
   assert.equal(target.boardingPilotId,undefined);
 });
 
-test('the first failed breach arms one terminal blast and fences racing pilots and stale retries',()=>{
-  const rolls=[.33];
+test('the second failed breach fires one terminal blast and fences racing pilots and stale retries',()=>{
+  const rolls=[.33,.999];
   const {world,target,pilot}=encounter(()=>rolls.shift());
   Object.assign(target,{disabled:true,boardingState:'disabled'});
   addPilot(world,'b','Bea');
@@ -236,13 +236,21 @@ test('the first failed breach arms one terminal blast and fences racing pilots a
   boardPirate(world,peer,order,0);
   assert.equal(target.boardingPilotId,pilot.id);
   advanceBoarding(world,undefined,BOARDING_CHANNEL_MS);
+  assert.equal(target.boardingState,'repelled');
+  assert.ok(target.hull>0);
+  assert.equal(world.impacts.filter(event=>event.layer==='destruction').length,0);
+  boardPirate(world,peer,order,BOARDING_CHANNEL_MS+9000);
+  assert.equal(target.boardingState,'repelled','a stale attempt number is refused');
+  boardPirate(world,peer,{...order,attempt:2},BOARDING_CHANNEL_MS+9000);
+  advanceBoarding(world,undefined,2*BOARDING_CHANNEL_MS+9000);
   assert.equal(target.hull,0);
+  assert.equal(world.impacts.filter(event=>event.layer==='destruction').length,1);
   assert.equal(target.creditStock,0);
   assert.equal(target.cargoStock,0);
-  const later=BOARDING_CHANNEL_MS+9000;
+  const later=2*BOARDING_CHANNEL_MS+18000;
   boardPirate(world,peer,order,later);
   boardPirate(world,peer,'plunder',later);
-  boardPirate(world,peer,{...order,attempt:2},later);
+  boardPirate(world,peer,{...order,attempt:3},later);
   advanceBoarding(world,undefined,later+BOARDING_CHANNEL_MS);
   assert.equal(target.boardingState,'scuttled');
   assert.equal(target.stock,0);
@@ -272,7 +280,7 @@ test('a failed checkpoint rolls back all pilot awards and the attempt together',
 
 test('a failed scuttle checkpoint restores the living prize and withdraws its blast',()=>{
   const {world,target,pilot}=encounter(()=>1);
-  Object.assign(target,{disabled:true,boardingState:'disabled'});
+  Object.assign(target,{disabled:true,boardingState:'disabled',scuttleMs:30000});
   const before=structuredClone(target);
   boardPirate(world,pilot,'plunder',0);
   assert.throws(()=>advanceBoarding(world,()=>{throw Error('offline');},BOARDING_CHANNEL_MS),/offline/);
@@ -291,7 +299,7 @@ test('fitted breach guidance improves the boarder’s actual completion roll and
     Object.assign(target,{disabled:true,boardingState:'disabled'});
     boardPirate(world,pilot,{action:'plunder',targetId:target.id},0);
     advanceBoarding(world,undefined,BOARDING_CHANNEL_MS);
-    assert.equal(target.boardingState,fittedOnBoarder ? 'plundered' : 'scuttled');
+    assert.equal(target.boardingState,fittedOnBoarder ? 'plundered' : 'repelled');
   }
   const {target,pilot}=encounter(()=>0);
   pilot.account.items=[{id:'guidance',template:'plunder-chance',stat:16}];
@@ -412,4 +420,111 @@ test('boarding keeps a freighter’s manifest, splits its remaining purse and pr
   assert.equal(pilot.account.commodityCargo['machine-spares'],1);
   assert.equal(wing.account.commodityCargo['machine-spares'],1);
   assert.equal(bulk.lootManifest.cargo[0].quantity,5);
+});
+
+// The cost of a first failed breach, on the real New Harbor prize.
+function breach(random=()=>.999){
+  const {world,target,pilot}=encounter(random);
+  Object.assign(target,{disabled:true,boardingState:'disabled',cargoStock:7,stock:7,creditStock:40});
+  boardPirate(world,pilot,{action:'plunder',targetId:target.id},0);
+  advanceBoarding(world,undefined,BOARDING_CHANNEL_MS);
+  return {world,target,pilot};
+}
+const again=(world,pilot,target,now)=>boardPirate(world,pilot,{action:'plunder',targetId:target.id,attempt:target.boardingAttempts+1},now);
+const blasts=world=>world.impacts.filter(event=>event.layer==='destruction').length;
+
+test('a first failed breach keeps the ship, costs a third of the cargo and credits and gives a better second attempt',()=>{
+  const fresh=encounter().target;Object.assign(fresh,{cargoStock:7,creditStock:40});
+  const {world,target,pilot}=breach();
+  assert.equal(target.boardingState,'repelled');
+  assert.equal(target.cargoStock,4);assert.equal(target.stock,4);assert.equal(target.creditStock,40);
+  assert.ok(boardingCredits(target)<boardingCredits(fresh)&&boardingCredits(target)>=1);
+  assert.ok(Math.abs(boardingChance(target,pilot)-boardingChance(fresh,pilot)-.15)<1e-9);
+  assert.ok(snapshot(world).targets[0].scuttleMs>0);
+  assert.equal(snapshot(world).targets[0].scuttleBy,undefined);
+  again(world,pilot,target,BOARDING_CHANNEL_MS+100);
+  assert.equal(target.boardingState,'repelled','the pause holds');
+  const due=Math.floor(boardingCredits(target)),credits=pilot.account.credits;
+  world.randomPrize=()=>0;
+  again(world,pilot,target,BOARDING_CHANNEL_MS+BOARDING_REPEL_MS);
+  advanceBoarding(world,undefined,2*BOARDING_CHANNEL_MS+BOARDING_REPEL_MS);
+  assert.equal(target.boardingState,'plundered');
+  assert.equal(target.scuttleMs,undefined,'the charges are safed');
+  assert.equal(pilot.account.credits-credits,due);
+  assert.equal(target.lootManifest.cargo[0].quantity,4);
+  advanceBoarding(world,undefined,10*SCUTTLE_MS);
+  assert.equal(target.boardingState,'plundered');assert.equal(blasts(world),0);
+});
+
+test('the last unit of cargo is never lost to a failed breach',()=>{
+  const {world,target,pilot}=encounter(()=>.999);
+  Object.assign(target,{disabled:true,boardingState:'disabled',cargoStock:1,stock:1,creditStock:0});
+  boardPirate(world,pilot,'plunder',0);advanceBoarding(world,undefined,BOARDING_CHANNEL_MS);
+  assert.equal(target.cargoStock,1);
+  assert.ok(boardingCredits(target)>=1);
+});
+
+test('the charges scuttle an abandoned ship when the countdown ends, once, and warn the wing in range',()=>{
+  const {world,target,pilot}=breach();
+  addPilot(world,'b','Bo');
+  const wing=world.pilots.get('b');Object.assign(wing,{docked:false,x:target.x,y:target.y,z:target.z-500});
+  world.pilots.delete(pilot.id); // the boarder leaves
+  advanceBoarding(world,undefined,BOARDING_CHANNEL_MS+SCUTTLE_MS-1);
+  assert.equal(target.boardingState,'repelled');
+  advanceBoarding(world,undefined,BOARDING_CHANNEL_MS+SCUTTLE_MS);
+  advanceBoarding(world,undefined,BOARDING_CHANNEL_MS+SCUTTLE_MS+1000);
+  assert.equal(target.boardingState,'scuttled');assert.ok(target.destroyed);
+  assert.equal(blasts(world),1);
+  assert.match(wing.account.lawNotice,/self-destructing/);
+});
+
+test('a team aboard holds the charges; an interrupted team finds the countdown spent',()=>{
+  const late=BOARDING_CHANNEL_MS+SCUTTLE_MS-1000;
+  for(const interrupted of [false,true]){
+    const {world,target,pilot}=breach();
+    advanceBoarding(world,undefined,late);
+    world.randomPrize=()=>0;
+    again(world,pilot,target,late);
+    advanceBoarding(world,undefined,late+2000);
+    assert.equal(target.boardingState,'boarding');assert.equal(blasts(world),0);
+    if(interrupted){
+      pilot.speed=40;
+      advanceBoarding(world,undefined,late+2100);advanceBoarding(world,undefined,late+2200);
+      assert.equal(target.boardingState,'scuttled');
+    }else{
+      advanceBoarding(world,undefined,late+BOARDING_CHANNEL_MS);
+      assert.equal(target.boardingState,'plundered');
+    }
+  }
+});
+
+test('a breached ship reloaded mid-countdown keeps its remaining time on a restarted clock',()=>{
+  const {world,target}=breach();
+  advanceBoarding(world,undefined,BOARDING_CHANNEL_MS+20000);
+  const [restored]=restorePrizeRunners(world.targets,JSON.parse(JSON.stringify(world.targets)));
+  assert.equal(restored.scuttleMs,SCUTTLE_MS-20000);
+  const reloaded=encounter(()=>0);
+  reloaded.world.targets=[restored];
+  Object.assign(reloaded.pilot,{x:restored.x,y:restored.y,z:restored.z-55,speed:0});
+  advanceBoarding(reloaded.world,undefined,0);
+  assert.equal(restored.scuttleMs,SCUTTLE_MS-20000,'time the game was closed does not count');
+  again(reloaded.world,reloaded.pilot,restored,0); // the saved pause lies ahead of the new clock and is over
+  assert.equal(restored.boardingState,'boarding');
+});
+
+test('a failed checkpoint on a first failed breach restores the cargo and arms nothing',()=>{
+  const {world,target,pilot}=encounter(()=>.999);
+  Object.assign(target,{disabled:true,boardingState:'disabled',creditStock:40});
+  const before=structuredClone(target);
+  boardPirate(world,pilot,'plunder',0);
+  assert.throws(()=>advanceBoarding(world,()=>{throw Error('offline');},BOARDING_CHANNEL_MS),/offline/);
+  assert.deepEqual(target,before);
+});
+
+test('continued fire on a breached ship destroys it and stops the countdown',()=>{
+  const {world,target}=breach();
+  damage(world,target,0);
+  assert.equal(target.boardingState,'destroyed');assert.equal(target.scuttleMs,undefined);
+  advanceBoarding(world,undefined,10*SCUTTLE_MS);
+  assert.equal(blasts(world),0);
 });

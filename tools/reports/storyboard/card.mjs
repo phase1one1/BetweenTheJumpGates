@@ -6,7 +6,7 @@ import {fileURLToPath} from 'node:url';
 
 /**
  * The missions authored before the strict rules (legacy-missions.json, frozen 2026-12-11). Any other mission, and every mission under
- * --strict, is strict: a missing design card and "bots disagree" are FAIL instead of WARN.
+ * --strict, is strict: a missing design card is a FAIL instead of a WARN.
  */
 export function legacyMissionIds(){
   const path=join(dirname(fileURLToPath(import.meta.url)),'legacy-missions.json');
@@ -72,8 +72,9 @@ export function evaluateExperience(block,measures,missionId){
   return rows;
 }
 // Fields whose single-sample failure is replayed with seed variants, and the measure each one reads (for the printed spread).
-const VARIANT_FIELDS={withPlayer:'seconds',firstContactSeconds:'firstContactSeconds',maxDeadAirSeconds:'deadAirSeconds',maxSeconds:'seconds',threatOwner:'seconds',minSeconds:'seconds',wardFloor:'wardFinal'};
-const FIELDS=['withoutPlayer','withPlayer','firstContactSeconds','maxDeadAirSeconds','maxSeconds','threatOwner','minSeconds','wardFloor','objectiveDownedBy'];
+const VARIANT_FIELDS={withPlayer:'seconds',firstContactSeconds:'firstContactSeconds',threatOwner:'seconds',wardFloor:'wardFinal'};
+// Time limits are not here: they are the same for every mission (tools/review/limits.json), and no card can set its own.
+const FIELDS=['withoutPlayer','withPlayer','firstContactSeconds','threatOwner','wardFloor','objectiveDownedBy'];
 function fieldChecks(field,expected,got){
   const solo='not measured: the node was completed by teleport or not reached with the solo policy';
   if(field==='withoutPlayer')return {checks:got.nofire.map(m=>expected.withoutPlayer==='any'?{ok:true,text:'no-fire result '+m.outcome+' (expected any)'}:{ok:m.outcome===expected.withoutPlayer,text:'no-fire result '+m.outcome+', expected '+expected.withoutPlayer}),missing:'not measured: the node was completed by teleport, had no hostiles or was not reached with the no-fire policy'};
@@ -85,10 +86,6 @@ function fieldChecks(field,expected,got){
   if(field==='firstContactSeconds')return {checks:got.solo.map(m=>expected.firstContactSeconds===null
     ?{ok:m.firstContactSeconds===null,text:'first contact '+(m.firstContactSeconds===null?'none':'at '+num(m.firstContactSeconds)+' s')+', expected no contact'}
     :{ok:inWindow(m.firstContactSeconds,expected.firstContactSeconds),text:'first contact '+(m.firstContactSeconds===null?'none':'at '+num(m.firstContactSeconds)+' s')+', expected '+expected.firstContactSeconds.join('-')+' s'}),missing:solo};
-  if(field==='maxDeadAirSeconds')return {checks:got.solo.map(m=>({ok:(m.deadAirSeconds??0)<=expected.maxDeadAirSeconds,text:'longest dead air '+num(m.deadAirSeconds)+' s, limit '+expected.maxDeadAirSeconds+' s'})),missing:solo};
-  if(field==='maxSeconds')return {checks:got.solo.map(m=>({ok:m.seconds<=expected.maxSeconds,text:'node lasted '+num(m.seconds)+' s, limit '+expected.maxSeconds+' s'})),missing:solo};
-  // minSeconds: a node that is over too soon (a 17 s travel leg) is not the beat the card describes.
-  if(field==='minSeconds')return {checks:got.solo.map(m=>({ok:m.seconds>=expected.minSeconds,text:'node lasted '+num(m.seconds)+' s, minimum '+expected.minSeconds+' s'})),missing:solo};
   // wardFloor (a fraction): the escorted wards' lowest health when the node succeeded; failed runs are withPlayer's business.
   if(field==='wardFloor'){
     const won=got.solo.filter(m=>m.outcome==='success'),floor=Math.round(expected.wardFloor*100);

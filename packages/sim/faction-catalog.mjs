@@ -5,6 +5,8 @@ export const factionVendors = {
   minbar:{faction:'Minbari'},
   zhabar:{faction:'Drazi'},
 };
+// The faction whose standing counts at each vendor's yard.
+export const vendorFaction={narn:'narn',centauri_prime:'centauri',minbar:'minbari',drazi:'drazi',zhabar:'drazi'};
 export const alienPackages=[
   ['sentri','Sentri','centauri_prime',2,520,80,'houseEmitter',86,71,300,'#d3a6de'],
   ['frazi','Frazi','narn',2,780,70,'heavyParticle',106,81,270,'#accd71'],

@@ -58,6 +58,7 @@ test('every objective type a generated contract uses has a scoring rule, and eve
   const types=new Set();
   for(const year of [2258,2259,2260,2261,2262])for(let epoch=0;epoch<6;epoch++)for(const contract of generateMissionContracts('score',year,epoch))for(const leaf of definitionLeaves(contract))types.add(leaf.type);
   assert.ok(types.size>=5,'generated contracts use several objective types: '+[...types]);
+  types.delete('choice');// an answer earns no score: it is no work, and the first answer stands for the whole crew
   for(const type of types)assert.ok(SCORE_RULES[type]&&SCORE_RULES[type]!=='none','contract objective type '+type+' has no scoring rule');
   for(const definition of missionDefinitions)for(const leaf of definitionLeaves(definition))assert.ok(leaf.type in SCORE_RULES,'authored objective type '+leaf.type+' does not declare a scoring rule');
 });

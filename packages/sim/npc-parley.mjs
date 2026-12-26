@@ -4,6 +4,7 @@ import {prizeChampions} from './prize-champions.mjs';
 import {warrantFine} from './port-services.mjs';
 import {psiShipHail} from './psi-pursuit.mjs';
 import {simNow} from './sim-random.mjs';
+import {huntEscapes} from './standing-hunters.mjs';
 import {cancelEncounterTransit,pickupRange} from './encounter-transit.mjs';
 
 const quotes=new WeakMap();
@@ -31,6 +32,7 @@ export function negotiateWithdrawal(world,pilot,order,now=simNow(world),commit) 
   if(ship.transitEventId && (lot?.eventId!==ship.transitEventId||lot.generation!==(pilot.account.shipGeneration??0)))return reply('The transfer is closed.');
   if(surrender&&(!ship.transitEventId||order.eventId!==ship.transitEventId))return reply('No outstanding transfer request.');
   if(bounty && !ship.transitEventId && !ship.standingHunterFaction && !warrantFine(pilot.account,world.systemId))return reply('Dispatch just pulled the warrant. Nobody’s paying for you now. No credits transferred.');
+  if(ship.standingHunterFaction && !(ship.bountyPrice>0))return reply((pay?'No credits transferred. ':'')+'There’s no price. '+huntEscapes);
   const raider=bounty || ship.escortRaider || ship.kind==='raider';
   if (!raider) {
     if (ship.championKey) return reply(prizeChampions[ship.championKey].captain+' here. Put your credits away. You can’t buy off a reputation like mine.');
@@ -45,7 +47,7 @@ export function negotiateWithdrawal(world,pilot,order,now=simNow(world),commit) 
     quotes.set(pilot,{ship,kind:order.kind,systemId:world.systemId,price,until:now+30000});
     if(ship.transitEventId)return {...reply('Close within '+pickupRange+' m to hand over the '+(lot.kind==='passenger'?'passengers':'shipment')+' and forfeit delivery, or pay us over this channel to leave. You can also outrun us.'),
       withdrawalOffer:{kind:order.kind,id:ship.id,systemId:world.systemId,price,eventId:lot.eventId}};
-    const line=ship.standingHunterFaction?'Pay '+price+' cr and the whole flight peels off you. Your standing stays as it is.':bounty?'Pay '+price+' cr and the whole flight peels off you. The warrant stays on file here, mind.':
+    const line=ship.standingHunterFaction?'Pay '+price+' cr and we all turn back. Your standing stays as it is. '+huntEscapes:bounty?'Pay '+price+' cr and the whole flight peels off you. The warrant stays on file here, mind.':
       price+' cr and I stop shooting and head for the gate. Just my ship. The rest make their own deals.';
     return {...reply(line),
       withdrawalOffer:{kind:order.kind,id:ship.id,systemId:world.systemId,price}};
@@ -70,7 +72,7 @@ export function negotiateWithdrawal(world,pilot,order,now=simNow(world),commit) 
     }
   }
   if (!Number.isFinite(pilot.account.credits) || pilot.account.credits<quote.price)
-    return {...reply('Transfer declined. It’s '+quote.price+' cr, and you haven’t got it. No credits transferred.'),
+    return {...reply('Transfer declined. It’s '+quote.price+' cr, and you haven’t got it. No credits transferred.'+(ship.standingHunterFaction?' '+huntEscapes:'')),
       withdrawalOffer:{kind:quote.kind,id:ship.id,systemId:quote.systemId,price:quote.price}};
   const fields={withdrawal:'approach',gateOffset:ship.id.endsWith('0')?-25:25,aggressor:null,
     alertSeconds:0,npcTarget:null,status:'Paid to withdraw · bound for the jumpgate'};

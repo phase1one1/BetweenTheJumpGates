@@ -6,6 +6,8 @@ import {kiloGroundFrame} from '../../packages/sim/kilo-site.mjs';
 
 await serveStaging({
   commands: {
+    // {flag, value}: sets a campaign flag, for the looks in content/systems/ground-looks.json.
+    flag(cmd, h) { (h.region.missionGraph.flags ??= {})[cmd.flag] = cmd.value; return 'set'; },
     stage(cmd, h) {
       const world = h.region.get(cmd.system), site = world.sites.find((s) => s.id === cmd.siteId);
       if (!site) return 'no such site';

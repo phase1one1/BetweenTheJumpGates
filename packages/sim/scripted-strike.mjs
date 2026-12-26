@@ -4,7 +4,7 @@ import {projectileSweep} from './compound-sweep.mjs';
 import {worldBodies} from './planet-flight.mjs';
 import {BLAST_WARNING_SECONDS,enqueueShipBlast} from './ship-blast.mjs';
 import {shipBoxes} from './ship-boxes.mjs';
-const linger=BLAST_WARNING_SECONDS+9;
+const linger=BLAST_WARNING_SECONDS+9,MAX_ROWS=8;
 const alive=s=>s&&!s.destroyed&&s.hull>0;
 const pos=s=>[s.x,s.y,s.z];
 const point=([x,y,z])=>({x,y,z});
@@ -18,14 +18,19 @@ function clearPath(world,a,b){
   });
 }
 export function startScriptedStrike(run,effect,receipt,find,region){
-  const victim=find(effect.group).find(alive),source=effect.by&&find(effect.by).find(alive),aim=effect.aimGroup&&find(effect.aimGroup).find(alive);
+  // A ship already breaking from inside is not picked twice: the next charge of a row goes to the next ship.
+  const breaking=ship=>effect.kind==='internal'&&run.scriptedStrikes?.some(row=>row.kind==='internal'&&row.victim===ship.id&&row.age<row.seconds);
+  const victim=find(effect.group).find(ship=>alive(ship)&&!breaking(ship)),source=effect.by&&find(effect.by).find(alive),aim=effect.aimGroup&&find(effect.aimGroup).find(alive);
   if(!victim||effect.by&&!source||effect.aimGroup&&!aim)return;
-  const from=effect.from??pos(source),target=aim?mix(from,pos(aim),.72):pos(victim);
+  // `internal`: nothing strikes her. She breaks from inside after `seconds`, where she is.
+  const from=effect.from??(source?pos(source):pos(victim)),target=aim?mix(from,pos(aim),.72):pos(victim);
   const world=region?.get(run.groups[effect.group].systemId);
-  if(world&&(!clearPath(world,from,target)||effect.kind==='missile'&&!clearPath(world,pos(victim),target)))return;
+  if(world&&(effect.kind!=='internal'&&!clearPath(world,from,target)||effect.kind==='missile'&&!clearPath(world,pos(victim),target)))return;
   const rows=run.scriptedStrikes??=[];
-  if(rows.length>=4)return;
-  rows.push({id:receipt,node:run.node,systemId:run.groups[effect.group].systemId,victim:victim.id,radius:victim.hullId?hullRadius(victim.hullId):100,kind:effect.kind,from:[...from],target,start:pos(victim),seconds:(effect.seconds??4)+(effect.windupSeconds??0),age:0,heldFire:!!victim.missionHoldFire,
+  // Four at a time. A row of ships that break from inside one after another counts only those still to go: each is done once it has blown.
+  if(rows.filter(row=>effect.kind!=='internal'||row.kind!=='internal'||row.age<row.seconds).length>=4)return;
+  if(rows.length>=MAX_ROWS)rows.splice(rows.findIndex(row=>row.kind==='internal'&&row.age>=row.seconds),1);
+  rows.push({id:receipt,node:run.node,systemId:run.groups[effect.group].systemId,victim:victim.id,radius:victim.hullId?hullRadius(victim.hullId):100,kind:effect.kind,from:[...from],target,start:pos(victim),seconds:(effect.seconds??(effect.kind==='internal'?1:4))+(effect.windupSeconds??0),age:0,heldFire:!!victim.missionHoldFire,
     ...(source?.hullId==='shadow-planet-killer'&&effect.kind==='missile'&&{cloud:source.id})});
 }
 export function stepScriptedStrikes(region,run,dt){
@@ -88,5 +93,5 @@ export function scriptedStrikeView(region,world,pilot){
         ...(row.cloud&&{cloud:row.cloud}),...(reveal&&{ancient:true}),...(preparing&&{preparing:true,windupProgress:row.age/windup}),...(contact&&{contact})});
     }
   }
-  return rows.length||rocks.length?{...(rows.length&&{scriptedStrikes:rows.slice(0,4)}),...(rocks.length&&{scriptedRocks:rocks})}:null;
+  return rows.length||rocks.length?{...(rows.length&&{scriptedStrikes:rows.slice(-4)}),...(rocks.length&&{scriptedRocks:rocks})}:null;
 }

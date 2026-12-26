@@ -59,7 +59,7 @@ test('actual named speakers retain their portrait and year gate',()=>{
     {...location('epsilon','Epsilon'),portrait:yearPortrait(2260)});
   const after=radioIdentity({speaker:'Tomas Rusk'},
     {...location('epsilon','Epsilon'),portrait:yearPortrait(2261)});
-  assert.equal(before.portraitKind,'badge');
+  assert.equal(before.portrait,'tomas-rusk-2258');
   assert.equal(after.portrait,'tomas-rusk-2261');
 });
 

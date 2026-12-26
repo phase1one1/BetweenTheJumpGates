@@ -32,6 +32,8 @@ import {mine} from '../../packages/sim/mining.mjs';
 import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import {recoverFromNpcDefeat} from '../../packages/sim/combat-strike.mjs';
 import {replayLibrary,replayStartReason,replayCargoReason,replayCarryBack,prepareCampaignReplay,addReplayFollower,projectCampaignReplay,applyCampaignReplay} from '../../packages/sim/campaign-replay.mjs';
+import {apartLibrary,prepareApartFlight,settleApartFlight} from '../../packages/sim/apart-flight.mjs';
+import {campaignFinished,campaignRecordFor} from '../../packages/sim/campaign-record.mjs';
 import { once } from 'node:events';
 import { access } from 'node:fs/promises';
 import { createServer } from 'node:http';
@@ -58,6 +60,7 @@ import {trafficContacts} from '../../packages/sim/flight-traffic.mjs';
 import {planetAltitude} from '../../packages/sim/planet-flight.mjs';
 import {systemBodies} from '../../packages/sim/system-bodies.mjs';
 import {gatePoint} from '../../packages/sim/gate-frame.mjs';
+import {accountParts,stateParts,withoutSent} from '../../packages/sim/sent-on-change.mjs';
 
 const clientDist = fileURLToPath(new URL('../client/dist/', import.meta.url));
 const joinPath = '/game/matchmake/joinOrCreate/epsilon';
@@ -135,7 +138,7 @@ function hostSettings(env) {
   return { bind, port, origins, inviteHash: invite && hash(invite) };
 }
 
-function createFlightRoom(hostHash,inviteHash,save,saves,arrivals,incidentSeed,entry,accessSave=save,hostEnv=process.env,replays,replayRoom=false) {
+export function createFlightRoom(hostHash,inviteHash,save,saves,arrivals,incidentSeed,entry,accessSave=save,hostEnv=process.env,replays,replayRoom=false) {
   const mayManage = client => client.auth?.canManageSettings===true ||
     (!!hostHash && accessSave?.roster?.remembersHost(client.auth?.device)===true);
   return class FlightRoom extends Room {
@@ -204,6 +207,7 @@ function createFlightRoom(hostHash,inviteHash,save,saves,arrivals,incidentSeed,e
       this.region.get('epsilon').incidentSeed=incidentSeed;
       this.portIntelSent=new WeakMap();
       this.rosterSent=new WeakMap();
+      this.partsSent=new WeakMap();// seat -> what it already has of the parts sent on change (sent-on-change.mjs)
       this.exchange=createExchange(this.region,save && (()=>save.commit(this.region)));
       this.onMessage('exchange',(client,order)=>this.exchange.order(client.sessionId,order));
       this.tradeRequests=createTradeRequests(this.region,this.exchange);
@@ -226,7 +230,8 @@ function createFlightRoom(hostHash,inviteHash,save,saves,arrivals,incidentSeed,e
       save?.migrateRegion?.(this.region,missionDefinitions);
       this.playtestLog=replayRoom?{tick(){}}:createPlaytestLog({env:hostEnv,definitions:missionDefinitions});
       // Diagnostic watchdog: client stall/error reports, slow ticks and slow save checkpoints go to logs/diag/<save>.jsonl.
-      const diagLog=replayRoom?{timeTick:fn=>fn,clientDiag(){},serverError(error,where){console.error('Replay '+where+':',error);},seat(){},checkpoint(){}}:createDiagLog({env:hostEnv});
+      // Replays write there too: they share the process, so a slow replay stalls the campaign.
+      const diagLog=createDiagLog({env:hostEnv,room:replayRoom?'campaign-replay':entry?.roomName??'epsilon'});
       this.diagLog=diagLog;// onDrop/onReconnect are methods outside this scope
       saves?.observeCheckpoints?.((ms,phases)=>diagLog.checkpoint(ms,phases));
       saves?.observeCommits?.(record=>diagLog.commit(record));
@@ -322,7 +327,7 @@ function createFlightRoom(hostHash,inviteHash,save,saves,arrivals,incidentSeed,e
       // One-click travel: the server plans the gate route, flies the ship to the first gate and keeps the course.
       this.onMessage('plotCourse',(client,request)=>plotCourse(locate(this.region,client.sessionId),client.sessionId,
         {destination:typeof request?.destination==='string' ? request.destination.slice(0,64) : undefined,
-          safer:request?.safer===true,intercept:request?.intercept===true}));
+          safer:request?.safer===true,intercept:request?.intercept===true,manual:request?.manual===true}));
       this.onMessage('cancelCourse',client=>cancelCourse(locate(this.region,client.sessionId),client.sessionId));
       // On a hyperspace lane: leave at the next system (a ship cannot turn back or stop mid-leg).
       this.onMessage('hyperSkip',client=>requestHopSkip(locate(this.region,client.sessionId),client.sessionId));
@@ -390,6 +395,7 @@ function createFlightRoom(hostHash,inviteHash,save,saves,arrivals,incidentSeed,e
             state.canManageSettings=mayManage(seat);
             if(replayRoom){
               state.campaignReplay={active:true,runId:this.replayContext.runId};
+              if(this.region.emptyPorts)state.emptyPort=true;
               // A follower's client shows who they are following (small text beside Leave replay).
               const own=this.replayContexts.get(seat.sessionId);
               if(own?.leader)state.campaignReplay.following=own.leader.client.auth?.name||own.leader.pilot.name;
@@ -455,8 +461,15 @@ function createFlightRoom(hostHash,inviteHash,save,saves,arrivals,incidentSeed,e
             try {projectDealerIntel(this.region,seat,pilot,state);}
             catch(error){diagLog.serverError(error,'dealer intel',seat.auth?.name);}
             this.missions.project(pilot,state);
+            if(!this.partsSent.has(seat))this.partsSent.set(seat,new Map());
+            withoutSent(state,stateParts,this.partsSent.get(seat));
+            const own=state.pilots.find(ship=>ship.id===seat.sessionId);
+            if(own)withoutSent(own.account,accountParts,this.partsSent.get(seat));
             seat.send('state',state);
-          } catch(error){diagLog.serverError(error,'project/send',seat.auth?.name);}
+          } catch(error){
+            this.partsSent.delete(seat);this.missions.resend(pilot);// the client did not get what this snapshot was marked as carrying
+            diagLog.serverError(error,'project/send',seat.auth?.name);
+          }
         }
         // Timer and progress checkpoints serialize the whole campaign (about 2 MB, 6-9 ms; diag 2026-12-02). They run after the snapshots
         // are on the wire, on a snapshot frame, and never in a tick that already ran a checkpoint (a commit waits for PostgreSQL, 25-60 ms):
@@ -532,7 +545,7 @@ function createFlightRoom(hostHash,inviteHash,save,saves,arrivals,incidentSeed,e
       try{this.diagLog?.seat('seat-drop',client.auth?.name,code);}catch{}
       this.region.missionOnline.delete(storyKey(client));
       if(this.region.storageFatal)return;
-      this.portIntelSent.delete(client);this.rosterSent.delete(client);
+      this.portIntelSent.delete(client);this.rosterSent.delete(client);this.partsSent.delete(client);
       this.exchange.leave(client.sessionId);this.tradeRequests.leave(client.sessionId);arrivals.clear(client.sessionId);
       const world = locate(this.region,client.sessionId);
       if (world) {
@@ -549,7 +562,7 @@ function createFlightRoom(hostHash,inviteHash,save,saves,arrivals,incidentSeed,e
 
     onReconnect(client) {
       try{this.diagLog?.seat('seat-rejoin',client.auth?.name);}catch{}
-      this.portIntelSent.delete(client);this.rosterSent.delete(client);
+      this.portIntelSent.delete(client);this.rosterSent.delete(client);this.partsSent.delete(client);
       if(this.region.storageFatal)throw new ServerError(503,'Restart the host before continuing.');
       const pilot=locate(this.region,client.sessionId)?.pilots.get(client.sessionId);
       if(!pilot)throw new ServerError(409,'The saved pilot is no longer available.');
@@ -733,11 +746,16 @@ export async function startHost(env = process.env, staticRoot = clientDist, {tes
       context.world.pilots.set(context.client.sessionId,context.pilot);
       try{return fn();}finally{if(!context.closed)context.world.pilots.delete(context.client.sessionId);}
     },
-    prepare(context,sessionId){return this.withPilot(context,()=>prepareCampaignReplay(context.origin.region,context.pilot,context.runId,missionDefinitions,{sessionId}));},
+    prepare(context,sessionId){return this.withPilot(context,()=>context.apartId?prepareApartFlight(context.origin.region,context.pilot,context.apartId,missionDefinitions,{sessionId}):prepareCampaignReplay(context.origin.region,context.pilot,context.runId,missionDefinitions,{sessionId}));},
     settle(context){
       if(!context || context.closed || context.settlement)return;
       const replay=context.replay,run=replay?.region.missionGraph.runs.find(r=>r.id===replay.checkpoint.sessionRunId);
       if(!run || !['success','failure'].includes(run.stage))return;
+      if(replay.checkpoint.apart){
+        for(const flown of [context,...(context.followers??[])])if(!flown.closed&&!flown.settlement)try{flown.settlement=settleApartFlight(flown.pilot,replay,flown.checkpoint);}
+        catch(error){flown.settlement={ok:true,apart:true,status:run.stage,applied:false,reason:'The flight could not be saved.'};flown.origin.diagLog?.serverError(error,'apart flight settle');}
+        return;
+      }
       let preview;
       try{
         preview=this.withPilot(context,()=>projectCampaignReplay(context.origin.region,context.pilot,replay,missionDefinitions));
@@ -756,7 +774,9 @@ export async function startHost(env = process.env, staticRoot = clientDist, {tes
       context.closed=true;clearTimeout(context.timer);tickets.delete(context.ticket);contexts.delete(context.client);contextsByKey.delete(context.key);
       const lead=context.leader;
       // A follower always returns to the berth or spot they were parked at; only the starter imports the reached location.
-      if(lead)returnLocation=false;else replayRooms.delete(context.roomId);
+      // A flight that stands apart from the campaign gives back the berth and the ship as they were.
+      const apart=!!(context.apartId||lead?.apartId);
+      if(lead||apart)returnLocation=false;if(!lead)replayRooms.delete(context.roomId);
       const live=context.origin.region,replay=context.replay?.region;
       const replayPilot=replay&&locate(replay,context.replaySessionId)?.pilots.get(context.replaySessionId);
       const place=replayPilot&&pilotPlace(replay,replayPilot);
@@ -777,13 +797,13 @@ export async function startHost(env = process.env, staticRoot = clientDist, {tes
       }
       (destination??context.world).pilots.set(context.client.sessionId,pilot);
       // The replay flew the real ship: bring back damage, ammunition and credits spent; a ship lost there is lost for real.
-      if(replayPilot)try{
+      if(replayPilot&&!apart)try{
         const carried=replayCarryBack(pilot,replayPilot);
         if(carried.error)context.origin.diagLog?.serverError(carried.error,'replay carry-back');
         if(carried.lost){pilot.hull=0;recoverFromNpcDefeat(destination??context.world,pilot);}
       }catch(error){context.origin.diagLog?.serverError(error,'replay carry-back');}
       context.origin.region.missionOnline.add(context.pilot.legalId||context.pilot.id);
-      context.origin.portIntelSent.delete(context.client);context.origin.rosterSent.delete(context.client);
+      context.origin.portIntelSent.delete(context.client);context.origin.rosterSent.delete(context.client);context.origin.partsSent.delete(context.client);
       // Back in the shared world: rejoin any mission that started while they were away.
       try{context.origin.missions?.admit(context.pilot);}catch(error){context.origin.diagLog?.serverError(error,'replay return admit');}
       if(destination)try{context.checkpoint?.();}catch(error){context.origin.diagLog?.serverError(error,'replay return checkpoint');}
@@ -839,6 +859,7 @@ export async function startHost(env = process.env, staticRoot = clientDist, {tes
         if(!context || context.closed || context.room!==room)return;
         if(action==='return'){reply({ok:true});this.finish(context,undefined,true);return;}
         if(action!=='preview')return reply({ok:false,reason:'Unknown replay action.'});
+        if(context.replay?.checkpoint.apart){this.settle(context.leader??context);return reply(context.settlement??{ok:false,reason:'Finish the flight first.'});}
         // Settlement is today's rule, for the starter only: the overwrite is keyed to the starter's own last completed run and rewards.
         // A follower was never a member of that run, so they are never entitled to overwrite anything.
         if(context.leader)return reply({ok:false,reason:'You followed this replay. Only the pilot who started it can change the campaign outcome.'});
@@ -859,8 +880,13 @@ export async function startHost(env = process.env, staticRoot = clientDist, {tes
         if(contexts.has(client))return reply({ok:false,reason:'Return from the current replay first.'});
         const pilot=locate(room.region,client.sessionId)?.pilots.get(client.sessionId);
         if(!pilot)return reply({ok:false,reason:'Your pilot is unavailable.'});
-        try{return reply({ok:true,library:replayLibrary(room.region,pilot,missionDefinitions)});}
+        try{return reply({ok:true,library:replayLibrary(room.region,pilot,missionDefinitions),apart:apartLibrary(room.region,pilot,missionDefinitions),finished:campaignFinished(room.region.missionGraph,missionDefinitions)});}
         catch{return reply({ok:false,reason:'The replay library is unavailable.'});}
+      }
+      if(action==='record'){
+        const pilot=!contexts.has(client)&&locate(room.region,client.sessionId)?.pilots.get(client.sessionId);
+        const record=pilot?campaignRecordFor(room.region,pilot,missionDefinitions,room.replayCheckpoint):null;
+        return reply(record?{ok:true,record}:{ok:false,reason:'Finish the campaign to read this record.'});
       }
       if(action!=='start')return reply({ok:false,reason:'Unknown replay action.'});
       if(contexts.has(client))return reply({ok:false,reason:'A replay is already open.'});
@@ -875,15 +901,16 @@ export async function startHost(env = process.env, staticRoot = clientDist, {tes
       const trade=room.tradeRequests.view(client.sessionId);
       if(pilot.account.tradeEscrow || room.exchange.view(client.sessionId) || trade?.incoming || trade?.outgoing)
         return reply({ok:false,reason:'Finish or cancel your current trade before starting a replay.'});
+      const apartId=typeof request.missionId==='string'?request.missionId:'';
       let available;
-      try{available=replayLibrary(room.region,pilot,missionDefinitions).some(row=>row.replayable===true&&row.runId===request.runId);}
+      try{available=apartId?apartLibrary(room.region,pilot,missionDefinitions).some(row=>row.missionId===apartId):replayLibrary(room.region,pilot,missionDefinitions).some(row=>row.replayable===true&&row.runId===request.runId);}
       catch{return reply({ok:false,reason:'The replay library is unavailable.'});}
       if(!available)return reply({ok:false,reason:'Only your completed chapter missions can be replayed.'});
-      const shortfall=replayStartReason(room.region,pilot,request.runId,missionDefinitions);
+      const shortfall=apartId?replayCargoReason(pilot,missionDefinitions.find(d=>d.id===apartId)):replayStartReason(room.region,pilot,request.runId,missionDefinitions);
       if(shortfall)return reply({ok:false,reason:shortfall});
       if(!(pilot.hull>0)||pilot.trainingRecoverySeconds>0)return reply({ok:false,reason:'Your ship is wrecked. Repair or recover it before starting a replay.'});
       try{room.replayCheckpoint?.();}catch{return reply({ok:false,reason:'Your flight could not be saved. Try again.'});}
-      const context={key:randomBytes(24).toString('hex'),ticket:randomBytes(32).toString('hex'),origin:room,client,world,pilot,runId:request.runId,checkpoint:room.replayCheckpoint,expires:Date.now()+30000};
+      const context={key:randomBytes(24).toString('hex'),ticket:randomBytes(32).toString('hex'),origin:room,client,world,pilot,...(apartId?{apartId}:{runId:request.runId}),checkpoint:room.replayCheckpoint,expires:Date.now()+30000};
       this.park(room,context);
       try{
         const listing=await matchMaker.createRoom('campaign-replay',{key:context.key});

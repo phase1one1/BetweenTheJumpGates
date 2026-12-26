@@ -1,0 +1,17 @@
+{
+  "about": "Limits for every mission. They are not on the cards, and an author cannot raise them. Read by tools/review; the reasons are in docs/reviews/storyboard-rubric.md.",
+  "waitSeconds": 20,
+  "holdSeconds": 15,
+  "noInputSeconds": 30,
+  "travelSeconds": 300,
+  "noticeSeconds": 5,
+  "stillShipSeconds": 15,
+  "battleQuietSeconds": 10,
+  "wordsPerSecond": 3,
+  "stepSeconds": 15,
+  "lookSeconds": 6,
+  "holdSpeed": 100,
+  "seenPixels": 4,
+  "stillPixels": 12,
+  "readerTokens": 60000
+}

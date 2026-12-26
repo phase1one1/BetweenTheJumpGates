@@ -4,6 +4,7 @@ import {ShaderMaterial} from '@babylonjs/core/Materials/shaderMaterial.js';
 import {Mesh} from '@babylonjs/core/Meshes/mesh.js';
 import {VertexData} from '@babylonjs/core/Meshes/mesh.vertexData.js';
 import {transitPlane} from './transit-plane.mjs';
+import {PLUME_GAS} from './drive-look.mjs';
 
 // Plume envelope and incandescent filament colours, in display RGB.
 const civilian={plasma:[.28,.60,1],filament:[.79,.92,1],rate:.84,roughness:.88};
@@ -14,8 +15,10 @@ const minbari={plasma:[.31,.26,1],filament:[.73,.76,1],rate:.73,roughness:.37};
 const drazi={plasma:[.048,.73,.58],filament:[.61,1,.86],rate:.93,roughness:1.05};
 const raider={plasma:[1,.62,.075],filament:[1,.90,.54],rate:1.14,roughness:1.42};
 const vorlon={plasma:[.35,.75,.18],filament:[.88,1,.68],rate:.68,roughness:.54};
+const gallery={plasma:[1,.10,.13],filament:[1,.74,.62],rate:1.02,roughness:.9};
 const hullPalettes=new Map([
-  [earth,['artemis','aurora','hyperion','nova','olympus','omega','omega-hybrid','psi-starfury','starfury','thunderbolt']],
+  [gallery,['gallery-breacher','gallery-carrier','gallery-scout']],
+  [earth,['artemis','aurora','earthforce-one','hyperion','nova','olympus','omega','omega-hybrid','psi-starfury','starfury','thunderbolt']],
   [narn,['dagkar','frazi','gquan','thentus','tloth']],
   [centauri,['maximus','octurion','sentri','vorchan']],
   [minbari,['flyer','nial','sharlin','tinashi','torotha','white-star']],
@@ -33,6 +36,7 @@ const vertexSource=`
   varying vec3 vProfile;
   varying vec2 vShell;
   varying vec3 vWorld;
+  varying float vNear;
   void main(){
     // A side-facing sheet stays facing the eye as the ship rolls. A disc
     // takes over only near the axis, where the sheet would collapse.
@@ -46,8 +50,9 @@ const vertexSource=`
     if(uv.x<.5)point.xy=side*position.x;
     gl_Position=worldViewProjection*vec4(point,1.);
     vWorld=(world*vec4(point,1.)).xyz;
+    vNear=length(worldView*vec4(point,1.))/max(.001,length(world[0].xyz)); // eye distance in plume widths
     vProfile=vec3(position.x*2.,position.y*2.,position.z);
-    vShell=vec2(uv.x,uv.x<.5?sideView:1.-smoothstep(.18,.56,angle));
+    vShell=vec2(uv.x,uv.x<.5?sideView:1.-smoothstep(.22,.80,angle));
   }
 `;
 
@@ -59,6 +64,8 @@ const fragmentSource=`
   varying vec3 vProfile;
   varying vec2 vShell;
   varying vec3 vWorld;
+  varying float vNear;
+  const float GAS=${PLUME_GAS.toFixed(3)};
   void main(){
     if(dot(vWorld,gateCut.xyz)+gateCut.w>0. || vShell.y<.001)discard;
     float z=vProfile.z;
@@ -66,37 +73,44 @@ const fragmentSource=`
     float phase=motion.x+motion.y;
     vec3 light;
     if(vShell.x>.5){
+      // Looking up the nozzle: a hot mouth, the gas around it, then a soft glow.
       float r=length(vProfile.xy);
-      float mouth=1.-smoothstep(.45,.99,r);
-      float bore=1.-smoothstep(.06,.53,r);
-      light=plasma*mouth*.82+filament*bore*(.64+.41*motion.w);
+      float bore=1.-smoothstep(GAS*.16,GAS*.74,r);
+      float mouth=1.-smoothstep(GAS*.42,GAS*1.12,r);
+      float glow=max(0.,1.-r);
+      light=plasma*(mouth*.86+glow*glow*.34)+filament*bore*(.80+.41*motion.w);
     }else{
       float flow=z*35.-phase;
       float rough=quality.y;
       float roll=sin(flow+.95*rough*sin(z*15.-phase*.58));
-      float taper=max(.001,1.-z);
-      float spread=taper*(.92+.055*rough*roll*z);
+      // The gas swells just past the lip, holds its width, then closes to a rounded tip.
+      float taper=max(.001,pow(max(0.,1.-z),.82));
+      float spread=GAS*taper*mix(.60,1.,smoothstep(0.,.15,z))*(1.+.055*rough*roll*z);
       float r=abs(vProfile.x);
-      float mist=1.-smoothstep(spread*.38,spread,r);
-      float throat=(1.-smoothstep(.02,.22,z))*(1.-smoothstep(.39,.96,r));
-      float endFade=1.-smoothstep(.61,.99,z);
-      float density=(.74+.21*roll)*mist*endFade;
-      float core=(1.-smoothstep(spread*.06,spread*.45,r))*(1.-smoothstep(.10,.66,z));
+      float mist=1.-smoothstep(spread*.30,spread,r);
+      float throat=(1.-smoothstep(.02,.20,z))*(1.-smoothstep(spread*.40,spread,r));
+      float endFade=(1.-smoothstep(.26,1.,z))*(1.-.35*z);
+      float density=(.80+.19*roll)*mist*endFade;
+      float core=(1.-smoothstep(spread*.10,spread*.62,r))*(1.-smoothstep(.12,.80,z));
       if(quality.x>.5){
-        float fold=sin(z*49.-phase*1.37+vProfile.x*6.);
-        float twist=(.05*roll+.047*fold)*rough*z*taper;
+        float fold=sin(z*49.-phase*1.37+vProfile.x*10.);
+        float twist=(.05*roll+.047*fold)*rough*z*taper*GAS;
         float strand=abs(vProfile.x-twist);
-        core=(1.-smoothstep(spread*.06,spread*.39,strand))*(1.-smoothstep(.13,.78,z));
-        density*=.86+.14*fold;
+        core=(1.-smoothstep(spread*.08,spread*.56,strand))*(1.-smoothstep(.10,.78,z));
+        density*=.88+.12*fold;
         if(quality.x>1.5){
-          float shear=sin(z*80.-phase*1.78-vProfile.x*11.);
-          float thread=1.-smoothstep(spread*.018,spread*.12,abs(vProfile.x+twist*.67));
+          float shear=sin(z*80.-phase*1.78-vProfile.x*18.);
+          float thread=1.-smoothstep(spread*.018,spread*.14,abs(vProfile.x+twist*.67));
           density+=mist*endFade*(.27+.18*shear)*(1.-mist);
-          core+=thread*(.14+.13*shear)*(1.-smoothstep(.27,.85,z));
+          core+=thread*(.14+.13*shear)*(1.-smoothstep(.27,.90,z));
         }
       }
-      light=plasma*(1.28*density+.55*throat)+filament*(.67*core+(.19+.39*motion.w)*throat);
+      // The glow around the gas reaches the edge of the sheet and dies with the flame.
+      float glow=max(0.,1.-r)*endFade*(1.-z);
+      light=plasma*(1.32*density+.55*throat+.30*glow*glow)+filament*(.92*core+(.24+.39*motion.w)*throat);
     }
+    // A camera inside or right behind the exhaust sees through it.
+    light*=smoothstep(.45,2.4,vNear);
     // Add radiance without writing depth or muting the background.
     gl_FragColor=vec4(light*heat*vShell.y,0.);
   }
@@ -119,10 +133,10 @@ export function createDrivePlume(scene){
     effect.setFloat3('filament',...palette.filament);
     effect.setFloat2('quality',detail,palette.roughness);
   });
-  // The tapered sheet and end disc fit the unit proxy. The disc's bounding
+  // The side sheet and end disc fit the unit proxy. The disc's bounding
   // corners also enclose the side sheet at every camera angle.
   const data=new VertexData();
-  data.positions=[-.5,0,0,.5,0,0,.05,0,1,-.05,0,1, -.5,-.5,0,.5,-.5,0,.5,.5,0,-.5,.5,0];
+  data.positions=[-.5,0,0,.5,0,0,.5,0,1,-.5,0,1, -.5,-.5,0,.5,-.5,0,.5,.5,0,-.5,.5,0];
   data.uvs=[0,0,0,0,0,0,0,0, 1,0,1,0,1,0,1,0];
   data.indices=[0,1,2,0,2,3, 4,5,6,4,6,7];
   // Create the shared geometry on first use. Keep its template off-scene

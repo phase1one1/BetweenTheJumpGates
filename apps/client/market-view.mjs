@@ -156,6 +156,9 @@ export function loadRows({pilot,rows,chosen,typed}){
   return {pays:out.filter(r=>r.pays),loses:out.filter(r=>!r.pays)};
 }
 
+// The "Sells there" cell. No bid for even one unit means the port's stock of the good is full.
+export const sellsThere=(entry,format)=>!entry.there?'Not bought':entry.sellOne===null?'No room':format(entry.sellOne);
+
 export const canLoad=(pilot,row,quantity,cost)=>cost!==null&&allocateCargo(pilot,[{row,quantity,total:cost}],true)!==null;
 
 // What "Buy all" would do, and which warning applies.

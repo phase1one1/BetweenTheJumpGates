@@ -33,7 +33,7 @@ test('a real Unique point-defense turret shows four core stats, its boosts and t
   const turret=hardwareInstance(grade('defenseMinigun_u'),'pd1');
   const model=card(turret);
   assert.equal(model.grade,'unique');
-  assert.deepEqual(model.stats.map(row=>row.key),['intercept','hit','damage','shiprange']);
+  assert.deepEqual(model.stats.map(row=>row.key),['intercept','hit','dps','range']);
   assert.match(model.ident,/^Point defense/);
   assert.ok(model.boosts.length>=2);
   assert.match(model.signature,/^Signature · /);
@@ -57,7 +57,7 @@ test('a Rare weapon against the installed regular lists only what changes, as va
   assert.equal(comparison.isNew,false);
   assert.match(comparison.header,/^vs /);
   for(const row of [...comparison.rows,...comparison.ship]){
-    assert.match(row.delta,/^[+−]\d/,row.label+' has a signed delta');
+    assert.match(row.delta,/^([+−]\d|was )/,row.label+' has a signed delta, or says what it was');
     assert.ok(['up','down'].includes(row.dir),row.label);
     assert.doesNotMatch(row.text+row.delta,/—|→/,row.label+' has no dash arrows');
   }
@@ -73,6 +73,7 @@ test('deltas carry no more decimals than the value they follow',()=>{
     const rows=[...(model.comparison?.rows??[]),...(model.comparison?.ship??[])];
     for(const row of rows){
       const places=text=>(/.(d+)/.exec(text)?.[1]??'').length;
+      if(!row.delta||row.delta.startsWith('was '))continue;
       assert.ok(places(row.delta)<=places(row.text),entry.id+' '+row.label+': '+row.text+' '+row.delta);
     }
     for(const stat of model.stats)if(stat.delta)assert.ok((/.(d+)/.exec(stat.delta.text)?.[1]??'').length<=(/.(d+)/.exec(stat.text)?.[1]??'').length,entry.id+' '+stat.label);
@@ -95,20 +96,20 @@ test('with every weapon mount in use and none chosen, the card leads with the sl
 test('a Rare against a regular installed one: damage per second rises and shows green',()=>{
   const regular=hardwareGrades().find(entry=>entry.id==='laserHead');
   const rare=card(hardwareInstance(grade('laserHead_r2'),'r1',{affixes:[{key:'damage',value:3,main:true},{key:'fireRate',value:6}]}));
-  const dps=rare.comparison?.rows.find(row=>row.label==='Damage per second');
-  assert.ok(dps,'derived damage per second is listed');
-  assert.equal(dps.dir,'up');
+  const [dps]=rare.stats;
+  assert.equal(dps.label,'Damage per second','it is the first big figure');
+  assert.equal(dps.delta.direction,'up');
+  assert.ok(!rare.comparison.rows.some(row=>row.label==='Damage per second'),'and is not repeated below');
   assert.ok(regular);
 });
 
-test('an empty mount says what is new, with three key stats and no dash arrows',()=>{
+test('an empty mount says what is new, how long the capacitor lasts, and no dash arrows',()=>{
   const empty=describeLoadout(retrofitLoadoutId('meridian-courier','frame-primary','primary-gun','retrofit-port'));
   const model=cardModel(item('closeEscort'),{fit:empty,pilot:{...pilot,loadoutId:empty.id},testMode:true,mountId:'retrofit-port'});
   const comparison=model.comparison;
   assert.equal(comparison.isNew,true);
   assert.match(comparison.header,/^New in the /);
-  assert.equal(comparison.summary.split(' · ').length,3);
-  assert.deepEqual(comparison.rows,[]);
+  assert.deepEqual(comparison.rows.map(row=>[row.label,row.delta]),[['Capacitor lasts',undefined]]);
   assert.ok(model.stats.every(row=>!row.delta));
   assert.doesNotMatch(JSON.stringify(comparison),/— →|→ —/);
 });

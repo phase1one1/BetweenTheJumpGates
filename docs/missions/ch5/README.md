@@ -10,14 +10,23 @@ How the series ended. The year turns when the captain takes 5.1: the Interstella
 
 | # | Mission | Offered by | Where | Gate |
 |---|---|---|---|---|
-| 5.1 | [`ch5-tragedy`](ch5-tragedy.md) | Mara Venn, in person (Lochley's lead; Lochley speaks once the year has turned) | Babylon 5 Red Sector dock desk | chapter 4's finale resolved (merge: `ch4-into-the-fire`; 3.3 in the build branch), 2261-2262 |
+| 5.0 | [`ch5-cheap-seats`](ch5-cheap-seats.md) (new 2026-12-25) | Mara Venn, in person | Babylon 5 Red Sector dock desk | chapter 4's finale resolved, 2261 only; it turns the year |
+| 5.1 | [`ch5-tragedy`](ch5-tragedy.md) | Mara Venn, in person (Lochley's lead; Lochley speaks once the year has turned) | Babylon 5 Red Sector dock desk | chapter 4's finale resolved (merge: `ch4-into-the-fire`; 3.3 in the build branch), and 5.0 resolved or the year already 2262 |
 | side | [`side-remembrance`](side-remembrance.md) | Leth Oran, in person | the Zócalo | year 2262 |
-| 5.2 | [`ch5-ragged-edge`](ch5-ragged-edge.md) (new 2026-12-05) | Garibaldi, in person | Babylon 5 Blue Sector | 5.1 resolved, 5.3 not resolved, 2262 |
-| 5.3 | [`ch5-movements`](ch5-movements.md) | Garibaldi, in person | Babylon 5 Blue Sector | 5.2 resolved, 2262 |
-| 5.4 | [`ch5-fall`](ch5-fall.md) (new 2026-12-05, chapter and campaign finale, with the coda) | Sheridan, in person | Babylon 5 Blue Sector | 5.3 resolved, 2262 |
-| retired | [`ch5-objects-at-rest`](ch5-objects-at-rest.md) | (never offered; stored runs finish) | | its nodes are 5.4's coda |
+| 5.2 | [`ch5-veil`](ch5-veil.md) | Vir Cotto, in person | Babylon 5 Blue Sector | 5.1 resolved, neither 5.3 nor 5.5 resolved, 2262 |
+| 5.3 | [`ch5-ragged-edge`](ch5-ragged-edge.md) | Garibaldi, in person | Babylon 5 Blue Sector | 5.2 resolved, 5.5 not resolved, 2262 |
+| 5.4 | [`ch5-no-answer`](ch5-no-answer.md) | Zack Allan, in person | Babylon 5 Blue Sector | 5.3 resolved, 5.5 not resolved, 2262 |
+| between | [`side-cradles`](side-cradles.md) | Jora Bellan, in the bar | Capella | the case `it-isnt-them` solved, 5.3 resolved, 5.5 not resolved, 2262; nothing requires it |
+| 5.5 | [`ch5-movements`](ch5-movements.md) | Garibaldi, in person | Babylon 5 Blue Sector | 5.4 resolved, 2262 |
+| 5.6 | [`ch5-fall`](ch5-fall.md) (new 2026-12-05, chapter and campaign finale, with the coda) | Sheridan, in person | Babylon 5 Blue Sector | 5.5 resolved, 2262 |
+| in 5.6's coda | [`side-tuesday`](side-tuesday.md) | G'Kar, in person | the Zócalo | Londo is Emperor (5.6's battle is over), 5.6 not resolved, 2262; nothing requires it |
+| retired | [`ch5-objects-at-rest`](ch5-objects-at-rest.md) | (never offered; stored runs finish) | | its nodes are 5.6's coda |
 
-**Re-plan on Season 5 (2026-12-05, `docs/plans/chapters/ch5-season5.md`).** The table above is current; the arc and intensity notes below describe the 2026-12-03 build. 5.2 *The Ragged Edge* adds the first crewless convoy fight and the shrouded dark ship; 5.4 *The Fall of Centauri Prime* is the finale battle over the burning planet, Londo's crowning, then the old *Objects at Rest* coda.
+Resolved means ended, also by failure or by giving up. Each main mission gives one new fact and opens on what the last one left open: 5.1 closes Brown Sector; 5.2 asks who flies the dark warships; 5.3 shows that nobody does; 5.4 is the Alliance blaming the Centauri, and the war; 5.5 finds the proof; 5.6 ends it.
+
+**Saves from before this order.** A save that resolved 5.3 without 5.2 goes on to 5.4 and is not sent back. A run of 5.5 that is already under way carries on, and a save that has resolved 5.5 goes on to 5.6.
+
+**Re-plan on Season 5 (2026-12-05, `docs/plans/chapters/ch5-season5.md`).** The table above is current; the arc note above it describes the 2026-12-03 build. 5.3 *The Ragged Edge* adds the first crewless convoy fight and the shrouded dark ship; 5.6 *The Fall of Centauri Prime* is the finale battle over the burning planet, Londo's crowning, then the old *Objects at Rest* coda.
 
 ## Intensity curve
 
@@ -25,8 +34,10 @@ How the series ended. The year turns when the captain takes 5.1: the Interstella
 |---|---|---|
 | 5.1 | quiet delivery, then (◇) a **pursued run** | Two crates into Brown Sector; hiding the runaway brings two Corps Starfuries after you to the gate, three minutes on the clock. |
 | side | delivery, light **combat** | Two grave-goods thieves at Mokafa. |
-| 5.2 | **combat**, then spectacle | A courier and its crewless escort, disable before it jumps; then a hold at the blockade while the planet is bombarded. |
-| 5.3 | no combat | A formation flight with a voice every 16 s, then the ledger, the fork and the frames. |
+| 5.2 | **stealth**, then a run | A night landing at the palace, then 25 seconds beneath a silent battleship while search lights pass along her, and a run for the gate; about a minute in all, and no shot is fired. |
+| 5.3 | a still watch, then **combat** | A lamp on a pier that nobody answers; then crewless warships and a masked dark ship on a Drazi freighter. |
+| 5.4 | **standoff**, then combat | Stand between two sets of guns at a gate until the shooting starts anyway, then save White Star Five. |
+| 5.5, 5.6 | see their own cards | |
 
 ## Engine features used
 

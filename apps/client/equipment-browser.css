@@ -11,6 +11,28 @@
 .eq-empty-text{margin:0}
 :is(#serviceDesk,.bonded-storage,.boarding-loot) .eq-empty-action{margin:0;padding:.45rem .7rem;border:1px solid #edb877;color:#ffd39b;background:#2b2b25;font-weight:700;cursor:pointer}
 :is(#serviceDesk,.bonded-storage,.boarding-loot) .eq-empty-action:focus-visible{outline:2px solid #ffdc9f;outline-offset:2px}
+/* A slot list: headings and one line per part. */
+.eq-grid.eq-rows{display:flex;flex-direction:column;gap:.25rem}
+.eq-group{flex:none;display:flex;justify-content:space-between;gap:.5rem;margin:.3rem 0 0;color:#ffd39b;font-size:.76rem;font-weight:700}
+.eq-group:first-child{margin-top:0}
+.eq-group-note{color:#9fb6bf;font-weight:400}
+.eq-rows>.eq-group-empty{flex:none;margin:.1rem 0 .3rem;color:#a9bdc6;font-size:.8rem}
+.eq-rows>.eq-empty-action{flex:none;align-self:start}
+:is(#serviceDesk,.bonded-storage) .eq-tile.eq-row{flex:none;display:grid;grid-template-columns:2.5rem minmax(0,1fr) 4.4rem 4.2rem;gap:.55rem;align-items:center;min-height:2.7rem;padding:.2rem .5rem .2rem .2rem;border-top-width:1px;font-weight:400;content-visibility:visible}
+.eq-row .eq-tile-art{width:2.5rem;aspect-ratio:1}
+.eq-row-text,.eq-row .eq-tile-name,.eq-row .eq-tile-detail{display:block;min-width:0;min-height:0}
+.eq-row .eq-tile-name,.eq-row .eq-tile-detail{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.eq-row .eq-tile-name{font-size:.86rem;font-weight:700;line-height:1.2}
+.eq-row .eq-tile-detail{color:#9fb6bf;font-size:.72rem;line-height:1.25}
+.eq-row .eq-tile-detail[data-warn=true]{color:#ffb0a4}
+.eq-row-figure{text-align:right}
+.eq-row-figure b{display:block;color:#fff;font:600 1.05rem/1 Georgia,serif}
+.eq-row-change{display:block;margin-top:.12rem;color:#9fb6bf;font-size:.7rem;font-weight:700;line-height:1.2}
+.eq-row-change[data-dir=up]{color:#7fe0a3}
+.eq-row-change[data-dir=down]{color:#ff9c8e}
+.eq-row-price{text-align:right;color:#ffd39b;font-size:.82rem;font-weight:600}
+.eq-row-price[data-own=true]{color:#8cf0ad}
+.eq-row[data-dim=true]>:is(.eq-tile-art,.eq-row-figure,.eq-row-price),.eq-row[data-dim=true] .eq-tile-name{opacity:.55}
 /* Tiles outside the scrolled view skip style, layout and paint, so the 170-tile Dealer grid rebuilds quickly after every purchase. */
 .eq-grid>.eq-tile{content-visibility:auto;contain-intrinsic-size:auto 13.5rem}
 :is(#serviceDesk,.bonded-storage,.boarding-loot) .eq-tile{display:flex;flex-direction:column;align-items:stretch;gap:.28rem;min-width:0;margin:0;padding:.5rem;overflow:hidden;text-align:left;background:#112635;border:1px solid #456072;border-top:2px solid var(--rarity,#456072)}
@@ -22,6 +44,8 @@
 .eq-art .equipment-illustration,.eq-tile-art .equipment-illustration{position:absolute;inset:0;display:block;width:100%;height:100%;max-width:none;object-fit:contain;border:0;border-radius:0}
 .eq-tile-name{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;min-height:2.3em;line-height:1.15;font-size:.9rem;flex:none}
 :is(#serviceDesk,.bonded-storage,.boarding-loot) .eq-tile small{margin:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.eq-tile-figure{display:flex;align-items:baseline;justify-content:space-between;gap:.4rem;color:#9fb6bf;font-size:.74rem;white-space:nowrap}
+.eq-tile-figure b{color:#fff;font:600 1.05rem/1 Georgia,serif}
 .eq-tile-value{margin-top:auto;min-height:1.2em;color:#ffd39b;font-weight:600;font-size:.85rem}
 :is(#serviceDesk,.bonded-storage,.boarding-loot) .eq-tile .eq-tile-badge{color:#85f3bd}
 .eq-inspector{display:flex;flex-direction:column;height:var(--eq-height);min-width:0;box-sizing:border-box;overflow:hidden;border:1px solid #456072;border-top:2px solid var(--rarity,#a9c0c9);border-radius:4px;background:linear-gradient(145deg,#223544,#101e2a 65%)}
@@ -72,5 +96,4 @@
 .eq-inspector.is-card{height:auto;min-height:0;overflow:visible}
 .eq-inspector.is-card .eq-art,.eq-inspector.is-card .eq-head,.eq-inspector.is-card .eq-actions{display:none}
 .eq-inspector.is-card .eq-body{flex:none;overflow:visible;padding:0}
-.eq-inspector.is-card .eq-body>.oc-extra{padding:.1rem .7rem .6rem}
 .eq-inspector.is-card.is-empty{min-height:8rem}

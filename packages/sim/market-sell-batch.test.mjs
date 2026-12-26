@@ -132,6 +132,14 @@ test('sellMarket can include ore through the same atomic order',()=>{
   void world;
 });
 
+test('a sale refused by a closed port always says why',()=>{
+  for(const close of [w=>{w.tradeRestricted=true;},w=>{w.sites.find(site=>site.id==='spur').destroyed=true;}]){
+    const {p,send,sellOrder,world}=loaded(),order=sellOrder(p,'spur'),before=p.account.credits,last=p.account.lastOrder;
+    close(world('spur'));send(p,'spur',order);
+    assert.match(p.account.receipt,/Nothing was bought or sold/);
+    assert.equal(p.account.credits,before);assert.equal(p.account.lastOrder,last+1,'the order is answered');
+  }
+});
 test('sellMarket honours trade restrictions like every market order',()=>{
   const {p,send,sellOrder,world}=loaded();
   const order=sellOrder(p,'spur'),before=p.account.credits;

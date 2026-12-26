@@ -1,6 +1,7 @@
-// Chapter 5 engine items C1-C5 on the real definitions: 5.2 `raid` (ch5-ragged-edge, Zagros) and 5.4 `line` (ch5-fall, Centauri Prime), through the real
+// Chapter 5 engine items C1-C5 on the real definitions: 5.3 `raid` (ch5-ragged-edge, Zagros) and 5.6 `line` (ch5-fall, Centauri Prime), through the real
 // spawn, tick and run machinery in seeded worlds (as chapter4-battle.test.mjs does for 4.3). Not a flown run: the marking pilot is placed beside its
 // target, nose on, holding a scan lock (`hover`), so this measures designation, withdrawal, cripple and ward, not navigation. Relations, not tuning.
+import {bareMission} from './bare-mission.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {applyHit} from './combat-strike.mjs';
@@ -10,6 +11,7 @@ import {testMissionPredicate} from './mission-graph.mjs';
 import {shroudMasked} from './mission-shroud.mjs';
 import {wardStrained,MAX_STRAIN} from './mission-cripple.mjs';
 import {hover,ships,healthOf,rig} from './fleet-battle-fixture.mjs';
+import {findMissionEntities} from './mission-scenarios.mjs';
 import {fallDefinition,raidDefinition,rig5,real} from './chapter5-fixture.mjs';
 import {fallOrbit,zagrosRaid} from '../../content/missions/chapter5.mjs';
 
@@ -21,7 +23,11 @@ const rigScene=(name,seed,options={})=>{
   const scene=SCENES[name],m=scene.start;
   return {scene,...rig5(seed,scene.make(),{systemId:scene.systemId,at:[m[0],m[1],m[2]-600],...options})};
 };
-const dark=r=>ships(r.region,r.run,'dark')[0];
+// 5.6 brings its dark ship out a few seconds after the first wing is stopped.
+const dark=r=>{
+  if(!ships(r.region,r.run,'dark').length){for(const ship of ['drones','drone-lead'].flatMap(group=>ships(r.region,r.run,group)))Object.assign(ship,{hull:0,destroyed:true});step(r,10);}
+  return ships(r.region,r.run,'dark')[0];
+};
 const alive=ship=>!ship.destroyed&&ship.hull>0;
 const beam=damage=>({name:'t',primitive:'projectile',damageType:'particle',damage,range:1000,fullRange:1000,endDamage:1});
 const step=(r,count,command={})=>{for(let i=0;i<Math.round(count*30)&&r.run.stage==='active';i++)r.driver.step(r.all.map(p=>[p,command]));};
@@ -66,7 +72,7 @@ for(const name of ['raid','line']){
   });
 }
 
-test('C2 on the real 5.4 line: heavy focused fire on the unmasked dark ship ends in a departure, never a kill, on several seeds (one overkill hit)',()=>{
+test('C2 on the real 5.6 line: heavy focused fire on the unmasked dark ship ends in a departure, never a kill, on several seeds (one overkill hit)',()=>{
   for(const seed of [1,2,3]){
     const r=rigScene('line',seed),ship=dark(r),id=ship.id;
     assert.ok(lock(r,ship)>=0,'unmasked');
@@ -86,7 +92,7 @@ test('C2 on the real 5.4 line: heavy focused fire on the unmasked dark ship ends
   }
 });
 
-test('C4 on the real 5.4 line: the flagship never loses hull, strain comes only from hostile hits, and an idle pilot loses the line',()=>{
+test('C4 on the real 5.6 line: the flagship never loses hull, strain comes only from hostile hits, and an idle pilot loses the line',()=>{
   let lost=0;const seeds=[1];
   for(const seed of seeds){
     const r=rigScene('line',seed),[flag]=ships(r.region,r.run,'flagship');
@@ -110,7 +116,7 @@ test('C4 on the real 5.4 line: the flagship never loses hull, strain comes only 
 });
 
 // C5 + C3 + the descent: the dark ship leaves, the crewless line dies in two ticks, the objective completes by `down`, the flagship's escort runs.
-test('C5/C3 on the real 5.4: after the dark ship departs every living crewless ship is crippled and disabled within 2 ticks, `line` succeeds through `down`, and the descent escort completes',()=>{
+test('C5/C3 on the real 5.6: after the dark ship departs every living crewless ship is crippled and disabled within 2 ticks, `line` succeeds through `down`, and the descent escort completes',()=>{
   const r=rigScene('line',4,{flags:{'ch5.conduct':'rangers','ch5.convoy':'clean'}}),ship=dark(r);
   assert.ok(ships(r.region,r.run,'wingmate').length===1&&ships(r.region,r.run,'ninth').length===1,'earned support spawns');
   assert.ok(lock(r,ship)>=0);
@@ -125,9 +131,11 @@ test('C5/C3 on the real 5.4: after the dark ship departs every living crewless s
   assert.ok(crew.length>0);
   for(const s of crew)assert.ok(s.crippled&&s.disabled,s.name+' is crippled and disabled');
   for(const s of ships(r.region,r.run,'fleet'))assert.ok(!s.crippled,'the allies are not');
-  assert.ok(ships(r.region,r.run,'drones2').length===0,'a not-yet-spawned group is harmless to cripple (and its wave never comes after the departure)');
+  assert.ok(ships(r.region,r.run,'drones3').length===0,'a not-yet-spawned group is harmless to cripple (and its wave never comes after the departure)');
   step(r,4);
-  assert.equal(r.run.node,'descent','line succeeds through down ('+r.run.node+')');
+  assert.equal(r.run.node,'standoff','line succeeds through down ('+r.run.node+')');
+  // A pilot who does nothing lets the peace break, and the way down opens all the same.
+  step(r,100);assert.equal(r.run.node,'descent');
   // Descent: release the flagship, ceaseFire on the crippled line, escort to the corridor.
   const [flag]=ships(r.region,r.run,'flagship');
   for(let i=0;i<30*240&&r.run.stage==='active'&&r.run.node==='descent';i++){
@@ -139,7 +147,7 @@ test('C5/C3 on the real 5.4: after the dark ship departs every living crewless s
   assert.ok(crew.every(s=>s.crippled||!alive(s)),'ceaseFire left the crippled ships crippled');
 });
 
-test('5.2 only an active shared mark compensates the Ranger’s own movement',()=>{
+test('5.3 only an active shared mark compensates the Ranger’s own movement',()=>{
   const r=rigScene('raid',5),[ranger]=ships(r.region,r.run,'rangers'),target=dark(r);
   const weapon=trafficWeapon(ranger);
   function centered({seconds=10,run=ranger.missionRun,hostile=false,vx=400,targetSpeed=0}={}){
@@ -160,7 +168,7 @@ test('5.2 only an active shared mark compensates the Ranger’s own movement',()
   assert.equal(centered({targetSpeed:400}),centered({targetSpeed:400,seconds:0}));
 });
 
-test('5.2 the fighter screen engages while the pilot has an opening to mark the warships',()=>{
+test('5.3 the fighter screen engages while the pilot has an opening to mark the warships',()=>{
   const r=rigScene('raid',5);
   const raiders=ships(r.region,r.run,'raiders'),rangers=ships(r.region,r.run,'rangers');
   const drones=ships(r.region,r.run,'drones');
@@ -170,7 +178,7 @@ test('5.2 the fighter screen engages while the pilot has an opening to mark the 
   assert.ok(drones.some(ship=>rangers.some(ranger=>ranger.id===ship.npcTarget)&&!ship.missionHoldFire));
 });
 
-test('C3 on the real 5.2 raid: it completes by `down` with a mix of destroyed and crippled raiders',()=>{
+test('C3 on the real 5.3 raid: it completes by `down` with a mix of destroyed and crippled raiders',()=>{
   const r=rigScene('raid',5),ship=dark(r);
   assert.ok(lock(r,ship)>=0);
   const [victim]=ships(r.region,r.run,'raiders');Object.assign(victim,{hull:0,destroyed:true});
@@ -180,10 +188,10 @@ test('C3 on the real 5.2 raid: it completes by `down` with a mix of destroyed an
   step(r,5);
   assert.ok(ships(r.region,r.run,'raiders').filter(alive).every(s=>s.crippled&&s.disabled));
   assert.ok(ships(r.region,r.run,'drones').filter(alive).every(s=>s.crippled&&s.disabled));
-  assert.equal(r.run.node,'flask','the raid completes ('+r.run.node+')');
+  assert.equal(r.run.node,'look','the raid completes ('+r.run.node+')');
 });
 
-test('tick cost: the real 5.4 line costs at most 1.5x the real 4.3 line per tick (median, after warm-up)',()=>{
+test('tick cost: the real 5.6 line costs at most 1.5x the real 4.3 line per tick (median, after warm-up)',()=>{
   const median=list=>[...list].sort((a,b)=>a-b)[Math.floor(list.length/2)];
   const measure=r=>{
     for(let i=0;i<60;i++)r.driver.step([[r.p,{}]]);
@@ -191,10 +199,25 @@ test('tick cost: the real 5.4 line costs at most 1.5x the real 4.3 line per tick
     for(let i=0;i<300;i++){const t=performance.now();r.driver.step([[r.p,{}]]);times.push(performance.now()-t);}
     return median(times);
   };
-  const four=real('ch4-darkness-light'),def=structuredClone(four);def.requirements={};def.start='line';delete def.policyVersion;
+  const four=real('ch4-darkness-light'),def=structuredClone(four);def.requirements={};def.start='line';bareMission(def);
   delete def.nodes.muster;delete def.nodes.leg;
   const old=rig(1,def),at=four.nodes.leg.objective.position;Object.assign(old.p,{x:at[0],y:at[1],z:at[2]});
   const oldCost=measure(old),newCost=measure(rigScene('line',1));
-  console.log('tick cost, median ms: 4.3 line '+oldCost.toFixed(3)+', 5.4 line '+newCost.toFixed(3)+', ratio '+(newCost/oldCost).toFixed(2));
-  assert.ok(newCost<=oldCost*1.5,'5.4 line '+newCost.toFixed(3)+' ms vs 4.3 line '+oldCost.toFixed(3)+' ms');
+  console.log('tick cost, median ms: 4.3 line '+oldCost.toFixed(3)+', 5.6 line '+newCost.toFixed(3)+', ratio '+(newCost/oldCost).toFixed(2));
+  assert.ok(newCost<=oldCost*1.5,'5.6 line '+newCost.toFixed(3)+' ms vs 4.3 line '+oldCost.toFixed(3)+' ms');
+});
+
+test('5.6: the President waits for a pilot who fell behind, and goes down once he has seen her to the corridor',()=>{
+  const def=fallDefinition();def.start='descent';
+  def.nodes.descent.enter=[...real('ch5-fall').nodes.approach.enter,...def.nodes.descent.enter.filter(effect=>effect.group!=='dark'&&effect.type!=='ceaseFire')];def.nodes.descent.onFailure='broken';for(const id of ['line','standoff','silence','exchange'])delete def.nodes[id];
+  const goal=def.nodes.descent.objective.destination,c=rig5(1,def,{systemId:'centauri_prime',at:[goal[0]+9000,goal[1]+2000,goal[2]+9000]});
+  const flagship=()=>findMissionEntities(c.region,c.run,'flagship')[0];
+  for(let i=0;i<30*90;i++)c.driver.step([[c.p,{}]]);
+  assert.equal(c.run.node,'descent','the escort is neither won nor lost without the pilot');
+  assert.ok(flagship()&&!flagship().departed,'she is still there');
+  // He catches up and flies beside her.
+  for(let i=0;i<30*90&&c.run.node==='descent';i++){Object.assign(c.p,{x:flagship().x+300,y:flagship().y+200,z:flagship().z+300});c.driver.step([[c.p,{}]]);}
+  assert.equal(c.run.node,'crowning');
+  for(let i=0;i<30*20;i++)c.driver.step([[c.p,{}]]);
+  assert.ok(!flagship()||flagship().departed,'she goes down to the planet');
 });

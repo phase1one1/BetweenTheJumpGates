@@ -2,8 +2,9 @@
 .flight-order-panels{display:grid;gap:.45rem;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;pointer-events:auto}
 #pilotTrainingHud{flex:none}
 #flightOrders #assignment{position:static;width:auto;max-width:none;padding:.65rem .85rem;pointer-events:auto}
-#assignment #dispatch{font-size:.86rem;line-height:1.35;margin:.18rem 0 .4rem}
-#assignment #dispatch:empty,#assignment #objective:empty,#trackedActions:empty{display:none}
+#assignment #dispatchStep{display:block;margin-top:.3rem;color:#a9c3cb;font-size:.75rem;line-height:1.3}
+#assignment #dispatch{font-size:.92rem;line-height:1.35;margin:.14rem 0 .4rem}
+#assignment #dispatchStep:empty,#assignment #dispatch:empty,#assignment #objective:empty,#trackedActions:empty{display:none}
 #assignment #missionChecklist{list-style:none;margin:.2rem 0 .4rem;padding:0;font-size:.84rem;line-height:1.35}
 #assignment #missionChecklist li{margin:.12rem 0;padding-left:1.35rem;position:relative;color:#ccdbe0}
 #assignment #missionChecklist li::before{content:"\2610";position:absolute;left:0;color:#e6b16c}
@@ -31,6 +32,8 @@
 #assignment #battleBar span{color:#ccdbe0}#assignment #battleBar[data-warning="true"] span{color:#ff6b5f}
 #assignment #missionChecklist li[data-failed="true"]{color:#ffad98}
 #assignment #missionChecklist li[data-failed="true"]::before{content:"×";color:#ffad98}
+#assignment #missionChecklist li[data-lost="true"]{color:#8fa3ab;text-decoration:line-through}
+#assignment #missionChecklist li[data-lost="true"]::before{content:"×";color:#8fa3ab}
 #assignment #wardBar[data-hull="true"][data-warning="false"] i{background:#5fd6a3}
 #assignment :is(#battleBar,#wardBar,#defenseGrid)[data-priority="primary"]{font-weight:600}
 #assignment :is(#battleBar,#wardBar)[data-priority="primary"] b{height:.58rem}
@@ -135,6 +138,8 @@ body>header:has(#openHireRadio:not([hidden])) button{margin-left:0;white-space:n
 #flightRadio :is(.radio-title,.radio-text){grid-column:1/-1;margin:.3rem 0 0;line-height:1.38;overflow-wrap:anywhere}
 #flightRadio .radio-title{font-size:.84rem;font-weight:650;color:#c3d7e6}
 #flightRadio .radio-text,#flightRadio .mission-hail-copy>.mission-scene{font-size:1.05rem;white-space:pre-line}
+#flightRadio .radio-earlier{margin-top:.45rem;padding-top:.4rem;border-top:1px solid #ffffff1f;opacity:.78}
+#flightRadio .radio-earlier p{margin:0 0 .25rem;font-size:.92rem;line-height:1.34;overflow-wrap:anywhere}
 #flightRadio .radio-wave{height:.9rem;display:flex;align-items:center;gap:.15rem;color:var(--radio-accent)}
 #flightRadio .radio-wave i{width:2px;height:28%;border-radius:2px;background:currentColor;animation:radio-wave .6s ease-in-out alternate 5 both}
 #flightRadio .radio-wave i:nth-child(2n){height:55%;animation-delay:.16s}
@@ -143,6 +148,7 @@ body>header:has(#openHireRadio:not([hidden])) button{margin-left:0;white-space:n
 @keyframes radio-wave{from{transform:scaleY(.44);opacity:.64}to{transform:scaleY(1);opacity:1}}
 #flightRadio .radio-actions,#flightRadio .radio-actions>div:not(.mission-actions){display:flex;align-items:flex-start;flex-wrap:wrap;gap:.3rem}
 #flightRadio .radio-actions{margin-top:.5rem}
+#flightRadio .radio-actions>.mission-actions{flex:1 1 100%}/* two short answers sit side by side too */
 #flightRadio button{pointer-events:auto;min-height:1.75rem;padding:.26rem .48rem;font:inherit;font-size:.83rem;white-space:normal;color:#edf6ff;background:#15283b;border:1px solid #58768c;border-radius:.23rem;cursor:pointer}
 #flightRadio button:not(:disabled):is(:hover,:focus-visible){border-color:var(--radio-accent);background:#243c52}
 #flightRadio button:disabled{color:#b6c3ce;opacity:.7;cursor:default}

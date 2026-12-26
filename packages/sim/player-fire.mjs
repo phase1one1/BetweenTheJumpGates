@@ -1,6 +1,7 @@
 // Player and pilot weapon firing: triggers, racks, bursts, beams and locks (split from flight-combat.mjs, code moved unchanged).
 import {serviceCounters} from './pilot-record.mjs';
 import {lootStat} from './loot-items.mjs';
+import {capacitorRechargeRate} from './outfit-performance.mjs';
 import {eliteFire,eliteBeamContinuing,prepareEliteWeapons} from './elite-weapon-runtime.mjs';
 import {eliteAuxEnergy,eliteAuxOnRelease} from './elite-utility-traits.mjs';
 import {eliteSystemEnergyDischarge,eliteSystemCapacitorFactor} from './elite-system-traits.mjs';
@@ -21,16 +22,26 @@ import {windAccelerator} from './accelerator-rating.mjs';
 import {usesCenterSight,swivels} from './fixed-weapon-sight.mjs';
 export {windAccelerator};
 import {applyPilotTrainingWeapon,derivePilotTrainingEffects,pilotTrainingWeaponKind} from './pilot-training.mjs';
-import {pilotCapacitorMax} from './pilot-training-power.mjs';
+import {pilotCapacitorMax,transferHoldsFire} from './pilot-training-power.mjs';
+import {surgeFactor} from './power-surge.mjs';
 import {advancePrimaryCadence,fireForwardWeapons} from './primary-fire-order.mjs';
+import {craftParts,partOut,partSpot} from './capital-parts.mjs';
+
+// A guided round locked on the selected ship steers for the part its pilot chose (capital-parts.mjs).
+function chosenSpot(pilot,lock){
+  const kind=pilot.input.targetPart;
+  if(!kind||!lock||pilot.input.pdTarget!=='traffic:'+lock.id||!craftParts(lock)||partOut(lock,kind))return {};
+  const aimSpot=partSpot(lock,kind,pilot);
+  return aimSpot?{aimSpot:[...aimSpot]}:{};
+}
 
 // Recharge and cooldowns use the same rules in normal space and hyperspace.
 export function rechargeWeapons(pilot,dt) {
   const extraControls=Object.values(pilot.weaponControls ?? {});
   const charged=pilot.chargeProgress>=1 || extraControls.some(s=>s.chargeProgress>=1);
   if(!charged || !pilot.input.kinetic){
-    const fittedRate=(5 + 15 * pilot.weaponPower)*(pilot.capacitorRechargeScale??1);
-    const recharge=fittedRate*(1+lootStat(pilot,'capacitor'))*traitCapacitorFactor(pilot)*eliteSystemCapacitorFactor(pilot);
+    const fittedRate=capacitorRechargeRate(pilot.weaponPower,pilot.capacitorRechargeScale);
+    const recharge=fittedRate*surgeFactor(pilot,'weapons')*(1+lootStat(pilot,'capacitor'))*traitCapacitorFactor(pilot)*eliteSystemCapacitorFactor(pilot);
     pilot.capacitor=Math.min(pilotCapacitorMax(pilot),pilot.capacitor+recharge*dt);
   }
   pilot.energyCooldown = Math.max(0, pilot.energyCooldown - dt);
@@ -132,6 +143,8 @@ function updateSecondaryMount(world,pilot,fit,weapon,control,dt){
   }
   if(!weapon.chargeSeconds){fireWeapon(world,pilot,fit,weapon,control,dt);return;}
   weapon=trainedWeapon(pilot,weapon);
+  // Shield Transfer: no winding, holding or release while it flows.
+  if(transferHoldsFire(pilot,weapon)){control.chargeProgress=0;return;}
   if(pilot.disabled || control.cooldown>0 || (weapon.ammo && control.ammo<1) || control.chargeTripped){control.chargeProgress=0;return;}
   const efficiency=1-lootStat(pilot,'regulator');
   const interception=interceptReserve(world,pilot);
@@ -231,6 +244,8 @@ function firingProfile(world,pilot,base){
 
 function fireWeapon(world,pilot,fit,base,control,dt,hold=false) {
   if(pilot.disabled || pilot.docked || pilot.jump || pilot.trainingRecoverySeconds)return;
+  // Shield Transfer: energy guns hold fire. A burst already triggered still finishes (stepBursts).
+  if(transferHoldsFire(pilot,base)){if(base.chargeSeconds)control.chargeProgress=0;return;}
   let weapon=firingProfile(world,pilot,base);
   // The winding circuit has already funded the shot. Release consumes only ammunition.
   if(base.chargeSeconds && control.chargeProgress>=1)weapon.energyCost=0;
@@ -290,6 +305,7 @@ function fireWeapon(world,pilot,fit,base,control,dt,hold=false) {
     const aim=part ? traits.deflect(direction,part.yaw,part.pitch) : direction,origin=part ? traits.shiftSide(from,pilot,part.side) : from;
     Object.assign(launchInheriting(world,origin,aim,weapon.id,pilot.id,weapon.speed,weapon.range,pilot,lock?.id),{muzzle:weapon.offset,mountId:weapon.mountId,sourceHullId:pilot.hullId,
       licenses,damage:weapon.damage*(part?.damage ?? 1),trainingProfile:shotTrainingProfile(base,weapon),ownerGeneration:pilot.account.shipGeneration || 0,shooterAccount:pilot.account,shooterKey:pilot.legalId,
+      ...chosenSpot(pilot,lock),
       ...(weapon.eliteId && {eliteFullyCharged:!!base.chargeSeconds,eliteTracking:!!lock}),...(eliteFocusPulse && {eliteFocusPulse:true}),...elite.shot,
       ...(part?.fx && {fx:part.fx}),...part?.shot});
   }

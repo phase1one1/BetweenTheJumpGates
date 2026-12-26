@@ -58,6 +58,8 @@ export function createContainerOpening({
       view.phase='result';
       return true;
     },
+    // A prize that already belongs to the pilot (the mission result): sealed at once, with no purchase to wait for.
+    present(receipt){view={receipt,phase:'sealed'};return view;},
     review(pilot){
       const receipt=pilot.account?.lastContainer;
       if(view||pending||!pilot.docked||!receipt)return false;

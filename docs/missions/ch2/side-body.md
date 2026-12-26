@@ -5,28 +5,30 @@
 | Canon event | Delenn emerges from her chrysalis changed, and Minbari caste tension runs through the station (*Revelations*, S2) |
 | Year, place | 2259+; Babylon 5 (Epsilon) only |
 | Contact | Shaal, Minbari maintenance worker (`epsilon/station`, zone blue, approach `person`) |
-| Directors | none canon on screen (Delenn is named only) |
-| Kind, version | arc, `version: 15` (2026-12-19); reward Minbari licence level 2 |
+| Directors | Neroon (Star Riders clan, warrior caste) |
+| Kind, version | arc, `version: 20`; reward Minbari licence level 2 |
 
 ## Player fantasy
-You carry a dead man home so he is mourned for the life he lived, not used for either caste's cause. The moment to remember: a funeral tender crossing Epsilon under fire, with nothing aboard worth stealing except a name.
+You carry a dead man home so he is mourned for the life he lived, not used for either caste's cause. The moment to remember: you hold still under a warship's open gun ports while a maintenance worker tells Neroon that her brother mended pipes.
 
 ## Beat sheet
 
 | Node | Player does | Sees and hears | Feeling | Threat, owner | Can fail by | Duration |
 |---|---|---|---|---|---|---|
-| `custody` | **Fork A**: the religious caste's tender or the warrior frigate | Shaal's quiet request; the envoy's fee; (per 1.3) people noticed how you carried the customs record | reverence vs a fee | none | — | 30-90 s |
-| `tender` (◇) | Escort Quiet Return from the station, out round the lane marker, to the gate lane (12.1 km at her own 200 m/s, 60 s) | custody contractor calls the tender | protecting the dead | 2 green Salt Jackal "custody retrievers" on the tender (an idle pilot loses her about 8 s before she would reach the gate); **player** | disabled, destroyed or late (6 min) | 40-90 s |
-| `warrior` (◆) | Fly to the frigate's marked point | a Tinashi holding station | handing over | none | — | 30-60 s |
+| `custody` | **Fork A**: take him home yourself, or hand him to Neroon | Shaal's quiet request; Neroon's fee; (per 1.3) people noticed how you carried the customs record | reverence vs a fee | none | — | 30-90 s |
+| `tender` (◇) | Fly the bier to a ring 900 m in front of the warship that lies across the lane | Neroon claims the body at 2.5 km | a gate that is a person | Neroon's warship, guns out, never fires | firing on the warship | 20-40 s |
+| `bow` | Hold the ring for 50 s; the clock stops outside it | Shaal and Neroon argue over your radio; after 31 s nobody speaks | nerve | the same guns | firing on the warship | 50 s |
+| `pass` | Fly on to the gate lane, where Quiet Return waits | "…He mended pipes. So." The warship turns aside | relief | none | — | 20-40 s |
+| `warrior` (◆) | Fly to the marked point by Neroon's ship | Neroon: "You have sense, human." Six hundred warriors will hear the name | handing over | none | — | 30-60 s |
 | `settle` | Dock and say goodbye | Shaal; (◆) the warrior caste never said a word about the man she knew | grief, done | none | — | 30-60 s |
-| `tenderLost` | Continue | Shaal does not speak to you | — | none | — | 30 s |
+| `tenderLost` | Continue | Neroon: "You are not fit to carry him." His marines take the bier, and Shaal goes with it | shame | none | — | 30 s |
 
 ## Forks
 
 | Fork | Option | Mark | Why | Sets |
 |---|---|---|---|---|
-| A `custody` | `rite` Take him with the funeral tender | ◇ | Delenn's religious caste (Vorlon camp) | `side.body='rite'`; Minbari +2; Shaal + |
-| | `claim` Hand him to the warrior frigate (+110) | ◆ | own interest; the warrior caste's political claim | `side.body='claim'`; +110; Minbari +1; Shaal + |
+| A `custody` | `rite` Take him home yourself | ◇ | Delenn's religious caste (Vorlon camp) | `side.body='rite'`; Minbari +8; Shaal + |
+| | `claim` Hand him to Neroon (+110) | ◆ | own interest; the warrior caste's political claim | `side.body='claim'`; +110; Minbari +4; Shaal + |
 
 Passes the canon-camp rule and the audit (correct).
 
@@ -34,8 +36,8 @@ Passes the canon-camp rule and the audit (correct).
 
 | Outcome | Credits | Other |
 |---|---|---|
-| Success | 220 (+110 on `claim`) | Minbari licence level 2; Minbari +2 or +1; pull +2 |
-| Failure (tender lost) | 0 | Fork pull +1 each side |
+| Success | 220 (+110 on `claim`) | Minbari licence level 2; Minbari +8 or +4; pull +2 |
+| Failure (fired on Neroon) | 0 | Fork pull +1 each side |
 
 ## Experience
 
@@ -44,7 +46,9 @@ Passes the canon-camp rule and the audit (correct).
   "missionId": "side-body",
   "nodes": {
     "custody": {"playerJob": "choice", "maxSeconds": 90},
-    "tender": {"knownGap": "Two retrievers, four seconds of grace. The scripted escort won 3/3. The two-seed Kestrel aimer won 0/2 from staging and 1/2 from the gate. Track the approach sensitivity in the combat autoplay band check. The no-fire pilot still loses the tender.", "playerJob": "escort", "withoutPlayer": "failure", "withPlayer": "success", "firstContactSeconds": [0, 30], "maxDeadAirSeconds": 30, "maxSeconds": 200, "threatOwner": "player"},
+    "tender": {"playerJob": "travel", "withPlayer": "success", "firstContactSeconds": null, "maxDeadAirSeconds": 60, "maxSeconds": 90, "threatOwner": "none"},
+    "bow": {"playerJob": "other", "withPlayer": "success", "firstContactSeconds": null, "maxDeadAirSeconds": 60, "minSeconds": 45, "maxSeconds": 120, "threatOwner": "none"},
+    "pass": {"playerJob": "travel", "withPlayer": "success", "firstContactSeconds": null, "maxDeadAirSeconds": 60, "maxSeconds": 90, "threatOwner": "none"},
     "warrior": {"playerJob": "travel", "withoutPlayer": "success", "withPlayer": "success", "firstContactSeconds": null, "maxDeadAirSeconds": 60, "maxSeconds": 90, "threatOwner": "none"},
     "settle": {"playerJob": "dialogue", "maxSeconds": 60},
     "tenderLost": {"playerJob": "dialogue", "maxSeconds": 45}
@@ -53,6 +57,8 @@ Passes the canon-camp rule and the audit (correct).
 ```
 
 ## Intent vs current build
+
+**Since v17 there is no escort and no fight.** The canon parallel is *Legacies* (2258), where a war leader's body is fought over in the same way. Tests: `packages/sim/early-missions.test.mjs`. The notes below describe older versions.
 
 **Build 2026-12-02 (v9), measured by storyboard** (`.tmp/sb-retune/side-body.md` in worktree `ch2-batch`, 2 paths):
 
@@ -72,7 +78,7 @@ History, before the 2026-12-02 build:
 ```json threads
 {
   "missionId": "side-body",
-  "memorableMoment": "A funeral tender crosses Epsilon under fire with nothing aboard worth stealing except a name.",
+  "memorableMoment": "Neroon's gun ports are open on you, and a maintenance worker tells him that her brother mended pipes.",
   "plants": [
     {"flag": "side.body", "meaning": "rite (religious caste) or claim (warrior caste)", "payoff": "(proposed) ch3-severed-dreams minbari: a war cruiser's hail recognises the pilot who carried a worker home (rite) | planned ch5: Shaal at Minbar, 5.3"}
   ],

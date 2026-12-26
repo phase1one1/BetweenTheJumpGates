@@ -17,11 +17,11 @@
 // before writing any text to a file that might be committed.
 import {spawn} from 'node:child_process';
 import {once} from 'node:events';
-import {existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync} from 'node:fs';
+import {existsSync, mkdirSync, rmSync, writeFileSync} from 'node:fs';
 import {createServer} from 'node:net';
-import {tmpdir} from 'node:os';
 import {join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {newEdgeProfile} from './edge-profile.mjs';
 
 /** The active filmstrip recorder (set by startFilmstrip); createChecks FAILs add a moment and finish() stops it. */
 export const recorders = {active: null};
@@ -50,11 +50,12 @@ const freePort = () => new Promise((res, rej) => {
 });
 
 // Windows virtual key codes for Input.dispatchKeyEvent (letters, digits and common keys).
-const SPECIAL = {Escape: 27, Enter: 13, Space: 32, Tab: 9, Backspace: 8, ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40, ShiftLeft: 16, ControlLeft: 17, AltLeft: 18, Period: 190, Semicolon: 186, Equal: 187};
+const SPECIAL = {Escape: 27, Enter: 13, Space: 32, Tab: 9, Backspace: 8, ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40, ShiftLeft: 16, ControlLeft: 17, AltLeft: 18, Period: 190, Semicolon: 186, Equal: 187, Quote: 222};
 const keyInfo = (code) => {
   if (/^Key[A-Z]$/.test(code)) return {key: code.slice(3).toLowerCase(), vk: code.charCodeAt(3)};
   if (/^Digit\d$/.test(code)) return {key: code.slice(5), vk: code.charCodeAt(5)};
   if (code === 'Semicolon') return {key: ';', vk: 186};
+  if (code === 'Quote') return {key: "'", vk: 222};
   if (SPECIAL[code]) return {key: code === 'Space' ? ' ' : code === 'Period' ? '.' : code === 'Equal' ? '=' : code.replace(/Left$/, ''), vk: SPECIAL[code]};
   throw new Error('Unknown key code ' + code + ' (add it to SPECIAL in edge.mjs).');
 };
@@ -66,7 +67,7 @@ export class Page {
   }
 
   async start({port, reducedMotion, hooks, extraArgs}) {
-    this.profile = mkdtempSync(join(tmpdir(), 'b5-edge-' + this.name.replace(/\W+/g, '-') + '-'));
+    this.profile = newEdgeProfile('b5-edge-' + this.name.replace(/\W+/g, '-') + '-');
     this.cdpPort = port ?? await freePort();
     const executable = findEdge();
     const args = ['--headless=new', '--mute-audio', '--remote-debugging-port=' + this.cdpPort, '--user-data-dir=' + this.profile,
@@ -96,6 +97,7 @@ export class Page {
     this.ws.onmessage = (e) => {
       const m = JSON.parse(e.data);
       if (m.id && this.pending.has(m.id)) { this.pending.get(m.id)(m); this.pending.delete(m.id); }
+      else if (this.events?.has(m.method)) this.events.get(m.method)(m.params);
       else if (m.method === 'Runtime.exceptionThrown') this.errors.push(m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text);
       else if (m.method === 'Runtime.consoleAPICalled' && ['error', 'assert'].includes(m.params.type)) this.errors.push('console.' + m.params.type + ' ' + m.params.args.map((a) => a.value ?? a.description).join(' '));
     };
@@ -139,8 +141,16 @@ export class Page {
   async keyUp(code) { const {key, vk} = keyInfo(code); return this.send('Input.dispatchKeyEvent', {type: 'keyUp', key, code, windowsVirtualKeyCode: vk, nativeVirtualKeyCode: vk}); }
   async tap(code, ms = 100) { await this.keyDown(code); await sleep(ms); await this.keyUp(code); }
   /** Screenshot to <outDir>/<name>.png (a full path is also accepted). */
+  /** Hear one kind of browser event, for example 'Page.screencastFrame'. */
+  on(method, fn) { (this.events ??= new Map()).set(method, fn); }
+  /** One capture at a time: a still taken while a filmstrip frame is captured at half size came out as a small picture in one corner. */
+  capture(params) {
+    const run = () => this.send('Page.captureScreenshot', params), next = (this.capturing ?? Promise.resolve()).then(run, run);
+    this.capturing = Promise.race([next, sleep(10000)]).catch(() => {});
+    return next;
+  }
   async shot(name) {
-    const r = await this.send('Page.captureScreenshot', {format: 'png'});
+    const r = await this.capture({format: 'png'});
     const file = /[\\/]/.test(name) ? name : join(this.outDir, name + '.png');
     writeFileSync(file, Buffer.from(r.result.data, 'base64')); console.log('shot', file); return file;
   }

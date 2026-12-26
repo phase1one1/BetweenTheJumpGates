@@ -2,18 +2,16 @@
 // Journal show. Pure over (region, pilot, state, catalogue); the order handler runs inside missionTransaction (mission-system.mjs).
 // Telling never gives pull. Every id from the client is checked against the catalogue and the pilot's place before anything is written.
 import {venueRegular} from './venue-cast.mjs';
-import {applyContactChanges} from './consequences.mjs';
-import {addPsiHeat} from './psi-heat.mjs';
-import {awardTrainingXp} from './pilot-training-account.mjs';
-import {wordOf,peekWord,sanitizeWord,wordLimits} from './word-state.mjs';
-import {catalogueOf,pieceOf,whereIs,hereOf,fits,heardAt,inYears,holds} from './venue-word-core.mjs';
+import {wordOf,peekWord,sanitizeWord} from './word-state.mjs';
+import {wordXp,standingGrant,applyTaker} from './venue-word-pay.mjs';
+import {beginCase,caseOrder,caseVenue,caseJournal,mayGreet,LISTENER_TAG} from './venue-case.mjs';
+import {catalogueOf,pieceOf,piecesOf,whereIs,hereOf,fits,heardAt,inYears,holds} from './venue-word-core.mjs';
 import {makeTip,tipHolds} from './venue-tips.mjs';
 import {systemNames} from './galaxy-sortie.mjs';
 import {regularLeads} from './venue-word-leads.mjs';
 
 export const TIP_QUESTION='Anything worth my time out there?';
-const finite=value=>Number.isFinite(value)?value:0;
-const clamp=(value,low,high)=>Math.max(low,Math.min(high,value));
+export {wordXp,standingGrant};
 const unsettled=entry=>entry?.settled===false;
 
 // ---------- hearing ----------
@@ -26,6 +24,7 @@ function hearPiece(account,here,state,cat,id,dry){
   if(!where||where.portId!==here.portId||!here.residents.has(piece.from)||!fits(piece,state,account))return false;
   if(dry)return true;
   word.held[id]={at:state.year,...(piece.conflict&&{settled:false})};
+  if(piece.case)beginCase(word,piece.case,state.year);
   wordOf(account);
   return true;
 }
@@ -42,37 +41,7 @@ function hearPrimer(account,here,state,cat,id,dry){
 }
 
 // ---------- telling ----------
-// XP for telling a piece or a finished thread chapter (owner 2026-12-19): the more the best buyer would pay, the bigger the news, the more XP.
-// Every taker of the same word earns the same XP, so giving it away is worth as much as selling it.
-export const wordXp=item=>10+Math.floor(Math.max(0,...(item?.tell??[]).map(taker=>finite(taker.credits)))/10);
-// What a taker gives, applied once the order is known to be valid. Never pull. Standing earned here is capped per faction per campaign year.
-// What the standing in a taker's reward really comes to for this pilot now: the yearly cap per faction applies to a gain. The view and the payment both use it.
-export function standingGrant(word,taker,year){
-  const given=taker.standing;
-  if(!given?.faction)return undefined;
-  const amount=Math.floor(finite(given.amount)),spent=word.earned?.year===year?word.earned.standing?.[given.faction]??0:0;
-  return {faction:given.faction,amount,take:amount>0?Math.max(0,Math.min(amount,wordLimits.standingPerYear-spent)):amount};
-}
-function applyTaker(account,taker,{year,flags,systemId,source,xp}){
-  const word=wordOf(account);
-  if(word.earned.year!==year)word.earned={year,standing:{}};
-  if(taker.credits)account.credits=Math.max(0,finite(account.credits))+Math.max(0,Math.floor(finite(taker.credits)));
-  awardTrainingXp(account,xp);
-  const grant=standingGrant(word,taker,year);
-  if(grant){
-    const {faction,amount,take}=grant,standing=account.missionStanding??={},before=finite(standing[faction]);
-    standing[faction]=clamp(before+take,-100,100);
-    if(amount>0)word.earned.standing[faction]=(word.earned.standing[faction]??0)+take;
-  }
-  if(taker.remember?.contactId)applyContactChanges(account,[{contactId:taker.remember.contactId,remember:taker.remember.mark,year}],{runId:'word:'+source});
-  const leak=taker.leak;
-  if(leak){
-    if(leak.psiHeat)addPsiHeat(account,{key:'word:'+source,label:'Careless talk',amount:leak.psiHeat,authored:true,flat:true},{systemId,year,flags});
-    if(leak.customs){const heat=account.localHeat??={};heat[systemId]=clamp(finite(heat[systemId])+leak.customs,0,6);}
-    if(leak.standing?.faction){const standing=account.missionStanding??={};standing[leak.standing.faction]=clamp(finite(standing[leak.standing.faction])+Math.floor(finite(leak.standing.amount)),-100,100);}
-  }
-  wordOf(account);
-}
+// What a taker gives and the XP for telling are in venue-word-pay.mjs.
 // A piece or thread chapter can still be told while its own years and `until` allow it; each taker adds its own years, `when` and `until`.
 const sayable=(item,state,account)=>inYears(item,state.year)&&!(item.until&&holds(item.until,state,account));
 // `onError(taker|undefined,error)` (the views pass it) turns a malformed predicate into "not open" for that one item or taker; orders pass none and throw.
@@ -118,11 +87,14 @@ function tellThread(account,here,state,cat,order,dry){
 // ---------- the order handler ----------
 // {action:'wordHear',piece} {action:'wordPrimer',primer} {action:'wordTell',piece,to} {action:'wordTell',thread,chapter,to}
 // {action:'wordTip'} {action:'wordSeen',reaction}. Returns true when something was done (or already done).
+// {action:'wordAnswer',case,picks,to?} {action:'wordRethink',case,clue} for a gossip case (venue-case.mjs).
 // `dry` only checks: true when the order would be accepted (or is already done), and nothing is written. The caller runs it first so a refused order
 // costs no transaction and no save.
 export function wordOrder(region,pilot,order,state,dry=false){
   const cat=catalogueOf(region),here=hereOf(pilot,state),account=pilot?.account;
-  if(!here||!account||!order)return false;
+  if(!account||!order)return false;
+  if(order.action==='wordAnswer'||order.action==='wordRethink')return caseOrder(region,pilot,order,state,cat,here,dry);
+  if(!here)return false;
   switch(order.action){
     case 'wordHear':return hearPiece(account,here,state,cat,order.piece,dry);
     case 'wordPrimer':return hearPrimer(account,here,state,cat,order.primer,dry);
@@ -174,12 +146,12 @@ const rewardOf=(item,taker,word,year)=>{
   return {...(taker.credits&&{credits:taker.credits}),xp:wordXp(item),...(grant&&grant.take!==0&&{standing:{faction:grant.faction,amount:grant.take}}),...(grant&&grant.amount>0&&grant.take<grant.amount&&{capped:grant.faction}),...(taker.remember?.mark&&{remember:taker.remember.mark})};
 };
 // The newest reaction that fits and is unseen, per contact: it replaces that contact's greeting for this visit.
-function greetings(cat,here,state,account,word,attempt,mark,regular){
+function greetings(cat,here,state,account,word,attempt,mark,regular,own){
   const out={};
   for(const reaction of cat.reactions){
     attempt('reaction:'+reaction.id,()=>{
       if(word.seen.includes(reaction.id)||!here.residents.has(reaction.from)||whereIs(reaction.from)?.portId!==here.portId)return;
-      if(!fits(reaction,state,account))return;
+      if(!fits(reaction,state,account)||!mayGreet(reaction,own))return;
       out[reaction.from]={id:reaction.id,text:reaction.text};// later entries are newer: they overwrite
       // Somebody with something to say to you counts as a reason to be in the room, as a piece or a card does (the regular is always here).
       if(reaction.from!==regular?.name)mark(reaction.from,'has news');
@@ -187,19 +159,19 @@ function greetings(cat,here,state,account,word,attempt,mark,regular){
   }
   return out;
 }
-// `reasons` tags the people who matter here ("wants to hear it", "knows something", "has news") for venueCastFor; `view` is the venue's word block.
+// `reasons` tags the people who matter here ("wants to hear it", "knows something", "has news", "might listen") for venueCastFor; `view` is the venue's word block.
 export function wordVenue(region,pilot,state){
   const cat=catalogueOf(region),here=hereOf(pilot,state),account=pilot?.account;
   if(!here||!account)return {reasons:{},view:undefined};
   const word=peekWord(account),reasons={},pieces=[],tells=[],primers=[],told=[];
   const mark=(name,reason)=>{if(!reasons[name]||reason==='wants to hear it')reasons[name]=reason;};
   const attempt=(id,fn)=>{try{return fn();}catch(error){reportOnce(region,id,error);}};
-  const regular=venueRegular(here.venue);
-  for(const piece of cat.venueWord)attempt('piece:'+piece.id,()=>{
+  const regular=[venueRegular(here.venue)].find(row=>row&&!here.closed.has(row.name));
+  for(const piece of piecesOf(cat))attempt('piece:'+piece.id,()=>{
     const entry=word.held[piece.id],at=whereIs(piece.from);
     if(at?.portId===here.portId&&here.residents.has(piece.from)&&(entry?.at===state.year||fits(piece,state,account))){
       // Heard word stays on offer while it is current; after that it lives in the Journal, so a regular is not buried in old questions.
-      pieces.push({id:piece.id,from:piece.from,ask:piece.ask,heard:!!entry,...(entry&&{text:piece.text,why:piece.why,title:piece.title,...(piece.careful&&{careful:piece.careful})})});
+      pieces.push({id:piece.id,from:piece.from,ask:piece.ask,heard:!!entry,...(entry&&{text:piece.text,why:piece.why,title:piece.title,...(piece.askWhy&&{askWhy:piece.askWhy}),...(piece.careful&&{careful:piece.careful})})});
       if(!entry&&piece.from!==regular?.name)mark(piece.from,'knows something');
     }
     if(!entry)return;
@@ -225,15 +197,19 @@ export function wordVenue(region,pilot,state){
     if(whereIs(primer.from)?.portId!==here.portId||!here.residents.has(primer.from)||!fits(primer,state,account)&&!word.primers.includes(primer.id))return;
     const heard=word.primers.includes(primer.id);
     primers.push({id:primer.id,from:primer.from,title:primer.title,ask:primer.ask,heard,...(heard&&{text:primer.text})});
+    if(!heard&&primer.from!==regular?.name)mark(primer.from,'knows something');
   });
-  const greet=greetings(cat,here,state,account,word,attempt,mark,regular);
+  const cases=caseVenue(cat,here,state,word,{attempt,mark});
+  const greet=greetings(cat,here,state,account,word,attempt,mark,regular,cases.greetings);
+  for(const name of cases.listeners)reasons[name]=LISTENER_TAG;// whatever else they are here for: a different tag would set one of them apart
+  for(const [name,text] of here.closed)greet[name]={text};// no id: there is nothing to mark as seen, they say it every time
   // A tip about somewhere real names the place, so the pilot can plot a course; a quiet or spent tip names none.
   const place=word.tipAsked&&word.tip&&word.tip.kind!=='quiet'&&attempt('tip-place',()=>tipHolds(region,word.tip))?{systemId:word.tip.systemId,system:systemNames[word.tip.systemId]??word.tip.systemId,...(word.tip.portId&&{portId:word.tip.portId})}:{};
   const tip=regular&&{from:regular.name,ask:TIP_QUESTION,...(word.tipAsked&&word.tip&&{line:word.tip.line}),...place};
   // A regular with something new to say, or a card waiting, doesn’t also send the pilot elsewhere.
   const quiet=!!regular&&!pieces.some(piece=>piece.from===regular.name&&!piece.heard)&&!tells.some(tell=>tell.to===regular.name);
   const next=regular&&attempt('leads',()=>regularLeads(region,pilot,state,cat,here,word,regular,{quiet,attempt,openFor:piece=>openTakers(piece,state,account,()=>{})}));
-  const view={...next,...(pieces.length&&{pieces}),...(tells.length&&{tells}),...(primers.length&&{primers}),...(told.length&&{told}),...(Object.keys(greet).length&&{greet}),...(tip&&{tip})};
+  const view={...next,...(pieces.length&&{pieces}),...(tells.length&&{tells}),...(primers.length&&{primers}),...(told.length&&{told}),...cases.view,...(Object.keys(greet).length&&{greet}),...(tip&&{tip})};
   return {reasons,view};
 }
 
@@ -241,6 +217,7 @@ export function wordVenue(region,pilot,state){
 // Ids and state only (the authored text lives in the client's copy of the catalogue; venue-word-join.mjs puts them together), so five
 // seasons of word stay a few KB. held: {id:{u?:1 unsettled, t?:1 true half, g?:1 the other half can no longer be heard, to?:told, o?:[names who would hear it now]}};
 // threads: {'thread:chapter':{to?:told, o?:[names]}} for complete chapters; primers: heard ids. Ids the catalogue does not know are left out.
+// `cases` carries its text, because the client never has the case files (caseJournal in venue-case.mjs).
 export function wordJournal(region,pilot,state){
   const cat=catalogueOf(region),account=pilot?.account;
   if(!account?.word)return undefined;
@@ -262,8 +239,9 @@ export function wordJournal(region,pilot,state){
   });
   const primers=cat.primers.filter(primer=>word.primers.includes(primer.id)).map(primer=>primer.id);
   const tip=attempt('tip',()=>word.tip&&word.tip.kind!=='quiet'&&tipHolds(region,word.tip)?{kind:word.tip.kind,line:word.tip.line,systemId:word.tip.systemId,...(word.tip.portId&&{portId:word.tip.portId})}:undefined);
-  if(!Object.keys(held).length&&!primers.length&&!tip)return undefined;
-  return {year:state.year,held,threads,primers,...(tip&&{tip})};
+  const cases=caseJournal(pilot,state,cat,word,attempt);
+  if(!Object.keys(held).length&&!primers.length&&!tip&&!cases.length)return undefined;
+  return {year:state.year,held,threads,primers,...(cases.length&&{cases}),...(tip&&{tip})};
 }
 // A locked answer that waits for word of mouth: the berth where the first missing piece can be heard now, for the client's course
 // button. Undefined when no word is missing, nobody has it to tell, or the pilot is already there.

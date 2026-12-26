@@ -11,8 +11,8 @@ import {fireMount} from './player-fire.mjs';
 import {applyHit,strikeContact} from './combat-strike.mjs';
 import {lootStat} from './loot-items.mjs';
 import {advanceBoarding,boardPirate,resolvePrizeDamage} from './boarding.mjs';
-import {oreBodies} from './mining.mjs';
-import {rockReserve} from './asteroid-fracture.mjs';
+import {nearbyAsteroids} from './outer-asteroids.mjs';
+import {asteroidAssay,deepAssayRadius,rockReserve,tungstenId} from './asteroid-fracture.mjs';
 import {shipShopOrder} from './ship-shop.mjs';
 
 function pilotFit(world,base,outfit) {
@@ -195,9 +195,9 @@ test('Soft Capture tolerates one close drift on a real prize; exceeding the seco
 test('Elite Homunculus sees a real surveyed deposit, publishes an expiring mark and makes no ore',()=>{
   const world=createWorld('meridian_spur');
   const pilot=pilotFit(world,'white-star-ranger','mage_probe_e');
-  const rock=oreBodies(world).find((row)=>row.id==='ore-rock-4');
+  const rock=nearbyAsteroids(world,{x:deepAssayRadius+2600,y:0,z:0},1600).filter((row)=>asteroidAssay(row).oreType===tungstenId).sort((a,b)=>b.radius-a.radius)[0];
   assert.ok(rock);
-  Object.assign(pilot,{x:rock.x,y:rock.y,z:rock.z-1650,yaw:Math.PI,pitch:0});
+  Object.assign(pilot,{x:rock.x,y:rock.y,z:rock.z-rock.radius-200,yaw:Math.PI,pitch:0});
   const original=rockReserve(world,rock);
   assert.equal(activateMageTool(pilot,1000,true,world),false);
   assert.equal(mageToolView(pilot,1000).remaining,3);

@@ -7,7 +7,6 @@ import {launchFrame} from './combat-vectors.mjs';
 import {worldBodies} from './planet-flight.mjs';
 import {combatAsteroids} from './outer-asteroids.mjs';
 import {rockBroken} from './asteroid-fracture.mjs';
-import {oreBodies} from './mining.mjs';
 import {hullClass} from './formations.mjs';
 import {activeFleetContacts} from './fleet-roster.mjs';
 import {avoidanceGoal} from './gate-staging.mjs';
@@ -34,9 +33,7 @@ function* neighbours(world,ship){
 
 function rocks(world,at,range){
   if(!world.systemId||world.combatSpace||world.hyper)return [];
-  const nearby=combatAsteroids(world,at,range).filter(rock=>!rockBroken(world,rock));
-  if(world.systemId==='meridian_spur')nearby.push(...oreBodies(world));
-  return nearby;
+  return combatAsteroids(world,at,range).filter(rock=>!rockBroken(world,rock));
 }
 
 // Resolve actual conflicts only. Search nearest rings first and favour
@@ -80,6 +77,16 @@ function stationParts(boxes){
 
 const coast=(ship,seconds)=>({x:ship.x+seconds*(ship.vx??0),y:ship.y+seconds*(ship.vy??0),z:ship.z+seconds*(ship.vz??0),
   yaw:ship.yaw,pitch:ship.pitch,roll:ship.roll});
+
+// A small craft on its way out goes round the capital ships between it and the exit. In a fight it steers by its target instead.
+export function exitWaypoint(world,ship,goal){
+  const obstacles=[];
+  if(!large(ship))for(const other of neighbours(world,ship)){
+    if(!large(other)||separation(ship,other)>900+radius(other))continue;
+    obstacles.push([other.x,other.y,other.z,radius(other)+radius(ship)+12]);
+  }
+  return avoidanceGoal(ship,goal,obstacles);
+}
 
 // Use the same tangent steering as the gate helm. Only the velocity
 // direction changes. Orders, destination checks and aim use the real goal.

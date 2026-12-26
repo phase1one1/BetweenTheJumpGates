@@ -4,7 +4,10 @@ import assert from 'node:assert/strict';
 import {objectiveTypes} from './mission-graph.mjs';
 import {missionDefinitions} from '../../content/missions/index.mjs';
 import {measureNode} from './mission-measure.mjs';
-import {OBJECTIVE_TASKS,TASK_PATIENCE} from './mission-combat-flight.mjs';
+import {bench} from './pilot-bench.mjs';
+import {pilotModel} from './pilot-model.mjs';
+import {rng} from './aim-assist-eval.mjs';
+import {OBJECTIVE_TASKS,TASK_PATIENCE,benchmarkFit} from './mission-combat-flight.mjs';
 
 const mission=id=>missionDefinitions.find(entry=>entry.id===id);
 
@@ -16,27 +19,42 @@ test('every objective type the engine registers has a flight task (a new engine 
   assert.deepEqual(missing,[],'objective types with no flight task: '+missing.join(', '));
 });
 
-test('real content: the model flies to the wrecks of ch3-shadow-dancing salvage and completes the scan itself',{timeout:300000},()=>{
-  const row=measureNode(mission('ch3-shadow-dancing'),'salvage',{loadout:'aurora-standard',seeds:2,focus:true,pilot:{skill:'skilled'}});
+// Flown in the ship chapter 3 is measured in: this asks whether the model does the scan, and two Shadow fighters guard the wreck.
+test('real content: the model flies to the wreck of ch3-shadow-dancing salvage and completes the scan itself',{timeout:300000},()=>{
+  const row=measureNode(mission('ch3-shadow-dancing'),'salvage',{loadout:benchmarkFit(3).loadout,seeds:2,focus:true,pilot:{skill:'skilled'}});
   assert.equal(row.error,undefined);
   for(const flight of row.flights){
-    assert.ok(flight.won,'the node is won (scan and scavengers): '+JSON.stringify(flight.end));
+    assert.ok(flight.won,'the node is won (scan and guards): '+JSON.stringify(flight.end));
     // Won before the fallback placement could fire: the observation was flown and pressed, not placed.
     assert.ok(flight.killedAt!==null&&flight.seconds<flight.killedAt+TASK_PATIENCE,'scan completed by flying ('+flight.seconds.toFixed(0)+' s, shooting over at '+flight.killedAt?.toFixed(0)+' s)');
   }
 });
 
-test('real content: a pilot whose line a friend keeps blocking turns to the objective instead of waiting (ch3-ship-of-tears intercept)',{timeout:600000},()=>{
-  // The Narn wing dogfights the escorts beside the courier; without the switch (blockSwitch never reached, no objective weight) the pilot held
-  // its fire for most of the node while the courier ran.
-  // The first four seeds tie on the current baseline. Use the same
-  // broader sample for both controls and retain both strict comparisons.
-  const fly=overrides=>measureNode(mission('ch3-ship-of-tears'),'intercept',{loadout:'aurora-standard',seeds:12,focus:true,pilot:{skill:'skilled',...(overrides&&{overrides})}});
-  const switching=fly(null),waiting=fly({blockSwitch:999,wObjective:0});
-  assert.equal(switching.error,undefined);assert.equal(waiting.error,undefined);
-  assert.ok(switching.win>waiting.win,'switching '+switching.win+' against waiting '+waiting.win);
-  const held=row=>row.flights.reduce((sum,flight)=>sum+flight.holdFireSeconds,0)/row.flights.length;
-  assert.ok(held(switching)<held(waiting),'less time with the trigger held for a friend ('+held(switching).toFixed(0)+' s against '+held(waiting).toFixed(0)+' s)');
+// The hired Sentris and the Narn Frazi of 3.2, set up so that the friend really stands in the way: it hangs on the nearer Sentri, on the pilot's side.
+test('a pilot whose line a friend keeps blocking takes the ship that is free instead of waiting',{timeout:120000},()=>{
+  const fly=(seed,overrides)=>{
+    const model=pilotModel({skill:'skilled',seed,random:rng(seed*7919+13),overrides}),fight=model.fight,out={held:0,freeAt:Infinity};
+    model.fight=args=>{
+      const ship=name=>args.world.traffic.find(row=>row.missionGroup===name),foe=ship('near'),friend=ship('narn'),{pilot}=args;
+      if(foe&&friend&&!foe.destroyed){
+        const to=[pilot.x-foe.x,pilot.y-foe.y,pilot.z-foe.z],length=Math.hypot(...to)||1,share=Math.min(150,length/2)/length;
+        Object.assign(friend,{x:foe.x+to[0]*share,y:foe.y+to[1]*share,z:foe.z+to[2]*share,vx:0,vy:0,vz:0,speed:0});
+      }
+      const decision=fight(args);
+      if(decision.holding)out.held+=1/30;
+      if(decision.target?.missionGroup==='far'&&decision.cmd.fire)out.freeAt=Math.min(out.freeAt,args.t);
+      return decision;
+    };
+    const {friendlyHits}=bench({skill:'skilled',seed,model,loadout:'aurora-standard',seconds:40,groups:[{name:'near',hullId:'sentri',position:[0,0,900],idle:true},
+      {name:'far',hullId:'sentri',position:[900,0,1700],idle:true},{name:'narn',hullId:'frazi',position:[0,0,750],hostile:false}]});
+    return {...out,friendlyHits};
+  };
+  for(const seed of [1,2,3]){
+    const switching=fly(seed,null),waiting=fly(seed,{blockSwitch:999,wObjective:0});
+    assert.ok(switching.freeAt<waiting.freeAt/2,'seed '+seed+': shoots at the free ship after '+switching.freeAt.toFixed(1)+' s, without the switch after '+waiting.freeAt.toFixed(1));
+    assert.ok(switching.held<waiting.held,'seed '+seed+': held '+switching.held.toFixed(1)+' s against '+waiting.held.toFixed(1));
+    assert.equal(switching.friendlyHits,0,'and never shoots the friend');
+  }
 });
 
 test('real content: a heavy gun (Frazi, 43 a round) taps near the disable line and never destroys the cutter of ch3-severed-dreams',{timeout:300000},()=>{

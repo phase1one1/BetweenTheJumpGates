@@ -29,6 +29,17 @@ export function quietOpening(view,previous,decision){
   if(view.escort && (launch || !previous?.escort || previous.runHere!==view.runHere))return '18';
   if(launch && (view.onMission || decision.stinger==='launch'))return '17';
 }
+// Scored cues (packages/sim/node-presentation.mjs): recordings laid end to end on one clock. `from`: where in the recording, `at`: when in the
+// cue, `gain`: [seconds in the cue, level] points. `peak`: the cue's loudest moment. A cue with no entry plays on the original orchestra.
+// farewell: 'After the Fire' (E minor, level throughout) rises from nothing and runs out on its own loop seam, where 'Names Remembered' (G major,
+// its relative) enters; the second swell of that piece is the peak. Its written ending is held back here and closes the campaign record instead.
+const JOIN=13.8,PEAK=25.6;
+export const recordedScores=Object.freeze({
+  farewell:{peak:PEAK,parts:[
+    {track:byId.get('16'),from:byId.get('16').seconds-JOIN,at:0,gain:[[0,0],[5,.22],[JOIN-1,.5],[JOIN+.35,.5],[JOIN+.9,0]]},
+    {track:byId.get('19'),from:0,at:JOIN,gain:[[JOIN,.42],[JOIN+5,.5],[PEAK-2,.74],[PEAK-.3,1],[PEAK+2.5,1],[PEAK+12,0]]}]},
+  coda:{parts:[{track:byId.get('19'),from:15.6,at:0,gain:[[0,0],[1.2,1]]}]},
+});
 export function recordedPlaylist(cue,intensity=1){
   if(cue==='critical.countdown')return countdown[intensity-1]??countdown[0];
   return playlists.get(cue)??none;

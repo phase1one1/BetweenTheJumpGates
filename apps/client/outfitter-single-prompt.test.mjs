@@ -2,9 +2,9 @@
 // goes straight to the order (0 prompts) or opens the one dialog (a mount picker, or the reason it cannot fit). Real hulls and gear.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {describeLoadout,isWeaponMount} from '../../packages/sim/flight-content.mjs';
+import {describeLoadout,isWeaponMount,replacementPreview} from '../../packages/sim/flight-content.mjs';
 import {hardwareGrades,hardwareInstance} from '../../packages/sim/hardware-inventory.mjs';
-import {installPlan} from './outfitter-install-plan.mjs';
+import {installPlan,slotMount} from './outfitter-install-plan.mjs';
 
 const grade=id=>hardwareGrades().find(entry=>entry.id===id);
 const gun=id=>hardwareInstance(grade(id),'t-'+id);
@@ -16,6 +16,19 @@ test('a mount the card already chose goes straight to the order, with no picker 
     const plan=installPlan(fit,gun('closeEscort'),mount);
     assert.deepEqual(plan,{kind:'direct',mountId:mount});assert.equal(prompts(plan),0);
   }
+});
+
+test('a selected slot is the only target, also when the part is too heavy for it and fits another mount',()=>{
+  const fit=describeLoadout('meridian-courier'),mounts=fit.hull.mounts.filter(isWeaponMount).map(mount=>mount.id);
+  const split=mounts.flatMap(slot=>hardwareGrades().filter(entry=>entry.category==='weapon').map(entry=>({slot,id:entry.outfitId??entry.id})))
+    .filter(({slot,id})=>{const fits=mount=>!!replacementPreview(fit,id,true,mount).fit;return !fits(slot)&&mounts.some(fits);});
+  assert.ok(split.length,'some weapon fits one mount and not the other');
+  for(const {slot,id} of split){
+    assert.equal(slotMount(fit,id,slot),slot,id);
+    assert.equal(installPlan(fit,{id:'t',outfitId:id},slot).mountId,slot,id);
+  }
+  assert.equal(slotMount(fit,split[0].id,'scanner'),undefined);
+  assert.equal(slotMount(fit,split[0].id,undefined),undefined);
 });
 
 test('exactly one empty mount is the target: no picker (Retrieve and fit, or Install… with nothing selected)',()=>{

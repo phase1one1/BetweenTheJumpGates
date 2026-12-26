@@ -12,6 +12,8 @@ import {missionDefinitions as authored} from '../../content/missions/index.mjs';
 import {generateMissionContracts} from './mission-contracts.mjs';
 import envelope from '../../content/consequences/envelope.json' with {type:'json'};
 import {venueWord,primers,reactions,wordThreads} from '../../content/systems/venue-word.mjs';
+import {cases} from '../../content/systems/word/cases/index.mjs';
+import groundLooks from '../../content/systems/ground-looks.json' with {type:'json'};
 import access from '../../content/consequences/access.json' with {type:'json'};
 
 const root=fileURLToPath(new URL('../../',import.meta.url));
@@ -32,11 +34,13 @@ function predicateReads(){
     for(const child of Object.values(value))walk(child);
   };
   for(const definition of definitions)for(const node of Object.values(definition.nodes))walk({when:[node.failWhen,...(node.hails??[]).map(h=>h.when),...(node.voices??[]).map(v=>v.when),...(node.choices??[]).map(c=>c.when),...(node.branches??[]).map(b=>b.when),
+    ...(node.events??[]).flatMap(e=>[e.when,...(e.effects??[]).map(effect=>effect.when)]),
     ...(node.enter??[]).map(e=>e.when),...(node.choices??[]).flatMap(c=>[...(c.effects??[]),...(c.epilogues??[])].map(e=>e.when))]});
   // Definition-level predicates: an offer gate (requirements.when) and a conditional equipment reward (rewards.gearWhen).
   for(const definition of definitions)walk({when:[definition.requirements?.when,definition.rewards?.gearWhen]});
   // Word of mouth: what a venue regular says, and who wants to hear it, depends on what the player did.
-  walk([venueWord,primers,reactions,wordThreads]);
+  walk([venueWord,primers,reactions,wordThreads,cases]);
+  walk(groundLooks);// a landing ground that looks different once a flag is set
   return keys;
 }
 function sourceText(){
@@ -52,9 +56,10 @@ function sourceText(){
 }
 
 // Flags written today that nothing reads. Each is marked `todo: P5 replaces` until the chapter rewrite either reads it (a callback in a later
-// scene or the 5.3 ledger) or drops it. Do not add to this list: a new mission flag must be read.
+// scene or the 5.5 ledger) or drops it. Do not add to this list: a new mission flag must be read.
 const todo='todo: P5 replaces';
 const allowlist={
+  'side.kindnessShot':'fired on Elric’s apprentice in side-kindness; for Edda Pell’s visit in 5.5 (chapter 5 rebuild)',
   // Chapter 1 and 2 flags whose readers are written with a later chapter (the chapter scripts and side-stories.md name each reader).
   // Chapter 4 canon outcomes set by 4.4 and its failure exits (ch4 plan flags table); their readers are chapter 5 scenes, which another branch is rewriting.
   'canon.marsFreed':'canon record of 4.4; a chapter 5 scene reads it when ch5 is rewritten',

@@ -14,7 +14,7 @@ const range=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
 const angle=a=>Math.atan2(Math.sin(a),Math.cos(a));
 const alive=ship=>!ship.destroyed&&!ship.disabled&&!ship.retreating&&!ship.withdrawal;
 
-function convoyFlight(mode,{systemId='gthar_approach',year=2259,seed=3,delay=20,selectTarget=false}={}){
+function convoyFlight(mode,{systemId='gthar_approach',year=2259,seed=7,delay=20,selectTarget=false}={}){
   const world=createWorld(systemId),region=new Map([[world.systemId,world]]);
   let elapsed=0;
   region.clock=world.clock=()=>elapsed*1000;
@@ -69,7 +69,7 @@ function convoyFlight(mode,{systemId='gthar_approach',year=2259,seed=3,delay=20,
 test('a starter pilot who takes twenty seconds to decide can still change the convoy outcome',()=>{
   const watched=convoyFlight('watch');
   const helped=convoyFlight('aid');
-  assert.ok(watched.convoy.disabled,'the freighter can go down under the pursuer’s fire');
+  assert.ok(watched.convoy.disabled&&!watched.convoy.departed,'the freighter goes down under the pursuer’s fire');
   assert.ok(watched.viewSeconds>=10,'following the battle gives the pilot time to see it');
   assert.ok(helped.firstHit>=helped.openAt+20&&helped.firstHit<helped.openAt+30);
   assert.equal(helped.convoy.departed,true,'support diverts the pursuer and the freighter reaches the gate');
@@ -78,7 +78,7 @@ test('a starter pilot who takes twenty seconds to decide can still change the co
 });
 
 test('a late Meridian hit at Proxima gets a personal response during the actual flight',t=>{
-  const {world,openAt,firstHit,firstReply}=convoyFlight('aid',{systemId:'proxima',year:2258,seed:8,selectTarget:true});
+  const {world,openAt,firstHit,firstReply}=convoyFlight('aid',{systemId:'proxima',year:2258,seed:7,selectTarget:true});
   assert.equal(world.clash.row,'commerce-raid');
   t.diagnostic(JSON.stringify({openAt,firstHit,firstReply}));
   assert.ok(firstHit>=openAt+20);

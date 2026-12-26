@@ -2,7 +2,8 @@
 // docs/plans/mission-storyboard.md). Starts docked at the real port, accepts through the real mission order, flies every node that
 // has a fight steering only by the objective marker, and records what happened in 5 s buckets. Not a test file and read-only: it
 // builds its own throwaway region and never touches a host or a save.
-import {addPilot,confirmRecovery,setInput,withinSiteRange} from '../../../packages/sim/flight.mjs';
+import {confirmRecovery,setInput,withinSiteRange} from '../../../packages/sim/flight.mjs';
+import {addFittedPilot} from '../../../packages/sim/benchmark-loadouts.mjs';
 import {recoveryReadySeconds} from '../../../packages/sim/pilot-defeat.mjs';
 import {locate,tickRegion,requestJump} from '../../../packages/sim/regional.mjs';
 import {missionOrder,advanceMissionSystem,missionSystemView} from '../../../packages/sim/mission-system.mjs';
@@ -10,11 +11,15 @@ import {sceneOf} from '../../../packages/sim/mission-offers.mjs';
 import {findMissionEntities} from '../../../packages/sim/mission-scenarios.mjs';
 import {ESCORT_ARRIVAL_RANGE,wardGateHop} from '../../../packages/sim/mission-scenarios.mjs';
 import {createBot,botAlive,steerToward,ESCORT_CATCH_UP} from '../../../packages/sim/combat-bot.mjs';
+import {flyUnderCover,formUp,markFromRange,park,PARK_RANGE,shelterShip} from '../../../packages/sim/cover-pilot.mjs';
+import {isCapitalHull} from '../../../packages/sim/capital-hulls.mjs';
 import {boardPirate,advanceBoarding,boardingDistance,BOARDING_RADIUS,BOARDING_SPEED} from '../../../packages/sim/boarding.mjs';
 import {worldClockMs} from '../../../packages/sim/tick-rate.mjs';
 import {createExperienceTracker,CONTACT_RANGE} from '../../../packages/sim/mission-experience.mjs';
 import {definitions as sweepDefinitions,place,prepare,order,dockAtPickup,newRegion} from '../../../packages/sim/mission-autoplay-support.mjs';
 import {combatLeaves,plan,arrival,navigationPoint,satisfyPlain,clearAim,friendlyShips,lineOfFireClear} from '../../../packages/sim/mission-combat-flight.mjs';
+import {standoffView} from '../../../packages/sim/mission-standoff.mjs';
+import {liveStandoff,standoffPair,standoffSpec} from '../../../packages/sim/standoff-ships.mjs';
 import {leafObjectives} from '../../../packages/sim/mission-detection.mjs';
 import {applyContactChanges} from '../../../packages/sim/consequences.mjs';
 import {seedSimRandom} from '../../../packages/sim/sim-random.mjs';
@@ -22,6 +27,8 @@ import {DESIGNATION_RANGE} from '../../../packages/sim/target-designation.mjs';
 import {routePace} from '../../../packages/sim/route-pace.mjs';
 import {shroudMasked} from '../../../packages/sim/mission-shroud.mjs';
 import {combatRanks} from '../../../packages/sim/pilot-record.mjs';
+import {caseUses} from '../../../packages/sim/venue-word-core.mjs';
+import {wordOf} from '../../../packages/sim/word-state.mjs';
 
 // HYPER_DT: the step while the pilot crosses hyperspace on a flight leg with no fight. Coarser steps (0.25 s) left the bot stuck or
 // destroyed in hyperspace in a trial, so it stays at the flight step until that is understood.
@@ -74,10 +81,13 @@ function steerEscape(pilot,goal,t){
 export function nodeKind(node){
   const objectives=leafObjectives(node.objective);
   if(combatLeaves(node).length||localEscapeLeg(node))return 'fight';
-  if(objectives.some(leaf=>leaf.mustAvoidDetection))return 'stealth';
+  // A run that ends in open space or under cover is flown: under the covering ship until its `until` holds (cover-pilot.mjs), then to the marker, if it has one.
+  if(objectives.some(leaf=>leaf.mustAvoidDetection&&!leaf.position&&!leaf.cover))return 'stealth';
+  if(objectives.some(leaf=>leaf.mustAvoidDetection))return 'leg';
   if((node.enter??[]).some(effect=>effect.type==='spawn')||objectives.some(leaf=>LEG_TYPES.includes(leaf.type)))return 'leg';
   return 'plain';
 }
+const FRESH_HIT=2;// seconds a hit counts as what brought a ship down
 const SOLO_RANGE=5000,HOLD_FIRE_NOTE='hold fire (friend in the line)';
 const health=ship=>(ship.hull??0)+(ship.armor??0)+(ship.shield??0);
 const fullHealth=ship=>(ship.maxHull??0)+(ship.maxArmor??0)+(ship.maxShield??0)||1;
@@ -98,7 +108,8 @@ function labeller(){
 export function createRecorder(region,pilot,definition){
   const label=labeller(),seen=new Set(),recs=new Map(),lastHit=new Map(),buckets=[],firedHails=new Set(),hailLines=[];
   let announced=new Set(),wardStats=new Map(),lines=[],damage=new Map(),bucketStart=0,clock=0,progress=null,wardShown=new Map(),pilotShown=1,nodeId=null,wardIds=new Set();
-  const nameOf=id=>id===pilot.id?'player':(recs.get(id)?.label??id.split(':').at(-1));
+  const byWhom=id=>{const hit=lastHit.get(id);return recs.get(id)?.ship.finisherId??(hit&&clock>=hit.at&&clock-hit.at<=FRESH_HIT?hit.by:undefined);};// a ship ended by the script or a collision long after a stray shot is nobody's kill
+  const nameOf=id=>id===undefined?'surroundings':id===pilot.id?'player':(recs.get(id)?.label??id.split(':').at(-1));
   const sideOf=id=>id===pilot.id?'player':recs.get(id)?.side??'unknown';
   const tally={kills:{player:0,friendly:0,hostile:0,unknown:0},disables:{player:0,friendly:0,hostile:0,unknown:0},byGroup:{},downed:{}};
   // Downs per victim mission group (the first disable or destruction of each ship, credited to the side of its last recorded hit): the card's objectiveDownedBy reads it.
@@ -145,7 +156,7 @@ export function createRecorder(region,pilot,definition){
       for(const impact of world.impacts??[]){
         if(seen.has(impact.id))continue;seen.add(impact.id);
         if(!['shield','armor','hull'].includes(impact.layer))continue;
-        lastHit.set(impact.targetId,impact.ownerId);
+        lastHit.set(impact.targetId,{by:impact.ownerId,at:clock});
         const key=impact.ownerId+'>'+impact.targetId,row=damage.get(key)??{attacker:nameOf(impact.ownerId),victim:nameOf(impact.targetId),hp:0,hits:0,pending:true};
         row.hits++;damage.set(key,row);
       }
@@ -175,13 +186,13 @@ export function createRecorder(region,pilot,definition){
         // A ship that left the world (a released ward or raider reaching the gate, a set piece removed at a node change) is not a kill.
         if(ship.destroyed&&ship.despawned&&!rec.destroyed){rec.destroyed=true;lines.push('LEAVES '+rec.label+' ('+rec.side+'): left the system, not destroyed');}
         if(ship.destroyed&&!rec.destroyed){
-          rec.destroyed=true;const by=lastHit.get(rec.id),cat=by?sideOf(by):'unknown';
+          rec.destroyed=true;const by=byWhom(rec.id),cat=by?sideOf(by):'unknown';
           const key=['player','friendly','hostile'].includes(cat)?cat:'unknown';if(rec.side==='hostile'){tally.kills[key]++;credit(by,'kills');}down(rec,key);
           lines.push('KILL '+rec.label+' ('+rec.side+') destroyed by '+(by?nameOf(by)+' ('+key+')':'no recorded hit'));
           if(rec.side!=='hostile')tally.lostFriendly=(tally.lostFriendly??0)+1;
         }
         if(ship.disabled&&!rec.disabled&&!ship.destroyed){
-          rec.disabled=true;const by=lastHit.get(rec.id),cat=by?sideOf(by):'unknown';
+          rec.disabled=true;const by=byWhom(rec.id),cat=by?sideOf(by):'unknown';
           const key=['player','friendly','hostile'].includes(cat)?cat:'unknown';if(rec.side==='hostile'){tally.disables[key]++;credit(by,'disables');}down(rec,key);
           lines.push('DISABLED '+rec.label+' ('+rec.side+') by '+(by?nameOf(by)+' ('+key+')':'no recorded hit'));
         }
@@ -237,13 +248,15 @@ export function playStoryboardRun(definition,{definitions=sweepDefinitions,force
   const wall=Date.now(),region=newRegion(),{contact}=definition,world=region.get(contact.systemId);
   // rngSeed: seeds every world's simRandom stream (a variant replay changes only this; the choices and flags stay the same).
   if(rngSeed!==null)seedSimRandom(region,rngSeed);
-  addPilot(world,'ace','Ace',loadout??undefined);const pilot=world.pilots.get('ace');pilot.legalId='seat:ace';pilot.account.credits=100000;
+  addFittedPilot(world,'ace','Ace',loadout??undefined);const pilot=world.pilots.get('ace');pilot.legalId='seat:ace';pilot.account.credits=100000;
   if(rank>0)(pilot.account.combatRecord??={}).kills=combatRanks[rank].kills;
   prepare(region,definition,pilot);
   for(const [key,value] of Object.entries(seed??{})){
     if(key.startsWith('flag:'))region.missionGraph.flags[key.slice(5)]=value;
     else if(key.startsWith('remembers:'))applyContactChanges(pilot.account,[{contactId:key.slice(10),remember:value}]);
   }
+  // A mission that a gossip case opens: the pilot has solved it, at the first try.
+  for(const {id} of caseUses(definition.requirements?.when))(wordOf(pilot.account).cases??={})[id]={tries:0,hints:[],solved:'right',at:region.missionGraph.year};
   const flagsBefore={...region.missionGraph.flags};
   const tracker=createExperienceTracker({definitions}),quietTracker=createExperienceTracker({definitions}),graph=()=>region.missionGraph,run=()=>graph().runs.at(-1);
   const recorder=createRecorder(region,pilot,definition),choices=[],nodes=[],snapshots=new Map();
@@ -264,13 +277,14 @@ export function playStoryboardRun(definition,{definitions=sweepDefinitions,force
   // Flies one node. Returns when the run leaves it or the node's own time is up. dockAt ({systemId, portId}): fly to and land at that
   // berth instead of following the marker (a scene that must be reported in person), and return once docked there.
   // A plain `wait` node of any length (a hold, a cutscene beat): the pilot holds position and the world runs until the node advances,
-  // capped at the wait plus a minute for a wait with an `until` event.
+  // capped at the wait, or the node's last timed event, plus a minute, or at the step's own time limit for a wait with an `until` event.
   // A scan that was not flown (a leg teleported on a later path, or the flown-time budget used up) is held the same way: the pilot sits at the
   // target with the scan started (satisfyPlain) and the world runs for the scan's duration, so it completes instead of advancing by one second.
   function holdWait(nodeId,objective){
     const scanLeaves=leafObjectives(objective).filter(leaf=>leaf.type==='scan');
     if(objective?.type!=='wait'&&!scanLeaves.length)return;
-    const cap=objective.type==='wait'?(Number(objective.seconds)||0)+60:Math.max(...scanLeaves.map(leaf=>Number(leaf.duration)||0))+30;
+    const lastEvent=Math.max(0,...(run().definitionSnapshot.nodes[nodeId]?.events??[]).map(event=>Number(event.after)||0));
+    const cap=objective.type==='wait'?objective.until&&run().definitionSnapshot.nodes[nodeId].timeout||Math.max(Number(objective.seconds)||0,lastEvent)+60:Math.max(...scanLeaves.map(leaf=>Number(leaf.duration)||0))+30;
     for(let t=0;t<cap&&run().stage==='active'&&run().node===nodeId;t+=DT){
       if(!pilot.docked){pilot.vx=pilot.vy=pilot.vz=0;pilot.speed=0;}
       advanceMissionSystem(region,DT,definitions);tickRegion(region,DT);clockAbs+=DT;
@@ -313,9 +327,9 @@ export function playStoryboardRun(definition,{definitions=sweepDefinitions,force
     const scanTarget=leaf=>{
       if(leaf.position)return {x:leaf.position[0],y:leaf.position[1],z:leaf.position[2]};
       const ship=leaf.group&&findMissionEntities(region,run(),leaf.group).find(entry=>!entry.destroyed&&entry.hull>0);
-      return ship?{x:ship.x,y:ship.y,z:ship.z}:null;
+      return ship?{x:ship.x,y:ship.y,z:ship.z,drift:ship.speed??0}:null;
     };
-    const escape=!dockAt&&localEscapeLeg(node),fight=leaves.length>0||escape,boardGroups=new Set(leaves.filter(item=>item.type==='board').map(item=>item.group));
+    const escape=!dockAt&&localEscapeLeg(node),fight=leaves.length>0||escape||!!node.lure,boardGroups=new Set(leaves.filter(item=>item.type==='board').map(item=>item.group));
     const objectiveGroups=[...new Set(leaves.filter(item=>['destroy','disable','down','board'].includes(item.type)).map(item=>item.group))];
     const rec={nodeId,objectiveGroups,flown:true,leg:!fight,policy:effective,startAbs:clockAbs,enteredSeconds:away?null:0,wardsAtEntry:null,jumpFailures:0,seconds:0,travelSeconds:0,hostiles:0,wards:{},outcome:null,exit:null,jumps:0,friendlyFireHolds:0};
     nodes.push(rec);
@@ -331,7 +345,7 @@ export function playStoryboardRun(definition,{definitions=sweepDefinitions,force
       dt=rec.leg&&pilot.jump?.phase==='hyperspace'&&!pilot.hyper?.fight?HYPER_DT:DT;
       if(dockAt&&pilot.docked&&pilot.portId===dockAt.portId&&locate(region,pilot.id)?.systemId===dockAt.systemId)break;
       const {hostiles,wards:liveWards}=plan(region,run(),node,systemId),w=locate(region,pilot.id);
-      const here=hostiles.filter(ship=>!ship.missionCeased&&botAlive(ship)&&w===region.get(run().groups[ship.missionGroup]?.systemId)
+      const here=hostiles.filter(ship=>(!ship.missionCeased||ship.missionPresses)&&botAlive(ship)&&w===region.get(run().groups[ship.missionGroup]?.systemId)
         &&(!run().groups[ship.missionGroup]?.config?.hostileOnRelease||ship.missionHostile));
       rec.hostiles=Math.max(rec.hostiles,hostiles.length);
       if(rec.enteredSeconds===null&&w?.systemId===systemId){rec.enteredSeconds=t;rec.wardsAtEntry=recorder.wardNow();rec.jumps++;result.jumps++;recorder.note('PLAYER ENTERS '+systemId+' (after '+Math.round(t)+' s of flying)');}
@@ -367,6 +381,11 @@ export function playStoryboardRun(definition,{definitions=sweepDefinitions,force
       // In a compound node (a scan plus a fight, 3.3 `salvage`) the scan is flown the same way once no live hostile is left here.
       const scanPoint=scanLeaf&&(!combatLeaves(node).length||!here.length)&&w?.systemId===scanLeaf.systemId?scanTarget(scanLeaf):null;
       if(scanPoint)goal={systemId:scanLeaf.systemId,...scanPoint};
+      // A standoff (node.standoff): the marker in front of the ship that calls, or a place to wait between calls.
+      const stand=standoffSpec(run())&&standoffView(region,run(),pilot),call=stand&&liveStandoff(run())?.open?standoffSpec(run()).calls[liveStandoff(run()).call]:null;
+      const pair=call&&standoffPair(region,run(),call),standPoint=stand?.position&&stand.systemId===w?.systemId?
+        {systemId:stand.systemId,x:stand.position[0],y:stand.position[1],z:stand.position[2],drift:pair?(standoffSpec(run()).guard==='target'?pair.to:pair.from).speed??0:0}:null;
+      if(standPoint)goal=standPoint;
       if(!doneRest&&combatLeaves(node).length&&!here.length&&combatLeaves(node).every(item=>item.type!=='escort')){doneRest=true;for(const leaf of leafObjectives(node.objective))if(!['escort','destroy','disable','board','dock','deliver','smuggle','scan'].includes(leaf.type))satisfyPlain(region,pilot,run(),leaf);}
       // Solo pilot: intercepts the nearest live hostile within reach, or anything attacking a ward or the pilot; no-fire pilot never targets.
       const friends=friendlyShips(w,pilot);
@@ -375,6 +394,9 @@ export function playStoryboardRun(definition,{definitions=sweepDefinitions,force
       if(effective!=='nofire'&&!escaping){
         near=here.filter(ship=>dist(ship,pilot)<SOLO_RANGE||ship.aggressor===pilot.id||liveWards.some(ward=>dist(ship,ward)<1500));
         near=near.filter(ship=>!ship.invulnerable&&!ship.killableBy);// a player cannot hurt a canon ship or one only a named killer can (killableBy)
+        // Ships only a pilot can hurt (sectorGuard) come first, as the step's text tells the player: nobody else will stop them.
+        const own=here.filter(ship=>ship.sectorGuard);
+        if(own.length)near=[...own,...near.filter(ship=>!own.includes(ship)&&ship.aggressor===pilot.id&&dist(ship,pilot)<800)];
         // Any other ship that opens fire on the pilot (a faction patrol on the lane) is fought back, as a player would.
         const lane=w?[...(w.traffic??[]),...(w.ambientTraffic??[]),...(w.raiders??[]),...(w.fleetWaves??[]).flatMap(wave=>wave.members??[])]:[];
         for(const ship of lane)if((ship.aggressor===pilot.id||ship.npcTarget===pilot.id)&&!ship.missionEntity&&!ship.invulnerable&&botAlive(ship)&&!near.includes(ship)){near.push(ship);if(!rec.laneAttackers?.includes(ship.id))(rec.laneAttackers??=[]).push(ship.id);}
@@ -416,6 +438,9 @@ export function playStoryboardRun(definition,{definitions=sweepDefinitions,force
         const prize=boardGroups.size?[...boardGroups].flatMap(group=>findMissionEntities(region,run(),group))
           .find(ship=>ship.disabled&&!ship.destroyed&&['disabled','repelled','boarding'].includes(ship.boardingState)&&w?.traffic.includes(ship)):null;
         if(prize)near=near.filter(ship=>ship!==prize&&!(boardGroups.has(ship.missionGroup)&&ship.disabled));
+        // A ship to take alive that an ally shoots to destroy (`noQuarter`): whoever does most of the damage decides, so the pilot shoots at her and at nothing else.
+        const raced=w?.traffic?.some(ship=>ship.noQuarter&&botAlive(ship))?near.filter(ship=>ship.takeAlive&&!ship.disabled):[];
+        if(raced.length)near=raced;
         const boarding=prize&&!near.some(ship=>dist(ship,pilot)<1500);
         const aims=new Map(near.map(ship=>[ship.id,clearAim(pilot,ship,friends)]));
         const softGroups=new Set(leaves.filter(item=>item.type==='disable'||item.type==='board').map(item=>item.group));
@@ -426,17 +451,28 @@ export function playStoryboardRun(definition,{definitions=sweepDefinitions,force
         if(rec.stuckFor>2&&!rec.detour){const side=pilot.x>=(goalArg?.x??0)?1:-1;rec.detour={x:pilot.x+side*450,y:pilot.y+120,z:pilot.z-80,until:t+25};rec.stuckFor=0;rec.detours=(rec.detours??0)+1;}
         if(rec.detour&&(dist(pilot,rec.detour)<90||t>rec.detour.until))rec.detour=null;
         const steerGoal=rec.detour??goalArg;
-        const stepped=boarding?{}:escaping?steerEscape(pilot,steerGoal,t):bot.step(pilot,{hostiles:near.map(ship=>aims.get(ship.id).target),goal:steerGoal,hold:scanPoint?0:leaves.length?450:0,catchUp:liveWards.length&&!scanPoint?ESCORT_CATCH_UP:undefined,dt:DT,soft:ship=>softGroups.has(ship.missionGroup)});
+        // A node that also asks for a berth (1.3 `homeHunted`): once the fight is over the pilot flies all the way in to dock.
+        const berth=dockSite&&combatLeaves(node).length&&!here.length&&!near.length&&w===region.get(dockLeaf.systemId);
+        const hideLeaf=leafObjectives(node.objective).find(leaf=>leaf.cover),shelter=hideLeaf&&shelterShip(region,run(),hideLeaf,pilot,w);
+        // Once it has shot past the berth and circled, it comes in as a player does the second time: slowly (park).
+        const landing=rec.overshot&&dockSite&&w===region.get(dockLeaf.systemId)&&dist(pilot,dockSite)<PARK_RANGE?dockSite:null;
+        const spot=!near.length&&!escaping&&!rec.detour&&(standPoint??scanPoint??landing);
+        const formed=spot?null:formUp(pilot,steerGoal,near);// beside a ship on a tow, at her speed
+        const stepped=boarding?{}:shelter?flyUnderCover(pilot,shelter,hideLeaf.cover,DT):spot&&dist(pilot,spot)<PARK_RANGE?park(pilot,spot,spot.drift??0):formed??(stand&&!steerGoal?{brake:true}:escaping?steerEscape(pilot,steerGoal,t):bot.step(pilot,{hostiles:near.map(ship=>aims.get(ship.id).target),goal:steerGoal,hold:scanPoint||berth?0:leaves.length?450:0,catchUp:liveWards.length&&!scanPoint?ESCORT_CATCH_UP:undefined,dt:DT,soft:ship=>softGroups.has(ship.missionGroup)}));
         // combat-bot's goal approach clamps thrust with its symmetric two-argument clamp, so it never gives more than 10 % thrust toward
         // a goal (the bot crossed systems at 40 m/s and legs ran to the cap). The storyboard applies the intended ease-off (full cruise,
         // easing off inside 250 m) here; the shared bot is left as it is because other flown tests are tuned on it (see the round-2 report).
         // The goal branch of combat-bot returns no `angle`, so the angle is measured here (round 2's ease-off never applied without it).
         // Cruise on peaceful legs and the scan approach after a fight. An escort more than ESCORT_CATCH_UP behind its ward catches up at full throttle.
-        if((!combatLeaves(node).length||scanPoint)&&!here.length&&!liveWards.length&&!stepped.target&&stepped.thrust>0&&steerGoal&&steerToward(pilot,steerGoal).angle<1.4&&Number.isFinite(stepped.range))stepped.thrust=Math.max(.1,Math.min(1,stepped.range/250));
+        if(!shelter&&(!combatLeaves(node).length||scanPoint||berth)&&!here.length&&!liveWards.length&&!stepped.target&&stepped.thrust>0&&steerGoal&&steerToward(pilot,steerGoal).angle<1.4&&Number.isFinite(stepped.range))stepped.thrust=Math.max(.1,Math.min(1,stepped.range/250));
+        if(!fight&&steerGoal&&!formed&&!landing&&!rec.detour&&!here.length&&!near.length&&
+          circles(rec,{goal:goalArg?.systemId,gap:dist(pilot,steerGoal),facing:steerToward(pilot,steerGoal).angle,t,hiding:!!shelter})){
+          Object.assign(stepped,{thrust:0,brake:true});if(!rec.circleNoted)recorder.note('PILOT was circling the marker: brakes and turns to face it');rec.circleNoted=true;rec.overshot=true;
+        }
         // A disable or board target near the disable line gets only short bursts, as the human model does (mission-combat-flight.mjs),
         // so the bot does not blow through the narrow disabled window (3.3 `intercept` destroyed Ledger Nine).
         const soft=near.find(ship=>ship.id===stepped.target&&softGroups.has(ship.missionGroup));
-        if(soft&&soft.shield<=0&&soft.armor<=0&&soft.hull<=soft.maxHull*.2)Object.assign(stepped,{fire:t%1<.1&&stepped.fire,kinetic:false});
+        if(soft&&!raced.length&&soft.shield<=0&&soft.armor<=0&&soft.hull<=soft.maxHull*.2)Object.assign(stepped,{fire:t%1<.1&&stepped.fire,kinetic:false});
         let blocked=aims.get(stepped.target)?.blocked,cmd=blocked?{...stepped,fire:false,kinetic:false}:stepped;
         // Designation (4.3 `line`, 5.2 `raid`, 5.4 `line`): the briefing tells the pilot to hold a scan lock on a warship to mark it and on
         // the unresolved contact to unmask it. A player does it by keeping the contact selected (input.pdTarget) and in front of the nose
@@ -450,9 +486,14 @@ export function playStoryboardRun(definition,{definitions=sweepDefinitions,force
           if(smear){
             const masked=shroudMasked(smear),toward=bot.step(pilot,{hostiles:[smear],goal:steerGoal,hold:0,dt:DT});
             cmd={...toward,fire:!masked&&toward.fire,kinetic:!masked&&toward.kinetic,pdTarget:'traffic:'+smear.id};
-            if(masked&&dist(pilot,smear)<(spec.range??DESIGNATION_RANGE)*.6)cmd.thrust=Math.min(cmd.thrust??0,.2);
+            // In range it stops and holds the contact ahead, as the scanner's line says. On the throttle it ended on top of the ship and circled there with no lock (5.4 `line`, two minutes).
+            if(masked&&dist(pilot,smear)<(spec.range??DESIGNATION_RANGE)*.8)Object.assign(cmd,{thrust:0,brake:true});
             blocked=false;
           }else if(marked.some(ship=>ship.id===stepped.target))cmd={...cmd,pdTarget:'traffic:'+stepped.target};
+          // Under half strength it backs out of the big ships' reach and marks for the fleet, once nothing is left that only a pilot can stop.
+          if((pilot.hull+pilot.armor+pilot.shield)<(pilot.maxHull+pilot.maxArmor+pilot.maxShield)/2)rec.hurt=true;
+          const ranged=!smear&&rec.hurt&&!here.some(ship=>ship.sectorGuard)&&markFromRange(pilot,marked.filter(ship=>!ship.disabled&&isCapitalHull(ship.hullId)),rec.markTarget,DT);
+          if(ranged){cmd=ranged;rec.markTarget=ranged.target;blocked=false;}
         }
         if(blocked)rec.friendlyFireHolds+=DT;
         // Docking is flown for real: slow inside the port's interaction range and press interact (a pilot under attack may be refused, as in play).
@@ -535,7 +576,11 @@ export function playStoryboardRun(definition,{definitions=sweepDefinitions,force
     let fallback=null;
     if(flown&&!fight&&reuseLegs?.has(nodeId)){
       nodes.push({nodeId,flown:false,seconds:0,outcome:null,reused:reuseLegs.get(nodeId)});
-      pilot.gateStage=null;delete pilot.jump;satisfyPlain(region,pilot,run(),node.objective);advanceMissionSystem(region,.5,definitions);clockAbs+=.5;holdWait(nodeId,node.objective);
+      // A leg that ends on one of its own timed lines (`until`) was heard on the path that flew it: its flight clock is moved to the last of them.
+      if(node.objective.until)run().flightElapsed=Math.max(run().flightElapsed??0,...(node.events??[]).filter(event=>event.trigger?.since==='flight').map(event=>event.after));
+      pilot.gateStage=null;delete pilot.jump;
+      for(let k=0;k<2&&run().stage==='active'&&run().node===nodeId;k++){satisfyPlain(region,pilot,run(),node.objective);advanceMissionSystem(region,.5,definitions);clockAbs+=.5;}
+      if(run().stage==='active'&&run().node===nodeId)holdWait(nodeId,node.objective);
       if(run().stage==='active'&&run().node===nodeId){result.error='reused leg '+nodeId+' did not complete by teleport';break;}
       continue;
     }
@@ -558,6 +603,11 @@ export function playStoryboardRun(definition,{definitions=sweepDefinitions,force
     const flownRec=nodes.at(-1)?.nodeId===nodeId&&nodes.at(-1).flown&&nodes.at(-1).fallback?nodes.at(-1):null;
     if(!flownRec)nodes.push({nodeId,flown:false,seconds:0,outcome:null,fallback,stealth:stealth?STEALTH_NOTE:null});
     if(fallback){pilot.gateStage=null;pilot.course=null;delete pilot.jump;}
+    // A node that starts on arrival waits for a ship in flight in its system (as in both autoplay files).
+    if(node.enterOnArrival&&run().clockStart===undefined&&node.objective.type!=='dock'){
+      const gate=arrival(region,node.enterOnArrival,null);
+      place(region,pilot,node.enterOnArrival,{position:[gate.x,gate.y,gate.z]});advanceMissionSystem(region,DT,definitions);
+    }
     satisfyPlain(region,pilot,run(),node.objective);
     advanceMissionSystem(region,node.objective.type==='wait'||node.objective.type==='scan'?1:.5,definitions);
     clockAbs+=.5;
@@ -579,4 +629,15 @@ export function playStoryboardRun(definition,{definitions=sweepDefinitions,force
     rec.viaSuccess=!!def&&!!next&&(def.onSuccess===def.onFailure?next===def.onSuccess&&rec.outcome!=='failure':next!==def.onFailure&&(next===def.onSuccess||(def.branches??[]).some(branch=>branch.next===next)));
   }
   return finish();
+}
+
+// Full throttle past a berth can end in a circle round it that never closes (5.1 `drop`: 1,074 m out, at 563 m/s). After 8 s with no gain on a
+// peaceful leg the bot does what a player does: it brakes, turns to face the marker, and goes on. Under cover it keeps station beneath a ship that
+// takes its own way, so no gain on the marker is no circle there: braking would leave the bot in the open.
+export function circles(rec,{goal,gap,facing,t,hiding}){
+  if(hiding){rec.circle=null;return false;}
+  if(!rec.circle||rec.circle.goal!==goal||gap<rec.circle.best-20)rec.circle={goal,best:gap,since:t};
+  if(t-rec.circle.since<=8)return false;
+  if(facing>.3)return true;
+  rec.circle={goal,best:gap,since:t};return false;
 }

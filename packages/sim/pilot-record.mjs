@@ -1,3 +1,4 @@
+import {goodNews} from './law-notice.mjs';
 import {hostileNavy} from './npc-captains.mjs';
 import {navyName,systemNavy} from './npc-engagement.mjs';
 import {worldClockMs} from './tick-rate.mjs';
@@ -80,7 +81,7 @@ export function recordNpcDestruction(world,account,victim,previousHull,attackerK
   const raider=victim.legalRole==='pirate' || victim.kind==='raider' || victim.escortRaider || victim.championKey;
   const provoker=world.pilots?.get(victim.provokedBy);
   const provoked=Boolean(provoker&&(provoker.legalId??provoker.id)===attackerKey);
-  const hostile=raider || (enemyNavy&&!provoked) || (victim.bountyContract && !victim.withdrawal && victim.bountyTargetKey===attackerKey);
+  const hostile=raider || (enemyNavy&&!provoked) || (victim.bountyContract && !victim.withdrawal && (victim.bountyTargetKey===attackerKey || victim.standingHunterFaction));
   const key=hostile?'kills':'civilianKills';
   const record=serviceCounters(account);
   record[key]=(record[key] ?? 0)+1;
@@ -88,6 +89,7 @@ export function recordNpcDestruction(world,account,victim,previousHull,attackerK
     const points={green:5,standard:10,veteran:15,elite:15,champion:15}[victim.captainTier??'standard']??0;
     awardTrainingXp(account,points);
   }
-  if(raider)account.lawNotice=commendLocalService(account,world.systemId,'Raider destroyed')+creditRaiderDefeat(world,account,victim);
+  // Nobody is commended by the people whose own ship it was: a mission may set the local navy against the pilot.
+  if(raider&&!(victim.missionEntity&&victim.faction===systemNavy(world)))account.lawNotice=goodNews(commendLocalService(account,world.systemId,'Raider destroyed')+creditRaiderDefeat(world,account,victim));
 }
 

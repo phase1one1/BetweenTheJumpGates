@@ -73,7 +73,7 @@ function flyConvoy(jumps,seed='contracts-test',coop=false){
     }
     if(requestFor===world.systemId&&n%600===0)log('staging',t,{message:pilot.jumpMessage??null,staged:pilot.gateStage?.staged??null,gap:Math.round(distance(pilot,w)),position:[pilot.x,pilot.y,pilot.z].map(Math.round),speed:Math.round(pilot.speed)});
     if(next&&(wing??pilot).jump&&!committed){committed=true;log('commit',t,{origin:world.systemId,actor:(wing??pilot).id});}
-    if(next&&w.missionGateRun&&!wardStarted){wardStarted=true;log('ward-crossing',t,{gap:Math.round(distance(pilot,w)),actor:w.missionGateRun.pilot});if(wing)requestJump(world,pilot.id,{destination:next});}
+    if(next&&w.missionGateRun&&!wardStarted){wardStarted=true;log('ward-crossing',t,{gap:Math.round(distance(pilot,w)),actor:w.missionGateRun.pilot});if(wing){driver.step([[pilot,{}]]);requestJump(world,pilot.id,{destination:next});}}// hands off the stick first, or it releases the autopilot
     if(world.systemId!==previousSystem){
       hops.push({from:previousSystem,to:world.systemId,commit:committed,wardStarted});
       log('pilot-arrived',t,{system:world.systemId,wardSystem:run().groups.relief.systemId,cue:cue()});

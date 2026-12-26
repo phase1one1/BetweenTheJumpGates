@@ -69,11 +69,11 @@ test('Sound credits: every CC-BY clip in the provenance is credited, with title,
 
 test('the credits list mounts once into Settings',()=>{
   const made=[];
-  const el=tag=>{const e={tag,children:[],append(...c){e.children.push(...c);},after(n){e.next=n;},set textContent(v){e.text=v;}};made.push(e);return e;};
-  const anchor=el('section');
-  const doc={querySelector:()=>anchor,getElementById:()=>null,createElement:el};
+  const el=tag=>{const e={tag,children:[],append(...c){e.children.push(...c);},set textContent(v){e.text=v;}};made.push(e);return e;};
+  const page=el('section');
+  const doc={getElementById:id=>id==='settingsCredits'?page:page.children.find(child=>child.id===id)??null,createElement:el};
   assert.equal(mountSoundCredits(credits,doc),true);
-  assert.equal(anchor.next.id,'soundCredits');
-  assert.equal(mountSoundCredits(credits,{...doc,getElementById:()=>anchor.next}),false);
-  assert.equal(mountSoundCredits(credits,{...doc,querySelector:()=>null}),false);
+  assert.deepEqual(page.children.map(child=>child.id),['soundCredits']);
+  assert.equal(mountSoundCredits(credits,doc),false);
+  assert.equal(mountSoundCredits(credits,{...doc,getElementById:()=>null}),false);
 });

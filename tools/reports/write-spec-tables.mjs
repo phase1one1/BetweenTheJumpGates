@@ -151,7 +151,8 @@ for(const p of factionCatalog.alienPackages)factionOfHull.set(p.id,({centauri_pr
 const hullFactionOverrides={meridian:'Civilian (Earth Alliance)',kestrel:'Earth Alliance',frontier:'Civilian',aurora:'EarthForce (Starfury)',lantern:'Civilian',gantry:'Civilian',swift:'Civilian',caravan:'Civilian',
   'white-star':'Rangers (Minbari design)','vorlon-fighter':'Vorlons','shadow-fighter':'Shadows',technomage:'Technomages','sun-hawk':'Drazi Freehold',
   starfury:'EarthForce','psi-starfury':'Psi Corps',thunderbolt:'EarthForce','salt-jackal':'Pirates (Salt Jackal)','shadow-scout':'Shadows',cargo:'Civilian freight','bulk-freighter':'Civilian freight',
-  'omega-hybrid':'EarthForce (Clark loyalists)','dark-ship':'Shadows','shadow-vessel':'Shadows','vorlon-transport':'Vorlons','shadow-planet-killer':'Shadows','vorlon-planet-killer':'Vorlons','grid-satellite':'Station defence'};
+  'omega-hybrid':'EarthForce (Clark loyalists)','dark-ship':'Shadows','shadow-vessel':'Shadows','vorlon-transport':'Vorlons','shadow-planet-killer':'Shadows','vorlon-planet-killer':'Vorlons','grid-satellite':'Station defence','cargo-crate':'Freight','shadow-wreck':'Shadows','earthforce-one':'EarthForce (the President’s ship)',
+  'gallery-scout':'Unnamed raiders (A View from the Gallery)','gallery-breacher':'Unnamed raiders (A View from the Gallery)','gallery-carrier':'Unnamed raiders (A View from the Gallery)'};
 const hullFaction=id=>hullFactionOverrides[id]??factionOfHull.get(id)??'';
 const factoryFit=id=>flightLoadouts.find(l=>l.hullId===id&&!l.hangarOnly&&!/-(mirage|veil|probe|repair)$/.test(l.id)&&!l.id.endsWith('-advanced'))??flightLoadouts.find(l=>l.hullId===id);
 const saleOf=id=>[...shipSales,...navalShipSales].find(s=>s.hullId===id);
@@ -474,7 +475,7 @@ add(table(['Tool','Effect','Charges per sortie','Cooldown s','Duration s'],
   Object.entries(mage.mageTools).map(([id,t])=>[id,toolEffect(t),num(t.charges),num(t.cooldownMs/1000),t.durationMs&&t.active!==false?num(t.durationMs/1000):''])));
 
 h3('A3.4 Elite Uniques');
-add('An Elite Unique is a hand-designed Unique of one base item. When a drop or reward rolls Unique and the Unique chance is below 100%, one Unique result in '+Math.round(1/lootMod.eliteUniqueChance)+' is an Elite Unique chosen from this list; the rest are ordinary Uniques. Dealers do not stock them. The boost is its fixed gain, the trade-off its fixed cost; the signature is a special effect with its cooldown in seconds (for a weapon whose signature is a fixed firing profile, the figure is its cycle time).','');
+add('An Elite Unique is a hand-designed Unique of one base item. When boarding salvage or a container rolls Unique and the Unique chance is below 100%, one Unique result in '+Math.round(1/lootMod.eliteUniqueChance)+' is an Elite Unique chosen from this list; the rest are ordinary Uniques. No mission gives one; finishing the campaign gives one (11.13). Dealers do not stock them. The boost is its fixed gain, the trade-off its fixed cost; the signature is a special effect with its cooldown in seconds (for a weapon whose signature is a fixed firing profile, the figure is its cycle time).','');
 add(table(['Id','Name','Base item','Group','Boost','Trade-off','Signature','Signature cooldown or cycle s'],
   elite.eliteDesigns.map(e=>[e.id,e.name,e.baseName,e.group,e.boost,e.tradeoff,e.signature?.text??'',e.signature?.cooldownSeconds!==undefined?num(e.signature.cooldownSeconds):''])));
 
@@ -544,7 +545,7 @@ const enter=launch.entryRequirements;
 for(const [id,r] of Object.entries(restricted))expect(region.get(id).permit===r.permit,'the permit of '+id+' is not the one its road asks for.');
 for(const key of Object.keys(enter))expect(restricted[launch.systems.find(s=>String(s.key)===key)?.id],'system '+key+' has an entry requirement but no permit.');
 h3('A4.1 System list');
-add('Piracy is the number the contract rules of section 11 read: the piracy weight of the system\'s traffic profile in A7.4, the same in every year. Security starts at 0 in every system and year and is moved only by the local effects of finished jobs, from -3 to 3. The entry requirement is the personal permit the gate asks for (A6.3); without one the system is closed.','');
+add('Piracy is the number the contract rules of section 11 read: the piracy weight of the system\'s traffic profile in A7.4, the same in every year. Security starts at 0 in every system and year and is moved only by the local effects of finished jobs and missions, from -3 to 3. The entry requirement is the personal permit the gate asks for (A6.3); without one the system is closed.','');
 add(table(['#','Id','Name','Role','Controlling culture','Traffic','Piracy','Star','Gate (x, y, z) / yaw','Entry requirement','Ports'],
   launch.systems.map(s=>{
     const star=bodies.systemStar(s.id),gate=bodies.systemGate(s.id);
@@ -682,16 +683,16 @@ h2('A6','Factions, standing, licences and access','Standing with a faction runs 
 h3('A6.1 Standing bands');
 add(table(['Band','Standing'],[['Honored','100'],['Distinguished','90 or more'],['Ally','75 or more'],['Trusted','40 or more'],['Friendly','15 or more'],['Neutral','between -15 and 15'],['Suspicious','-15 or less'],['Hostile','-30 or less'],['Enemy','-60 or less'],['Public enemy','-90 or less']]));
 h3('A6.2 Faction suppliers and honors');
-add('Each faction stocks a supplier item at a participating port. Friendly (+15) unlocks the friendly item, trusted (+40) the supplier item; at +90 a Rare requisition lot appears at the home dealer, and at +100 a single Unique honor item may be claimed.','');
+add('Each faction stocks a supplier item at a participating port. Friendly (+15) unlocks the friendly item, and the supplier item needs the standing shown; at +90 a Rare requisition lot appears at the home dealer, and at +100 a single Unique honor item may be claimed.','');
 const dealerLines=constLiteral('packages/sim/faction-dealer.mjs','dealers');
 expect(dealerLines.length>0&&dealerLines.every(row=>row.length===5&&Array.isArray(row[4])&&ports.portById.has(row[1])),'the dealer lines in faction-dealer.mjs changed shape.');
-add(table(['Faction','Supplier name','Supplier item (trusted +40)','At','Friendly item (+15)','At','Honor (+100) name','Honor choices'],
+add(table(['Faction','Supplier name','Supplier item','Standing','At','Friendly item (+15)','At','Honor (+100) name','Honor choices'],
   Object.entries(benefits.suppliers).map(([f,s])=>{const fr=benefits.sponsoredStock.find(r=>r.faction===f&&r.required===standing.thresholds.friendly);const h=dealer.factionHonors[f];
-    return [f,s.name,s.label+' ('+s.item+')',s.where,fr?outfitName(fr.item)+' ('+fr.item+')':'',fr?portName(fr.port):'',h.name,h.choices.join(', ')];})));
-add('','Reserved Rare lines at each home dealer: the advanced line needs trusted (+40) standing, the elite line allied (+75), the requisition set +90.','');
+    return [f,s.name,s.label+' ('+s.item+')','+'+s.required,s.where,fr?outfitName(fr.item)+' ('+fr.item+')':'',fr?portName(fr.port):'',h.name,h.choices.join(', ')];})));
+add('','Reserved Rare lines at each home dealer: the advanced line needs trusted (+40) standing, the elite line allied (+75), the requisition set +90. '+dealer.reservedLines.filter(r=>r.required===standing.thresholds.friendly).map(r=>r.item+' at '+portName(r.port)).join(' and ')+' are reserved at friendly (+15).','');
 add(table(['Faction','Dealer port','Advanced Rare item','Elite Rare item','Requisition set (+90)'],dealerLines.map(([f,port,adv,el,req])=>[f,portName(port),adv,el,req.join(', ')])));
 h3('A6.3 Licences, hull sales and permits');
-add('Alien hulls need a licence level of their vendor, earned through missions; naval qualifications need standing and a licence level (2 = naval qualification, 4 = heavy command). Dealer kit packages put chosen outfits on a hull at a '+factionShips.kitDiscountPercent+'% discount on the parts.','');
+add('Alien hulls need a licence level of their vendor, earned through missions; a trusted (+40) standing with the vendor’s faction also counts as level 2; naval qualifications need standing and a licence level (2 = naval qualification, 4 = heavy command). Dealer kit packages put chosen outfits on a hull at a '+factionShips.kitDiscountPercent+'% discount on the parts.','');
 add(table(['Hull','Vendor port','Licence level','Price (incl. retrofit)','Retrofit charge','Extra requirement'],
   factionCatalog.alienPackages.map(p=>{const s=shipSales.find(x=>x.hullId===p.id);return [p.name,portName(p.vendor+'-port'),p.level,num(s.price),num(s.retrofit),s.minPilotLevel?'pilot level '+s.minPilotLevel:''];})));
 add('','**Naval yards** (hull sold at the faction port to a pilot with the licence level and standing):','');
@@ -737,7 +738,7 @@ const clashSystems=r=>{
   return [...byRank].sort(([a],[b])=>String(a).localeCompare(String(b))).map(([rank,names])=>(rank==='none'?'no border':'rank '+rank)+': '+names.join(', ')).join('; ');
 };
 add(table(['Row','Side A','Side B','Kind','Windows','Clashes','Clash systems by distance from the border','Theaters','Border only','Ships per side','Interval factor','Needs the Shadow war'],
-  war.belligerentRows.map(r=>[r.id,r.a,[].concat(r.b).join(', '),r.kind,r.windows.map(w=>w.from+(w.to!==w.from?'-'+w.to:'')+(w.flag?' with '+w.flag:'')+(w.noFlag?' unless '+w.noFlag:'')).join('; '),r.clashes===false?'no':'yes',clashSystems(r),(r.theaters??[]).map(sysName).join(', '),r.borderOnly?'yes':'',r.maxSide??'',r.intervalScale??1,r.needsShadowWar?'yes':''])));
+  war.belligerentRows.map(r=>[r.id,r.a,[].concat(r.b).join(', '),r.kind,r.windows.map(w=>w.from+(w.to!==w.from?'-'+w.to:'')+(w.flag?' with '+w.flag:'')+(w.noFlag?' unless '+[].concat(w.noFlag).join(' or '):'')).join('; '),r.clashes===false?'no':'yes',clashSystems(r),(r.theaters??[]).map(sysName).join(', '),r.borderOnly?'yes':'',r.maxSide??'',r.intervalScale??1,r.needsShadowWar?'yes':''])));
 for(const row of belligerents.rows)for(const key of Object.keys(row))expect(['id','a','b','kind','windows','clashes','theaters','borderOnly','maxSide','intervalScale','needsShadowWar','cite'].includes(key),'the war row '+row.id+' has a field no column shows: '+key+'.');
 expect(war.activeBelligerents(2260,{'canon.narnFreed':true}).every(r=>r.id!=='centauri-narn-occupation')&&war.activeBelligerents(2259,{'canon.narnFreed':true}).every(r=>r.id!=='centauri-narn-war'),'canon.narnFreed no longer ends the Centauri and Narn rows; correct A6.5.');
 
@@ -756,11 +757,16 @@ add(table(['Scene id','Attacker','Defender','Attacker ships','Defender ships','P
 h3('A6.7 Battle theatres by period');
 const pacing=constLiteral('packages/sim/battle-theatres.mjs','pacing'),phaseGroups=constLiteral('packages/sim/battle-theatres.mjs','phaseGroups');
 add('In these systems the theatre replaces the ordinary clash clock of A7.4. The tier gives the chance the star chart shows and the time between battles:','');
-add(table(['Tier','Chance shown','Interval s'],Object.entries(pacing).map(([id,t])=>[id,pct(t.chance),t.interval.join(' to ')])));
+const sizeShares=sizes=>sizes?Object.entries(sizes).map(([size,share])=>size+' '+pct(share)).join(', '):'scene as listed';
+add(table(['Tier','Chance shown','Interval s','Battle sizes'],Object.entries(pacing).map(([id,t])=>[id,pct(t.chance),t.interval.join(' to '),sizeShares(t.sizes)])));
+const localForces=constLiteral('packages/sim/battle-theatres.mjs','localForces');
+add('','A system can name local forces instead. They replace the sizes of its tier, and a lead given here replaces the capital ship of that navy (17.13, Sizes):','');
+add(table(['Local forces','Battle sizes','Lead ship'],Object.entries(localForces).map(([id,x])=>[id,sizeShares(x.sizes),Object.entries(x.lead??{}).map(([navy,hulls])=>titleCase(navy)+': '+Object.keys(hulls).map(hullName).join(' or ')).join('; ')])),'');
 // When each group is in force, with a story state that must bring it up (checked against battleTheatre below).
 const gone={'canon.ancientsDeparted':true};
 const periods={
   early:['2258',{year:2258}],
+  earthLanes:['2258 to 2260, where no other row of that time applies',{year:2260}],
   narnWar:['2259, before Narn surrenders',{year:2259}],
   postSurrender:['2259, after Narn surrenders or is freed',{year:2259,flags:{'canon.narnSurrender':true}}],
   shadowWar:['2260, during the Shadow war',{year:2260,shadowWar:true}],
@@ -775,7 +781,7 @@ const periods={
   centauriWar:['2262, after the mission `ch5-movements`, until the Centauri withdraw',{year:2262,flags:{'ch5.pod':'any'}}],
 };
 expect(Object.keys(phaseGroups).join()===Object.keys(periods).join(),'the theatre periods changed ('+Object.keys(phaseGroups).join()+'); describe them in A6.7.');
-const theatreRow=(period,tier,title,systems,ids)=>{for(const id of ids)expect(scenes.some(x=>x.id===id),'a theatre names the unknown scene '+id+'.');return [period,tier,title,systems.map(sysName).join(', '),ids.join(', ')];};
+const theatreRow=(period,tier,title,systems,ids,forces)=>{expect(!forces||localForces[forces],'a theatre names the unknown local forces '+forces+'.');for(const id of ids)expect(scenes.some(x=>x.id===id),'a theatre names the unknown scene '+id+'.');return [period,tier,title,systems.map(sysName).join(', '),ids.join(', '),forces??''];};
 for(const [phase,groups] of Object.entries(phaseGroups)){
   const {year,flags={},shadowWar=false}=periods[phase][1],[,title,systems]=groups[0];
   const found=theatres.battleTheatre({systemId:systems[0],campaignYear:year,encounterFlags:flags,shadowWar});
@@ -784,10 +790,10 @@ for(const [phase,groups] of Object.entries(phaseGroups)){
 const epsilonEarly=theatres.battleTheatre({systemId:'epsilon',campaignYear:2258}),epsilonLate=theatres.battleTheatre({systemId:'epsilon',campaignYear:2261,encounterFlags:gone});
 expect(epsilonEarly?.visitOnly&&epsilonEarly.varyFirstScene&&epsilonLate?.visitOnly,'the incidents of Epsilon changed; correct A6.7.');
 add('','Scenes run in the order listed, one after the other; a war that A6.5 has running in the system takes a turn too. Once the ancients have departed, and in Epsilon, the first scene is drawn at random. Epsilon\'s incidents start only while a pilot is there and are shown with a '+pct(epsilonEarly.outlook.chance)+' chance. Where the 2261 rows name the same system, the order of precedence is: caste evacuation, Earth civil war, the rows for the departed ancients, the League patrols, the Minbari patrols.','');
-add(table(['Period','Tier','Title shown','Systems','Scenes, in order'],[
+add(table(['Period','Tier','Title shown','Systems','Scenes, in order','Local forces'],[
   theatreRow('2258 to 2262','trade',epsilonEarly.outlook.title,['epsilon'],epsilonEarly.scenes),
   theatreRow('From 2261, once the ancients have departed (replaces the row above)','trade',epsilonLate.outlook.title,['epsilon'],epsilonLate.scenes),
-  ...Object.entries(phaseGroups).flatMap(([phase,groups])=>groups.map(([tier,title,systems,ids])=>theatreRow(periods[phase][0],tier,title,systems,ids))),
+  ...Object.entries(phaseGroups).flatMap(([phase,groups])=>groups.map(([tier,title,systems,ids,forces])=>theatreRow(periods[phase][0],tier,title,systems,ids,forces))),
 ]));
 h3('A6.8 Seasonal incidents');
 add('Subjects for the local incidents of section 17: each gives an ordinary rescue, escort or defence a story that fits the year. A row can come up while every condition in it holds. Mode is the kind of incident it can dress; blank fits a defence. After a rescue the pilot may hand the load over by radio: the referral pays no bonus and raises standing with the faction named by 1, and the paid transfer adds the bonus shown to the fee and changes no standing. The last two goods columns name the good that the referral makes 10% cheaper in that system, and the good that gets dearer there when the ship is lost after a pilot answered the call (section 17).','');
@@ -871,7 +877,7 @@ add(table(['Hull','Rate (credits per paid day)','Hired out at','Condition'],hull
     [sale.level?'licence level '+sale.level:'',sale.minPilotLevel?'pilot level '+sale.minPilotLevel:'',sale.permit?titleCase(sale.permit)+' permit':''].filter(Boolean).join('; ')];
 })));
 h3('A7.6 Loot, containers and boarding pools');
-add('Mission and champion rewards roll a grade with these odds (percent); one Unique result in '+Math.round(1/lootMod.eliteUniqueChance)+' becomes an Elite Unique (A3.4). Containers are bought at ports. Boarding pools list the outfits a boarded ship of that class can yield.','');
+add('Mission and champion rewards roll a grade with these odds (percent). For boarding salvage and containers, one Unique result in '+Math.round(1/lootMod.eliteUniqueChance)+' becomes an Elite Unique (A3.4); a mission never gives one. Containers are bought at ports. Boarding pools list the outfits a boarded ship of that class can yield.','');
 add(table(['Source','Regular','Rare','Unique'],[['Mission reward',...['Regular','Rare','Unique'].map(k=>lootSources.mission[k])],['Named champion',...['Regular','Rare','Unique'].map(k=>lootSources.namedChampion[k])],...lootSources.containers.map(c=>[c.name+' ('+num(c.price)+' cr)',c.odds.Regular,c.odds.Rare,c.odds.Unique])]));
 add(table(['Boarded ship class','Possible outfits'],Object.entries(lootSources.boardingPools).map(([k,v])=>[k,v.join(', ')])));
 h3('A7.7 Named routes');

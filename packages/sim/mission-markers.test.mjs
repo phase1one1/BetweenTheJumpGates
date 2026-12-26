@@ -25,6 +25,8 @@ test('every spawned mission group gets a role derived from its spawn and the obj
       if(escorts.has(effect.group))assert.equal(role,'protect',definition.id+' '+effect.group);
       else if(avoided.has(effect.group))assert.equal(role,'avoid',definition.id+' '+effect.group);
       else if(hunted.has(effect.group))assert.equal(role,'target',definition.id+' '+effect.group);
+      // Ships there for the picture, which the pilot can't beat, are never named as his target (5.4).
+      else if(effect.background)assert.equal(role,undefined,definition.id+' background '+effect.group);
       else if(effect.hostile&&!spawns.some(other=>other.hostile&&other.attackGroup===effect.group))assert.equal(role,'target',definition.id+' hostile '+effect.group);
       // A hostile bound to a group protects that group's role; a friendly support spawn bound to hostiles leaves them targets.
       if(effect.attackGroup&&effect.hostile)assert.equal(roles.get(effect.attackGroup),'protect',definition.id+' ward '+effect.attackGroup);

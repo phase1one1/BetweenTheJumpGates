@@ -1,5 +1,5 @@
 // The patron finale (owner plan 2026-12-11), on real content through the real entry points:
-//  1. 4.1 Into the Fire's named patron gift (rewards.namedGear), solo and wing settlement;
+//  1. 4.2 Into the Fire's named patron gift (rewards.namedGear), solo and wing settlement;
 //  2. the homeworld roads close when the ancients leave (location-access.mjs travelAuthorized, patron-departure.mjs);
 //  3. a Ranger who signs with Morden loses the White Star (ship-shop.mjs withdrawRangerCommission).
 import test from 'node:test';
@@ -28,7 +28,7 @@ import {resolvePilotLoadout} from './flight-content.mjs';
 const DEPARTED='canon.ancientsDeparted';
 const chapters123=['ch1-firing-line','ch1-mind-war','ch1-chrysalis','ch2-geometry','ch2-coming-of-shadows','ch2-twilight','ch3-severed-dreams','ch3-ship-of-tears','ch3-shadow-dancing'];
 
-function region({year=2261,resolved=chapters123}={}){
+function region({year=2261,resolved=[...chapters123,'ch4-apotheosis']}={}){
   const r=createRegion();attachRestrictedSystems(r);attachMissionRewardAdapter(r);attachRewardLedger(r,Buffer.alloc(32,7));r.missionOnline=new Set();
   const state=initializeMissionSystem(r,missionDefinitions);state.year=year;state.resolved=[...resolved];state.completed=[...resolved];
   return {region:r,state};
@@ -45,7 +45,7 @@ function pilotAt(c,systemId,n,{portId,compact,haven,fit}={}){
 const accept=(c,pilot,id)=>missionOrder(c.region,pilot,{action:'accept',missionId:id,offerRevision:c.state.worldRevision},missionDefinitions);
 const choose=(c,pilot,choiceId)=>{const run=c.state.runs.at(-1);return missionOrder(c.region,pilot,{action:'choose',runId:run.id,runRevision:run.revision,choiceId},missionDefinitions);};
 const owns=(pilot,outfit)=>(pilot.account.items??[]).filter(item=>item.baseOutfitId===outfit||item.outfitId===outfit);
-// Settle an accepted 4.1 run as a success through the shared settlement helpers (the same ones advanceMissionSystem calls).
+// Settle an accepted 4.2 run as a success through the shared settlement helpers (the same ones advanceMissionSystem calls).
 function settle(c,run,pilots,answer='obeyed'){
   c.state.flags['ch4.patronAnswer']=answer;run.stage='success';run.rewardCredits=900;
   finalizeSharedRewards(c.region,run,{kind:'atCompletion'});
@@ -53,7 +53,7 @@ function settle(c,run,pilots,answer='obeyed'){
 }
 
 // ---- 1. the named patron gift ---------------------------------------------------------------------------------------
-test('4.1 gives a Vorlon pilot the Harmonic crystal core and a Shadow pilot the Veil phase drive, once, on the result screen',()=>{
+test('4.2 gives a Vorlon pilot the Harmonic crystal core and a Shadow pilot the Veil phase drive, once, on the result screen',()=>{
   for(const [compact,outfit,name] of [['vorlon','crystalReactor','Harmonic crystal core'],['shadow','phaseDrive','Veil phase drive']]){
     const c=region(),p=pilotAt(c,'copper_exchange',0,{portId:'copper_exchange-port',compact});
     assert.ok(accept(c,p,'ch4-into-the-fire'),c.state.notice);
@@ -76,26 +76,28 @@ test('a mixed wing gets each pilot’s own patron gift; a pilot with no compact 
   assert.equal(owns(v,'crystalReactor').length,1);assert.equal(owns(v,'phaseDrive').length,0);
   assert.equal(owns(s,'phaseDrive').length,1);assert.equal(owns(s,'crystalReactor').length,0);
   assert.equal(n.account.items.length,1,'the unsworn pilot gets one item');
-  assert.ok(['Unique','Elite Unique'].includes(n.account.items[0].rarity));
+  assert.equal(n.account.items[0].rarity,'Unique');
   assert.ok(!['crystalReactor','phaseDrive'].includes(n.account.items[0].baseOutfitId),'no patron gift without a compact');
 });
 
-test('gearWhen still gates the patron gift: a pilot who defied the patron gets none',()=>{
+test('gearWhen still gates the patron gift: a pilot who defied the patron draws from the mission’s list instead',()=>{
   const c=region(),p=pilotAt(c,'copper_exchange',0,{portId:'copper_exchange-port',compact:'vorlon'});
   assert.ok(accept(c,p,'ch4-into-the-fire'));
   settle(c,c.state.runs.at(-1),[p],'defied');
-  assert.equal((p.account.items??[]).length,0);assert.equal(p.account.missionResult.items?.length??0,0);
+  const [prize]=p.account.items;
+  assert.equal(p.account.items.length,1);assert.equal(p.account.missionResult.items.length,1);
+  assert.ok(missionDefinitions.find(row=>row.id==='ch4-into-the-fire').rewards.pool.some(row=>row.outfit===prize.baseOutfitId&&row.grade===prize.rarity),prize.name);
   assert.equal(p.account.credits,1900);
 });
 
-test('an old 4.1 run pinned before namedGear settles with its old random Unique and does not crash',()=>{
+test('an old 4.2 run pinned before namedGear settles with its old random Unique and does not crash',()=>{
   const c=region(),p=pilotAt(c,'copper_exchange',0,{portId:'copper_exchange-port',compact:'shadow'});
   assert.ok(accept(c,p,'ch4-into-the-fire'));
   const run=c.state.runs.at(-1);
   delete run.definitionSnapshot.rewards.namedGear;run.definitionSnapshot.version=18;
   run.rewardV2.slots={};run.rewardV2.slots['seat-0']={nonce:'00',compact:'shadow',item:c.region.missionRewardAdapter.draw(run,'00',p),actorBonus:0};
   assert.doesNotThrow(()=>settle(c,run,[p]));
-  assert.equal(p.account.items.length,1);assert.ok(['Unique','Elite Unique'].includes(p.account.items[0].rarity));
+  assert.equal(p.account.items.length,1);assert.equal(p.account.items[0].rarity,'Unique');
 });
 
 test('the solo (legacy) settlement path seals the same named gift through sealLoot',()=>{
@@ -170,7 +172,7 @@ test('the compact panel warns before the departure and says the road is closed a
   const before=factRows(permitFacts('vorlon')).find(row=>row.id==='road').text;
   const after=factRows(permitFacts('shadow',{departed:true})).find(row=>row.id==='road').text;
   const haven=factRows(permitFacts('haven',{departed:true})).find(row=>row.id==='road').text;
-  assert.match(before,/closes for good when the patrons leave/);assert.match(before,/Into the Fire/);
+  assert.match(before,/may not stay open for good/);assert.doesNotMatch(before,/patrons leave|Into the Fire|\d\.\d/,'no episode, no date');
   assert.match(after,/Closed/);assert.doesNotMatch(after,/Open only to you/);
   assert.match(haven,/Open only to you/);assert.doesNotMatch(haven,/Closed|closes/);
   const c=region(),p=pilotAt(c,'epsilon',0,{portId:'station',compact:'shadow'});
@@ -223,7 +225,8 @@ test('a pilot flying the White Star when they sign boards a ship parked at this 
 
 test('a non-Ranger signing with Morden and a Ranger signing with Kosh keep everything',()=>{
   const plain=broker();
-  assert.ok(accept(plain.c,plain.p,'compact-shadow'));assert.doesNotMatch(signCard(plain.c,plain.p).consequence,/Ranger/);
+  assert.ok(accept(plain.c,plain.p,'compact-shadow'));assert.doesNotMatch(signCard(plain.c,plain.p).consequence,/withdraw your commission/);
+  assert.match(signCard(plain.c,plain.p).consequence,/never trust you with a White Star/,'the card says what the signature closes');
   assert.ok(choose(plain.c,plain.p,'sign'));
   assert.equal(plain.p.account.patrons.compact,'shadow');assert.equal(plain.p.account.rangerCommissionWithdrawn,undefined);
   const kosh=broker({ranger:true,claimed:true});

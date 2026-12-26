@@ -30,6 +30,9 @@
   },
   "contracts": {
     "intercept": "_contract/intercept.webp",
+    "operation": {
+      "alias": "intercept"
+    },
     "convoy": "_contract/convoy.webp",
     "delivery": "_contract/delivery.webp",
     "supply": "_contract/supply.webp",
@@ -40,6 +43,12 @@
     "favour": {
       "alias": "intercept"
     }
+  },
+  "scenes": {
+    "ch4-long-night": {"councilEnd": "ch4-long-night/scene-councilend.webp"},
+    "ch5-movements": {"fall": "ch5-movements/scene-fall.webp"},
+    "ch5-veil": {"ramp": "ch5-veil/scene-ramp.webp", "stair": "ch5-veil/scene-ramp.webp"},
+    "side-foundry": {"price": "side-foundry/scene-price.webp"}
   },
   "missions": {
     "ch1-firing-line": {
@@ -70,7 +79,7 @@
           "id": "registered",
           "terminal": "ashore/homeward",
           "chose": [
-            "corps/register"
+            "ramp/register"
           ],
           "file": "ch1-mind-war/outcome-registered.webp"
         },
@@ -78,7 +87,7 @@
           "id": "free",
           "terminal": "ashore/homeward",
           "chose": [
-            "corps/unregistered"
+            "ramp/unregistered"
           ],
           "file": "ch1-mind-war/outcome-free.webp"
         }
@@ -145,17 +154,18 @@
       "outcomes": [
         {
           "id": "answer",
-          "terminal": "gift/answer",
+          "terminal": "navlog/burn",
           "file": "ch2-geometry/outcome-answer.webp"
         },
         {
           "id": "tool",
-          "terminal": "gift/tool",
+          "terminal": "navlog/keep",
           "file": "ch2-geometry/outcome-tool.webp"
         }
       ],
       "failures": {
-        "lost/pity": "ward-lost"
+        "lost/pity": "ward-lost",
+        "late/answer": "ward-lost"
       }
     },
     "ch2-coming-of-shadows": {
@@ -169,7 +179,8 @@
         }
       ],
       "failures": {
-        "transportLost/names": "ward-lost"
+        "transportLost/names": "ward-lost",
+        "wentAhead/hear": null
       }
     },
     "ch2-twilight": {
@@ -235,6 +246,16 @@
         {
           "id": "kept",
           "terminal": "gift/kept",
+          "file": "side-kindness/outcome-kept.webp"
+        },
+        {
+          "id": "family-shot",
+          "terminal": "giftShot/family",
+          "file": "side-kindness/outcome-family.webp"
+        },
+        {
+          "id": "kept-shot",
+          "terminal": "giftShot/kept",
           "file": "side-kindness/outcome-kept.webp"
         }
       ],
@@ -554,6 +575,20 @@
         "rescueLost/home": "cargo-lost"
       }
     },
+    "side-mars-air": {
+      "chapter": 4,
+      "brief": "side-proxima/brief.webp",
+      "outcomes": [
+        {
+          "id": "air",
+          "terminal": "board/done",
+          "file": "side-pier/outcome-vote.webp"
+        }
+      ],
+      "failures": {
+        "towels/home": "cargo-lost"
+      }
+    },
     "ch4-darkness-light": {
       "chapter": 4,
       "brief": "ch4-darkness-light/brief.webp",
@@ -584,6 +619,22 @@
         "glassed/home": "cargo-lost"
       }
     },
+    "ch5-cheap-seats": {
+      "chapter": 5,
+      "brief": "ch5-cheap-seats/brief.webp",
+      "outcomes": [
+        {
+          "id": "ramp",
+          "terminal": "mess/done",
+          "file": "ch5-cheap-seats/outcome-ramp.webp"
+        }
+      ],
+      "failures": {
+        "gotaway/stand-down": "ward-lost",
+        "overrun/stand-down": "ward-lost",
+        "reported/stand-down": "ward-lost"
+      }
+    },
     "ch5-tragedy": {
       "chapter": 5,
       "brief": "ch5-tragedy/brief.webp",
@@ -592,7 +643,8 @@
           "id": "caught",
           "terminal": [
             "caught/heave",
-            "stopped/heave"
+            "stopped/heave",
+            "shotDown/taken"
           ],
           "choseAny": [
             "runaway/hide",
@@ -606,6 +658,11 @@
           "file": "ch5-tragedy/outcome-ashore.webp"
         },
         {
+          "id": "ward",
+          "terminal": "ward/ashore",
+          "file": "ch5-tragedy/outcome-ashore.webp"
+        },
+        {
           "id": "handover",
           "terminal": "handover/done",
           "file": "ch5-tragedy/outcome-handover.webp"
@@ -613,6 +670,94 @@
       ],
       "failures": {
         "hungry/report": "cargo-lost"
+      }
+    },
+    "side-quiet-road": {
+      "chapter": 3,
+      "brief": "ranger-quiet-cargo/brief.webp",
+      "outcomes": [
+        {
+          "id": "away",
+          "terminal": "told/done",
+          "file": "ch1-mind-war/outcome-free.webp"
+        }
+      ],
+      "failures": {
+        "taken/close": "ward-lost"
+      }
+    },
+    "side-raider-yard": {
+      "chapter": 1,
+      "brief": "ch1-firing-line/brief.webp",
+      "outcomes": [
+        {
+          "id": "home",
+          "terminal": ["chair/patrol", "chair/sold"],
+          "file": "side-foundry/outcome-posted.webp"
+        }
+      ],
+      "failures": {
+        "lost/close": "ward-lost"
+      }
+    },
+    "ch5-no-answer": {
+      "chapter": 5,
+      "brief": "ch5-ragged-edge/brief.webp",
+      "outcomes": [
+        {
+          "id": "medlab",
+          "terminal": "report/tell",
+          "file": "ch5-tragedy/outcome-ashore.webp"
+        },
+        {
+          "id": "home",
+          "terminal": "family/leave",
+          "file": "ch5-movements/outcome-paid.webp"
+        }
+      ]
+    },
+    "side-cradles": {
+      "chapter": 5,
+      "brief": "ch5-movements/brief.webp",
+      "outcomes": [
+        {
+          "id": "supper",
+          "terminal": "plates/done",
+          "file": "ch5-ragged-edge/outcome-thanks.webp"
+        }
+      ],
+      "failures": {
+        "taken/back": "ward-lost"
+      }
+    },
+    "side-tuesday": {
+      "chapter": 5,
+      "brief": "ch5-fall/brief.webp",
+      "outcomes": [
+        {
+          "id": "gone",
+          "terminal": "crates/tell",
+          "file": "ch5-ragged-edge/outcome-thanks.webp"
+        }
+      ]
+    },
+    "ch5-veil": {
+      "chapter": 5,
+      "brief": "ch5-movements/outcome-paid.webp",
+      "outcomes": [
+        {
+          "id": "delenn",
+          "terminal": "log/delenn",
+          "file": "ranger-long-watch/outcome-commission.webp"
+        },
+        {
+          "id": "nakesh",
+          "terminal": "log/nakesh",
+          "file": "ch4-long-night/outcome-council.webp"
+        }
+      ],
+      "failures": {
+        "gossip/home": "cargo-lost"
       }
     },
     "ch5-ragged-edge": {
@@ -654,6 +799,9 @@
       ],
       "failures": {
         "escaped/report": "cargo-lost",
+        "broken/report": "cargo-lost",
+        "taken/report": "ward-lost",
+        "lostPod/report": "cargo-lost",
         "grounded/report": "cargo-lost"
       }
     },
@@ -668,17 +816,21 @@
         },
         {
           "id": "who",
-          "terminal": "frameLast/on",
-          "chose": [
-            "forward/who"
+          "terminal": "frame2262/on",
+          "formerTerminal": "frameLast/on",
+          "choseAny": [
+            "forward/who",
+            "forwardFlown/who"
           ],
           "file": "ch5-fall/outcome-who.webp"
         },
         {
           "id": "want",
-          "terminal": "frameLast/on",
-          "chose": [
-            "forward/want"
+          "terminal": "frame2262/on",
+          "formerTerminal": "frameLast/on",
+          "choseAny": [
+            "forward/want",
+            "forwardFlown/want"
           ],
           "file": "ch5-fall/outcome-want.webp"
         }
@@ -693,12 +845,18 @@
       "outcomes": [
         {
           "id": "rite",
-          "terminal": "list/rite",
+          "terminal": "night/leave",
+          "chose": [
+            "list/rite"
+          ],
           "file": "side-remembrance/outcome-rite.webp"
         },
         {
           "id": "sold",
-          "terminal": "list/sold",
+          "terminal": "night/leave",
+          "chose": [
+            "list/sold"
+          ],
           "file": "side-remembrance/outcome-sold.webp"
         }
       ],
@@ -771,10 +929,7 @@
       "outcomes": [
         {
           "id": "office",
-          "terminal": [
-            "office/ask",
-            "office/leave"
-          ],
+          "terminal": "office/leave",
           "file": "convoy-valens-ledger/outcome-office.webp"
         }
       ],

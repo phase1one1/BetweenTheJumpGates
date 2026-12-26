@@ -111,7 +111,8 @@ export function nodeNavigationTarget(definition,nodeId){
     if(!systemId)continue;
     if(item.portId)return {kind:'berth',systemId,portId:item.portId};
     if(item.position||item.destination)return {kind:'position',systemId};
-    if(item.group)return {kind:'group',systemId,group:item.group};
+    const group=item.group??item.cover?.group;// a run hidden beneath a ship is marked by that ship
+    if(group)return {kind:'group',systemId,group};
   }
   return leaves(objective).every(item=>['wait','choice'].includes(item.type))?{kind:'none',reason:'wait'}:null;
 }

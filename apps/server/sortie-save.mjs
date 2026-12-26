@@ -183,9 +183,10 @@ export function pilotName(value) {
   return Array.from(raw.normalize('NFC').replace(/[\p{C}]/gu,'').trim()).slice(0,24).join('');
 }
 
-function savePath(name) {
+/** Where a named save lives as a SQLite file. `folder` is for tests. */
+export function savePath(name,folder=directory) {
   if (typeof name !== 'string' || !namePattern.test(name)) throw new Error('Use 1 to 40 lowercase letters, digits, underscores or hyphens for a save name.');
-  return join(directory,'sortie-'+name+'.sqlite');
+  return join(folder,'sortie-'+name+'.sqlite');
 }
 
 function validateSave(saved) {
@@ -537,6 +538,8 @@ function sortieSave(name,saved,write,close,owned=false,active=new Map(),behind) 
     const seat = seats.get(saveSeatKey(sortieKey));
     return seat && !seat.owner ? seat : null;
   }
+  // A pilot made for a playtest (tools/admin/playtest-save.mjs): `handover` and no owner. The first player who asks takes it over, and the mark goes.
+  const handedOver = () => [...seats].find(([,seat])=>seat.handover===true && !seat.owner);
 
   function storeSeat(key,seat) {
     const before = seats.get(key);
@@ -587,7 +590,8 @@ function sortieSave(name,saved,write,close,owned=false,active=new Map(),behind) 
       list(owner,sortieKey) {
         const pilots = Array.from(seats.values()).filter(seat=>seat.owner===owner).map(summary);
         pilots.sort((left,right)=>(right.lastPlayed ?? '').localeCompare(left.lastPlayed ?? '') || left.name.localeCompare(right.name));
-        return {pilots,legacyAvailable:Boolean(legacy(sortieKey))};
+        const ready = !legacy(sortieKey) && handedOver();
+        return {pilots,legacyAvailable:Boolean(legacy(sortieKey) || ready),...(ready && {readyPilot:ready[1].name})};
       },
       create(owner,name,loadoutId) {
         if ([...seats.values()].some(seat=>seat.owner===owner && seat.name.toLowerCase()===name.toLowerCase())) return null;
@@ -597,6 +601,11 @@ function sortieSave(name,saved,write,close,owned=false,active=new Map(),behind) 
         return storeSeat(key,{owner,name,loadoutId,systemId:'epsilon',publicHandle:randomUUID(),gateLayout:currentGateLayout});
       },
       claim(owner,sortieKey) {
+        const ready = !legacy(sortieKey) && handedOver();
+        if (ready) {
+          const {handover,...seat} = ready[1];
+          return storeSeat(ready[0],{...seat,owner});
+        }
         const key = saveSeatKey(sortieKey);
         const seat = seats.get(key);
         if (!seat || (seat.owner && seat.owner!==owner)) return null;

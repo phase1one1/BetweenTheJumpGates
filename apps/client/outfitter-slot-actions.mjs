@@ -1,12 +1,15 @@
 // Pure rules the Outfitter ship view uses for slot actions: why an item does or
 // does not fit a slot, what unfitting a slot would do, and whether a weapon has
 // any free mount. The server remains authoritative; these only explain.
-import {getFittingOutfit,isWeaponMount,replacementPreview} from '../../packages/sim/flight-content.mjs';
-import {itemMass,storageStatus} from '../../packages/sim/outfit-storage.mjs';
-import {compatibleWithOutfitterSlot} from './outfitter-fit-filter.mjs';
+import {describePilotFit,getFittingOutfit,isWeaponMount,replacementPreview,selectableOutfitMounts,weapons} from '../../packages/sim/flight-content.mjs';
+import {canStore,itemMass,storageChangeAllowed,storageStatus} from '../../packages/sim/outfit-storage.mjs';
+import {compatibleWithOutfitterSlot,overMassKg,slotPreview} from './outfitter-fit-filter.mjs';
+import {storageItemReason} from '../../packages/sim/property-protection.mjs';
+import {mountMagazine} from '../../packages/sim/mount-controls.mjs';
+import {mountLabel as slotName} from './mount-labels.mjs';
 import {hardwareInstalled,fittedPlace} from '../../packages/sim/hardware-inventory.mjs';
 import {isCoreSlot,factoryPartId} from '../../packages/sim/factory-parts.mjs';
-import {coreSlotRefusal} from '../../packages/sim/ship-shop.mjs';
+import {coreSlotRefusal,tryBuyOutfit} from '../../packages/sim/ship-shop.mjs';
 import {auxiliaryReactorSlot} from '../../packages/sim/systems-stock.mjs';
 
 const numeric=value=>new Intl.NumberFormat('en-US',{maximumFractionDigits:1}).format(value);
@@ -28,6 +31,29 @@ export function noFreeMountReason(fit,outfitId) {
   return 'No free '+group+' mount'+(holders.length?' ('+holders.join('; ')+')':'')+'. Unfit one or add a hardpoint retrofit.';
 }
 
+// Would the server take this Dealer order? Credits and warrants stay with the button; everything about the ship and
+// locker is the server's own answer. A consignment or standing honor goes to the locker and follows its rule (canStore).
+export function dealerPurchase(pilot,item,{mountId,install,lot}={}){
+  if(!lot)return tryBuyOutfit(pilot,{outfitId:item.id,mountId,install});
+  const stored={template:'hardware',outfitId:lot.outfitId,massKg:item.massKg};
+  if(canStore(pilot,stored))return {ok:true};
+  const locker=storageStatus(pilot);
+  return {ok:false,code:'locker',kg:locker.usedKg+itemMass(stored)-locker.capacityKg};
+}
+// The short button label and the one reason under it for a purchase the ship or locker refuses. Only ways this screen has are named.
+export function purchaseBlock(pilot,refusal){
+  if(refusal.code==='cargo')return {label:'Cargo would not fit',reason:'Cargo aboard ('+refusal.need+' units) would not fit the converted hold ('+refusal.capacity+' units). Sell or unload cargo first.'};
+  if(refusal.code!=='locker')return;
+  const {kg,part,mountId}=refusal;
+  const slot=mountId&&slotName({id:mountId,retrofit:/^retrofit/.test(mountId)})+(isCoreSlot(mountId)||mountId===auxiliaryReactorSlot?' bay':' mount');
+  const ways=[];
+  if(storageStatus(pilot).usedKg+1e-6>=kg||!part)ways.push('use Sell or Store on something in the Ship locker tab');
+  if(part&&!isCoreSlot(mountId))ways.push('select the '+slot+' on the ship and use Unfit and sell or Unfit and store');
+  if(!ways.length)ways.push('use Sell or Store on items in the Ship locker tab');
+  return {label:'Ship locker full',reason:'Free '+numeric(kg)+' kg in the ship locker: '+
+    (part?'the '+part+' in the '+slot+' moves there.':'this goes there.')+' To make room, '+ways.join(', or ')+'.'};
+}
+
 // Dealer stock that can be bought straight into the auxiliary interface: the same rule the ship locker uses for its Install.
 export const dealerAuxiliaryInstall=(fit,pilot,item)=>item.category==='auxiliary'&&compatibleWithOutfitterSlot(fit,pilot,item,'auxiliary');
 
@@ -38,6 +64,8 @@ export function slotFitCheck(fit,pilot,item,slotId) {
       const preview=replacementPreview(fit,item.outfitId||item.id,true,slotId);
       if(!preview.fit)return {ok:false,reason:preview.limits.join(' ')||'This bay already holds equivalent equipment.'};
     }
+    const overKg=slotId!=='auxiliary'&&overMassKg(slotPreview(fit,item.outfitId||item.id,slotId));
+    if(overKg)return {ok:false,reason:'Too heavy: free '+overKg+' kg of fitted mass first.'};
     const displaced=factoryDisplacement(pilot,fit,slotId,item);
     return displaced&&!displaced.enabled?{ok:false,reason:displaced.reason}:{ok:true};
   }
@@ -55,6 +83,23 @@ export function slotFitCheck(fit,pilot,item,slotId) {
   const preview=replacementPreview(fit,outfitId,true,weaponMount||mount.socket==='reactor'?slotId:undefined);
   if(preview.limits?.length)return {ok:false,reason:preview.limits.join(' ')};
   return {ok:false,reason:'This item does not fit the '+slotName+'.'};
+}
+
+// Rounds in the magazine that go with the weapon when it is unfitted, sold or replaced. Only a replacement that fires the same type keeps them.
+export function roundsLost(pilot,fit,slotId,replacementId){
+  const gun=Object.values(fit.weaponGroups).flat().find(entry=>entry.mountId===slotId);
+  if(!gun?.ammo||replacementId&&weapons[getFittingOutfit(replacementId)?.weapon]?.ammo===gun.ammo)return '';
+  const loaded=mountMagazine(pilot,fit,gun);
+  return loaded?(replacementId?'Replacing the '+(fit.installed.find(entry=>entry.mountId===slotId)?.name??gun.name):'Unfitting')+' loses the '+(loaded===1?'round':numeric(loaded)+' rounds')+' loaded.':'';
+}
+
+// Where the part in this slot goes when another takes its place: {text,kept}, or nothing for an empty slot. An owned part, the hull's own
+// core part and any weapon become a locker item; the yard discards other equipment the ship came with.
+export function oldPartNote(pilot,fit,slotId){
+  const held=fit.installed.find(entry=>entry.mountId===slotId),part=held&&getFittingOutfit(held.id);
+  if(!part)return;
+  const kept=!!(pilot.account?.hardwareMounts?.[slotId]||part.factory||part.weapon);
+  return {kept,text:kept?'The '+held.name+' moves to your ship locker.':'The '+held.name+' came with the ship and is not kept.'};
 }
 
 // What happens if the player unfits this slot into the ship locker?
@@ -143,4 +188,23 @@ function lockerPlan(pilot,item) {
   if(locker.remainingKg+1e-6<mass)
     return {...base,enabled:false,reason:'The ship locker is full: this needs '+numeric(mass)+' kg and only '+numeric(locker.remainingKg)+' kg is free. Sell, store in Bonded Storage or jettison something first.'};
   return {...base,enabled:true};
+}
+
+// Why this item cannot be fitted, or ''. With a slot, only that slot counts. A part in Bonded Storage is not on the ship's own list,
+// so whether it may leave storage is the server's answer (its install quote), not this one's.
+export function fitReason(pilot,item,slotId,source='ship'){
+  if(!['hardware','weapon','outfit'].includes(item.template)&&!['weapon','outfit'].includes(item.category))return 'This item cannot be fitted.';
+  const stored=source==='ship'&&storageItemReason(pilot,item,'ship',false);if(stored)return stored;
+  if(item.permit&&pilot.account.patrons?.compact!==item.permit)return 'The compact for this equipment is required.';
+  if(!item.outfitId)return '';
+  const current=describePilotFit(pilot),overKg=slotId&&overMassKg(slotPreview(current,item.outfitId,slotId));let compatible=false,capacity=false;
+  if(overKg)return 'Too heavy for this ship as fitted: free '+overKg+' kg of fitted mass first.';
+  const previews=slotId?[slotPreview(current,item.outfitId,slotId)]:[undefined,...selectableOutfitMounts(current,getFittingOutfit(item.outfitId)).map(m=>m.id)].map(mountId=>replacementPreview(current,item.outfitId,true,mountId));
+  for(const preview of previews){
+    if(!preview.fit)continue;compatible=true;
+    const changed=preview.fit.fit?.find(entry=>entry.outfit===item.outfitId&&current.fit?.find(old=>old.mount===entry.mount)?.outfit!==entry.outfit);if(!changed)continue;
+    const hardwareMounts={...(pilot.account.hardwareMounts??{}),[changed.mount]:{itemId:item.id,mount:changed.mount}};
+    if(storageChangeAllowed(pilot,{...pilot.account,hardwareMounts},preview.fit))capacity=true;
+  }
+  return capacity?'':compatible?'The resulting salvage locker is full; free space for the replaced outfit first.':'No compatible mount fits this outfit on the active hull.';
 }

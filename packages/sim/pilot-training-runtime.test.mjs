@@ -11,6 +11,7 @@ import {serviceOrder} from './port-services.mjs';
 import {seedSimRandom} from './sim-random.mjs';
 import {strafeStep} from './npc-strafe.mjs';
 import {cancelPilotTechnique,pilotTechniqueCooldownsForWorld,pilotTechniqueView,requestPilotTechniqueForWorld,setPilotTrainingContext,stepPilotTechniqueForWorld} from './pilot-training-runtime.mjs';
+import {PILOT_TRAINING_ACTIVE_RULES} from './pilot-training.mjs';
 import {changeTrainingAllocation} from './pilot-training-account.mjs';
 
 const options={duel:false,aimAssist:true,lifecycleSafe:true};
@@ -35,6 +36,69 @@ test('real fighter and freighter speed and drain follow the active profile witho
     stepPilotMotion(trained.pilot,1/30);assert.ok(Math.abs(trained.pilot.speedLimit/plain.pilot.speedLimit-1)<1e-8,hull);
   }
 });
+// A Dag'Kar missile fired from 2.5 km at a ship crossing its nose at cruise. Returns the closest pass and whether it hit.
+function shipkiller({technique,rank=5,at=1.6}={}){
+  const world=createWorld();world.sites=[];world.targets=[];world.traffic=[];seedSimRandom(world,7);addPilot(world,'p','Pilot','kestrel-interceptor');
+  const pilot=world.pilots.get('p');
+  pilot.account.training={ranks:{'cold-1':rank},cooldowns:{}};
+  setPilotTrainingContext(world,()=>options);
+  Object.assign(pilot,{docked:false,x:12000,y:1000,z:12000,yaw:Math.PI/2,pitch:0,vx:250,vy:0,vz:0});
+  setInput(world,'p',{seq:1,thrust:1});
+  world.shots=[{id:'missile-t',kind:'missile',weaponId:'dagkarMissile',primitive:'guided_projectile',ownerId:'npc',lockId:'p',npcTrafficVictim:'p',
+    victimGeneration:pilot.account.shipGeneration||0,x:12000,y:1000,z:14500,direction:{x:0,y:0,z:-1},yaw:Math.PI,pitch:0,speed:790,launchSpeed:790,
+    range:6384,traveled:0,interceptHealth:20,birthTick:0}];
+  const health=()=>pilot.shield+pilot.armor+pilot.hull,before=health();
+  let nearest=Infinity,used=false;
+  for(let t=0;t<9&&world.shots.length;t+=1/30){
+    if(technique&&!used&&t>=at){used=true;assert.equal(requestPilotTechniqueForWorld(world,pilot,'coldDrift').accepted,true);}
+    setInput(world,'p',{seq:pilot.seq+1,thrust:1});
+    tick(world,1/30);
+    for(const s of world.shots)if(s.kind==='missile')nearest=Math.min(nearest,Math.hypot(s.x-pilot.x,s.y-pilot.y,s.z-pilot.z));
+  }
+  return {hit:health()<before-5,nearest,pilot,world};
+}
+
+test('Cold Drift sends a guided missile to the place the drive went out, and holding course without it is hit',()=>{
+  assert.equal(shipkiller().hit,true);
+  const cold=shipkiller({technique:true});
+  assert.equal(cold.hit,false,'nearest '+cold.nearest);
+});
+
+test('Cold Drift coasts on its last course, leaves turning and fire to the pilot, and ends on request',()=>{
+  const world=createWorld();seedSimRandom(world,7);addPilot(world,'p','Pilot','kestrel-interceptor');
+  const pilot=world.pilots.get('p');pilot.account.training={ranks:{'cold-1':5},cooldowns:{}};
+  setPilotTrainingContext(world,()=>options);
+  Object.assign(pilot,{docked:false,x:12000,y:1000,z:12000,yaw:0,pitch:0,vx:0,vy:0,vz:150});
+  setInput(world,'p',{seq:1,thrust:1,turn:1});
+  assert.equal(requestPilotTechniqueForWorld(world,pilot,'coldDrift').accepted,true);
+  for(let i=0;i<30;i++){setInput(world,'p',{seq:i+2,thrust:1,turn:1});tick(world,1/30);}
+  assert.ok(pilot.yaw>.3,'still turns');
+  assert.ok(Math.abs(pilot.vx)<1e-6&&Math.abs(pilot.vz-150)<1e-6,'keeps its course and speed');
+  cancelPilotTechnique(pilot);
+  setInput(world,'p',{seq:40,thrust:1});tick(world,1/30);
+  assert.ok(pilot.vx>0,'the drive answers again');
+});
+
+test('Shield Transfer turns stored charge into shield under fire, never past either limit',()=>{
+  const run=(rank,charge,shield)=>{
+    const {world,pilot}=windPilot();
+    pilot.account.training={ranks:{'transfer-1':rank},cooldowns:{}};
+    Object.assign(pilot,{capacitor:charge*pilot.maxCapacitor,shield:shield*pilot.maxShield});
+    const result=requestPilotTechniqueForWorld(world,pilot,'shieldTransfer');
+    const charge0=pilot.capacitor,shield0=pilot.shield;
+    for(let i=0;i<66;i++){pilot.shieldDelay=1.4;setInput(world,'p',{seq:pilot.seq+1});tick(world,1/30);}
+    return {result,pilot,charge0,shield:(pilot.shield-shield0)/pilot.maxShield,view:pilotTechniqueView(world,pilot)};
+  };
+  const low=run(1,1,.2),high=run(5,1,.2);
+  assert.ok(low.shield>0&&high.shield>low.shield);
+  assert.ok(high.pilot.capacitor<high.charge0,'it costs charge the guns could use');
+  assert.equal(high.view.technique,null);assert.ok(high.view.cooldowns.shieldTransfer>2);
+  assert.equal(run(5,1,1).result.reason,'transfer');
+  assert.equal(run(5,0,.2).result.reason,'transfer');
+  const nearly=run(5,1,.95);assert.ok(nearly.pilot.shield<=nearly.pilot.maxShield);
+  assert.ok(nearly.pilot.capacitor>high.pilot.capacitor,'a small top-up costs less');
+});
+
 function windPilot(){
   const {world,pilot}=pilotFor('kestrel-interceptor');
   Object.assign(pilot,{x:12000,y:1000,z:12000,overdrive:false,overdriveHold:0,capacitor:100});
@@ -53,7 +117,7 @@ test('Second Wind starts paid forward overdrive with no keys and keeps steering 
   assert.notEqual(pilot.yaw,0);
   const view=pilotTechniqueView(world,pilot);
   assert.equal(view.technique.forcedOverdrive,true);
-  assert.ok(view.cooldowns.secondWind>34);
+  assert.ok(view.cooldowns.secondWind>PILOT_TRAINING_ACTIVE_RULES.secondWind.cooldown-1);
   assert.equal(pilot.input.thrust,0);
   assert.equal(pilot.input.overdrive,false);
 });
@@ -74,7 +138,7 @@ test('normal charge refusal has no cooldown and a floor cutout cannot restart Se
   pilot.capacitor=100;
   tick(world,1/30);
   assert.equal(pilot.overdrive,false);
-  assert.ok(pilotTechniqueCooldownsForWorld(world,pilot).secondWind>34);
+  assert.ok(pilotTechniqueCooldownsForWorld(world,pilot).secondWind>PILOT_TRAINING_ACTIVE_RULES.secondWind.cooldown-1);
 });
 
 test('Second Wind respects an inbound missile’s higher point-defense reserve',()=>{
@@ -139,7 +203,7 @@ test('room adapter fails closed without lifecycle, duel, target and assist contr
   assert.equal(requestPilotTechniqueForWorld(world,pilot,'focusedMeditation',{...options,aimAssist:false}).accepted,false);
   assert.equal(requestPilotTechniqueForWorld(world,pilot,'secondWind',options).accepted,true);
   assert.equal(stepPilotTechniqueForWorld(world,pilot,1,{...options,lifecycleSafe:false}).released,true);
-  assert.equal(pilotTechniqueCooldownsForWorld(world,pilot).secondWind,34);
+  assert.equal(pilotTechniqueCooldownsForWorld(world,pilot).secondWind,PILOT_TRAINING_ACTIVE_RULES.secondWind.cooldown-1);
 });
 test('in-flight refund waits for the real active technique and retains its cooldown',()=>{
   const {world,pilot}=pilotFor('kestrel-interceptor');
@@ -217,7 +281,7 @@ test('a pilot entering another world loses active control but can use a differen
   assert.equal(requestPilotTechniqueForWorld(world,pilot,'secondWind',options).accepted,true);
   stepPilotTechniqueForWorld(arrival,pilot,1/30,options);
   assert.equal(pilotTechniqueView(arrival,pilot).technique,null);
-  assert.ok(pilotTechniqueCooldownsForWorld(arrival,pilot).secondWind>34);
+  assert.ok(pilotTechniqueCooldownsForWorld(arrival,pilot).secondWind>PILOT_TRAINING_ACTIVE_RULES.secondWind.cooldown-1);
   assert.equal(requestPilotTechniqueForWorld(arrival,pilot,'focusedMeditation',options).accepted,true);
   assert.equal(pilotTechniqueView(arrival,pilot).technique.slot,'focusedMeditation');
 });

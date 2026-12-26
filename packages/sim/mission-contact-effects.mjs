@@ -1,15 +1,20 @@
 import {markMissionDeparted} from './jump-fx.mjs';
 import {enqueueShipBlast} from './ship-blast.mjs';
+import {shipBoxes} from './ship-boxes.mjs';
+import {compoundSweep} from './compound-sweep.mjs';
 
-export const contactEffectTypes=new Set(['scriptedCollision','collect']);
+const contactEffectTypes=new Set(['scriptedCollision','collect']);
+// Does an effect act on the two ships of its range trigger? A `collect` with a `group` needs no trigger: that group is aboard the pilot's own ship.
+export const isContactEffect=effect=>contactEffectTypes.has(effect?.type)&&effect.group===undefined;
 const alive=ship=>!ship.destroyed&&ship.hull>0&&!ship.missionDeparted;
 const underway=ship=>alive(ship)&&!ship.disabled&&!ship.inTransit&&!ship.missionVortex;
 
 // A scripted impact has a real destination. Fleet clearance may have shifted
 // either hull since authoring, so use the live partner, not the old waypoint.
-// Only a single independent pass with a guaranteed collision owns this helm.
+// Only a single independent pass, or an ordered `maneuver`, with a guaranteed collision owns this helm.
 export function collisionCourse(run,world,ship){
-  if(!ship.missionRoute?.independent||!ship.missionRoute.departs||ship.missionRetiring||
+  const pass=ship.missionRoute?.independent&&ship.missionRoute.departs,ordered=ship.missionPost&&ship.missionCeased;
+  if(!pass&&!ordered||ship.missionRetiring||
     run.stage!=='active'||run.groups[ship.missionGroup]?.ids.length!==1)return;
   for(const event of run.definitionSnapshot?.nodes?.[run.node]?.events??[]){
     const trigger=event.trigger;
@@ -21,12 +26,23 @@ export function collisionCourse(run,world,ship){
   }
 }
 
+// Two long hulls meeting bow to bow touch well outside a separation that suits a broadside, and the collision step
+// (flight-collisions.mjs) then holds them apart. So a collision also counts hulls that touch or are within a few metres.
+const TOUCH_GAP=6;
+function touching(ship,other,gap){
+  const reach=Math.min(1,TOUCH_GAP/(gap||1)),toward={...pose(ship)};
+  for(const k of ['x','y','z'])toward[k]+=(other[k]-ship[k])*reach;
+  return !!compoundSweep(pose(ship),toward,shipBoxes(ship),pose(other),pose(other),shipBoxes(other));
+}
+const pose=({x,y,z,yaw,pitch,roll})=>({x,y,z,yaw,pitch,roll});
+
 // A range event supplies the two groups and separation. Use the same living
 // pair for the effect so distant ships elsewhere in either group are untouched.
-export function contactPair(trigger,find){
+export function contactPair(trigger,find,collision=false){
   for(const ship of find(trigger.group).filter(alive)){
     for(const other of find(trigger.of).filter(underway)){
-      if(Math.hypot(ship.x-other.x,ship.y-other.y,ship.z-other.z)<=trigger.distance)
+      const gap=Math.hypot(ship.x-other.x,ship.y-other.y,ship.z-other.z);
+      if(gap<=trigger.distance||collision&&touching(ship,other,gap))
         return {ship,other};
     }
   }

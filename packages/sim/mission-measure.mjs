@@ -24,7 +24,7 @@ export const NODE_ROW_CAVEAT='node rows: the fight given the pilot reached it, w
 //    the optional `checkpoint` callback (absent on measurement regions, mission-autoplay-support.mjs:120).
 //  - region.missionRewardAdapter.seed, nonce, draw (apps/server/mission-reward-adapter.mjs:7-9): read only their arguments.
 //  - the seeded world hook of a measurement run (mission-combat-flight.mjs seededWorldHook): replaced per seed on the copy.
-const REBOUND=new Set(['purchaseContainer','sealLoot','claimLoot']),ADAPTER=new Set(['seed','nonce','draw']);
+const REBOUND=new Set(['purchaseContainer','sealLoot','grantChapterUniques','claimLoot']),ADAPTER=new Set(['seed','nonce','draw','drawPool']);
 const ledgerHook=hook=>hook.name==='attachWorld';
 
 // Frozen content is shared only when it is frozen all the way down (definitions, profiles), so identity checks against module content hold

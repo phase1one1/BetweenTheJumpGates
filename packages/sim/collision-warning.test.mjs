@@ -4,7 +4,7 @@ import {addPilot,createWorld} from './flight.mjs';
 import {captureShipStarts,resolveShipCollisions} from './flight-collisions.mjs';
 import {collisionAlert,collisionWarning,contactSide,harmful,predictContacts,warningWindow} from './collision-warning.mjs';
 import {stationBodies} from './station-bodies.mjs';
-import {oreBodies} from './mining.mjs';
+import {firstBeltAsteroid} from './outer-asteroids.mjs';
 import {shipBoxes} from './ship-boxes.mjs';
 
 const DT=1/30;
@@ -72,9 +72,9 @@ for (const hull of HULLS) {
     const target=gateWorldPoint(gate,[arm.x,arm.y,arm.z]),axis=gateWorldPoint({...gate,x:0,y:0,z:0},[0,0,1]);
     fly(pilot,[target.x-axis.x*1000,target.y,target.z-axis.z*1000],[axis.x*220,0,axis.z*220],gate.yaw);
     assertWarnedInTime(coast(world,pilot),pilot,hull+' gate arm');
-    // asteroid: the first ore rock of the Spur vein
+    // asteroid: the surveyed rock of Vega's belt
     ({world,pilot}=setup('meridian_spur',hull));
-    const rock=oreBodies(world)[0];
+    const rock=firstBeltAsteroid(world);
     fly(pilot,[rock.x,rock.y,rock.z-900],[0,0,260]);
     assertWarnedInTime(coast(world,pilot),pilot,hull+' asteroid');
     // wreck: a disabled hull at 12% closing fast enough to hurt

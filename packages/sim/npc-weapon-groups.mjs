@@ -1,6 +1,6 @@
 import loadouts from '../../content/systems/npc-loadouts.json' with {type:'json'};
 import {weapons} from './flight-content.mjs';
-import {fleetWeapons} from './faction-fleet.mjs';
+import {fleetWeapons} from './fleet-roster.mjs';
 import {npcWeaponCost} from './npc-energy.mjs';
 import {captainTiers} from './npc-captains.mjs';
 import {hullOffset} from './capital-hulls.mjs';
@@ -12,6 +12,9 @@ import {hullOffset} from './capital-hulls.mjs';
 //   pd       all-round point defence that shoots incoming missiles
 // Each group has its own cooldown, ammunition and range; all groups draw on the ship's one capacitor.
 export const groupArcs=Object.freeze({forwardCos:Math.cos(30*Math.PI/180)});
+
+/** The part of a capital ship that carries a group (capital-parts.mjs): guided groups are launchers, turret and point-defence groups are turrets, forward guns belong to the hull. */
+export const groupPart=group=>group.weapon.primitive==='guided_projectile'?'launchers':group.arc==='forward'?null:'turrets';
 
 const cache=new Map();
 function resolveGroup(entry,multiplier,hullId){

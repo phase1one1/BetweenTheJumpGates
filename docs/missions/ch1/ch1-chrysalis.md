@@ -2,14 +2,16 @@
 
 | | |
 |---|---|
-| Canon event | Morden asks his question (*Signs and Portents*); on the night President Santiago dies, station comms are jammed by devices that came in through cargo, Garibaldi is shot in the back (by his aide, which nobody knows until *Revelations*, 2259), Delenn enters the chrysalis, and Kosh speaks to Sinclair (*Chrysalis*, S1 finale) |
-| Year, place | 2258 → 2259 at resolution; Babylon 5 (Epsilon) and Tau Ceti |
+| Canon event | Morden asks his question (*Signs and Portents*); on the night President Santiago dies, station comms are jammed by devices that came in through cargo, Earthforce One is lost at the Io transfer point, Garibaldi is shot in the back (by his aide, which nobody knows until *Revelations*, 2259), Delenn enters the chrysalis, and Kosh speaks to Sinclair (*Chrysalis*, S1 finale) |
+| Year, place | 2258 → 2259 at resolution; Babylon 5 (Epsilon), Tau Ceti and Io, Jupiter’s moon (Sol) |
 | Contact | Michael Garibaldi, security office (`epsilon/station`, zone red, approach `person`) |
 | Directors | Morden (bar), Garibaldi (until he is shot), Ivanova; Kosh and Sinclair witnessed |
-| Kind, version | campaign, `version: 16`, `resolutionYear: 2259`; gate: 1.2 resolved |
+| Kind, version | campaign, authored `version: 28`, `resolutionYear: 2259`; gate: 1.2 resolved |
 
 ## Player fantasy
-You are a courier on the night history turns, carrying one piece of evidence that matters to no one but Garibaldi. The moment to remember: you sit in the bar as Clark takes the oath, and Kosh says "And so it begins."
+You are the only ship that can carry a warning, and nobody can hear you. You see the President's ship die from closer than anyone who will ever be asked about it, and you come home with a piece of why. The moment to remember: the news stops in the middle of a word, and Earthforce One burns from the inside with Jupiter behind her.
+
+Nothing the pilot does can save her, and nobody blames them. What they scanned is never proof, only a piece.
 
 ## Beat sheet
 
@@ -17,27 +19,32 @@ You are a courier on the night history turns, carrying one piece of evidence tha
 |---|---|---|---|---|---|---|
 | `opening` | (already docked) | — | — | none | — | instant |
 | `question` | **Fork A**: answer Morden | A man in a dark suit at the Zócalo bar: "What do you want?" | unease; the first Shadow hook | none | — | 30-90 s |
-| `jammed` | Continue | Static on every screen; Garibaldi wants the original record from Tomas Rusk | urgency | none | — | 30-60 s |
+| `wish` (after `want`) | Say which: money, a ship nobody dares to shoot at, or to be somebody | Morden: "Go on." A reply to each, and a card with no name on it. Not a fork: only `ch1.mordenWant` differs | being listened to a little too well | none | — | 20-60 s |
+| `jammed` | Continue | Static on every screen; Garibaldi wants the original record from Tomas Rusk. If you sold the 1.1 log to Londo, he says so | urgency | none | — | 30-60 s |
 | `fetch` | Fly two jumps to Tau Ceti and dock | At undock, flight control: the relay to Earthforce One is lost. About 15 s later, if you are within 4.5 km of it: an unknown ship crossing far off the outbound lane, and flight control calls it a ghost in the interference. Nobody names it (the first glimpse of the Shadows) | the station going dark behind you; unease | none intended (the unknown contact is invulnerable and unarmed) | death to ambient traffic (historic run) | 2-4 min |
-| `rusk` | **Fork B**: Rusk to Earthforce, or hidden aboard | Rusk turning his ring; the record is sealed | moral weight | none | — | 1-2 min |
-| `blackout` | Two jumps home, then fly to the backup lane beacon | At undock, Tau Ceti traffic: nothing from Babylon 5 for an hour, every Earth band static. The tension cue starts in Epsilon as flight control calls Earthforce One without an answer; freighter Lantern (at 900 m) drifting without berth calls | dread | none | — | 2-4 min |
-| `home` | Stay wide of the customs cutter's 420 m scan ring and dock with the record | Bulletin: Santiago is dead; the cutter orders traffic clear; Rusk pleads (if aboard); the "closing on scan range" warning | tension; the payoff of the night | the customs cutter (not hostile; pursues); **player** | a completed scan seizes the record | 1-2 min |
-| `bar` | Continue | Sinclair watches Clark's oath; Kosh: "And so it begins." (allowlisted). If you saw the unknown contact: a freighter pilot asks whether anyone else saw something black past the outbound lane | awe; the chapter's peak | none | — | 30-60 s |
-| `record` | **Fork C**: hand the record over whole, or keep a copy | Garibaldi shot, nobody saw by whom; Ivanova blocks the lift | grief, resolve | none | — | 30-90 s |
-| `seized` | Continue | No record for Command | failure, but the night goes on | none | — | 30 s |
+| `rusk` | **Fork B**: Rusk to the Earthforce post, or hidden aboard | Rusk remembers ten crates of "medical supplies" with an Earthforce waiver: four to Babylon 5, six to Io, where the President speaks tonight. He opens the customs lane | moral weight: you can't know who reads his statement | none | — | 1-2 min |
+| `io` | One jump to Io, then fly to the crates | The step says what Io is: a moon of Jupiter in Earth's own system, where the jump gate is. As you leave Tau Ceti you hear what Fork B did. At Io: Jupiter, Earthforce One lit in front of it, four Starfuries. ISN: the President is about to speak, a little late. Escort One sees you transmitting, hears only static, and turns you away | awe, then helplessness | none | — | 1-3 min |
+| `crates` | Hold a scan on six crates while Escort One's warning runs out (85 s) | ISN fills the time (Clark left the ship at Mars with a virus). 12 s held: the customs stamp. 39 s held: the Earthforce code | a race for something to show | none | cannot fail: the clock is a turn | 40-85 s |
+| `midnight` | Watch | With the code, Escort One understands, too late. ISN breaks off for an emergency signal. The view turns; she burns from inside; 8 s with no line and no music. Then every pilot at once, and Station Io asks where to send hospital ships | shock | none | — | 38 s |
+| `clear` | Stop an unmarked ship, or run for the gate and jump | It comes for the crates and for whoever scanned them. Turned in: "Same hull, same number." Escort One can hear you now, too late to help her. He cannot leave the wreck; his last word comes once the ship is stopped, and never over the voices | anger, survival | 1 green Salt Jackal, fleeing at 50% hull; **player** | ship lost: the record goes with it | 30-90 s |
+| `homeHunted` (after `turnover`) | Jump home and dock with the record | Bulletin: Santiago is dead, channels are back; the cutter waves you through and does not know who put you on the list | unease at being helped | none | ship lost | 1-3 min |
+| `home` (after `hide`) | Jump home, stay wide of the customs cutter's 420 m scan ring and dock | The same bulletin; Rusk names Ketra Voss; the cutter orders traffic clear; Rusk pleads from the hold; the "closing on scan range" warning | tension; the payoff of the night | the customs cutter (not hostile; pursues); **player** | a completed scan seizes the record | 1-3 min |
+| `bar` | Continue | Sinclair watches Clark's oath; Kosh: "And so it begins." (allowlisted). If you hid Rusk: he leaves your ship at the docks and Ketra Voss takes him to Down Below. If you saw the unknown contact: a freighter pilot asks whether anyone else saw something black past the outbound lane | awe; the chapter's peak | none | — | 30-60 s |
+| `record` | **Fork C**: give Ivanova everything, or keep quiet about your copy | Ivanova at Garibaldi's desk: he was shot in the back. She reads the ship's log (shown under the scene, and kept in the Journal), says what the scan is worth, and asks about Rusk | grief, resolve | none | — | 30-90 s |
+| `seized` | Continue | No record for Command. Ivanova: Garibaldi was shot. ISN: Clark has taken the oath. A hidden Rusk says he is going to Ketra Voss | failure, but the night goes on | none | — | 30 s |
 
 ## Forks
 
 | Fork | Option | Mark | Why | Sets | Pays off |
 |---|---|---|---|---|---|
-| A `question` | `want` Tell him what you want | ◆ | Morden, Shadow camp | `ch1.mordenAnswer='want'`; Morden + | side-kindness (ch2); ch3-shadow-dancing; the Shadow broker approach |
+| A `question` | `want` Tell him what you want | ◆ | Morden, Shadow camp | `ch1.mordenAnswer='want'`; Morden +; then `ch1.mordenWant` = `money`, `ship` or `name` in `wish` | side-kindness (ch2); ch3-shadow-dancing; the Shadow broker approach |
 | | `duty` "To do my job." | ◇ | the Vorlon question | `ch1.mordenAnswer='duty'`; Morden − (fixed in v7) | same |
 | | `lastPilot` Ask about the last pilot (needs the word `missing-pilot`, Kessa Dorn at Tau Ceti) | ◇ | still the Vorlon question; shows the player that Morden knows more than he was told | `ch1.mordenAnswer='duty'`, `ch1.mordenAsked=true`; Morden − | as `duty`; Sera Imani’s greeting |
-| B `rusk` | `turnover` Turn him over to Earthforce | ◆ (was ◇) | hands a witness to Clark's Earthforce on the night of the oath (Shadow camp); the post pays a 90 cr witness bounty | `ch1.ruskHidden=false`; +90 cr; Rusk + | ch3-severed-dreams; 3.1 (Rusk under Nightwatch); 5.3 |
-| | `hide` Hide him aboard | ◇ (was ◆) | a witness kept for Garibaldi (Sinclair's investigation, Vorlon camp) | `ch1.ruskHidden=true`; earth −1; Down Below access; Ketra Voss +; Rusk + | ch3-severed-dreams; 3.1 (Rusk owes you); 5.3; the `rusk-aboard` hail |
-| C `record` | `whole` Hand it over whole | ◇ | Ivanova, Sinclair's office (Vorlon camp) | `ch1.ruskRecord='whole'`; civilian +2 (moved from `bar` in v7); Ivanova + | side-body (ch2); 4.3 hearing; 5.3 |
-| | `copy` Keep a confidential copy | ◆ | leverage for yourself | `ch1.ruskRecord='copy'`; Rusk − (fixed in v6: the copy can expose him) | same |
-| | `shift` Keep a copy with the shift number, not the name (needs the word `customs-shift-number`, Kessa Dorn) | ◆ | leverage for yourself, without exposing Rusk | `ch1.ruskRecord='copy'`, `ch1.ruskShift=true`; Rusk + | as `copy`; Kessa Dorn’s greeting |
+| B `rusk` | `turnover` Walk him to the Earthforce post | ◆ (was ◇) | hands a witness to Clark's Earthforce on the night of the oath (Shadow camp); the post pays a 90 cr witness bounty | `ch1.ruskHidden=false`; the record is registered; +90 cr; Earth +8, civilian −3 (the dock crews see it); Rusk − | **`homeHunted`: no customs scan; the ships at Io know who has the record**; ch3-severed-dreams; 3.1 (Rusk under Nightwatch); 5.3 |
+| | `hide` Hide him aboard | ◇ (was ◆) | a witness kept for Garibaldi (Sinclair's investigation, Vorlon camp) | `ch1.ruskHidden=true`; civilian +8, Earth −3; Rusk +; on delivery, Down Below access and Ketra Voss + | **`home`: customs scans you like anyone else**; ch3-severed-dreams; 3.1 (Rusk owes you); 5.3 |
+| C `record` | `whole` Give her the record, and tell her everything | ◇ | Ivanova, Sinclair's office (Vorlon camp) | `ch1.ruskRecord='whole'`; Earth +4; Ivanova + | side-body (ch2); 4.3 hearing; 5.3; planned lines that read `ch1.ioScan` in 2259 to 2262 |
+| | `copy` Don’t mention your copy | ◆ | leverage for yourself | `ch1.ruskRecord='copy'`; Rusk − (fixed in v6: the copy can expose him) | same |
+| | `shift` Keep a copy with no name on it (needs the word `customs-shift-number`, Kessa Dorn) | ◆ | leverage for yourself, without exposing Rusk | `ch1.ruskRecord='copy'`, `ch1.ruskShift=true`; Rusk + | as `copy`; Kessa Dorn’s greeting |
 
 The intended marks are the owner-approved audit (2026-11-28, "apply all as recommended"). Three forks is the limit. The captain changes no canon outcome: the record goes "on file", and Ivanova takes it.
 
@@ -45,7 +52,7 @@ The intended marks are the owner-approved audit (2026-11-28, "apply all as recom
 
 | Outcome | Credits | Other |
 |---|---|---|
-| Success | 260 (+90 if Rusk is turned over) | civilian +2 (`whole`); earth −1 and Down Below access (hide); pull +2 per fork; year → 2259 |
+| Success | 260 (+90 if Rusk is turned over) | standing per fork; Down Below access (hide); pull +2 per fork; year → 2259 |
 | Failure (record seized) | 0 (+90 if Rusk was turned over) | pull +1 to each side for Forks A and B; year → 2259 |
 
 ## Experience
@@ -56,11 +63,16 @@ The intended marks are the owner-approved audit (2026-11-28, "apply all as recom
   "nodes": {
     "opening": {"playerJob": "other", "maxSeconds": 10},
     "question": {"playerJob": "choice", "maxSeconds": 90},
+    "wish": {"playerJob": "dialogue", "maxSeconds": 60},
     "jammed": {"playerJob": "dialogue", "maxSeconds": 60},
     "fetch": {"playerJob": "travel", "withoutPlayer": "success", "withPlayer": "success", "firstContactSeconds": null, "maxDeadAirSeconds": 90, "maxSeconds": 300, "threatOwner": "none"},
     "rusk": {"playerJob": "choice", "maxSeconds": 120},
-    "blackout": {"playerJob": "travel", "withoutPlayer": "success", "withPlayer": "success", "firstContactSeconds": null, "maxDeadAirSeconds": 90, "maxSeconds": 300, "threatOwner": "none"},
-    "home": {"playerJob": "deliver", "withoutPlayer": "any", "withPlayer": "success", "firstContactSeconds": null, "maxDeadAirSeconds": 30, "maxSeconds": 120, "threatOwner": "player"},
+    "io": {"playerJob": "travel", "withoutPlayer": "success", "withPlayer": "success", "firstContactSeconds": null, "maxDeadAirSeconds": 40, "maxSeconds": 300, "threatOwner": "none"},
+    "crates": {"playerJob": "scan", "withoutPlayer": "any", "withPlayer": "any", "firstContactSeconds": null, "maxDeadAirSeconds": 40, "maxSeconds": 90, "threatOwner": "none"},
+    "midnight": {"playerJob": "other", "maxSeconds": 45},
+    "clear": {"playerJob": "destroy", "withoutPlayer": "any", "withPlayer": "success", "firstContactSeconds": [0, 25], "maxDeadAirSeconds": 30, "maxSeconds": 120, "threatOwner": "player"},
+    "homeHunted": {"playerJob": "deliver", "withoutPlayer": "success", "withPlayer": "success", "firstContactSeconds": null, "maxDeadAirSeconds": 90, "maxSeconds": 300, "threatOwner": "none"},
+    "home": {"playerJob": "deliver", "withoutPlayer": "any", "withPlayer": "success", "firstContactSeconds": null, "maxDeadAirSeconds": 30, "maxSeconds": 300, "threatOwner": "player"},
     "bar": {"playerJob": "dialogue", "maxSeconds": 60},
     "record": {"playerJob": "choice", "maxSeconds": 90},
     "seized": {"playerJob": "dialogue", "maxSeconds": 60}
@@ -70,7 +82,30 @@ The intended marks are the owner-approved audit (2026-11-28, "apply all as recom
 
 `home` is a smuggle objective (avoid the scan), recorded as `deliver`. The customs cutter is not hostile, so it doesn't count as contact.
 
+`clear` has two answers, so `withoutPlayer` is `any`: stop the ship, or reach the gate and jump home. The gate is close on purpose.
+
+## What the series shows
+
+Checked against the Lurker's Guide synopsis and guide page for *Chrysalis* (the script has the whole table).
+
+| Beat | In the episode | Ours |
+|---|---|---|
+| Crates marked as medical supplies that broadcast static | Garibaldi opens them on a delayed ship at Babylon 5, with a unit aimed at the Io transfer point | the same trick; a second lot, from Tau Ceti, is invented |
+| The speech | New Year's Day, from the jump point at Io, on humans and aliens. It is ten minutes late and never begins | the same. President Santiago has no lines |
+| Who can hear what | Every channel is jammed; the ISN feed gets through | the same |
+| Clark | Leaves the ship at Mars with a viral infection | ISN says so while you scan |
+| The loss | An emergency signal, then fire. Station Io sends hospital ships. A senator later speaks of the fusion reactor | the same, seen from beside her |
+| The escort | At least four fighters out at any time (guide page) | four Starfuries |
+
+Invented, and fitted round it: the customs lane, the crates standing at Io, the escort's callsigns, the unmarked ship that comes for the crates (nobody ever speaks of them again), and the courier. No warning reaches the ship, as in the episode.
+
 ## Intent vs current build
+
+**Build 2026-12-24 (v23): the last hour at Io.** Four steps replace the backup beacon, the raider at Babylon 5 is gone, and the scan (`ch1.ioScan`) changes what Ivanova says. The numbered notes below that name `blackout`, Lantern or the raider describe earlier versions.
+
+**Build 2026-12-23 (v21):** Rusk's crates came with an Earthforce waiver. Ivanova gives the news about Garibaldi and asks about Rusk. Down Below opens when a hidden Rusk reaches Babylon 5, not when you agree to hide him.
+
+**Build 2026-12-22 (v17): Fork B decides the way home.** `blackout` branches on `ch1.ruskHidden`. Before this, both answers led to the same customs scan and differed by one hail.
 
 The v15 storyboard on 2026-12-12 flew `fetch` in 42.8 s and `blackout` in 40.2 s. The old transit stall did not recur. The optional glimpse missed the flown route. Eight paths played, eight were skipped and 15 expectations went unmeasured. The harness bypasses the stealth approach at `home`, so customs evasion, seizure, ambient traffic risk and the separation of the three return hails still need a live check.
 
@@ -79,12 +114,12 @@ The v15 storyboard on 2026-12-12 flew `fetch` in 42.8 s and `blackout` in 40.2 s
 3. **New (v7): the first glimpse of the Shadows.** On `fetch`, a single `shadow-vessel` named "Unknown contact" (role `set-piece`, invulnerable, no attack or defend group, unarmed as a non-bound friendly) crosses 3.5-4 km off the outbound lane on an independent `departs` route and despawns at its end (v8: raised 1.2 km so its route clears the planet orbit shell). An encounter event (15 s, within 4.5 km) fires flight control's "ghost in the interference" hail and sets `ch1.shadowGlimpse`. The brief doesn't mention it. A player who lingers docked for more than about 45 s misses it, which is fine for a glimpse.
 4. **Fixed (v7): `copy` makes Rusk remember −**, and civilian +2 moved from sitting in the bar to handing the record over whole.
 5. Still open: the ambient-traffic risk near Tau Ceti (D4) needs more than one unique flight to evaluate.
-6. `home` looks sound but is teleported (a smuggle node), so the finale's only flown beat has no timeline.
+6. `home` looks sound but is teleported (a smuggle node), so that road has no timeline; `homeHunted` is flown.
 
 ```json threads
 {
   "missionId": "ch1-chrysalis",
-  "memorableMoment": "You sit in the bar as Clark takes the oath on the screen, and Kosh says \"And so it begins.\"",
+  "memorableMoment": "The news stops in the middle of a word, and Earthforce One burns from the inside with Jupiter behind her.",
   "plants": [
     {
       "flag": "ch1.mordenAnswer",
@@ -92,14 +127,24 @@ The v15 storyboard on 2026-12-12 flew `fetch` in 42.8 s and `blackout` in 40.2 s
       "payoff": "side-kindness (ch2) and ch3-shadow-dancing; the Shadow broker approach"
     },
     {
+      "flag": "ch1.mordenWant",
+      "meaning": "money, ship or name: which want you told Morden; absent in older saves",
+      "payoff": "word of mouth: Sera Imani heard it; a later Morden scene can name it"
+    },
+    {
       "flag": "ch1.ruskHidden",
       "meaning": "true: you hid Rusk aboard for Garibaldi; false: you handed him to the Earthforce post for a bounty",
-      "payoff": "ch3-severed-dreams voice lines; planned 3.1 Rusk scene"
+      "payoff": "this mission: what the unmarked ship at Io says, and the way home, homeHunted (no scan) or home (customs scan) | ch3-severed-dreams voice lines | 3.1 Rusk scene"
     },
     {
       "flag": "ch1.ruskRecord",
       "meaning": "whole: the record went to Command sealed; copy: you kept a private copy with Rusk's name",
-      "payoff": "side-body (ch2); planned 4.3 hearing"
+      "payoff": "side-body (ch2); ch3-severed-dreams copyAsked (a kept copy is asked for, 150 cr); planned 4.3 hearing"
+    },
+    {
+      "flag": "ch1.ioScan",
+      "meaning": "stamp: you held the scan on the Io crates for 12 s and have the customs stamp; code: for 39 s, and have the Earthforce code; absent: nothing from Io",
+      "payoff": "in-mission: Escort One understands (code), Ivanova's line and the ship's log; planned lines in chapters 2 to 5"
     },
     {
       "flag": "ch1.shadowGlimpse",

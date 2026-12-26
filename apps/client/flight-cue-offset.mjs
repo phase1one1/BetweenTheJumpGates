@@ -47,6 +47,14 @@ export function placeCaption(box,obstacles,viewport,{margin=16,gap=5,topInset=0}
  return {x:left-box.left,y:top-box.top,box:{left,top,right:left+w,bottom:top+h}};
 }
 
+// Would a caption centred under `at` cover an obstacle? Its size is estimated from the monospace caption font (flight.css), so the answer
+// does not depend on which form the element is showing now.
+export function crowded(at,text,obstacles,{charWidth=6.2,maxWidth=225,lineHeight=16}={}){
+ const full=text.length*charWidth+14,width=Math.min(full,maxWidth),height=Math.ceil(full/maxWidth)*lineHeight+5;
+ const box={left:at.x-width/2,top:at.y,right:at.x+width/2,bottom:at.y+height};
+ return obstacles.some(o=>box.left<o.right&&box.right>o.left&&box.top<o.bottom&&box.bottom>o.top);
+}
+
 // Off-screen cue as one unit: slide the edge arrow along the safe-area border (the screen ring and the usual inset ring, both below
 // `topInset`) to the nearest spot where the arrow and its caption (on the inward side, `gap` px away) both clear every obstacle, then
 // return the arrow position and the caption's top-left. `wanted` is the arrow's ideal edge point; `size` the caption's {w,h}.

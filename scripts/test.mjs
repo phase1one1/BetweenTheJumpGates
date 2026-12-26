@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Committed test runner (code review ENG-1/ENG-2).
 //
-//   node scripts/test.mjs <tier> [--jobs N] [--windows] [--owner-approved] [--list] [--times]
+//   node scripts/test.mjs <tier> [--jobs N] [--timeout S] [--windows] [--owner-approved] [--list] [--times] [--no-snapshot]
 //
 // Tiers
 //   fast      sim, client, server and validation unit tests except SLOW_FILES (target < 10 min at 2 jobs)
@@ -11,8 +11,9 @@
 //   missions --missions <id,id>   plays only the named missions in both autoplay files (minutes, a focused
 //             test: no --owner-approved needed). Whole-suite tallies skip. Sets B5_MISSIONS for the test files.
 //   storyboard --missions <id,id>   the merge gate for new or changed missions: the mission storyboard in strict mode
-//             (tools/reports/mission-storyboard.mjs --strict) into .tmp/storyboards-gate. Prints the index lines; exits
+//             (tools/reports/mission-storyboard.mjs --strict), --jobs at once, into .tmp/storyboards-gate/<mission>. Prints the index lines; exits
 //             non-zero on any FAIL.
+//   x <files...>   the named test files. A name that does not exist stops the run before it starts.
 //
 // Execution: node_modules was installed from WSL (Linux symlinks), so Windows Node cannot load
 // @babylonjs/core, pg, @colyseus/core, ajv and jsonc-parser. On Windows the runner therefore re-runs
@@ -22,22 +23,29 @@
 // Each test file runs in its own `node --test` process (so a file's duration and failures are
 // attributable); --jobs files run at once (default 2: the owner plays on the same PC).
 // Output is quiet: one dot per passing file, failing tests listed, then one count line.
-// Exit code is non-zero if any file fails.
+// Exit code is non-zero if any file fails. A failed file's whole output is kept in .tmp/test-run/logs/ and the last line reruns only those.
+// The slowest files start first (.tmp/test-run/times.json remembers them), so a run does not end waiting for one long file.
+// A file that runs longer than --timeout seconds (default 1200; 7200 for slow and missions) is stopped and reported.
+// A file that declares no test fails: it would otherwise look like a pass.
+//
+// Source snapshot (scripts/test-snapshot.mjs): the modules are read once per run and each test process loads them from that one file.
+// Loading the sim takes under 2 s that way, against 8 to 9 s from the Windows drive. --no-snapshot loads every file as usual.
 //
 // Memory cap (2026-12-19): under Linux, a test file whose processes together pass MEMORY_CAP_MB is killed and reported as
-// failed. One runaway file once used 14.5 GB; the kernel's out-of-memory kill then made systemd stop every WSL session 90 s
+// failed. When the PC's Linux memory runs short, the largest file is stopped in the same way, however many jobs run. One runaway file once used 14.5 GB; the kernel's out-of-memory kill then made systemd stop every WSL session 90 s
 // after each start until `wsl --shutdown`. The memory was outside the V8 heap, so --max-old-space-size does not stop it.
 // A usual cause is assert.equal on a Babylon object: the failure report copies the whole scene. Compare with assert.ok(a===b).
 
 import { spawn, spawnSync } from 'node:child_process';
-import { readdirSync, existsSync, statSync, readFileSync } from 'node:fs';
+import { readdirSync, existsSync, statSync, readFileSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { removeSnapshot, writeSnapshot } from './test-snapshot.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 // Directories scanned for *.test.mjs (non-recursive; archive/ and node_modules are never scanned).
-const TEST_DIRS = ['packages/sim', 'packages/content-compiler', 'packages/test-fixtures', 'apps/client', 'apps/server', 'tools/validation', 'tools/balance', 'tools/reports', 'tools/admin'];
+const TEST_DIRS = ['packages/sim', 'packages/content-compiler', 'packages/test-fixtures', 'apps/client', 'apps/server', 'tools/validation', 'tools/balance', 'tools/reports', 'tools/admin', 'tools/playtest', 'tools/review'];
 
 // Mission playthroughs: owner approval required (AGENTS.md, owner 2026-11-29).
 const MISSION_FILES = ['packages/sim/mission-autoplay.test.mjs', 'packages/sim/mission-combat-autoplay.test.mjs'];
@@ -47,10 +55,16 @@ const MISSION_FILES = ['packages/sim/mission-autoplay.test.mjs', 'packages/sim/m
 const SLOW_FILES = [
   // measured 2026-12-02, WSL Linux Node, 2 jobs, other agents running (seconds)
   'packages/sim/mission-player-path.test.mjs', // 641 (plays missions from the port; a playthrough in all but name)
+  'packages/sim/contract-twists-flown.test.mjs', // flies every twist and two operations (2026-12-22)
+  'packages/sim/sanctuary-battle-flown.test.mjs', // six whole battles, a minute each (2026-12-22)
   'packages/sim/convoy-station-stop.test.mjs', // 240 (flies whole convoys, 2026-12-19)
   'packages/sim/escort-needs-pilot.test.mjs', // 150 (flies 16 story escorts with a pilot who never fires, 4 seeds each, 2026-12-19)
   'packages/sim/escort-need-sweep.test.mjs', // escort contracts with and without help: every level, distance and size (2026-12-19)
   'packages/sim/mission-engagement.test.mjs', // 150
+  'packages/sim/mission-veil.test.mjs', // 160 (flies the stealth mission four times, 2026-12-24)
+  'packages/sim/mission-mars-air.test.mjs', // flies the crossing three times and 4.5's escort four times (2026-12-25)
+  'packages/sim/mission-movements.test.mjs', // flies 5.5's yard, chase and gate run (2026-12-24)
+  'packages/sim/mission-burning-sky.test.mjs', // flies 5.5's bombardment, family ships and landing (2026-12-25)
   'packages/sim/gate-avoidance.test.mjs', // 131
   'packages/sim/gate-autopilot-loops.test.mjs', // 91
   'packages/sim/bot-line-of-fire.test.mjs', // 88
@@ -88,7 +102,7 @@ function tierFiles(tier) {
 const args = process.argv.slice(2);
 const flag = (n) => args.includes(`--${n}`);
 const valueOf = (n) => { const i = args.indexOf(`--${n}`); return i >= 0 ? args[i + 1] : undefined; };
-const optionValues = new Set([valueOf('jobs'), valueOf('missions')].filter(Boolean));
+const optionValues = new Set([valueOf('jobs'), valueOf('missions'), valueOf('timeout')].filter(Boolean));
 const tier = args.find((a) => !a.startsWith('--') && !optionValues.has(a));
 const jobsIdx = args.indexOf('--jobs');
 const jobs = Math.max(1, jobsIdx >= 0 ? Number(args[jobsIdx + 1]) || 2 : 2);
@@ -102,7 +116,15 @@ if (!tier && !fileArgs.length) {
   process.exit(2);
 }
 let files;
-if (fileArgs.length) files = fileArgs.map((f) => f.replaceAll('\\', '/'));
+if (fileArgs.length) {
+  files = [...new Set(fileArgs.map((f) => f.replaceAll('\\', '/')))];
+  const missing = files.filter((f) => !existsSync(resolve(root, f)));
+  if (missing.length) {
+    const known = TEST_DIRS.flatMap(listTests), base = (f) => f.split('/').at(-1);
+    console.error('No such test file (nothing was run):\n' + missing.map((f) => { const same = known.find((k) => base(k) === base(f)); return '  ' + f + (same ? '   did you mean ' + same + '?' : ''); }).join('\n'));
+    process.exit(2);
+  }
+}
 else if (tier === 'storyboard') files = [];
 else {
   files = tierFiles(tier);
@@ -132,22 +154,41 @@ if (onlyMissions) {
   process.env.B5_MISSIONS = onlyMissions;// read by packages/sim/mission-autoplay-support.mjs in each spawned test file
   try { await import('../packages/sim/mission-autoplay-support.mjs'); } catch (error) { console.error(error.message); process.exit(2); }// names an unknown id up front
 }
-// The storyboard gate: one strict storyboard run over the named missions (it re-uses the --missions check above for unknown ids).
+// The storyboard gate: one strict storyboard run for each named mission (it re-uses the --missions check above for unknown ids), --jobs at once,
+// each in its own folder. Node itself has crashed in these long runs (signal 11, twice on 2026-12-22, at different addresses). That says nothing
+// about the mission, so a crashed run is repeated once, and the output says so. A second crash fails the gate.
 if (tier === 'storyboard') {
-  const outDir = '.tmp/storyboards-gate';
   const env = { ...process.env };
   delete env.B5_MISSIONS;// the storyboard needs the whole registry (prerequisites, flags written by other missions)
-  const started = Date.now();
-  const res = spawnSync(process.execPath, ['tools/reports/mission-storyboard.mjs', onlyMissions, '--strict', '--out', outDir], { cwd: root, env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'], maxBuffer: 64 * 1024 * 1024 });
-  const indexPath = join(root, outDir, 'index.md');
-  const lines = res.status === 0 && existsSync(indexPath) ? readFileSync(indexPath, 'utf8').split(/\r?\n/).filter((line) => /^- \*\*(PASS|WARN|FAIL)\*\*/.test(line)) : [];
-  for (const line of lines) console.log(line);
-  const failed = res.status !== 0 || !lines.length || lines.some((line) => line.startsWith('- **FAIL**'));
-  if (res.status !== 0) console.log((res.stdout ?? '').split(/\r?\n/).slice(-20).join('\n'));
-  console.log('storyboard gate: ' + (failed ? 'FAIL' : 'PASS') + ' (' + lines.length + ' mission(s), ' + ((Date.now() - started) / 1000).toFixed(0) + ' s; storyboards in ' + outDir + ')');
-  process.exit(failed ? 1 : 0);
+  const started = Date.now(), queue = [...new Set(onlyMissions.split(',').map((id) => id.trim()).filter(Boolean))], count = queue.length;
+  const play = (id, outDir) => new Promise((done) => {
+    const child = spawn(process.execPath, ['tools/reports/mission-storyboard.mjs', id, '--strict', '--out', outDir], { cwd: root, env, stdio: ['ignore', 'pipe', 'inherit'] });
+    let text = '';
+    child.stdout.on('data', (chunk) => { text = (text + chunk).slice(-20000); });
+    child.on('close', (code, signal) => done({ code, signal, text }));
+  });
+  let failures = 0;
+  const work = async () => {
+    for (let id; (id = queue.shift());) {
+      const outDir = '.tmp/storyboards-gate/' + id, indexPath = join(root, outDir, 'index.md');
+      rmSync(indexPath, { force: true });// never read the result of an earlier run
+      let res = await play(id, outDir);
+      if (res.signal) { console.log(id + ': Node crashed (' + res.signal + '). Playing it again.'); res = await play(id, outDir); }
+      const lines = res.code === 0 && existsSync(indexPath) ? readFileSync(indexPath, 'utf8').split(/\r?\n/).filter((line) => /^- \*\*(PASS|WARN|FAIL)\*\*/.test(line)) : [];
+      const failed = !lines.length || lines.some((line) => line.startsWith('- **FAIL**'));
+      if (failed) failures++;
+      for (const line of lines) console.log(line);
+      if (!lines.length) console.log(id + ': no storyboard (' + (res.signal ?? 'exit ' + res.code) + ')\n' + res.text.split(/\r?\n/).slice(-20).join('\n'));
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(jobs, count) }, work));
+  console.log('storyboard gate: ' + (failures ? 'FAIL' : 'PASS') + ' (' + count + ' mission(s), ' + failures + ' failed, ' + ((Date.now() - started) / 1000).toFixed(0) + ' s; storyboards in .tmp/storyboards-gate/<mission>)');
+  process.exit(failures ? 1 : 0);
 }
 const MEMORY_CAP_MB = 3072;// four jobs at the cap still fit in WSL's memory
+const MEMORY_FLOOR_MB = 1024;// below this much free memory the largest running file is stopped, before the kernel picks a victim
+const availableMb = () => { try { return Number(readFileSync('/proc/meminfo', 'utf8').match(/^MemAvailable:\s+(\d+)/m)?.[1]) / 1024; } catch { return Infinity; } };
+const stopTree = (tree) => { for (const pid of tree) try { process.kill(pid, 'SIGKILL'); } catch { /* already gone */ } };
 const running = new Map();// child pid -> its run record
 function watchMemory() {
   const procs = new Map(), kids = new Map();
@@ -159,16 +200,46 @@ function watchMemory() {
     procs.set(pid, Number(fields[21]) / 256);// resident 4 KB pages -> MB
     if (kids.has(parent)) kids.get(parent).push(pid); else kids.set(parent, [pid]);
   }
+  const measured = [];
   for (const [root, run] of running) {
     const tree = [root];
     for (let i = 0; i < tree.length; i++) tree.push(...(kids.get(tree[i]) ?? []));
     const mb = tree.reduce((sum, pid) => sum + (procs.get(pid) ?? 0), 0);
-    if (mb <= MEMORY_CAP_MB) continue;
-    run.overMb = Math.round(mb);
-    for (const pid of tree) try { process.kill(pid, 'SIGKILL'); } catch { /* already gone */ }
+    const late = Date.now() - run.startedAt > timeoutMs;
+    if (late) run.late = true;
+    else if (mb > MEMORY_CAP_MB) run.stopped = `stopped at ${Math.round(mb)} MB: over the ${MEMORY_CAP_MB} MB memory cap for one test file`;
+    else { if (!run.stopped) measured.push({ run, tree, mb }); continue; }
+    if (late) run.stopped = `stopped after ${timeoutMs / 1000} s: it hangs, or it needs a longer --timeout`;
+    stopTree(tree);
+  }
+  if (measured.length > 1 && availableMb() < MEMORY_FLOOR_MB) {
+    const largest = measured.reduce((a, b) => (b.mb > a.mb ? b : a));
+    largest.run.stopped = `stopped at ${Math.round(largest.mb)} MB: Linux was nearly out of memory. Run it again with fewer --jobs`;
+    stopTree(largest.tree);
   }
 }
 if (process.platform === 'linux') setInterval(watchMemory, 250).unref();
+
+// Windows has no /proc: there the runner only enforces the time limit.
+const timeoutMs = 1000 * (Number(valueOf('timeout')) || (tier === 'slow' || tier === 'missions' ? 7200 : 1200));
+if (process.platform !== 'linux') setInterval(() => {
+  for (const run of running.values()) if (!run.stopped && Date.now() - run.startedAt > timeoutMs) { run.stopped = `stopped after ${timeoutMs / 1000} s`; run.child.kill('SIGKILL'); }
+}, 1000).unref();
+
+const runDir = join(root, '.tmp/test-run'), logDir = join(runDir, 'logs'), timesPath = join(runDir, 'times.json');
+mkdirSync(logDir, { recursive: true });
+let times = {};
+try { times = JSON.parse(readFileSync(timesPath, 'utf8')); } catch { /* the first run here */ }
+// Slowest first; a file nobody has timed yet goes with the slow ones.
+files = files.map((file, i) => ({ file, i, ms: times[file] ?? (SLOW_FILES.includes(file) ? 1e9 : 6e4) })).sort((a, b) => b.ms - a.ms || a.i - b.i).map((row) => row.file);
+let snapshot = null;
+if (process.platform === 'linux' && !flag('no-snapshot')) {
+  for (const name of readdirSync(runDir)) if (/^snapshot-\d+\.json$/.test(name) && !existsSync('/proc/' + name.match(/\d+/)[0])) rmSync(join(runDir, name), { force: true });// left by a run that was killed
+  snapshot = join(runDir, `snapshot-${process.pid}.json`);
+  await writeSnapshot(snapshot);
+  process.on('exit', () => removeSnapshot(snapshot));
+  for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, () => process.exit(130));
+}
 
 const totals = { tests: 0, pass: 0, fail: 0, todo: 0, skipped: 0 };
 const failedFiles = [];
@@ -180,8 +251,8 @@ let dots = 0;
 function runFile(file) {
   return new Promise((done) => {
     const t0 = Date.now();
-    const child = spawn(process.execPath, ['--test', '--test-reporter=tap', '--test-concurrency=1', file], { cwd: root, stdio: ['ignore', 'pipe', 'pipe'] });
-    const run = {};
+    const child = spawn(process.execPath, [...(snapshot ? ['--import', './scripts/test-snapshot.mjs'] : []), '--test', '--test-reporter=tap', '--test-concurrency=1', file], { cwd: root, stdio: ['ignore', 'pipe', 'pipe'], env: snapshot ? { ...process.env, B5_TEST_SNAPSHOT: snapshot } : process.env });
+    const run = { startedAt: t0, child };
     running.set(child.pid, run);
     let out = '';
     child.stdout.on('data', (d) => { out += d; });
@@ -193,7 +264,8 @@ function runFile(file) {
       const r = { tests: num('tests'), pass: num('pass'), fail: num('fail'), todo: num('todo'), skipped: num('skipped') };
       for (const k of Object.keys(totals)) totals[k] += r[k];
       durations.push([file, ms]);
-      if (code !== 0 || r.fail > 0) {
+      const empty = r.tests === 0 || r.tests === 1 && out.match(/^# Subtest: (.*)$/m)?.[1].replaceAll('\\\\', '/').endsWith(file) && r.fail === 0;
+      if (code !== 0 || r.fail > 0 || empty) {
         const names = [...out.matchAll(/^\s*not ok \d+ - (.*?)(?: # .*)?$/gm)].map((m) => m[1]);
         const lines = out.split(/\r?\n/);
         const errs = [];
@@ -204,11 +276,14 @@ function runFile(file) {
           if (/^\|-?$/.test(msg)) msg = (lines[i + 1] || '').trim();
           errs.push(msg.slice(0, 200));
         });
-        if (run.overMb) errs.unshift(`stopped at ${run.overMb} MB: over the ${MEMORY_CAP_MB} MB memory cap for one test file`);
-        const loadError = r.tests === 0 && !run.overMb ? (out.match(/(Error[^\n]{0,200}|Cannot find[^\n]{0,200})/) || [''])[0] : '';
+        if (run.stopped) errs.unshift(run.stopped);
+        else if (empty && code === 0) errs.unshift('it declares no test');
+        const loadError = code !== 0 && !run.stopped && names.every((n) => n.replaceAll('\\\\', '/').endsWith(file)) ? (out.match(/(Error[^\n]{0,200}|Cannot find[^\n]{0,200})/) || [''])[0] : '';
+        const log = join(logDir, file.replaceAll('/', '__') + '.log');
+        writeFileSync(log, run.stopped ? `# ${run.stopped}\n${out}` : out);
         failedFiles.push({ file, code, names, errs, loadError });
         process.stdout.write('F');
-      } else process.stdout.write('.');
+      } else { rmSync(join(logDir, file.replaceAll('/', '__') + '.log'), { force: true }); process.stdout.write('.'); }
       if (++dots % 80 === 0) process.stdout.write('\n');
       done();
     });
@@ -227,6 +302,8 @@ for (const f of failedFiles) {
   for (const n of f.names.slice(0, 8)) console.log(`   not ok ${n}`);
   for (const e of f.errs.slice(0, 3)) console.log(`   ${e}`);
 }
+if (failedFiles.length) console.log(`full output in .tmp/test-run/logs/   rerun: node scripts/test.mjs x ${failedFiles.map((f) => f.file).join(' ')}`);
+try { writeFileSync(timesPath, JSON.stringify({ ...times, ...Object.fromEntries(durations) })); } catch { /* only the order of the next run */ }
 if (flag('times')) {
   console.log('--- file durations (s), slowest first');
   for (const [f, ms] of durations.sort((a, b) => b[1] - a[1]).slice(0, 40)) console.log(`${(ms / 1000).toFixed(1).padStart(7)}  ${f}`);

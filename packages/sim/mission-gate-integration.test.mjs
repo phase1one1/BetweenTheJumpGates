@@ -67,8 +67,12 @@ test('retiring fighters share a gate opening in separated lanes',()=>{
   assert.ok(ships.every(ship=>ship.missionDeparted),'all four depart');
 });
 
-const shadowDancing=missionDefinitions.find(def=>def.id==='ch3-shadow-dancing');
-const armySpawn=shadowDancing.nodes.field.enter.find(effect=>effect.group==='army-leaving');
+// Two ships with their own drives and a cruiser, leaving the way they came, in a real mission's first flight.
+const armySpawn={type:'spawn',group:'army-leaving',systemId:'silent_spire',position:[1220,118,951],hostile:false,formation:'line',
+  ships:[{hullId:'white-star',name:'White Star',role:'support',count:2,invulnerable:true,faction:'minbari'},{hullId:'sharlin',name:'Minbari war cruiser',role:'support',invulnerable:true,faction:'minbari'}],
+  route:{destination:[1848,0,2365],speed:40}};
+const shadowDancing=structuredClone(missionDefinitions.find(def=>def.id==='ch3-shadow-dancing'));
+shadowDancing.nodes.field.enter=[armySpawn];
 const crew=(region,definitionSnapshot,node,systemId)=>{
   const world=region.get(systemId);
   addPilot(world,'pilot','Pilot');

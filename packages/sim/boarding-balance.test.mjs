@@ -5,7 +5,7 @@ import {replacementFit,describeLoadout} from './flight-content.mjs';
 import catalog from './outfit-catalog.json' with {type:'json'};
 import {addPilot,createWorld} from './flight.mjs';
 
-// Owner decision 2026-11-26: boarding odds balance. A failed breach still scuttles the prize; there is no second attempt.
+// Owner decision 2026-11-26: boarding odds balance. The cost of a failed breach is tested in boarding.test.mjs.
 const bothScans=[{x:0,y:0,z:1},{x:1,y:0,z:0}];
 function setup({marines,module,kills=0,scans=false}={}) {
   const world=createWorld('new_harbor');

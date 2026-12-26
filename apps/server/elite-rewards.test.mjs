@@ -44,9 +44,9 @@ test('heavy boarding and Vault rewards carry fixed tracking turrets with indepen
   }
 });
 
-test('only the independent Elite gate changes a selected random Unique',()=>{
+test('only the independent Elite gate changes a selected random Unique, and only for boarding salvage',()=>{
   const favour=generateMissionContracts('elite-provenance',2258,0).find(m=>m.contract.favour);
-  const context=favour.rewards;
+  const context={family:'boarding',key:'traffic-prize',captainTier:'champion',salvageRole:'freighter'};
   const base=drawItem(rolls(99,.5,promotionEdge-1),context);
   const elite=drawItem(rolls(99,.5),context);
   assert.equal(base.rarity,'Unique');
@@ -56,10 +56,11 @@ test('only the independent Elite gate changes a selected random Unique',()=>{
   for(const percentile of [0,80]){
     assert.deepEqual(drawItem(rolls(percentile,.5,promotionEdge-1),context),drawItem(rolls(percentile,.5),context));
   }
-  for(const mission of missionDefinitions.filter(m=>m.rewards?.odds?.Unique===100)){
-    assert.deepEqual(drawItem(rolls(99,.5,promotionEdge-1),mission.rewards),drawItem(rolls(99,.5),mission.rewards),mission.id);
+  // No mission of any kind: story, side, contract, favour, or the plain default.
+  for(const mission of [...missionDefinitions.filter(m=>m.rewards?.rewardFamily),...generateMissionContracts('elite-provenance',2258,0),favour,{id:'default',rewards:{}}])for(const compact of [undefined,'vorlon','shadow'])for(const hardware of [true,false]){
+    const {rewardFamily,odds}=mission.rewards??{},draw=promotion=>drawItem(rolls(99.999,.5,promotion,hardware),{family:'mission',compact,rewardFamily,odds});
+    assert.notEqual(draw(2**24-1).rarity,ELITE_RARITY,mission.id);assert.deepEqual(draw(2**24-1),draw(0),mission.id);
   }
-  assert.deepEqual(rewardPresentationOdds(rewardOdds()),{Regular:65,Rare:30,Unique:4.75,[ELITE_RARITY]:.25});
   assert.deepEqual(rewardPresentationOdds(vault.odds),{Regular:0,Rare:85,Unique:14.25,[ELITE_RARITY]:.75});
   for(const [key,champion] of Object.entries(prizeChampions)){
     const prize={family:'boarding',key,compact:'vorlon',faction:'shadow'};
@@ -76,17 +77,17 @@ test('only the independent Elite gate changes a selected random Unique',()=>{
   }
 });
 
-test('the actual Vault, favour, boarding and regional Vault pools make all approved Elites obtainable',()=>{
+// No mission gives an Elite Unique, and no container or boarded hull class holds these four auxiliaries, so nothing gives their Elites today.
+const unobtainable=['capacitor_e','focus_e','plunder-chance_e','regulator_e'];
+test('the actual Vault, boarding and regional Vault pools make every approved Elite but four auxiliaries obtainable',()=>{
   const reached=new Set();
   function record(item,source){
     assert.equal(item.rarity,ELITE_RARITY,source);
     reached.add(item.eliteId);
   }
-  const favour=generateMissionContracts('elite-provenance',2258,0).find(m=>m.contract.favour).rewards;
   for(let i=0;i<240;i++){
     const fraction=i/240;
     record(drawContainer(rolls(99,fraction),vault),'Vault');
-    record(drawItem(rolls(99,fraction,promotionEdge,false),favour),'Favour');
     for(const compact of ['shadow','vorlon'])
       record(drawItem(rolls(99,fraction),{family:'boarding',key:'traffic-prize',captainTier:'champion',salvageRole:'freighter',compact}),'Compact boarding');
   }
@@ -104,7 +105,7 @@ test('the actual Vault, favour, boarding and regional Vault pools make all appro
     }
     assert.equal(local.size,lot.eliteBaseIds.length,lot.id);
   }
-  assert.deepEqual([...reached].sort(),eliteDesigns.map(design=>design.id).sort());
+  assert.deepEqual([...reached].sort(),eliteDesigns.map(design=>design.id).filter(id=>!unobtainable.includes(id)).sort());
 });
 
 test('Elite refresh validates stored identity and preserves trusted provenance and finite cooldown',()=>{

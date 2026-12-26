@@ -405,18 +405,19 @@ export function traitHitEnd(hit,target,source,layer){
 // ---- boarding hooks ----------------------------------------------------------------------------------------------------------------------------
 
 /**
- * Cunningham Rescue Section. Called when a breach fails: returns true when the team is recovered and the ship is left as a
- * disabled wreck instead of scuttling. No further boarding attempt is possible (the state is `wreck`, which boardPirate refuses).
+ * Cunningham Rescue Section. Called when a breach fails: returns true when the team is recovered. On the first failure (`open`) the ship
+ * loses nothing and arms no charges; on the second it is left as a disabled wreck instead of scuttling (boarding.mjs sets the state).
  */
-export function traitRescueSection(pilot,target){
+export function traitRescueSection(pilot,target,open=false){
   if(!hasTrait(pilot,'portMarines'))return false;
   const S=stateOf(pilot);
   if(!ready(S,'portMarines'))return false;
   arm(S,'portMarines',R.portMarines.cooldown);
-  Object.assign(target,{boardingState:'wreck',disabled:true,boardingRetryAt:0,boardingEndsAt:0,vx:0,vy:0,vz:0,speed:0,aggressor:null,alertSeconds:0});
+  Object.assign(target,{disabled:true,boardingEndsAt:0,vx:0,vy:0,vz:0,speed:0,aggressor:null,alertSeconds:0});
   delete target.boardingPilotId;
-  pilot.account.lawNotice=pilot.account.receipt='Boarding failed. Team recovered. '+target.name+' stays a disabled wreck; no further boarding attempt.';
-  cue(pilot,'portMarines','Cunningham Rescue Section: team recovered, '+target.name+' is a salvageable wreck','good');
+  pilot.account.lawNotice=pilot.account.receipt='Boarding failed. Team recovered. '+target.name+
+    (open?' loses nothing: send another team.':' stays a disabled wreck; no further boarding attempt.');
+  cue(pilot,'portMarines','Cunningham Rescue Section: team recovered, '+(open?target.name+' can be boarded again':target.name+' is a salvageable wreck'),'good');
   return true;
 }
 /** G'Kar's Last Watch: one extra loot roll for the boarding pilot after a successful board, once per window. Runs after plunder(). */

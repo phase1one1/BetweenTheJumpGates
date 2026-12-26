@@ -1,6 +1,5 @@
 import {stationBodies} from './station-bodies.mjs';
 import {nearbyAsteroids} from './outer-asteroids.mjs';
-import {oreBodies} from './mining.mjs';
 import {systemBodies} from './system-bodies.mjs';
 import {hullBound} from './compound-sweep.mjs';
 import {shipBoxes} from './ship-boxes.mjs';
@@ -18,7 +17,7 @@ const detourReach=380,detourSeconds=9;
 const rockRange=900,rockClearance=36;
 const round=value=>Math.round(value);
 
-// Static keep-out spheres: station hulls, authored ore, the planet. The gate is not here: the ship stages on
+// Static keep-out spheres: station hulls, the planet. The gate is not here: the ship stages on
 // the near side of it, and a ship beyond the staging plane already swings out around it (stagingWaypoint).
 function fixedSpheres(world,clearance) {
   const spheres=[];
@@ -26,7 +25,6 @@ function fixedSpheres(world,clearance) {
     if(body.id==='gate')continue;
     spheres.push([body.x,body.y,body.z,hullBound(body.boxes)+clearance]);
   }
-  for(const rock of oreBodies(world))spheres.push([rock.x,rock.y,rock.z,rock.radius+clearance]);
   for(const body of systemBodies(world.systemId))spheres.push([body.x,body.y,body.z,body.radius+body.clearance+clearance]);
   return spheres;
 }
@@ -44,7 +42,8 @@ export function otherShips(world,pilot) {
   // Recalled hires match their captain's gate motion. Yielding to their own
   // predicted positions can keep the captain steering away from the slot.
   // Disabled hires remain obstacles, just like other wrecks.
-  const ships=trafficContacts(world).filter(ship=>ship.hireOwnerId==null || ship.hireOwnerId!==pilot.id || ship.disabled);
+  // A patrol pursuing a scan (mission-scenarios.mjs) follows close behind and keeps its own distance: dodging it would hold its quarry at the gate.
+  const ships=trafficContacts(world).filter(ship=>ship.disabled || (ship.hireOwnerId==null || ship.hireOwnerId!==pilot.id) && !ship.missionPursuit?.active);
   for(const target of world.targets ?? [])if(!(target.hp<=0) && !target.destroyed)ships.push(target);
   for(const other of world.pilots.values())
     if(other!==pilot && !other.docked && !other.jump && !other.gateStage && !other.trainingRecoverySeconds)ships.push(other);

@@ -21,6 +21,8 @@ test('the escort marker must point to one reachable gate destination',()=>{
   transit.systemId='sol';
   assert.throws(()=>validateMissionDefinitions(definitions),/adjacent system/);
   transit.systemId='wayfarer';
+  // The branch below reads this flag, so the mission has to declare it.
+  definitions.find(d=>d.id==='ch1-mind-war').resources.reads.push('flag:ch1.ionaRegistered');
   nodes.depart.branches=[{when:{flag:'ch1.ionaRegistered',equals:true},next:'arrive'}];
   assert.throws(()=>validateMissionDefinitions(definitions),/disagree on whether to transit/);
 });

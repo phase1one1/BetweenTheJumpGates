@@ -37,3 +37,10 @@ test('a chapter reset is visible in the debrief and journal only when granted',(
   assert.match(reward(earned).rows[0].note,/Chapter 3.*Skills/);
   assert.equal(reward({...earned,outcome:'failure'}),undefined);
 });
+
+test('side goals have their own block, from a new result and from one stored earlier',()=>{
+  const goals=result=>{const {sections}=resultSections({outcome:'success',credits:10,...result});return [sections.find(row=>row.id==='optional')?.rows.map(row=>[row.text,row.note]),sections.find(row=>row.id==='effects')?.rows.map(row=>row.text)];};
+  const want=[['Save the tug','Done'],['Pass close by','Not done']];
+  assert.deepEqual(goals({optional:[{label:'Save the tug',done:true},{label:'Pass close by',done:false}],effects:['Security raised.']}),[want,['Security raised.']]);
+  assert.deepEqual(goals({effects:['Optional: Save the tug — completed.','Optional: Pass close by — not completed.']}),[want,undefined]);
+});

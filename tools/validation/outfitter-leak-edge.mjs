@@ -35,12 +35,13 @@ try {
   await sleep(2000);
   const shipTitle = await a.js(`document.querySelector('.ship-view-name')?.textContent`);
   console.log('ship', shipTitle);
-  // Pick a slot filter: click the white star port retrofit slot (or first weapon slot).
+  // Open a slot's list and leave it again: click the white star port retrofit slot (or first weapon slot).
   await a.js(`(()=>{const s=document.querySelector('[data-mount-slot="retrofit-white-star-port"]')||document.querySelector('.ship-slot[data-mount-slot]');s?.click();})()`);
   await sleep(1000);
-  console.log('chip', await a.js(`document.querySelector('.outfitter-slot-filter')?.textContent`));
+  console.log('slot list', await a.js(`document.querySelector('.slot-title')?.textContent`));
+  await a.js(`document.querySelector('[data-action=all-equipment]')?.click()`); await sleep(300);
   for (const tab of ['Dealer', 'Ship locker', 'Bonded Storage']) {
-    await a.js(`[...document.querySelectorAll('.outfitter-source-tabs [role=tab]')].find(x=>x.textContent.trim()==='${tab}').click()`);
+    await a.js(`[...document.querySelectorAll('.outfitter-source-tabs [role=tab]')].find(x=>x.textContent.trim().startsWith('${tab}')).click()`);
     await sleep(1500);
     await a.js(`(()=>{const g=[...document.querySelectorAll('.eq-grid')].find(g=>g.offsetParent);if(g)g.scrollTop=g.scrollHeight>g.clientHeight?Math.min(300,g.scrollHeight-g.clientHeight):0;})()`);
     await sleep(500);

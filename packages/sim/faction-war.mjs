@@ -40,7 +40,7 @@ export function borderSystems(row){
   return Object.keys(neighbors).map(id=>({id,border:borderOf(id,row)})).filter(entry=>entry.border && entry.border.rank===0).map(entry=>({id:entry.id,distance:entry.border.distance}));
 }
 
-const inWindow=(window,year,flags)=>year>=window.from && year<=window.to && (!window.flag || !!flags?.[window.flag]) && (!window.noFlag || !flags?.[window.noFlag]);
+const inWindow=(window,year,flags)=>year>=window.from && year<=window.to && (!window.flag || !!flags?.[window.flag]) && ![window.noFlag ?? []].flat().some(name=>flags?.[name]);// noFlag: one flag, or a list any of which closes the window
 const sides=side=>Array.isArray(side)?side:[side];
 
 // The rows in force in a campaign year with the given flags. `shadowWar` gates rows marked `needsShadowWar`.
@@ -48,7 +48,7 @@ const sides=side=>Array.isArray(side)?side:[side];
 // combination (stampWorldWar asks for it for every world every tick). The cached rows are frozen and shared: callers only read them.
 const windowFlags=[...new Set([
   'canon.narnFreed','canon.ancientsDeparted',
-  ...belligerentRows.flatMap(row=>row.windows.flatMap(window=>[window.flag,window.noFlag]).filter(Boolean)),
+  ...belligerentRows.flatMap(row=>row.windows.flatMap(window=>[window.flag,window.noFlag].flat()).filter(Boolean)),
 ])];
 const activeCache=new Map();
 export function activeBelligerents(year,flags={},shadowWar=false){

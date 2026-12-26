@@ -7,11 +7,13 @@
 // Not a test file: mission-combat-autoplay.test.mjs and tools/reports/mission-difficulty.mjs use it.
 import {tickRegion,locate,pilotSystemId,requestJump} from './regional.mjs';
 import {planetDetour,worldBodies} from './planet-flight.mjs';
-import {addPilot,setInput} from './flight.mjs';
+import {setInput} from './flight.mjs';
+import {MERIDIAN_REFIT,addFittedPilot} from './benchmark-loadouts.mjs';
 import {missionOrder,advanceMissionSystem,missionSystemView} from './mission-system.mjs';
 import {missionNavigationObjective} from './mission-navigation.mjs';
 import {findMissionEntities,missionPilotKey,ESCORT_ARRIVAL_RANGE,wardGateHop,isEscortWard} from './mission-scenarios.mjs';
 import {leafObjectives} from './mission-detection.mjs';
+import {formUp,openEndPosition,towStation} from './cover-pilot.mjs';
 import {sceneOf} from './mission-offers.mjs';
 import {createBot,botAlive,steerToward,ESCORT_CATCH_UP} from './combat-bot.mjs';
 import {leaving} from './jump-fx.mjs';
@@ -45,11 +47,13 @@ export function escapeLeg(node){
   const spawns=(node.enter??[]).filter(effect=>effect.type==='spawn'&&effect.hostile===true);
   return spawns.length&&spawns.every(effect=>effect.systemId!==travel.systemId)?{travel,systemId:spawns[0].systemId}:null;
 }
-export const flownNode=node=>combatLeaves(node).length>0||!!escapeLeg(node);
+// A step whose pilot is the bait (mission-lure.mjs) is flown too: a pilot who is not there loses it.
+export const flownNode=node=>combatLeaves(node).length>0||!!escapeLeg(node)||!!node.lure;
 export const STARTER_LOADOUT='meridian-courier';
 
-// Section 9a: the ship a player can own by each chapter, and the bands a story fight is measured against in it.
-export const chapterShips=Object.freeze({1:['meridian-courier'],2:['kestrel-interceptor','frontier-hauler'],3:['frazi-retrofit','flyer-retrofit','aurora-standard'],4:['sky_serpent-retrofit','caravan-hauler'],5:['nial-retrofit','white-star-ranger']});
+// Section 9a: the ship a player can own by each chapter, and the bands a story fight is measured against in it. Chapter 2 is the owner's own
+// ship after 1.3 (2026-12-24). Chapter 3 stays the Frazi: more armor, a quicker turn and at least as many wins in chapter 3's fights.
+export const chapterShips=Object.freeze({1:['meridian-courier'],2:[MERIDIAN_REFIT,'kestrel-interceptor','frontier-hauler'],3:['frazi-retrofit','flyer-retrofit','aurora-standard'],4:['sky_serpent-retrofit','caravan-hauler'],5:['nial-retrofit','white-star-ranger']});
 // The ship a chapter's fights are measured in: one per chapter, better with each, and a White Star at combat rank 3 from
 // chapter 4 on (owner 2026-12-05, 2026-12-20).
 export const benchmarkFit=chapter=>chapter>=4?{loadout:'white-star-ranger',rank:3}:{loadout:chapterShips[chapter]?.[0]??STARTER_LOADOUT,rank:0};
@@ -217,7 +221,7 @@ function fly(region,pilot,run,systemId,previous,log,{definitions,human:humanPilo
     for(const ward of liveWards)if(!watched.has(ward.id)&&!carried.has(ward.id)&&Math.hypot(pilot.x-ward.x,pilot.y-ward.y,pilot.z-ward.z)<ESCORT_ARRIVAL_RANGE)watched.set(ward.id,health(ward)/full(ward));
     for(const ship of world().traffic)if(!met.has(ship.id)&&isEscortWard(ship)&&!ship.destroyed&&ship.hull>0&&Math.hypot(pilot.x-ship.x,pilot.y-ship.y,pilot.z-ship.z)<ESCORT_ARRIVAL_RANGE)met.add(ship.id);
     const lead=liveWards[0],defense=node.objective.type==='defend'?node.objective.position:null;
-    const goal=lead?{x:lead.x,y:lead.y+80,z:lead.z-300}:defense?{x:defense[0],y:defense[1],z:defense[2]}:gate?{x:gate.x,y:gate.y,z:gate.z}:null;
+    const goal=lead?towStation(lead)??{x:lead.x,y:lead.y+80,z:lead.z-300}:defense?{x:defense[0],y:defense[1],z:defense[2]}:gate?{x:gate.x,y:gate.y,z:gate.z}:null;
     // The player model with no ward or gate to fly by goes where the HUD marker points (in this system), and stops at a still one.
     const marker=task.marker?.systemId===systemId?task.marker:null;
     const modelGoal=lead||gate||!marker?goal:{x:marker.x,y:marker.y,z:marker.z,hold:marker.entity&&marker.speed>MOVING?MOVING_HOLD:MARKER_HOLD};
@@ -256,7 +260,7 @@ function fly(region,pilot,run,systemId,previous,log,{definitions,human:humanPilo
       // A human takes a disable target down and then lets go of the trigger: once its shields and armour are gone and its hull is near the
       // disable line (DISABLE_HULL_FRACTION is 10 %), only a short burst more is fired, so the ship is not blown apart.
       if(softTargets(nearest)&&nearest.shield<=0&&nearest.armor<=0&&nearest.hull<=nearest.maxHull*.2)cmd={...cmd,fire:t%1<.1&&cmd.fire,kinetic:false};
-    }else{cmd=bot.step(pilot,{hostiles:human?[]:live.map(ship=>aims.get(ship.id).target),goal,hold:450,catchUp:lead?ESCORT_CATCH_UP:undefined,dt:DT,soft:softTargets});cmd=keeper.hold(cmd,aims.get(cmd.target)?.blocked);}
+    }else{cmd=formUp(pilot,goal,human?[]:live)??bot.step(pilot,{hostiles:human?[]:live.map(ship=>aims.get(ship.id).target),goal,hold:450,catchUp:lead?ESCORT_CATCH_UP:undefined,dt:DT,soft:softTargets});cmd=keeper.hold(cmd,aims.get(cmd.target)?.blocked);}
     if(process.env.COMBAT_TRACE&&Math.round(t*30)%Number(process.env.COMBAT_TRACE_STEP??150)===0)console.log(nodeId,t.toFixed(0),'cap',(pilot.capacitor??0).toFixed(0),'near',near.length,'thr',cmd.thrust,'turn',(cmd.turn??0).toFixed(2),'yaw',pilot.yaw.toFixed(2),'fire',!!cmd.fire,'shots',(world().shots??[]).filter(s=>s.ownerId===pilot.id).length,'od',!!cmd.overdrive,'mode',decision?.mode??'-','tgt',decision?.target?.id?.split(':').slice(-2).join(':')??'-','pilot',pilot.x|0,pilot.y|0,pilot.z|0,'hp',(pilot.hull|0)+'/'+(pilot.armor|0)+'/'+(pilot.shield|0),[...hostiles,...wards].map(s=>s.id.split(':').slice(-2).join(':')+' '+s.hull.toFixed(1)+'/'+(s.armor??0).toFixed(0)+'/'+(s.shield??0).toFixed(0)+(s.destroyed?'X':'')+(s.missionWardState?' '+s.missionWardState:'')+'@'+(Math.hypot(s.x-pilot.x,s.y-pilot.y,s.z-pilot.z)|0)).join(' | '));
     // A gate hop (wardGateHop): the ward holds at the gate until this pilot's jump commits, so the pilot requests the jump the HUD sets
     // (as flyPath does), then leaves the helm to the gate autopilot.
@@ -305,7 +309,7 @@ export function navigationPoint(region,pilot,run,definitions,{view=missionSystem
   if(!target)return null;
   const world=region.get(target.systemId);if(!world)return null;
   const ship=target.entityId&&world.traffic.find(entry=>entry.id===target.entityId&&!entry.destroyed&&entry.hull>0);
-  if(ship)return roundPlanet(region,pilot,station?{systemId:target.systemId,x:ship.x,y:ship.y+80,z:ship.z-300,entity:true}
+  if(ship)return roundPlanet(region,pilot,station?{systemId:target.systemId,...(towStation(ship)??{x:ship.x,y:ship.y+80,z:ship.z-300}),entity:true}
     :{systemId:target.systemId,x:ship.x,y:ship.y,z:ship.z,entity:true,speed:Math.hypot(ship.vx??0,ship.vy??0,ship.vz??0)});
   const site=target.siteId&&world.sites.find(entry=>entry.id===target.siteId);
   if(site)return roundPlanet(region,pilot,{systemId:target.systemId,x:site.x,y:site.y,z:site.z,site:true});
@@ -379,7 +383,7 @@ function flyPath(region,pilot,run,systemId,previous,log,{definitions,path,model,
     else if(model&&near.length){
       const nearest=[...near].sort((a,b)=>Math.hypot(a.x-pilot.x,a.y-pilot.y,a.z-pilot.z)-Math.hypot(b.x-pilot.x,b.y-pilot.y,b.z-pilot.z))[0];
       cmd=keeper.hold(model.step(pilot,aims.get(nearest.id).target,t,DT),aims.get(nearest.id).blocked);
-    }else{stepped=bot.step(pilot,{hostiles:near.map(ship=>aims.get(ship.id).target),goal,hold:450,catchUp:wards.length?ESCORT_CATCH_UP:undefined,dt:DT});cmd=keeper.hold(stepped,aims.get(stepped.target)?.blocked);}
+    }else{stepped=formUp(pilot,goal,near)??bot.step(pilot,{hostiles:near.map(ship=>aims.get(ship.id).target),goal,hold:450,catchUp:wards.length?ESCORT_CATCH_UP:undefined,dt:DT});cmd=keeper.hold(stepped,aims.get(stepped.target)?.blocked);}
     // A gate hop (owner 2026-11-29, derived by the engine: wardGateHop): the ward holds at the gate until this pilot's jump commits, so a pilot who
     // has brought it there requests the jump like the jump button does, then leaves the helm to the gate autopilot (steering would cancel it).
     const hopTo=combatLeaves(node).map(item=>wardGateHop(run().definitionSnapshot,nodeId,item)).find(Boolean);
@@ -421,7 +425,7 @@ function playFlownRun(definition,{fromGate=false,loadout,human,definitions=sweep
     if(focus)region.measureFocus=true;
     // A measurement run seeds worlds made later too (hyperspace combat worlds): otherwise they draw from the process-wide default stream.
     if(seeded&&(focus||stopAt!==undefined))(region.worldHooks??=[]).push(seededWorldHook((human?.seed??modelOptions.seed??1)*7919+29));
-    addPilot(world,'ace','Ace',loadout);
+    addFittedPilot(world,'ace','Ace',loadout);
     const pilot=world.pilots.get('ace');pilot.legalId='seat:ace';pilot.account.credits=100000;
     if(rank>0)(pilot.account.combatRecord??={}).kills=combatRanks[rank].kills;// a pilot of this combat rank (generated combat contracts scale with it)
     if(level!==undefined)pilot.account.contractLevel=level;// a pilot at this contract level (never below the rank floor)
@@ -462,12 +466,14 @@ function playFlownRun(definition,{fromGate=false,loadout,human,definitions=sweep
         continue;
       }
       if(flownNode(node)){
-        const first=combatLeaves(node)[0],escape=escapeLeg(node),systemId=escape?.systemId??first.systemId??run().groups[first.group]?.systemId??node.enterOnArrival;
+        const first=combatLeaves(node)[0],escape=escapeLeg(node),systemId=escape?.systemId??first?.systemId??run().groups[first?.group??node.lure?.groups[0]]?.systemId??node.enterOnArrival;
         const carried=carriedWards;
         if(stopAt!==undefined&&run().node===stopAt)return {stopped:true,flights,region,pilot,run,systemId,previous:fromGate&&!escape?null:previous,carried,definitions,model,...chargeFields()};
         // A run for the gate always starts where the pilot is: from the gate it would be no run at all.
         const report=path&&combatLeaves(node).some(item=>item.type==='escort')?flyPath(region,pilot,run,systemId,fromGate?null:previous,flights,{definitions,path,model,charge})
           :fly(region,pilot,run,systemId,fromGate&&!escape?null:previous,flights,{definitions,human:pilotModel,model,carried,charge});
+        // The hunt leaves the pilot wherever it went, and the next step starts there.
+        if(node.lure&&!report.lost)previous={systemId,x:pilot.x,y:pilot.y,z:pilot.z,radius:0};
         if(report.lost)return {error:report.lost+' at '+report.nodeId,flights,region,pilot,run,...chargeFields()};
         if(run().stage==='active'&&run().node===report.nodeId)return {error:'node '+report.nodeId+' still active after '+report.seconds.toFixed(0)+' s of flying',flights,region,pilot,run};
         continue;
@@ -542,6 +548,11 @@ export function satisfyPlain(region,pilot,run,objective,charge=null){
       return {systemId:objective.systemId,x:objective.position[0],y:objective.position[1],z:objective.position[2],radius:objective.radius};}
     case 'dock':case 'deliver':case 'smuggle':{
       if(objective.type!=='dock'){const lot=run.cargo[objective.cargo];if(!(lot&&lot.carrier===missionPilotKey(pilot)))return null;}
+      if(!objective.portId){// a smuggle run that ends in open space
+        const [x,y,z]=openEndPosition(region,run,objective,pilot),end={systemId:objective.systemId,x,y,z};
+        if(!chargeLeg(region,pilot,run,end,charge,'smuggle '+objective.systemId))return null;
+        place(region,pilot,objective.systemId,{position:[x,y,z]});return {...end,radius:objective.radius};
+      }
       const site=region.get(objective.systemId).sites.find(entry=>entry.id===objective.portId);
       if(!chargeLeg(region,pilot,run,{systemId:objective.systemId,portId:objective.portId,x:site.x,y:site.y,z:site.z,docked:true},charge,objective.type+' '+objective.portId))return null;
       place(region,pilot,objective.systemId,{portId:objective.portId});
@@ -572,10 +583,11 @@ const median=values=>{if(!values.length)return null;const sorted=[...values].sor
  * row per combat node: {nodeId, runs, fought (a hostile was ever live: false for a node that is no fight, such as boarding a drifting derelict, which no band applies to), win (fraction of runs whose node was won), left (median fraction left over wins), ttk (median
  * seconds to the last kill over wins that killed everything)}.
  */
-export function measureDifficulty(definition,{loadout=STARTER_LOADOUT,seeds=20,fromGate=false,aimer=HUMAN_AIMER,assist=true,definitions,rank=0,focus=false}={}){
+export function measureDifficulty(definition,{loadout=STARTER_LOADOUT,seeds=20,fromGate=false,aimer=HUMAN_AIMER,assist=true,definitions,rank=0,focus=false,pilot=null}={}){
+  // `pilot:{skill}` flies the player model (pilot-model.mjs), which also marks targets and answers the bars a player sees; without it the older aimer flies.
   const rows=new Map(),results=[];
   for(let seed=1;seed<=seeds;seed++){
-    results.push(playFlown(definition,{fromGate,loadout,human:{aimer,seed,assist},definitions,rank,...(focus&&{focus})}));
+    results.push(playFlown(definition,{fromGate,loadout,...(pilot?{pilot:{...pilot,seed}}:{human:{aimer,seed,assist}}),definitions,rank,...(focus&&{focus})}));
   }
   const nodes=Object.entries(definition.nodes).filter(([,node])=>flownNode(node)).map(([id])=>id);
   const flown=new Set(results.flatMap(result=>result.flights.map(flight=>flight.nodeId)));

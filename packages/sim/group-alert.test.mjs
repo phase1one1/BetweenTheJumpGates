@@ -101,6 +101,21 @@ test('a lone champion sent after freighters turns on a pilot who shoots it from 
   }
 });
 
+test('a group that waits for a pilot (escortWaitSeconds) fights the one who shoots it from afar, and still leaves its ward alone',()=>{
+  const definition=structuredClone(bounties.find(job=>job.contract.scene==='shakedown'&&contractOpposition(job,10).length===2));let set=0;
+  for(const node of Object.values(definition.nodes))for(const effect of [...node.enter??[],...(node.events??[]).flatMap(event=>event.effects)])
+    if(effect.attackGroup==='haulers'&&effect.escortGraceSeconds!==undefined){effect.escortWaitSeconds=200;set++;}
+  assert.ok(set,'the order carries the wait');
+  const c=start(definition,10),pack=c.raiders(),ward=findMissionEntities(c.region,c.run,'haulers')[0];
+  // Near enough to set the raiders on the freighters, not near enough to have arrived.
+  c.at([ward.x,ward.y+2700,ward.z]);c.step(1);c.hit(pack[0]);c.step(1);
+  assert.ok(c.raiders().some(ship=>ship.aggressor==='ace'),'it fights back');
+  assert.ok(c.raiders().every(ship=>ship.missionEscortStaging&&!ship.missionEscortStaging.arrived),'the ward is still left alone');
+  // At the ward, a hit starts the fight at once as it does for any group.
+  c.at([ward.x,ward.y+100,ward.z]);c.step(.5);c.hit(c.raiders()[0]);c.step(.5);
+  assert.ok(c.raiders().every(ship=>!ship.missionEscortStaging));
+});
+
 test('a shakedown pack keeps a raider on the freighters whichever ship is hit, and the whole pack stops holding fire',()=>{
   for(const [level,count] of [[10,2],[14,3],[14,4]]){
     const definition=bounties.find(job=>job.contract.scene==='shakedown'&&contractOpposition(job,level).length===count);

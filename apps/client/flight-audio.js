@@ -22,6 +22,7 @@ import {currentAutomationSilent,mountVolumeSettings,soundtrackStore,volumeStore}
 import {mountSoundCredits} from './sound-credits.mjs';
 import {cueSound} from './signature-fx.mjs';
 import {createMusicPlayer} from './music/music-player.js';
+import {createDemolitionAudio} from './demolition-audio.mjs';
 import {activeShatter} from './strike-presentation.mjs';
 import {dbToGain,engineVoiceFor,explosionClass,ownSpace,spatialize,targets,whineGain,worldReach,worldRefs} from './audio-mix.mjs';
 // The Settings volume sliders are mounted as soon as the page has its mute toggle, before any audio exists.
@@ -96,6 +97,7 @@ export function createFlightAudio() {
   let wasDocked = false;
   let lastShotId = 0;
   let shotSystem;
+  const demolition=createDemolitionAudio((id,options)=>engine.play(id,options));
   const updateHostileAlarm=createHostileContactAlarm(id=>engine.play(id));
   const lowConditionAlarm=createLowConditionAlarm();
   const missileLockWarning=createMissileLockWarning();
@@ -351,7 +353,8 @@ export function createFlightAudio() {
       updateGate(state,pilot);
       vortices.update(state,pilot);
       const at = context.currentTime;
-      ambience.update(pilot?.docked && pilot.portId,section,state?.gateActivity?.phase==='open');
+      demolition.update(state);
+      ambience.update(pilot?.docked && pilot.portId,state?.emptyPort?'empty':section,state?.gateActivity?.phase==='open');
       const online=!!pilot && !pilot.docked && !pilot.trainingRecoverySeconds;
       const charge=online && (!pilot.jump || pilot.laneFlight)
         ? Math.max(pilot.chargeProgress || 0,...Object.values(pilot.weaponControls ?? {}).map(control=>control.chargeProgress || 0))
@@ -453,6 +456,11 @@ export function createFlightAudio() {
         }else if(action)engine.play('ui.'+action);
         for(const hit of impacts){
           if(hit.id<=lastImpactId || hit.playerDefeat)continue;
+          if(hit.layer==='part'){
+            const where=hitSpace(pilot,hit,'near');
+            if(where.gain>.01)engine.play('explosion.medium',{space:where});
+            continue;
+          }
           if(hit.layer==='blast'){
             // An area blast has no target of its own: one capital-class boom at its centre.
             const where=hitSpace(pilot,hit,'near');
@@ -500,6 +508,8 @@ export function createFlightAudio() {
       wasDocked=!!pilot.docked;
     },
     audition,
+    // The campaign record opens after the last flight: its closing music, and nothing else until it is closed.
+    closing(on){if(!disposed)music.closing(on);},
     get engine(){return engine;},
     get stage(){return stage;},
     get samples(){return samples;},

@@ -75,7 +75,7 @@ test('every Unique card on the dealer list and in storage shows its signature li
 
 test('core stats are chosen per category',()=>{
   const labels=id=>model(id).stats.map(row=>row.label);
-  assert.deepEqual(labels('laserHead'),['Damage','Range','Fire rate']);
+  assert.deepEqual(labels('laserHead'),['Damage per second','Range','Damage per shot']);
   assert.deepEqual(labels('courierDrive'),['Hyper rating','Lock range','Speed']);
   assert.deepEqual(labels('compactScreen'),['Capacity','Recharge']);
   assert.deepEqual(labels('ablativePlating'),['Armor']);

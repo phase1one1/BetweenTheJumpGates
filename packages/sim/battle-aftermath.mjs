@@ -48,7 +48,7 @@ export function recordBattleReport(world,clash,waves,reason){
     incident?incident[0].toUpperCase()+incident.slice(1):'Fleet engagement ends';
   const through=ships.filter(ship=>ship.departed).length;
   const adrift=ships.filter(ship=>ship.disabled&&!ship.departed&&ship.hull>0).length;
-  const survivors=[through?through+' reached the jumpgate.':'',adrift?adrift+' disabled in local space.':''].filter(Boolean);
+  const survivors=[through?through+' left the system.':'',adrift?adrift+' disabled in local space.':''].filter(Boolean);
   const body='Traffic control recorded the engagement before the groups broke contact.'+
     (scene?.cargo?' The '+scene.cargo+' '+battleCargoStatus(cargo)+'.':'')+
     (livePassengerPod(world,id)?' Traffic control received an escape pod signal.':'')+

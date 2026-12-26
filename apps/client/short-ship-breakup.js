@@ -1,6 +1,6 @@
 import {Matrix,Quaternion,Vector3} from '@babylonjs/core/Maths/math.vector.js';
 import {TransformNode} from '@babylonjs/core/Meshes/transformNode.js';
-import {clipSectionMaterials,placeSectionPlane,supportsSectionClips} from './hull-section-clips.js';
+import {boundsWithin,clipSectionMaterials,placeSectionPlane,supportsSectionClips,touchesCut} from './hull-section-clips.js';
 import {coolSection,wreckTravel} from './wreck-motion.mjs';
 
 const profiles={
@@ -32,25 +32,7 @@ function hullPart(mesh,inverse){
   const material=mesh.material;
   if(!mesh.isVisible||!mesh.isEnabled()||!mesh.geometry||mesh.billboardMode||!supportsSectionClips(material)||
     mesh.getClassName()!=='Mesh'||mesh.thinInstanceCount>0||material.disableDepthWrite||material.alpha<.95||effects.test(mesh.name))return null;
-  const relative=mesh.computeWorldMatrix(true).multiply(inverse);
-  const box=mesh.getBoundingInfo().boundingBox;
-  const min=new Vector3(Infinity,Infinity,Infinity),max=new Vector3(-Infinity,-Infinity,-Infinity),point=new Vector3();
-  for(const corner of box.vectors){
-    Vector3.TransformCoordinatesToRef(corner,relative,point);
-    min.minimizeInPlace(point);max.maximizeInPlace(point);
-  }
-  return {mesh,relative,min,max};
-}
-
-// A mesh is only copied into a piece that can contain it. A long continuous
-// skin may be shared, while a wingtip or nozzle stays with its single piece.
-function touchesCut(part,cut,sign){
-  if(!cut)return true;
-  const {n,point}=cut;
-  const x=sign*n.x>0?part.min.x:part.max.x;
-  const y=sign*n.y>0?part.min.y:part.max.y;
-  const z=sign*n.z>0?part.min.z:part.max.z;
-  return sign*(n.x*(x-point.x)+n.y*(y-point.y)+n.z*(z-point.z))<=0;
+  return {mesh,...boundsWithin(mesh,inverse)};
 }
 
 function planPieces(parts,count,random){

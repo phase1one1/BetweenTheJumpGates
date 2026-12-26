@@ -238,6 +238,7 @@ export function createKiloStation(scene,material,stationFinish){
   wind.parent=root;wind.position.set(mx,42.7,mz);
   root.setEnabled(false);
   return {
+    root,
     place(site){
       root.setEnabled(!!site);
       if(site){

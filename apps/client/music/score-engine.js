@@ -386,6 +386,29 @@ export function createScoreEngine(context,{output,cues,rotations,clock=()=>conte
       stats.stingers++;
       return true;
     },
+    // A scored cue on its own clock: `at` is the audio time of its first beat, which may already have passed. Whoever comes in late hears the
+    // notes that should still be sounding. The cue plays once, over silence, and fades between its two `fade` beats.
+    scored(id,at){
+      const cue=cues[id];
+      if(!cue||disposed)return false;
+      const now=clock(),free=Math.max(now,ramp.t1),compiled=compileCue(cue),step=compiled.secondsPerBeat,start=Math.max(at,now+.02);
+      if(stopped||ramp.v1<1){
+        // The bed may still be fading out: open the master again only when it has gone.
+        stopped=false;master.gain.setValueAtTime(1,free+.005);ramp={t0:free,v0:1,t1:free,v1:1};
+      }
+      const instance=createInstance(cue,start,1,0,0);instance.start=at;instance.scored=true;
+      if(at<now){
+        instance.pointer=compiled.events.findIndex(e=>at+e.beat*step>=now);instance.done=instance.pointer<0;
+        for(const e of compiled.events){const left=at+(e.beat+e.dur)*step-now;if(at+e.beat*step<now&&left>.4)addVoice(instance,e.stem,{...e,nudge:0,dur:left/step},now+.02);}
+      }
+      if(cue.fade)for(const g of [instance.gain.gain,instance.send.gain]){
+        const from=at+cue.fade[0]*step,to=at+cue.fade[1]*step;
+        if(to>now){g.setValueAtTime(instance.trim*Math.min(1,(to-Math.max(from,now))/(to-from)),Math.max(from,start));g.linearRampToValueAtTime(0,to);}
+      }
+      scheduleInstance(instance,now+lookahead);
+      return true;
+    },
+    endScored(fade=.6){for(const instance of instances)if(instance.scored&&instance.retireEnd===undefined)retire(instance,clock(),fade,true);},
     // Dip the whole score (hails, comms voice) by `db` for `seconds`.
     duck(seconds=2.6,db=-6){
       if(disposed)return;

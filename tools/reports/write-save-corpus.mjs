@@ -11,14 +11,18 @@ import {gzipSync} from 'node:zlib';
 import {fileURLToPath} from 'node:url';
 import {join} from 'node:path';
 import {openMemoryPilotCampaign,saveSeatKey} from '../../apps/server/sortie-save.mjs';
+import {eliteInstanceForBase} from '../../packages/sim/elite-instances.mjs';
 import {recordRescue} from '../../packages/sim/encounter-outcomes.mjs';
 import {civilianTheme} from '../../packages/sim/civilian-incidents.mjs';
 import {launchFrontierEncounter} from '../../packages/sim/frontier-encounters.mjs';
+import {launchStandingHunt} from '../../packages/sim/bounty-hunters.mjs';
+import {huntBands} from '../../packages/sim/standing-hunters.mjs';
 import {buildEncounterTransit} from '../../packages/sim/encounter-transit.mjs';
 import {seasonIncidents} from '../../packages/sim/encounter-seasons.mjs';
 import {attachRestrictedSystems} from '../../apps/server/restricted-systems.mjs';
 import {locate} from '../../packages/sim/regional.mjs';
 import {tick} from '../../packages/sim/flight.mjs';
+import {stampWorldWar} from '../../packages/sim/faction-war.mjs';
 import {deckFor,launchNext,tickDeck,recoverFighter,loseFighter} from '../../packages/sim/carrier-deck.mjs';
 import {member} from '../../packages/sim/fleet-roster.mjs';
 import {missionOrder,missionSystemView,advanceMissionSystem} from '../../packages/sim/mission-system.mjs';
@@ -36,7 +40,11 @@ import {grantChapterReset} from '../../packages/sim/pilot-training-resets.mjs';
 import {pilotTrainingXpForLevel} from '../../packages/sim/pilot-training.mjs';
 import {resolvePilotLoadoutSafe} from '../../packages/sim/flight-content.mjs';
 import {refreshTrainingPower} from '../../packages/sim/pilot-training-power.mjs';
+import {attachRewardLedger} from '../../apps/server/reward-ledger.mjs';
+import {attachMissionRewardAdapter} from '../../apps/server/mission-reward-adapter.mjs';
+import {poolMission} from '../../apps/server/reward-pool-fixture.mjs';
 import {definitions,newRegion,place,prepare,reaches,current,tickWorlds} from '../../packages/sim/mission-autoplay-support.mjs';
+import {openEndPosition} from '../../packages/sim/cover-pilot.mjs';
 
 const args=process.argv.slice(2);
 const option=name=>{const at=args.indexOf('--'+name);return at<0?undefined:(args[at+1]&&!args[at+1].startsWith('--')?args[at+1]:true);};
@@ -72,7 +80,7 @@ function satisfy(s,run,objective){
     case 'any':satisfy(s,run,objective.objectives[0]);return;
     case 'travel':place(region,pilot,objective.systemId,{position:objective.position});return;
     case 'dock':place(region,pilot,objective.systemId,{portId:objective.portId});return;
-    case 'deliver':case 'smuggle':{const lot=run.cargo[objective.cargo];if(lot&&lot.carrier===key)place(region,pilot,objective.systemId,{portId:objective.portId});return;}
+    case 'deliver':case 'smuggle':{const lot=run.cargo[objective.cargo];if(lot&&lot.carrier===key)place(region,pilot,objective.systemId,objective.portId?{portId:objective.portId}:{position:openEndPosition(region,run,objective,pilot)});return;}
     case 'supply':{
       const account=pilot.account;
       if(objective.commodityId==='ore')account.ore=Math.max(account.ore??0,objective.quantity);
@@ -80,7 +88,7 @@ function satisfy(s,run,objective){
       else(account.commodityCargo??={})[objective.commodityId]=Math.max(account.commodityCargo[objective.commodityId]??0,objective.quantity);
       place(region,pilot,objective.systemId,{portId:objective.portId});return;
     }
-    case 'destroy':case 'disable':case 'board':
+    case 'destroy':case 'disable':case 'down':case 'board':
       for(const ship of findMissionEntities(region,run,objective.group)){
         if(objective.type==='destroy'){ship.hull=0;ship.destroyed=true;}
         else{ship.disabled=true;ship.boardingState='disabled';ship.hull=Math.max(1,ship.hull*.1);if(objective.type==='board')ship.plundered=true;}
@@ -92,7 +100,13 @@ function satisfy(s,run,objective){
       if(wardGateHop(run.definitionSnapshot,run.node,objective))for(const ship of ships)ship.missionGateDone=true;
       return;
     }
-    case 'wait':case 'choice':case 'scan':case 'recover':return;
+    case 'wait':{
+      // A wait that names a place to watch from may need the pilot out of the dock (`enterOnArrival`).
+      const spot=run.definitionSnapshot.nodes[run.node].optional?.objective;
+      if(spot?.type==='travel')place(region,pilot,spot.systemId,{position:spot.position});
+      return;
+    }
+    case 'choice':case 'scan':case 'recover':return;
     default:throw Error('corpus generator does not know objective type '+objective.type);
   }
 }
@@ -108,7 +122,7 @@ function accept(s,definition,offered=definitions){
 }
 const runNow=s=>s.region.missionGraph.runs.at(-1);
 /** Plays a mission, optionally stopping at a named node or after a number of non-choice objectives. */
-function play(s,definition,{stopAtAction,stopAtNode}={}){
+function play(s,definition,{stopAtAction,stopAtNode,prefer=[]}={}){
   accept(s,definition);
   let actions=0;
   for(let step=0;step<6000;step++){
@@ -117,7 +131,7 @@ function play(s,definition,{stopAtAction,stopAtNode}={}){
     const node=run.definitionSnapshot.nodes[run.node];
     if(node.objective.type==='choice'){
       if(node.departureChoice)missionOrder(s.region,s.pilot,{runId:run.id,runRevision:run.revision,action:'requestDeparture'},definitions);
-      const candidates=node.choices.filter(choice=>reaches(run.definitionSnapshot,choice.next));
+      const candidates=node.choices.filter(choice=>reaches(run.definitionSnapshot,choice.next)).sort((a,b)=>prefer.includes(b.id)-prefer.includes(a.id));
       let taken=false;
       for(const choice of candidates.length?candidates:node.choices){
         for(let attempt=0;attempt<2&&!taken;attempt++){
@@ -131,6 +145,8 @@ function play(s,definition,{stopAtAction,stopAtNode}={}){
     }
     if(stopAtAction!==undefined&&actions>=stopAtAction)return run;
     actions++;
+    // A step whose encounter waits for an arrival starts when the pilot is there.
+    if(node.enterOnArrival&&run.clockStart===undefined){place(s.region,s.pilot,node.enterOnArrival,{position:[0,400,0]});advanceMissionSystem(s.region,.5,definitions);continue;}
     satisfy(s,run,node.objective);
     advanceMissionSystem(s.region,node.objective.type==='wait'||node.objective.type==='scan'?1:.5,definitions);
   }
@@ -138,8 +154,56 @@ function play(s,definition,{stopAtAction,stopAtNode}={}){
 }
 const mission=id=>definitions.find(definition=>definition.id===id)??(()=>{throw Error('no mission '+id);})();
 
+// ---- a fleet battle that is ending: the resistance raid on Narn has struck and runs, the occupiers are still there ------------------
+function raidEnding(){
+  const s=session('Witness'),flags={'canon.narnSurrender':true};
+  s.region.missionGraph.year=2259;Object.assign(s.region.missionGraph.flags??={},flags);
+  place(s.region,s.pilot,'narn',{position:[0,0,0]});
+  const world=s.region.get('narn');
+  stampWorldWar(world,2259,flags,false);
+  tick(world,.1);
+  Object.assign(world.clash,{count:1,timer:0});world.watchSeconds=100;
+  const raid=()=>world.fleetWaves.find(wave=>wave.clashId!==undefined&&wave.faction==='narn');
+  for(let t=0;t<120&&!raid()?.exit;t+=.1)tick(world,.1);
+  if(!raid()?.exit)throw Error('Expected a raid on its way out');
+  tick(world,.1);
+  return {s,world,raid:raid()};
+}
+
 // ---- scenarios -------------------------------------------------------------------------------------------------------------------
 const scenarios={
+  'battle-ending'(){return raidEnding().s.payload();},
+  // The same moment in a save from before one side held the field: every survivor queues at the gate, and no wave has an `exit`.
+  'battle-ending-gate-queue'(){
+    const {s,world,raid}=raidEnding();
+    for(const wave of world.fleetWaves)if(wave.exit){
+      delete wave.exit;
+      for(const ship of wave.members)if(!ship.destroyed){delete ship.coversRetreat;delete ship.missionVortex;Object.assign(ship,{withdrawal:'approach',gateOffset:0});}
+    }
+    Object.assign(world.clash,{endedAt:world.clash.elapsed-20,winner:'narn'});
+    for(const wave of world.fleetWaves)if(wave.clashId!==undefined&&wave!==raid)for(const ship of wave.members)if(!ship.destroyed)ship.retreating=true;
+    return s.payload();
+  },
+  // A finished chapter 2 that owes its unique (its list was empty then), chapters 1 and 3 paid with an Elite Unique each (one fitted to nothing in
+  // the locker, one still waiting at Babylon 5), a drawn prize on the result (an order), and a second run whose list is not drawn yet.
+  'chapter-unique-owed'(){
+    const s=session('Corpus Prize');dock(s);
+    attachRewardLedger(s.region,Buffer.alloc(32,7),undefined,{chapterUniques:{chapters:{}}});attachMissionRewardAdapter(s.region);
+    const finale=poolMission({id:'ch2-twilight',title:'The Long, Twilight Struggle',rewards:{pool:[{hull:'aurora',odds:100}],poolFrom:'the dock foreman'}}),next=poolMission();
+    s.region.missionOnline=new Set([missionPilotKey(s.pilot)]);
+    accept(s,finale,[finale,next]);
+    const run=runNow(s);
+    if(!missionOrder(s.region,s.pilot,{runId:run.id,runRevision:run.revision,action:'choose',choiceId:'done'},[finale,next]))throw Error('finale refused: '+s.region.missionGraph.notice);
+    if(s.pilot.account.chapterUniques?.owed.join()!=='2'||!s.pilot.account.items.some(item=>item.template==='aurora'))throw Error('prize or debt missing');
+    accept(s,next,[finale,next]);
+    const account=s.pilot.account,ledger=account.rewardLedger??={sequence:0,issued:{},pending:[]};
+    account.chapterUniques.given=[1,3];
+    account.items.push({...eliteInstanceForBase('courierDrive','drop-corpus-1'),acquisition:'The dock crew fitted it the night the President died. Nobody billed you.'});
+    const waiting={...eliteInstanceForBase('screen','drop-corpus-3'),acquisition:'Taken from a Minbari cruiser’s bulkhead before she went.'};
+    for(const number of [1,3])ledger.issued['chapter:'+number]=++ledger.sequence;
+    ledger.pending.push({sequence:ledger.sequence,key:'chapter:3',destination:'station',title:'Chapter 3',item:waiting,version:2});
+    return s.payload();
+  },
   'clinic-escort'(){
     const s=session('Clinic escort','vorchan-fleet');
     place(s.region,s.pilot,'epsilon',{position:[5100,2000,3000]});
@@ -192,6 +256,15 @@ const scenarios={
     s.pilot.account.hires[0].captainTier='veteran';
     Object.assign(s.pilot.account,{missionStanding:{earth:100,narn:-90},factionHonors:{earth:'defenseLaser_u'},
       hireSponsorshipDay:0,bountyChecks:{standing:140}});
+    return s.payload();
+  },
+  'standing-hunt'(){// a fleet still coming out of its jump point, and the saved gap behind it
+    const s=session('Hunted Pilot'),from=locate(s.region,'p1'),world=s.region.get('vesari_gate');
+    from.pilots.delete('p1');world.pilots.set('p1',s.pilot);
+    Object.assign(s.pilot,{docked:false,portId:null,x:world.gate.x*2.5,y:0,z:world.gate.z*2.5});
+    Object.assign(s.pilot.account,{missionStanding:{narn:-95},bountyChecks:{standing:900}});
+    launchStandingHunt(world,s.pilot,{faction:'narn',band:huntBands.at(-1)},()=>.5);
+    for(let i=0;i<30;i++)tick(world,1/30);
     return s.payload();
   },
   'encounter-receipt'(){
@@ -277,6 +350,44 @@ const scenarios={
     }
     throw Error('Narn customs scan did not escalate');
   },
+  // One missing person, on Sera's last leg: before version 22 beside a ferry with two ships after it, since then with Sera aboard, in sight of the cutter.
+  // 3.1 in the middle of the battle, with the second wave through the gate and the Churchill on the line.
+  'severed-dreams-battle'(){
+    const s=session('Corpus Churchill');
+    const run=play(s,mission('ch3-severed-dreams'),{stopAtNode:'secede'});
+    if(run.node!=='secede')throw Error('ch3-severed-dreams stopped at '+run.node);
+    place(s.region,s.pilot,'epsilon',{position:[660,1600,1010]});
+    for(let i=0;i<1200&&!(run.elapsed-run.clockStart>=61);i++)simulate(s,.1,.1);
+    if(run.node!=='secede'||run.stage!=='active')throw Error('the battle ended early at '+run.node);
+    return s.payload();
+  },
+  // 3.2 with Ledger Nine still running.
+  'ship-of-tears-intercept'(){
+    const s=session('Corpus Ledger Nine');
+    const run=play(s,mission('ch3-ship-of-tears'),{stopAtNode:'intercept'});
+    place(s.region,s.pilot,'riftwatch',{position:[0,4000,0]});simulate(s,10,.1);
+    if(run.node!=='intercept'||run.stage!=='active')throw Error('the intercept ended early at '+run.node);
+    return s.payload();
+  },
+  // The petition is aboard, at Tau Ceti, short of Cutter Anchorage.
+  'pier-petition'(){
+    const s=session('Corpus Petition');
+    const run=play(s,mission('side-pier'),{stopAtNode:'petition'});
+    if(run.node!=='petition')throw Error('side-pier stopped at '+run.node);
+    place(s.region,s.pilot,'wayfarer',{position:[1900,1500,2300]});simulate(s,10,.1);
+    if(run.node!=='petition'||run.stage!=='active')throw Error('the petition ended early at '+run.node);
+    return s.payload();
+  },
+  'missing-last-leg'(){
+    const s=session('Corpus Last Leg');
+    const run=play(s,mission('side-missing'),{stopAtNode:'sera'});
+    if(run.node!=='sera'||!missionOrder(s.region,s.pilot,{runId:run.id,runRevision:run.revision,action:'choose',choiceId:'fled'},definitions))throw Error('Sera did not come aboard');
+    const goal=run.definitionSnapshot.nodes.ferry.objective,at=goal.systemId??'wayfarer';
+    place(s.region,s.pilot,at,{position:at==='wayfarer'?[600,60,900]:[1918,600,4400]});
+    simulate(s,10,.1);
+    if(run.node!=='ferry'||run.stage!=='active')throw Error('the last leg ended early at '+run.node);
+    return s.payload();
+  },
   'gate-layout-overlap'(){
     const s=session('Corpus Gate Overlap');
     attachRestrictedSystems(s.region);
@@ -335,6 +446,50 @@ const scenarios={
     const run=play(s,mission('ch1-firing-line'),{stopAtAction:1});
     if(run.stage!=='active')throw Error('ch1-firing-line ended early');
     simulate(s,4);
+    return s.payload();
+  },
+  // 1.3 at Io, in the middle of the scan that keeps what it has read
+  'chrysalis-io'(){
+    const s=session('Corpus Io');
+    const run=play(s,mission('ch1-chrysalis'),{stopAtNode:'crates'});
+    if(run.node!=='crates')throw Error('ch1-chrysalis stopped at '+run.node);
+    const [crate]=findMissionEntities(s.region,run,'io-crates');
+    place(s.region,s.pilot,'sol',{position:[crate.x-200,crate.y,crate.z]});
+    simulate(s,20);
+    if(s.region.missionGraph.flags['ch1.ioScan']!=='stamp')throw Error('the scan did not begin');
+    return s.payload();
+  },
+  // 4.1, the last transport still climbing to the gate and the pilot beside her: on the pilot's line once her drive has died
+  'apotheosis-climb'(){
+    const s=session('Corpus Climb');
+    const run=play(s,mission('ch4-apotheosis'),{stopAtNode:'burn'});
+    if(run.node!=='burn')throw Error('ch4-apotheosis stopped at '+run.node);
+    for(let i=0;i<34;i++){
+      const [ship]=findMissionEntities(s.region,run,'coop-night-scale');
+      place(s.region,s.pilot,'kar_desh_belt',{position:[ship.x+200,ship.y,ship.z]});simulate(s,1);
+    }
+    if(run.node!=='burn')throw Error('the climb ended early');
+    return s.payload();
+  },
+  // 3.3 route N under way: the lifepods of the retired battlefield (made with the code before the rebuild), then the Neshara's boats
+  'shadow-dancing-rescue'(){
+    const s=session('Corpus Sector');
+    const run=play(s,mission('ch3-shadow-dancing'),{stopAtNode:'rescue'});
+    if(run.node!=='rescue')throw Error('ch3-shadow-dancing stopped at '+run.node);
+    const [pod]=findMissionEntities(s.region,run,'pods');
+    place(s.region,s.pilot,'silent_spire',{position:[pod.x+200,pod.y+60,pod.z]});
+    simulate(s,6,.1);
+    if(run.node!=='rescue')throw Error('the escort ended early at '+run.node);
+    return s.payload();
+  },
+  // 3.3 route N in the battle: two fighters on the Neshara, her clock running, her first boat out and the counts in the run's flags
+  'shadow-dancing-hold'(){
+    const s=session('Corpus Neshara');
+    const run=play(s,mission('ch3-shadow-dancing'),{stopAtNode:'hold'});
+    const [neshara]=findMissionEntities(s.region,run,'neshara');
+    place(s.region,s.pilot,'silent_spire',{position:[neshara.x+900,neshara.y+300,neshara.z]});
+    simulate(s,20,.1);
+    if(run.node!=='hold'||s.region.missionGraph.flags['ch3.neshara']!==1)throw Error('no boat is out at '+run.node);
     return s.payload();
   },
   // (d) a generated convoy contract with its ward mid-route
@@ -410,6 +565,15 @@ scenarios['word-of-mouth']=()=>{
   return saved;
 };
 
+// Word told to the Procyon regular under his old name (migration 2026-12-23-relay-technician).
+scenarios['relay-technician']=()=>{
+  const s=session('Corpus Relay Pilot');dock(s);
+  const saved=s.payload(),account=Object.values(saved.seats)[0].account;
+  account.word={held:{'night-repairs':{at:2259,settled:true,told:'Emil Dunn'}},threads:{},seen:[],primers:[],earned:{year:0,standing:{}}};
+  saved.appliedMigrations=(saved.appliedMigrations??[]).filter(id=>id!=='2026-12-23-relay-technician');
+  return saved;
+};
+
 // A convoy at its rendezvous under attack (2026-12-19): the freighters hold their lanes and wait for a berth, the first raiders are firing and
 // the second pack is still to come.
 scenarios['contract-convoy-raiders']=()=>{
@@ -425,6 +589,133 @@ scenarios['contract-convoy-raiders']=()=>{
   const ships=findMissionEntities(s.region,run,'relief');
   const state={stage:run.stage,stopped:ships.some(ship=>ship.missionStop?.arrived),engaged:run.groups['ambush'+(found.contract.route.length-1)]?.engaged};
   if(state.stage!=='active'||!state.stopped||!state.engaged)throw Error('the convoy is not under attack at its rendezvous: '+JSON.stringify(state));
+  return s.payload();
+};
+
+// Hiding beneath a moving column (2026-12-24): lifted off from a landing site that has a flag-dependent look, the hunters chasing, the scan under way.
+scenarios['under-cover']=()=>{
+  const s=session('Corpus Smuggler'),run=play(s,mission('ch5-veil'),{stopAtNode:'column'});
+  if(run.node!=='column')throw Error('did not reach the column');
+  const site=s.region.get('centauri_prime').sites.find(entry=>entry.id==='centauri_prime-surface');
+  place(s.region,s.pilot,'centauri_prime',{position:[site.x,site.y+300,site.z-300]});simulate(s,12,.1);
+  s.region.missionGraph.flags['ch5.palace']='burning';
+  if(!runNow(s).scanProgress)throw Error('no scan under way');
+  return s.payload();
+};
+
+// The last flight with the President under way, and a campaign finished on the cruiser's side of its last answer (2026-12-24).
+scenarios['fall-escort']=()=>{
+  const s=session('Corpus Farewell'),run=play(s,mission('ch5-fall'),{stopAtNode:'escort'});
+  if(run.node!=='escort')throw Error('did not reach the farewell flight');
+  const ship=findMissionEntities(s.region,run,'whitestar')[0];
+  place(s.region,s.pilot,'epsilon',{position:[ship.x+300,ship.y,ship.z-200]});simulate(s,20,.1);
+  if(runNow(s).stage!=='active'||runNow(s).node!=='escort')throw Error('the farewell flight ended early');
+  return s.payload();
+};
+scenarios['fall-want']=()=>{
+  const s=session('Corpus Purse'),run=play(s,mission('ch5-fall'),{prefer:['want','court']});
+  advanceMissionSystem(s.region,.5,definitions);
+  if(run.stage!=='success'||s.region.missionGraph.flags['ch5.forward']!=='want')throw Error('did not finish on the purse: '+run.stage);
+  return s.payload();
+};
+// The Narn council's scene, waiting where the pilot is docked (2026-12-25). Label council-before was written by the mission as it was, with the
+// council at the anchorage in orbit; the run finishes there on that definition.
+scenarios['narn-council']=()=>{
+  const s=session('Corpus Registrar'),run=play(s,mission('ch4-long-night'),{stopAtNode:'councilEnd',prefer:['council']});
+  if(run.node!=='councilEnd'||!s.pilot.docked)throw Error('did not land at the council');
+  return s.payload();
+};
+// The runaway telepath (5.1, 2026-12-24): lifted off with a passenger the Corps wants, the first flight of the pursuit in the air. Label
+// telepaths-before was written by the mission as it was, with the runaway behind the landing strut; the run finishes on that definition.
+scenarios['telepaths-run']=()=>{
+  const s=session('Corpus Telepath Runner'),run=play(s,mission('ch5-tragedy'),{stopAtNode:'run'});
+  if(run.node!=='run')throw Error('did not reach the run');
+  place(s.region,s.pilot,'epsilon',{position:[400,0,600]});simulate(s,8,.1);
+  if(!findMissionEntities(s.region,runNow(s),'departure-flight').length)throw Error('no pursuit in the air');
+  return s.payload();
+};
+// The same mission after its rebuild: half a minute into the night beside the outer lock, its lamp and windows lit.
+scenarios['telepaths-lock']=()=>{
+  const s=session('Corpus Lock Waiter'),run=play(s,mission('ch5-tragedy'),{stopAtNode:'lock'});
+  if(run.node!=='lock')throw Error('did not reach the lock');
+  place(s.region,s.pilot,'epsilon',{position:run.definitionSnapshot.nodes.lock.objective.position});simulate(s,32,.1);
+  if(runNow(s).node!=='lock'||!runNow(s).stationLights?.length)throw Error('no night at the lock');
+  return s.payload();
+};
+// 5.5 in the middle (2026-12-24), in whichever version the catalogue holds: over Centauri Prime, the bombardment under way.
+scenarios['movements-mid']=()=>{
+  const s=session('Corpus Courier'),run=play(s,mission('ch5-movements'),{stopAtNode:'lift'});
+  if(run.node!=='lift')throw Error('did not reach the family ships');
+  simulate(s,40,.1);
+  if(runNow(s).stage!=='active')throw Error('the run ended');
+  return s.payload();
+};
+
+// An operation in its second fight, a surrender offer still open, and captains on record (2026-12-22): one who got away and one who is finished.
+scenarios['contract-operation-rival']=()=>{
+  const s=session('Corpus Hunter');
+  const jobs=[0,1,2,3].flatMap(epoch=>generateMissionContracts('corpus-operation',2258,epoch));
+  const found=jobs.find(definition=>definition.contract.variant==='operation'),offer=jobs.find(definition=>definition.contract.twist==='surrender'&&definition.id!==found?.id);
+  if(!found||!offer)throw Error('no operation or no surrender contract to stage');
+  s.pilot.account.contractLevel=6;
+  const definitionsNow=[...definitions,found,offer];
+  const step=()=>advanceMissionSystem(s.region,.5,definitionsNow);
+  accept(s,offer,definitionsNow);const first=runNow(s);step();step();
+  for(const ship of findMissionEntities(s.region,first,offer.nodes.intercept.objective.group))Object.assign(ship,{shield:0,armor:0,hull:ship.maxHull*.3});
+  step();step();if(first.node!=='offer')throw Error('no offer: '+first.node);
+  accept(s,found,definitionsNow);const run=runNow(s);
+  for(let n=0;n<20&&run.node!=='hideout';n++){satisfy(s,run,found.nodes.patrol.objective);step();}
+  if(run.node!=='hideout'||run.stage!=='active'||first.stage!=='active')throw Error('not in the second fight: '+run.node+' '+first.stage);
+  const {captain}=jobs.find(definition=>definition.contract.rivals).contract;
+  s.pilot.account.rivals=[{name:captain.name,ship:captain.ship,systemId:'epsilon',level:6,contractId:'contract-intercept-station-0',epoch:0,meetings:1,state:'loose'},{name:'Oda Vance',state:'gone'}];
+  return s.payload();
+};
+
+// 5.2 The Ragged Edge (2026-12-24): the raid under way with the masked ship behind it (written before and after the rebuild), and the wait off
+// the pier in the middle of the second signal, with the lights of the port switched by the run.
+scenarios['ragged-raid']=()=>{
+  const s=session('Corpus Convoy'),run=play(s,mission('ch5-ragged-edge'),{stopAtNode:'raid'});
+  if(run.node!=='raid')throw Error('did not reach the raid');
+  simulate(s,16,.1);
+  if(run.node!=='raid'||!findMissionEntities(s.region,run,'dark').some(ship=>ship.shrouded))throw Error('no masked ship');
+  return s.payload();
+};
+scenarios['ragged-signal']=()=>{
+  const s=session('Corpus Lamp'),run=play(s,mission('ch5-ragged-edge'),{stopAtNode:'signal'});
+  if(run.node!=='signal')throw Error('did not reach the pier');
+  place(s.region,s.pilot,'zagros',{position:run.definitionSnapshot.nodes.signal.optional.objective.position});simulate(s,49,.1);
+  if(run.node!=='signal'||!run.stationLights?.length)throw Error('no lamp');
+  return s.payload();
+};
+
+// 2.1 in the middle of the bait (2026-12-25), in whichever version the catalogue holds: half a minute in sight of the hunters, one shot down.
+// Label mages-old was written while a hundred mages were counted by the second and the hunters came back 24 times.
+scenarios['mages-bait']=()=>{
+  const s=session('Corpus Decoy'),run=play(s,mission('ch2-geometry'),{stopAtNode:'bait'});
+  if(run.node!=='bait')throw Error('did not reach the bait');
+  for(let t=0;t<32;t+=.1){
+    const hunters=findMissionEntities(s.region,run,'trackers').filter(ship=>!ship.destroyed&&ship.hull>0);
+    if(t>=14&&hunters.length===3&&run.groups.trackers.ids.length===3)Object.assign(hunters[2],{hull:0,destroyed:true});
+    const at=hunters[0];
+    tickWorlds(s.region,.1);// the pilot is set beside a hunter between the two halves of a tick: nothing flies the ship here
+    if(at)Object.assign(s.pilot,{x:at.x+900,y:at.y,z:at.z,speed:200,shield:s.pilot.maxShield,hull:s.pilot.maxHull});
+    advanceMissionSystem(s.region,.1,definitions);
+  }
+  if(run.node!=='bait'||!run.lure?.lost.length||!run.counters?.mages)throw Error('not in the middle of the bait: '+run.node);
+  return s.payload();
+};
+// The same mission back at the berth, on the scene with Londo and the box (label mages-old: one card, before it became two).
+scenarios['mages-coat']=()=>{
+  const s=session('Corpus Boxholder'),run=play(s,mission('ch2-geometry'),{stopAtNode:'bait'});
+  for(let t=0;t<900&&run.stage==='active'&&run.node!=='coat';t+=.25){
+    const hunters=['trackers','late-trackers'].flatMap(group=>findMissionEntities(s.region,run,group)).filter(ship=>!ship.destroyed&&ship.hull>0),at=hunters[0];
+    if(run.node==='bait'&&at)Object.assign(s.pilot,{x:at.x+900,y:at.y,z:at.z,speed:200});
+    if(run.node==='chase')for(const ship of hunters)Object.assign(ship,{hull:0,destroyed:true});
+    if(run.node==='gather')satisfy(s,run,run.definitionSnapshot.nodes.gather.objective);
+    advanceMissionSystem(s.region,.25,definitions);
+  }
+  if(run.node!=='coat')throw Error('did not reach the ramp: '+run.node);
+  dock(s);advanceMissionSystem(s.region,.25,definitions);
   return s.payload();
 };
 
@@ -447,12 +738,22 @@ function stagePrimus(saved){
   return saved;
 }
 
+/** --stage-parts: a capital ship with shot-out and recovering parts (capital-parts.mjs) in the pilot's own system. */
+function stageParts(saved){
+  const world=Object.values(saved.worlds)[0];
+  (world.raiders??=[]).push({id:'corpus-parts-raider',hullId:'omega',name:'Omega destroyer',kind:'raider',x:-1500,y:640,z:1085,yaw:-2.96,pitch:0,vx:0,vy:0,vz:0,
+    maxHull:620,hull:400,maxArmor:295,armor:0,maxShield:360,shield:0,fleetFaction:'earth',legalRole:'raider',captainTier:'standard',creditStock:88,aggressor:null,alertSeconds:0,
+    partsRecover:60,partWear:{engines:.5,launchers:1},partRest:{launchers:42.5}});
+  return saved;
+}
+
 mkdirSync(outDir,{recursive:true});
 const only=option('only');
 for(const [name,make] of Object.entries(scenarios)){
   if(typeof only==='string'&&only!==name)continue;
   const saved=make();
   if(option('stage-primus')===true)stagePrimus(saved);
+  if(option('stage-parts')===true)stageParts(saved);
   let text=JSON.stringify(saved);
   const gz=text.length>1_000_000;
   const file=join(outDir,label+'-'+name+(gz?'.json.gz':'.json'));

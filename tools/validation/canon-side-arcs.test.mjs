@@ -20,12 +20,12 @@ test('What an elder owes: G’Kar speaks only to a pilot who sold the raider log
  assert.equal(branch(get('culture-house').nodes.deeds,2261,{'ch1.raiderLog':'garibaldi'}),'deedsWitness');
  assert.ok(missionDefinitions.find(d=>d.id==='culture-house').resources.reads.includes('flag:ch1.raiderLog'));
 });
-test('Mind War: Bester orders and Talia advises at the Corps fork; Talia speaks about Iona on arrival at Wayfarer',()=>{
+test('Mind War: Bester asks before the flight, Iona speaks as they arrive, and the pilot decides about Iona on the dock',()=>{
  const n=get('ch1-mind-war').nodes;
- assert.match(n.corps.text,/Bester:/);assert.match(n.corps.text,/Talia Winters/);
- assert.deepEqual(n.corps.choices.map(c=>[c.id,c.pull]),[['register','ambition'],['unregistered','order']]);
- assert.ok(n.crossing.hails.some(h=>/^Talia Winters/.test(h.speaker)&&h.trigger.kind==='presence'&&h.systemId==='wayfarer'));
- assert.equal(get('ch1-mind-war').requirements.maxYear,2258,'Talia and Bester in person are 2258 only here');
+ assert.match(n.corps.text,/Bester:/);assert.ok(n.corps.choices.every(c=>!c.pull),'nothing is decided before the escort');
+ assert.deepEqual(n.ramp.choices.map(c=>[c.id,c.pull]),[['register','ambition'],['unregistered','order']]);
+ assert.ok(n.crossing.hails.some(h=>/^Iona Vale/.test(h.speaker)&&/Talia Winters/.test(h.text)&&h.trigger.kind==='presence'&&h.systemId==='wayfarer'));
+ assert.equal(get('ch1-mind-war').requirements.maxYear,2258,'Mind War is set in 2258 only');
 });
 test('later recognition uses committed flags with neutral legacy fallbacks',()=>{
  const heard=(voices,flags,completed=[])=>voices.filter(v=>testMissionPredicate(v.when,{year:2259,flags,completed},{})).map(v=>v.text);
@@ -41,27 +41,28 @@ test('later recognition uses committed flags with neutral legacy fallbacks',()=>
  // (The telepath-home charter branches went with that mission, merged into 5.1 on 2026-12-03.)
 });
 // P5 chapter 2: the technomage exodus became 2.1 The Geometry of Shadows, directed by Elric and Ivanova.
-test('2.1: Elric directs the convoy, his own ship is invulnerable, the scout must not be killed, and both forks are ◇ against ◆',()=>{
+test('2.1: Elric asks, his own ship is invulnerable, the captain is the bait, and the one fork is ◇ against ◆',()=>{
  const m=get('ch2-geometry');
- assert.match(m.nodes.request.text,/Elric:/);assert.ok(m.nodes.convoy.hails.some(h=>/^Commander Susan Ivanova/.test(h.speaker)));
- const elric=m.nodes.convoy.enter.find(e=>e.group==='elric-ship');assert.equal(elric.ships[0].hullId,'technomage');assert.equal(elric.ships[0].invulnerable,true);
- // The rule is a target: escort the transport and disable (never destroy) the one scout; the hired guns may be destroyed.
- assert.equal(m.nodes.convoy.objective.type,'all');assert.deepEqual(m.nodes.convoy.objective.objectives.map(o=>[o.type,o.group]),[['escort','mages'],['disable','scout'],['escort','elric-ship']]);assert.equal(m.nodes.convoy.onFailure,'lost');
- assert.equal(m.nodes.convoy.enter.find(e=>e.group==='scout').ships.length,1,'one scout to spare');
- assert.deepEqual(m.nodes.navlog.choices.map(c=>[c.id,c.pull]),[['burn','order'],['keep','ambition']]);
- assert.deepEqual(m.nodes.gift.choices.map(c=>[c.id,c.pull]),[['answer','order'],['tool','ambition']]);
- assert.ok(m.nodes.gift.choices[0].effects.some(e=>e.type==='permit'&&e.permit==='haven'),'the answer is the haven token');
+ assert.match(m.nodes.request.text,/Elric:/);assert.ok(m.nodes.launch.events.some(e=>/^Commander Susan Ivanova/.test(e.hail?.speaker)));
+ const last=m.nodes.launch.enter.find(e=>e.group==='last-mages').ships,elric=last.find(ship=>ship.name==='Elric’s ship');assert.equal(elric.hullId,'technomage');assert.equal(elric.invulnerable,true);
+ assert.ok(last.every(ship=>ship.invulnerable||ship.scriptedHullFloor>0),'no technomage is lost, as in the episode');
+ assert.equal(m.nodes.bait.lure.prize,'last-mages');
+ assert.equal(m.nodes.gift,undefined,'the road and the gift are one choice');assert.deepEqual(m.nodes.navlog.choices.map(c=>[c.id,c.pull]),[['burn','order'],['keep','ambition']]);
+
+ assert.ok(m.nodes.navlog.choices[0].effects.some(e=>e.type==='permit'&&e.permit==='haven'),'erasing the road earns the haven token');
  assert.deepEqual(m.rewards.gearWhen,{flag:'ch2.elricGift',equals:'tool'},'the tool is the outfit');assert.equal(m.rewards.credits,320);
 });
 test('1.1 opening scene loads one governor and does not repeat it on ticks',()=>{
+ // The catalogue before the co-op policy; prize lists need the policy.
+ const raw=defs.map(({rewards:{pool:_pool,poolFrom:_from,gearWhen:_when,...rewards},...definition})=>({...definition,rewards}));
  const region=createRegion(),world=region.get('epsilon');addPilot(world,'pilot','pilot');const pilot=world.pilots.get('pilot');
  Object.assign(pilot,{docked:true,portId:'station',legalId:'pilot'});
- const state=initializeMissionSystem(region,defs);state.year=2258;
- assert.ok(missionOrder(region,pilot,{action:'accept',missionId:'ch1-firing-line'},defs));const run=state.runs.at(-1);
+ const state=initializeMissionSystem(region,raw);state.year=2258;
+ assert.ok(missionOrder(region,pilot,{action:'accept',missionId:'ch1-firing-line'},raw));const run=state.runs.at(-1);
  assert.equal(run.node,'charter');assert.equal(pilot.account.missionCargo,undefined);
- assert.ok(missionOrder(region,pilot,{action:'choose',runId:run.id,choiceId:'carry'},defs));
+ assert.ok(missionOrder(region,pilot,{action:'choose',runId:run.id,choiceId:'carry'},raw));
  assert.equal(run.node,'governor');assert.equal(pilot.account.missionCargo.id,'berth-governor');
  const cargo=structuredClone(pilot.account.missionCargo),generation=run.cargo['berth-governor'].generation;
- for(let i=0;i<5;i++)advanceMissionSystem(region,.1,defs);
+ for(let i=0;i<5;i++)advanceMissionSystem(region,.1,raw);
  assert.deepEqual(pilot.account.missionCargo,cargo);assert.deepEqual(Object.keys(run.cargo),['berth-governor']);assert.equal(run.cargo['berth-governor'].generation,generation);
 });

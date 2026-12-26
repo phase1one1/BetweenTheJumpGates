@@ -269,19 +269,27 @@ function equipIn(systemId,gradeId){
   return {world:next,pilot};
 }
 
-test('Cunningham Rescue Section: a failed breach leaves a salvageable wreck, no second attempt, once per 3 min',()=>{
+test('Cunningham Rescue Section: a first failure costs nothing, a second leaves a wreck instead of scuttling, once per 3 min',()=>{
   const {world,pilot}=equipIn('new_harbor','portMarines_u');
   world.randomPrize=()=>.99;
   const target=disabledPrize(pilot,world);
   fly(world,pilot,.1);Object.assign(pilot,{x:target.x,y:target.y,z:target.z-55,speed:5});
+  const cargo=target.cargoStock??target.stock;
   board(world,pilot,target,1000);
+  assert.equal(target.boardingState,'repelled');
+  assert.equal(target.scuttleMs,undefined,'no charges');
+  assert.equal(target.cargoStock??target.stock,cargo);
+  // The second breach, with the section ready again, keeps the team and the hull.
+  const first=world.targets.find(item=>item===target);first.scuttleMs=30000;
+  fly(world,pilot,181);Object.assign(pilot,{x:target.x,y:target.y,z:target.z-55,speed:5});
+  board(world,pilot,target,200000);
   assert.equal(target.boardingState,'wreck');
   assert.ok(target.hull>0&&!target.destroyed,'not scuttled');
-  assert.equal(world.impacts.filter(event=>event.blast).length,0);
+  assert.equal(world.impacts.filter(event=>event.layer==='destruction').length,0);
   assert.match(pilot.account.receipt,/Team recovered/);
   assert.match(pilot.traitCue.text,/team recovered/);
   const attempts=target.boardingAttempts;
-  boardPirate(world,pilot,{action:'plunder',targetId:target.id,attempt:attempts+1},5000);
+  boardPirate(world,pilot,{action:'plunder',targetId:target.id,attempt:attempts+1},250000);
   assert.equal(target.boardingState,'wreck','no further boarding attempt');
   assert.equal(snapshot(world).targets.find(item=>item.id===target.id).boardingState,'wreck');
   // A second failed breach inside the 3 min window scuttles as before.
@@ -289,8 +297,9 @@ test('Cunningham Rescue Section: a failed breach leaves a salvageable wreck, no 
   Object.assign(second,{id:'second-prize',x:target.x+400,hull:50,maxHull:500,boardable:true,disabled:true,boardingState:'disabled',boardingAttempts:0,stock:1,disableAttempts:1,boardingRetryAt:0});
   if(!world.targets.includes(second))world.targets.push(second);
   Object.assign(pilot,{x:second.x,y:second.y,z:second.z-55,speed:5});
-  board(world,pilot,second,9000);
-  assert.equal(second.boardingState,'scuttled','the rescue section is on cooldown');
+  board(world,pilot,second,260000);
+  assert.equal(second.boardingState,'repelled','the rescue section is on cooldown');
+  assert.ok(second.scuttleMs>0,'so the charges are armed');
 });
 
 test("G'Kar's Last Watch: a successful boarding takes one extra loot roll, once per 3 min",()=>{

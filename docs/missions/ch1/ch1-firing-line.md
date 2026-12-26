@@ -5,8 +5,8 @@
 | Canon event | The Narn raid on Ragesh III; raiders with Narn-supplied weapons hit traders near Babylon 5 (*Midnight on the Firing Line*, S1) |
 | Year, place | 2258; Babylon 5 (Epsilon) and New Harbor |
 | Contact | Mara Venn, Red Sector dock coordinator (`epsilon/station`, zone red, approach `person`) |
-| Directors | Ivanova (C&C), Garibaldi (flies with you, invulnerable), Vir Cotto (for Londo) |
-| Kind, version | campaign, `version: 12` |
+| Directors | Ivanova (C&C), Garibaldi (flies with you, invulnerable), Londo Mollari in person |
+| Kind, version | campaign, `version: 19` |
 
 ## Player fantasy
 You are the one honest pilot in Red Sector that people start to notice. The moment to remember: you jump home and find Garibaldi's Starfury already turning in on two raiders, and he tells you which one is yours.
@@ -15,23 +15,23 @@ You are the one honest pilot in Red Sector that people start to notice. The mome
 
 | Node | Player does | Sees and hears | Feeling | Threat, owner | Can fail by | Duration |
 |---|---|---|---|---|---|---|
-| `charter` | Continue ("I'll carry it") | Mara and the split governor; Ragesh III burning on the news feed | small job, big world | none | — | 30-60 s |
+| `charter` | Continue ("I'll carry it") | Mara and a picture of the split governor (the part itself is at New Harbor); Ragesh III burning on the news feed | small job, big world | none | — | 30-60 s |
 | `governor` | Undock, jump to New Harbor, dock with the governor | Ivanova clears you, harried by Ragesh politics | easy first flight, learning to jump | none | losing the cargo (ship destroyed) | 1-3 min |
-| `report` | **Fork A**: true report or the company's | Jessa in a splint: "Read it. Then sign what you read." | a quiet test of character | none | — | 30-90 s |
-| `trader` | Undock at New Harbor, jump home; escort Kettle Lamp from beside the gate, out round the far traffic beacon, to the station approach (15.9 km at her own 200 m/s, 80 s); fight the raiders on the way | At undock, Fork A answers: Jessa (the report is on the shift board) or the supervisor ("Jessa's claim didn't"). In Epsilon, Ivanova: Kettle Lamp's through, two raiders on her approach. Garibaldi, as you close to 1.2 km: he roughs them up, putting them down is on you | first real fight, with a legend at your wing | Four seconds after rendezvous, one standard Salt Jackal attacks the trader and one raider intercepts the escort. **Player** with help from Garibaldi | Kettle Lamp disabled or destroyed, or 7 min pass | about 70 s including the jump |
-| `log` | **Fork B**: weapons log to Garibaldi or sell it to Vir | Garibaldi: "Narn issue"; Vir's chit; Mara's voice line (Ostrand vouched for you, fast or slowly, per Fork A) | the first fork with canon weight | none | — | 30-90 s |
+| `report` | **Fork A**: true report or the company's | Gwen in a splint: "Read it. Then sign what you read." | a quiet test of character | none | — | 30-90 s |
+| `trader` | Undock at New Harbor, jump home; escort Kettle Lamp from beside the gate, out round the far traffic beacon, to the station approach (15.9 km at her own 200 m/s, 80 s). One raider stays on her. The other turns after 14 s and runs the other way: chase him, or stay | Fork A answers at undock; Ivanova; Garibaldi as you close, when the raider runs, and when he is stopped or gone; Kettle Lamp past the beacon | a choice made by flying | 1 Standard Salt Jackal on Kettle Lamp (**player**); 1 green runner who never fires | Kettle Lamp lost or late (7 min) | 2-4 min |
+| `log` | **Fork B**: weapons log to Garibaldi or sell it to Londo | Garibaldi: "Narn issue"; Londo at the bar, delighted; Garibaldi on the raider you stopped, if you stopped him; Mara's voice line per Fork A (Ostrand vouched for you at once; or she asked you to look, and you signed theirs) | the first fork with canon weight | none | — | 30-90 s |
 | `lost` / `traderLost` | Continue | Mara's silence / Garibaldi files his own report | regret | none | — | 30 s |
 
 ## Forks
 
 | Fork | Option | Mark | Why | Sets | Pays off |
 |---|---|---|---|---|---|
-| A `report` | `truth` File the true report | ◇ | the honest record; no canon camp | `ch1.report=true`; civilian +2; Mara +, Marek Ostrand + | `log` voice; *Holding the Pier* (dockers); 3.1 (Jessa at the clinic); 5.3 ledger |
-| | `company` Sign for 60 cr | ◆ | own interest | `ch1.report='company'`; +60 cr; Jessa − | same readers |
-| | `casting` Blame the casting, not the crew (needs the word `casting-fault`, Dina Holt at Vega) | ◇ | still the honest record; the detour buys both the claim and the bonus | `ch1.report=true`, `ch1.reportCasting=true`; +60 cr; civilian +2; Mara +, Marek Ostrand + | as `truth`; Pike and Dina Holt greet the pilot with it |
-| B `log` | `garibaldi` Give Garibaldi the log | ◇ | Sinclair's investigation (Vorlon camp, Garibaldi 2258-2260) | `ch1.raiderLog='garibaldi'`; Garibaldi + | *Elder* (no G'Kar jab); 5.3 |
-| | `londo` Sell it to Vir for 120 cr | ◆ | Centauri expansion (Londo, Shadow camp 2258-2260) | `ch1.raiderLog='londo'`; +120 cr; Londo + | *Elder* G'Kar voice; 5.3 |
-| | `receipt` Give Garibaldi the log and the bond receipt (needs the word `sealed-crates`, Oren Pike at New Harbor) | ◇ | Sinclair’s investigation (Vorlon camp) | `ch1.raiderLog='garibaldi'`, `ch1.bondReceipt=true`; +80 cr; Garibaldi + | as `garibaldi`; Sera Imani’s greeting |
+| A `report` | `truth` File the true report | ◇ | the honest record; no canon camp | `ch1.report=true`; civilian +4; Mara +, Marek Ostrand + | `log` voice; *Holding the Pier* (dockers); 3.1 (Gwen at the clinic); 5.3 ledger |
+| | `company` Sign for 150 cr | ◆ | own interest | `ch1.report='company'`; +150 cr; civilian −3; Gwen − | same readers |
+| | `casting` Blame the casting, not the crew (needs the word `casting-fault`, Dina Holt at Vega) | ◇ | still the honest record; the detour buys both the claim and the bonus | `ch1.report=true`, `ch1.reportCasting=true`; +60 cr; civilian +4; Mara +, Marek Ostrand + | as `truth`; Pike and Dina Holt greet the pilot with it |
+| B `log` | `garibaldi` Give Garibaldi the log | ◇ | Sinclair's investigation (Vorlon camp, Garibaldi 2258-2260) | `ch1.raiderLog='garibaldi'`; Earth +8, Centauri −3 (Londo watches you do it); Garibaldi + | *Elder* (no G'Kar jab); 5.3 |
+| | `londo` Sell it to Londo for 120 cr | ◆ | Centauri expansion (Londo, Shadow camp 2258-2260) | `ch1.raiderLog='londo'`; +120 cr; Centauri +8, Narn −3 (G’Kar hears); Londo + | *Elder* G'Kar voice; 5.3 |
+| | `receipt` Give Garibaldi the log and the bond receipt (needs the word `sealed-crates`, Oren Pike at New Harbor) | ◇ | Sinclair’s investigation (Vorlon camp) | `ch1.raiderLog='garibaldi'`, `ch1.bondReceipt=true`; +80 cr; Earth +8, Centauri −3; Garibaldi + | as `garibaldi`; Sera Imani’s greeting |
 
 Both forks pass the canon-camp rule and the audit's proposed camp lists. The captain does not decide Ragesh: "your log is one page in it."
 
@@ -39,7 +39,7 @@ Both forks pass the canon-camp rule and the audit's proposed camp lists. The cap
 
 | Outcome | Credits | Other |
 |---|---|---|
-| Success | 150 + 60 (A ◆) + 120 (B ◆) | Blue Sector access; civilian +2 (A ◇); pull +2 per fork to the chosen side; remembers per fork |
+| Success | 150 + 60 (A ◆) + 120 (B ◆) | Blue Sector access; standing per fork; pull +2 per fork to the chosen side; remembers per fork |
 | Failure (governor lost or trader lost) | 0 (+60 if Fork A ◆ was taken before the trader was lost) | Blue Sector access still opens; Fork A pull +1 to each side |
 
 ## Experience
@@ -69,7 +69,7 @@ Storyboard of v6 (2026-12-02, 4 paths): no-fire loses Kettle Lamp (disabled at a
 
 1. **Fixed (v6): the fight starts with the player.** `escortGraceSeconds: 4` on `lane-jackals` (they hold until the wing reaches Kettle Lamp, then 4 s), and Kettle Lamp's `route.speed` 52 → 34, and later 32. Whether she gets home when the player never fires is left to the owner’s playtest (2026-12-19): the card expects either result, and her speed stays 32. **Changed 2026-12-19 (v12, escort speed review):** she flies at her hull’s own 200 m/s over 15.9 km, round a waypoint at the far traffic beacon, and the two raiders wait 4.6 km down her way, 0.9 km off it. One is standard and one green (they were veteran and standard): at 200 m/s she leaves a pilot who stops to dogfight behind, and with the old pair a fighting pilot nearly always lost her. **The escort needs the pilot (owner 2026-12-19).** The long way round gives two raiders time to stop her, so she is lost if the pilot never fires (`packages/sim/escort-needs-pilot.test.mjs`).
 2. **Fixed (v6): the words match the geometry.** The raiders wait on her approach, ahead of her, and the node text, Ivanova and Garibaldi now say so. Garibaldi's trigger is 1,200 m, so he speaks as you close, not at the gate.
-3. **Fixed (v6): Fork A answers back in flight** at undock in New Harbor (Jessa, or the shift supervisor). Fork B ends the mission; it answers back in *What an elder owes* (G'Kar) and later chapters.
+3. **Fixed (v6): Fork A answers back in flight** at undock in New Harbor (Gwen, or the shift supervisor). Fork B ends the mission; it answers back in *What an elder owes* (G'Kar) and later chapters.
 4. **New (v6): the secret.** A dark freighter, the *Low Ember*, sits invulnerable 1.5 km off the New Harbor lane. Flying within 600 m fires a sensor hail and sets `secret.ch1.lowEmber`; Garibaldi mentions it in `log`. It has no objective, and the bot never goes near it.
 5. The storyboard's "Garibaldi inside sensor range" flag is a tool artefact (he only softens: 0 kills, 0 disables; proposal 14c). The 30 s of dead air is the jump home (proposal 14b).
 6. `governor` and `log` are not flown (no fight). The debrief claims are guaranteed by the escort's success.
@@ -81,12 +81,12 @@ Storyboard of v6 (2026-12-02, 4 paths): no-fire loses Kettle Lamp (disabled at a
   "plants": [
     {
       "flag": "ch1.report",
-      "meaning": "true: you filed the honest report on the loader governor; company: you signed the company version for 60 cr",
+      "meaning": "true: you filed the honest report on the loader governor; company: you signed the company version for 150 cr",
       "payoff": "in-mission trader undock hail and log voice (Mara); ch3-severed-dreams and side-pier voices"
     },
     {
       "flag": "ch1.raiderLog",
-      "meaning": "garibaldi: the Narn weapons log went to Sinclair's file; londo: you sold it to Vir",
+      "meaning": "garibaldi: the Narn weapons log went to Sinclair's file; londo: you sold it to Londo",
       "payoff": "side-elder rite (G'Kar voice); planned 5.3 ledger"
     },
     {

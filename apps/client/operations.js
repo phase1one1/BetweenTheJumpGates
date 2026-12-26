@@ -4,7 +4,7 @@ import {createDuelHail} from './duel-hail.js';
 import {createDistressRadio} from './distress-radio.js';
 import {nextChampionGreeting} from './champion-greeting.js';
 import {createNoticeMemory} from './notice-memory.mjs';
-import {createMissionHailQueue,isBattleHail} from './mission-hail-queue.mjs';
+import {createEarlierLines,createMissionHailQueue,isBattleHail} from './mission-hail-queue.mjs';
 import {createFlightRadioHud} from './flight-radio-hud.js';
 import {radioPreference} from './radio-presentation.mjs';
 import {createHiredRadio} from './hired-radio.js';
@@ -26,7 +26,7 @@ export function createOperations({send,sendDuel,pause,selected,radio,plot,naviga
   const trade=get('hailTrade'),parley=createParleyUi(readback,list,send,radio),duels=createDuelHail(sendDuel,openComms,radio,memory);
   const distress=createDistressRadio(openComms,send,radio,plot,memory);
   const orders=get('missionOrders'),options=get('missionOptions');
-  const missionHails=createMissionHailQueue();
+  const missionHails=createMissionHailQueue(),earlierLines=createEarlierLines();
   const hud=createFlightRadioHud(get('hud'),{focusFlight:()=>get('space').focus({preventScroll:true}),play:playTransmission});
   const replyHunter=get('replyHunter');
   let hunter;
@@ -215,7 +215,8 @@ export function createOperations({send,sendDuel,pause,selected,radio,plot,naviga
   function renderRadio(){
     if(!latest)return;
     const [state,pilot]=latest,now=Date.now();
-    const canShow=!pilot.docked&&!pilot.jump&&!pilot.trainingRecoverySeconds;
+    // On a flown hyperspace lane the calls from the systems it passes still come in.
+    const canShow=!pilot.docked&&(!pilot.jump||state.hyper?.state==='lane'&&!state.hyper.dropping)&&!pilot.trainingRecoverySeconds;
     const mission=missionHails.update(state.missionHails,canShow,!!choice||!!beat?.dialogue,transmissionPreference());
     if(!canShow){hud.render();readback.dataset.mirrored='false';return;}
     const lines=mission.message?.lines??[];
@@ -225,9 +226,10 @@ export function createOperations({send,sendDuel,pause,selected,radio,plot,naviga
     const callView=call&&{id:'pilot:'+call.id+':'+call.until,speaker:call.name,text:'Requesting contact on the local flight channel.',
       readback:call.name+' · Requesting contact on the local flight channel.',channel:'direct',controls:answer};
     const duel=duels.hail();
-    const rescue=distress.hail();
+    // A step that asks for silence (its `radio` is clear): a relayed mayday or a captain's greeting waits until it is over.
+    const quiet=state.missionSystem?.active?.radio==='clear',rescue=quiet?undefined:distress.hail();
     if(rescue&&rescue.id!==distressId){distressId=rescue.id;distressUntil=now+12000;}
-    const warrant=hunter&&{id:'warrant:'+hunter.id,source:'warrant',speaker:hunter.name,title:'Incoming demand',
+    const warrant=hunter&&{id:'warrant:'+(hunter.bountyContract??hunter.id),source:'warrant',speaker:hunter.name,title:'Incoming demand',
       text:hunter.bountyHail||'Local warrant confirmed. Hail to negotiate a payoff.',faction:hunter.faction,channel:'direct',controls:replyHunter};
     if(warrant&&warrant.id!==hunterId){hunterId=warrant.id;hunterUntil=now+12000;}
     if(reply?.expiresAt<=now)reply=undefined;
@@ -237,7 +239,7 @@ export function createOperations({send,sendDuel,pause,selected,radio,plot,naviga
       missionView(scripted),now<distressUntil&&rescue,now<hunterUntil&&warrant,missionView(ambient),rescue,warrant,!dialog.open&&duel,tradeHail,champion]
       .find(row=>row&&!dismissed.has(row.id));
     // A fleet entering together gets one voice. A snapshot gap or a dock cycle does not replay a captain's introduction.
-    if(!hail&&!beat?.dialogue&&!dialog.open){
+    if(!hail&&!quiet&&!beat?.dialogue&&!dialog.open){
       const first=nextChampionGreeting([state.targets,state.traffic],heard);
       if(first){
         if(heard.size>=128)heard.delete(heard.values().next().value);
@@ -256,7 +258,8 @@ export function createOperations({send,sendDuel,pause,selected,radio,plot,naviga
         renderRadio();
       }};
     }
-    hud.render(hail);
+    // A choice, a scene or a call has the box to itself.
+    hud.render(hail,hail&&scripted&&hail.id===scripted.id?earlierLines(lines,scripted,now):[]);
   }
   function update(state,pilot,destination,focus,story={}){
     if(lastSystem!==state.systemId){reset();lastSystem=state.systemId;}

@@ -6,6 +6,7 @@ import {join} from 'node:path';
 import {createDiagLog,diagLogPath,cleanClientRecord,MAX_BYTES} from './diag-log.mjs';
 
 const lines=async log=>{await log.flush();return readFileSync(log.file,'utf8').trim().split('\n').map(line=>JSON.parse(line));};
+const nextFire=()=>new Promise(setImmediate); // the steps of one timer fire all run before this
 function setup(extra={}){
   const dir=mkdtempSync(join(tmpdir(),'b5-diag-'));
   const env={B5_DIAG_DIR:dir,B5_DEV_SAVE:'my save/../x',...extra};
@@ -68,14 +69,36 @@ test('time between server ticks is measured separately from callback runtime',as
   const log=createDiagLog({env});
   t.mock.method(performance,'now',()=>time);
   const tick=log.timeTick(duration=>{time+=duration;});
-  tick(180);
+  tick(180);await nextFire();
   time+=33;
-  tick(5);
+  tick(5);await nextFire();
   time+=600;
   tick(5);
   const rows=await lines(log);
   assert.deepEqual(rows.map(({kind,durationMs})=>[kind,durationMs]),[
     ['server-tick',180],['server-tick-gap',600]
+  ]);
+});
+
+test('rooms that step in one timer fire share one line, and a replay that takes the time is named',async t=>{
+  const {env,done}=setup();
+  t.after(done);
+  let time=0;
+  t.mock.method(performance,'now',()=>time);
+  const spend=duration=>{time+=duration;},campaign=createDiagLog({env,room:'epsilon'}),replay=createDiagLog({env,room:'campaign-replay'});
+  const a=campaign.timeTick(spend),b=replay.timeTick(spend);
+  // Each room alone stays under the limit; together they hold the process up.
+  a(30);a(30);b(40);b(40);await nextFire();
+  time+=20;a(30);b(40);await nextFire();
+  // A room that opens after a quiet hour is no stall, and an error in a step still closes its fire.
+  time+=3_600_000;replay.timeTick(spend)(5);await nextFire();
+  const broken=campaign.timeTick(()=>{time+=150;throw new Error('step');});assert.throws(broken,/step/);await nextFire();
+  campaign.serverError(new Error('x'),'tick');
+  const rows=await lines(campaign);
+  assert.deepEqual(rows.map(({kind,room,durationMs,steps,rooms})=>[kind,room,durationMs,steps,rooms]),[
+    ['server-tick','campaign-replay',140,4,{'campaign-replay':80,epsilon:60}],
+    ['server-tick','epsilon',150,1,undefined],
+    ['server-error','epsilon',undefined,undefined,undefined]
   ]);
 });
 

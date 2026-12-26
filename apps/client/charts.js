@@ -5,7 +5,7 @@ import {createMap} from './galaxy-map.js';
 import {standingMarker} from './standing-overlay.mjs';
 import {friendChips} from './friend-chips.mjs';
 import {bestRecordedSale} from './trade-route.mjs';
-import {compactLinks,compactMarks as marksForState,itinerary,reachableSystems} from './chart-routes.mjs';
+import {compactLinks,roadLinks,compactMarks as marksForState,itinerary,reachableSystems} from './chart-routes.mjs';
 export {itinerary} from './chart-routes.mjs';
 import {influenceSegments,influenceLines,influenceAriaLabel,badgeText,warChipText,warAriaLabel,factionLabel,influenceColors} from './influence-chart.mjs';
 import {chartReports,chartSupplyText,courseAdvice} from './chart-alerts.mjs';
@@ -328,7 +328,7 @@ export function createCharts(plot,resumeObjective,navigationObjective,courseApi=
     if(!opening && !dialog.open)return;
     personal=state.pilots?.find(p=>p.account)?.account??personal;
     const next=navigationObjective(state);
-    const links=[...scanLinks(state),...recordedLinks,...compactLinks(state)];
+    const links=[...scanLinks(state),...recordedLinks,...compactLinks(state),...roadLinks(state)];
     const chips=friendChips(state.roster,id=>systemNames[id] ?? id);
     // A held compact (or the haven authorization) marks the end of its road on the chart (owner 2026-11-29).
     compactMarks=marksForState(state);
@@ -382,7 +382,7 @@ export function createCharts(plot,resumeObjective,navigationObjective,courseApi=
     arrived(state) {
       origin=state.systemId;routes=state.routes;
       if(!plotted)return;
-      const path=itinerary(origin,plotted,routes,[...scanLinks(state),...recordedLinks,...compactLinks(state)]);
+      const path=itinerary(origin,plotted,routes,[...scanLinks(state),...recordedLinks,...compactLinks(state),...roadLinks(state)]);
       if(path.length>1)plot('gate',path[1]);
       else {
         if(path.length===1){

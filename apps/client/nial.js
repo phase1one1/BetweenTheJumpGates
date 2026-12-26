@@ -3,23 +3,27 @@ import {Color3} from '@babylonjs/core/Maths/math.color.js';
 import {Mesh} from '@babylonjs/core/Meshes/mesh.js';
 import {MeshBuilder} from '@babylonjs/core/Meshes/meshBuilder.js';
 import {VertexData} from '@babylonjs/core/Meshes/mesh.vertexData.js';
-import {DynamicTexture} from '@babylonjs/core/Materials/Textures/dynamicTexture.js';
 import {StandardMaterial} from '@babylonjs/core/Materials/standardMaterial.js';
 import {TransformNode} from '@babylonjs/core/Meshes/transformNode.js';
+import {canvasTexture} from './hull-canvas.js';
 
 const cached=new WeakMap();
+// Written as pixel data: a fillRect per pixel took a quarter of a second.
+export function tigerBanding(ctx,w,h){
+  const img=ctx.createImageData(w,h);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const wave=Math.sin(y*.091+1.2*Math.sin(x*.022)+.5*Math.sin(x*.061));
+    const stripe=Math.pow(Math.max(0,wave),5),grain=((x*13+y*37)%19)/19;
+    const tone=151-31*stripe+grain*7,i=(y*w+x)*4;
+    img.data[i]=tone*.88;img.data[i+1]=tone*.83;img.data[i+2]=tone+29;img.data[i+3]=255;
+  }
+  ctx.putImageData(img,0,0);
+}
 function finishes(scene){
   if(cached.has(scene))return cached.get(scene);
   const armor=new StandardMaterial('Nial living ceramic',scene);
-  const texture=new DynamicTexture('Nial tiger banding',512,scene,true),ctx=texture.getContext();
-  for(let y=0;y<512;y++)for(let x=0;x<512;x++){
-    const wave=Math.sin(y*.091+1.2*Math.sin(x*.022)+.5*Math.sin(x*.061));
-    const stripe=Math.pow(Math.max(0,wave),5),grain=((x*13+y*37)%19)/19;
-    const tone=151-31*stripe+grain*7;
-    ctx.fillStyle='rgb('+(tone*.88)+','+(tone*.83)+','+(tone+29)+')';
-    ctx.fillRect(x,y,1,1);
-  }
-  texture.update(false);armor.diffuseTexture=texture;armor.specularColor=new Color3(.28,.29,.36);armor.specularPower=45;
+  armor.diffuseTexture=canvasTexture(scene,'Nial tiger banding',512,512,tigerBanding,false,false);
+  armor.specularColor=new Color3(.28,.29,.36);armor.specularPower=45;
   const glass=new StandardMaterial('Nial obsidian canopy',scene);
   glass.diffuseColor=Color3.FromHexString('#080b16');glass.specularColor=Color3.FromHexString('#555c78');glass.specularPower=85;
   const dark=new StandardMaterial('Nial recessed nozzles',scene);dark.diffuseColor=Color3.FromHexString('#101526');

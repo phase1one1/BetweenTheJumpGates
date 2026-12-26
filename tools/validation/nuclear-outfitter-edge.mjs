@@ -17,7 +17,7 @@ try {
   await page.waitFor(`[...document.querySelectorAll('button')].some(b=>b.offsetParent&&b.innerText.trim().startsWith('Outfitter'))`, 30000);
   c('open Outfitter', await page.clickText('Outfitter'));
   c('workspace', await page.waitForSelector('.outfitter-workspace', 20000)); await sleep(800);
-  await page.js(`[...document.querySelectorAll('.outfitter-source-tabs [role=tab]')].find(b=>b.innerText.trim()==='Ship locker')?.click()`); await sleep(600);
+  await page.js(`[...document.querySelectorAll('.outfitter-source-tabs [role=tab]')].find(b=>b.innerText.trim().startsWith('Ship locker'))?.click()`); await sleep(600);
   const unique = await page.js(`document.querySelector('#outfitter-owned-panel [data-source=ship] .eq-tile[data-item-id="anvil-unique"]')?.dataset.itemId ?? null`);
   await page.click(`#outfitter-owned-panel [data-source=ship] .eq-tile[data-item-id="${unique ?? 'anvil-unique'}"]`); await sleep(800);
   await page.js(`document.querySelector('#eq-inspector-ship')?.scrollIntoView({block:'center'})`); await sleep(400);

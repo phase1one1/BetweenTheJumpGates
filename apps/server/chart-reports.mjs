@@ -77,7 +77,8 @@ function trafficReport(world,navy){
 // Show the effect on local conditions, never who caused it. A cycle count marks
 // the next change when several jobs with different expiry dates overlap.
 function conditions(graph,id,rows,world){
-  const next=rows.reduce((soonest,row)=>Math.min(soonest,row.untilEpoch),rows[0].untilEpoch)-(graph.contractEpoch??0);
+  // A change that lasts until the year ends has no cycle count.
+  const cycles=rows.filter(row=>row.untilEpoch!==undefined).map(row=>row.untilEpoch),next=cycles.length?Math.min(...cycles)-(graph.contractEpoch??0):undefined;
   const security=securityOf(graph,id);
   const prices=[],seen=new Set();
   for(const row of rows){
@@ -90,7 +91,7 @@ function conditions(graph,id,rows,world){
     if(pct&&Number.isFinite(pct))prices.push({name:row.commodityName,pct});
     if(prices.length===2)break;
   }
-  return security||prices.length?{next,security,prices}:null;
+  return security||prices.length?{...(next!==undefined&&{next}),security,prices}:null;
 }
 
 export function systemStanceFor(region,pilot,currentSystemId){

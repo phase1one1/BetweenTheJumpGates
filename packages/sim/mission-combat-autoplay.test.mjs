@@ -9,12 +9,13 @@
 //     bound on human aim, so a mission this bot cannot win with a starter ship is flagged as unwinnable and listed in `unwinnable` below
 //     with the reason, never silently skipped.
 //  2. Difficulty (mission design plan 9a): every story fight of a definition that declares `chapter` is flown by the human model with aim
-//     assist on (aim-assist-eval.mjs) over DIFFICULTY_SEEDS seeds, in the chapter's expected ships and in the starter Meridian, and checked
-//     against the chapter's band (win rate, median hull left, median time to kill) and the Meridian floor (winnable with 40 % left).
+//     assist on (aim-assist-eval.mjs) over DIFFICULTY_SEEDS seeds, in the chapter's benchmark ship (benchmarkFit), and checked against the
+//     chapter's band (win rate, median hull left, median time to kill).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {playedDefinitions as definitions,wholeSuite} from './mission-autoplay-support.mjs';
 import {combatLeaves,playFlown,measureDifficulty,bandProblems,benchmarkFit,difficultyBands,STARTER_LOADOUT,pct} from './mission-combat-flight.mjs';
+import {loadoutName} from './benchmark-loadouts.mjs';
 
 const combatDefinitions=definitions.filter(definition=>Object.values(definition.nodes).some(node=>combatLeaves(node).length));
 if(combatDefinitions.some(m=>m.id==='ch4-endgame'))
@@ -25,7 +26,9 @@ const DIFFICULTY_SEEDS=Number(process.env.DIFFICULTY_SEEDS??10);
 // Missions the bot cannot win, with the cause. Empty when every combat mission is winnable.
 // A todo still runs, so the day the mission (or the bot) is fixed the test starts passing and the entry can go.
 const unwinnable=new Map([
-  ['side-missing','single-seed flown run in the starter Meridian dies at ferry after 15 s; not a spike: the Meridian rows swing between win 50% and 100% with hull left 36-76% (marginal Meridian floor, see the difficulty todo), the stronger ships win at 90-100%'],
+  ['ch4-into-the-fire','screen runs out of its 200 s with a flight leader left, hull untouched: the plain bot shoots the nearest ship. The player model won 1 of 3 (2026-12-25), as on the card (average 1 of 6). Owner playtest pending'],
+  ['ch4-darkness-light','the plain bot never marks a destroyer, and the fleet can only hurt a marked one (line): it dies after 52 s. The player model marks and wins 3 of 3 with 53 to 72 % left at the lowest (2026-12-25)'],
+  ['ch3-severed-dreams','the plain bot never backs off: it is destroyed 163 s into secede (43 s in the starter ship). The game gives a replacement ship there (the storyboard flies that and wins); this check counts any loss as a failure. The player model won 8 of 10 (2026-12-25)'],
   ['convoy-zagros:gate','two lane raiders against the starter Meridian from the gate: the bot loses within 10 s. It only won before Caravan round 8 because at tick 88 it clipped the low-slung bow disc of a passing ambient cargo freighter (Outer Marker, 38 shield damage), which threw it onto a winning line; with the disc raised to match the model there is no bump. Won from the staging point (54 % left). Awaiting a balance decision'],
 ]);
 
@@ -34,9 +37,11 @@ test('the combat sweep finds the missions with escort, destroy or disable object
   for(const id of ['ch2-coming-of-shadows','ch4-into-the-fire','convoy-zagros','ch1-firing-line','ch1-mind-war'])assert.ok(combatDefinitions.some(d=>d.id===id),id+' should be a combat mission');
 });
 
+// A story mission is flown in the ship its chapter is measured in (owner: never judge a later chapter in the starter ship); the others in the starter.
+const shipFor=definition=>definition.chapter>1?benchmarkFit(definition.chapter):{};
 for(const definition of combatDefinitions){
   test('flown combat reaches success with protected ships alive: '+definition.id,{todo:unwinnable.get(definition.id)},t=>{
-    const result=playFlown(definition);
+    const result=playFlown(definition,shipFor(definition));
     if(result.error&&/accept refused/.test(result.error))return t.skip('needs personal or world state autoplay does not build: '+result.error);
     const summary=result.flights.map(f=>f.nodeId+' '+f.seconds.toFixed(0)+' s, '+f.left+' left').join(', ');
     assert.equal(result.error,undefined,definition.id+': '+result.error+' (flown: '+summary+')');
@@ -52,7 +57,7 @@ for(const definition of combatDefinitions){
 const escortDefinitions=combatDefinitions.filter(definition=>Object.values(definition.nodes).some(node=>combatLeaves(node).some(item=>item.type==='escort')));
 for(const definition of escortDefinitions){
   test('escort arriving from the jump gate keeps the ward alive: '+definition.id,{todo:unwinnable.get(definition.id+':gate')},t=>{
-    const result=playFlown(definition,{fromGate:true});
+    const result=playFlown(definition,{fromGate:true,...shipFor(definition)});
     if(result.error&&/accept refused/.test(result.error)){t.skip('the mission was refused: '+result.error);return;}
     const summary=result.flights.map(f=>f.nodeId+' '+f.seconds.toFixed(0)+' s, '+f.left+' left').join(', ');
     assert.equal(result.error,undefined,definition.id+': '+result.error+' (flown: '+summary+')');
@@ -64,28 +69,23 @@ for(const definition of escortDefinitions){
 
 // ---- 2. difficulty of the story fights against the chapter bands (plan 9a) -------------------------------------------------------
 const storyFights=combatDefinitions.filter(definition=>definition.chapter!==undefined);
-// Chapter 2 rows still outside the band after the P5 retune (general levers only: attacker count, spawn distance, a sturdier ward).
-// Every one is too easy for the stronger ship (no losses in 20 seeds, or little hull lost).
-// A todo still runs: the day a row is in band the test passes and its entry can go. Key: id|loadout|start.
-const tooEasy='todo: chapter 2 band, the expected ship wins every seed or keeps over 80% hull; retune with the weapon balance pass';
+// A todo still runs: the day a row is in band the test passes and its entry can go. Key: id|loadoutName|start.
+// Chapter 2 in the owner's refitted Meridian (benchmark-loadouts.mjs), measured 2026-12-24 at 10 seeds. This pilot pulls only the primary
+// trigger, so the ship fights with its starter laser and never fires its coilgun; every loss looked at is the ward's, not the pilot's. The player
+// model (pilot-model.mjs), which uses both triggers, is quoted beside it. Difficulty waits for the owner's playtest.
+const refitTodo=(human,player)=>'todo: chapter 2 band in the refitted Meridian, '+human+' at 10 seeds; the player model at average skill wins '+player;
 const bandTodo=new Map([
-  ['ch2-coming-of-shadows|kestrel-interceptor|gate',tooEasy],
-  ['ch2-twilight|kestrel-interceptor|gate',tooEasy],['ch2-twilight|kestrel-interceptor|staging',tooEasy],
-  ['side-missing|kestrel-interceptor|gate',tooEasy],['side-missing|kestrel-interceptor|staging',tooEasy],
-  ['side-body|kestrel-interceptor|gate','Two retrievers, Kestrel gate 1/2. Recheck over the full band.'],
-  ['side-body|kestrel-interceptor|staging','Two retrievers, Kestrel staging 0/2 despite 3/3 scripted wins. Check approach timing.'],
-  // Re-measured at 10 seeds after the harness input-seq fix: still outside the floor/band, so listed rather than retuned blind.
-  ['ch2-coming-of-shadows|kestrel-interceptor|staging','todo: chapter 2 band, win 40% (hull left 85%) at 10 seeds in the Kestrel; retune with the weapon balance pass'],
-  // 2026-11-28, after escort wards wait for the pilot and pilot fire passes through wards: raised attacker strength once per mission
-  // (geometry scouts .7 to .85, shadows raiders .45/.6 to .55/.7, side-body retrievers .35 to .45); the rows below stayed outside the band.
-  ['ch2-geometry|kestrel-interceptor|staging','todo: chapter 2 band after one strength raise (.85): win 100%, hull left 89% at 10 seeds; retune with the weapon balance pass'],
-  ['ch2-geometry|kestrel-interceptor|gate','todo: chapter 2 band after one strength raise (.85): win 100%, hull left 89% at 10 seeds; retune with the weapon balance pass'],
+  ['ch2-geometry|meridian-refit|staging',refitTodo('win 0%: it stands and fights three hunters that are replaced, and died 45 to 80 s into the old 165 s bait (about 60 s since 2026-12-25, not measured again)','the bait 3/3 with 75 to 97% left')],
+  ['ch2-geometry|meridian-refit|gate',refitTodo('win 0%: it stands and fights three hunters that are replaced, and died 45 to 80 s into the old 165 s bait (about 60 s since 2026-12-25, not measured again)','the bait 3/3 with 75 to 97% left')],
+  ['ch2-coming-of-shadows|meridian-refit|staging',refitTodo('win 50% with 96% hull left','6/10')],
+  ['ch2-coming-of-shadows|meridian-refit|gate',refitTodo('win 100% with 100% hull left','7/10')],
+  ['ch2-twilight|meridian-refit|staging',refitTodo('win 0% (the cruiser is crippled)','4/10')],
+  ['ch2-twilight|meridian-refit|gate',refitTodo('win 0% (the cruiser is crippled)','7/10')],
 ]);
 // Escorts at full hull speed on longer routes (measured 2026-12-19, 3 seeds): the perfect-aim pilot brings every ward in at 100%, but the human
-// model cannot beat the raiders before the ward is lost. Difficulty waits for the owner's playtest; these replace the older 2.1 numbers above.
+// model cannot beat the raiders before the ward is lost. Difficulty waits for the owner's playtest.
 for(const start of ['gate','staging'])bandTodo.set('ch1-firing-line|meridian-courier|'+start,'todo: longer escort route, human model win 0% at 3 seeds (the perfect-aim pilot wins with the ward at 100%)');
 for(const [start,win] of [['gate',67],['staging',33]])bandTodo.set('ch1-mind-war|meridian-courier|'+start,'todo: longer escort route, human model win '+win+'% at 3 seeds (the perfect-aim pilot wins with the ward at 100%)');
-for(const start of ['gate','staging'])bandTodo.set('ch2-geometry|kestrel-interceptor|'+start,'todo: longer escort route, human model win 0% at 3 seeds (the perfect-aim pilot wins with the ward at 100%)');
 // Chapter 3 (measured 2026-11-27 at 10 seeds): every hostile that has no ward to attack orbits the pilot at about 170 m, and the harness
 // pilot cannot track it, so those fights read 0% in every ship (severed-dreams disable/destroy, ship-of-tears intercept, shadow-dancing
 // breakout). The ward fights read 50% (severed-dreams secede, frazi) or 100% with little hull lost (shadow-dancing rescue, too easy).
@@ -111,6 +111,17 @@ for(const start of ['gate','staging'])bandTodo.set('ranger-quiet-cargo|frazi-ret
 // untouched by pressing jump at once. The `hunt` path is not measured here (the sweep takes the first choice). Retune after the owner's playtest.
 const longWatchTodo='todo: The Long Watch run for the gate is out of band (Frazi and Aurora 100% win, 100% hull left; Flyer 67%); owner playtest pending';
 for(const start of ['gate','staging'])bandTodo.set('ranger-long-watch|frazi-retrofit|'+start,longWatchTodo);
+// 4.4's line is won by marking destroyers for the fleet, which this pilot never does; the player model wins 3 of 3 (2026-12-25).
+for(const start of ['gate','staging'])bandTodo.set('ch4-darkness-light|white-star-ranger|'+start,'todo: this pilot never marks a destroyer; the player model wins 3/3');
+for(const start of ['gate','staging']){
+  bandTodo.set('ch4-into-the-fire|white-star-ranger|'+start,'todo: screen, see the unwinnable list; owner playtest pending');
+  bandTodo.set('ch5-fall|white-star-ranger|'+start,'todo: line, wins 30 to 50%; owner playtest pending');
+}
+// Measured 2026-12-25 at 10 seeds. Both are out of band on the easy side for this pilot, and nothing is tuned from a bot.
+for(const start of ['gate','staging']){
+  bandTodo.set('side-proxima|white-star-ranger|'+start,'todo: win 100% with 80% hull left; owner playtest pending');
+  bandTodo.set('ch5-movements|white-star-ranger|'+start,'todo: win 70 to 90% with 82 to 87% hull left; owner playtest pending');
+}
 test('every chapter that has landed has story fights to measure',wholeSuite,()=>{
   assert.ok(storyFights.some(definition=>definition.chapter===1),'chapter 1 has story fights');
   assert.ok(storyFights.some(definition=>definition.chapter===2),'chapter 2 has story fights');
@@ -118,14 +129,14 @@ test('every chapter that has landed has story fights to measure',wholeSuite,()=>
 for(const definition of storyFights){
   const band=difficultyBands[definition.chapter],{loadout,rank}=benchmarkFit(definition.chapter);
   for(const fromGate of [false,true])
-    test('difficulty in band ('+DIFFICULTY_SEEDS+' seeds, human aim, assist on): '+definition.id+' in '+loadout+' from the '+(fromGate?'gate':'staging point'),{todo:bandTodo.get(definition.id+'|'+loadout+'|'+(fromGate?'gate':'staging'))},t=>{
+    test('difficulty in band ('+DIFFICULTY_SEEDS+' seeds, human aim, assist on): '+definition.id+' in '+loadoutName(loadout)+' from the '+(fromGate?'gate':'staging point'),{todo:bandTodo.get(definition.id+'|'+loadoutName(loadout)+'|'+(fromGate?'gate':'staging'))},t=>{
       const rows=measureDifficulty(definition,{loadout,rank,seeds:DIFFICULTY_SEEDS,fromGate});
       assert.ok(rows.length,'the mission has measured fights');
       for(const row of rows){
         t.diagnostic(row.nodeId+': win '+pct(row.win)+', hull left '+pct(row.left)+', time to kill '+(row.ttk===null?'n/a (the objective completes first)':row.ttk.toFixed(0)+' s'));
         // A node with no hostile in it (boarding a drifting shuttle) is no fight: no band applies to it.
         const problems=row.fought?bandProblems(row,band):[];
-        assert.deepEqual(problems,[],definition.id+'/'+row.nodeId+' in '+loadout);
+        assert.deepEqual(problems,[],definition.id+'/'+row.nodeId+' in '+loadoutName(loadout));
       }
     });
 }

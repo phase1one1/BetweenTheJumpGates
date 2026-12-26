@@ -561,6 +561,13 @@ if(process.env.MEASURE) {
     console.log(String(drive),policy,times(policy,drive).map(r=>r.t.toFixed(1)+'s '+String(r.reason).slice(0,12)).join(' | '));
 }
 
+test('a stock Courier that runs outlasts a Centauri ambush: the attackers fly no faction style in the lane',()=>{
+  for(const at of [233,398]) {
+    const run=measureEscape('runner',{at,year:2259,kind:'centauri'});
+    assert.ok(run.broke,'broke contact, not '+run.reason);
+  }
+});
+
 test('heavier Centauri hull: a wing of 3 or more in the Centauri years draws one generic Vorchan; smaller wings and other kinds do not',()=>{
   const rig=setup(['a'],{year:2259});
   const hulls=(kind,count,wing)=>attackerSpecs(kind,count,rig.instance,4,wing).map(spec=>spec.hullId);

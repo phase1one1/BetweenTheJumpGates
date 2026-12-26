@@ -7,7 +7,7 @@ import {missionSystemView} from './mission-system.mjs';
 import {definition,lineNode,rig} from './fleet-battle-fixture.mjs';
 
 test('a node may tag its music mood; only the four moods are accepted',()=>{
-  assert.deepEqual(missionMusicTags,['critical','tension','battle','calm']);
+  assert.deepEqual(missionMusicTags,['critical','tension','battle','calm','silent']);
   for(const music of missionMusicTags)assert.ok(validateMissionDefinitions([definition(lineNode({music}))]),music);
   assert.ok(validateMissionDefinitions([definition(lineNode())]),'the tag is optional');
   for(const music of ['disco','','Critical',3,null,{}])

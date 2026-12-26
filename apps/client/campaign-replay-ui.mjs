@@ -10,8 +10,9 @@ const outcomeLabel=data=>({failure:'Failure',success:'Success',abandoned:'Abando
 export const replayUiKey=({active,requested,library,reason,preview,docked})=>stateKey([active,requested,library,reason,preview,docked]);
 export const hasTerminalCampaignReplay=state=>state?.campaignReplay?.active===true&&Number.isInteger(state.missionSystem?.active?.chapter)&&['success','failure'].includes(state.missionSystem.active.status);
 
-export function createCampaignReplayUi({send,refresh,pause,banner}){
-  let library,reason='',active=false,requested=false,previewRequested=false,preview,requestedRevision;
+export function createCampaignReplayUi({send,refresh,pause,banner,complete}){
+  let apart=[],finished=false,closing='',
+    library,reason='',active=false,requested=false,previewRequested=false,preview,requestedRevision;
   const dialog=add(document.body,'dialog');dialog.id='campaignReplayDebrief';dialog.className='mission-result';dialog.setAttribute('aria-label','Replay debrief');
   const interruption=add(document.body,'dialog');interruption.id='campaignReplayInterrupted';interruption.className='mission-result';interruption.setAttribute('aria-label','Replay interrupted');
   const interruptionCard=add(interruption,'article');interruptionCard.className='mission-result-card';
@@ -63,6 +64,17 @@ export function createCampaignReplayUi({send,refresh,pause,banner}){
       if(!requested){add(details,'p','Open the Journal to load completed missions.');return;}
       if(reason)add(details,'p',reason).setAttribute('role','status');
       if(!library){if(!reason)add(details,'p','Loading completed missions…');return;}
+      // The campaign is over: its record, and any flight that stands apart from it (apart-flight.mjs).
+      if(finished||apart.length){
+        const after=add(details,'section');after.id='campaignAfter';add(after,'h3','After the campaign');
+        if(finished)button(after,'Your campaign record','campaignRecordOpen',()=>{closing='';send('record');});
+        for(const row of apart){
+          const item=add(after,'article');add(item,'strong',row.title);add(item,'p',row.premise);
+          const start=button(item,row.flown?'Fly it again':'Fly it','',()=>{start.disabled=true;send('start',{missionId:row.missionId});});start.dataset.missionControl='apart:'+row.missionId;
+          if(!pilot?.docked){start.disabled=true;add(item,'p','Dock at an open port to start.');}
+          else if(options.startBlockedReason){start.disabled=true;add(item,'p',options.startBlockedReason);}
+        }
+      }
       const rows=library.filter(row=>Number.isInteger(row.chapter));
       if(!rows.length){add(details,'p','No completed campaign missions are available to replay.');return;}
       for(const chapter of [...new Set(rows.map(row=>row.chapter))].sort((a,b)=>a-b)){
@@ -100,12 +112,17 @@ export function createCampaignReplayUi({send,refresh,pause,banner}){
       else add(card,'p','Preparing your replay debrief…');
     },
     receive(message){
-      if(message.action==='library'){library=message.ok?message.library:null;reason=message.reason||'';refresh();}
+      if(message.action==='library'){library=message.ok?message.library:null;apart=message.ok&&message.apart||[];finished=message.ok&&message.finished===true;reason=message.reason||'';refresh();}
       else if(message.action==='start'&&!message.ok){reason=message.reason||'The replay could not be started.';refresh();}
+      else if(message.action==='record'){if(message.ok)complete?.show(message.record,closing);closing='';}
+      // A flight that stands apart has nothing to compare: it goes straight home, and the campaign record opens there.
+      else if(message.action==='preview'&&message.apart){preview=message;closing=message.epilogue||'';send('return');}
       else if(message.action==='preview'){preview=message;refresh();showPreview();}
     },
     enter(){active=true;previewRequested=false;preview=undefined;},
     cancel(){send('return');},
+    // Back at the berth after an apart flight: ask for the record.
+    returned(){const flown=preview?.apart&&preview.status==='success';if(flown)send('record');return !!flown;},
     connectionLost(){pause();if(!interruption.open)interruption.showModal();},
     update(state){
       if(active&&!previewRequested&&['success','failure'].includes(state.missionSystem?.active?.status)){previewRequested=true;send('preview');}
@@ -116,6 +133,6 @@ export function createCampaignReplayUi({send,refresh,pause,banner}){
         else if(revision!==requestedRevision){requestedRevision=revision;send('library');}
       }
     },
-    reset(){active=false;requested=false;library=undefined;reason='';previewRequested=false;preview=undefined;requestedRevision=undefined;if(dialog.open)dialog.close();if(interruption.open)interruption.close();},
+    reset(){active=false;requested=false;library=undefined;apart=[];finished=false;reason='';previewRequested=false;preview=undefined;requestedRevision=undefined;if(dialog.open)dialog.close();if(interruption.open)interruption.close();},
   };
 }

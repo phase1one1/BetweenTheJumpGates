@@ -26,12 +26,12 @@ function captureProblem(world,pilot,target,region,context){
   if(target.invulnerable||target.killableBy||target.canDisable===false||target.scriptedHullFloor||
     target.championKey||target.uniquePrize||target.psiPrincipal||target.trainingDrone||target.missionCooperativePayload||
     target.inTransit||target.missionDeparted||target.withdrawal==='transit')
-    return 'This ship is reserved for its current operation.';
+    return 'This ship can’t be taken as a prize.';
   if(target.destroyed||!target.boardable||!target.disabled||!(target.hull>0)||target.plundered)
     return 'This ship is no longer available for capture.';
   if(target.hijackAttempted)return 'This ship’s one hijack attempt has been used.';
   if(target.missionEntity&&!context?.convoy?.(region,world,target,pilot))
-    return 'This ship is assigned to a scripted operation.';
+    return 'This ship is part of a mission, so you can’t keep it.';
   if(!pilot.account.activeShipId||!prizeLoadoutId(pilot.hullId)||!prizeLoadoutId(target.hullId))
     return 'This hull has no compatible flight fit.';
   if((pilot.account.parkedShips?.length??0)>=maxPrizes)
@@ -83,6 +83,7 @@ export function securePrize(world,pilot,target,{yard,fit}){
   Object.assign(target,{hijackAttempted:true,boardingState:'captured',boardable:false,destroyed:true,
     hull:0,stock:0,cargoStock:0,creditStock:0,aggressor:null,npcTarget:null});
   if(Object.hasOwn(target,'hp'))target.hp=0;
+  delete target.scuttleMs;delete target.scuttleBy;
   return {ship,shipStamp:prizeShipStamp(pilot),world,yard,maxHull:fit.hull.hull,
     previousName:pilot.account.activeShipProvenance?.originalName??describePilotFit(pilot)?.hull.name??'previous ship'};
 }

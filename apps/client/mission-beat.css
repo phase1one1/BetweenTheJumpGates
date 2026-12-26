@@ -8,5 +8,7 @@
 #beatPointer:not(.on-screen) i{border:0;border-radius:0;width:0;height:0;left:-12px;top:-14px;border-left:24px solid #a1efdf;border-top:14px solid transparent;border-bottom:14px solid transparent;filter:drop-shadow(0 0 4px #86e1d2)}
 #beatPointer span{position:absolute;left:-60px;top:20px;width:120px;text-align:center;font:600 .68rem/1.2 Consolas,monospace;color:#a1efdf;text-shadow:0 1px 2px #000;white-space:nowrap}
 body.beat-cinematic :is(header,#hud,#beatPointer){opacity:calc(1 - var(--beat,0));pointer-events:none}
-body.beat-live :is(.flight-cue,#leadPip,#targetCard,#targetStatus,#assignment,#courseReadout,#scanReadout,#combatNotice,#chaseInstruments){opacity:calc(1 - .9*var(--beat,0))}
+/* A quiet view: nothing but the scene and whoever is speaking. */
+body.beat-quiet :is(header,#hud>:not(#flightHail,.flight-hail)){opacity:calc(1 - var(--beat,0));pointer-events:none}
+body.beat-live:not(.beat-quiet) :is(.flight-cue,#leadPip,#partPip,#targetCard,#targetStatus,#assignment,#courseReadout,#scanReadout,#combatNotice,#chaseInstruments){opacity:calc(1 - .9*var(--beat,0))}
 @media(prefers-reduced-motion:reduce){#beatLayer .beat-bar{transition:none}}

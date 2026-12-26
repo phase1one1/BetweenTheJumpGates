@@ -6,6 +6,8 @@ import {missionOrder,advanceMissionSystem,missionSystemView} from './mission-sys
 import {missionNavigationObjective} from './mission-navigation.mjs';
 import {nodeNavigationTarget} from './departure-catch.mjs';
 import {gateDepartureResult} from './mission-objective-progress.mjs';
+import {counterView} from './mission-counter.mjs';
+import {observeReadout} from '../../apps/client/mission-observe.mjs';
 import {flightScene} from './mission-offers.mjs';
 
 // Take Twilight's real shipment, then give its Narn approach a hold at the
@@ -157,6 +159,9 @@ test('a gate tally accepts legacy departures, gate crossings and independent jum
   const convoy=gateDepartureResult({minSurvivors:1},[{departed:true},{destroyed:true}],{ids:['first','second']});
   assert.equal(convoy.done,true);
   assert.equal(convoy.progress,'1 / 2 escaped · Minimum 1');
+  // One ship: no tally, the checklist shows the order instead.
+  const one=gateDepartureResult({minSurvivors:1},[{hull:5}],{ids:['ward']});
+  assert.ok(one.showLineOnHud&&!one.showProgressOnHud&&!/\d/.test(one.progress));
   const tally=ship=>gateDepartureResult({minSurvivors:1},[ship],{ids:['ward']});
   assert.equal(tally({hull:5,missionGateDone:true}).done,true);
   assert.equal(tally({departed:true}).done,true);
@@ -168,4 +173,43 @@ test('a gate tally accepts legacy departures, gate crossings and independent jum
       assert.equal(result.failed,!escaped,kind);
     }
   }
+});
+
+test('a hold with a top speed counts only while the pilot is slow, and says so',()=>{
+  const {lead,run,item,step,view,arrive}=approach();
+  item.maxSpeed=60;arrive(lead);lead.speed=150;step(1);
+  assert.equal(run().holdSeconds,undefined,'flying past is not holding');
+  const row=view().scans.find(item=>item.kind==='hold');assert.equal(row.blocked,'speed');assert.match(observeReadout(row).text,/slow to 60 m\/s/);
+  assert.match(view().objectives[0].progress,/slow to 60 m\/s/);
+  lead.speed=20;step(1);assert.equal(run().holdSeconds,1);
+});
+
+test('a marker where a mission ship waits carries the name of the ship',()=>{
+  const {region,run,item,view}=approach(),world=region.get(item.systemId),[x,y,z]=item.position;
+  assert.equal(view().placeName,undefined);
+  const ship={id:'waits-here',name:'Narn transport Test',x:x+50,y,z,hull:10,missionRun:run().id};
+  world.traffic.push(ship);run().groups.waits={systemId:item.systemId,ids:[ship.id]};
+  assert.equal(view().placeName,'Narn transport Test');
+  ship.missionHostile=true;assert.equal(view().placeName,undefined,'an enemy is not a place to go to');
+  ship.missionHostile=false;ship.missionRoute={};assert.equal(view().placeName,undefined,'nor is a ship passing by');
+});
+
+test('a ship still at its moorings names the marker, also when it has a course for later',()=>{
+  const {region,run,item,view}=approach(),world=region.get(item.systemId),[x,y,z]=item.position;
+  const ship={id:'moored-here',name:'Moored Test',x,y:y+40,z,hull:10,missionRun:run().id,missionHold:true,missionRoute:{}};
+  world.traffic.push(ship);run().groups.moored={systemId:item.systemId,ids:[ship.id]};
+  assert.equal(view().placeName,'Moored Test');ship.missionHold=false;assert.equal(view().placeName,undefined,'under way it is no place');
+});
+
+test('a count of ships that leave says how many were lost, and the marker goes to the first one under way',()=>{
+  const {region,run,item,view}=approach(),world=region.get(item.systemId),node=run().definitionSnapshot.nodes[run().node];
+  const ships=['a','b','c'].map((id,i)=>({id:'fam-'+id,name:'Family '+id,x:i*100,y:0,z:0,hull:10,missionRun:run().id,missionHold:id==='c',missionRoute:{}}));
+  world.traffic.push(...ships);run().groups.fam={systemId:item.systemId,ids:ships.map(ship=>ship.id),outcomes:{}};
+  node.objective={type:'wait',seconds:0,noHold:true,systemId:item.systemId,position:item.position,radius:900,until:{eventFired:'never'}};
+  node.counter={id:'fam',label:'Away',total:3,from:0,departures:{group:'fam',each:1}};
+  assert.equal(counterView(run()).text,'Away: 0 of 3');
+  assert.equal(view().targetId,'fam-a');assert.equal(view().position,undefined,'the ship, not a fixed spot');
+  ships[0].destroyed=true;ships[0].hull=0;run().groups.fam.outcomes['fam-a']={id:'fam-a',hull:0,destroyed:true};
+  assert.equal(counterView(run()).text,'Away: 0 of 3 · 1 lost');assert.equal(view().targetId,'fam-b');
+  ships[1].missionDeparted=true;assert.equal(view().targetId,undefined,'the last one has not cast off');assert.deepEqual(view().position,item.position);
 });

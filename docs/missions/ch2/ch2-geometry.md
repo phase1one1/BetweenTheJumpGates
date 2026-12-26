@@ -3,43 +3,76 @@
 | | |
 |---|---|
 | Canon event | Elric and the technomages leave Babylon 5 through the jumpgate to hide from the coming storm; Ivanova is promoted to Commander the same week (*The Geometry of Shadows*, S2) |
-| Year, place | 2259; Babylon 5 (Epsilon) and New Harbor |
+| Year, place | 2259; Babylon 5 (Epsilon), all of it |
 | Contact | Elric, technomage (`epsilon/station`, zone red, approach `person`) |
-| Directors | Elric (his ship flies alongside, invulnerable), Ivanova (C&C) |
-| Kind, version | campaign, `version: 21` (2026-12-20) |
+| Directors | Elric (his ship goes last, invulnerable), Ivanova (C&C) |
+| Kind, version | campaign, `version: 28` (2026-12-25) |
+| Content file | `content/missions/geometry.mjs` |
+
+**From the episode:** Elric, the mages' exodus through the gate, their reason for hiding, "dreamers, shapers, singers and makers", Londo asking for their blessing, and the small gremlins on the back of his coat that he does not notice, Ivanova's promotion, the Drazi sashes.
+**From the season around it:** Sinclair's posting to Minbar and Sheridan's arrival (one ISN line).
+**Ours:** the hired hunters, the decoy, five small ships, about twenty mages in each, instead of the episode's one, Londo asking the captain about his face, Morden's part in it, the box and what it says. No canon lead is replaced: Elric chooses to leave and nothing the captain does stops a mage from leaving.
 
 ## Player fantasy
-You are the pilot a technomage trusts with a secret road. The moment to remember: the transport slips into the gate's light, and Elric asks you to burn the only record of where it went.
+You are the trick. A technomage asks you to be the thing everybody looks at while a hundred people disappear. The moment to remember: the illusion drops, you chase the hunters back to the gate, and then there is nothing to do but watch the last mages go.
 
 ## Beat sheet
 
 | Node | Player does | Sees and hears | Feeling | Threat, owner | Can fail by | Duration |
 |---|---|---|---|---|---|---|
-| `request` | Continue ("I'll fly it") | Elric at the noodle stall nobody stands near | wonder, a little fear | none | — | 30-60 s |
-| `edda` | Jump to New Harbor and dock | ISN at undock: Ivanova's promotion, technomages seen packing | errand, the season's news | none | ship lost | 1-2 min |
-| `letter` | Take the letter | Edda Pell: "I'm a little angry" | warmth | none | — | 30 s |
-| `convoy` | Jump home and rendezvous within 2.5 km, 12.5 km from the gate and beyond the station. They fly in at 200 m/s (63 s). Protect the transport until it and Elric cross the gate. **Disable** the scout before or after the crossings | Ivanova's scarf joke; Elric reads Edda's letter; at the transport Elric explains the rule (kill the scout and its recorder bursts the road home); Ivanova spots the dark ship on your lane; the disabled scout talks on the open band | an escort with a rule you can see | Rendezvous releases both sides. Two Standard Salt Jackals take on the reinforced transport after 8 s of grace. One green scout harries the player and yields once its combined shield, armour and hull strength falls to 70 %, and drifts with 70 % of its hull left. It must survive; **player** | transport lost; scout destroyed; 7 min | allow time for two gate runs |
-| `navlog` | **Fork A**: burn or keep the route | the gate light; Elric on the open channel | a promise to someone leaving forever | none | — | 30-60 s |
-| `gift` | **Fork B**: an answer (haven) or a tool (reactor) | a box no one could have left | temptation | none | — | 30-60 s |
-| `lost` | Continue | "Pity." | regret | none | — | 30 s |
+| `request` | Continue ("Let them look at me") | Elric at the noodle stall nobody sits near; a silver ship that is there and then is not | wonder, a little fear | none | — | 30-60 s |
+| `launch` | Fly out past the station, away from the gate | the ship's own display reads MAGE TRANSPORT; ISN on Sinclair and Sheridan; Ivanova chooses to believe her board | in on the joke | none | — | 20-40 s |
+| `bait` | **Stay where they can see you**: within 3 km of the hunters and moving. Run, fight or both | three hunters, "3 on you", "Mage ships through the gate: 2 of 5"; three ships leave, 24 s apart, each a ship at the gate; the hunters start to doubt | the whole sky is looking at me | three green hunters; one shot down is made up 7 s later, three times in all. Beating all six ends the step at once, and whoever still waits goes through; **player** | hunters who lose sight of the pilot for 5 s turn for the gate; a mage ship burned below 60 % | about 61 s of holding, less for a pilot who beats them all |
+| `chase` | Turn round and catch them before the last two ships burn | the name flickers out; the text says that two more hunters waited near the gate, and Ivanova reports them after 16 s; "It was always one ship"; Elric is in one of the two | the bill arrives | the hunters left alive and two that were waiting closer in; none fires on the mages until a pilot has been within 2 km of them (4 s for the three, 15 s for the pair), or two minutes have passed; **player** | the mages below 25 % strength; 4 min | 40-90 s |
+| `gather` | Fly to within 900 m of the gate lane | Ivanova's board has seen nothing; on a long way back, Elric is in no hurry | breath | none | — | 5-60 s |
+| `sight` | Watch | two ships go one after the other, Elric's last, with the camera on each; Elric's farewell | awe, a little loss | none | — | 25-35 s |
+| `coat` | Continue | three small creatures hang on the back of Londo's coat, and he asks whether there is something on his face | a laugh | none | — | 15-45 s |
+| `box` | Continue | a black box opens on the console; Elric, recorded, names one thing the captain did in chapter 1 and what will come of it | a chill | none | — | 30-60 s |
+| `navlog` | **Fork**: close the box, or sell Morden the course | Morden at the ramp with an argument that is hard to answer; the box, open behind you | temptation with good manners | none | — | 30-90 s |
+| `lost` | Continue | the bait failed: the mages leave anyway, one ship on fire; no fee | regret | none | — | 30 s |
+| `late` | Continue, or try the chase again | the bait worked and the chase did not: three ships are away, the last two run for the gate under fire, nobody dies; half the fee | so close | none | — | 30 s |
 
 ## Forks
 
 | Fork | Option | Mark | Why | Sets | Pays off |
 |---|---|---|---|---|---|
-| A `navlog` | `burn` Erase the route | ◇ | a promise kept; Elric is neither camp | `ch2.navLog='burned'`; Elric + | *Kindness* letter; 5.3 |
-| | `keep` Keep the route | ◆ | a hidden road is worth something | `ch2.navLog='kept'`; Elric + | *Kindness* ("for the pilot who kept the road"); 5.3 |
-| B `gift` | `answer` Haven authorization | ◇ | the slow, honest gift | `ch2.elricGift='answer'`; permit `haven`; Elric + | *Kindness* voice; 5.3 |
-| | `tool` The reactor | ◆ | power for your own ship | `ch2.elricGift='tool'`; reactor gear; Elric + | *Kindness*; 5.3 |
+| `navlog` | `burn` Close the box, the ship forgets | ◇ | a promise to people leaving forever; refuses Morden | `ch2.navLog='burned'`, `ch2.elricGift='answer'`; permit `haven`; Elric + | *Kindness*; Joss's word; 5.3 |
+| | `keep` Sell Morden the course | ◆ | serves the Shadows' camp (Morden), for a reactor | `ch2.navLog='kept'`, `ch2.elricGift='tool'`; reactor gear; Elric − | *Kindness*; Joss's word; 5.3 |
 
-Both forks pass the canon-camp rule (no camp is involved; the audit marks them correct). **Note:** `keep` gives Elric a positive remember, but the plan says "Elric knows exactly what you kept". Recommend `remember('canon_elric','-')` on `keep` (content, one field; neither camp, so no pull change).
+`patron-camps.json`: `keep` serves Morden, camp shadow.
+
+## What Elric hears
+
+One line, the first that fits: registered Iona → hid Rusk → told Morden what he wanted → sold the raider log to Londo → let Iona go → gave the log to Garibaldi → left Rusk to customs → gave Morden nothing → no choice remembered. He names the person or the thing, says what the captain did, and foretells only what a later scene shows:
+
+| Reading | What it foretells | Shown in |
+|---|---|---|
+| Iona registered | the Corps thanks the captain by her name | 3.2, Bester (`chapter3.mjs`, node `bester`) |
+| Rusk hidden | he testifies at a hearing | 5.3, the last pages (`ch5-objects-at-rest.mjs`, Tomas Rusk) |
+| Morden told what the captain wants, or given nothing | he comes with a question tonight | the next scene, `navlog` |
+| Log sold to Londo, or given to Garibaldi | what G'Kar says about it | 2.2 (`chapter2.mjs`, first voices) |
+| Iona let go | she sends a message for others who are running | 5.1 (`ch5-tragedy.mjs`) |
+| Rusk handed over | a cutter flies on an order with his stamp, and he asks who signed | 3.1 (`chapter3.mjs`, node `cutter`) |
 
 ## Rewards
 
 | Outcome | Credits | Other |
 |---|---|---|
-| Success | 320 | ◇ B: haven permit; ◆ B: a Unique reactor (`rewardFamily:'reactor'`); Elric and Edda remember; pull +2 per fork |
-| Failure | 0 | the haven stays closed; Fork A's pull is not reached (the fork comes after the escort) |
+| Success | 320, and 160 more if no mage ship was badly hurt | ◇ haven permit; ◆ a reactor (`rewardFamily:'reactor'`); Elric remembers; pull for the one fork |
+| Only the chase lost (`late`) | 160 | the haven stays closed; no pull |
+| The bait lost (`lost`) | 0 | the haven stays closed; no pull (the fork comes after the flight) |
+
+**Measured, flown from the berth (2026-12-25, three seeds each, seconds):**
+
+| Pilot | `launch` | `bait` | `chase` | `gather` | `sight` | Hunters met |
+|---|---|---|---|---|---|---|
+| Runs and never fires at the bait, then fights | 10 | 61 | 57 | 3 | 33 | 3 |
+| Fights everything | 10 | 50-57 | 35-36 | 3-4 | 26 | 6 |
+| The owner, on version 25 | 20 | 238 | 28 | 95 | 66 | 26 |
+
+A runner who flies straight away at full speed leaves the 3 km circle, and the bait fails after 75-82 s; the marker text and the order both say to stay within 3 km. All five ships carry the green Protect mark, because a shown count waits for them to leave.
+
+**The chase, for a pilot who turns at once and flies straight there:** within 2 km of the waiting pair after 1, 18, 38 and 66 s from 5, 8.6, 15.5 and 25 km out, and always there before the first mage ship is hit. Shooting at the three hunters first does not set any of them on the mages. The player model still loses the chase, and why is a finding about the model: it stays on one hunter that has turned on it for most of the fight, with its capacitor nearly empty 40% of the time, while the others burn the mages. Whether five hunters are too many is for a human to say.
 
 ## Experience
 
@@ -48,70 +81,48 @@ Both forks pass the canon-camp rule (no camp is involved; the audit marks them c
   "missionId": "ch2-geometry",
   "nodes": {
     "request": {"playerJob": "dialogue", "maxSeconds": 60},
-    "edda": {"playerJob": "travel", "withoutPlayer": "success", "withPlayer": "success", "firstContactSeconds": null, "maxDeadAirSeconds": 90, "maxSeconds": 150, "threatOwner": "none"},
-    "letter": {"playerJob": "dialogue", "maxSeconds": 60},
-    "convoy": {"playerJob": "escort", "withoutPlayer": "failure", "withPlayer": "success", "firstContactSeconds": [20, 90], "maxDeadAirSeconds": 45, "maxSeconds": 300, "threatOwner": "player"},
+    "launch": {"playerJob": "travel", "withoutPlayer": "success", "withPlayer": "success", "maxDeadAirSeconds": 40, "maxSeconds": 90, "threatOwner": "none"},
+    "bait": {"playerJob": "other", "withoutPlayer": "any", "withPlayer": "success", "firstContactSeconds": [0, 30], "maxDeadAirSeconds": 40, "minSeconds": 25, "maxSeconds": 120, "threatOwner": "shared"},
+    "chase": {"playerJob": "intercept", "withoutPlayer": "failure", "withPlayer": "success", "firstContactSeconds": [0, 45], "maxDeadAirSeconds": 40, "maxSeconds": 240, "threatOwner": "player"},
+    "gather": {"playerJob": "travel", "withPlayer": "success", "maxDeadAirSeconds": 40, "maxSeconds": 90},
+    "sight": {"playerJob": "other", "withoutPlayer": "success", "withPlayer": "success", "firstContactSeconds": null, "maxDeadAirSeconds": 40, "minSeconds": 20, "maxSeconds": 45, "threatOwner": "none"},
+    "coat": {"playerJob": "dialogue", "maxSeconds": 45},
+    "box": {"playerJob": "dialogue", "maxSeconds": 90},
     "navlog": {"playerJob": "choice", "maxSeconds": 90},
-    "gift": {"playerJob": "choice", "maxSeconds": 90},
+    "late": {"playerJob": "dialogue", "maxSeconds": 60},
     "lost": {"playerJob": "dialogue", "maxSeconds": 60}
   }
 }
 ```
 
-Both vessels hold until the rendezvous. Disabling the scout early does not end the escort. If the ships get away first, the scout remains the final objective.
-
-`convoy` time starts at the New Harbor berth (the node is entered from the `letter` scene), so first contact includes the undock and the jump home.
-
 ## Intent vs current build
 
-**Build 2026-12-02 (v9), measured by storyboard** (`.tmp/storyboards/ch2-geometry.md` in worktree `ch2-batch`, 4 paths):
-
-- **Fixed: winnable, and the player is needed.** The guns hold fire until the escort reaches the transport, then 4 s more (`escortGraceSeconds: 4`, the 1.1 fix). The transport is now a light `cargo` hull at 34 m/s, so two Standard guns can kill it. Solo: success in 68.5 s from the New Harbor berth, transport lowest 72 %, 2 disables (the scout and one gun). No-fire: failure at 71.6 s, transport at 11 %. Before: lost at 28.4 s, at 19 % when the player arrived, in both runs.
-- **Fixed: the rule is a target.** The objective is `all` of the escort and `disable` on the one scout (its own group, a green Salt Jackal with no ward order, so it harries the escort). Destroying it fails the node; the two hired guns may be destroyed. Elric states the rule, and why, as the escort reaches the transport, before the guns open. When the scout is disabled, its pilot talks on the open band (event). `ch2.scoutSpared` was dropped: a required disable makes it always true on success (KISS).
-- D3 decided: the guns stay Standard. 2.1 is a hard fight, and 2.2 is now bigger (five ships).
-- ISN at undock on `edda` (idea 4).
-- **Changed 2026-12-19 (v20, escort speed review):** the transport starts 12.5 km from the gate stop and flies at her hull’s own 200 m/s. Elric’s ship matches her (authored 160, 200 m/s) from 0.5 km behind. The guns wait 7.3 km down the way; the scout waits ahead too, 0.9 km nearer the gate than the guns and 2.6 km to the side. It first stood 1.1 km behind the transport: a pilot who turned on it was drawn away, and the transport met the guns alone, 7 km ahead. **The escort needs the pilot (owner 2026-12-19).** At 10 km an idle pilot still saved her with a quarter of her strength left (`packages/sim/escort-needs-pilot.test.mjs`).
-- Remaining WARN (tool limits): the jump home counts as 30 s of dead air; the tool flags the guns as "under fire before the player arrives" and Elric's ship "in sensor range", though the guns hold fire and Elric's ship never fires.
-- Not done: idea 3 (Elric's ship departs), D4 (`keep` remembers Elric `-`, an owner choice).
-
-History, before the 2026-12-02 build:
-
-1. **Measured: the escort is lost before the player arrives (unwinnable).** `convoy.enter` spawns the transport, Elric's ship and the scouts in Epsilon the moment the letter is taken at New Harbor, and the scouts have no `escortGraceSeconds`. Storyboard run 2026-12-02 (`.tmp/storyboards-ch23/ch2-geometry.md` in this worktree, one path): the scouts start 962 m from the transport, inside their 1,440 m guns, and hit it from second 0; the player enters Epsilon at 28.1 s to find it at 19 %, and the node fails at 28.4 s in both the solo and no-fire runs, with no contact. Elric's ship (lance range 4,250 m) made no kills. This is the 1.1 fault again, worse: FAIL `withPlayer`, "unwinnable".
-2. **Suspicion: the rule is a trap.** `failWhen:{groupDestroyed:'scout'}` is true only when **every** scout is destroyed (`testMissionPredicate`). A player who fights the three scouts normally destroys the last one and fails, with Elric's explanation arriving at 1,100 m, in the middle of the fight. The brief says only "someone tracks where it goes".
-3. **Suspicion: the hardest fight in the chapter.** Three **Standard** Salt Jackals is more than 2.2 (three green) or 2.3 (two green Sentris). The plan asked for one Sentri scout, disabled.
-4. The plan's separate `scout` disable node was folded into `convoy`. That is fine if the rule is legible (see idea 1).
-5. `edda` is one jump with no hail; acceptable as a breather if the storyboard shows under 90 s of dead air (it is teleported, so it will SKIP).
-6. Elric's ship is `role:'support'` with no `attackGroup`, so it never helps. That suits a technomage who will not fight in front of witnesses; one line could say so.
+- The hunt is the engine's `lure`, the count its `counter` (spec 11.4). `packages/sim/mission-lure.test.mjs` holds the rule: in sight they follow, out of sight they turn, coming back wins them back, sitting still loses, a downed hunter is made up at most three times, beating them all ends the step, either co-op pilot holds them.
+- Five ships carry the hundred mages. All five stand at the gate from the moment the pilot undocks, and the count is the ships that have really gone, whichever step they go in. A ship is only sent while every hunter has the pilot in sight.
+- Nobody can lose a mage. The ship the hunters can hurt has a floor of 15 % strength and Elric's, beside it, is invulnerable.
+- A bait that is tried again starts with whole ships; the ships that are through stay through. What the captain can lose is the trick: one ship burns, and the pay and the endings say so.
+- Running is a way to play `bait`, so the storyboard's no-fire pilot, who keeps flying beside the hunters, holds them (8 of 8 runs) and `withoutPlayer` is `any`. What loses it is sitting still or flying off, which no storyboard pilot does: `mission-lure.test.mjs` holds that. The shooting that cannot be skipped is in `chase`, where the no-fire pilot loses the mages every time.
+- The storyboard completes `sight` without flying it, so its timing is held by `chapter2.test.mjs`: two ships, one after the other, 20 to 40 s.
+- **Replaced 2026-12-25:** eight last ships, a count of a hundred mages by the second, and hunters who came back 24 times (v25). A run stored on it finishes on it (`packages/sim/fixtures/saves/mages-old-mages-bait.json`).
+- **Replaced 2026-12-24:** the errand for Edda Pell and the escort with a scout to disable (v22 and earlier). A run stored on the old version finishes on it (`packages/sim/fixtures/geometry-stored-definition.json`, `chapter2.test.mjs`).
 
 ## Threads
 
 ```json threads
 {
   "missionId": "ch2-geometry",
-  "memorableMoment": "The mage transport vanishes into the gate's light and Elric, on the open channel, asks you to burn the only record of the road.",
+  "memorableMoment": "The illusion drops, you chase the hunters back to the gate, and then you watch the last technomages go, one ship after another.",
   "plants": [
-    {"flag": "ch2.navLog", "meaning": "burned or kept the technomages' route", "payoff": "side-kindness letter voice and farpoint hails (the broker's hireling knows whether you kept the road) | planned ch5: 5.3 ledger"},
-    {"flag": "ch2.elricGift", "meaning": "answer (haven permit) or tool (reactor)", "payoff": "side-kindness letter voice | planned ch5: 5.3 ledger"}
+    {"flag": "ch2.navLog", "meaning": "burned (the ship forgot the mages' course) or kept (sold to Morden)", "payoff": "side-kindness letter voice and farpoint hails; Joss Harrow's word; 5.3 ledger"},
+    {"flag": "ch2.elricGift", "meaning": "answer (haven permit) or tool (reactor)", "payoff": "side-kindness letter voice; 5.3 ledger"},
+    {"flag": "ch2.lastMages", "meaning": "hurt: a mage ship was badly burned while the captain chased the hunters", "payoff": "Elric's farewell, his box and the bonus in this mission"}
   ],
   "payoffs": [
+    {"flag": "ch1.ionaRegistered", "from": "1.2", "how": "Elric's reading: Iona Vale on the dock at Tau Ceti, pointed out or not"},
+    {"flag": "ch1.ruskHidden", "from": "1.3", "how": "Elric's reading: Tomas Rusk, hidden or handed over"},
+    {"flag": "ch1.mordenAnswer", "from": "1.3", "how": "Elric's reading: Morden's question at the bar"},
+    {"flag": "ch1.raiderLog", "from": "1.1", "how": "Elric's reading: the flight recorder from Kettle Lamp"}
   ],
   "secret": null
 }
 ```
-
-## Excitement opportunities
-
-| # | Idea | Lever | Size | Serves |
-|---|---|---|---|---|
-| 1 | **The scout you must not kill.** Split `scout` into `broker-guns` (2 Salt Jackals, may be destroyed, `attackGroup:'mages'`) and `scout` (1 Sentri, no `attackGroup`, shadows the transport). Objective `all` of the escort and `disable` `scout`; keep `failWhen:{groupDestroyed:'scout'}`. Move Elric's "close them gently" hail to presence, before contact. The rule becomes a target. | spawn split; `all` objective; hail trigger | content + writing | `ch2.scoutSpared` (proposed) |
-| 2 | **Meet them at the station.** Insert a `board` node after `letter`: dock at Babylon 5 ("Elric's transport is loading"), then `convoy` starts with the player beside the transport. Add `escortGraceSeconds: 6` to the hired guns. | new dock node; spawn field | content | fixes gap 1 |
-| 3 | **Elric's ship vanishes.** When the transport reaches the gate, Elric's ship flies on with `route.departs:true` to the gate stop and simply disappears from the sensor plot, a beat before the transport. | `departs` route on `elric-ship` | content | memorable moment |
-| 4 | **ISN at undock.** A presence hail in Epsilon on `convoy`: ISN on Ivanova's promotion ("...the youngest commander on the station's roster...") over the scarf dispute, so the first sound of 2259 is the news. | presence hail, `speaker:'ISN'` | writing | canon season marker |
-| 5 | **The scout talks.** An encounter event on `scout` disabled (`when` not destroyed): the scout pilot on the open band, "Tell the mage my employer pays by the vector. I didn't get one." Sets `ch2.scoutSpared`. | event (disabled trigger, `flag` effect, hail) | writing | mercy on comms; plant |
-
-## Decisions for the owner
-
-- **D1 (recommended):** add the Babylon 5 dock node before `convoy` (idea 2), so the escort starts with the player present. Content only.
-- **D2 (recommended):** split the scouts and make the disable an explicit objective (idea 1). The current rule fails players who fight well.
-- **D3:** keep the fight Standard (the chapter's hardest), or lower it to green so 2.2 and 2.3 can grow. The storyboard should decide after D1 and D2.
-- **D4:** `keep` remembers Elric `-` (neither camp; no pull change).

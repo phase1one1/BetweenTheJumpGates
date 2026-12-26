@@ -215,7 +215,7 @@ export function renderSocialVenue(desk, venue, {art, stage, cast = venue?.contac
   // and buttons come from the mission UI, built from the live summary) and the greeting the visit keeps on screen.
   function conversationExtras() {
     const row = live.offers?.compactTopics?.get(resident.name);
-    return {topics: resident.topics, compact: (row && live.aboutCompact?.(row)) || undefined, greeting: visitGreeting.get(resident.name) ?? resident.greeting, name: resident.name};
+    return {topics: resident.topics, compact: (row && live.aboutCompact?.(row)) || undefined, greeting: visitGreeting.get(resident.name) ?? (live.employs?.(resident.name) ? undefined : resident.greeting), name: resident.name};
   }
 
   // Two columns for the open offer: title, Situation, Your job, requirements and risks on the left; reward and the Accept row first
@@ -243,7 +243,7 @@ export function renderSocialVenue(desk, venue, {art, stage, cast = venue?.contac
       nameplateName.textContent = contact.name;
       nameplateRole.textContent = contact.role ?? ''; // no per-line "Original adaptation" label (spec 3.5, owner 2026-11-29)
       const reaction = live.word?.greet?.[contact.name];
-      if (reaction && !visitGreeting.has(contact.name)) {visitGreeting.set(contact.name, reaction.text); live.wordOrder?.({action: 'wordSeen', reaction: reaction.id});}
+      if (reaction && !visitGreeting.has(contact.name)) {visitGreeting.set(contact.name, reaction.text); if (reaction.id) live.wordOrder?.({action: 'wordSeen', reaction: reaction.id});}
       wordBox?.destroy();
       wordHost.replaceChildren();
       if (!visitHeard.has(contact.name)) visitHeard.set(contact.name, new Set());

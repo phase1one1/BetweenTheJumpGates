@@ -10,12 +10,10 @@ const checks = createChecks();
 const c = checks.check;
 const tab = (name) => page.js(`(()=>{const b=[...document.querySelectorAll('.outfitter-source-tabs [role=tab]')].find(b=>b.innerText.trim()===${JSON.stringify(name)});if(b){b.click();return true;}return false;})()`);
 async function buy(outfitId, slot) {
-  if (slot) { await page.click(`[data-mount-slot=${slot}]`); await sleep(400); }
-  else { await page.js(`(()=>{const chip=document.querySelector('.outfitter-slot-filter:not([hidden]) button');chip?.click();})()`); await sleep(400); }
-  await tab('Dealer'); await sleep(300);
-  const picked = await page.click(`.outfitter-catalog .eq-tile[data-item-id="${outfitId}"]`); await sleep(400);
+  await page.click(`[data-mount-slot=${slot}]`); await sleep(400);
+  const picked = await page.click(`[data-source=slot] .eq-tile[data-item-id="${outfitId}"]`); await sleep(400);
   if (!picked) return false;
-  const bought = await page.click('#eq-inspector-dealer [data-action=buy]'); await sleep(1200);
+  const bought = await page.click('#eq-inspector-slot [data-action=buy]'); await sleep(1200);
   return bought;
 }
 try {
@@ -34,16 +32,17 @@ try {
   c('test mode off', await setTestMode(page, false) === 'ok'); await sleep(1500);
   await page.clickText('Outfitter'); c('reopen ship view', await page.waitForSelector('.ship-stage', 20000)); await sleep(800);
   const inspect = async (name) => {
-    await page.click('.outfitter-slot-filter button'); await sleep(300);
+    await page.click('[data-action=all-equipment]'); await sleep(300);
     await tab('Dealer'); await sleep(300); await page.click('.outfitter-catalog .eq-tile[data-item-id="sabot"]'); await sleep(900);
-    const info = await page.js(`(()=>{const i=document.querySelector('#eq-inspector-dealer');const q=i?.querySelector('.ammo-order input');const b=i?.querySelector('[data-action=buy-ammo]');return {text:i?.innerText.replace(/\\n+/g,' | ').slice(0,400),value:q?.value,max:q?.max,button:b?.textContent,disabled:b?.disabled};})()`);
+    await page.click('#eq-inspector-dealer [data-action=buy-some]'); await sleep(300);
+    const info = await page.js(`(()=>{const i=document.querySelector('#eq-inspector-dealer');const f=i?.querySelector('[data-action=fill-ammo]');const q=i?.querySelector('.ammo-order input');const b=i?.querySelector('[data-action=buy-ammo]');return {text:i?.innerText.replace(/\\n+/g,' | ').slice(0,400),value:q?.value,max:q?.max,button:b?.textContent,disabled:b?.disabled,fill:f?.textContent};})()`);
     console.log(name, JSON.stringify(info)); return info;
   };
   await inspect('rich');
   // Spend credits until fewer than a full load (32 rods) can be paid for.
   for (const outfit of ['vernierJets', 'defenseMinigun', 'gateScanner', 'pivotJets', 'compactScreen']) {
     if (await credits() <= 40) break;
-    await page.click('.outfitter-slot-filter button'); await tab('Dealer'); await sleep(300);
+    await page.click('[data-action=all-equipment]'); await tab('Dealer'); await sleep(300);
     if (await page.click(`.outfitter-catalog .eq-tile[data-item-id="${outfit}"]`)) { await sleep(400); await page.click('#eq-inspector-dealer [data-action=buy]'); await sleep(1300); }
     console.log('after', outfit, await credits());
   }
@@ -51,7 +50,8 @@ try {
   const info = await inspect('poor'); const left = await credits();
   c('input default is affordable quantity', Number(info.value) === Math.floor(left / 2) || Number(info.value) === 32, JSON.stringify(info) + ' credits ' + left);
   c('input max never exceeds affordable', Number(info.max) <= Math.max(1, Math.floor(left / 2)));
-  c('button enabled and priced', info.disabled === false && new RegExp('Buy ' + info.value + ' rounds · ' + (info.value * 2) + ' cr').test(info.button), info.button);
+  c('button enabled and priced', info.disabled === false && new RegExp('Buy ' + info.value + ' · ' + (info.value * 2) + ' cr').test(info.button), info.button);
+  c('Fill offers the same rounds', new RegExp('(Fill|Buy ' + info.value + ' rounds?) · ' + (info.value * 2) + ' cr').test(info.fill), info.fill);
   await page.js(`document.querySelector('#eq-inspector-dealer')?.scrollIntoView({block:'center'})`); await sleep(400);
   await page.shot('01-affordable-default');
   c('buy the default', await page.click('#eq-inspector-dealer [data-action=buy-ammo]')); await sleep(1500);

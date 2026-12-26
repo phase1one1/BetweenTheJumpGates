@@ -1,10 +1,11 @@
 import {launchFrame} from './flight-combat.mjs';
 import {describePilotFit} from './flight-content.mjs';
+import {projectileLead} from './projectile-lead.mjs';
 
 // A scripted pilot that flies and shoots through the real controls (turn, look, thrust, brake, fire), for tests. It never writes
 // to the ship's position, heading or velocity and never touches a target's health: every kill is made by the real combat model.
 // It is deliberately plain, not an ace: it turns at the stick's own pace, closes on the nearest hostile, never stops, breaks off
-// when it is about to ram and fires when the nose is on the hull.
+// when it is about to ram and fires when the nose is on the lead point, the pip a player aims at (projectile-lead.mjs).
 const clamp=(value,limit=1)=>Math.max(-limit,Math.min(limit,value));
 const wrap=value=>Math.atan2(Math.sin(value),Math.cos(value));
 export const botAlive=ship=>!!ship&&!ship.destroyed&&ship.hull>0;
@@ -33,10 +34,9 @@ export function trackNose(pilot,point,dt,from=pilot){
 }
 
 /**
- * A pilot with a little memory (the break-away after a close pass). `step(pilot,{hostiles,goal,standoff,disableOnly})` returns the
+ * A pilot with a little memory (the break-away after a close pass). It lets go of the trigger when a held beam has run dry: only then does the beam fire again. `step(pilot,{hostiles,goal,standoff,disableOnly})` returns the
  * input for one tick. `hostiles` are the ships to fight (a disabled ship stays in the list only when it still has to be destroyed); when none are left it flies to `goal` (a point) and eases off near it.
- * `catchUp` (m): farther than this from the goal it flies at full throttle, as a player does to reach a ship it escorts. Without it the bot
- * creeps toward every goal at a tenth of its thrust (about 40 m/s), which loses an escorted ship that flies at its hull's own speed.
+ * `catchUp` (m): farther than this from the goal it throttles back until its nose is on the goal, as a player does to rejoin a ship it escorts.
  */
 export const ESCORT_CATCH_UP=1000;
 export function createBot({cruise=1,tracking=true}={}){
@@ -46,8 +46,10 @@ export function createBot({cruise=1,tracking=true}={}){
     const live=hostiles.filter(botAlive).sort((a,b)=>distance(a,pilot)-distance(b,pilot));
     const target=live[0];
     if(target){
-      const offset=describePilotFit(pilot).primary.offset??[0,0,0];
-      const muzzle=launchFrame(pilot,offset),aim=steerToward(pilot,target,muzzle);
+      const gun=describePilotFit(pilot).primary,muzzle=launchFrame(pilot,gun.offset??[0,0,0]);
+      // A caller that hands over a bare point (the human model's hand) has already led it: only a ship with a velocity is led here.
+      const point=(Number.isFinite(target.vx)&&projectileLead(muzzle,pilot,target,[target.vx,target.vy??0,target.vz??0],gun))||target;
+      const aim=steerToward(pilot,point,muzzle);aim.distance=distance(target,muzzle);
       if(aim.distance<28&&clock>breakUntil){
         breakUntil=clock+1.6;
         const nose=[Math.sin(pilot.yaw),0,Math.cos(pilot.yaw)];
@@ -56,7 +58,7 @@ export function createBot({cruise=1,tracking=true}={}){
       if(clock<breakUntil){
         const away=steerToward(pilot,breakPoint);
         if(tracking)trackNose(pilot,breakPoint,dt);
-        return {turn:tracking?0:away.turn,look:tracking?0:away.look,thrust:cruise,brake:false,fire:aim.angle<.03,target:target.id,range:aim.distance,angle:aim.angle};
+        return {turn:tracking?0:away.turn,look:tracking?0:away.look,thrust:cruise,brake:false,fire:aim.angle<.03&&!pilot.beamSpent,target:target.id,range:aim.distance,angle:aim.angle};
       }
       // A target that must be disabled, not destroyed: hold it at long range, where a hit does about half damage and
       // cannot jump the narrow disabled window (hull at or below 10 percent) straight to a kill.
@@ -66,14 +68,14 @@ export function createBot({cruise=1,tracking=true}={}){
       // keeps flying through a close fight just overshoots.
       const far=aim.distance>standoff*2.2,near=aim.distance<standoff*1.2;
       const thrust=far?(aim.angle<1.1?cruise:.4):near?0:.3;
-      if(tracking)trackNose(pilot,target,dt,muzzle);
-      return {turn:tracking?0:aim.turn,look:tracking?0:aim.look,thrust,brake:!far&&pilot.speed>60,fire:aim.angle<tolerance&&aim.distance<2400,target:target.id,range:aim.distance,angle:aim.angle};
+      if(tracking)trackNose(pilot,point,dt,muzzle);
+      return {turn:tracking?0:aim.turn,look:tracking?0:aim.look,thrust,brake:!far&&pilot.speed>60,fire:aim.angle<tolerance&&aim.distance<2400&&!pilot.beamSpent,target:target.id,range:aim.distance,angle:aim.angle};
     }
     if(goal){
       const aim=steerToward(pilot,goal);
       if(aim.distance<hold)return {turn:0,look:0,thrust:0,brake:true,fire:false,range:aim.distance,angle:aim.angle};
       if(tracking)trackNose(pilot,goal,dt);
-      return {turn:tracking?0:aim.turn,look:tracking?0:aim.look,thrust:aim.distance>catchUp?(aim.angle<.6?cruise:.25):aim.angle<1.4?clamp(aim.distance/250,.1,cruise):.2,brake:aim.distance<40,fire:false,range:aim.distance};
+      return {turn:tracking?0:aim.turn,look:tracking?0:aim.look,thrust:aim.distance>catchUp?(aim.angle<.6?cruise:.25):aim.angle<1.4?Math.max(.1,Math.min(cruise,aim.distance/250)):.2,brake:aim.distance<40,fire:false,range:aim.distance};
     }
     return {turn:0,look:0,thrust:0,brake:true,fire:false};
   }};

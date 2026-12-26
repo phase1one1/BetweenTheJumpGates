@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {canCancelCourse,gateLabelText,gateLaneActive,routeStatusText,routeStripText} from './route-hud.mjs';
+import {canCancelCourse,gateLabelText,routeStatusText,routeStripText} from './route-hud.mjs';
 
 const course={destination:'narn',destinationName:'Narn',next:{id:'wayfarer',name:'Wayfarer Anchor'},jumpsRemaining:4};
 
@@ -36,11 +36,7 @@ test('the gate label shows where this gate leads: staging first, then the course
   assert.equal(gateLabelText({}),'');
 });
 
-test('the approach lane lights only for a pilot whose route or staging uses the gate',()=>{
-  assert.equal(gateLaneActive({course}),true);
-  assert.equal(gateLaneActive({stage:{}}),true);
-  assert.equal(gateLaneActive({course:{...course,next:null}}),false);
-  assert.equal(gateLaneActive({}),false);
+test('cancelling is offered only with a course or a staging',()=>{
   assert.equal(canCancelCourse(course,{}),true);
   assert.equal(canCancelCourse(null,{gateStage:{}}),true);
   assert.equal(canCancelCourse(null,{}),false);

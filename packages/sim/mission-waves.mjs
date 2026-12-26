@@ -19,5 +19,37 @@ const alive=ship=>ship&&!ship.destroyed&&!ship.disabled&&ship.hull>0&&!ship.esca
 /** Is this wave due? The clock ran out, or at most half of what is already out is still flying. */
 export function waveDue(run,wave,ships){
   if(run.elapsed>=wave.due)return true;
+  if(wave.timed)return false;// a replacement (mission-lure.mjs) keeps to its clock
   return ships.filter(alive).length<=Math.floor(wave.next/2);
+}
+// Ships that join a living group (`spawn` with `join:true`): boats that leave one by one but count as one group. The group must have been spawned
+// before by an ordinary spawn of the same side; where they come from, their orders and their route are written out like any spawn's. Nothing
+// happens when that group was left out by its own `when`, or has gone to another system. `record.joined` lists who came with which step.
+const NO_JOIN=['carrierGroup','sharedPoint','chance','hostileOnRelease'];
+export function joinProblem(item){
+  if(item.join!==true)return 'join must be true when set';
+  const field=NO_JOIN.find(key=>item[key]!==undefined)??(item.arrival==='shared'?'a shared arrival':null);
+  return field?'a joining spawn cannot use '+field:null;
+}
+export function joinTargetProblem(item,first,effects){
+  if(!first)return 'join needs an ordinary spawn of the group '+item.group;
+  if(!!first.hostile!==!!item.hostile||first.hostileOnRelease||first.carrierGroup)return 'joining ships must be on the side of a plain group '+item.group;
+  return first.systemId===item.systemId||effects.some(effect=>effect.type==='transit'&&effect.group===item.group&&effect.systemId===item.systemId)?null:'join in a system the group never reaches '+item.group;
+}
+/** The first free number for a joining ship: an id is never used twice, also not that of one whose outcome is still on record. */
+export function joinedFrom(record){
+  const used=[...record.ids,...Object.keys(record.outcomes??{})].map(id=>Number.parseInt(id.split(':').at(-1),10)).filter(Number.isInteger);
+  return Math.max(-1,...used)+1;
+}
+/** A retried step starts without the ships it had added itself; the group they joined stays. */
+export function dropJoined(region,run,nodes){
+  for(const record of Object.values(run.groups)){
+    const gone=new Set(record.joined?.filter(row=>nodes.includes(row.node)).flatMap(row=>row.ids));
+    if(!gone.size)continue;
+    record.joined=record.joined.filter(row=>!nodes.includes(row.node));
+    record.ids=record.ids.filter(id=>!gone.has(id));
+    for(const id of gone)delete record.outcomes?.[id];
+    const world=region.get(record.systemId);
+    if(world)world.traffic=world.traffic.filter(ship=>!gone.has(ship.id));
+  }
 }

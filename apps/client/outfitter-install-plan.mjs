@@ -2,7 +2,18 @@
 // can go straight to the order, or needs the one dialog: a mount picker (more than one mount fits and none is
 // chosen yet) or the reason the item cannot be fitted. The card has already shown the comparison, so a chosen mount or
 // an unambiguous fit never opens a dialog.
-import {getFittingOutfit,replacementPreview,selectableOutfitMounts} from '../../packages/sim/flight-content.mjs';
+import {getFittingOutfit,isWeaponMount,replacementPreview,selectableOutfitMounts} from '../../packages/sim/flight-content.mjs';
+
+// The ship slot the pilot selected, when this outfit can go there. It is the only target then: a part that does not fit it is refused,
+// never sent to another mount (owner 2026-12-24).
+export const slotMount=(fit,outfitId,slotId)=>selectableOutfitMounts(fit,getFittingOutfit(outfitId)).find(mount=>mount.id===slotId)?.id;
+
+// With no slot selected, every weapon card compares with one and the same mount: the one the pilot picked on a card, else the
+// first empty weapon mount, else the first one.
+export function compareMount(fit,picked){
+  const mounts=fit.hull.mounts.filter(isWeaponMount);
+  return (mounts.find(mount=>mount.id===picked)??mounts.find(mount=>!fit.installed.some(entry=>entry.mountId===mount.id))??mounts[0])?.id;
+}
 
 // {kind:'direct',mountId?} or {kind:'dialog',reason:'pick'|'refused'}
 export function installPlan(fit,item,preferredMount) {
@@ -10,7 +21,7 @@ export function installPlan(fit,item,preferredMount) {
   const outfit=getFittingOutfit(item.outfitId);
   const mounts=selectableOutfitMounts(fit,outfit);
   if(!mounts.length)return replacementPreview(fit,item.outfitId,true).fit?{kind:'direct'}:{kind:'dialog',reason:'refused'};
-  let mountId=mounts.some(mount=>mount.id===preferredMount)?preferredMount:undefined;
+  let mountId=slotMount(fit,item.outfitId,preferredMount);
   if(!mountId){
     const fitting=mounts.filter(mount=>replacementPreview(fit,item.outfitId,true,mount.id).fit);
     // A unique valid mount is unambiguous. Weapons also prefer the only empty hardpoint.

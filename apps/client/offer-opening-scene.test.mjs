@@ -24,7 +24,7 @@ function setup(definition,{pilots=1}={}){
 const viewOf=(region,pilot)=>missionSystemView(region,pilot,definitions);
 const rowOf=(region,pilot,id)=>viewOf(region,pilot).offers.find(row=>row.id===id);
 const accept=(region,pilot,row,extra={})=>missionOrder(region,pilot,{action:'accept',missionId:row.id,offerRevision:row.offerRevision,...extra},definitions);
-const authored=definitions.filter(definition=>!definition.contract&&!definition.retired);
+const authored=definitions.filter(definition=>!definition.contract&&!definition.retired&&!definition.apart);// an apart flight starts from the Journal
 
 // How each authored mission reaches its first scene: the audit the coordinator reads.
 function classify(definition){
@@ -70,7 +70,7 @@ test('every authored mission: the offer at its venue carries an opening exactly 
   }
 });
 
-test('Mind War at New Harbor: one prompt, then the Corps fork; an older client that sends a plain accept still gets the opening scene',()=>{
+test('Mind War at New Harbor: one prompt, then the Corps call; an older client that sends a plain accept still gets the opening scene',()=>{
   const definition=definitions.find(entry=>entry.id==='ch1-mind-war');
   const merged=setup(definition),row=rowOf(merged.region,merged.pilot,'ch1-mind-war');
   assert.equal(row.approach,'bar');assert.equal(row.resident,'Iona Vale');
@@ -78,11 +78,11 @@ test('Mind War at New Harbor: one prompt, then the Corps fork; an older client t
   assert.ok(accept(merged.region,merged.pilot,row,{opening:'fly'}));
   const view=viewOf(merged.region,merged.pilot);
   assert.equal(view.active.nodeTitle,'A word from the Corps');
-  assert.deepEqual(view.active.actions.filter(action=>action.action==='choose').map(action=>action.choiceId),['register','unregistered']);
+  assert.deepEqual(view.active.actions.filter(action=>action.action==='choose').map(action=>action.choiceId),['later']);
   // A plain accept (a client from before this change, or a wingmate's old tab) lands on the opening scene as it always did.
   const plain=setup(definition),plainRow=rowOf(plain.region,plain.pilot,'ch1-mind-war');
   assert.ok(accept(plain.region,plain.pilot,plainRow));
-  assert.equal(viewOf(plain.region,plain.pilot).active.nodeTitle,'A woman in a teal coat');
+  assert.equal(viewOf(plain.region,plain.pilot).active.nodeTitle,'A telepath needs an escort');
 });
 
 test('a wrong opening answer is refused and rolls the accept back: no stranded run, the offer stays',()=>{

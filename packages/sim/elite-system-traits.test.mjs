@@ -354,18 +354,23 @@ test('Gatepost surveys real hatches and sees only detectable traffic one hop awa
   assert.ok(!contacts.some(row=>row.name==='A hidden contact'));
 });
 
-test('Medbay can rescue once after a surveyed failure at ordinary boarding range',()=>{
+test('Medbay takes the cost out of one failed boarding at ordinary range; the next failure arms the charges',()=>{
   const {world,pilot,target}=boardedRig('portMarines',170);
   const distance=boardingDistance(pilot,target);
   assert.ok(distance>70&&distance<=150,'actual range '+distance);
   world.randomPrize=()=>.999;
+  const cargo=target.cargoStock;
   boardPirate(world,pilot,{action:'plunder',targetId:target.id},0);
   assert.equal(target.boardingEndsAt,3000);
   advanceBoarding(world,undefined,3000);
-  assert.ok(target.hull>0&&!target.boardable&&!target.plundered);
+  assert.ok(target.hull>0&&target.boardable&&!target.plundered);
+  assert.equal(target.scuttleMs,undefined);assert.equal(target.cargoStock,cargo);
   boardPirate(world,pilot,{action:'plunder',targetId:target.id,attempt:2},3050);
-  advanceBoarding(world,undefined,7000);
-  assert.equal(target.boardingAttempts,1);
+  assert.equal(target.boardingAttempts,1,'the repelled team needs its six seconds first');
+  boardPirate(world,pilot,{action:'plunder',targetId:target.id,attempt:2},9100);
+  advanceBoarding(world,undefined,12200);
+  assert.equal(target.boardingAttempts,2);
+  assert.ok(target.scuttleMs>0,'the rescue is spent: this failure counts');
 });
 
 test('Soft Capture keeps a faster surveyed Sapper breach at the 95% cap and recovers only remaining ammunition',()=>{

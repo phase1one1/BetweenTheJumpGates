@@ -1,17 +1,12 @@
 // 2.3 Sanctuary: armed station, damageable Centauri battlecruiser and escort events through the real mission entry points.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {missionDefinitions} from '../../content/missions/index.mjs';
-import {createRegion} from './regional.mjs';
-import {addPilot} from './flight.mjs';
 import {trafficSnapshot} from './flight-traffic.mjs';
-import {initializeMissionSystem,missionOrder,advanceMissionSystem,missionSystemView} from './mission-system.mjs';
 import {applyMissionEffect,findMissionEntities,gatePrerequisiteMet} from './mission-scenarios.mjs';
-import {createFlightDriver} from './mission-flight-driver.mjs';
-import {seedSimRandom} from './sim-random.mjs';
-import {createBot,steerToward} from './combat-bot.mjs';
-import {planetBody,planetDetour} from './planet-flight.mjs';
+import {createBot} from './combat-bot.mjs';
+import {planetBody} from './planet-flight.mjs';
 import {advanceFrontierEncounters} from './frontier-encounters.mjs';
+import {callDue} from './call-variety.mjs';
 import {applyHit,strikeContact} from './combat-strike.mjs';
 import {fleetWeapons} from './fleet-roster.mjs';
 import {weapons} from './flight-content.mjs';
@@ -20,32 +15,8 @@ import {gatePoint} from './gate-frame.mjs';
 import {gateApproachDistance} from './jump-timing.mjs';
 import {npcLimits} from './npc-performance.mjs';
 import {shipSpeedScale} from './ship-speed.mjs';
-import {attachMissionRewardAdapter} from '../../apps/server/mission-reward-adapter.mjs';
-import {attachRewardLedger} from '../../apps/server/reward-ledger.mjs';
+import {rig,flyBattle} from './sanctuary-flight-support.mjs';
 
-function rig(choice='refuse',seed=1){
-  const region=createRegion();seedSimRandom(region,seed);attachMissionRewardAdapter(region);attachRewardLedger(region,Buffer.alloc(32,9));region.missionOnline=new Set();
-  const home=region.get('epsilon');addPilot(home,'p0','Pilot');const p=home.pilots.get('p0');p.legalId='seat-0';Object.assign(p,{docked:true,portId:'station'});region.missionOnline.add(p.legalId);
-  const state=initializeMissionSystem(region,missionDefinitions);state.year=2259;state.resolved=['ch1-firing-line','ch1-mind-war','ch1-chrysalis','ch2-geometry','ch2-coming-of-shadows'];
-  assert.ok(missionOrder(region,p,{action:'accept',missionId:'ch2-twilight',offerRevision:state.worldRevision},missionDefinitions));
-  const run=state.runs.at(-1);
-  while(run.node!=='sanctuaryDock'){
-    const node=run.definitionSnapshot.nodes[run.node],o=node.objective;
-    if(o.type==='choice'){
-      if(node.at){for(const w of region.values())w.pilots.delete(p.id);region.get(node.at.systemId).pilots.set(p.id,p);Object.assign(p,{docked:true,portId:node.at.portId});}
-      const option=missionSystemView(region,p,missionDefinitions).active.actions.find(a=>a.action==='choose'&&a.enabled);
-      assert.ok(missionOrder(region,p,{action:'choose',runId:run.id,runRevision:run.revision,choiceId:option.choiceId},missionDefinitions));
-    }else{
-      for(const w of region.values())w.pilots.delete(p.id);const w=region.get(o.systemId);w.pilots.set(p.id,p);
-      const s=o.portId&&w.sites.find(x=>x.id===o.portId);Object.assign(p,s?{docked:true,portId:o.portId,x:s.x,y:s.y,z:s.z}:{docked:false,x:o.position[0],y:o.position[1],z:o.position[2]});
-      advanceMissionSystem(region,.05,missionDefinitions);
-    }
-  }
-  assert.ok(missionOrder(region,p,{action:'choose',runId:run.id,runRevision:run.revision,choiceId:choice},missionDefinitions));
-  assert.equal(run.node,'sanctuaryBattle');
-  Object.assign(p,{docked:false,x:0,y:0,z:-60,yaw:0,pitch:0,vx:0,vy:0,vz:0,speed:0});
-  return {region,state,run,p,home,driver:createFlightDriver(region,missionDefinitions,[p],{dt:1/30})};
-}
 const event=(run,id)=>run.definitionSnapshot.nodes.sanctuaryBattle.events.find(item=>item.id===id);
 const play=(region,run,id,receipt=id)=>event(run,id).effects.forEach((effect,i)=>applyMissionEffect(region,region.missionGraph,run,effect,run.id+':test:'+receipt+':'+i));
 
@@ -293,24 +264,6 @@ test('a mid-fight run survives a JSON round trip with its station orders',()=>{
   assert.ok(Number.isFinite(copy.flightElapsed)&&copy.flightElapsed>0);
 });
 
-const alive=(region,run,group)=>findMissionEntities(region,run,group).filter(ship=>!ship.destroyed&&ship.hull>0&&!ship.disabled);
-// The whole battle node, flown idle or by the fighting bot (it fights the nearest Centauri fighter to the cruiser, else flies to the cruiser).
-function flyBattle(choice,seed,mode,each=()=>{}){
-  const rigged=rig(choice,seed),{region,run,p,driver}=rigged,bot=createBot({tracking:false});
-  for(let i=0;i<30*600&&run.node==='sanctuaryBattle';i++){
-    let cmd={};
-    if(mode!=='idle'){
-      const cruiser=findMissionEntities(region,run,'narn-cruiser')[0];
-      const foes=['centauri-scouts','centauri-wave-b'].flatMap(g=>alive(region,run,g)).filter(ship=>ship.missionHostile);
-      if(cruiser)foes.sort((a,b)=>Math.hypot(a.x-cruiser.x,a.y-cruiser.y,a.z-cruiser.z)-Math.hypot(b.x-cruiser.x,b.y-cruiser.y,b.z-cruiser.z));
-      if(mode==='fight'&&foes.length&&Math.hypot(p.x-foes[0].x,p.y-foes[0].y,p.z-foes[0].z)<9000)cmd=bot.step(p,{hostiles:[foes[0]],dt:1/30});
-      else if(cruiser){const aim=planetDetour(p,cruiser)??cruiser,a=steerToward(p,aim),d=Math.hypot(p.x-cruiser.x,p.y-cruiser.y,p.z-cruiser.z);cmd={turn:a.turn,look:a.look,thrust:d>800&&a.angle<.5?1:0,brake:d<600||a.angle>1};}
-    }
-    driver.step([[p,cmd]]);each(rigged);
-  }
-  return rigged;
-}
-
 test('bounty: an intervening pilot can save the cruiser',t=>{
   let held=0,damage=0,lastHull='unseen',warshipState='unseen';
   const fight=flyBattle('bounty',1,'fight',({region,run})=>{
@@ -431,40 +384,6 @@ test('a guarded ward: the pilot and the wing cannot wear down the cruiser, hosti
   assert.ok(cruiser.shield+cruiser.armor+cruiser.hull<before);
 });
 
-for(const choice of ['refuse','bounty'])for(const seed of [1,2])for(const mode of ['idle','follow','fight']){
-  test(`2.3 ${choice} seed ${seed}: ${mode} pilot`,t=>{
-    let ward,warship,scoutsAt,reserve=0,hold=0,gateAt,downAt,wardFire=0,reservesAttacked=false;
-    const {run,driver}=flyBattle(choice,seed,mode,({region,run,driver})=>{
-      ward??=findMissionEntities(region,run,'narn-cruiser')[0];
-      warship??=findMissionEntities(region,run,'centauri-warship')[0];
-      if(warship?.destroyed)downAt??=driver.seconds;
-      if(ward.missionGateRun)gateAt??=driver.seconds;
-      if(ward.status==='Holding for hostile destruction')hold+=1/30;
-      wardFire=Math.max(wardFire,warship?.damageBy?.[ward.id]??0);
-      if(scoutsAt===undefined&&run.groups['centauri-scouts'])scoutsAt=driver.seconds;
-      reserve=Math.max(reserve,run.groups['centauri-reserve']?.ids?.length??0);
-      reservesAttacked ||= run.eventTimes?.['sanctuaryBattle:reserve-attack']!==undefined;
-    });
-    t.diagnostic(`Outcome ${run.node} at ${driver.seconds.toFixed(1)} s, ward hull ${Math.round(ward.hull)}, ward gun damage ${Math.round(wardFire)}`);
-    assert.ok(scoutsAt>0&&warship,'the hunt and the gate arrival both took place');
-    assert.equal(reserve>0,choice==='bounty');
-    if(choice==='bounty'&&mode!=='follow'){
-      assert.equal(reservesAttacked,mode==='idle','the reserves exploit an intact strike against the cruiser');
-    }
-    if(mode==='fight'){
-      assert.equal(run.node,'cruiserEscaped','a solo pilot can save the ward by intercepting its attackers');
-      assert.ok(ward.hull>0&&hold>2&&wardFire>0,'the ward holds off the firing line and contributes real gun damage');
-      assert.ok(downAt!==undefined&&gateAt>=downAt,'the warship was destroyed before the escape');
-      assert.ok(driver.seconds>=200&&driver.seconds<480,'the battle retains its playable duration');
-    }else{
-      assert.equal(run.node,'cruiserLost');
-      assert.ok(ward.destroyed&&ward.hull<=0,'hostile fire actually destroyed the cruiser');
-      assert.ok(Object.keys(ward.damageBy??{}).some(id=>id.includes(':centauri-')),'measured Centauri damage');
-      assert.equal(gateAt,undefined,'the ward never began its jump');
-    }
-  });
-}
-
 // Owner playtest 2026-12-04: three scouts, spawned by the pilot's approach, and a cruiser that always gets going.
 const planetClear=ship=>Math.hypot(ship.x-planetBody.x,ship.y-planetBody.y,ship.z-planetBody.z)>planetBody.radius+planetBody.clearance;
 const near=(p,ship,d)=>Object.assign(p,{docked:false,x:ship.x+d*.6,y:ship.y+d*.8,z:ship.z,vx:0,vy:0,vz:0,speed:0});
@@ -523,8 +442,10 @@ test('no random frontier encounter launches while the set piece\'s ships are ali
   driver.step([[p,{}]]);
   assert.ok(findMissionEntities(region,run,'alpha-wing').length>0,'the real escort has launched');
   for(let i=0;i<30*400;i++)advanceFrontierEncounters(home,1/30,()=>{});
-  assert.ok(!home.frontierEncounter&&!home.frontierSequence,'the frontier scheduler holds while the mission ships are present');
+  assert.ok(!home.frontierEncounter&&!home.frontierSequence&&callDue(home,p),'the frontier scheduler holds while the mission ships are present');
   for(const ship of home.traffic??[])if(ship.missionEntity)Object.assign(ship,{destroyed:true,hull:0});
-  for(let i=0;i<30*400&&!home.frontierSequence;i++)advanceFrontierEncounters(home,1/30,()=>{});
-  assert.ok(home.frontierSequence>0,'Epsilon\'s predictable upper bound still holds once the scene is clear');
+  // The relay rolls every 45 s and is never forced, so allow for a run of quiet rolls. It may pass on a call here or in the next system.
+  const offered=()=>home.frontierSequence>0||!callDue(home,p);
+  for(let i=0;i<30*1500&&!offered();i++)advanceFrontierEncounters(home,1/30,()=>{});
+  assert.ok(offered(),'Epsilon\'s relay offers a call again once the scene is clear');
 });

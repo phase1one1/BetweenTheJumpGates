@@ -1,0 +1,53 @@
+/* Settings: categories on the left, one page on the right, Save and switch pilot in the footer. */
+#settings{box-sizing:border-box;width:min(60rem,calc(100vw - 2rem));height:min(38rem,calc(100dvh - 2rem));padding:0;overflow:hidden}
+#settings[open]{display:flex;flex-direction:column}
+#settings .settings-header{display:flex;align-items:center;justify-content:space-between;padding:.65rem 1.25rem;flex:none;border-bottom:1px solid #395965}
+#settings .close{position:static;padding:.35rem .7rem}
+.settings-body{flex:1;min-height:0;display:grid;grid-template-columns:12rem minmax(0,1fr)}
+#settings .settings-tabs.journal-tabs{flex-direction:column;gap:.35rem;padding:1rem;overflow-y:auto;border-bottom:0;border-right:1px solid #395965;background:#0c1924}
+#settings .settings-tabs.journal-tabs button{display:flex;align-items:center;justify-content:space-between;padding:.5rem .75rem;text-align:left}
+#settings .settings-tabs.journal-tabs button[aria-selected="true"]{box-shadow:inset 3px 0 0 #77deb7}
+.settings-pages{overflow-y:auto;overscroll-behavior:contain;padding:1.1rem 1.5rem 1.25rem}
+.settings-pages [role=tabpanel]:focus-visible{outline:1px solid #ffd484;outline-offset:.5rem}
+.settings-footer{flex:none;display:flex;justify-content:flex-end;padding:.65rem 1.25rem;border-top:1px solid #395965}
+.settings-footer:has(#switchPilot[hidden]){display:none}
+#settings h3{font-size:1.15rem;margin:0 0 .5rem}
+#settings h4{font-size:1rem;margin:1.1rem 0 .3rem}
+#settings p{margin:.3rem 0 .6rem;font-size:.84rem;line-height:1.4;color:#b6ccd1}
+
+/* One setting: name and explanation on the left, control on the right. */
+.setting{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:1.5rem;align-items:center;padding:.6rem 0;border-top:1px solid #24394a}
+.setting>:is(label,.setting-name){grid-column:1;font-size:.95rem;color:#e1eff2}
+#settings .setting>p{grid-column:1;margin:.1rem 0 0}
+#settings .setting>p:empty{display:none}
+.setting>:is(input,select,button){grid-column:2;margin:0}
+.setting:has(>p)>:is(input,select,button){grid-row:1/span 3}
+#settings .setting:has(:disabled)>:is(label,p){color:#93a9b1}
+#settings select{appearance:none;width:21rem;padding:.42rem 2rem .42rem .65rem;border-color:#527381;border-radius:3px;color:#e1eff2;background:#0b1d29 no-repeat;background-image:linear-gradient(45deg,transparent 50%,#8fc4ce 50%),linear-gradient(-45deg,transparent 50%,#8fc4ce 50%);background-size:.36rem .36rem;background-position:right 1.06rem center,right .72rem center;cursor:pointer}
+#settings select:hover:enabled{border-color:#b7eaf2}
+#settings select:disabled{opacity:.5;cursor:default}
+#settings .setting>input[type=checkbox]{appearance:none;position:relative;width:2.6rem;height:1.4rem;padding:0;border:1px solid #527381;border-radius:.7rem;background:#0b1d29;cursor:pointer}
+#settings .setting>input[type=checkbox]::before{content:"";position:absolute;top:50%;left:.2rem;width:.9rem;height:.9rem;border-radius:50%;background:#8ba3ac;transform:translateY(-50%)}
+#settings .setting>input[type=checkbox]:checked{border-color:#77deb7;background:#1f5a4d}
+#settings .setting>input[type=checkbox]:checked::before{left:auto;right:.2rem;background:#d9fff0}
+#settings .setting>input[type=checkbox]:hover:enabled{border-color:#b7eaf2}
+#settings .setting>input[type=checkbox]:disabled{opacity:.5;cursor:default}
+
+/* Volumes: label, track and value in three columns; Master stands apart. */
+#volumeSettings{min-width:0;margin:0;padding:.6rem 0;border:0;border-top:1px solid #24394a}
+#volumeSettings legend{float:left;width:100%;padding:0 0 .25rem;font-size:.95rem;color:#e1eff2}
+#volumeSettings label{clear:both;display:grid;grid-template-columns:12rem minmax(0,1fr) 3rem;gap:1rem;align-items:center;padding:.16rem 0;font-size:.9rem}
+#volumeSettings legend+label{margin-bottom:.35rem;padding-bottom:.5rem;border-bottom:1px solid #24394a;color:#e1eff2;font-weight:600}
+#volumeSettings input{width:100%;height:1.2rem;margin:0;padding:0;border:0;background:transparent;accent-color:#77deb7;cursor:pointer}
+#volumeSettings output{text-align:right;font-variant-numeric:tabular-nums}
+
+#serverSettingsAccess:not(:empty){margin:.6rem 0 .9rem;padding:.5rem .75rem;border-left:2px solid #edbc7a;background:#142736;color:#edbc7a}
+.settings-guide details{padding:.6rem 0;border-block:1px solid #24394a}
+.settings-guide summary{cursor:pointer}
+.settings-guide dl{grid-template-columns:11.5rem minmax(0,1fr);gap:0;margin:.6rem 0 1rem;font-size:.88rem;line-height:1.4}
+.settings-guide :is(dt,dd){padding:.4rem 0;border-top:1px solid #24394a}
+.settings-guide dt{padding-right:1rem}
+#soundCredits ul{margin:0;padding:0;list-style:none}
+#soundCredits li{padding:.6rem 0;border-top:1px solid #24394a;font-size:.88rem}
+#soundCredits ul+p{padding-top:.7rem;border-top:1px solid #24394a}
+#soundCredits a{color:#8fd3ee;white-space:nowrap}

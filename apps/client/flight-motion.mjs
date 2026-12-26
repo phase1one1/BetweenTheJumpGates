@@ -6,7 +6,7 @@ import {applyBeamPull} from '../../packages/sim/hyperspace-pull.mjs';
 import { idleManeuver, lateralMotion, turnMotion } from '../../packages/sim/maneuver-motion.mjs';
 import {npcDriveLevel} from '../../packages/sim/drive-plume.mjs';
 import {stopOverdriveForInput} from '../../packages/sim/overdrive.mjs';
-import {secondWindInput,windBlocked} from '../../packages/sim/pilot-training-active.mjs';
+import {coldDriftInput,secondWindInput,windBlocked} from '../../packages/sim/pilot-training-active.mjs';
 
 const tickMs = 1000 / 30;
 const idle = {thrust:0,strafe:0,lift:0,brake:false,turn:0,look:0,roll:0,power:''};
@@ -82,6 +82,7 @@ export function createFlightMotion() {
         const technique=base.training?.technique;
         if(technique?.slot==='dogfightAssist'&&technique.helm&&!steeringInput(manual)&&time-baseAt<technique.remaining*1000)
           result.input={...manual,...technique.helm};
+        if(technique?.slot==='coldDrift'&&time-baseAt<technique.remaining*1000){result.input=coldDriftInput(manual);result.overdrive=false;result.overdriveHold=0;}
         // A ship on a hyperspace lane is flown like in normal space; the beam adds its pull on top (the same call as the sim's stepLane).
         // A hop skip runs with the pilot's hands off.
         const pull=base.laneFlight && laneBoost?.pull;

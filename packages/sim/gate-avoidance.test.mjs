@@ -149,3 +149,10 @@ test('the published stage carries the keep-out spheres so the client can predict
   assert.ok(published.obstacles.every(sphere=>(sphere.length===4 || (sphere.length===6 && sphere[4]===1 && (sphere[5]===0 || sphere[5]===1))) && sphere.every(Number.isInteger)));
   assert.ok(pilot.gateStage);
 });
+test('the gate helm goes round passing ships, but not round a patrol that is following the pilot to scan them',()=>{
+  const region=createRegion(),world=region.get('proxima'),pilot=undock(region,world,world.sites.find(site=>site.id==='proxima-port'),'run');
+  const ship={id:'patrol',hullId:'sentri',x:pilot.x+300,y:pilot.y,z:pilot.z,vx:0,vy:0,vz:0};world.traffic=[ship];world.ambientTraffic=[];
+  const near=()=>stagingObstacles(world,pilot).filter(([x,y,z,,isShip])=>isShip&&Math.hypot(x-ship.x,y-ship.y,z-ship.z)<5).length;
+  assert.equal(near(),1);ship.missionPursuit={active:true};assert.equal(near(),0,'following');
+  ship.disabled=true;assert.equal(near(),1,'a wreck is in the way again');
+});

@@ -73,7 +73,7 @@
      "gate":{"yaw":0.663,"position":[2006,0,2568]},
      "star":{"name":"Primus","spectralClass":"F3V","temperatureK":6700,"radiusSolar":1.4,"distanceAu":1.2,"direction":[0.224,-0.366,-0.903],"basis":"fictional; bright white-gold sun for the Republic seat"},
      "bodies":[
-      {"id":"centauri_prime-primary","name":"Centauri Prime","kind":"planet","primary":true,"x":-2312,"y":-1709,"z":6868,"radius":3800,"clearance":78,"look":"system"},
+      {"id":"centauri_prime-primary","name":"Centauri Prime","kind":"planet","primary":true,"x":-2312,"y":-1709,"z":6868,"radius":3800,"clearance":78,"look":"system","turn":[-0.2365,-2.9488,-0.8362]},
       {"id":"centauri_prime-moon","name":"Centauri Prime's moon","kind":"moon","primary":false,"x":2589,"y":3865,"z":7428,"radius":850,"clearance":60,"look":"luna","basis":"invented; canon is uncertain about the Prime's moons. Placed 8 km sunward of the chapter 5.4 battle point above the night side, so a ship can hide in its shadow"}
      ]},
     {"id":"ragesh",

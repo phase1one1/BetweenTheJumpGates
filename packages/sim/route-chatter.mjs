@@ -10,7 +10,7 @@ import {worldRegions} from './world-region.mjs';
 const battles=new WeakMap(),inbox=new WeakMap(),recentLines=new WeakMap();
 const damageLayers=new Set(['shield','armor','hull']);
 const silent=new Set(['unidentified','shadow','vorlon']);
-const budgets={patrol:[3,5],tactical:[5,8],fleet:[8,12],major:[12,18]};
+const budgets={patrol:[3,5],tactical:[5,8],warships:[6,10],fleet:[8,12],major:[12,18]};
 const priorities={attack:20,cover:20,cargo:44,challenge:48,reply:70,incoming:62,reinforce:58,
   shields:45,critical:54,disabled:59,loss:67,retreat:63,distress:96,kill:92,friendly:46,hostile:46,neutral:14};
 const publicFaction=faction=>faction==='rangers'?'ranger':faction;
@@ -241,7 +241,7 @@ export function closeRouteChatter(world,clash,flying,waves,decided){
   for(const pilot of flying){
     const listener=state.listeners.get(pilot);
     if(!listener?.sent||!routeRadioEligible(world,pilot,region)||!routeRadioFree(pilot,state.key,now))continue;
-    send(world,state,listener,pilot,candidate,scene,now,routeOutcome(scene,waves)??'The engagement has ended. Keep clear of the area.');
+    send(world,state,listener,pilot,candidate,scene,now,routeOutcome(scene,waves,clash.winner)??'The engagement has ended. Keep clear of the area.');
   }
 }
 

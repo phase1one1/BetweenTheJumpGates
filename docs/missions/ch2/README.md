@@ -18,16 +18,16 @@ The year the war starts. The captain who was noticed in 2258 now gets asked for 
 | 2.3 | [`ch2-twilight`](ch2-twilight.md) | Mara Venn, in person | Babylon 5 Red Sector dock office | 2.2 resolved; year turns to 2260 on close |
 | compact | [compact scenes](compact-scenes.md) | Kosh / Morden, broker approach | Babylon 5 Blue Sector / Zócalo bar | 2.3 resolved and pull 12, or pull lead from 2260 |
 
-2.1 ends at Babylon 5 (the gift scene), next to 2.2's offer in the Blue Sector. 2.2 ends at Tau Ceti, two jumps from home; 2.3 starts back at Babylon 5. *A kindness* is offered at New Harbor, where 2.1 already took the player once. *One missing person* and *A body* open as soon as the chapter does.
+2.1 is played whole at Babylon 5 and ends there (Morden at the ramp), next to 2.2's offer in the Blue Sector. 2.2 ends at Tau Ceti, two jumps from home; 2.3 starts back at Babylon 5. *A kindness* is offered at New Harbor. *One missing person* and *A body* open as soon as the chapter does.
 
 ## Intensity curve
 
 | Mission | Level | Why |
 |---|---|---|
-| 2.1 Geometry | quiet errand, then **combat** | One jump for a letter, then an escort with a rule: two Standard hired guns on a light transport (they hold fire until you arrive), and one scout you must disable, not destroy. Solo about 70 s, transport lowest 72 %; no-fire loses it. |
+| 2.1 Geometry | **the bait**, a chase, then quiet | The captain flies as the mages' transport and keeps the hunters looking for a minute (or beats all six), runs them down at the gate when the trick ends, and then watches the last mages leave. Sitting still or running off loses it. |
 | side Missing | quiet search, optional **combat** | Long travel either way; the ◇ answer (fly her out) ends in a short escort against two green retrievers. Solo 37 s, ferry lowest 91 %; no-fire loses it. |
 | side Body | **combat** or quiet | ◇ is an escort against three green retrievers who say what they want; ◆ is a short flight to a frigate. Solo 43 s, tender lowest 73 %; no-fire loses it. |
-| 2.2 Coming of Shadows | long haul with a voice in every system, the chapter's biggest **combat** | Eight jumps in legs; an escort against three raiders (one a Narn deserter you may spare) and a second pair off the gate lane, with up to two Narn patrol ships helping. Solo 45 s, Ka'Dar lowest 64 %; no-fire loses it. ◆ adds a fight with two scavengers at the wreck. |
+| 2.2 Coming of Shadows | long haul with a voice in every system, the chapter's biggest **combat** | Eight jumps in legs; an escort against three raiders (one a Narn deserter you may spare) and a second wave off the gate lane, with up to two Narn patrol ships helping. Who boarded changes it: the list brings one more Narn fighter, and Varo's bond pays the first pair of raiders to leave and each road draws one more raider at the gate. No-fire loses it on both roads. ◆ adds a fight with two scavengers at the wreck. |
 | side Kindness | quiet, one stalker | A carry with one hostile Sentri, a broker's hireling who knows whether you kept the mages' road; docking is all that counts. |
 | 2.3 Twilight | long haul, **tense**, short **combat**, emotional peak | Five jumps out with three voices, G'Kar's surrender lines and the Gorash 7 survivors, a blockade, five jumps home, an 18 s escort in a capital-ship stand-off (solo tender lowest 49-66 %; no-fire loses it at 12.7 s), then the garden. |
 
@@ -37,7 +37,7 @@ Intended shape: the war grows across the year, and 2.3 is both the largest set p
 
 | Mission | First time |
 |---|---|
-| 2.1 | Rules of engagement (do not destroy the whole scout group); a gear reward chosen in a fork (reactor) or a permit (haven) |
+| 2.1 | Holding attention (the engine's `lure`): stay in sight, running or fighting; a shown count that climbs while you do it well; a gear reward chosen in a fork (reactor) or a permit (haven) |
 | 2.2 | Leg travel across a long route; earned support from a side story (Ves'Tara's tug); split attackers (one on you, two on the ward); the scan objective; a debrief at a port other than the start |
 | 2.3 | An occupation customs post with a flank route; a background fleet clash (`fleetEncounter`); a capital-ship stand-off with invulnerable set pieces; the year turn with a canon reveal |
 | Missing | Psi heat that moves both ways; three routes to one door |
@@ -47,7 +47,7 @@ Intended shape: the war grows across the year, and 2.3 is both the largest set p
 
 ## Objective variety
 
-choice ×30, travel ×9, dock ×7, escort ×5, deliver ×2, scan ×1, smuggle ×1. No disable, destroy, board, recover or wait objective; disabling exists only as a fail rule in 2.1. **Five escorts in one chapter** (2.1, 2.2, 2.3, Missing, Body), after two in Chapter 1, and every one is a slow freighter to a gate lane against Salt Jackals or Sentris. The excitement ideas on each card try to vary the shape of the fight (a scout you must not kill, a deserter you may spare, a jump-in, a stand-off) rather than add missions.
+choice ×30, travel ×9, dock ×7, escort ×5, deliver ×2, scan ×1, smuggle ×1. (Counted before 2.1 became a decoy flight on 2026-12-24: it now adds two waits and an intercept, and no escort.) **Four escorts in one chapter** (2.2, 2.3, Missing, Body), after two in Chapter 1, and every one is a slow freighter to a gate lane against Salt Jackals or Sentris. The excitement ideas on each card try to vary the shape of the fight (a scout you must not kill, a deserter you may spare, a jump-in, a stand-off) rather than add missions.
 
 ## Patron pull budget
 
@@ -55,16 +55,16 @@ Pull per fork: success +2 to the chosen side; failure +1 to each side.
 
 | Mission | Forks | ◇ | ◆ |
 |---|---|---|---|
-| 2.1 | 2 (nav log, gift) | burn, answer | keep, tool |
-| 2.2 | 2 (berths, lane) | G'Kar's list, posted lane | Varo's bond (+90), war lane (+70) |
+| 2.1 | 1 (the mages' course) | close the box | sell it to Morden |
+| 2.2 | 1 (berths) | Ta'Ren's list | bunks sold to Varo's clients (+90) |
 | 2.3 | 1 (crates) | run the blockade for G'Kar's people | declare at the occupation post |
 | Missing | 2 | fixer (keep the Corps out), fled | liaison (report her), lawful (let the Corps process her, +40) |
 | Body | 1 | rite | claim (+110) |
 | Kindness | 1 | family | keep the reactor |
 
-The main story gives at most +10 to one side in Chapter 2 (+22 with Chapter 1); the side stories add up to +8. The compact broker needs 12, so any consistent player meets a broker right after 2.3.
+The main story gives at most +8 to one side in Chapter 2 (+20 with Chapter 1); the side stories add up to +8. The compact broker needs 12, so any consistent player meets a broker right after 2.3.
 
-**Camp check (2026-12-02 build).** The approved swaps are applied: 2.3 option A (`declare` ◆ with no Sheridan remember, `run` ◇) and both forks of *One missing person* (the Corps options ◆, helping Sera ◇). Kosh's compact voice now praises `smuggled`, and Morden praises `declared`. Every other Chapter 2 fork was checked against the AGENTS.md canon-camp rule and the audit: 2.1 (Elric, neither camp), 2.2 (G'Kar and Sheridan ◇ against own interest), *Body* (Delenn's religious caste ◇ against pay) and *Kindness* (no camp) are correct. `patron-camps.json` and its test are not in this worktree, so the check was by hand.
+**Camp check (2026-12-02 build).** The approved swaps are applied: 2.3 option A (`declare` ◆ with no Sheridan remember, `run` ◇) and both forks of *One missing person* (the Corps options ◆, helping Sera ◇). Kosh's compact voice now praises `smuggled`, and Morden praises `declared`. Every other Chapter 2 fork was checked against the AGENTS.md canon-camp rule and the audit: 2.1 (selling the course serves Morden ◆), 2.2 (G'Kar and Sheridan ◇ against own interest), *Body* (Delenn's religious caste ◇ against pay) and *Kindness* (no camp) are correct. `patron-camps.json` and its test are not in this worktree, so the check was by hand.
 
 ## Threads in and out
 

@@ -80,7 +80,7 @@ test('missile and shield previews use candidate fit and preserve the hard damage
   const sideGun=cardModel({id:'mediumLauncher'},{fit:heavy.fit,pilot:heavy.pilot,mountId:'broadside-port-1'});
   assert.equal(sideGun.training.unavailable,undefined);
   near(row(sideGun,'damage').effective,row(sideGun,'damage').fitted*1.25);
-  assert.ok(sideGun.skillComparison.isNew);assert.doesNotMatch(sideGun.skillComparison.summary,/undefined/);
+  assert.ok(sideGun.skillComparison.isNew);assert.doesNotMatch(JSON.stringify(sideGun.skillComparison),/undefined|NaN/);
   const trained=setup('caravan-hauler',beamRanks);
   const turret=cardModel({id:'lumenTurret'},{fit:trained.fit,pilot:trained.pilot,mountId:'broadside-port-1'});
   assert.ok(row(turret,'fullRange'),'trigger-controlled turret retains beam training on a side mount');

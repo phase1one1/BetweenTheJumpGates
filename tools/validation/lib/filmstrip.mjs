@@ -46,7 +46,7 @@ export async function startFilmstrip(page, {fps = 1, keep = 12, outDir, secrets 
     while (running) {
       const started = Date.now();
       try {
-        const r = await withTimeout(page.send('Page.captureScreenshot', {format: 'jpeg', quality, clip: {x: 0, y: 0, width: vw, height: page.height, scale: width / vw}, optimizeForSpeed: true}), 10000, 'capture');
+        const r = await withTimeout(page.capture({format: 'jpeg', quality, clip: {x: 0, y: 0, width: vw, height: page.height, scale: width / vw}, optimizeForSpeed: true}), 10000, 'capture');
         capMs += Date.now() - started; caps++;
         if (r.result?.data) { ring.push({t: (Date.now() - t0) / 1000, data: r.result.data}); if (ring.length > keep) ring.shift(); }
       } catch (error) { console.log('filmstrip capture failed', String(error).slice(0, 120)); }

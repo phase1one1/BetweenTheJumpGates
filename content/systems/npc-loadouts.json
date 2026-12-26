@@ -88,6 +88,12 @@
     {"id": "point-defense", "weapon": "laserPointDefense", "arc": "pd", "range": 1000, "cooldown": 0.7, "energyCost": 1.5,
       "mounts": [[0, 14, 20]]}
   ],
+  "gallery-carrier": [
+    {"id": "shoulder-turrets", "weapon": "sentriParticle", "arc": "turret", "damage": 6, "range": 1100, "cooldown": 1.0,
+      "mounts": [[49, 7.6, 29], [-49, 7.6, 29], [42.1, 6.5, -38.4], [-42.1, 6.5, -38.4]]},
+    {"id": "point-defense", "weapon": "laserPointDefense", "arc": "pd", "range": 1000, "cooldown": 0.7, "energyCost": 1.5,
+      "mounts": [[0, 55.6, 27], [0, 43.2, -58]]}
+  ],
   "sharlin": [
     {"id": "heavy-neutron", "weapon": "sharlinNeutron", "arc": "forward", "damage": 30, "range": 2000, "cooldown": 6,
       "mounts": [[0, -4, 100]]},

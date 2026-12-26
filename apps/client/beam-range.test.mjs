@@ -45,7 +45,8 @@ test('beam width follows view depth and render resolution with a bounded far lim
   assert.ok(Math.abs(distantPixel(scene,point(6000))-pixel*3)<1e-6);
   assert.equal(distantPixel(view(1440),point(2000)),pixel/2);
   assert.ok(distantPixel(view(720,.44),point(2000))<pixel);
-  assert.equal(distantPixel(scene,point(24000)),distantPixel(scene,point(6000)));
+  assert.ok(Math.abs(distantPixel(scene,point(12000))-pixel*6)<1e-6,'fire is still a pixel wide where a battle first comes into sight');
+  assert.equal(distantPixel(scene,point(24000)),distantPixel(scene,point(14000)));
   assert.ok(distantPixel(view(180),point(6000))<pixel*4);
 });
 

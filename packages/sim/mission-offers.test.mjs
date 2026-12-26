@@ -98,14 +98,14 @@ test('the projection opens a landing scene on docking and not before', () => {
   const defs=[scenes()],env=setup(defs);
   accept(env,defs,'scn');
   let active=env.view().active;
-  assert.deepEqual(active.scene,{kind:'landing',systemId:'epsilon',portId:'station',here:true,opening:true});
+  assert.deepEqual(active.scene,{kind:'landing',systemId:'epsilon',portId:'station',node:'n0',here:true,opening:true});
   choose(env,defs,'go');                                   // now a dock objective at Kilo
   assert.equal(env.view().active.scene,undefined);
   Object.assign(env.pilot,{docked:true,portId:'surface'});
   advanceMissionSystem(env.region,.5,defs);                // docking flows straight into the next scene
   active=env.view().active;
   assert.equal(env.run().node,'n1');
-  assert.deepEqual(active.scene,{kind:'landing',systemId:'epsilon',portId:'surface',here:true});
+  assert.deepEqual(active.scene,{kind:'landing',systemId:'epsilon',portId:'surface',node:active.scene.node,here:true});
   Object.assign(env.pilot,{docked:true,portId:'station'});
   active=env.view().active;
   assert.equal(active.scene.here,false);
@@ -117,7 +117,7 @@ test('the projection opens a landing scene on docking and not before', () => {
   Object.assign(env.pilot,{docked:false,portId:null,x:0,y:0,z:0});
   advanceMissionSystem(env.region,.5,defs);
   assert.equal(env.run().node,'n2');
-  assert.deepEqual(env.view().active.scene,{kind:'comms'},'a flight scene is a comms scene');
+  assert.deepEqual(env.view().active.scene,{kind:'comms',node:'n2'},'a flight scene is a comms scene');
 });
 
 test('an offer is given at its own berth, by a venue resident, in the way it declares', () => {

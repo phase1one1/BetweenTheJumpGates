@@ -6,6 +6,8 @@ export function roleOf(entity){
   if(!entity||!Object.hasOwn(roleColors,entity.missionRole))return;
   // Retain explicit mission actions such as boarding after a surrender.
   if(entity.stoodDown&&entity.missionRole==='target'&&!['Board','Scan'].includes(entity.missionAction))return;
+  // A disabled ship that no objective wants anything more from is done with.
+  if(entity.disabled&&entity.missionRole==='target'&&!['Destroy','Disable','Board','Scan'].includes(entity.missionAction))return;
   return entity.missionRole;
 }
 
@@ -22,17 +24,43 @@ export function roleTag(entity,role=roleOf(entity)){
 // Escort ward state (snapshot field wardState from packages/sim): the target card line and the short tag on the target label.
 const wardTexts=Object.freeze({waiting:['Waiting for an escort','Waiting'],near:['Under way, escort near','Escorted'],alone:['Under way alone, half speed','Half speed'],
   holding:['Holding: no escort in system','Holding'],arrived:['Arrived · fly within 2.5 km','Arrived'],gate:['At the gate · jump and it goes with you','At gate'],
-  gathering:['At the gate · waiting for the others','Waiting'],stopped:['Stopped · stay close until it goes on','Stopped']});
+  gathering:['At the gate · waiting for the others','Waiting'],stopped:['Stopped · stay close until it goes on','Stopped'],
+  adrift:['Drive dead · fly close to tow it','Needs a tow'],towed:['On your tow line · stay close','In tow']});
 export const wardStateText=entity=>entity&&Object.hasOwn(wardTexts,entity.wardState)?wardTexts[entity.wardState][0]:'';
 export const wardStateTag=entity=>entity&&Object.hasOwn(wardTexts,entity.wardState)?' · '+wardTexts[entity.wardState][1]:'';
 
 const meters=value=>Math.abs(value)<1000?Math.round(value)+' m':(value/1000).toFixed(1)+' km';
+
+// The one thing to do next to get or stay under cover.
+function coverAdvice({name,reason,distance,within,below,speed,mine,sweep}){
+  const place=(below?'beneath the ':'beside the ')+name;
+  if(!reason&&sweep)return 'SEARCH LIGHTS '+sweep.left+' s · stay '+place+' at '+speed+' m/s (you: '+mine+')';
+  if(!reason)return 'keep to '+speed+' m/s '+place+' (you: '+mine+')';
+  if(reason==='drift')return mine>speed?'too fast, slow to '+speed+' m/s':mine<speed?'too slow, speed up to '+speed+' m/s':'fly the same way as the '+name;
+  if(reason==='above')return 'drop below the '+name;
+  return 'get '+place+', within '+within+' m (now '+meters(distance)+')';
+}
 
 // What the scan readout says. `detection` is missionSystem.active.detection from the server (ranges already include the
 // system's strictness multiplier). Returns null when no scan is watching the player.
 export function scanReadout(detection){
   if(!detection)return null;
   const name=detection.name||'Scanner';
+  // A run with cover (detection.cover, packages/sim/mission-cover.mjs) says first whether the pilot is hidden, then what is missing.
+  if(detection.cover){
+    const {covered}=detection.cover,percent=Math.min(100,Math.floor(100*detection.progress));
+    if(covered)return {state:'hidden',text:'HIDDEN · '+coverAdvice(detection.cover),progress:0};
+    if(detection.inside)return {state:'scanning',text:'SEEN · scan '+percent+'% · '+coverAdvice(detection.cover),progress:detection.progress};
+    return {state:detection.pursuing?'pursuing':'warning',text:'IN THE OPEN · '+name+' '+meters(detection.distance)+' · '+coverAdvice(detection.cover),progress:0};
+  }
+  // Somebody who listens instead of scanning (mission-step-rules.mjs `listening`): the mission names the meter.
+  if(detection.meter){
+    const percent=Math.min(100,Math.floor(100*detection.progress));
+    if(detection.inside)return {state:'scanning',text:detection.meter.toUpperCase()+' · '+percent+'% · get out of the ring',progress:detection.progress};
+    if(detection.pursuing)return {state:'pursuing',text:name+' · COMING CLOSER · '+meters(detection.edge)+' to hearing range · keep away',progress:0};
+    const near=detection.distance<=detection.warnRange;
+    return {state:near?'warning':'clear',text:name+' · '+meters(detection.edge)+' to hearing range',progress:0};
+  }
   if(detection.inside){
     const percent=Math.min(100,Math.floor(100*detection.progress));
     return {state:'scanning',text:name+' · SCANNING '+percent+'% · leave the ring to cancel',progress:detection.progress};

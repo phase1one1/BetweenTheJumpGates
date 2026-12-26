@@ -49,7 +49,7 @@ export const sensorRange=weaponRange=>Math.max(SENSOR_RANGE_MIN,Math.min(SENSOR_
 export const chaseRange=weaponRange=>sensorRange(weaponRange)*CHASE_SENSOR_FACTOR;
 
 const hullFraction=craft=>craft.maxHull>0?(craft.hull ?? 0)/craft.maxHull:1;
-export const dueToBreakOff=craft=>!craft.disabled && !craft.destroyed && craft.hull>0 && hullFraction(craft)<BREAK_OFF_HULL_FRACTION;
+export const dueToBreakOff=(craft,fraction=BREAK_OFF_HULL_FRACTION)=>!craft.disabled && !craft.destroyed && craft.hull>0 && hullFraction(craft)<fraction;
 
 // ---- the pilot's side ----
 function accountOf(pilot){return pilot?.account;}
@@ -82,7 +82,7 @@ export function noteMissionSide(pilot,faction){
   if(!account || !faction)return;
   account.missionSide={faction,seconds:CONTRACT_SIDE_HOLD_SECONDS};
 }
-// The side of a story or campaign mission, derived from its definition: an explicit `side`, else the navy faction its reputation effects
+// The side of a story or campaign mission, derived from its definition: an explicit `side` ('none' for no navy), else the navy faction its reputation effects
 // favour most (net). Contracts have their own side (the issuer). Returns a navy faction id or null.
 export function missionSide(definition){
   if(!definition || definition.kind==='contract')return null;

@@ -5,7 +5,7 @@ import {findMissionEntities} from './mission-scenarios.mjs';
 export function evaluateMindWar({choice='register',survives=true,coop=true,onStep,definitions}={}){
   let joined=false;
   return evaluateMission({missionId:'ch1-mind-war',definitions,pilots:coop?[{},{},{},{}]:[{}],
-    choices:{ask:'fly',corps:choice,ashore:'homeward',ferryLost:'homewardAlone'},
+    choices:{ask:'fly',corps:'later',ramp:choice,ashore:'homeward',ferryLost:'homewardAlone'},
     onStep(c,event){
       if(event.kind==='accept'&&coop&&!joined){joined=true;if(!c.order({action:'helpAndTrack'},c.pilots[1]))throw Error('Could not join');}
       onStep?.(c,event);

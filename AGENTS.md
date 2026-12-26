@@ -63,7 +63,11 @@ These rules come from problems that cost time or caused defects in past sessions
 - "Windows cannot reach its forwarded loopback port" from `play.mjs` means WSL localhost forwarding broke (confirm: Windows `curl` to 127.0.0.1 can't reach a trivial WSL server). Meanwhile, a host bound to the WSL address (`ip -4 addr`) is reachable. The fix, `wsl --shutdown`, kills every WSL process, so run it only when no agent uses a WSL host. It also stops the named-save PostgreSQL container (`compose.yaml` service `db`, port 54329): afterwards run `docker compose up -d db` in WSL from the repo and wait until healthy, or named saves fail with "Could not open the PostgreSQL pilot campaign".
 
 ### Tests
-- **Runner:** `node scripts/test.mjs fast` (also `pnpm test`) runs the sim, client, server and validation unit tests under WSL Linux Node, 2 workers, quiet output, non-zero exit on failure, about 10 minutes. `slow` runs `SLOW_FILES` (gate sims, balance, aim, flown missions); `x <files...>` runs named files; `--windows` uses the current Node (package load failures return). `pnpm test:w0` is the old W0 list.
+- **Runner:** `node scripts/test.mjs fast` (also `pnpm test`) runs the sim, client, server and validation unit tests under WSL Linux Node, 2 workers, quiet output, non-zero exit on failure, about 10 minutes. `slow` runs `SLOW_FILES` (gate sims, balance, aim, flown missions); `x <files...>` runs named files, and a name that doesn't exist stops the run; `--windows` uses the current Node (package load failures return). `pnpm test:w0` is the old W0 list.
+  - A run reads the source once at the start (`scripts/test-snapshot.mjs`), so edits made meanwhile don't reach it; `--no-snapshot` loads files as usual. `--times` lists the slowest files.
+  - A file stops at `--timeout` seconds (default 1200), or when Linux runs short of memory. Failed files keep their full output in `.tmp/test-run/logs/`, and the last lines give the command that reruns only those.
+  - Keep a `fast` file under about two minutes: split long flights into a `SLOW_FILES` file, with shared setup in a `*-support.mjs` helper.
+  - `createBot` (`combat-bot.mjs`) aims at the lead point as a player does. Hand it real ships; don't lead for it.
 - **Who runs what (owner 2026-12-16).**
   - Implementation agents run only focused tests (`node scripts/test.mjs x <files>`) covering their changes and one relevant sweep. A brief may add one extra sweep for a risky change.
   - The coordinator defines acceptance criteria and assigns one validation agent to run `fast` once per batch and any requested benchmarks. Give it the checkout, revision, commands, worker allocation and reporting requirements. Check for an existing run before starting one. The coordinator may run checks directly if delegation is unavailable.
@@ -119,6 +123,7 @@ Start with `docs/reviews/mission-evaluation.md`. It maps each check to its comma
   - `host.mjs`: `startPlayHost({port})` runs a real temporary host. For staged scenarios use `buildClient` plus `startStagingHost` (template: `lib/selftest-host.mjs`). Join with `joinAsPilot(page, url, callsign)`.
   - `bot.mjs`: `BOT_HOOK`, `flyTo` and `botInput` on the client; `startServerBot` on staging hosts.
 - In `finally`, close the page and `stop()` the host, including when the host fails to start.
+- **A new Edge or Chrome profile costs a failed Windows sign-in, and 10 in 10 minutes lock the owner's account.** `launchEdge` prevents it. Any other launch gets its folder from `newEdgeProfile` or `seedEdgeProfile` (`lib/edge-profile.mjs`), or reuses one profile.
 - Launch Edge with an absolute `--user-data-dir` (a relative one fails silently) and `--mute-audio` (otherwise sound plays through the owner's speakers).
 - Check the desktop only, at 1280×720 (owner 2026-11-29). Headless Edge renders with software GL, so frame rates are only relative, and it may report reduced motion.
 - Never write host URLs, host keys or invite codes into committed files. Pass `secrets` to `createChecks`, and redact results and logs.

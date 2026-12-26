@@ -3,9 +3,9 @@ import {inventoryDisplayName} from '../../packages/sim/catalog-presentation.mjs'
 import {chooseOutfitMount} from './outfit-mount-picker.js';
 import {rarityLabel} from './rarity-label.mjs';
 import {stocked} from '../../packages/sim/ship-shop.mjs';
-import {describePilotFit,getFittingOutfit,outfitStock,replacementPreview,shipSales} from '../../packages/sim/flight-content.mjs';
-import {eligibleSale} from '../../packages/sim/faction-duty.mjs';
-import {occupiedHold} from '../../packages/sim/cargo.mjs';
+import {describePilotFit,getFittingOutfit,outfitStock,replacementPreview} from '../../packages/sim/flight-content.mjs';
+import {hullName,orderChange,orderHulls} from '../../packages/sim/ship-orders.mjs';
+import {prizeLoadoutId} from '../../packages/sim/prize-hulls.mjs';
 import {hardwareInstalled} from '../../packages/sim/hardware-inventory.mjs';
 import {cardModel} from './outfit-card-model.mjs';
 import {renderOutfitCard} from './outfit-card.js';
@@ -40,13 +40,23 @@ function statUnit(item) {
   return item.statUnit ?? catalog[item.template]?.statUnit ?? (item.template==='plunder-chance'?' pts':'%');
 }
 
+const shipArt=import.meta.glob('./shipyard-art/*.webp',{eager:true,query:'?url',import:'default'});
+/** What a ship on order is like beside the pilot's own: "Hull 120, yours 80". */
+export function shipFacts(hullId,pilot){
+  const next=describePilotFit(pilot??{account:{}},prizeLoadoutId(hullId)),own=pilot?.loadoutId&&describePilotFit(pilot);
+  if(!next)return [];
+  const read=fit=>[['Hull',fit.hull.hull],['Armor',fit.armor],['Shield',fit.shield],['Hold',fit.hull.cargoCrates]];
+  const yours=own?read(own):[];
+  return read(next).filter(([,value])=>Number.isFinite(value)).map(([label,value],i)=>({label,value,text:label+' '+Math.round(value).toLocaleString('en-US')+(Number.isFinite(yours[i]?.[1])?', yours '+Math.round(yours[i][1]).toLocaleString('en-US'):'')}));
+}
 export function inventoryArtwork(item) {
   if(!item)return;
   if(item.category==='certificate'){
-    if(!['swift','gantry','lantern'].includes(item.template))return;
+    const src=item.template&&shipArt[`./shipyard-art/${item.template}.webp`];
+    if(!src)return;
     const art=document.createElement('img');
     art.className='equipment-illustration';art.alt='';
-    art.src=new URL(`./shipyard-art/${item.template}.webp`,import.meta.url).href;
+    art.src=src;
     return art;
   }
   const base=outfitStock.find(entry=>entry.id===item.baseOutfitId);
@@ -71,9 +81,12 @@ export function inspectItem(card,item,fitted,ctx={}) {
     const art=inventoryArtwork(item);
     if(art)header.append(art);
     const identity=line(header,'div','');
-    line(identity,'p',rarityLabel(rarity)+' warrant').className='loot-card-rarity';
+    line(identity,'p','Order for a ship').className='loot-card-rarity';
     line(identity,'h4',inventoryDisplayName(item));
-    line(card,'p','Redeem this delivery warrant at a compatible shipyard.');
+    line(card,'p','Any shipyard parks this ship beside your own. It needs no licence and never expires.');
+    const hulls=orderHulls(item);
+    if(item.choice)line(card,'p','Choose one: '+hulls.map(id=>hullName(id)+(item.choice.change?' (change '+orderChange(item,id).toLocaleString('en-US')+' cr)':'')).join(', ')+'.');
+    else if(hulls.length)line(card,'p',shipFacts(hulls[0],ctx.pilot).map(row=>row.text).join(' · '));
     return;
   }
   const installed=fitted?.id===item.id;
@@ -92,7 +105,8 @@ export function inspectForPilot(card,item,pilot,options={}) {
   const pick=id=>options.redraw?options.redraw(id):draw(id);
   function draw(preferred) {
     card.replaceChildren();
-    chosen=item?.outfitId&&fit&&item.category!=='certificate'?chooseOutfitMount(card,fit,item.outfitId,preferred,pick):undefined;
+    // lockMount: the pilot chose this mount on the ship, so no other one is offered.
+    chosen=options.lockMount??(item?.outfitId&&fit&&item.category!=='certificate'?chooseOutfitMount(card,fit,item.outfitId,preferred,pick):undefined);
     inspectItem(card,item,auxiliary,{keep:true,pilot,fit,mountId:chosen});
     if(account&&item&&item.category!=='certificate'&&!item.outfitId&&!auxiliary)line(card,'p','Your auxiliary interface is empty.').className='loot-card-comparison';
   }
@@ -105,35 +119,41 @@ export function lootDesk(desk,pilot,hangar,section,act,warrantControl=()=>{}) {
   const warrants=section==='shipyard';
   const items=(a.items || []).filter(item=>{
     if(!warrants) return ['weapon','outfit'].includes(item.category);
-    const sale=shipSales.find(s=>s.hullId===item.template);
-    return item.category==='certificate' && sale && stocked(hangar,'shipyard',sale.hullId) && eligibleSale(pilot,sale);
+    return stocked(hangar,'shipyard') && orderHulls(item).length>0;
   });
   if(!items.length)return;
-  const title=line(desk,'strong',warrants?'Delivery warrants':'Recovered equipment');
+  const title=line(desk,'strong',warrants?'Orders for a ship':'Recovered equipment');
   const select=document.createElement('select');select.setAttribute('aria-label',title.textContent);
   const active=item=>item.outfitId ? Object.values(a.hardwareMounts ?? {}).some(binding=>binding.itemId===item.id) : a.installedItemId===item.id;
   const parked=item=>item.outfitId && !active(item) && hardwareInstalled(a,item.id);
   for (const item of items) {
-    const detail=warrants?'ship delivery':Number.isFinite(item.stat)?effectValue(item):'outfit';
-    select.add(new Option((item.namedId?'Unique':rarityLabel(item.rarity))+' '+inventoryDisplayName(item)+' · '+detail+
+    const detail=Number.isFinite(item.stat)?effectValue(item):'outfit';
+    select.add(new Option(warrants?inventoryDisplayName(item):(item.namedId?'Unique':rarityLabel(item.rarity))+' '+inventoryDisplayName(item)+' · '+detail+
       (active(item)?' · installed':parked(item)?' · fitted on a parked ship':''),item.id));
   }
   const fitted=warrants?undefined:items.find(active);
   const fittedAuxiliary=warrants?undefined:items.find(item=>!item.outfitId && active(item));
   if(fitted)select.value=fitted.id;
   desk.append(select);
-  const card=warrants?null:line(desk,'section','');
-  if(card)card.className='loot-card';
+  const card=line(desk,'section','');
+  card.className='loot-card';
   const b=document.createElement('button');b.type='button';
   function update(preferredMount){
     if(b.nextElementSibling?.classList.contains("warrant-warning"))b.nextElementSibling.remove();
     const item=items.find(i=>i.id===select.value);
     if(!item)return;
     if(warrants) {
-      const sale=shipSales.find(s=>s.hullId===item.template);
-      b.textContent='Redeem warrant and exchange active hull';
-      b.disabled=sale.hullId===pilot.hullId || occupiedHold(a)>describePilotFit(pilot,sale.loadoutId).hull.cargoCrates;
-      b.onclick=()=>act('redeemCertificate',item.id);
+      inspectItem(card,item,undefined,{pilot});
+      let hullId=orderHulls(item)[0];
+      if(item.choice){
+        const pick=document.createElement('select');pick.setAttribute('aria-label','Ship to order');
+        for(const id of orderHulls(item))pick.add(new Option(hullName(id),id));
+        const facts=line(card,'p','');
+        const show=()=>{hullId=pick.value;facts.textContent=shipFacts(hullId,pilot).map(row=>row.text).join(' · ');};
+        pick.onchange=show;facts.before(pick);show();
+      }
+      b.textContent='Berth it here';
+      b.onclick=()=>act('redeemCertificate',item.id,undefined,item.choice?hullId:undefined);
     } else {
       const mounted=active(item);
       const requiresCompact=!hangar?.testMode && item.permit && a.patrons?.compact!==item.permit;

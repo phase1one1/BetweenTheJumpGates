@@ -76,6 +76,10 @@ test('a scripted hull reserve only accepts a mortal, non-boardable target with a
   const legacy=definition();
   Object.assign(legacy.nodes.grid.enter[0].ships[0],{sectorGuard:true,friendGuard:true});
   validateMissionDefinitions([legacy]); // Old pinned saves keep their definition.
+  const ward=definition();
+  Object.assign(ward.nodes.grid.enter[0],{hostile:false});
+  Object.assign(ward.nodes.grid.enter[0].ships[0],{hullId:'gquan',role:'support',scriptedHullFloor:.1,canDisable:false,friendGuard:true});
+  assert.doesNotThrow(()=>validateMissionDefinitions([ward]),'a friendly ward may have both: friends cannot hurt it and enemies can only cripple it');
   for(const extra of [{scriptedHullFloor:0},{scriptedHullFloor:1},{scriptedHullFloor:NaN},{friendGuard:true},
     {canDisable:true},{boardingRetry:true},{shrouded:true},{withdrawAt:.3},{jumpOutAt:.2},{disabled:true}]){
     const bad=definition();

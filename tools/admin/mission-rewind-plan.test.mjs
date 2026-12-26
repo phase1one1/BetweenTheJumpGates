@@ -55,7 +55,7 @@ test('rewind within a year keeps the preceding campaign episode and the pilot’
   save.missionGraph.year = 2261;
   save.missionGraph.resolved.push(earlier);
   save.missionGraph.flags['ch4.coriana'] = 'held';
-  const rewind = planMissionRewind(save, '4.2');
+  const rewind = planMissionRewind(save, '4.3');
   assert.ok(rewind.next.missionGraph.resolved.includes(earlier));
   assert.equal(rewind.next.missionGraph.flags['ch4.coriana'], 'held');
   assert.ok(!rewind.next.missionGraph.resolved.includes('side-proxima'));
@@ -69,6 +69,18 @@ test('rewind within a year keeps the preceding campaign episode and the pilot’
   assert.equal(full.report.acceptanceVerified, false);
   assert.match(full.report.blockers[0], /Cargo hold full/);
   assert.equal(Object.values(full.next.seats)[0].account.crates, 70);
+});
+
+test('rewinding to 5.1 keeps 2262, so it opens in a save with 5.0 and in one that never had it; 5.0 goes back to 2261', () => {
+  for (const before of [[], ['ch5-cheap-seats']]) {
+    const save = finishedStory();
+    save.missionGraph.resolved.push('ch4-long-night', 'ch4-into-the-fire', 'ch4-darkness-light', 'ch4-endgame', ...before, 'ch5-tragedy');
+    const { next, report } = planMissionRewind(save, '5.1');
+    assert.equal(next.missionGraph.year, 2262);
+    assert.ok(!next.missionGraph.resolved.includes('ch5-tragedy'));
+    assert.equal(report.acceptanceVerified, true);
+    assert.equal(planMissionRewind(save, '5.0').next.missionGraph.year, 2261);
+  }
 });
 
 test('refuses an active operation, an unsupported episode and skipped prerequisites', () => {

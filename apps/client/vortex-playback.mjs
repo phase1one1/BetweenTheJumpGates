@@ -3,6 +3,7 @@
 // clock own each one-shot through its tail, even across a missing snapshot.
 import {spatialize,worldReach,worldRefs} from './audio-mix.mjs';
 import {audioWorldKey} from './audio-world-key.mjs';
+import {fadesAway} from './shadow-fade.js';
 import {VORTEX_HOLD_SECONDS,VORTEX_TAIL_SECONDS} from '../../packages/sim/jump-fx.mjs';
 
 const duration=VORTEX_HOLD_SECONDS+VORTEX_TAIL_SECONDS;
@@ -36,7 +37,7 @@ export function createVortexPlayback(context,stage,engine){
     const incoming=new Map();
     for(const row of state?.traffic??[]){
       const fx=row?.vortex;
-      if(!fx || row.id==null || (fx.kind!=='arrive' && fx.kind!=='depart') ||
+      if(!fx || row.id==null || fadesAway(row) || (fx.kind!=='arrive' && fx.kind!=='depart') ||
          ![fx.x,fx.y,fx.z,fx.age,fx.radius].every(Number.isFinite) || fx.radius<=0 ||
          fx.age<0 || fx.age>=duration || (fx.kind==='depart' && fx.age>VORTEX_HOLD_SECONDS))continue;
       const id=JSON.stringify([fx.shared??row.id,fx.kind,fx.x,fx.y,fx.z]);

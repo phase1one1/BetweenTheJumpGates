@@ -12,7 +12,7 @@ import {describeLoadout} from './flight-content.mjs';
 import {launchFrame} from './flight-combat.mjs';
 import {createBot,botAlive} from './combat-bot.mjs';
 import {rangerFitId} from './white-star.mjs';
-import {applyMissionEffect,findMissionEntities} from './mission-scenarios.mjs';
+import {applyMissionEffect,findMissionEntities,moveMissionEntities} from './mission-scenarios.mjs';
 import {projectileLead} from './projectile-lead.mjs';
 import {assistSteering,AIM_ASSIST} from './aim-assist.mjs';
 
@@ -81,6 +81,7 @@ export function createHumanPilot({aimer,assist=true,random,mount,trigger='fire',
   }};
 }
 
+// A scenario's hostiles sit still unless it sets `moving`: then the mission mover flies them, as it does in play (evasion and flight styles).
 function fight({scenario,aimer,assist,seed,tuning=AIM_ASSIST}){
   const random=rng(seed*7919+13);
   const realRandom=Math.random;Math.random=random;
@@ -90,11 +91,11 @@ function fight({scenario,aimer,assist,seed,tuning=AIM_ASSIST}){
     const pilot=world.pilots.get('p');
     const o=BENCH_ORIGIN;
     Object.assign(pilot,{x:o.x,y:o.y,z:o.z,docked:false,portId:null,yaw:0,pitch:0,roll:0,vx:0,vy:0,vz:100,speed:100,legalId:'seat:p'});
-    const run={id:'aim',stage:'active',title:'Aim',members:[{id:'p'}],groups:{},receipts:[]};
+    const run={id:'aim',stage:'active',title:'Aim',members:[{id:scenario.moving?'seat:p':'p'}],groups:{},receipts:[]};
     let slot=0;
-    for(const [hullId,count] of scenario.hostiles)for(let i=0;i<count;i++){
+    for(const [hullId,count,spec={}] of scenario.hostiles)for(let i=0;i<count;i++){
       const spread=count>1?(i-(count-1)/2)*220:0;
-      applyMissionEffect(region,{},run,{type:'spawn',group:'bad'+slot,systemId:'epsilon',position:[o.x+spread+(random()-.5)*60,o.y+(random()-.5)*80,o.z+1900+(random()-.5)*100],ships:[{hullId,name:'bad'+slot,count:1}],hostile:true},'bad'+slot);slot++;
+      applyMissionEffect(region,{},run,{type:'spawn',group:'bad'+slot,systemId:'epsilon',position:[o.x+spread+(random()-.5)*60,o.y+(random()-.5)*80,o.z+1900+(random()-.5)*100],ships:[{hullId,name:'bad'+slot,count:1,...spec}],hostile:true},'bad'+slot);slot++;
     }
     const hostiles=[...Array(slot).keys()].flatMap(i=>findMissionEntities(region,run,'bad'+i));
     const fit=describeLoadout(scenario.loadout),mount=scenario.weapon(fit);
@@ -103,13 +104,14 @@ function fight({scenario,aimer,assist,seed,tuning=AIM_ASSIST}){
     const seen=new Set(),stats={shots:0,hits:0,beamTicks:0,beamHitTicks:0};
     const impactSeen=new Set();
     let seq=0,killedAt=null;
-    for(let tick=0,t=0;t<LIMIT_SECONDS;tick++,t+=DT){
+    for(let tick=0,t=0;t<(scenario.seconds??LIMIT_SECONDS);tick++,t+=DT){
       const live=hostiles.filter(botAlive);
       if(!live.length){killedAt=t;break;}
       if(pilot.hull<=0||pilot.trainingRecoverySeconds>0)break;
       live.sort((a,b)=>Math.hypot(a.x-pilot.x,a.y-pilot.y,a.z-pilot.z)-Math.hypot(b.x-pilot.x,b.y-pilot.y,b.z-pilot.z));
       const target=live[0];
       setInput(world,'p',{seq:++seq,...human.step(pilot,target,t,DT)});
+      if(scenario.moving)moveMissionEntities(region,run,DT);
       tickRegion(region,DT);
       // Bookkeeping: shots are the pilot's own projectiles; beams are scored per tick on a live pilot beam.
       for(const shot of world.shots){

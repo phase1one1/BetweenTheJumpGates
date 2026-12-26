@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createWorld,addPilot} from './flight.mjs';
 import {advanceShots,fireMount} from './flight-combat.mjs';
-import {deepAssayRadius,mine,miningView,oreBodies,miningDefinition,tungstenId} from './mining.mjs';
+import {deepAssayRadius,mine,miningView,tungstenId} from './mining.mjs';
 import {commodityRows} from './commodity-market.mjs';
 import {occupiedHold} from './cargo.mjs';
 import {serviceOrder} from './port-services.mjs';
@@ -18,66 +18,26 @@ function sweep(world,pilot,chunk,other){
  world.tick++;
  collectOreChunks(world,starts);
 }
-test('cutters share a fracture, respect range and cooldown and leave loose ore for sale',()=>{
+test('cutters share a fracture, respect range and cooldown and leave loose ore that Vega buys at the industrial rate',()=>{
  const w=createWorld('meridian_spur');addPilot(w,'a','A');addPilot(w,'b','B','meridian-surveyor');
- const a=w.pilots.get('a'),b=w.pilots.get('b'),site=w.sites.find(s=>s.id==='spur-vein');
- assert.ok(site);assert.equal(mine(w,'a'),false);
- for(const p of [a,b]){p.x=site.x;p.y=site.y;p.z=site.z;p.speed=0;}
+ const a=w.pilots.get('a'),b=w.pilots.get('b'),rock=firstBeltAsteroid(w);
+ assert.equal(mine(w,'a'),false);
+ for(const p of [a,b])Object.assign(p,{x:rock.x,y:rock.y,z:rock.z-rock.radius-60,vx:rock.vx,vy:rock.vy,vz:rock.vz});
  assert.equal(mine(w,'a'),true);assert.equal(a.account.ore??0,0);assert.equal(mine(w,'a'),false);
- assert.equal(miningView(w,a).fractures['ore-rock-0'].integrity,34);
- assert.equal(mine(w,'b'),true);assert.equal(b.account.ore??0,0);assert.equal(miningView(w).reserve,24);
- const debris=miningView(w,a).chunks;assert.equal(debris.reduce((sum,c)=>sum+c.units,0),6);
- assert.equal(oreBodies(w).some(r=>r.id==='ore-rock-0'),false);
- a.cargoCapacity=2;sweep(w,a,debris[0]);assert.equal(a.account.ore,2);
+ assert.ok(miningView(w,a).fractures[rock.id].integrity<asteroidAssay(rock).maxIntegrity);
+ assert.equal(mine(w,'b'),true);assert.equal(b.account.ore??0,0);
+ const debris=miningView(w,a).chunks;assert.equal(debris.reduce((sum,c)=>sum+c.units,0),rock.initialOre);
+ a.cargoCapacity=1;sweep(w,a,debris[0]);assert.equal(a.account.ore,1);
  a.docked=true;a.portId='spur';const credits=a.account.credits;
  serviceOrder(a,{id:1,action:'sellOre'});serviceOrder(a,{id:1,action:'sellOre'});
- assert.equal(a.account.credits,credits+14);assert.equal(a.account.ore,1);
+ assert.equal(a.account.credits,credits+14);assert.equal(a.account.ore,0);
 });
 
-test('beam and projectile damage fractures a distant rock; a missed shot does not damage it',()=>{
- for(const group of ['primary','secondary']){
-  const w=createWorld('meridian_spur');addPilot(w,'miner','Miner');
-  const pilot=w.pilots.get('miner'),site=w.sites.find(s=>s.id==='spur-vein');
-  Object.assign(pilot,{x:site.x,y:site.y,z:site.z-260,yaw:Math.PI,pitch:0,speed:130});
-  const shoot=()=>{Object.assign(pilot,{energyCooldown:0,kineticCooldown:0,capacitor:100});fireMount(w,pilot,group,1/30);for(let i=0;i<45;i++)advanceShots(w,1/30)};
-  shoot();assert.equal(pilot.account.ore||0,0);
-  Object.assign(pilot,{yaw:0,energyCooldown:0,kineticCooldown:0});
-  assert.equal(w.mining?.fractures,undefined);
-  shoot();
-  // The coilgun carries a rock multiplier (B-R1) and splits this 72 integrity rock in one slug.
-  if(group==='primary'){assert.ok(miningView(w,pilot).fractures['ore-rock-0'].integrity>0);assert.equal(w.mining.reserve,30);
-  assert.equal(miningView(w,pilot).chunks.length,0);}
-  for(let i=0;i<12 && !miningView(w,pilot).chunks.length;i++)shoot();
-  assert.equal(w.mining.reserve,24);assert.equal(pilot.account.ore??0,0);
-  const info=miningView(w,pilot);assert.equal(info.fractures['ore-rock-0'].integrity,0);
-  assert.equal(info.chunks.reduce((sum,c)=>sum+c.units,0),6);
- }
-});
-
-test('legacy commercial reserve allocates its rich seam once, even when the breaking pilot has a full hold',()=>{
- const w=createWorld('meridian_spur');
- addPilot(w,'a','A');addPilot(w,'b','B','meridian-surveyor');
- const a=w.pilots.get('a'),b=w.pilots.get('b');
- const rocks=oreBodies(w),rich=rocks.find(rock=>rock.id===miningDefinition.richRockId);
- for(const pilot of [a,b])Object.assign(pilot,{x:rich.x,y:rich.y,z:rich.z-20,speed:0,cargoCapacity:10});
- // Old saves have only the shared reserve. Assign the pocket from within it.
- w.mining={reserve:9};
- b.account.ore=b.cargoCapacity;
- assert.equal(mine(w,'b',rich.id),true);
- const chunks=miningView(w,a).chunks;
- assert.equal(chunks.reduce((sum,c)=>sum+c.units,0),6);
- assert.equal(w.mining.reserve,3);assert.equal(w.mining.richReserve,0);
- assert.equal(mine(w,'a',rich.id),false);
- w.mining=JSON.parse(JSON.stringify(w.mining));
- sweep(w,b,chunks[0]);assert.equal(miningView(w,a).chunks.reduce((sum,c)=>sum+c.units,0),6);
- for(const chunk of chunks)sweep(w,a,chunk);
- assert.equal(a.account.ore,6);assert.deepEqual(miningView(w,a).chunks,[]);
- assert.equal(b.account.ore,10);
- // Some older saves consumed ordinary ore from the shared pile first.
- w.mining={reserve:2,richReserve:5};
- oreBodies(w);
- assert.equal(w.mining.richReserve,2);
- assert.equal(Object.values(w.mining.veinReserves).reduce((sum,units)=>sum+units,0),2);
+test('Vega has no rock cluster beside its port: its miners are offered the belt like anyone else',()=>{
+ const w=createWorld('meridian_spur');addPilot(w,'miner','Miner');
+ assert.deepEqual(w.sites.map(site=>site.kind).filter(kind=>!['port','gate'].includes(kind)),[]);
+ const view=miningView(w,w.pilots.get('miner'));
+ assert.equal(view.id,firstBeltAsteroid(w).id);assert.equal(view.nearby,false);
 });
 
 test('outer belt ore comes from the moving rock hit first and pays at a local trading post',()=>{

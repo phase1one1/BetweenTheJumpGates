@@ -132,7 +132,7 @@ export const targets={
   ui:{dock:-30,accepted:-30,hail:-26,switch:-32,pickup:-32,relay:-34,radio:-34,dryfire:-34,ledger:-32,cargo:-32,repair:-32,breech:-32},
   ambience:{min:-34,max:-30},
   // Each station room is levelled to its own bed level inside the -34 to -30 band (the busier rooms sit higher).
-  ambienceRoom:{news:-34,missions:-34,shipyard:-32,outfitter:-32,market:-31,bar:-30},
+  ambienceRoom:{news:-34,missions:-34,shipyard:-32,outfitter:-32,market:-31,bar:-30,empty:-36},
 };
 // Engine loudness follows thrust: full -30, half -34 gives gain = thrust ** 0.664.
 export const engineThrustExponent=Math.log(dbToGain(targets.engine.half-targets.engine.full))/Math.log(.5);
@@ -283,6 +283,9 @@ export const soundEvents={
   'ship.thruster':{category:'engine',target:-30,source:{file:'ship_thruster_puff'}},
   'impact.hullBreach':{category:'impact',target:targets.hitYou.heavy,source:{file:'impact_hull_breach'},vary:false},
   'explosion.distant':{category:'explosion',target:targets.explosion.medium-6,source:{file:'explosion_distant'},vary:false},
+  // Demolition charges through the hull (demolition-audio.mjs): well under the music, never a combat blast.
+  'station.charge':{category:'explosion',target:-31,source:{synth:'stationThud'},gap:.07,vary:false},
+  'station.lastCharge':{category:'explosion',target:-23,source:{synth:'stationLastThud'},vary:false},
   'ui.kill':ui('accepted',{file:'comms_kill_confirm'}),
   'beam.hum.low':{category:'weaponHeavy',target:targets.fire.heavy+targets.sustainedBeamOffset,source:{synth:'beamHumLow'},loop:true},
   'beam.hum.high':{category:'weaponHeavy',target:targets.fire.heavy+targets.sustainedBeamOffset,source:{synth:'beamHumHigh'},loop:true},

@@ -1,12 +1,14 @@
 // Word of mouth, chapter 4 (2261). Rules, data shape and writing standard: content/systems/venue-word.mjs, docs/plans/word-of-mouth.md and
 // docs/plans/word-of-mouth-seasons.md.
-// The year has two halves. Until canon.ancientsDeparted (4.1 Into the Fire) the Vorlons and the Shadows are fighting over everybody's heads.
-// After it, Earth is at war with itself until canon.clarkDead (4.4 Endgame). Every row below belongs to one half and says so in `when`/`until`.
+// The year has two halves. Until canon.ancientsDeparted (4.2 Into the Fire) the Vorlons and the Shadows are fighting over everybody's heads.
+// After it, Earth is at war with itself until canon.clarkDead (4.5 Endgame). Every row below belongs to one half and says so in `when`/`until`.
 import {flag,told,won,lost,recentUntil} from './when.mjs';
 
 const ancientsGone=flag('canon.ancientsDeparted'),clarkFell={resolved:'ch4-endgame'};
-// Narn is freed in The Long Night, before Into the Fire; a pilot who skipped that side story never set its flag.
+// Narn is freed in The Long Night, or by the end of Into the Fire; an older save past that has only the ancients’ flag.
 const narnFree={any:[flag('canon.narnFreed'),ancientsGone]};
+// 4.3 opens after Garibaldi has hit Sheridan and gone to Mars. A save already past that opening has only the mission.
+const leftForMars={any:[flag('canon.garibaldiOnMars'),{resolved:'side-proxima'}]};
 
 const proximaRecord='Proxima gate recorder. Refugee convoy, outbound: “We are carrying wounded. We are not armed. Please respond.” Earthforce destroyer, by transponder: “No ship leaves.” Weapons fire. No other warship in range. Dated eleven days before Sheridan’s fleet arrived.';
 
@@ -36,6 +38,48 @@ export const venueWord=[
         wants:'Usher at the arrivals hall on Centauri Prime, the Centauri capital, which is one of the three worlds. She will sell the warning to noble families so they can leave first. Nobody will tell the rest of the city.',
         reply:'“Ah. There we are, third from the top. One had wondered. By tonight four great houses will have discovered a passion for the countryside. Your fee, Captain. If anybody should enquire, you and I discussed the settee.”',
         credits:160,standing:{faction:'centauri',amount:1}},
+    ],
+  },
+  {
+    // Epiphanies (S4): after the Shadow War Garibaldi gets a message made only of light, and resigns. The Summoning (S4): found in a life pod after
+    // two weeks, he remembers nothing. That a second message came at the counter, and what Franklin and Ivanova do about it, is original; neither
+    // finds anything. Knowledge gate: until 4.4 nobody guesses that anyone controls him. Franklin and Marcus leave for Mars in Racing Mars, later.
+    id:'light-message',title:'The message with no words',from:'Sera Imani',years:[2261,2261],when:ancientsGone,until:leftForMars,
+    ask:'How’s Garibaldi?',
+    text:'“He’s quit! He ran security here for three years, and the Shadow War was hardly over before he handed it all in. He’s not been right since he went missing. He was gone two weeks, and they found him in a life pod, and he can’t tell anybody where he was. He used to eat standing up so he could watch the door, and he’d have a joke for everyone, and now he sits with his back to it and he snaps at people.”',
+    askWhy:'Did something happen before he quit?',
+    why:'“Yes, the day before! A message came for him while he was eating. It was only coloured lights, no words, and he watched it right to the end and then he wiped it. So I asked him who it was from, and he said, ‘Who was what from?’ He wasn’t teasing me, he didn’t remember it! Somebody had him for those two weeks, and I think they frightened him, and I think whoever it was sent him that message. Would you tell someone? They won’t listen to me, I sell lunch.”',
+    note:'Michael Garibaldi, Babylon 5’s head of security, was missing for two weeks and remembers none of it. The day before he resigned he watched a message made only of coloured lights, wiped it, and forgot it at once.',
+    tell:[
+      {to:'Dr. Stephen Franklin',label:'Tell Dr. Franklin about the message',
+        wants:'Chief of medicine on Babylon 5, and Garibaldi’s friend. He will go and ask him about it in private. If he presses too hard, Garibaldi may stop talking to him as well.',
+        reply:'“Lights, and no words, and then he didn’t remember it? I tested him for everything when he came home. You know what I found? Nothing. He isn’t staff anymore, so I can’t order him back in for more. I’ll go and see him tonight, as his friend. Michael will tell me to mind my own business, and I’ll ask him again.”',
+        standing:{faction:'civilian',amount:1},remember:{contactId:'canon_franklin',mark:'+'}},
+      {to:'Susan Ivanova',label:'Tell Commander Ivanova about the message',
+        wants:'Second in command of Babylon 5. She will have the station’s message records searched. If Garibaldi finds out that his old station is checking on him, he will trust people here even less.',
+        reply:'“What day was this? What time?” She writes both down. “All right. I’ll pull the message records myself. Garibaldi trained every officer who could do it for me, and one of them would tell him. So I’ll be doing it alone, at three in the morning. Don’t discuss this with anyone else, Civilian.”',
+        standing:{faction:'civilian',amount:1},remember:{contactId:'canon_ivanova',mark:'+'}},
+    ],
+  },
+  {
+    // Whatever Happened to Mr. Garibaldi? (S4): G'Kar asks after Garibaldi in a tavern, a reward is out for him, and he is taken in his sleep. The
+    // episode page does not say who sold him, so Ta'Ren only believes it. The Long Night (S4): Cartagia brings him to Narn to be killed in public.
+    // That the anchorage has not heard, and what it does, is original. Nobody in a bar knows of Londo's bargain with him.
+    id:'gkar-in-chains',title:'G’Kar in chains',from:'Ta’Ren',years:[2261,2261],when:{resolved:'ch4-apotheosis'},until:narnFree,
+    ask:'Is there news of G’Kar?',
+    text:'“He is a prisoner on Narn. The Centauri took him while he was going from port to port to ask for Mr. Garibaldi. They had offered a reward for G’Kar, and I believe that somebody in one of those ports took it. Mr. Garibaldi has been found since. He is safe, and he is home, and G’Kar does not know it.”',
+    askWhy:'What will they do to him?',
+    why:'“The Centauri Emperor means to have him killed, on our own world, in front of our own people. The Emperor is called Cartagia. He is young, and his own court is afraid of him. He believes that when G’Kar is dead the rest of us will give up. Our people at the Narn relief anchorage have not been told. They should hear it from a Narn, before they hear it from a Centauri guard. There is also Ha’Rin, at Mokafa. She needs a pilot to carry medicine to the clinic on Narn. If you want to help us, go to her.”',
+    note:'The Centauri occupy Narn. They have captured G’Kar, the last free Narn leader, and their Emperor, Cartagia, has come to Narn to have him killed in public. Ha’Rin at Mokafa needs a pilot to take medicine to Narn.',
+    tell:[
+      {to:'Mar’Tesh',label:'Tell Mar’Tesh about G’Kar',
+        wants:'Runs the ration line at the Narn relief anchorage. He will tell people a few at a time, so that nobody attacks the Centauri guards and is shot. The Centauri will see no protest.',
+        reply:'“I will go from table to table tonight, and tell them quietly. If they all hear it together, they will run at the guards, and the guards will shoot. I would rather that they wept here beside me.” He puts out more cups than he needs. “I thank you for bringing it to me first.”',
+        standing:{faction:'narn',amount:2}},
+      {to:'Keth’Var',label:'Tell Keth’Var about G’Kar',
+        wants:'Liaison for the Narn relief fleet, at the same port. He will have everybody stop work on the day, to show the Centauri that the Narn have not given up. The guards will beat people for it. He pays 60 credits for bringing the news.',
+        reply:'“Then on that day no crate moves. We stand on the loading deck, all of us, and we look at them. They will beat some of us. I will stand in front, so that they begin with me. Take this. You carried word for the fleet, and the fleet pays.”',
+        credits:60,standing:{faction:'narn',amount:2}},
     ],
   },
   {
@@ -125,11 +169,11 @@ export const venueWord=[
     note:'The boat of Wren Addy, a pilot missing since 2258, has come out at Quadrant 14, far from where she was lost, empty and trailing a tow line that had been cut. A Drazi crew has towed it to Krindar.',
   },
   {
-    id:'wren-log',title:'A packet from 2258',from:'Emil Dunn',when:ancientsGone,thread:'missing-ships',chapter:4,
-    ask:'What’s the packet on the top shelf?',
-    text:'“It’s a voice log. Sent in ’58, and it’s only turned up this week. It’s for Cutter Anchorage. I’m only meant to play the first minute, so I know where to sort it.” He looks at the shelf. “I played all of it. She says, ‘I’ve found one of them. They’re answering. I’m putting a line on.’ Then she’s counting metres, and she sounds cheerful, and it stops. I let it run on, in case there was more.”',
+    id:'wren-log',title:'A message from 2258',from:'Colm Ridley',when:ancientsGone,thread:'missing-ships',chapter:4,
+    ask:'What’s that recording you keep playing?',
+    text:'“It’s a voice log. Sent in ’58, and it’s only turned up this week. It’s for Cutter Anchorage. I’m only meant to play the first minute, so I know where to send it.” He looks at the machine. “I played all of it. She says, ‘I’ve found one of them. They’re answering. I’m putting a line on.’ Then she’s counting metres, and she sounds cheerful, and it stops. I let it run on, in case there was more.”',
     why:'“I didn’t know what she meant by one of them, so I asked around. Two boats used to undercut her, and some man in a suit got her to say she wanted them gone, and they went. So she went looking for them on her own. And she found one, the Penny Plain, with Inez Havel aboard, and Inez was alive. She could have gone home and nobody would have known. I don’t think I’d have gone looking.”',
-    note:'Wren Addy’s last log, lost in the mail since 2258, says she went back for the Penny Plain, one of the two rival ships she had wished away. She found the crew alive and put a tow line on.',
+    note:'Wren Addy’s last log, stuck in a relay since 2258, says she went back for the Penny Plain, one of the two rival ships she had wished away. She found the crew alive and put a tow line on.',
   },
 ];
 
@@ -142,7 +186,7 @@ export const threads={'missing-ships':{chapter:4,
       standing:{faction:'civilian',amount:2}},
     {to:'Vesk Nor',years:[2261,2262],label:'Sell Vesk Nor the log',
       wants:'Dispatcher for the Drazi tow crews at Krindar. His crew brought the boat in, and eleven families are waiting to be paid for it. If the log proves that she was lost during a rescue, the boat goes to her home port and they get nothing. He wants the log gone.',
-      reply:'“Log is lost. Very sad! It happens, in the mail.” He pays the whole sum, and this time nothing amuses him. “Eleven families. You think I like this? The old woman at Tau Ceti will call me and ask. I will say it was an empty boat. It was an empty boat.”',
+      reply:'“Log is lost. Very sad! It happens, with old relays.” He pays the whole sum, and this time nothing amuses him. “Eleven families. You think I like this? The old woman at Tau Ceti will call me and ask. I will say it was an empty boat. It was an empty boat.”',
       credits:200,standing:{faction:'drazi',amount:1},leak:{standing:{faction:'civilian',amount:-2},text:'The rescue crews at Tau Ceti will hear that there was a log, and that you had it.'}},
   ],
   done:'Wren Addy’s boat came home without her. Her last log said she had gone back for one of the two ships she had wished away, and had found it.'}};
@@ -152,15 +196,23 @@ export const threads={'missing-ships':{chapter:4,
 //   Clark and martial law: Severed Dreams (S3): Mars bombed, the Senate closed, Proxima III, Orion VII and Babylon 5 break away. Santiago's death:
 //   Chrysalis (S1); the recording: All Alone in the Night and Hunter, Prey (S2), Voices of Authority (S3).
 //   The offer to the beaten captains, go home or join: No Surrender, No Retreat (S4).
+//   Garibaldi on Earth's news, and the blow: Racing Mars (S4); his work on Mars: Conflicts of Interest; the trap: The Face of the Enemy. That he did
+//   it for money is Sera's honest mistake: nobody in a venue knows better until 4.4.
+//   G'Kar breaks his chains, the Emperor dies, G'Kar refuses to rule: The Long Night (S4). His eye: Falling Toward Apotheosis (S4). Who killed the
+//   Emperor, and Londo's bargain, are not known here; Ta'Ren only notices what G'Kar will not say.
 export const primers=[
   {id:'two-old-powers',from:'Sera Imani',title:'What the Vorlons and the Shadows want',years:[2261,2261],when:{resolved:'ch4-apotheosis'},until:ancientsGone,ask:'What do the Vorlons and the Shadows want from us?',
     text:'“Nobody could tell us till Sheridan came back from the Shadows’ own world and said it out loud. The Vorlons want us to behave, that’s do as you’re told and you’ll be looked after, and the Shadows want us to fight, that’s set everyone at each other’s throats and whoever’s left will be stronger for it. They’ve had that argument since before there were people, and they have it with us, as if we were plates! And now the Vorlons are burning whole worlds to win it. I’ve fed people off two of them, and nobody’s ever told me what they did wrong.”'},
-  {id:'told-to-leave',from:'Mina Vale',title:'Why the old powers left',years:[2261,2262],when:ancientsGone,ask:'Is it true somebody told the Vorlons and the Shadows to go?',
+  {id:'told-to-leave',from:'Bridie Cobb',title:'Why the old powers left',years:[2261,2262],when:ancientsGone,ask:'Is it true somebody told the Vorlons and the Shadows to go?',
     text:'“It was Sheridan, with Delenn beside him and every ship he could borrow, that’s how I heard it. The Vorlons had been telling us all to obey, and the Shadows had been telling us all to fight, and he asked them what either one was for, after all this time, and neither of them could say. And it put me in mind of when you’re small, and you work out that your parents are only quarrelling, and it was never about you. Well, he told them both to get out, and they went. I still look up, love. I can’t help it.”'},
   {id:'earth-civil-war',from:'Oren Pike',title:'Why Earth is fighting itself',years:[2261,2261],when:ancientsGone,until:clarkFell,ask:'Why are humans shooting at humans?',
     text:'“I’ll give it to you in order. Earth’s President Clark had the president before him killed, and there’s a recording. When the Senate asked about it, he shut the Senate and put soldiers in charge. He bombed Mars when Mars complained. Babylon 5, Proxima and Orion then declared that they weren’t his any more. He has been starving Proxima, and now Sheridan is taking a fleet home to stop him. I’ve been sent three sets of forms for who owns this pier, and I’m afraid to sign any of them.”'},
   {id:'standing-down',from:'Luz Havel',title:'What happens to a crew that gives up',years:[2261,2261],when:{resolved:'side-proxima'},ask:'Why does it matter how a beaten crew gets treated?',
     text:'“There’s always another crew behind it. Half the ships round here stopped shooting once Sheridan promised they could go home or come with him. If the first ones to quit get robbed or locked up, then the next ones hear, and they’ll fight till they’re dead and take some of us with them. They’re kids from Earth. They’d been told we were traitors. I didn’t want to feed them. I did, though. One of the gunners couldn’t stop crying, and then I couldn’t.”'},
+  {id:'garibaldi-turned',from:'Sera Imani',title:'What Garibaldi did to Sheridan',years:[2261,2261],when:{all:[flag('canon.garibaldiOnMars'),{resolved:'side-proxima'}]},until:{resolved:'ch4-darkness-light'},ask:'Is it true about Garibaldi?',
+    text:'“He handed Captain Sheridan over to Clark. They’d been friends for two years! First he went on Earth’s news and said we all treat Sheridan like a god, and then he hit him, out there in the open with everybody watching, and he went off to work for some rich man on Mars. And then he got Sheridan to come to Mars, and Clark’s people were waiting. Earth’s news has been thanking him by name. The day before he quit here he got a message that was only coloured lights, and I keep thinking about it, but lights don’t make a man sell his friend, do they? So it was for money, it must have been. I stuck up for him, to everyone who sat here, and I was wrong. I’ve thrown his mug out.”'},
+  {id:'gkar-refused',from:'Ta’Ren',title:'How Narn went free',years:[2261,2262],when:narnFree,ask:'Is it true that Narn is free?',
+    text:'“It is true. The Centauri brought G’Kar out in chains, before their Emperor, and he broke the chains. The Emperor is dead and the Centauri have left. They had taken one of G’Kar’s eyes. Our people asked him to rule them, and he refused. He said that we did not need another master. Nobody will tell me how the Emperor died. The Centauri ambassador, Mollari, was there, and I mean to ask G’Kar about that. I told G’Kar not to go and look for Mr. Garibaldi. If he had obeyed me, he would not have been on Narn that day. I was wrong.”'},
 ];
 
 const recent=recentUntil(2262);
@@ -169,10 +221,10 @@ export const reactions=[
   // Ventari
   {id:'ventari-full',from:'Kessa Dorn',when:recent(won('ch4-apotheosis'),flag('ch4.coopSurvivors','full'),{not:drilled}),
     text:'“Eight hundred off Ventari, all accounted for. I’ve got forty cots, so they’re sleeping in shifts. I’m short of blankets. If you’re going out again, bring some.”'},
-  {id:'ventari-drill',from:'Kessa Dorn',when:recent(won('ch4-apotheosis'),drilled),
+  {id:'ventari-drill',from:'Kessa Dorn',when:recent(won('ch4-apotheosis'),flag('ch4.coopSurvivors','full'),drilled),
     text:'“Your Ventari people walked off those ships in a line, one bag each, and asked me where the muster point was. No injuries. I’ve never had that before. One of them still thought it was a drill, so I told him.”'},
-  {id:'ventari-half',from:'Kessa Dorn',when:recent(won('ch4-apotheosis'),flag('ch4.coopSurvivors','half'),{not:drilled}),
-    text:'“Four hundred off Ventari. I’d made up beds for twice that. Three people have asked me if there’s another ship behind yours. There’s nothing on the board. Is there one, Captain?”'},
+  {id:'ventari-half',from:'Kessa Dorn',when:recent(won('ch4-apotheosis'),flag('ch4.coopSurvivors','half')),
+    text:'“I’d made up beds for eight hundred off Ventari, and there are empty ones. Three people have asked me if there’s another ship behind yours. There’s nothing on the board. Is there one, Captain?”'},
   {id:'ventari-lost',from:'Kessa Dorn',when:recent(lost('ch4-apotheosis')),
     text:'“I had cutters out all night for those Ventari transports, every lamp lit. The last one docked an hour ago. They found nobody. Come in, Captain. I’m not going to ask you anything.”'},
   {id:'ventari-bell',from:'Va’Leth',when:recent(drilled),
@@ -181,6 +233,11 @@ export const reactions=[
     text:'“Half the bunks out of Ventari flew empty. The people who reached us say that nobody warned the rest. You were docked there that morning. I hear a good deal of talk about it, Captain. I would sooner hear it from you.”'},
   {id:'ventari-paying',from:'Va’Leth',when:recent(won('ch4-apotheosis'),colony('paying')),
     text:'“There is a man here who bought his bunk out of Ventari, and he tells everyone the price. Sit by me, Captain. They will be polite to you if you are sitting by me.”'},
+  // G'Kar a prisoner: what the anchorage did with the news, until Narn is free
+  {id:'told-gkar-martesh',from:'Mar’Tesh',when:recent(told('gkar-in-chains','Mar’Tesh')),until:narnFree,
+    text:'“I have told them all about G’Kar, a few at each table. Some of them wept, and one old man asked me whether he is being fed. Nobody has gone near the guards. They come and sit with me in the evening now, more of them each day.”'},
+  {id:'told-gkar-kethvar',from:'Mar’Tesh',when:recent(told('gkar-in-chains','Keth’Var')),until:narnFree,
+    text:'“Keth’Var has told the whole loading deck about G’Kar. On the day they bring him out, nobody will work. The guards have heard of it, and two of my line were beaten this morning. I have kept their bread for them. I am proud of them, and I wish that they would not do it.”'},
   // The Long Night
   {id:'registry-read',from:'Mar’Tesh',when:recent(flag('ch4.longNight','council')),
     text:'“They are still reading out the names from the camps. People bring their supper and stand. Then somebody puts down his cup, and we all know why, and we make room for him.”'},
@@ -195,10 +252,17 @@ export const reactions=[
     text:'“They say you flew beside Sheridan’s own ship while he told those two monsters to go home! Lunch is on me, and you start at the beginning and don’t leave anything out. Did they really just go?”'},
   {id:'coriana-lost',from:'Sera Imani',when:recent(lost('ch4-into-the-fire')),
     text:'“I know how it went for you out there. But the Vorlons and the Shadows are gone, and I got through to my family and they’re alive, every one of them, and that’s what I’m holding on to. So you come and sit here whenever you want.”'},
-  {id:'coriana-sworn',from:'Mina Vale',when:recent(flag('ch4.patronAnswer','obeyed')),
+  {id:'coriana-sworn',from:'Bridie Cobb',when:recent(flag('ch4.patronAnswer','obeyed')),
     text:'“You flew for one of the old powers, didn’t you, right up to the day they left? People here don’t know what to think about that, and I don’t either, if I’m honest. But you look worn out, love, so sit down.”'},
-  {id:'coriana-footage',from:'Mina Vale',when:recent(flag('ch4.coriana','bounty')),
+  {id:'coriana-footage',from:'Bridie Cobb',when:recent(flag('ch4.coriana','bounty')),
     text:'“Two Drazi have been showing your gun pictures from Coriana on that wall, and every time Sheridan’s ship gets hit they stop it and have another look. Ves’Tara walked out, and I’d have gone with her, only it’s my shop.”'},
+  // Garibaldi and the message of lights. Nobody finds anything.
+  {id:'told-lights-franklin',from:'Sera Imani',when:recent(told('light-message','Dr. Stephen Franklin')),until:leftForMars,
+    text:'“Dr. Franklin went and asked Garibaldi about those lights, and then he asked him again, and Garibaldi said it was nothing and shut the door on him. The doctor came and told me himself, wasn’t that good of him? He says he can’t make Garibaldi talk. And then he went off without eating, the doctor did, and he never leaves his lunch.”'},
+  {id:'told-lights-ivanova',from:'Sera Imani',when:recent(told('light-message','Susan Ivanova')),until:leftForMars,
+    text:'“Commander Ivanova came down here and asked me about that message, and then she said there’s nothing in the records and that’s the end of it. Well, I know what I saw! And Garibaldi came in for his lunch while she was asking, and he saw the two of us, and he knew it was about him. He walks straight past me now.”'},
+  {id:'told-lights-nobody',from:'Sera Imani',when:recent({word:'light-message'},{not:told('light-message')},flag('canon.garibaldiOnMars')),until:{resolved:'ch4-darkness-light'},
+    text:'“I did tell security about that message of Garibaldi’s, in the end. They wrote it down and they were very polite, and nobody ever came back to me. And now he’s gone to Mars. I keep thinking I should have made more of a fuss.”'},
   // Proxima
   {id:'marrow-home',from:'Luz Havel',when:recent(flag('side.proxima','surrendered')),
     text:'“The crew off the Furies eat with us now. They heard that frigate gave up and got to fly home, and nobody laid a hand on her people. I can’t sit at their table yet. But I’m glad they’re not dead. I am glad.”'},
@@ -206,6 +270,13 @@ export const reactions=[
     text:'“Marrow Point’s crew came through here in their shirtsleeves. They’d surrendered, and they got boarded for it. I was pleased. For about a minute. The other ships will have heard by now, and why would any of them give up after that?”'},
   {id:'proxima-lost',from:'Luz Havel',when:recent(lost('side-proxima')),
     text:'“They say it went badly for you out on the screen. Well, we’re free, and you came. Nobody came for months, and you came. These are the last of the berries from before. Take them, go on.”'},
+  // The word for Mars (a gossip case) and its mission, Air for Mars
+  {id:'mars-cap-back',from:'Luz Havel',when:recent(won('side-mars-air')),
+    text:'“I got my cap back! It came on a parts boat, washed. There’s a scorch mark on it. She must have worn it to weld in.”'},
+  {id:'mars-scarf-back',from:'Pavel Nass',when:recent(won('side-mars-air')),
+    text:'“A lady sent me a red scarf, Captain. The knot had been cut, and she has mended it. There was no message. I should so like to have known her name.”'},
+  {id:'mars-lamp-still',from:'Joss Harrow',when:recent({case:{id:'word-for-mars',is:'missed'}},{not:{case:{id:'word-for-mars',is:'solved'}}}),
+    text:'“Still here, are you? Lamp’s still buzzing. I’ll get round to it.”'},
   // Between the Darkness and the Light. Ivanova is hurt in this mission.
   {id:'darkness-franklin',from:'Sera Imani',when:recent(flag('ch4.darkness','franklin')),
     text:'“There’s a telepath in Medlab they cut out of one of those black destroyers, and they tell me it was you who brought her in. She managed some soup today! I thought you’d like to know that.”'},
@@ -232,7 +303,7 @@ export const reactions=[
   {id:'told-nine-pava',from:'Mar’Tesh',when:recent(told('left-behind','Pava Astini')),
     text:'“My line is nine shorter, and it is easier to fill. One of those clerks knew my brother’s name. I saw it in his face. I had meant to ask him again, when he was a little less afraid of me.”'},
   {id:'told-choir-joss',from:'Pavel Nass',when:recent(told('sleeping-choir','Joss Harrow')),
-    text:'“The choir has sent me a card, with fifteen new names on it. They say they’re being fed properly. I’m so glad, Captain. I had been worrying about them.”'},
+    text:'“The choir has sent me a message, with fifteen new names on it. They say they’re being fed properly. I’m so glad, Captain. I had been worrying about them.”'},
   {id:'told-choir-calder',from:'Pavel Nass',when:recent(told('sleeping-choir','Commander Mae Calder')),
     text:'“They came for the choir. They woke them one at a time, and asked each one what time it was on his ship. That’s my question. I ask it so people won’t be frightened.”'},
   {id:'told-convoy-dina',from:'Dina Holt',when:recent(told('convoy-loyalists','Dina Holt')),

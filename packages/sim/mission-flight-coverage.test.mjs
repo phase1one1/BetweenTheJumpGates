@@ -13,7 +13,7 @@ test('every engine objective type, option and kind is classified, and no row nam
 
 test('the engine lists are read (not empty), so the check above cannot pass by finding nothing',()=>{
   const engine=engineFeatureKeys(missionDefinitions);
-  for(const [category,minimum] of Object.entries({objective:15,objectiveField:20,predicate:8,trigger:8,spawn:20,ship:15,route:8,node:20,effect:20}))
+  for(const [category,minimum] of Object.entries({objective:15,objectiveField:20,predicate:8,trigger:8,spawn:20,ship:15,route:8,node:20,effect:20,reward:10}))
     assert.ok(engine[category].size>=minimum,category+' read '+engine[category].size+' keys');
   assert.ok(engine.predicate.has('battleBelow')&&engine.predicate.has('groupDeparted'),'real content failWhen kinds are read');
 });

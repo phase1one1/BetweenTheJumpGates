@@ -46,7 +46,12 @@ const finish=`
   vec3 incident=max(diffuseBase,vec3(0.));
   vec3 surplus=max(incident-vec3(.74),vec3(0.));
   float brightest=max(surplus.r,max(surplus.g,surplus.b));
-  vec3 rolled=incident/(1.+.73*mix(surplus,vec3(brightest),.52));
+  float rollOff=.73,rimLight=1.;
+  #if defined(SUNSHADOW) && defined(DIRLIGHT0)
+  // High quality has a harder sun (sun-shadows.js): less compression, and little sheen where the sun does not reach.
+  if(sunOrigin.w>0.){rollOff=hardSun.x;rimLight=mix(hardSun.w,1.,sunSeen);}
+  #endif
+  vec3 rolled=incident/(1.+rollOff*mix(surplus,vec3(brightest),.52));
   vec3 pigment=baseColor.rgb*diffuseColor;
   vec3 paint=rolled*pigment;
   vec3 highlight=max(color.rgb-finalDiffuse,vec3(0.));
@@ -58,7 +63,8 @@ const finish=`
   vec3 sky=mix(vec3(.14,.20,.32),vec3(.40,.65,.92),smoothstep(-.7,.5,slopeY));
   float lightLevel=clamp(dot(incident,vec3(.32,.40,.28)),0.,1.);
   vec3 edge=sky*rim*(.39+.29*lightLevel+.32*glint);
-  vec3 finishLight=highlight+edge+glint*(.02+.06*rim)*lightLevel;
+  edge*=rimLight;
+  vec3 finishLight=highlight+edge+rimLight*glint*(.02+.06*rim)*lightLevel;
   if(hullDrive.w>0.){
     vec3 toDrive=hullDrive.xyz-vPositionW;
     float d2=dot(toDrive,toDrive);

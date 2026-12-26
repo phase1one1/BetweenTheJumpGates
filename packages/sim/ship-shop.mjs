@@ -1,6 +1,7 @@
 import {storageChangeAllowed,storageStatus,canStore,storageRequirement} from './outfit-storage.mjs';
 import {authorizedLocation} from './location-access.mjs';
-import {ELITE_RARITY,eliteDesignOfItem,eliteDesign} from './elite-uniques.mjs';
+import {ELITE_RARITY,eliteDesignOfItem,eliteDesign,eliteDesigns} from './elite-uniques.mjs';
+import {eliteInstanceForBase} from './elite-instances.mjs';
 import {defaultLoadoutId,describePilotFit,factoryOutfits,getFittingOutfit,outfitStock,replacementFit,resolvePilotLoadout,restoreHardwarePreview,isRetrofitMountId,isWeaponMount,yardShipSales,testShipSales} from './flight-content.mjs';
 import {stocked,outfitAvailable,dealerLots,dealerHonorLots} from './faction-dealer.mjs';
 export {stocked,outfitAvailable,outfitSellable,dealerLots,rareConsignment} from './faction-dealer.mjs';
@@ -19,9 +20,11 @@ import {worldGraph} from './consequences.mjs';
 import {isCoreSlot,factoryPartId} from './factory-parts.mjs';
 import {prizeValue} from './prize-hulls.mjs';
 import {navalDealerEra,navalSaleReason} from './naval-commissions.mjs';
+import {parkNewShip,parkedCondition as condition} from './fleet-parking.mjs';
+import {isShipOrder,redeemShipOrder} from './ship-orders.mjs';
+import {isProtectedProperty} from './property-protection.mjs';
 
-const actions=new Set(['buyFleetHull','hireHull','tradeHull','switchHull','buyOutfit','buyConsignment','buyContainer','claimRangerCommission','claimFactionHonor','storeFactory','swapFactory']);
-const condition=['shield','armor','hull','ammo','mountAmmo','hullScars','capacitor'];
+const actions=new Set(['buyFleetHull','hireHull','tradeHull','switchHull','buyOutfit','buyConsignment','buyContainer','claimRangerCommission','claimFactionHonor','storeFactory','swapFactory','redeemCertificate']);
 const extendedCondition=['driveDamaged','shieldDelay'];
 const saleFor=(id,testMode)=>(testMode?testShipSales:yardShipSales).find(s=>s.hullId===id);
 // Why returning fitted hardware to the locker was refused. Removing a weapon never overloads the fit (the hardpoint
@@ -172,6 +175,7 @@ function lockerOverflow(pilot,account,fit){
 export function testHangar(services) {
   return {...services,hangar:{...services?.hangar,name:services?.hangar?.name ?? 'Test outfitter',shipyard:true,outfitter:true,rearm:true,testMode:true}};
 }
+const boughtInstance=(item,id)=>item.rarity===ELITE_RARITY?eliteInstanceForBase(item.baseOutfitId,id):retailInstance(item,id);
 const auxiliaryOutfits=gearTemplates.flatMap(item=>[
   {suffix:'',rarity:'Regular',bonus:0},
   ...item.quality.rareBonuses.map((bonus,i)=>({suffix:'_r'+(i+1),rarity:'Rare',bonus})),
@@ -179,7 +183,10 @@ const auxiliaryOutfits=gearTemplates.flatMap(item=>[
 ].map(({suffix,rarity,bonus})=>({...item,id:item.template+suffix,category:'auxiliary',rarity,
   name:rarity==='Unique'?item.uniqueName:item.name+(rarity==='Rare'?' +'+bonus+item.statUnit:''),
   stat:item.baseStat+bonus,rolledBonus:rarity==='Rare'?bonus:0,signatureBonus:rarity==='Unique'?bonus:0})));
-const testOutfits=new Map([...factoryOutfits,...outfitStock,...hardwareGrades(),...auxiliaryOutfits].map(item=>[item.id,item]));
+// Only the test outfitter lists these. In play an Elite Unique is found or won, never sold.
+const eliteOutfits=eliteDesigns.map(design=>design.kind==='hardware'?getFittingOutfit(design.id):
+  {...gearTemplates.find(item=>item.template===design.baseOutfitId),...eliteInstanceForBase(design.baseOutfitId,design.id),componentCategory:gearTemplates.find(item=>item.template===design.baseOutfitId)?.category,category:'auxiliary'});
+const testOutfits=new Map([...factoryOutfits,...outfitStock,...hardwareGrades(),...auxiliaryOutfits,...eliteOutfits].map(item=>[item.id,item]));
 // A factory part belongs to the hull it was built for; the Dealer lists only the active ship's own.
 const forThisHull=(pilot,item)=>!item.factoryHull||item.factoryHull===pilot?.hullId;
 export function dealerOutfits(pilot,hangar,systemId) {
@@ -236,6 +243,7 @@ export function shipShopOrder(pilot,order,services,systemId,world,options={}) {
   const handled=performShopOrder(pilot,order,services,systemId,world,options);
   // A trade-in may overfill the locker (owner 2026-12-03: allow, but warn); its receipt and the Shipyard button say by how much.
   if(handled && !options.releaseOld && order.action!=='tradeHull' && !storageChangeAllowed(before,pilot.account,resolvePilotLoadout(pilot))){
+    options.refused?.({code:'locker',kg:lockerOverflow(before,pilot.account,resolvePilotLoadout(pilot))});
     if(stockBefore){world.missionStock.outfits=stockBefore.outfits;world.missionStock.hulls=stockBefore.hulls;}// a refused sale keeps its unit
     for(const key of Object.keys(pilot))if(!Object.hasOwn(before,key))delete pilot[key];
     Object.assign(pilot,before);
@@ -244,6 +252,7 @@ export function shipShopOrder(pilot,order,services,systemId,world,options={}) {
   // A hold converter shrinks the hold: refuse it while cargo aboard would no longer fit (Mass expansion, hold-conversion.mjs).
   if(handled && pilot.cargoCapacity<before.cargoCapacity && occupiedHold(pilot.account)>pilot.cargoCapacity){
     const need=occupiedHold(pilot.account),capacity=pilot.cargoCapacity;
+    options.refused?.({code:'cargo',need,capacity});
     if(stockBefore){world.missionStock.outfits=stockBefore.outfits;world.missionStock.hulls=stockBefore.hulls;}
     for(const key of Object.keys(pilot))if(!Object.hasOwn(before,key))delete pilot[key];
     Object.assign(pilot,before);
@@ -251,16 +260,25 @@ export function shipShopOrder(pilot,order,services,systemId,world,options={}) {
   }
   return handled;
 }
+/** The Dealer's dry run: this yard order on a copy of the pilot, so the button and the server cannot disagree.
+ *  Stock, price and credits are the caller's to check: the copy buys at a test-mode yard, where the price is 0.
+ *  Returns {ok}, plus {code:'locker',kg,part?,mountId?} or {code:'cargo',need,capacity} when the ship or locker refuses it. */
+export function tryBuyOutfit(pilot,{outfitId,mountId,install}){
+  let accepted=false,refusal;
+  const copy={...pilot,docked:true,account:structuredClone(pilot.account)};
+  shipShopOrder(copy,{action:'buyOutfit',id:'trial',outfitId,mountId,install},testHangar(),undefined,undefined,
+    {accepted:()=>{accepted=true;},refused:found=>{refusal??=found;}});
+  return {ok:accepted&&!refusal,...refusal};
+}
 // A part fitted over bound hardware sends that hardware to the locker. The net effect on the locker is the old part arriving (the new
 // one, if it came from the locker, leaves). Returns the refusal text, or '' when the locker takes it. `probe` is the account with the new binding.
-function displacedBoundRefusal(pilot,probe,fit,old,releaseOld){
+function displacedBoundRefusal(pilot,probe,fit,old,releaseOld,advice='Use Swap and sell old, or sell or store something first.'){
   if(releaseOld||storageChangeAllowed(pilot,probe,fit))return '';
   const over=lockerOverflow(pilot,probe,fit);
-  return 'The ship locker is full. Free '+Number(over.toFixed(1))+' kg before swapping out '+old.name+', which moves to the locker. Use Swap and sell old, or sell or store something first.';
+  return 'The ship locker is full. Free '+Number(over.toFixed(1))+' kg before swapping out '+old.name+', which moves to the locker. '+advice;
 }
 function performShopOrder(pilot,order,services,systemId,world,options={}) {
   const hangar=services?.hangar;
-  const certificate=order.action==='redeemCertificate' && pilot.account.items?.find(i=>i.id===order.itemId && i.category==='certificate');
   const hullAction=['purchaseHull','redeemCertificate','tradeHull','buyFleetHull','switchHull'].includes(order.action);
   // Certificates and legacy hull exchanges are for the stock fit only. Do
   // not silently purchase a bare hull if a caller asked for a package.
@@ -268,7 +286,7 @@ function performShopOrder(pilot,order,services,systemId,world,options={}) {
     pilot.account.receipt='Use Buy and park or Trade in for a dealer package.';return true;
   }
   const outfitAction=['refit','buyOutfit','fitItem','storeItem','storeFactory','swapFactory','repair','rearm','buyConsignment','buyContainer','claimFactionHonor'].includes(order.action);
-  if((hullAction && !stocked(hangar,'shipyard',hangar?.testMode?undefined:certificate?.template || order.hullId)) ||
+  if((hullAction && !stocked(hangar,'shipyard',hangar?.testMode||order.action==='redeemCertificate'?undefined:order.hullId)) ||
      (outfitAction && !stocked(hangar,'outfitter')) ||
      (order.action==='refit' && describePilotFit(pilot,order.loadoutId)?.baseFitId)) {
     pilot.account.receipt='This order is unavailable at this dealer.';return true;
@@ -287,13 +305,16 @@ function performShopOrder(pilot,order,services,systemId,world,options={}) {
     if(pilot.portId!==rangerCommissionPort || !stocked(hangar,'shipyard') || !rangerQualified(a))
       return receipt('Earn a Ranger commission by flying for the Rangers (Marcus Cole, Babylon 5) or through Delenn’s commission at the end of the war, then claim command at the Minbar Shipyard. Earlier earned commissions remain valid.');
     if(a.rangerCommissionClaimed)return receipt('The Rangers have already released your White Star.');
-    const fit=describePilotFit(pilot,rangerFitId);
-    const ship={id:rangerCommissionShipId,portId:pilot.portId,loadoutId:fit.id};
-    const next=combatSystems(fit,pilot.account);
-    for(const key of condition)if(next[key]!==undefined)ship[key]=next[key];
-    (a.parkedShips??=[]).push(ship);
+    parkNewShip(pilot,describePilotFit(pilot,rangerFitId),{id:rangerCommissionShipId});
     a.rangerCommissionClaimed=true;
     return receipt('Command accepted. Your White Star is ready to board in the parked fleet at Minbar.');
+  }
+  // An order for a ship (ship-orders.mjs): any shipyard parks the new ship beside the pilot's own. No licence, stock or price is asked.
+  if(order.action==='redeemCertificate'){
+    const item=a.items?.find(entry=>entry.id===order.itemId&&isShipOrder(entry)&&!isProtectedProperty(entry));
+    if(!item)return receipt('That order for a ship is not in your locker.');
+    const done=redeemShipOrder(pilot,item,order.hullId);
+    return receipt(done.refusal??done.name+' delivered on your order and parked at this berth.'+(done.change?' Change paid: '+done.change.toLocaleString('en-US')+' cr.':''));
   }
   if(order.action==='buyContainer'){
     if(!world?.purchaseContainer)return receipt('Shipping containers are temporarily unavailable.');
@@ -420,35 +441,45 @@ function performShopOrder(pilot,order,services,systemId,world,options={}) {
     if(!forThisHull(pilot,item))return receipt('This part was built for another hull.');
     if(item.category==='auxiliary'){
       const {template,name,componentCategory:category,rarity,baseName,baseStat,effect,stat,rolledBonus,signatureBonus}=item;
-      const instance={id:'yard-'+(pilot.legalId || pilot.id)+'-'+order.id,template,name,category,rarity,baseName,baseStat,effect,stat,rolledBonus,signatureBonus,tradeable:true};
+      const itemId='yard-'+(pilot.legalId || pilot.id)+'-'+order.id;
+      const instance=rarity===ELITE_RARITY?eliteInstanceForBase(template,itemId):{id:itemId,template,name,category,rarity,baseName,baseStat,effect,stat,rolledBonus,signatureBonus,tradeable:true};
       purchaseInstance(instance,0);
       if(rarity==='Unique')instance.namedId=item.namedId;
       (a.items??=[]).push(instance);
       // Same effect as the locker's Install (loot-items inventoryOrder); the part it replaces simply stays in the locker.
+      options.accepted?.();
       if(order.install===true&&['weapon','outfit'].includes(instance.category)){a.installedItemId=instance.id;return receipt(name+' bought and installed in the auxiliary interface for 0 cr.');}
       return receipt(name+' placed in the auxiliary inventory for 0 cr.');
     }
     // A Rare or Unique grade rolls its boosts when the instance is made, and the fit must name the boosted outfit id (same sockets and mass).
-    const fit=item && replacementFit(resolvePilotLoadout(pilot),retailInstance(item,'yard-'+(pilot.legalId || pilot.id)+'-'+order.id)?.outfitId??item.id,order.mountId);
+    const fit=item && replacementFit(resolvePilotLoadout(pilot),boughtInstance(item,'yard-'+(pilot.legalId || pilot.id)+'-'+order.id)?.outfitId??item.id,order.mountId);
     const price=hangar.testMode ? 0 : item.price;
     if(hangar.testMode && !fit){
-      (a.items??=[]).push(purchaseInstance(retailInstance(item,'yard-'+(pilot.legalId || pilot.id)+'-'+order.id),0));
+      (a.items??=[]).push(purchaseInstance(boughtInstance(item,'yard-'+(pilot.legalId || pilot.id)+'-'+order.id),0));
+      options.accepted?.();
       return receipt(item.name+' placed in stored equipment for 0 cr.');
     }
     if(!fit) return receipt('This component cannot replace a compatible installed mount.');
     if(a.credits<price) return receipt('Insufficient credits for this component.');
-    const instance=purchaseInstance(retailInstance(item,'yard-'+(pilot.legalId || pilot.id)+'-'+order.id),price);
+    const instance=purchaseInstance(boughtInstance(item,'yard-'+(pilot.legalId || pilot.id)+'-'+order.id),price);
     const kept=keptAmmo(pilot,fit);
     const before=resolvePilotLoadout(pilot),landed=instance&&landedMount(before,fit,instance.outfitId),found=landed&&factoryWeaponAt(a,before,landed.mount);
     if(found){
       const probe={...a,items:[...(a.items??[]),instance,factoryItem(pilot,before,found,landed.mount,false)],hardwareMounts:{...(a.hardwareMounts??{}),[landed.mount]:{itemId:instance.id,mount:landed.mount}}};
       const over=lockerOverflow(pilot,probe,fit);
-      if(over>1e-6)return receipt('The ship locker is full. Free '+Number(over.toFixed(1))+' kg before fitting over the factory '+found.outfit.name+', which moves to the locker.');
+      if(over>1e-6){
+        options.refused?.({code:'locker',kg:over,part:found.outfit.name,mountId:landed.mount});
+        return receipt('The ship locker is full. Free '+Number(over.toFixed(1))+' kg before fitting over the factory '+found.outfit.name+', which moves to the locker.');
+      }
     }
     const outgoing=landed&&a.hardwareMounts?.[landed.mount],old=outgoing&&a.items?.find(i=>i.id===outgoing.itemId);
     if(old){
-      const refusal=displacedBoundRefusal(pilot,{...a,items:[...(a.items??[]),instance],hardwareMounts:{...a.hardwareMounts,[landed.mount]:{itemId:instance.id,mount:landed.mount}}},fit,old,false);
-      if(refusal)return receipt(refusal);
+      const probe={...a,items:[...(a.items??[]),instance],hardwareMounts:{...a.hardwareMounts,[landed.mount]:{itemId:instance.id,mount:landed.mount}}};
+      const refusal=displacedBoundRefusal(pilot,probe,fit,old,false,'Sell or store something first.');
+      if(refusal){
+        options.refused?.({code:'locker',kg:lockerOverflow(pilot,probe,fit),part:old.name,mountId:landed.mount});
+        return receipt(refusal);
+      }
     }
     if(instance && bindHardware(pilot,before,fit,instance)){
       (a.items??=[]).push(instance);
@@ -459,6 +490,7 @@ function performShopOrder(pilot,order,services,systemId,world,options={}) {
     }
     assignFit(pilot,fit,kept);a.credits-=price;
     if(!hangar.testMode)spendLimited(hangar,world,'outfits',item.id);
+    options.accepted?.();
     return receipt(item.name+' installed for '+price+' cr.');
   }
   const fleet=a.parkedShips || [];
@@ -489,10 +521,7 @@ function performShopOrder(pilot,order,services,systemId,world,options={}) {
   if(order.action==='buyFleetHull') {
     const price=hangar.testMode ? 0 : exchangePrice(pilot,sale);
     if(a.credits<price) return receipt('Insufficient credits for a new ship.');
-    const next=combatSystems(fit,pilot.account);
-    const parked={id:'yard-'+order.id,portId:pilot.portId,loadoutId:fit.id};
-    for(const key of condition)if(next[key]!==undefined)parked[key]=next[key];
-    a.parkedShips=[...fleet,parked];a.credits-=price;
+    const parked=parkNewShip(pilot,fit,{id:'yard-'+order.id});a.credits-=price;
     deliver(parked);
     return receipt(sale.name+' purchased and parked at this berth.');
   }

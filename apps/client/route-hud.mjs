@@ -35,11 +35,6 @@ export function gateLabelText({course,selectedName,stage}) {
   return '';
 }
 
-// The highlighted approach lane shows for the pilot whose route (or current staging) uses this gate.
-export function gateLaneActive({course,stage}) {
-  return !!(stage || course?.next);
-}
-
 // Reports reached only when cancelling is meaningful.
 export function canCancelCourse(course,pilot) {
   return !!course || !!pilot?.gateStage;

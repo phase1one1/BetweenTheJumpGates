@@ -1,4 +1,5 @@
 // Shared helpers for the live hyperspace checks (hyperspace-live-edge.mjs): headless Edge over CDP, no Playwright.
+import {seedEdgeProfile} from './lib/edge-profile.mjs';
 import {spawn} from 'node:child_process';
 import {writeFileSync,mkdirSync} from 'node:fs';
 import {tmpdir} from 'node:os';
@@ -8,7 +9,7 @@ export class Page {
   constructor(name,port,outDir,{width=1400,height=900,mobile=false}={}) {Object.assign(this,{name,port,outDir:resolve(outDir),width,height,mobile,errors:[],logs:[],id:0,pending:new Map()});mkdirSync(this.outDir,{recursive:true});}
   async open(url) {
     const {port,name}=this;
-    this.edge=spawn('C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',['--headless=new','--mute-audio','--remote-debugging-port='+port,'--user-data-dir='+resolve(tmpdir(),'b5-live-'+name+'-'+port),'--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-first-run','about:blank'],{stdio:'ignore'});
+    this.edge=spawn('C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',['--headless=new','--mute-audio','--remote-debugging-port='+port,'--user-data-dir='+seedEdgeProfile(resolve(tmpdir(),'b5-live-'+name+'-'+port)),'--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-first-run','about:blank'],{stdio:'ignore'});
     let targets;for(let i=0;i<120;i++){try{targets=await (await fetch('http://127.0.0.1:'+port+'/json')).json();if(targets.some(t=>t.type==='page'))break;}catch{}await sleep(250);}
     this.ws=new WebSocket(targets.find(t=>t.type==='page').webSocketDebuggerUrl);await new Promise(r=>this.ws.onopen=r);
     this.ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.id&&this.pending.has(m.id)){this.pending.get(m.id)(m);this.pending.delete(m.id);}

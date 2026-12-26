@@ -12,11 +12,13 @@ import {advanceDarkContact} from './dark-contact.mjs';
 import {advanceFrontierEncounters} from './frontier-encounters.mjs';
 import {crewShip} from './npc-pilots.mjs';
 import {strafeStep} from './npc-strafe.mjs';
+import {fleeFraction,flightStyle,slipStep} from './npc-maneuver.mjs';
 import {behaviourSpeed,brakingSpeed,flyToward,npcLimits,slewFacing,steerVelocity} from './npc-performance.mjs';
 import {planetDetour,worldBodies} from './planet-flight.mjs';
 import {fleetVelocity} from './fleet-clearance.mjs';
 import {beginBreakOff,chaseRange,dueToBreakOff,deliberateAttack,shouldStandDown,standDown,STRAY_BURST_SECONDS,STRAY_RETALIATE_SECONDS,STRAY_WARNING_INTERVAL_SECONDS} from './npc-engagement.mjs';
-import {trafficGroups} from './npc-weapon-groups.mjs';
+import {groupPart,trafficGroups} from './npc-weapon-groups.mjs';
+import {clearParts,partOut,partsView} from './capital-parts.mjs';
 import {captainTiers,hostileNavy,reportCivilianAssault} from './npc-captains.mjs';
 import {destroyShip} from './ship-destruction.mjs';
 import {activeFleetContacts,advanceFleets,convoyUnderFire,fleetFits,fleetMemberView,fleetWeapons,navyWarship} from './faction-fleet.mjs';
@@ -70,12 +72,12 @@ export function usableWeapons(craft,main=trafficWeapon(craft)) {
   const list=[];
   if(main && !mainEmpty)list.push(main);
   trafficGroups(craft).forEach((group,i)=>{
-    if(group.arc==='pd' || (group.fallback && !mainEmpty))return;
+    if(group.arc==='pd' || (group.fallback && !mainEmpty) || partOut(craft,groupPart(group)))return;
     const ammo=craft.npcGroups?.[i]?.ammo ?? group.ammo;
     if(ammo===null || ammo===undefined || ammo>0)list.push(group.weapon);
   });
   const rack=fleetFits[craft.hullId]?.secondaryRack;
-  if(rack && (craft.npcSecondaryAmmo ?? rack.magazine)>0 && fleetWeapons[rack.weapon])list.push(fleetWeapons[rack.weapon]);
+  if(rack && !partOut(craft,'launchers') && (craft.npcSecondaryAmmo ?? rack.magazine)>0 && fleetWeapons[rack.weapon])list.push(fleetWeapons[rack.weapon]);
   return list;
 }
 
@@ -195,7 +197,7 @@ export function reactToAttack(world,craft,pilot,dealt=0,finished=false,{cause='f
     else {
       const hailed=mine && Number.isFinite(seen.hailTick) && (now-seen.hailTick)/TICK_HZ<STRAY_WARNING_INTERVAL_SECONDS;
       craft.strayWarning={pilot:pilot.id,tick:now,hailTick:hailed?seen.hailTick:now};
-      if(!hailed)pilot.account.lawNotice=craft.name+(cause==='collision'?': Watch where you’re flying!':': Watch your fire!');
+      if(!hailed&&!craft.silent)pilot.account.lawNotice=craft.name+(cause==='collision'?': Watch where you’re flying!':': Watch your fire!');
       return;
     }
   }
@@ -224,6 +226,11 @@ function findNpcTarget(world,id){
   return shroudMasked(found)?undefined:found;// no NPC keeps a masked shrouded ship as its target (mission-shroud.mjs)
 }
 
+// The other living ships fighting the same target: the wing a style can lead a pursuer to, or fly as a pack with.
+function wingmates(world,craft,target){
+  return everyShip(world).filter(other=>other!==craft&&!other.destroyed&&!other.disabled&&other.hull>0&&(other.npcTarget??other.aggressor)===target.id);
+}
+
 // options.strafe=false: a distress escort keeps its straight-line steering (frontier-encounters.mjs).
 export function moveAlertTraffic(world,craft,dt,options={}) {
   // Warrant hunters and withdrawing encounter ships own their own movement.
@@ -248,7 +255,7 @@ export function moveAlertTraffic(world,craft,dt,options={}) {
   const sx=swing?(swing.x-craft.x)*range/Math.max(1,Math.hypot(swing.x-craft.x,swing.y-craft.y,swing.z-craft.z)):dx,
     sy=swing?(swing.y-craft.y)*range/Math.max(1,Math.hypot(swing.x-craft.x,swing.y-craft.y,swing.z-craft.z)):dy,
     sz=swing?(swing.z-craft.z)*range/Math.max(1,Math.hypot(swing.x-craft.x,swing.y-craft.y,swing.z-craft.z)):dz;
-  if(craft.bountyContract){
+  if(craft.bountyContract&&!craft.huntWarship){
     // A bounty hunter closes at its chase throttle and circles the mark at its stand-off throttle, bounded by its own hull.
     const approach=Math.max(-.65,Math.min(1,(range-140)/100)),speed=behaviourSpeed(craft,'chase'),slow=behaviourSpeed(craft,'standoff');
     steerVelocity(craft,{x:(speed*sx*approach+slow*sz*.62)/range,y:.86*speed*sy*approach/range+6*side,z:(speed*sz*approach-slow*sx*.62)/range},dt);
@@ -258,9 +265,9 @@ export function moveAlertTraffic(world,craft,dt,options={}) {
   const weapon=trafficWeapon(craft),engaged=Boolean(weapon);
   // Engagement range follows what the ship can still fire (owner 2026-11-28): empty missile racks mean it closes to its guns' range.
   const reach=engagementWeapon(craft,weapon),policy=npcTacticalPolicy(craft,reach);
-  // Break off: below BREAK_OFF_HULL_FRACTION of its hull an armed ship flees to the jumpgate (npc-engagement.mjs). A disabled ship cannot;
+  // Break off: below BREAK_OFF_HULL_FRACTION of its hull, or the share its style or order names (npc-maneuver.mjs), an armed ship flees to the jumpgate (npc-engagement.mjs). A disabled ship cannot;
   // mission story ships keep their authored behaviour (rank-scaled contract spawns flee in mission-scenarios.mjs).
-  if(engaged && craft.hireOwnerId==null && !craft.missionEntity && !craft.bountyContract && !craft.ambush && dueToBreakOff(craft)){beginBreakOff(world,craft);return false;}
+  if(engaged && craft.hireOwnerId==null && !craft.missionEntity && !craft.bountyContract && !craft.ambush && dueToBreakOff(craft,fleeFraction(craft))){beginBreakOff(world,craft);return false;}
   // Closing: while the pilot (or opted-in mission NPC) is outside weapon range, close at the ship's own closing throttle,
   // straight in until it is inside the preferred band (a latch, so it does not stop at the edge of range).
   // Wing roles (npc-wing.mjs): the flagship holds a longer stand-off (wingStandoff) and flankers circle the other way (wingSide).
@@ -285,8 +292,18 @@ export function moveAlertTraffic(world,craft,dt,options={}) {
   }
   // A fast escort makes attack runs only with guns; while it can still fire long-range missiles it holds its standoff band instead.
   if(engaged && (policy.strafe || (strafingHulls.has(craft.hullId) && reach.range<=STRAFE_MAX_REACH)) && options.strafe!==false){
-    const limits=npcLimits(craft);
-    strafeStep(craft,swing??target,dt,{speed:behaviourSpeed(craft,closing?'closing':'attackRun'),turnRate:limits.yaw,accel:limits.accel,maxSpeed:limits.speedLimit,weave:captainTiers[craft.captainTier]?.weave??1,world,face:false});craft.returningToRoute=true;
+    // A ship ordered at a ward neither dodges nor flies its faction's style while a pilot draws it off: an escort has to beat it before the
+    // ward falls (sanctuary-battle-flown, mission-engagement). An order that names a style keeps both.
+    // Ships in a lane ambush (hyperspace-ambush.mjs) fly plainly too: with a style they press so closely that a pilot can't outrun them.
+    const limits=npcLimits(craft),styled=craft.flightStyle||policy.strafe&&!craft.missionAttackGroup&&!craft.ambush?flightStyle(craft):undefined;
+    // A style shapes the passes against a pilot. Ships fighting each other, runs at a ward and a flight round a planet keep the common loop:
+    // the battles a pilot can join are balanced on it (route-clash-pacing.test.mjs).
+    const style=!swing&&target.account?styled:undefined;
+    // Only a ship fighting a pilot dodges: a wingman clipped by a stray shot flies on, and an old hit is forgotten.
+    const slip=style&&!closing?slipStep(craft,target,style,[dx/range,dy/range,dz/range],range,dt):null;
+    if(!style)delete craft.stung;
+    strafeStep(craft,swing??target,dt,{speed:closing?behaviourSpeed(craft,'closing'):Math.min(limits.speedLimit,behaviourSpeed(craft,'attackRun')*(style?.throttle??1)),turnRate:limits.yaw,accel:limits.accel,maxSpeed:limits.speedLimit,weave:captainTiers[craft.captainTier]?.weave??1,world,face:false,
+      style,slip,mates:style&&(()=>wingmates(world,craft,target))});craft.returningToRoute=true;
     // While the pilot is inside weapon range the hull keeps facing it (the break-away leg only changes where the ship flies), so it never
     // turns its back on a pilot it is still shooting at. The nose turns at the ship's own limits, from where it was.
     if(range<=reach.range)slewFacing(craft,dx,dy,dz,dt,limits);
@@ -353,9 +370,10 @@ export function advanceAmbientTraffic(world,dt=0) {
       craft.respawnSeconds=(craft.respawnSeconds ?? 60)-dt;
       if(craft.respawnSeconds>0)return;
       if(craft.boardingState==='captured')delete craft.reportedAttackers;
-      for(const field of ['boardable','plundered','lootManifest','lootOwners','hatchBearings','prizeManifest','breachChance','boardingState','boardingMode','hijackAttempted'])delete craft[field];
+      for(const field of ['boardable','plundered','lootManifest','lootOwners','hatchBearings','prizeManifest','breachChance','boardingState','boardingMode','hijackAttempted','scuttleMs','scuttleBy'])delete craft[field];
       Object.assign(craft,{disabled:false,destroyed:false,shield:craft.maxShield,armor:craft.maxArmor,
         hull:craft.maxHull,hullScars:undefined,battleDamage:undefined,battleScars:undefined,aggressor:null,alertSeconds:0,returningToRoute:false});
+      clearParts(craft);
     }
     Object.assign(craft,{name,hullId,status});
     craft.faction ??= ({starfury:'earth','psi-starfury':'earth',nial:'minbari',sentri:'centauri',frazi:'narn'})[hullId] ?? 'civilian';
@@ -421,12 +439,14 @@ export function trafficSnapshot(world,contacts=trafficContacts(world)) {
       ...(craft.captainTier && {captainTier:craft.captainTier,legalRole:craft.legalRole,
         hostileNavy:!!hostileNavy(world,craft),...(navyWarship(craft) && {navyShip:true}),boardingRarePercent:captainTiers[craft.captainTier].rarePercent,boardingUniquePercent:captainTiers[craft.captainTier].uniquePercent ?? 0}),
       ...(craft.traitMarks && {traitMarks:craft.traitMarks}), // unique-traits hook: radar marks (Ivanova Watch Receiver, Choir of Nine)
-      ...(craft.crippled && {crippled:true,shownHull:craft.crippledHull}),
+      ...(craft.crippled && {crippled:true,shownHull:craft.crippledHull}),...(craft.unlit && {unlit:true}),
       ...(missionRole && {missionRole}),
       ...(craft.missionEntity&&kind==='raider'&&standingDown(craft)&&{stoodDown:true}),
       ...(craft.missionEntity&&craft.invulnerable&&{storyProtected:true}),
+      ...partsView(craft), // engines, turrets and launchers of a capital ship (capital-parts.mjs)
       ...(craft.missionAction && {missionAction:craft.missionAction}), // objective verb on the target tag (Disable, Destroy, Board, Scan)
       ...(craft.missionWardState && {wardState:craft.missionWardState}), // escort ward state for the HUD target card
+      ...(craft.missionTow?.by && {towedBy:craft.missionTow.by}), // the pilot whose tow line it is on (ward-tow.mjs)
       ...(craft.launchSeconds>0&&{launchSeconds:craft.launchSeconds}),
       ...(craft.missionVortex && {vortex:vortexView(craft)}), // the ship's own jump point (jump-fx.mjs)
       ...((craft.missionGateArrive||craft.missionGateIncoming?.phase==='charge') && {phase:'arriving'}),
@@ -434,7 +454,7 @@ export function trafficSnapshot(world,contacts=trafficContacts(world)) {
       ...(craft.hireOwnerId!=null&&{hireOwnerId:craft.hireOwnerId,hireId:craft.hireId,
         ...(craft.inTransit&&{phase:world.pilots.get(craft.hireOwnerId)?.jump?.phase==='arriving'?'arriving':'departing'})}),
       ...(craft.frontierEventId && {frontierRole:craft.frontierRole,frontierEventId:craft.frontierEventId}),
-      ...(craft.withdrawal && {withdrawal:craft.withdrawal,phase:craft.withdrawal==='transit'?'departing':undefined})};
+      ...(craft.withdrawal ? {withdrawal:craft.withdrawal,phase:craft.withdrawal==='transit'?'departing':undefined} : craft.retreating && {withdrawal:'approach'})};
     return shroudRow(craft,row);// a masked shrouded ship shows as an unresolved contact (mission-shroud.mjs)
   });
 }

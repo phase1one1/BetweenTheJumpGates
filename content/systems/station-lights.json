@@ -1,0 +1,10 @@
+{
+  "station": {"systemId": "epsilon", "rows": {
+    "outer-lock-windows": {"kind": "windows", "from": [59, 14, -2056], "to": [59, 14, -1846], "count": 30, "out": [1, 0, 0]},
+    "outer-lock-lamp": {"kind": "lamp", "at": [66, -8, -1951], "mount": [54, -8, -1951]}
+  }},
+  "zagros-port": {"systemId": "zagros", "rows": {
+    "hotel-windows": {"kind": "windows", "from": [78, 14, 130], "to": [78, 14, 214], "count": 12, "out": [1, 0, 0]},
+    "pier-lamp": {"kind": "lamp", "at": [150, -6, 172], "mount": [70, -6, 172]}
+  }}
+}

@@ -43,7 +43,7 @@ try {
   // 1. The choice card: facts on each answer, then the answered view (E8).
   await stage('ch1-firing-line', 'report', 'Read it, then sign what you read');
   const card = await text(CARD);
-  checks.check('answers show their consequence on the answer', await page.js(`document.querySelectorAll(${q(CARD + ' .mission-choice-consequence')}).length>=2`) && /Workers trust you|Jessa’s injury claim stands/.test(card ?? ''), card?.slice(0, 300));
+  checks.check('answers show their consequence on the answer', await page.js(`document.querySelectorAll(${q(CARD + ' .mission-choice-consequence')}).length>=2`) && /Workers trust you|Gwen’s injury claim stands/.test(card ?? ''), card?.slice(0, 300));
   checks.check('the company answer shows a credit gain', await page.js(`[...document.querySelectorAll(${q(CARD + ' .mission-choice-fact.credits')})].some(e=>/\\+60 cr/.test(e.innerText))`));
   checks.check('the answers show both pull markers', /◇/.test(card ?? '') && /◆/.test(card ?? ''));
   checks.check('an answer names the person who will remember', await page.js(`[...document.querySelectorAll(${q(CARD + ' .mission-choice-fact.remembers')})].some(e=>/Mara Venn will remember/.test(e.innerText))`), card);
@@ -54,7 +54,7 @@ try {
   checks.check('the card closes and the answered view shows', await page.waitFor(`!document.querySelector(${q(CARD)})&&(document.querySelector(${q(DONE)})?.checkVisibility()??false)`, 15000));
   await page.waitFor(`/Next/i.test(document.querySelector(${q(DONE)})?.innerText??'')`, 8000);
   const done = await text(DONE);
-  checks.check('the answered view names the answer and its consequence', /Your answer/i.test(done ?? '') && /File the true report/.test(done ?? '') && /Jessa’s injury claim stands/.test(done ?? '') && /Next/i.test(done ?? '') && /Bring Kettle Lamp home/.test(done ?? ''), done);
+  checks.check('the answered view names the answer and its consequence', /Your answer/i.test(done ?? '') && /File the true report/.test(done ?? '') && /Gwen’s injury claim stands/.test(done ?? '') && /Next/i.test(done ?? '') && /Bring Kettle Lamp home/.test(done ?? ''), done);
   checks.check('the answered view shows who will remember it', /Mara Venn will remember/.test(done ?? ''), done);
   checks.check('the toast stays away while the answered view is open', await page.js(`document.querySelector('.mission-aftermath').hidden`));
   await sleep(400);
@@ -63,6 +63,8 @@ try {
   // 2. The result screen from a real reward mission (E7).
   await stage('side-remembrance', 'list', 'The list');
   await page.click(`${CARD} [data-mission-control$=":choice:rite"]`);
+  checks.check('the night at the table follows the answer', await page.waitForSelector(`${CARD} [data-mission-control$=":choice:leave"]`, 15000));
+  await page.click(`${CARD} [data-mission-control$=":choice:leave"]`);
   checks.check('result opens full screen', await page.waitFor(`document.querySelector('dialog#missionResult')?.open===true`, 20000));
   const result = await text('dialog#missionResult');
   checks.check('result shows the credits the mission pays', new RegExp('\\+' + expectedCredits + ' cr').test(result ?? ''), result?.slice(0, 200));

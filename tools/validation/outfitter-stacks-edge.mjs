@@ -22,7 +22,7 @@ try {
   await page.waitFor(`[...document.querySelectorAll('button')].some(b=>b.offsetParent&&b.innerText.trim().startsWith('Outfitter'))`, 30000);
   c('open Outfitter', await page.clickText('Outfitter'));
   c('workspace', await page.waitForSelector('.outfitter-workspace', 20000)); await sleep(800);
-  await page.js(`[...document.querySelectorAll('.outfitter-source-tabs [role=tab]')].find(b=>b.innerText.trim()==='Ship locker')?.click()`); await sleep(600);
+  await page.js(`[...document.querySelectorAll('.outfitter-source-tabs [role=tab]')].find(b=>b.innerText.trim().startsWith('Ship locker'))?.click()`); await sleep(600);
   let list = await tiles();
   console.log(JSON.stringify(list));
   const stack = list.find(t => /×2/.test(t.name ?? ''));

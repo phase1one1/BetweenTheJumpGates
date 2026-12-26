@@ -133,7 +133,11 @@ test('intercept contract: killing the damaged raider before it escapes wins',()=
   advanceMissionSystem(game.region,1,game.definitions);
   assert.ok(raiders().every(ship=>ship.missionFleeing),'they break off');
   for(const ship of raiders())Object.assign(ship,{hull:0,destroyed:true});
-  for(let i=0;i<5 && game.run.stage==='active';i++)advanceMissionSystem(game.region,1,game.definitions);
+  for(let i=0;i<5 && game.run.stage==='active';i++){
+    advanceMissionSystem(game.region,1,game.definitions);
+    // The flight is down and the pay is safe. Something heavier may be on its way: leave it.
+    if(game.run.node==='warned')game.pilot.docked=true;
+  }
   assert.equal(game.run.stage,'success');
 });
 

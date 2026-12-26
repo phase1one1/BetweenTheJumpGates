@@ -78,7 +78,8 @@ test('pressure requires a single bounded threshold and distinct local groups',()
   const all=structuredClone(missionDefinitions),node=all.find(m=>m.id===mission.id).nodes.secede;
   const trigger={kind:'pressure',group:'b5-wing',attackers:['ef-destroyer','ef-furies'],distance:3000};
   const event={id:'counterattack',after:1,following:'grid-opens',trigger:{...trigger,atMost:0},effects:[]};
-  node.events.push(event);
+  // Make room for the extra test order within the per-node event budget.
+  node.events=[...node.events.filter(row=>row.id!=='wings-hold'),event];
   validateMissionDefinitions(all);
   event.trigger={...trigger,atLeast:1};
   validateMissionDefinitions(all);

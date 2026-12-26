@@ -66,7 +66,7 @@ export function measurePressure(pilot,run,fly){
         row.firstFireAt??=t;
         row.longestFireGap=Math.max(row.longestFireGap,t-(row.lastFireAt??row.start));
         row.lastFireAt=t;
-        if(ship.missionCeased)row.ceasefireViolations++;
+        if(ship.missionCeased&&!ship.missionPresses)row.ceasefireViolations++;
         if(instantContact)row.contacts++;
         if(shot)row.pending++;
       }

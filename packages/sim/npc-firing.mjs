@@ -8,7 +8,8 @@ import {weapons} from './flight-content.mjs';
 import {trafficContacts,trafficWeapon} from './flight-traffic.mjs';
 import {fleetFits,fleetWeapons} from './faction-fleet.mjs';
 import {npcCapacitor,npcCooldown} from './npc-energy.mjs';
-import {groupArcs,groupStates,trafficGroups} from './npc-weapon-groups.mjs';
+import {groupArcs,groupPart,groupStates,trafficGroups} from './npc-weapon-groups.mjs';
+import {partOut} from './capital-parts.mjs';
 import {veiled,length,between,dot,unit,launchFrame,along} from './combat-math.mjs';
 import {traceBeam,recordImpact,launchSustainedBeam,launch,launchInheriting,strikeNpcResponse} from './combat-strike.mjs';
 import {measuredPilots} from './pilot-observer.mjs';
@@ -76,6 +77,13 @@ function npcProjectileAxis(craft,target,from,weapon,delta,shotId=0){
   return npcBeamAxis(craft,aimPoint,aimed,weapon);
 }
 
+// A point on a port or a planet (`ground`: the port's id) is not a ship: it doesn't move, so the shot is laid straight on it and carries the point.
+function fireAtGround(world,craft,point,weapon,from,delta,origin){
+  const axis=unit(delta),ground={x:point.x,y:point.y,z:point.z,portId:point.ground};
+  if(weapon.primitive==='beam')launchSustainedBeam(world,from,craft.id,{...weapon,beamSeconds:weapon.beamSeconds??weapon.flashSeconds},{...origin,axis,ground});
+  else Object.assign(launch(world,from,axis,weapon.id,craft.id,weapon.speed,weapon.range),origin,{ground,damage:weapon.damage});
+}
+
 // Movement owns orientation. Turning a boardable hull here used to let one
 // turret turn every other bank into arc in the middle of the same tick.
 export function fireTrafficWeapon(world,craft,pilot,weapon) {
@@ -87,6 +95,7 @@ export function fireTrafficWeapon(world,craft,pilot,weapon) {
   if(weapon.primitive==='guided_projectile' && !(length(delta)<=lockCapOf(pilot)))return;
   const elite=weapon.eliteId ? eliteFire(world,craft,{...weapon,mountId:bank.id}) : undefined;
   if(elite)weapon=elite.weapon;
+  if(pilot.ground)return fireAtGround(world,craft,pilot,weapon,from,delta,origin);
   if(weapon.primitive==='beam' && weapon.beamSeconds>0) {
     // Accuracy is rolled once per discharge; the beam then slews toward its (possibly offset) aim point.
     const axis=npcBeamAxis(craft,pilot,delta,weapon),reach=length(delta);
@@ -133,7 +142,7 @@ export function fireCapitalSecondary(world,craft,target,dt,contact=true){
   });
   craft.npcSecondaryAmmo=craft.npcSecondaryMounts.reduce((sum,state)=>sum+Math.max(0,state.ammo|0),0);
   craft.npcSecondaryCooldown=Math.min(...craft.npcSecondaryMounts.map(state=>Math.max(0,state.cooldown ?? 0)));
-  if(!contact){
+  if(!contact || partOut(craft,'launchers')){
     craft.npcSecondaryLockTarget=null;craft.npcSecondaryLockProgress=0;return;
   }
   if(!readyMounts.length || safeSpace(world,target))return;
@@ -184,6 +193,7 @@ export function fireNpcGroups(world,craft,pilot,dt){
   all.forEach((group,i)=>{
     const state=states[i],weapon=group.weapon;
     if(group.fallback && (craft.mainAmmo ?? 1)>0)return; // a fallback group only fires once the main magazine is empty
+    if(partOut(craft,groupPart(group)))return; // its turrets or launchers are shot out
     if(group.arc==='pd' || state.cooldown>0 || range>weapon.range || range<(weapon.armingRange ?? 0))return;
     if(group.arc==='forward' && dot(unit(delta),forward)<groupArcs.forwardCos)return;
     const requiredCharge=(weapon.eliteId||craft.hireGun) && weapon.chargeSeconds>0;
@@ -231,7 +241,7 @@ export function engageNpcPointDefense(world,dt){
   for(const craft of trafficContacts(world)){
     if(craft.disabled || craft.destroyed || craft.docked || craft.jump || !(craft.hull>0) || !trafficWeapon(craft))continue;
     const groups=trafficGroups(craft);
-    if(!groups.some(group=>group.arc==='pd'))continue;
+    if(!groups.some(group=>group.arc==='pd') || partOut(craft,'turrets'))continue;
     const states=groupStates(world,craft,groups,dt);
     groups.forEach((group,i)=>{
       if(group.arc!=='pd')return;

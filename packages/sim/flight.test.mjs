@@ -7,6 +7,8 @@ import { addPilot, clearInput, createWorld, meridian, removePilot, setInput, sna
 function session() {
   const world = createWorld();
   addPilot(world, 'captain', 'Captain');
+  // These tests measure the drives themselves. The surge a power change gives (power-surge.test.mjs) stays on its cooldown.
+  world.pilots.get('captain').powerSurge = { channel: 'engines', remaining: 0, cooldown: 1e6 };
   const nextSequence = new Map();
   return {
     world,
@@ -316,6 +318,7 @@ test('all configured drives reach higher cruise speeds and brake from full power
     const world=createWorld();
     addPilot(world,'test',fit.hullId,fit.id);
     const pilot=world.pilots.get('test');
+    pilot.powerSurge={channel:'engines',remaining:0,cooldown:1e6};// the drive alone, without the surge of a power change
     pilot.x=2000; pilot.y=5000; // Keep the longest capital-ship turns clear of the transfer gate.
     // Balanced power must leave headroom for the full-engine run below.
     const cruiseFloor=fit.fleetFit?0:133*1.25*1.25;

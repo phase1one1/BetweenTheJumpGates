@@ -14,8 +14,10 @@ import {generateMissionContracts} from '../../packages/sim/mission-contracts.mjs
 import {newRegion} from '../../packages/sim/mission-autoplay-support.mjs';
 import {hardwareGrades,hardwareInstance} from '../../packages/sim/hardware-inventory.mjs';
 import {crewShip,exchangeConsignment} from '../../packages/sim/npc-pilots.mjs';
-import {portDeskParts,bondedStorageParts,missionUiParts,lootTileSignature} from './port-key.mjs';
+import {portDeskParts,bondedStorageParts,slotListParts,missionUiParts,lootTileSignature} from './port-key.mjs';
 import {stateKey} from './state-key.js';
+import {alertView} from './mission-objective-view.mjs';
+import {resultNextStep} from './mission-result-ui.mjs';
 import {replayUiKey} from './campaign-replay-ui.mjs';
 import {pilotTrainingUiKey} from './pilot-training-ui.mjs';
 import {hiredRadioKey} from './hired-radio.js';
@@ -36,6 +38,7 @@ export const SCREENS=[
   {name:'port desk (market tab)',key:desk('market')},
   {name:'Outfitter (rebuilds on the port desk key)',key:desk('outfitter')},
   {name:'Bonded Storage',key:(state,pilot)=>stateKey(bondedStorageParts({ready:!!pilot.docked,modelVersion:1,pilot,search:'',pending:false,refusalText:undefined}))},
+  {name:'Outfitter slot list',key:(state,pilot)=>stateKey(slotListParts({slotId:'chin',pilot,dealer:'stock',storage:[1],pending:false,refusalText:undefined,status:'',trained:false,sort:undefined}))},
   {name:'boarding loot tiles',key:(state,pilot)=>[...sample,...(pilot.account.items??[])].map(item=>lootTileSignature(item,pilot)).join('|')},
   {name:'mission system UI',key:(state,pilot)=>stateKey(missionUiParts({model:state.missionSystem,state,pilot,rangerReady:false}))},
   {name:'docked scene',key:(state,pilot)=>stateKey((state.missionSystem?.activeRuns??[]).map(row=>sceneParts({row,art:sceneArt(row,{year:state.missionSystem.year,portraits:new Set()}),next:nextStep(row)},pilot.portId)))},
@@ -45,6 +48,8 @@ export const SCREENS=[
     ...[state.distress,state.frontierContact].filter(Boolean).map(call=>flightRadioKey({id:call.id,speaker:call.callsign??call.name,text:call.acknowledgement??call.line,title:call.title})),
   ].join('|')},
   {name:'campaign replay UI',key:(state,pilot)=>replayUiKey({active:!!state.campaignReplay?.active,requested:false,library:null,reason:'',preview:null,docked:!!pilot.docked})},
+  // The result card is built once per result; only its next-step line follows the leads.
+  {name:'mission result next step',key:state=>resultNextStep(state.missionSystem?.leads)},
   {name:'word journal and venue word',key:state=>JSON.stringify([state.missionSystem?.word,state.missionSystem?.venue?.word])},
   {name:'pilot training',key:(state,pilot)=>pilotTrainingUiKey(pilot)},
   {name:'hired radio',key:(state,pilot)=>hiredRadioKey(pilot)},
@@ -74,10 +79,24 @@ function run(prepare,ticks=45){
   return keys;
 }
 const dock=pilot=>Object.assign(pilot,{docked:true,portId:'station'});
+// Technique and Elite cooldowns run on for up to a minute after the landing (owner 2026-12-24, Cutter Anchorage).
+function cooldowns(pilot){
+  const item={...hardwareInstance(grade('courierScreen'),'churn-cooling'),eliteCooldownSeconds:20};
+  pilot.account.items=[...(pilot.account.items??[]),item];pilot.account.installedItemId=item.id;
+  pilot.account.eliteCooldowns={laserHead_e:8};
+  pilot.account.training={...pilot.account.training,ranks:{...pilot.account.training?.ranks,'active-1':1},cooldowns:{secondWind:35}};
+}
 function fight(pilot){
   Object.assign(pilot.account,{contractSide:{faction:'earth',seconds:90},missionSide:{faction:'narn',seconds:90},attackedFactions:{narn:30},grudge:{earth:.5}});
 }
+function dockAt(region,pilot,systemId,portId){
+  for(const world of region.values())world.pilots.delete(pilot.id);
+  region.get(systemId).pilots.set(pilot.id,pilot);Object.assign(pilot,{docked:true,portId,speed:0});
+}
 const stages={
+  'docked at Cutter Anchorage with two pressure seals, technique and Elite cooldowns running':(region,pilot)=>{
+    dockAt(region,pilot,'wayfarer','wayfarer-port');pilot.account.crates=2;cooldowns(pilot);
+  },
   'docked at a real port':(region,pilot)=>{dock(pilot);},
   'in flight':(region,pilot)=>{pilot.docked=false;pilot.portId=null;},
   'just after a fight, side countdowns ticking':(region,pilot)=>{fight(pilot);},
@@ -94,6 +113,17 @@ for(const [stage,prepare] of Object.entries(stages)){
 }
 // Owner 2026-12-20: the contract pictures flashed while a timed contract ran, because its countdown rebuilt the port page every second.
 // The two stages above never see it: they hold no timed run, and a per-second counter moves on only one tick in fifteen.
+test('the cooldowns really run while docked, and a sale still redraws the desk',()=>{
+  const {region,pilot}=world();dockAt(region,pilot,'wayfarer','wayfarer-port');cooldowns(pilot);
+  const read=()=>{const {state,own}=clientState(region,pilot);return {account:structuredClone(own.account),key:desk('market')(state,own)};};
+  tickRegion(region,DT);const before=read();for(let n=0;n<15;n++)tickRegion(region,DT);const after=read();
+  assert.ok(after.account.training.cooldowns.secondWind<before.account.training.cooldowns.secondWind);
+  assert.ok(after.account.eliteCooldowns.laserHead_e<before.account.eliteCooldowns.laserHead_e);
+  const left=read=>read.account.items.find(item=>item.id===read.account.installedItemId).eliteCooldownSeconds;
+  assert.ok(left(after)<left(before));
+  assert.equal(after.key,before.key);
+  pilot.account.credits+=68;assert.notEqual(read().key,after.key);
+});
 test('a timed contract running while docked never redraws the port, tracked or not',()=>{
   const {region,pilot}=world();dock(pilot);
   const view=()=>missionSystemView(region,pilot,definitions);
@@ -114,11 +144,26 @@ test('a timed contract running while docked never redraws the port, tracked or n
     SCREENS.forEach((screen,i)=>assert.equal(keys[i].size,1,screen.name+' redrew '+(keys[i].size-1)+' times in 3 s'+(tracked?'':' untracked')));
   }
 });
+test('the docked banner counts down and no screen is rebuilt for it',()=>{
+  const {region,pilot}=world(),clinic=definitions.find(entry=>entry.id==='convoy-clinic-stock'),{systemId,portId}=clinic.contact;
+  for(const entry of region.values())entry.pilots.delete(pilot.id);
+  region.get(systemId).pilots.set(pilot.id,pilot);Object.assign(pilot,{docked:true,portId,speed:0});
+  const offer=missionSystemView(region,pilot,definitions).offers.find(row=>row.id===clinic.id);
+  assert.ok(missionOrder(region,pilot,{action:'accept',missionId:clinic.id,offerRevision:offer.offerRevision},definitions),region.missionGraph.notice);
+  const mission=SCREENS.find(screen=>/mission/i.test(screen.name));assert.ok(mission);
+  const keys=new Set(),clocks=new Set();
+  for(let n=0;n<45;n++){
+    tickRegion(region,DT);advanceMissionSystem(region,DT,definitions);
+    const {state,own}=clientState(region,pilot);
+    clocks.add(alertView(state.missionSystem,{panelHidden:true}).clock.text);keys.add(mission.key(state,own));
+  }
+  assert.ok(clocks.size>=3,[...clocks].join());assert.equal(keys.size,1);
+});
 test('the keys still move when something a screen shows really changes',()=>{
   const {region,pilot}=world();
   const read=()=>{const {state,own}=clientState(region,pilot);return Object.fromEntries(SCREENS.map(screen=>[screen.name,screen.key(state,own)]));};
   const before=read();pilot.account.credits+=1;pilot.account.items=[...(pilot.account.items??[]),sample[0]];const after=read();
-  for(const name of ['port desk (hangar)','Bonded Storage'])assert.notEqual(after[name],before[name],name);
+  for(const name of ['port desk (hangar)','Bonded Storage','Outfitter slot list'])assert.notEqual(after[name],before[name],name);
 });
 test('a freighter consignment redraws the Trading post without rebuilding the Outfitter',()=>{
   const {region,pilot}=world();

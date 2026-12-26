@@ -1,13 +1,15 @@
 import {validateMissionDefinitions,testMissionPredicate} from './mission-graph.mjs';
 import {EXTRA_TRIGGERS,eventClock,extraTriggerMet,noteEventFired,stageReady} from './event-triggers.mjs';
-import {contactEffectTypes,contactPair,applyContactEffect,showContactEffect} from './mission-contact-effects.mjs';
+import {isContactEffect,contactPair,applyContactEffect,showContactEffect} from './mission-contact-effects.mjs';
 import {recordMissionBeat} from './mission-beats.mjs';
+import {nextScoredCue,nodeMusicView} from './node-presentation.mjs';
 import {gateHopProgress,pendingStop} from './ward-report.mjs';
-import {ESCORT_RANGE,escortWardLine,wardGateHop,applyMissionEffect,cargoPickupPilot,findMissionEntities,proximityAnchor,migratePendingEscortGrace,missionPilotKey,missionPilots,missionTransaction,moveMissionEntities,pruneMissionLeftovers,releaseSpentMissionGroups,retireMissionEntities,rememberMissionEntities} from './mission-scenarios.mjs';
+import {ESCORT_RANGE,escortWardLine,wardGateHop,applyMissionEffect,cargoPickupPilot,landCargo,findMissionEntities,proximityAnchor,migratePendingEscortGrace,missionPilotKey,missionPilots,missionTransaction,moveMissionEntities,pruneMissionLeftovers,releaseSpentMissionGroups,retireMissionEntities,rememberMissionEntities} from './mission-scenarios.mjs';
 import {defenseResult,settleGridBonus,gridBonusCredits,gridTimeLeft} from './mission-defense.mjs';
 import {stepDesignation} from './target-designation.mjs';
 import {currentGateLayout} from './gate-frame.mjs';
 import {locate,pilotSystemId} from './regional.mjs';
+import {sourceText} from './contract-supply.mjs';
 import {refreshSceneHold} from './mission-scene-hold.mjs';
 import {worldsOf} from './hyperspace.mjs';
 import {buildMissionResult,storeMissionResult,choiceCardFacts} from './mission-result.mjs';
@@ -18,36 +20,52 @@ import {settleContactRelationships,contactWorkBlock} from './contact-relationshi
 import {settlePsiMission,testPsiHeatPredicate,psiRequirementText} from './psi-heat.mjs';
 import {installPriceLayers} from './war-economy.mjs';
 import {securityOf,addLocalEffect,effectText,missionLocalEffect,contractsDone,recordContractWork,MAX_ACTIVE_CONTRACTS} from './local-effects.mjs';
-import {settleStanding,contractStandingNote} from './mission-standing-effects.mjs';
+import {settleStanding,standingPreview,contractStandingNote} from './mission-standing-effects.mjs';
 import {contractChanges} from './contract-changes.mjs';
 import {standingOf} from './faction-standing.mjs';
 import {navalQualificationReason} from './naval-commissions.mjs';
 import {systemNames} from './galaxy-sortie.mjs';
 import {combatRecord} from './pilot-record.mjs';
-import {stepWaves} from './mission-effects.mjs';
+import {stepWaves,markStep} from './mission-effects.mjs';
+import {lureSpec,stepLure,turnedAway} from './mission-lure.mjs';
+import {settledFlag} from './mission-resources.mjs';
+import {stepStandoff,standoffView,standoffRows} from './mission-standoff.mjs';
+import {counterView,stepCounter} from './mission-counter.mjs';
+import {chooseVoices} from './node-voices.mjs';
 import {contractEdition} from './contract-bounty.mjs';
+import {offerRewards,optionalPay,settleRunBonuses} from './run-bonuses.mjs';
+import {toldRewards} from './gear-offer.mjs';
+import {perDefinition} from './derived-cache.mjs';
+import {noteDrivenOff} from './rivals.mjs';
 import {settleSurvivorBonus,survivorCredits} from './survivor-bonus.mjs';
+import {noteRunCareer} from './pilot-career.mjs';
 import {bountyAt,rankOfAccount,levelOfAccount,pickedLevel,pickRange,validPick,scaledCredits,memberBaseCredits,lethalityPay,tierGear,gearRoll,contractOpposition,threatSummary,settleContractLevel} from './combat-rank-scaling.mjs';
-import {supplyAmount,supplyName,supplyCarrier,consumeSupply,supplyOfferBlock} from './mission-supply.mjs';
+import {supplyAmount,supplyProgress,supplyTask,supplyCarrier,consumeSupply,supplyOfferBlock} from './mission-supply.mjs';
 import {initializeSharedRewards,admitSharedRewards,finalizeSharedRewards,collectSharedRewards,sharedClaimView,applyPermitChanges,gearRewardDue,missionTrainingXp} from './mission-shared-rewards.mjs';
 import {awardTrainingXp} from './pilot-training-account.mjs';
 import {settleChapterReset} from './pilot-training-resets.mjs';
+import {CHAPTER_UNIQUE_PORT,settleChapterUnique} from './chapter-uniques.mjs';
+import {applyGrants,grantMark} from './mission-grants.mjs';
+import {applyRoads} from './mission-lanes.mjs';
 import {compactEndedRuns,COMPACT_INTERVAL_SECONDS} from './mission-compaction.mjs';
 import {triggerMissionHails,announceMissionHail,livingSpeaker,closingHail} from './mission-hails.mjs';
 const PICKUP_ABSENT_GRACE_SECONDS=600;// nobody at the pickup berth for this long fails the node (MIS-8)
 const REWARD_RETRY_SECONDS=10;// mission-clock seconds before a failed legacy payout is tried again (MIS-1)
 import {buildMissionSteps,missionNeeds} from './mission-brief.mjs';
 import {applyCampaignZones,firstCampaignYear} from './campaign-era.mjs';
-import {SCAN_SECONDS,SCAN_WARNING_FACTOR,detectorObjective} from './mission-detection.mjs';
+import {scanSeconds,SCAN_WARNING_FACTOR,detectorObjective} from './mission-detection.mjs';
+import {coverOf,coverRow} from './mission-cover.mjs';
+import {patienceSpent} from './mission-step-rules.mjs';
 import {inspectPatrolCargo,stepPatrolInspection} from './mission-inspection.mjs';
 import {offerOf,sceneOf,openingOf,flightScene} from './mission-offers.mjs';
-import {objectiveLabel,objectiveLine,clockSystem,clockElapsed} from './mission-objective-lines.mjs';
-import {advancePositionHold,waitResult,gateDepartureResult,failureTarget,holdRow} from './mission-objective-progress.mjs';
+import {objectiveLabel,boardingLine,objectiveLine,clockSystem,clockElapsed,clockWaitsForLiftOff,shownClock} from './mission-objective-lines.mjs';
+import {advancePositionHold,optionalOpen,waitResult,waitTarget,gateDepartureResult,failureTarget,holdRow,shipAtPlace} from './mission-objective-progress.mjs';
 import {SCAN_RESTART_GAP,scanBlock,scanHeldForOptional,scanStarter,stopScan,scanRow} from './mission-scan.mjs';
 import {failureRecord,previousFailure,protectedHull,lossPending} from './mission-objective-failure.mjs';
 import {occupiedHold} from './cargo.mjs';
 import {SCORE_RULES_VERSION,collectHits,trackPresence,scoreTick} from './contract-score.mjs';
-import {venueOf,offerResident,leadText} from './mission-venue.mjs';
+import {venueOf,offerResident,leadText,leadReason} from './mission-venue.mjs';
+import {recentSteps,storySoFar} from './mission-story.mjs';
 import {venueCastFor,hearTopic} from './venue-cast.mjs';
 import {wordOrder,wordVenue,wordJournal,guardedWord,unlockCourse} from './venue-word.mjs';
 import {compactRole,compactPatron,compactSummary,compactOutcome,compactChoiceNote,permitFacts} from './compact-summary.mjs';
@@ -56,7 +74,9 @@ import {occupationClashAdmission,requestOccupationClash} from './fleet-ops.mjs';
 import {simNow} from './sim-random.mjs';
 import {stationTargetsLeft} from './station-combat.mjs';
 import {stepHailBursts} from './hail-burst.mjs';
-import {clearStagingEffects,retryStep} from './retry-reset.mjs';
+import {clearStagingEffects,keepBorrowedShips,repairAttackedWards,restoreBorrowedShips,retryStep} from './retry-reset.mjs';
+import {dropJoined} from './mission-waves.mjs';
+import {stepScenery} from './falling-fire.mjs';
 
 const distance=(pilot,position)=>Math.hypot(pilot.x-position[0],pilot.y-position[1],pilot.z-position[2]);
 const alive=ship=>!ship.destroyed&&ship.hull>0;
@@ -111,9 +131,10 @@ function conflictReason(state,definition){
  const active=state.runs.filter(run=>run.stage==='active');
  const legacy=active.find(run=>!v2(run));if(legacy)return 'Finish '+legacy.title+' before starting another operation.';
  if(active.length>=(state.activeCap??4))return 'The world already has '+(state.activeCap??4)+' active operations.';
- for(const run of active){const other=run.definitionSnapshot;if(other.concurrencyKey===definition.concurrencyKey)return 'Finish '+run.title+' before starting another operation in this arc.';
+ for(const run of active){const other=run.definitionSnapshot;if(run.definitionId===definition.id&&repeatable(definition))return 'You have already accepted this job.';
+  if(other.concurrencyKey===definition.concurrencyKey)return 'Finish '+run.title+' before starting another operation in this arc.';
   const a=definition.resources,b=other.resources;
-  if(a.writes.some(k=>b.writes.includes(k)||b.reads.includes(k))||b.writes.some(k=>a.reads.includes(k)))return 'A shared world effect conflicts with '+run.title+'.';
+  if(a.writes.some(k=>b.writes.includes(k)||b.reads.includes(k))||b.writes.some(k=>a.reads.includes(k)&&!(k.startsWith('flag:')&&settledFlag(other,k.slice(5),state.flags))))return 'A shared world effect conflicts with '+run.title+'.';
  }
  return '';
 }
@@ -146,6 +167,7 @@ function requirement(definition,state,pilot){
     if(reason)return reason;
   }
   const conflict=permitConflict(definition,pilot);if(conflict)return conflict;
+  if(definition.apart&&state.apart!==definition.id)return 'This flight starts from the Journal.';// apart-flight.mjs
   if(definition.retired)return 'This lead is closed.';// a retired story is never offered again; its stored runs finish
   const needs=definition.requirements??{};
   if((needs.completed??[]).some(id=>!state.completed.includes(id)))return 'Complete the earlier episode in this story first.';
@@ -169,28 +191,34 @@ function requirement(definition,state,pilot){
   const requiredWork=requiredIssuerWork(definition,pilot.account);
   if(needs.contractWork&&contractsDone(pilot.account,needs.contractWork.issuer)<requiredWork)return 'Finish '+requiredWork+' contracts for this issuer first (done '+contractsDone(pilot.account,needs.contractWork.issuer)+').';
   if(needs.psiHeat&&!testPsiHeatPredicate(needs.psiHeat,peekAccountConsequences(pilot.account)))return psiRequirementText(needs.psiHeat);
+  if(needs.contractLevel!==undefined&&levelOfAccount(pilot.account)<needs.contractLevel)return 'Requires contract level '+needs.contractLevel+' (current '+levelOfAccount(pilot.account)+'). Finish other combat contracts to raise it.';
   if(needs.rank!==undefined&&combatRecord(pilot.account).rankLevel<needs.rank)return 'Requires combat rank level '+needs.rank+' (current '+combatRecord(pilot.account).rankLevel+').';
   if(state.resolved.includes(definition.id)&&!repeatable(definition))return 'This story has already been resolved.';
   return '';
 }
 // A pilot sees the contract as it stands at their picked level: at some levels a named captain leads the raiders (contract-bounty.mjs).
-const viewedContract=(definition,pilot)=>definition.contract?.rankScaled?contractEdition(definition,pickedLevel(pilot.account)):definition;
+const viewedContract=(definition,pilot)=>definition.contract?.rankScaled?contractEdition(definition,pickedLevel(pilot.account),pilot.account):definition;
 // Combat contracts show the viewing pilot's pay for their combat rank (combat-rank-scaling.mjs); everything else is unchanged.
 function viewerRewards(definition,pilot){
-  const level=pickedLevel(pilot.account),credits=scaledCredits(definition,definition.rewards.credits,level),gear=tierGear(definition,level),saved=definition.rewards.perSurvivor;
-  return credits===definition.rewards.credits&&!gear?definition.rewards:{...definition.rewards,credits,...(gear&&{possibleGear:gear.text}),...(saved&&{perSurvivor:{...saved,credits:survivorCredits(definition,level)}})};
+  const rewards=offerRewards(toldRewards(definition,personalWithPull(pilot.account))),level=pickedLevel(pilot.account),credits=scaledCredits(definition,rewards.credits,level),gear=tierGear(definition,level),saved=rewards.perSurvivor;
+  return credits===rewards.credits&&!gear?rewards:{...rewards,credits,...(gear&&{possibleGear:gear.text}),...(saved&&{perSurvivor:{...saved,credits:survivorCredits(definition,level)}})};
 }
-function viewerBrief(definition,pilot){
-  const shown=viewerRewards(definition,pilot),{credits,perSurvivor}=definition.rewards;
+function viewerBrief(definition,shown){
+  const {credits,perSurvivor}=definition.rewards;
   if(shown.credits===credits||!definition.brief.success)return definition.brief;
   let success=definition.brief.success.replace(credits+' cr',shown.credits+' cr');
   if(perSurvivor)success=success.replace('plus '+perSurvivor.credits+' cr','plus '+shown.perSurvivor.credits+' cr');
   return {...definition.brief,success};
 }
 // The level facts of a rank-scaled contract card: the pilot's contract level, what will be flown against and the pay and gear that follow it.
-function scaledView(definition,level){
+const scaledView=perDefinition((definition,level)=>{
   const gear=tierGear(definition,level);
-  return {level,threat:threatSummary(contractOpposition(definition,level)),payMultiplier:lethalityPay(definition,level),...(gear&&{possibleGear:gear.text}),...(bountyAt(definition,level)&&{bounty:{captain:definition.contract.captain.name,hook:definition.contract.captain.hook}})};
+  return {level,threat:threatSummary(contractOpposition(definition,level)),payMultiplier:lethalityPay(definition,level),...(gear&&{possibleGear:gear.text,...(gear.chance>=1&&{gearCertain:true})}),...(bountyAt(definition,level)&&{bounty:{captain:definition.contract.captain.name,hook:definition.contract.captain.hook}})};
+});
+// Where this pilot can buy what a supply step asks for (contract-supply.mjs sourceText); nothing for any other step.
+function supplySources(definition,pilot,state,node){
+  const items=(node?[node]:Object.values(definition.nodes)).map(entry=>entry.objective).filter(item=>item?.type==='supply');
+  return items.map(item=>sourceText(pilot.account,item,state,systemNames,{elsewhere:!!definition.contract?.reliefIncidentId})).filter(Boolean);
 }
 // Contracts terminal card facts: who posts it, the standing at stake and the local effect it leaves.
 function contractView(definition,pilot,state){
@@ -200,7 +228,7 @@ function contractView(definition,pilot,state){
   const advantage=info.favour&&work&&required<work.min?'Standing benefit: '+(required===0?'prior issuer work waived':'requires '+required+' prior issuer contract')+'.':'';
   const note=[contractStandingNote(info,pilot.account),advantage].filter(Boolean).join(' ');
   return {issuer:issuer.name,issuerId:issuer.id,...(info.topic&&{topic:info.topic}),changes:contractChanges(definition,pilot.account),standingFaction:issuer.standing,standingNow:pilot.account.missionStanding?.[issuer.standing]??0,done:contractsDone(pilot.account,issuer.id),...(note&&{standingNote:note}),
-    work:systemNames[info.workSystemId]??info.workSystemId,war:info.war,...(info.rankScaled&&{...scaledView(definition,pickedLevel(pilot.account)),...pickRange(pilot.account),current:levelOfAccount(pilot.account)}),jumps:info.jumps??0,risk:info.risk??'',...(effect&&{effect}),...(info.favour&&{favour:true}),
+    work:systemNames[info.workSystemId]??info.workSystemId,war:info.war,...(info.rankScaled&&{...scaledView(definition,pickedLevel(pilot.account)),...pickRange(pilot.account),current:levelOfAccount(pilot.account)}),jumps:info.jumps??0,risk:info.risk??'',...(state.runs.some(run=>run.stage==='active'&&run.definitionId===definition.id)&&{accepted:true}),...(effect&&{effect}),...(info.favour&&{favour:true}),
     active:state.runs.filter(run=>run.stage==='active'&&run.definitionSnapshot?.kind==='contract'&&run.members.some(member=>member.id===missionPilotKey(pilot))).length,cap:MAX_ACTIVE_CONTRACTS};
 }
 function memberPresence(region,member,run){
@@ -222,13 +250,15 @@ function rewardOnline(region,run){
     const paid=memberBaseCredits(run,member)+(run.stage==='success'?(member.bonusCredits??0):Math.max(0,member.bonusCredits??0));
     if(!Number.isSafeInteger(paid)||paid<0)throw Error('Declared mission deductions exceed the payable fee.');
     const reward=run.definitionSnapshot?.rewards??{};
-    let permitWarning='';const permitsGranted=[],resultItems=[],resultLicenses=[];
+    let permitWarning='',granted=[];const permitsGranted=[],resultItems=[],resultLicenses=[];
     if(run.stage==='success'){
       const staged=applyPermitChanges(pilot.account,member.consequences,pilot);permitsGranted.push(...staged.granted);if(staged.warning)permitWarning=' '+staged.warning;
+      applyRoads(pilot.account,member.consequences);
+      granted=applyGrants(pilot,member.consequences,{runId:run.id,title:run.title});resultItems.push(...granted);
       if(reward.rewardFamily&&gearRewardDue(region,run)){
         const world=locate(region,pilot.id);if(!world.sealLoot)throw Error('The equipment reward adapter is unavailable.');
         const gear=world.sealLoot(pilot,{key:'mission:'+run.id,destination:run.definitionSnapshot.contact.portId,title:run.title,rewardFamily:reward.rewardFamily,odds:reward.odds,namedGear:reward.namedGear,immediate:true,defer:true});
-        if(gear)resultItems.push({id:gear.id,name:gear.name,rarity:gear.rarity,category:gear.category,status:pilot.account.items?.some(item=>item.id===gear.id)?'received':'waiting'});
+        if(gear)resultItems.push({id:gear.id,name:gear.name,rarity:gear.rarity,category:gear.category,berth:run.definitionSnapshot.contact.portId,status:pilot.account.items?.some(item=>item.id===gear.id)?'received':'waiting'});
       }
       for(const permit of reward.permits??[]){
         const patrons=pilot.account.patrons??={};
@@ -250,11 +280,13 @@ function rewardOnline(region,run){
     settlePsiMission(pilot.account,member.consequences,{systemId:pilotSystemId(region,pilot),year:region.missionGraph.year,flags:region.missionGraph.flags,runId:run.id});
     // E1: every committed pilot receives the run's pull, whoever chose the fork. The applied amount is the settlement result the reward screen reads.
     const pullApplied=applyPull(pilot.account,run.pullEarned,{year:region.missionGraph.year,generated:isGeneratedMission(run.definitionSnapshot)});
-    (pilot.account.missionReceipts??=[]).push({runId:run.id,missionId:run.definitionId,title:run.title,outcome:run.stage,credits:paid,...(!pullIsEmpty(pullApplied)&&{pull:pullApplied}),choices:run.history.filter(event=>event.choice).map(event=>event.choice),...(run.epilogue&&{epilogue:run.epilogue}),...(permitWarning&&{permitWarning}),...(permitsGranted.length&&{permitsGranted})});
+    (pilot.account.missionReceipts??=[]).push({runId:run.id,missionId:run.definitionId,title:run.title,outcome:run.stage,credits:paid,...(!pullIsEmpty(pullApplied)&&{pull:pullApplied}),choices:run.history.filter(event=>event.choice).map(event=>event.choice),...(run.epilogue&&{epilogue:run.epilogue}),...(permitWarning&&{permitWarning}),...(permitsGranted.length&&{permitsGranted}),...grantMark(granted)});
     // E7: the structured result replaces the one-sentence receipt; the client shows it full-screen and keeps it in the Journal history.
     const xp=awardTrainingXp(pilot.account,missionTrainingXp(region,run));
     const skillResetChapter=settleChapterReset(region,run,pilot.account);
-    storeMissionResult(pilot.account,{...buildMissionResult({run,definition:run.definitionSnapshot,credits:paid,items:resultItems,licenses:resultLicenses,permits:permitsGranted,permitWarning,reputation,pull:pullApplied,consequences:member.consequences,contractLevel:levelChange,effects:run.effectText?[run.effectText]:[],xp,skillResetChapter}),...(relationships.length&&{relationships})});
+    const unique=settleChapterUnique(region,run,pilot);
+    if(unique?.item)resultItems.push({...unique.item,status:unique.status,berth:CHAPTER_UNIQUE_PORT,prize:unique.item,chapter:unique.chapter});
+    storeMissionResult(pilot.account,{...buildMissionResult({run,definition:run.definitionSnapshot,credits:paid,items:resultItems,licenses:resultLicenses,permits:permitsGranted,permitWarning,reputation,pull:pullApplied,consequences:member.consequences,contractLevel:levelChange,effects:run.effectText?[run.effectText]:[],xp,skillResetChapter,chapterCredits:unique?.credits,recordPrize:unique?.held,account:pilot.account,graph:region.missionGraph}),...(relationships.length&&{relationships})});
     member.paid=true;
   }
 }
@@ -262,7 +294,7 @@ function applyEffectAndDispatch(region,state,run,effect,id){
   const before=['flag','year','bodyStrike'].includes(effect.type)?captureCampaignDispatchState(state):null;
   applyMissionEffect(region,state,run,effect,id);
   if(before)recordCampaignDispatchTransitions(state,run,before);
-  if(v2(run)&&['flag','price','year'].includes(effect.type)||effect.type==='bodyStrike'&&effect.flag&&v2(run))state.worldRevision++;
+  if(v2(run)&&['flag','price','security','year'].includes(effect.type)||effect.type==='bodyStrike'&&effect.flag&&v2(run))state.worldRevision++;
 }
 function effects(region,state,run,list,prefix){
   for(const [i,effect] of (list??[]).entries())applyEffectAndDispatch(region,state,run,effect,prefix+':'+i);
@@ -308,14 +340,16 @@ function enterNode(region,state,run,definition,next){
     if(definition.resolutionYear!==undefined)applyEffectAndDispatch(region,state,run,{type:'year',value:definition.resolutionYear},run.id+':resolution-year');
     // E1: the pull this run earns, fixed at the terminal outcome (+2 chosen side on success; +1 chosen and +1 other on failure). Settlement applies it per pilot.
     if(run.pullChoices?.length)run.pullEarned=missionPull(run,definition,next);
-    run.stage=next;run.finishedAt=state.clock??0;run.rewardCredits=next==='success'?definition.rewards.credits:(definition.rewards.failureCredits??0);
+    delete run.retryShips;run.stage=next;run.finishedAt=state.clock??0;run.rewardCredits=next==='success'?definition.rewards.credits:(definition.rewards.failureCredits??0);
     // Award only after the whole mission succeeds, before the crew claims freeze.
     const gridPay=next==='success'?gridBonusCredits(run):0;
     if(gridPay){
       if(v2(run))run.sharedBonus=(run.sharedBonus??0)+gridPay;
       else for(const member of run.members)member.bonusCredits=(member.bonusCredits??0)+gridPay;
     }
-    if(next==='success')settleSurvivorBonus(region,run);
+    noteRunCareer(region,run,missionPilots(region,run),findMissionEntities);
+    if(next==='success'){settleSurvivorBonus(region,run);noteDrivenOff(run);}
+    settleRunBonuses(state,run);
     if(!state.resolved.includes(definition.id))state.resolved.push(definition.id);
     if(next==='success'&&!state.completed.includes(definition.id))state.completed.push(definition.id);
     clearMissionCargo(region,run);
@@ -333,15 +367,20 @@ function enterNode(region,state,run,definition,next){
     state.revision++;return;
   }
   // A station's fire order outlives its node while its group still has living ships: the grid finishes what it started (station-combat.mjs).
+  keepBorrowedShips(run,definition,next,run.node,group=>findMissionEntities(region,run,group));
   const node=definition.nodes[next];run.node=next;run.elapsed=0;run.flightElapsed=0;run.eventTimes={};run.stationFire=run.stationFire&&stationTargetsLeft(findMissionEntities(region,run,run.stationFire.group))?run.stationFire:null;run.bombard=null;delete run.clockStart;run.scanElapsed=0;run.interacting=false;run.scans={};run.optionalProgress=null;
   delete run.departureRequests;
   if(node.objective.type==='dock'&&node.objective.freshArrival){
     const {systemId,portId}=node.objective;
     run.observedAway=missionPilots(region,run).filter(p=>!p.docked||p.portId!==portId||pilotSystemId(region,p)!==systemId).map(missionPilotKey);
   }else delete run.observedAway;
+  // `sameShip`: the ship each pilot set out in. One that is shot down has not made the trip.
+  if(node.objective.sameShip)run.nodeShips=Object.fromEntries(missionPilots(region,run).map(p=>[missionPilotKey(p),p.account?.shipGeneration??0]));
+  else delete run.nodeShips;
   refreshActor(region,run);
   run.history.push({node:next,at:state.clock??0});
   if(!node.enterOnArrival||missionPilots(region,run).some(pilot=>readyForArrival(region,pilot,node)))applyNodeEntry(region,state,run,node);
+  markStep(region,run);
   if(v2(run))run.revision++;
   // Groups no node from here names are released at the node change, not one tick later (storyboard C2: 2.2 `posted` began with the
   // `escort` raiders still marked hostile beside the pilot). The per-tick pass stays, for runs loaded from older saves.
@@ -378,8 +417,13 @@ function objectiveResult(region,state,run,item,synchronize=true){
     }
     return result;
   }
-  if(item.type==='travel')return {done:local.some(pilot=>!pilot.docked&&(!item.departureActor||missionPilotKey(pilot)===run.departureClearedFor)&&distance(pilot,item.position)<=item.radius)};
-  if(item.type==='supply')return {done:!!supplyCarrier(region,run,item),progress:'Bring '+item.quantity+' '+supplyName(item.commodityId)+' to the named berth; one enrolled pilot must carry the full quantity.'};
+  // `sameShip` fails once every pilot online has lost the ship they set out in (run.nodeShips). A pilot who joined later still has theirs.
+  const lostShip=pilot=>!!item.sameShip&&(run.nodeShips?.[missionPilotKey(pilot)]??pilot.account?.shipGeneration??0)!==(pilot.account?.shipGeneration??0);
+  if(item.type==='travel')return {...(item.sameShip&&{failed:missionPilots(region,run).length>0&&missionPilots(region,run).every(lostShip)}),done:local.some(pilot=>!pilot.docked&&!lostShip(pilot)&&(!item.departureActor||missionPilotKey(pilot)===run.departureClearedFor)&&distance(pilot,item.position)<=item.radius)||patienceSpent(run,item)};
+  if(item.type==='supply')return {done:!!supplyCarrier(region,run,item),progress:supplyTask(item)+'. One pilot must carry all of it.'};
+  // `orLeave`: over once no pilot of the run is in flight in that system any more. Any berth there counts, and so does having left through the gate.
+  // A pilot still charging a jump, disabled or waiting for a new ship is in the system until they dock.
+  if(item.orLeave)return {done:!missionPilots(region,run).some(pilot=>!pilot.docked&&pilotSystemId(region,pilot)===item.systemId)};
   if(item.type==='dock')return {done:local.some(pilot=>pilot.docked&&pilot.portId===item.portId&&(!item.freshArrival||(run.observedAway??[]).includes(missionPilotKey(pilot))))};
   if(item.type==='board'){
     if(run.groups[item.group]?.skipped)return {done:false,failed:true,progress:'Encounter absent'};
@@ -431,6 +475,8 @@ function objectiveResult(region,state,run,item,synchronize=true){
     if(!held||held.id!==item.cargo||held.runId!==run.id||(carrier.account.shipGeneration??0)!==lot.generation)return {done:false,failed:true,progress:'Shipment lost'};
     if(synchronize){lot.detected=!!held.detected;lot.registered=!!held.registered;}
     if(item.type==='smuggle'&&item.mustAvoidDetection&&held.detected)return {done:false,failed:true,progress:held.detectionNote??'The scan identified the shipment',detection:held.detectionNote};
+    // A smuggle run may end at a point in space (`position`, `radius`) instead of a berth: the cargo stays aboard. `until` keeps it open.
+    if(!item.portId)return {done:local.includes(carrier)&&!carrier.docked&&(!item.position||distance(carrier,item.position)<=item.radius)&&(!item.until||testMissionPredicate(item.until,state,run)),progress:'Carried by '+carrier.name};
     return {done:carrier.docked&&carrier.portId===item.portId&&locate(region,carrier.id)?.systemId===item.systemId,progress:'Carried by '+carrier.name};
   }
   if(item.type==='wait')return waitResult(region,state,run,item,local);
@@ -446,22 +492,28 @@ function objectiveResult(region,state,run,item,synchronize=true){
 }
 function consumeDelivery(region,run,item){
   if(item.type==='all'||item.type==='any'){for(const child of item.objectives)if(objectiveResult(region,region.missionGraph,run,child).done)consumeDelivery(region,run,child);return;}
-  if(!['deliver','smuggle'].includes(item.type))return;
-  for(const pilot of missionPilots(region,run))if(pilot.account.missionCargo?.id===item.cargo&&pilot.account.missionCargo.runId===run.id)delete pilot.account.missionCargo;
-  run.cargo[item.cargo].delivered=true;
+  if(!['deliver','smuggle'].includes(item.type)||!item.portId)return;
+  landCargo(region,run,item.cargo);
 }
 function completedPickup(region,state,run,item){
   if(item.objectives){for(const child of item.objectives){if(!objectiveResult(region,state,run,child).done)continue;const pickup=completedPickup(region,state,run,child);if(pickup)return pickup;}return null;}
-  if(!['dock','deliver','smuggle'].includes(item.type))return null;
+  if(!['dock','deliver','smuggle'].includes(item.type)||!item.portId)return null;
   const candidates=missionPilots(region,run).filter(pilot=>pilot.docked&&pilot.portId===item.portId&&locate(region,pilot.id)?.systemId===item.systemId&&!pilot.disabled&&!pilot.jump&&!pilot.trainingRecoverySeconds);
   const pilot=['deliver','smuggle'].includes(item.type)?candidates.find(pilot=>missionPilotKey(pilot)===run.cargo[item.cargo]?.carrier):candidates[0];
   return pilot?{systemId:item.systemId,portId:item.portId,actor:missionPilotKey(pilot),nodeId:run.node}:null;
 }
 function completedCargo(region,state,run,item){
   if(item.objectives)return item.objectives.filter(child=>objectiveResult(region,state,run,child).done).flatMap(child=>completedCargo(region,state,run,child));
-  return ['deliver','smuggle'].includes(item.type)?[item.cargo]:[];
+  return ['deliver','smuggle'].includes(item.type)&&item.portId?[item.cargo]:[];
 }
 function primaryObjective(item){return item.objectives?primaryObjective(item.objectives[0]):item;}
+// The part of the job the marker leads to: the first one, and once that is done the next open part that has a place to go (a wait has none).
+function markedObjective(region,state,run,item){
+  const first=primaryObjective(item);
+  if(item.type!=='all')return first;
+  const open=leaf=>{const status=objectiveResult(region,state,run,leaf,false);return !status.done&&!status.failed;};
+  return open(first)?first:objectiveLeaves(item).map(row=>row.item).find(leaf=>leaf!==first&&leaf.type!=='wait'&&open(leaf))??first;
+}
 function failedOnResponse(region,state,run,definition,node){
   if(!node.failWhen)return false;
   rememberMissionEntities(region,run);
@@ -483,9 +535,11 @@ function answerChoice(region,state,pilot,key,active,definition,node,choiceId){
   active.actor=key;snapshotActor(active,pilot);
   const choice=node.choices.find(entry=>entry.id===choiceId);
   if(!choice||choice.when&&!testMissionPredicate(choice.when,state,active))throw Error('This choice is unavailable.');
+  // How many answers this pilot had here: the result screen lists only real choices, not a scene with one button.
+  const offered=node.choices.filter(entry=>!entry.when||testMissionPredicate(entry.when,state,active)).length;
   if(node.departureChoice)active.departureClearedFor=key;
   effects(region,state,active,choice.effects,active.id+':'+active.node+':choice:'+choice.id);
-  active.history.push({choice:choice.id,consequence:choice.consequence,at:state.clock??0});
+  active.history.push({choice:choice.id,consequence:choice.consequence,offered,at:state.clock??0});
   recordPullChoice(active,active.node,choice,key);
   const branch=node.branches?.find(entry=>testMissionPredicate(entry.when,state,active));
   const next=branch?.next??choice.next;
@@ -565,7 +619,7 @@ export function missionOrder(region,pilot,order,definitions,commit){
       if(definition.contract?.rankScaled){
         if(order.level!==undefined&&validPick(pilot.account,order.level)===null)throw Error('That contract level is not available to you.');
         flown=order.level!==undefined?order.level:pickedLevel(pilot.account);
-        definition=contractEdition(offered,flown);// the run keeps the text its card showed
+        definition=contractEdition(offered,flown,pilot.account);// the run keeps the text its card showed
       }
       const run={...(flown!==undefined&&{level:flown,...(flown<levelOfAccount(pilot.account)&&{pickedBelow:true})}),id:'mission-'+ ++state.serial+'-'+definition.id,definitionId:definition.id,definitionVersion:definition.version,definitionSnapshot:structuredClone(definition),gateLayout:currentGateLayout,title:definition.title,stage:'active',node:null,pickup:{systemId:offer.systemId,portId:offer.portId,actor:key,nodeId:null},
         carrier:key,actor:key,standing:structuredClone(pilot.account.missionStanding??{}),members:[{id:key,name:pilot.name,paid:false,rank:rankOfAccount(pilot.account),level:levelOfAccount(pilot.account),...(definition.policyVersion===2&&{consents:[...(definition.rewards.permits??[])]})}],groups:{},cargo:{},receipts:[],history:[],rewardCredits:0,elapsed:0,scanElapsed:0,...(definition.policyVersion===2&&{policyVersion:2,revision:0,sharedBonus:0,scoreRules:SCORE_RULES_VERSION,acceptedBy:key}),...(definition.kind==='compact'&&{conversation:true})};
@@ -636,7 +690,7 @@ export function missionOrder(region,pilot,order,definitions,commit){
       if(!active.abandonRequest||active.abandonRequest.expires<(state.clock??0))active.abandonRequest={agree:[],expires:(state.clock??0)+30};
       if(!active.abandonRequest.agree.includes(key))active.abandonRequest.agree.push(key);
       if(online.every(entry=>active.abandonRequest.agree.includes(entry.id)))enterNode(region,state,active,definition,'failure');
-      else{state.revision++;if(v2(active))active.revision++;state.notice=pilot.name+' asks to end the shared operation. Other enrolled pilots can agree or keep going.';}
+      else{state.revision++;if(v2(active))active.revision++;state.notice=pilot.name+' asks to end the shared operation. The other pilots on this mission can agree or keep going.';}
       return true;
     }
     if(order.action==='retryStep'){
@@ -644,12 +698,13 @@ export function missionOrder(region,pilot,order,definitions,commit){
       // Remove what the failed step spawned (wards, attackers) and forget its spawn receipts, so entering the node spawns them afresh.
       for(const [index,effect] of (definition.nodes[retry.node].enter??[]).entries()){
         if(effect.type!=='spawn')continue;
+        if(effect.join){active.receipts=active.receipts.filter(receipt=>receipt!==active.id+':'+retry.node+':enter:'+index);continue;}
         const record=active.groups[effect.group];
         if(record){const world=region.get(record.systemId);if(world)world.traffic=world.traffic.filter(ship=>!record.ids.includes(ship.id));delete active.groups[effect.group];}
         active.receipts=active.receipts.filter(receipt=>receipt!==active.id+':'+retry.node+':enter:'+index);
       }
       for(const event of definition.nodes[retry.node].events??[]){
-        for(const effect of event.effects)if(effect.type==='spawn'){
+        for(const effect of event.effects)if(effect.type==='spawn'&&!effect.join){
           const record=active.groups[effect.group];
           if(record){const world=region.get(record.systemId);if(world)world.traffic=world.traffic.filter(ship=>!record.ids.includes(ship.id));delete active.groups[effect.group];}
         }
@@ -657,7 +712,10 @@ export function missionOrder(region,pilot,order,definitions,commit){
         active.receipts=active.receipts.filter(receipt=>receipt!==prefix&&!receipt.startsWith(prefix+':'));
         active.hailEvents=(active.hailEvents??[]).filter(hail=>hail.id!==prefix);
       }
+      dropJoined(region,active,[retry.node,active.node]);
       clearStagingEffects(active,definition,[retry.node,active.node]);
+      restoreBorrowedShips(region,active,definition,retry.node);
+      repairAttackedWards(definition.nodes[retry.node],group=>findMissionEntities(region,active,group));
       const ward=definition.nodes[retry.node].ward;
       if(ward)for(const ship of findMissionEntities(region,active,ward.group))delete ship.wardStrain;
       active.abandonRequest=null;
@@ -674,7 +732,7 @@ export function missionOrder(region,pilot,order,definitions,commit){
       if(previous?.actor&&previous.actor!==key&&!previous.interrupted&&previous.elapsed<selected.item.duration)throw Error('Another pilot is observing this contact.');
       if(previous?.actor===key&&!previous.interrupted&&previous.elapsed<selected.item.duration)return true;// already scanning (it begins by itself): keep the progress
       if(previous?.elapsed>=selected.item.duration)throw Error('Observation is already complete.');
-      (active.scans??={})[selected.path]={actor:key,elapsed:0,interrupted:false};
+      (active.scans??={})[selected.path]={actor:key,elapsed:selected.item.keeps?previous?.elapsed??0:0,interrupted:false};
       if(node.objective.type==='scan'&&selected.path==='0'){active.interacting=true;active.scanElapsed=0;}
       state.revision++;if(v2(active))active.revision++;return true;
     }
@@ -808,16 +866,20 @@ export function advanceMissionSystem(region,dt,definitions,commit){
     }
   }
   try{stepWaves(region,run);}catch(error){try{region.onError?.(error,{missionWaves:run.id});}catch{}}// a failed second wing never stops the run
+  try{stepScenery(region,run,node,online,dt);}catch(error){try{region.onError?.(error,{missionScenery:run.id});}catch{}}// a page to keep, fire that falls
   collectHits(region,run,definition);trackPresence(region,run,state.clock??0);
   releaseSpentMissionGroups(region,run,definition);// scene-scoped ships (also frees groups of runs loaded from older saves)
+  try{stepStandoff(region,run,online,dt,when=>testMissionPredicate(when,state,run));}catch(error){try{region.onError?.(error,{missionStandoff:run.id});}catch{}}
+  try{stepLure(region,run,online,dt);}catch(error){try{region.onError?.(error,{missionLure:run.id});}catch{}}// before the hunters move
   stepDesignation(region,run,dt);moveMissionEntities(region,run,dt);
   const observedShips=rememberMissionEntities(region,run);
+  try{stepCounter(run,dt,when=>testMissionPredicate(when,state,run));}catch(error){try{region.onError?.(error,{missionCounter:run.id});}catch{}}
   run.elapsed+=dt;stepHailBursts(run,dt,online,pilot=>pilotSystemId(region,pilot),simNow(region));
   // A scanner that has just turned to pursue the carrier says so once.
   for(const ship of observedShips)if(ship.missionPursuit?.turned){
     ship.missionPursuit.turned=false;
     const carrier=online.find(pilot=>pilot.account.missionCargo?.runId===run.id)??online[0];
-    if(carrier)announceMissionHail(run,'pursue',ship.name,'Vessel on that heading, heave to and stand by for inspection.',pilotSystemId(region,carrier),[carrier]);
+    if(carrier&&!detectorObjective(node.objective,ship.missionGroup)?.listening)announceMissionHail(run,'pursue',ship.name,'Vessel on that heading, heave to and stand by for inspection.',pilotSystemId(region,carrier),[carrier]);
   }
   const failureCondition=node.failWhen&&testMissionPredicate(node.failWhen,state,run);
   // `clockFrom:'arrival'`: the time limit starts when a mission pilot first stands in the objective's system (docked or flying).
@@ -832,14 +894,13 @@ export function advanceMissionSystem(region,dt,definitions,commit){
     if(run.receipts.includes(receipt)||event.unless&&run.receipts.includes(run.id+':'+run.node+':event:'+event.unless)||clock===undefined||clock<event.after||event.when&&!testMissionPredicate(event.when,state,run))continue;
     const trigger=event.trigger,record=run.groups[trigger.group];
     const timed=trigger.kind==='elapsed';// a timed event has no group: it fires `after` seconds into the node, wherever its hail or spawn is placed
-    const eligible=timed?true:EXTRA_TRIGGERS.includes(trigger.kind)?extraTriggerMet(region,run,trigger):trigger.kind==='proximity'?findMissionEntities(region,run,trigger.group).filter(proximityAnchor).some(ship=>online.some(pilot=>!pilot.docked&&!pilot.jump&&!pilot.disabled&&!pilot.trainingRecoverySeconds&&pilotSystemId(region,pilot)===record?.systemId&&distance(pilot,[ship.x,ship.y,ship.z])<=trigger.distance)):
+    const contactEffect=event.effects.find(isContactEffect);
+    const contact=contactEffect&&contactPair(trigger,group=>findMissionEntities(region,run,group),contactEffect.type==='scriptedCollision');
+    const eligible=timed?true:contactEffect?!!contact:EXTRA_TRIGGERS.includes(trigger.kind)?extraTriggerMet(region,run,trigger):trigger.kind==='proximity'?findMissionEntities(region,run,trigger.group).filter(proximityAnchor).some(ship=>online.some(pilot=>!pilot.docked&&!pilot.jump&&!pilot.disabled&&!pilot.trainingRecoverySeconds&&pilotSystemId(region,pilot)===record?.systemId&&distance(pilot,[ship.x,ship.y,ship.z])<=trigger.distance)):
       testMissionPredicate({[{damaged:'groupDamaged',disabled:'groupDisabled',destroyed:'groupDestroyed',departed:'groupDeparted'}[trigger.kind]]:trigger.group},state,run);
     if(!eligible)continue;
     if(!timed&&(event.hail&&event.hail.systemId!==record?.systemId||event.effects.some(effect=>effect.type==='spawn'&&effect.systemId!==record?.systemId)))continue;
     if(!eventEffectsApplicable(region,run,event))continue;
-    const contactEffect=event.effects.find(effect=>contactEffectTypes.has(effect.type));
-    const contact=contactEffect&&contactPair(trigger,group=>findMissionEntities(region,run,group));
-    if(contactEffect&&!contact)continue;
     if(event.stage&&!stageReady(region,run,event,online,pilot=>pilotSystemId(region,pilot)))continue;// waits for a pilot to be near (mission-beats / event-triggers)
     const fleetWorld=event.fleetEncounter&&region.get(record?.systemId);
     if(fleetWorld && run.elapsed<event.after+20 && occupationClashAdmission(fleetWorld,event.fleetEncounter.row)==='capacity')continue;
@@ -872,7 +933,7 @@ export function advanceMissionSystem(region,dt,definitions,commit){
       // A scan begins by itself when a pilot is in range and slow enough (mission-scan.mjs); one waiting for the pilot's own choice does not.
       const starter=failureCondition||timedOut||scan&&run.elapsed-(scan.stoppedAt??-Infinity)<SCAN_RESTART_GAP||scanHeldForOptional(region,run,node,item,path)?null:scanStarter(region,run,item,online);
       if(!starter)continue;
-      scan=(run.scans??={})[path]={actor:missionPilotKey(starter),elapsed:0,interrupted:false};
+      scan=(run.scans??={})[path]={actor:missionPilotKey(starter),elapsed:item.keeps?scan?.elapsed??0:0,interrupted:false};
       if(path==='0'&&node.objective.type==='scan'){run.interacting=true;run.scanElapsed=0;}
       state.revision++;if(v2(run))run.revision++;
     }
@@ -880,11 +941,11 @@ export function advanceMissionSystem(region,dt,definitions,commit){
     if(path==='0'&&node.objective.type==='scan')scan.elapsed=Math.max(scan.elapsed,run.scanElapsed??0);
     const scanDt=path==='optional'&&node.optional.timeout?Math.min(dt,Math.max(0,node.optional.timeout-(clockElapsed(node,run)-dt))):dt;
     if(scanReady(region,run,item,actor))scan.elapsed=Math.min(item.duration,scan.elapsed+scanDt);
-    else stopScan(run,scan,scanBlock(region,run,item,actor));
+    else stopScan(run,scan,scanBlock(region,run,item,actor),item);
     if(path==='0'&&node.objective.type==='scan'){run.scanElapsed=scan.elapsed;run.interacting=!scan.interrupted&&scan.elapsed<item.duration;}
   }
   const observed=failureCondition?result:objectiveResult(region,state,run,node.objective);
-  if(node.optional&&!run.optionalProgress?.status){
+  if(optionalOpen(node,run)&&!run.optionalProgress?.status){
     const optional=objectiveResult(region,state,run,node.optional.objective,false);
     if(optional.done)run.optionalProgress={status:'complete'};
     else if(optional.failed||node.optional.timeout&&clockElapsed(node,run)>=node.optional.timeout)run.optionalProgress={status:'failed'};
@@ -911,7 +972,7 @@ export function advanceMissionSystem(region,dt,definitions,commit){
     delete run.pickupAbsentSince;
     try{missionTransaction(region,()=>{
       const entry=run.history.findLast(event=>event.node===run.node);
-      if(entry)entry.completed={outcome:'failure',cause:'objective',reason:'No enrolled pilot was at the pickup berth.'};
+      if(entry)entry.completed={outcome:'failure',cause:'objective',reason:'No pilot on this mission was at the pickup berth.'};
       enterNode(region,state,run,definition,failureTarget(node,state,run,'objective'));
     },commit);}catch(saveError){region.missionGraph.notice='Operation could not be saved: '+saveError.message;}
     return;
@@ -939,6 +1000,8 @@ export function advanceMissionSystem(region,dt,definitions,commit){
 }
 // A pickup the next scene cannot load yet (no free hold unit): the reason the Journal and HUD objective rows show. Transient, never saved.
 const pickupBlocks=new WeakMap();
+// The brief's job sentence describes the start of a mission. Once a piece of work is behind the pilot, the Journal follows the current step instead.
+const pastFirstStep=(definition,run)=>run.history.some(event=>event.completed&&!['choice','wait'].includes(definition.nodes[event.node]?.objective?.type));
 const titleCache=new WeakMap();
 const titleLookup=definitions=>{let table=titleCache.get(definitions);if(!table){table=new Map(definitions.map(definition=>[definition.id,definition.title]));titleCache.set(definitions,table);}return table;};
 const campaignChapter=definition=>definition.kind==='campaign'&&Number.isInteger(definition.chapter)?{chapter:definition.chapter}:{};
@@ -947,7 +1010,7 @@ export function missionSystemView(region,pilot,definitions,options={}){
   const active=run&&(run.definitionSnapshot??dictionary(definitions).get(run.definitionId));
   let projection=null;
   if(active){
-    const node=active.nodes[run.node],objective=primaryObjective(node.objective),group=objective.group&&findMissionEntities(region,run,objective.group),result=objectiveResult(region,state,run,node.objective,false);
+    const node=active.nodes[run.node],objective=markedObjective(region,state,run,node.objective),group=objective.group&&findMissionEntities(region,run,objective.group),result=objectiveResult(region,state,run,node.objective,false);
     const joined=run.members.some(member=>member.id===key);
     const actions=[],scanRows=[];
     if(!joined){if(v2(run))actions.push({id:'help',action:'helpAndTrack',label:'Join mission',enabled:true});else{const reason=permitConflict(active,pilot);actions.push({id:'join',action:'join',label:'Join operation',enabled:!reason,...(reason&&{reason})});}}
@@ -962,12 +1025,12 @@ export function missionSystemView(region,pilot,definitions,options={}){
         try{for(const effect of pickups)carrier=cargoPickupPilot(region,run,effect);}
         catch(error){enabled=false;reason=error.message;}
       }
-      // E8: a card shows the label and its card facts (credits, pull marker, remembered person). The consequence text is carried for
+      // E8: a card shows the label and its card facts (credits, pull marker, standing, remembered person). The consequence text is carried for
       // the after-action notice and the reward screen; the card does not show it.
       // A Ranger signing the Shadow compact is told up front what it costs (compact-summary.mjs, one source).
       const note=compactChoiceNote(choice,pilot.account);
-      actions.push({id:'choice:'+choice.id,action:'choose',choiceId:choice.id,label:choice.label,...choiceCardFacts(choice),...(choice.pull&&{pullHint:pullHint(choice.pull,state.flags)}),consequence:[choice.consequence,note].filter(Boolean).join(' ')||choice.consequence,
-        ...(carrier&&{consequence:[choice.consequence,note,'Pickup carrier: '+carrier.name+'.'].filter(Boolean).join(' ')}),enabled,...(!enabled&&{reason}),...(unlockAt&&{unlockAt})});
+      actions.push({id:'choice:'+choice.id,action:'choose',choiceId:choice.id,label:choice.label,...choiceCardFacts(choice,standingPreview(pilot.account,active,run.members.find(member=>member.id===key)?.reputation,choice.effects),active.id,pilot.account),...(choice.pull&&{pullHint:pullHint(choice.pull,state.flags)}),consequence:[choice.consequence,note].filter(Boolean).join(' ')||choice.consequence,
+        ...(carrier&&run.members.length>1&&{consequence:[choice.consequence,note,'Pickup carrier: '+carrier.name+'.'].filter(Boolean).join(' ')}),enabled,...(!enabled&&{reason}),...(unlockAt&&{unlockAt})});
     }
     else if(joined)for(const {item,path} of scanLeaves(node)){
       const scan=run.scans?.[path],busy=scan&&!scan.interrupted&&scan.elapsed<item.duration,done=(scan?.elapsed??0)>=item.duration;
@@ -986,51 +1049,67 @@ export function missionSystemView(region,pilot,definitions,options={}){
       if(v2(run))for(const permit of active.rewards.permits??[])if(!run.members.find(m=>m.id===key).consents?.includes(permit))actions.push({id:'consent:'+permit,action:'consent',permit,label:'Consent to '+permit+' authorization',enabled:true});
       actions.push({id:'leave',action:'leave',label:'Leave mission',enabled:true});actions.push({id:'abandon',action:'abandon',label:run.abandonRequest&&run.abandonRequest.expires>(state.clock??0)?'Agree to end operation':'Abandon shared operation',enabled:true});}
     const leaves=item=>item.objectives?item.objectives.flatMap(leaves):[item];
+    // While a run under cover still waits for its `until`, the marker leads to the ship to hide against, not to the finish.
+    const shelterOf=item=>joined&&item.cover&&item.until&&!testMissionPredicate(item.until,state,run)?coverOf(region,run,item.cover,pilot,world)?.ship.id:undefined;
     const objectiveRows=leaves(node.objective).map((item,index)=>{
       const status=objectiveResult(region,state,run,item,false),ships=item.group?findMissionEntities(region,run,item.group):[],target=ships.find(ship=>alive(ship)&&!ship.disabled)??ships.find(alive);
       const physical=['travel','dock','destroy','disable','down','defend','board','recover','escort','deliver','smuggle','supply','scan','wait'].includes(item.type);
       const systemId=item.systemId??run.groups[item.group]?.systemId;
       const canNavigate=!result.done&&!status.done&&!status.failed&&physical&&systemId&&(item.portId||item.position||item.destination||target);
       const flees=item.type==='destroy'&&ships.some(ship=>ship.missionFlees);
-      return {id:run.id+':'+run.node+':'+index,objectiveType:item.type,line:flees?"Destroy the marked ships. Don't let them escape":objectiveLine(active,item,item.systemId?region.get(item.systemId):null),text:flees?"Destroy the marked ships. Don't let them escape":objectiveLabel(item),status:status.done?'complete':'active',progress:item.type==='supply'?'Your hold: '+supplyAmount(run,pilot.account,item)+' / '+item.quantity+' '+supplyName(item.commodityId)+(active.contract?.reliefIncidentId?' from another system.':'. One present enrolled pilot must deliver the full amount.'):status.progress,
-        ...(status.showProgressOnHud&&{showProgressOnHud:true}),
+      const adrift=item.type==='board'&&!status.done&&ships.length>0&&ships.every(ship=>ship.plundered||alive(ship)&&ship.disabled)?boardingLine(active,item,node.objective===item):null;
+      return {id:run.id+':'+run.node+':'+index,objectiveType:item.type,line:adrift?adrift:flees?"Destroy the marked ships. Don't let them escape":objectiveLine(active,item,item.systemId?region.get(item.systemId):null),text:adrift?adrift:flees?"Destroy the marked ships. Don't let them escape":objectiveLabel(item),status:status.done?'complete':'active',progress:item.type==='supply'?supplyProgress(run,pilot.account,item):status.progress,
+        ...(item.type==='supply'&&{line:supplyTask(item),text:supplyTask(item)}),
+        ...((status.showProgressOnHud||item.type==='supply')&&{showProgressOnHud:true}),
+        ...(status.showLineOnHud&&{showLineOnHud:true,...(status.note&&{note:status.note})}),
         ...(status.grid&&{grid:status.grid}),
-        ...(canNavigate&&{systemId,...(item.portId&&{siteId:item.portId}),...(target&&item.type!=='defend'&&{targetId:target.id}),...((item.position??item.destination)&&{position:item.position??item.destination})})};
+        ...(canNavigate&&{systemId,...(item.portId&&{siteId:item.portId}),...(target&&item.type!=='defend'&&{targetId:target.id}),...(shelterOf(item)?{targetId:shelterOf(item)}:(item.position??item.destination)&&{position:item.position??item.destination})})};
     });
-    if(node.optional){
-      const item=node.optional.objective,status=objectiveResult(region,state,run,item,false),ships=item.group?findMissionEntities(region,run,item.group):[],target=ships.find(alive),systemId=item.systemId??run.groups[item.group]?.systemId;
-      const outcome=run.optionalProgress?.status??(status.done?'complete':'active');
-      objectiveRows.push({id:run.id+':'+run.node+':optional:'+node.optional.id,objectiveType:item.type,text:'Optional: '+node.optional.label,status:outcome,progress:status.progress,...(outcome==='active'&&systemId&&{systemId,...(target&&{targetId:target.id}),...((item.position??item.destination)&&{position:item.position??item.destination})})});
+    if(optionalOpen(node,run)){
+      const item=node.optional.objective,status=objectiveResult(region,state,run,item,false),ships=item.group?findMissionEntities(region,run,item.group):[],target=ships.find(ship=>alive(ship)&&!ship.disabled)??ships.find(alive),systemId=item.systemId??run.groups[item.group]?.systemId;
+      const {label}=node.optional,credits=optionalPay(run,node.optional.id),outcome=run.optionalProgress?.status??(status.done?'complete':'active');
+      objectiveRows.push({id:run.id+':'+run.node+':optional:'+node.optional.id,objectiveType:item.type,text:'Optional: '+label[0].toLowerCase()+label.slice(1),...(credits&&{credits}),status:outcome,progress:status.progress,...(outcome==='active'&&systemId&&{systemId,...(target&&{targetId:target.id}),...((item.position??item.destination)&&{position:item.position??item.destination})})});
     }
+    // The step's count (mission-counter.mjs), unless its own row already says it.
+    const count=counterView(run);
+    // A ship to stand in front of (mission-standoff.mjs): its marker replaces the step's own, and its meter leads the checklist.
+    const stand=joined?standoffView(region,run,pilot):null;
+    if(stand)standoffRows(run,stand,objectiveRows,scanRows);
+    if(count&&!objectiveRows.some(row=>row.progress===count.text))objectiveRows.push({id:run.id+':'+run.node+':counter',objectiveType:'counter',line:count.text,text:count.text,status:'active',progress:count.text,showProgressOnHud:true});
+    // A pilot who is the bait is pointed at the nearest hunter, and first at one that has turned on the prize.
+    const hunted=lureSpec(run)?.groups.flatMap(name=>findMissionEntities(region,run,name)).filter(ship=>alive(ship)&&!ship.disabled).sort((a,b)=>turnedAway(run,b)-turnedAway(run,a)||distance(pilot,[a.x,a.y,a.z])-distance(pilot,[b.x,b.y,b.z]))[0];
     const scene=sceneOf(active,run.node);
     const watch=joined?inspectPatrolCargo(region,run,node.objective):null,watched=watch&&missionPilotKey(pilot)===missionPilotKey(watch.carrier)&&detectorObjective(node.objective);
     const detection=watched?{entityId:watch.scanner.id,systemId:watch.systemId,range:Math.round(watch.range),warnRange:Math.round(watch.range*SCAN_WARNING_FACTOR),distance:Math.round(watch.distance),
-      edge:Math.round(watch.distance-watch.range),inside:watch.inside,pursuing:!!watch.scanner.missionPursuit?.active,progress:Math.min(1,(run.scanProgress??0)/SCAN_SECONDS),scanning:(run.scanProgress??0)>0,seconds:SCAN_SECONDS,name:watch.scanner.name}:null;
+      edge:Math.round(watch.distance-watch.range),inside:watch.inside,pursuing:!!watch.scanner.missionPursuit?.active,progress:Math.min(1,(run.scanProgress??0)/scanSeconds(watch.item)),scanning:(run.scanProgress??0)>0,seconds:scanSeconds(watch.item),name:watch.scanner.name,...(watch.item.listening&&{meter:watch.item.listening.meter}),
+      // Once its `until` holds the run is for the finish: the readout stops sending the pilot under cover.
+      ...(watch.cover&&!(watch.item.until&&testMissionPredicate(watch.item.until,state,run))&&{cover:coverRow(watch,run)})}:null;
     const guidance=node.optional?.navigateFirst&&!run.optionalProgress?.status?node.optional.objective:null;
+    const toward=joined?waitTarget(region,run,node):undefined;// a waiting step may still have a ship to fly to
     const failureReason=previousFailure(run),wardHull=joined&&protectedHull(node,run,world);
     const departureHidden=node.departureChoice&&!(run.departureRequests??[]).includes(key);
-    projection={missionId:active.id,definitionId:active.id,runId:run.id,title:run.title,...campaignChapter(active),...(active.kind==='compact'&&{kind:'compact',compactRole:compactRole(active),patron:compactPatron(active)}),contact:active.contact,premise:active.premise,...(active.contract?.topic&&{topic:active.contract.topic}),stakes:active.stakes,...(active.brief&&{brief:active.brief}),nodeTitle:departureHidden?'Ready to depart':node.title,text:departureHidden?'Request departure when you are ready.':node.text,
-      ...(!departureHidden&&node.italicParagraphs&&{italicParagraphs:node.italicParagraphs}),...(node.alert!==undefined&&{alert:node.alert}),...(node.music!==undefined&&{music:node.music}),
+    projection={missionId:active.id,definitionId:active.id,runId:run.id,title:run.title,...campaignChapter(active),...(campaignChapter(active).chapter&&{recent:recentSteps(active,run)}),...(active.kind==='compact'&&{kind:'compact',compactRole:compactRole(active),patron:compactPatron(active)}),contact:active.contact,premise:active.premise,...(active.contract?.topic&&{topic:active.contract.topic}),stakes:active.stakes,...(active.brief&&{brief:active.brief}),...(pastFirstStep(active,run)&&{pastFirstStep:true}),nodeTitle:departureHidden?'Ready to depart':node.title,text:departureHidden?'Request departure when you are ready.':node.text,
+      ...(!departureHidden&&node.italicParagraphs&&{italicParagraphs:node.italicParagraphs}),...(!departureHidden&&node.instruction&&{instruction:node.instruction}),...(node.alert!==undefined&&{alert:[node.alert,...supplySources(active,pilot,state,node)].join(' ')}),...(node.music!==undefined&&{music:nodeMusicView(run,node)}),...(nextScoredCue(active,node)&&{musicNext:nextScoredCue(active,node)}),...(node.radio!==undefined&&{radio:node.radio}),...(node.sky!==undefined&&{sky:node.sky}),...(node.page&&!departureHidden&&{page:node.page.id}),...(node.disguise!==undefined&&{disguise:node.disguise}),
       // The node's time limit as seconds left (whole), held at the full limit until a `clockFrom:'arrival'` clock has started.
-      ...(node.timeout>0&&run.stage==='active'&&{timeLeft:node.objective.grid?gridTimeLeft(node,run):Math.max(0,Math.ceil(node.timeout-clockElapsed(node,run))),...((node.enterOnArrival||node.clockFrom==='arrival')&&run.clockStart===undefined&&{timerHeld:true})}),...(guidance&&{navigationLabel:node.optional.label}),
+      ...(node.timeout>0&&run.stage==='active'&&{...shownClock(node,run),...(node.objective.grid&&{timeLeft:gridTimeLeft(node,run)}),...((node.enterOnArrival||node.clockFrom==='arrival')&&run.clockStart===undefined&&{timerHeld:true}),...(clockWaitsForLiftOff(node,run)&&{timerHeld:true,timerStarts:'flight'})}),...(guidance?{navigationLabel:node.optional.label}:stand?.place?{placeName:stand.place}:shipAtPlace(region,run,objective)&&{placeName:shipAtPlace(region,run,objective).name}),
       ...(failureReason&&{failureReason}),...(wardHull&&{wardHull}),...(lossPending(run)&&{lossPending:true}),
       ...(node.speaker&&{speaker:{name:node.speaker.name,role:node.speaker.role,channel:node.speaker.channel}}),
       ...(node.departLine&&{departLine:node.departLine}),...(node.departureChoice&&{departureChoice:true,departureRequested:(run.departureRequests??[]).includes(key)}),...(run.departureClearedFor===key&&{departureCleared:true}),
       ...(node.voices?.length&&(()=>{
         // Presentation only: the viewer's own predicates (year, flags, standing, contacts) choose which voices they see.
-        const seen=node.voices.filter(voice=>!voice.when||testMissionPredicate(voice.when,state,{...run,standing:pilot.account.missionStanding??{},personal:personalWithPull(pilot.account)})).map(({speaker,text})=>({speaker,text}));
+        const seen=chooseVoices(node.voices,when=>testMissionPredicate(when,state,{...run,standing:pilot.account.missionStanding??{},personal:personalWithPull(pilot.account)}));
         return seen.length?{voices:seen}:null;
       })()),
-      ...(detection&&{detection}),...(scanRows.length&&{scans:scanRows}),...(pickupBlocks.has(run)&&{blockedReason:pickupBlocks.get(run)}),...(scene&&{scene:{...scene,...(run.node===active.start&&{opening:true}),...(scene.kind==='landing'&&{here:!!(pilot.docked&&pilot.portId===scene.portId&&world?.systemId===scene.systemId)})}}),
-      next:guidance?node.optional.label:departureHidden?'Ready to depart':node.title,objectiveType:node.objective.type,systemId:guidance?.systemId??(scene?.kind==='landing'?scene.systemId:objective.systemId??run.groups[objective.group]?.systemId??node.enterOnArrival??(node.music&&node.objective.type==='wait'?node.enter?.find(e=>e.type==='bodyStrike')?.systemId:undefined)??active.contact.systemId),siteId:guidance?undefined:scene?.kind==='landing'?scene.portId:objective.portId,
-      targetId:guidance||objective.type==='defend'?undefined:group?.find(ship=>alive(ship)&&!ship.disabled)?.id??group?.[0]?.id,position:guidance?.position??objective.position??objective.destination,
+      ...(detection&&{detection}),...(scanRows.length&&{scans:scanRows}),...(pickupBlocks.has(run)&&{blockedReason:pickupBlocks.get(run)}),...(scene&&{scene:{...scene,node:run.node,...(run.node===active.start&&{opening:true}),...(scene.kind==='landing'&&{here:!!(pilot.docked&&pilot.portId===scene.portId&&world?.systemId===scene.systemId)})}}),
+      next:guidance?node.optional.label:departureHidden?'Ready to depart':node.title,objectiveType:node.objective.type,systemId:guidance?.systemId??(scene?.kind==='landing'?scene.systemId:objective.systemId??stand?.systemId??run.groups[objective.group??lureSpec(run)?.groups[0]??toward?.missionGroup]?.systemId??node.enterOnArrival??(node.music&&node.objective.type==='wait'?node.enter?.find(e=>e.type==='bodyStrike')?.systemId:undefined)??active.contact.systemId),siteId:guidance?undefined:scene?.kind==='landing'?scene.portId:objective.portId,
+      targetId:guidance||stand?.position||objective.type==='defend'?undefined:hunted?hunted.id:shelterOf(objective)??toward?.id??group?.find(ship=>alive(ship)&&!ship.disabled)?.id??group?.[0]?.id,position:guidance?.position??stand?.position??(shelterOf(objective)||objective.noHold&&toward?undefined:objective.position??objective.destination),
       // A gate-hop escort leg (wardGateHop): the ward waits at this system's gate for the pilot to jump on to `jumpTo`, so the HUD sets its jump there.
       ...(!guidance&&!result.done&&wardGateHop(active,run.node,objective)&&{jumpTo:wardGateHop(active,run.node,objective)}),
-      members:run.members.map(member=>{const presence=memberPresence(region,member,run);return v2(run)?{name:member.name,online:Boolean(presence),...presence}:{...publicMember(member),online:Boolean(presence),...presence};}),objectives:objectiveRows,actions,rewards:active.rewards,joined,status:run.paused?'paused':run.stage,
+      members:run.members.map(member=>{const presence=memberPresence(region,member,run);return v2(run)?{name:member.name,online:Boolean(presence),...presence}:{...publicMember(member),online:Boolean(presence),...presence};}),objectives:objectiveRows,actions,rewards:toldRewards(active,personalWithPull(pilot.account)),joined,status:run.paused?'paused':run.stage,
       ...(v2(run)&&{policyVersion:2,revision:run.revision,tracked:state.tracked[key]===run.id})};
   }
   const terminalHere=definition=>!!definition.contract&&!definition.contract.favour&&pilot.docked&&pilot.portId===definition.contact.portId&&world?.systemId===definition.contact.systemId;
-  const listed=options.raw?[]:definitions.filter(definition=>!definition.retired&&(!state.resolved.includes(definition.id)||repeatable(definition)) &&
+  const listed=options.raw?[]:definitions.filter(definition=>!definition.retired&&!definition.apart&&(!state.resolved.includes(definition.id)||repeatable(definition)) &&
     state.year>=(definition.requirements?.minYear??2258)&&state.year<=(definition.requirements?.maxYear??2262)&&
     (definition.requirements?.completed??[]).every(id=>state.completed.includes(id))&&
     (definition.requirements?.resolved??[]).every(id=>state.resolved.includes(id)));
@@ -1045,22 +1124,22 @@ export function missionSystemView(region,pilot,definitions,options={}){
   };
   const openingView=(definition,{node,choice})=>{
     const hold=openingBlock(definition,{choice});
-    const seen=(node.voices??[]).filter(voice=>!voice.when||testMissionPredicate(voice.when,state,{standing:pilot.account.missionStanding??{},personal:personalWithPull(pilot.account),groups:{},cargo:{}})).map(({speaker,text})=>({speaker,text}));
+    const seen=chooseVoices(node.voices,when=>testMissionPredicate(when,state,{standing:pilot.account.missionStanding??{},personal:personalWithPull(pilot.account),groups:{},cargo:{}}));
     return {title:node.title,text:node.text,...(node.speaker&&{speaker:{name:node.speaker.name,role:node.speaker.role,channel:node.speaker.channel}}),...(seen.length&&{voices:seen}),
-      choice:{id:choice.id,label:choice.label,...choiceCardFacts(choice),...(choice.pull&&{pullHint:pullHint(choice.pull,state.flags)}),consequence:[choice.consequence,compactChoiceNote(choice,pilot.account)].filter(Boolean).join(' ')||choice.consequence},...(hold&&{blocked:hold})};
+      choice:{id:choice.id,label:choice.label,...choiceCardFacts(choice,standingPreview(pilot.account,definition,[],choice.effects),definition.id,pilot.account),...(choice.pull&&{pullHint:pullHint(choice.pull,state.flags)}),consequence:[choice.consequence,compactChoiceNote(choice,pilot.account)].filter(Boolean).join(' ')||choice.consequence},...(hold&&{blocked:hold})};
   };
   const rowOf=offered=>{
-    const definition=viewedContract(offered,pilot);
+    const definition=viewedContract(offered,pilot),rewards=viewerRewards(definition,pilot);
     const blocked=requirement(definition,state,pilot),offer=offerOf(definition);
     const atIssuer=pilot.docked&&pilot.portId===offer.portId&&world?.systemId===offer.systemId;
     // E4: `here` says the pilot is in the offer's venue; `approach`, `by` and `resident` say how the person reaches them there.
     const resident=atIssuer&&venueOf(offer.portId)&&offerResident(venueOf(offer.portId),definition,{year:state.year,flags:state.flags});
     const found=atIssuer&&!blocked&&openingOf(definition),opening=found&&openingView(definition,found);
     return {id:definition.id,title:definition.title,kind:definition.kind,...campaignChapter(definition),contact:definition.contact,premise:definition.premise,stakes:definition.stakes,...(opening&&{opening}),
-      ...(definition.brief&&{brief:viewerBrief(definition,pilot)}),steps:found?[]:buildMissionSteps(definition),needs:missionNeeds(definition,{titleOf:id=>titleLookup(definitions).get(id)??id}),
+      ...(definition.brief&&{brief:viewerBrief(definition,rewards)}),steps:found?[]:buildMissionSteps(definition),needs:[...missionNeeds(definition,{titleOf:id=>titleLookup(definitions).get(id)??id}),...supplySources(definition,pilot,state)],
       ...(definition.kind==='compact'&&{conversation:true,compactRole:compactRole(definition),patron:compactPatron(definition)}),
       systemId:offer.systemId,siteId:offer.portId,approach:offer.approach,by:offer.by,...(offer.zone&&{zone:offer.zone}),here:!!atIssuer,...(resident&&{resident:resident.name}),
-      eligible:!blocked,rewards:viewerRewards(definition,pilot),blockedReason:blocked||(run?'Another operation is active.':!atIssuer?'Dock at '+berthName(region,offer.systemId,offer.portId)+' to accept.':opening?.blocked||''),
+      eligible:!blocked,rewards,blockedReason:blocked||(run?'Another operation is active.':!atIssuer?'Dock at '+berthName(region,offer.systemId,offer.portId)+' to accept.':opening?.blocked||''),
       actions:[{id:'accept:'+definition.id,action:'accept',label:'Accept and track',enabled:!blocked&&atIssuer&&!run&&!opening?.blocked,reason:blocked||(run?'Another operation is active.':!atIssuer?'Dock at '+berthName(region,offer.systemId,offer.portId)+' to accept.':opening?.blocked||'')}],
       ...(definition.contract&&{contract:contractView(definition,pilot,state)})};
   };
@@ -1069,7 +1148,7 @@ export function missionSystemView(region,pilot,definitions,options={}){
     (!definition.contract?.relationship||!contactWorkBlock(pilot.account,definition.contract.relationship,state.year))).map(rowOf);
   const contracts=listed.filter(terminalHere).map(rowOf);
   // E5: one lead per place for an eligible, unstarted story mission (kind campaign, or the lowest chapter among chapter missions).
-  // A lead names the place and never the mission. Leads are the Journal's only pointer to unaccepted work.
+  // A lead names the place and the contact, never the mission. Leads are the Journal's only pointer to unaccepted work.
   const leads=[];
   if(!options.raw){
     const taken=new Set(state.runs.filter(entry=>entry.stage==='active').map(entry=>entry.definitionId));
@@ -1080,9 +1159,9 @@ export function missionSystemView(region,pilot,definitions,options={}){
     const seen=new Set();
     for(const definition of open){
       if(definition.kind==='compact'?offerOf(definition).approach!=='broker':definition.kind!=='campaign'&&definition.chapter!==lowest)continue;
-      const offer=offerOf(definition),text=leadText(definition);
+      const offer=offerOf(definition),moment={year:state.year,flags:state.flags},text=leadText(definition,moment),reason=leadReason(definition,moment);
       if(seen.has(text))continue;seen.add(text);
-      leads.push({id:definition.id,systemId:offer.systemId,siteId:offer.portId,approach:offer.approach,text,...campaignChapter(definition)});
+      leads.push({id:definition.id,systemId:offer.systemId,siteId:offer.portId,approach:offer.approach,text,...(reason&&{reason}),...campaignChapter(definition)});
     }
   }
   // The residents of the venue the pilot is docked at (canon speakers appear by year); the client lists only these.
@@ -1091,13 +1170,14 @@ export function missionSystemView(region,pilot,definitions,options={}){
   // shows it inline once); `compact` is the "Your compact" panel, built from the live data and only sent to a holder.
   const isCompactRun=entry=>entry.definitionSnapshot?.kind==='compact';
   const lastCompact=options.raw?null:state.runs.findLast(entry=>entry.stage!=='active'&&isCompactRun(entry)&&entry.members.some(member=>member.id===key));
-  const mine=options.raw?null:compactSummary(pilot.account,{definitions,resolved:state.resolved,departed:patronsDeparted(state)});
+  const mine=options.raw?null:compactSummary(pilot.account,{definitions,resolved:state.resolved,departed:patronsDeparted(state),year:state.year,flags:state.flags});
   // Social areas phase 1: the regular plus at most 3 people with a reason (venue-cast.mjs); `residents` stays the list of names shown.
   const wordOn=!options.raw&&!region.trainingReplay,wordHere=venue&&wordOn?guardedWord(region,'wordVenue',()=>wordVenue(region,pilot,state)):undefined;
   const venueView=venue&&venueCastFor(venue,{year:state.year,flags:state.flags,account:pilot.account,offerRows:offers,compactBroker:mine?.compact?.broker,wordReasons:wordHere?.reasons});
   if(venueView&&wordHere?.view)venueView.word=wordHere.view;
   const wordBook=wordOn?guardedWord(region,'wordJournal',()=>wordJournal(region,pilot,state)):undefined;
-  const base={revision:state.revision,year:state.year,pullHints:{order:pullHint('order',state.flags),ambition:pullHint('ambition',state.flags)},active:projection,offers,contracts,leads,...(venueView&&{residents:venueView.cast.map(member=>member.name),venue:venueView}),...(wordBook&&{word:wordBook}),
+  const story=options.raw?null:storySoFar(state,key,leads,id=>titleLookup(definitions).get(id));
+  const base={revision:state.revision,year:state.year,...(story&&{story}),...(state.shownYear&&{shownYear:state.shownYear}),pullHints:{order:pullHint('order',state.flags),ambition:pullHint('ambition',state.flags)},active:projection,offers,contracts,leads,...(venueView&&{residents:venueView.cast.map(member=>member.name),venue:venueView}),...(wordBook&&{word:wordBook}),
     ...(lastCompact&&{compactLast:{runId:lastCompact.id,definitionId:lastCompact.definitionId,status:lastCompact.stage,by:lastCompact.definitionSnapshot.contact.name,...(lastCompact.epilogue&&{epilogue:lastCompact.epilogue})}}),
     ...(mine&&(mine.compact||mine.haven||mine.broken)&&{compact:mine}),
     history:options.raw?[]:state.runs.filter(entry=>entry.stage!=='active'&&!isCompactRun(entry)).slice(-20).map(entry=>({id:entry.id,title:entry.title,status:entry.stage,...(entry.epilogue&&{epilogue:entry.epilogue}),...(entry.pullEarned&&{pull:entry.pullEarned}),choices:entry.history.filter(event=>event.choice)})),notice:state.notice};

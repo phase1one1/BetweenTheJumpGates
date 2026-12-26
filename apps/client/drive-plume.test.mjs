@@ -28,8 +28,8 @@ test('hazard nozzle centers and diameters match the fleet models after scaling',
     const {createWhiteStar}=await import('./white-star.js');
     const {createCaravanFreighter}=await import('./caravan-freighter.js');
     const {createMinbariFlyer}=await import('./minbari-flyer.js');
-    const fleet=['artemis','bulk-freighter','cargo','dagkar','dark-ship','gquan','grid-satellite','hyperion','maximus','nova','octurion',
-      'olympus','omega','omega-hybrid','salt-jackal','shadow-fighter','shadow-planet-killer','shadow-scout','shadow-vessel','sharlin',
+    const fleet=['artemis','bulk-freighter','cargo','cargo-crate','dagkar','dark-ship','earthforce-one','gallery-breacher','gallery-carrier','gallery-scout','gquan','grid-satellite','hyperion','maximus','nova','octurion',
+      'olympus','omega','omega-hybrid','salt-jackal','shadow-fighter','shadow-planet-killer','shadow-scout','shadow-vessel','shadow-wreck','sharlin',
       'sun-hawk','technomage','thentus','thunderbolt','tinashi','tloth','torotha','vorchan','vorlon-fighter','vorlon-planet-killer','vorlon-transport'];
     const custom={caravan:createCaravanFreighter,'white-star':createWhiteStar,flyer:createMinbariFlyer};
     for(const id of [...fleet,...Object.keys(custom)]){

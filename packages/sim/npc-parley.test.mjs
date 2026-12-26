@@ -23,7 +23,7 @@ function intercepted(kind){
   const pilot=world.pilots.get('p');
   Object.assign(pilot,{docked:false,jump:null});
   pilot.account.encounterTransit={eventId:'incident',title:'Passage',kind,quantity:1,generation:pilot.account.shipGeneration??0};
-  const [ship]=launchBountyHunters(world,pilot,()=>.1,null,{hull:'starfury',employer:'Recovery office',eventId:'incident',subject:kind});
+  const [ship]=launchBountyHunters(world,pilot,()=>.1,{hull:'starfury',employer:'Recovery office',eventId:'incident',subject:kind});
   ship.inTransit=false;
   const order={kind:'traffic',id:ship.id};
   return {world,pilot,ship,order};

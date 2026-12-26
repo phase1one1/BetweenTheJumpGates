@@ -10,3 +10,10 @@ test('champion contact selector cycles without changing legal classification',()
  const list=visibleChampions([c('a',30),c('b',50,{legalRole:'smuggler'})],pilot);
  assert.equal(nextChampion(list).key,'traffic:a');assert.equal(nextChampion(list,'traffic:a').key,'traffic:b');assert.equal(nextChampion(list,'traffic:b').key,'traffic:a');assert.equal(nextChampion([],null),undefined);assert.equal(championRegistration(list[1].entity),'Smuggler');
 });
+
+test('a hostile government ship is named by its side, and a raider stays a pirate',()=>{
+  assert.equal(championRegistration({legalRole:'pirate',faction:'earth'}),'Earthforce · Hostile');
+  assert.equal(championRegistration({legalRole:'pirate',faction:'centauri'}),'Centauri · Hostile');
+  assert.equal(championRegistration({legalRole:'pirate',faction:'outlaw'}),'Pirate');
+  assert.equal(championRegistration({legalRole:'pirate',faction:'shadow',shrouded:true}),'Hostile');
+});

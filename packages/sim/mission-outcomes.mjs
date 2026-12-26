@@ -9,5 +9,5 @@ export function rememberOutcome(record,ship){
     ...(ship.despawned&&{despawned:true}),...(ship.missionDeparted&&{departed:true}),
     ...(ship.missionGateDone&&ship.missionExit?.kind==='gate'&&{gateCrossed:true}),
     ...(ship.missionExit&&{exit:ship.missionExit}),...(ship.plundered&&{plundered:true}),
-    ...(ship.escaped&&{escaped:true}),...(ship.missionFlees&&{missionFlees:true})};
+    ...(ship.missionArrived&&{arrived:true}),...(ship.escaped&&{escaped:true}),...(ship.missionFlees&&{missionFlees:true})};
 }

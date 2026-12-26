@@ -18,7 +18,7 @@ import {canJettisonStoredItem} from '../../packages/sim/property-protection.mjs'
 import {showLoadoutMap} from './loadout-map.js';
 import {mergeContacts,contactRows,contactDetail,contactsSection,opportunityAction} from './contacts-list.mjs';
 import {rememberAccess,forgetAccess,accessSection} from './access-list.mjs';
-import {rememberPsi,forgetPsi,psiSection} from './psi-gauge.mjs';
+import {rememberPsi,forgetPsi,psiSection,roadSection} from './psi-gauge.mjs';
 import {compactPanel} from './compact-panel.mjs';
 import {permitNames} from '../../packages/sim/compact-summary.mjs';
 import {createTrainingEditor,renderTraining,pilotTrainingUiKey,trainingRestriction} from './pilot-training-ui.mjs';
@@ -72,11 +72,16 @@ function accessList(parent,view){
 }
 // Psi Corps heat (P6). The gauge is always text: tier name, a coarse heat band, what raised it, hiding, and any docking denial.
 function psiList(parent,view){
-  const section=psiSection(view),block=add(parent,'section','');block.className='pilot-psi';add(block,'h3','Psi Corps heat');
+  const section=psiSection(view),block=add(parent,'section','');block.className='pilot-psi';add(block,'h3','Psi Corps attention');
   if(section.empty){add(block,'p',section.empty);return;}
   const meter=add(block,'p',section.gauge);meter.setAttribute('role','status');
-  const list=add(block,'dl','');list.setAttribute('aria-label','Psi Corps heat');
+  const list=add(block,'dl','');list.setAttribute('aria-label','Psi Corps attention');
   for(const [name,detail] of section.rows){add(list,'dt',name);add(list,'dd',detail);}
+  const road=roadSection(view);
+  if(!road)return;
+  add(block,'h4',road.title);add(block,'p',road.intro);
+  const help=add(block,'dl','');help.setAttribute('aria-label',road.title);
+  for(const [name,detail] of road.rows){add(help,'dt',name);add(help,'dd',detail);}
 }
 function duty(state,pilot,parent,selection){
   const a=pilot.account,record=combatRecord(a),fine=warrantFine(a,state.systemId);
@@ -120,12 +125,13 @@ function duty(state,pilot,parent,selection){
     ['+100 · Honored','Choose a Unique at the faction dealer once per faction.'],
     ['+90 · Distinguished','One sponsored first duty per day across all eligible shipyards. Renewal charges apply.'],
     ['+75 · Ally','Veteran hires and gate escorts where available.'],
-    ['+40 · Trusted','Hail patrols for help. Visited markets can report shortages. Wartime rivals may open fire.'],
-    ['+15 · Friendly','Check known systems on the star chart for patrol reports.'],
+    ['+40 · Trusted','The faction’s own ship and its basic hull licence. Hail patrols for help. Visited markets can report shortages. Wartime rivals may open fire.'],
+    ['+15 · Friendly','A faction outfit goes on sale. Check known systems on the star chart for patrol reports.'],
+    ['−10 · Hunted','Hired hunters may come after you in open space. Pay them, fight, or reach a gate or a port.'],
     ['−15 · Suspicious','Patrols may follow you.'],
-    ['−30 · Hostile','Expect interception. Local crews refuse new assignments.'],
-    ['−60 · Enemy','Longer pursuit. Hail the port from anywhere in its system for a one-use clearance.'],
-    ['−90 · Public enemy','Bounty hunters can follow you into other territories. Babylon 5 remains a refuge.'],
+    ['−30 · Hostile','Expect interception and larger hunting flights. Local crews refuse new assignments.'],
+    ['−60 · Enemy','Longer pursuit. The faction sends a cruiser and fighters after you. Hail the port from anywhere in its system for a one-use clearance.'],
+    ['−90 · Public enemy','The faction sends a fleet after you, and you can’t buy it off. Hunters never come to Babylon 5.'],
     ['Shipyards','Alien hull prices change by 0.5% per point, up to 10%. Licenses still apply.'],
     ['Civilian repairs','Babylon 5, New Harbor and Vega Drillworks offer union rates.'],
     ...(standings.some(([,value])=>value<0)?[['Recovery','Complete a local survey or relief convoy for Babylon 5 Security to restore up to 10 points with your lowest eligible faction.']]:[])
@@ -134,7 +140,7 @@ function duty(state,pilot,parent,selection){
     lines(parent,'Faction honors',Object.keys(a.factionHonors).map(id=>[relationships[id]??id,'Unique claimed']));
   if(state.missionSystem){
     const permits=Object.entries(factionVendors).map(([vendor,entry])=>[entry.faction,licenseLevel(a,vendor)]).filter(([,level])=>level>=2);
-    lines(parent,'Hull licenses',permits.length?permits.map(([name,level])=>[name,level>=4?'Advanced license · includes basic hulls':'Basic license']):[['No licenses yet','Story and faction arc rewards can grant hull access.']]);
+    lines(parent,'Hull licenses',permits.length?permits.map(([name,level])=>[name,level>=4?'Advanced license · includes basic hulls':'Basic license']):[['No licenses yet','Story and faction arc rewards, or +40 standing, can grant hull access.']]);
   }
 }
 function ship(state,pilot,parent,selection){
@@ -251,7 +257,7 @@ export function createPilotInformation(release,{canOpenOutfitter=()=>false,openO
   const tabs=[...dialog.querySelectorAll('[data-pilot-page]')],pages={record:duty,ship,inventory};
   const training=createTrainingEditor(trainingAdapter,sendTraining);
   const skillArt=import.meta.glob('./pilot-skills/*.png',{eager:true,query:'?url',import:'default'});
-  const capacityArt={'cargo-1':'outfit-art/massExpansionS_e.webp','mass-1':'outfit-art/massExpansionL_e.webp'};
+  const capacityArt={'cargo-1':'outfit-art/massExpansionS_e.webp','mass-1':'outfit-art/massExpansionL_e.webp','cold-1':'outfit-art/phaseDrive_e.webp','transfer-1':'outfit-art/latticeShield_e.webp'};
   let selected='record',snapshot,pilot,key='',nextCheck=0,cargoConfirm,contacts,access,psi;
   const selection={mount:null,inventory:null,preview:null,plotCourse:row=>{dialog.close();plotCourse?.(row);}};
   function draw(){
@@ -259,7 +265,7 @@ export function createPilotInformation(release,{canOpenOutfitter=()=>false,openO
     const a=pilot.account;
     const outfitterAvailable=Boolean(pilot.docked&&openOutfitter&&canOpenOutfitter());
     const signature=JSON.stringify([selected,pilot.id,pilot.loadoutId,pilot.allocation,pilot.ammo,pilot.mountAmmo,pilot.portId,snapshot.systemId,
-      a.credits,a.combatRecord,a.lastDuel,a.missionStanding,a.missionLicenses,a.missionReceipts,a.patrons,snapshot.missionSystem?.compact,a.localHeat,
+      a.credits,a.honours,a.combatRecord,a.lastDuel,a.missionStanding,a.missionLicenses,a.missionReceipts,a.patrons,snapshot.missionSystem?.compact,a.localHeat,
       selected==='skills'&&a.hires?.map(h=>[h.id,h.capacity]),
       a.freightRescues,a.rescueReport,a.encounterHistory,a.encounterTransit,a.items,a.bondedSummary,a.hardwareMounts,a.installedItemId,a.parkedShips,a.tradeEscrow,a.crates,a.ore,a.commodityCargo,a.missionCargo,outfitterAvailable,psi,pilot.docked,pilot.jump,pilot.disabled,pilot.trainingRecoverySeconds,snapshot.sites,contacts,access,pilotTrainingUiKey(pilot)]);
     if(signature===key)return;key=signature;
@@ -268,7 +274,7 @@ export function createPilotInformation(release,{canOpenOutfitter=()=>false,openO
     selection.openContactOutfitter=outfitterAvailable?()=>{dialog.close();openOutfitter();}:undefined;
     selection.openContactVenue=pilot.docked&&canOpenContactVenue?.()?()=>{dialog.close();openContactVenue?.();}:undefined;
     const hull=describeLoadout(pilot.loadoutId,pilot.training?.ranks)?.hull;
-    caption.textContent=pilot.name+' · '+(hull?.name??'Ship')+' · '+format.format(a.credits)+' cr';
+    caption.textContent=pilot.name+(a.honours?.title?', '+a.honours.title:'')+' · '+(hull?.name??'Ship')+' · '+format.format(a.credits)+' cr';
     for(const tab of tabs)tab.setAttribute('aria-pressed',String(tab.dataset.pilotPage===selected));
     const focused=document.activeElement?.dataset.mount,focusedItem=document.activeElement?.dataset.itemDrop,focusedInventory=document.activeElement?.dataset.inventoryItem,focusedTraining=document.activeElement?.dataset.trainingFocus;
     const berth=pilot.docked&&snapshot.sites?.find(site=>site.id===pilot.portId&&site.kind==='port'&&!site.destroyed);
@@ -317,7 +323,7 @@ export function createPilotInformation(release,{canOpenOutfitter=()=>false,openO
   trigger.onclick=()=>{if(!pilot)return;release();dialog.showModal();draw();};
   return {
     // The server sends pilotContacts only when it changes; a packet without it keeps the last list.
-    update(state,p){if(pilot&&pilot.id!==p?.id)training.reset();contacts=mergeContacts(contacts,state.pilotContacts,{previousId:pilot?.id,nextId:p?.id});snapshot=state;pilot=p;training.sync(p?.training,trainingRestriction(p));access=rememberAccess(state.pilotAccess);psi=rememberPsi(state.pilotPsi);trigger.hidden=false;if(dialog.open && performance.now()>=nextCheck){nextCheck=performance.now()+250;draw();}},
+    update(state,p){if(pilot&&pilot.id!==p?.id)training.reset();contacts=mergeContacts(contacts,state.pilotContacts,{previousId:pilot?.id,nextId:p?.id});snapshot=state;pilot=p;training.sync(p?.training,trainingRestriction(p),p);access=rememberAccess(state.pilotAccess);psi=rememberPsi(state.pilotPsi);trigger.hidden=false;if(dialog.open && performance.now()>=nextCheck){nextCheck=performance.now()+250;draw();}},
     trainingResult(result){training.result(result);key='';draw();},
     close(){if(dialog.open)dialog.close();trigger.hidden=true;pilot=snapshot=contacts=access=psi=undefined;training.reset();forgetAccess();forgetPsi();key='';selected='record';selection.mount=null;selection.inventory=null;selection.preview=null;},
   };

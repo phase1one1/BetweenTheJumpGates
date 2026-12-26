@@ -11,6 +11,10 @@ const SUN_DISTANCE=45000*FLIGHT_SKY_SCALE;
 const LOOKS={luna:{terrain:'basalt',grey:true,tint:[.72,.72,.74]},mars:{terrain:'desert',tint:[.95,.5,.34],atmosphere:{tint:[.78,.5,.36],density:.3}},
   ice:{terrain:'ice',tint:[1,1,1],atmosphere:{tint:[.6,.78,1],density:.6}},desert:{terrain:'desert',tint:[1,1,1],atmosphere:{tint:[.85,.65,.45],density:.7}}};
 
+const lookOf=body=>LOOKS[body.look]??LOOKS.luna;
+/** The terrains of a system's bodies besides its primary planet. */
+export const skyTerrains=systemId=>systemBodies(systemId).filter(body=>!body.primary).map(body=>lookOf(body).terrain);
+
 /** The soft disc and glow of a star, baked in its colour; alpha falls from the disc edge out to the glow's rim. */
 function starTexture(B,scene,rgb,core) {
   const N=256,texture=new B.DynamicTexture('star disc',{width:N,height:N},scene,true),ctx=texture.getContext(),c=N/2;
@@ -60,7 +64,7 @@ export function createSystemSky(B,scene,{key,engine,camera}) {
   }
 
   function buildBody(body) {
-    const look=LOOKS[body.look]??LOOKS.luna,atmosphere=look.atmosphere&&{tint:new B.Color3(...look.atmosphere.tint),density:look.atmosphere.density};
+    const look=lookOf(body),atmosphere=look.atmosphere&&{tint:new B.Color3(...look.atmosphere.tint),density:look.atmosphere.density};
     const view=createPlanetBody(B,scene,{engine,camera,key,name:body.name,radius:body.radius,position:body,segments:96,diffuse:new B.Color3(...look.tint),
       terrain:look.terrain,grey:look.grey,offset:0,atmosphere});
     bodies.push({view,body});
@@ -78,6 +82,8 @@ export function createSystemSky(B,scene,{key,engine,camera}) {
     },
     /** Every body drawn here (not the primary planet): for the radar. */
     extraBodies:()=>bodies.map(entry=>entry.body),
+    /** The same bodies with the view that draws each: for a mission sky (mission-sky.js). */
+    views:()=>bodies.map(({body,view})=>({id:body.id,view})),
     /** Keep the star at its place in the sky and show or hide the sky for a fight or a site. */
     frame(visible) {
       sun?.setEnabled(visible);

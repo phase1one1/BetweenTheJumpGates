@@ -1,4 +1,7 @@
 // Planet strikes (chapter 4-5 contract item 5). The effect `{type:'bodyStrike', systemId, kind:'shatter'|'bombard', by, chargeSeconds, flag?}`
+// (`bombard` also takes `city`, a direction from the planet's centre: the shots fall on that one place, which burns while the strike lasts)
+// (`burning`, with `city` and no `by`, is a place that is already on fire: the fires without any shots, for a city that ships fire on with their own
+// guns, station-combat.mjs, or have finished firing on)
 // is one-off and cosmetic: no damage, no world state. The strike is recorded on the run (`run.bodyStrikes`, additive, at most MAX_STRIKES) and
 // shown only to the run's members that are in that system, through their own snapshot (`bodyStrikes`). A `shatter` with a flag also sets
 // that flag in the mission state; the debris field then stays for every pilot whose campaign flags hold a flag listed in
@@ -15,7 +18,7 @@ const bodyNames={sol:'Earth'};// the HUD name for a body that is not a shatter r
 export function startBodyStrike(region,state,run,effect,receipt){
   const list=run.bodyStrikes??=[];
   if(list.some(strike=>strike.id===receipt))return;
-  list.push({id:receipt,systemId:effect.systemId,kind:effect.kind,by:effect.by,charge:effect.chargeSeconds,at:Math.max(0,state.clock??0),node:run.node});
+  list.push({id:receipt,systemId:effect.systemId,kind:effect.kind,...(effect.by&&{by:effect.by}),charge:effect.chargeSeconds,at:Math.max(0,state.clock??0),node:run.node,...(effect.city&&{city:[...effect.city]})});
   while(list.length>MAX_STRIKES)list.shift();
   if(effect.kind==='shatter'&&effect.flag)state.flags[effect.flag]=true;
 }
@@ -45,7 +48,7 @@ export function bodyStrikeView(region,world,pilot){
       const age=Math.max(0,clock-strike.at);
       if(strike.kind==='shatter'?age>strike.charge+SHATTER_SECONDS:strike.kind==='glass'?run.node!==strike.node||age>GLASS_SECONDS:run.node!==strike.node||age>BOMBARD_LIMIT_SECONDS)continue;
       const from=striker(region,run,strike.by),froms=strike.kind==='glass'?strikers(region,run,strike.by):null;
-      strikes.push({id:strike.id,kind:strike.kind,charge:strike.charge,name,age:Math.round(age*100)/100,...(from&&{from}),...(froms?.length&&{froms})});
+      strikes.push({id:strike.id,kind:strike.kind,charge:strike.charge,name,age:Math.round(age*100)/100,...(from&&{from}),...(strike.city&&{city:strike.city}),...(froms?.length&&{froms})});
     }
   }
   if(strikes.length)out.bodyStrikes=strikes;

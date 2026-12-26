@@ -1,13 +1,18 @@
-import {Texture} from '@babylonjs/core/Materials/Textures/texture.js';
 import {GroundDetail,PlanetLight} from './planet-detail.js';
 import {atmosphereMaterial} from './planet-atmosphere.js';
 import {paintMoon} from './moon-albedo.mjs';
+import {TERRAINS,createTerrainTextures,terrainFiles} from './terrain-textures.js';
 
 // The one way to draw a planet or moon (owner 2026-12-05): the system's main planet and every other body come through createPlanetBody.
 // Every body gets terrain textures (orbit albedo, relief, ground detail, ocean gloss) and the same specular handling; a body with an
 // atmosphere gets the sunlit limb shell.
 const terrainUrls=import.meta.glob('./terrain/*.{jpg,webp,png}',{eager:true,query:'?url',import:'default'});
-const TERRAINS=['desert','ocean','basalt','ice'];
+const stores=new WeakMap();
+/** The scene's terrain images, shared by every body in it and by whatever loads them ahead of an arrival. */
+export function sceneTerrains(scene) {
+  if(!stores.has(scene))stores.set(scene,createTerrainTextures(scene,terrainUrls));
+  return stores.get(scene);
+}
 const ATMOSPHERE_SHELL=21/3800; // the main planet's shell height over its radius; the limb shader is tuned to it
 
 function seeded(label) {
@@ -29,7 +34,7 @@ function seeded(label) {
  * @returns {mesh, material, atmosphereMesh, atmosphereMaterial, setSurface(terrain, offset), dispose()}
  */
 export function createPlanetBody(B,scene,{engine,camera,key,name,radius,position,segments=96,diffuse,terrain,offset=0,atmosphere=null,ground=true,grey=false}) {
-  const {maxTextureSize,maxAnisotropy}=engine.getCaps(),largeOrbit=maxTextureSize>=4096;
+  const largeOrbit=engine.getCaps().maxTextureSize>=4096,images=sceneTerrains(scene);
   const mesh=B.MeshBuilder.CreateSphere(name,{diameter:2*radius,segments},scene);
   mesh.position.set(position.x,position.y,position.z);mesh.isPickable=false;
   const material=new B.StandardMaterial(name+' surface',scene);
@@ -39,21 +44,6 @@ export function createPlanetBody(B,scene,{engine,camera,key,name,radius,position
   const groundDetail=ground?new GroundDetail(material):null;
   let disposed=false,activeSurface=null,pendingTerrain=null,requested=null;
 
-  async function loadTexture(names,linear=false) {
-    for(const textureName of names) {
-      const url=terrainUrls['./terrain/'+textureName];
-      if(!url||scene.isDisposed||disposed)continue;
-      let texture;
-      try {
-        await new Promise((resolve,reject)=>{
-          texture=new Texture(url,scene,{onLoad:resolve,onError:reject});
-          texture.gammaSpace=!linear;
-          texture.anisotropicFilteringLevel=Math.min(8,maxAnisotropy||1);
-        });
-        return texture;
-      } catch {texture?.dispose();}
-    }
-  }
   async function greyed(texture) {
     if(!texture||!grey)return texture;
     const image=new Image();
@@ -79,36 +69,39 @@ export function createPlanetBody(B,scene,{engine,camera,key,name,radius,position
     material.specularColor=B.Color3.FromHexString(surface.terrain==='ocean'?'#435260':'#111923');
     material.specularPower=surface.terrain==='ocean'?86:32;
   }
+  function show(wanted,textures) {
+    const previous=activeSurface;
+    activeSurface={terrain:wanted,textures};
+    applySurface(activeSurface,requested.offset);
+    previous?.textures.forEach(texture=>texture?.dispose());
+    conceal(false);
+  }
+  // The layer mask, because the body-strike scene owns isVisible and the flight view owns the enabled state.
+  function conceal(on) {
+    for(const shown of [mesh,atmosphereMesh])if(shown)shown.layerMask=on?0:0x0FFFFFFF;
+  }
   async function loadSurface(wanted) {
     pendingTerrain=wanted;
-    const orbit=[wanted+'-orbit-2k.webp',wanted+'.jpg'];
-    if(largeOrbit)orbit.unshift(wanted+'-orbit-4k.webp');
-    const textures=await Promise.all([
-      loadTexture(orbit),
-      loadTexture([wanted+'-relief-2k.png',wanted+'-normal.webp'],true),
-      loadTexture([wanted+'-ground.png'],true),
-      wanted==='ocean'?loadTexture(['ocean-reflectance-2k.png','ocean-gloss.webp'],true):null,
-    ]);
+    const textures=await Promise.all(terrainFiles(wanted,largeOrbit).map(images.load));
     textures[0]=await greyed(textures[0]);
     pendingTerrain=null;
     if(disposed||scene.isDisposed){textures.forEach(texture=>texture?.dispose());return;}
-    // Keep the visible biome until the replacement is ready. At most one replacement loads at a time, even if several jumps arrive in succession.
-    if(requested.terrain===wanted&&textures[0]&&textures[2]) {
-      const previous=activeSurface;
-      activeSurface={terrain:wanted,textures};
-      applySurface(activeSurface,requested.offset);
-      previous?.textures.forEach(texture=>texture?.dispose());
-    } else {
+    // At most one replacement loads at a time, even if several jumps arrive in succession. If it fails, the last surface comes back.
+    if(requested.terrain===wanted&&textures[0]&&textures[2])show(wanted,textures);
+    else {
       textures.forEach(texture=>texture?.dispose());
       if(requested.terrain!==wanted)setSurface(requested.terrain,requested.offset);
+      else conceal(false);
     }
   }
   function setSurface(wanted,uOffset) {
     requested={terrain:wanted,offset:uOffset};
-    if(activeSurface?.terrain===wanted)applySurface(activeSurface,uOffset);
-    else if(!pendingTerrain)void loadSurface(wanted);
+    if(activeSurface?.terrain===wanted){applySurface(activeSurface,uOffset);conceal(false);return;}
+    const ready=grey?null:images.ready(wanted);
+    if(ready){show(wanted,ready);return;}
+    if(activeSurface)conceal(true); // never the last system's planet in this one
+    if(!pendingTerrain)void loadSurface(wanted);
   }
-  setSurface(terrain,offset);
 
   let atmosphereMesh=null,atmosphereShader=null;
   if(atmosphere) {
@@ -119,9 +112,10 @@ export function createPlanetBody(B,scene,{engine,camera,key,name,radius,position
     if(atmosphere.tint)atmosphereShader.setColor3('tint',atmosphere.tint);
     atmosphereShader.setFloat('density',atmosphere.density??1);
   }
+  setSurface(terrain,offset);
 
   return {
-    mesh,material,atmosphereMesh,atmosphereMaterial:atmosphereShader,setSurface,
+    mesh,material,atmosphereMesh,shellHeight:ATMOSPHERE_SHELL,atmosphereMaterial:atmosphereShader,setSurface,
     /** Meshes this body draws (the sky hides them for a fight or a site). */
     meshes:()=>[mesh,atmosphereMesh].filter(Boolean),
     dispose() {

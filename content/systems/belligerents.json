@@ -20,8 +20,8 @@
     },
     {
       "id": "centauri-narn-occupation", "a": "centauri", "b": "narn", "kind": "occupation",
-      "windows": [{"from": 2259, "to": 2259, "flag": "canon.narnSurrender"}, {"from": 2260, "to": 2260}],
-      "cite": "After the surrender in The Long, Twilight Struggle (2259) Centauri forces occupy Narn space and Narn resistance fights on through 2260; the Narn are liberated in early 2261 (The Long Night), so no occupation row runs in 2261."
+      "windows": [{"from": 2259, "to": 2259, "flag": "canon.narnSurrender"}, {"from": 2260, "to": 2260}, {"from": 2261, "to": 2261, "noFlag": ["canon.narnFreed", "canon.ancientsDeparted"]}],
+      "cite": "After the surrender in The Long, Twilight Struggle (2259) Centauri forces occupy Narn space and Narn resistance fights on through 2260. The Narn are freed in 2261 when Emperor Cartagia dies on Narn (The Long Night), before Into the Fire, so either event ends the row."
     },
     {
       "id": "earth-loyalist-alliance", "a": "earth", "b": "rangers", "kind": "war",

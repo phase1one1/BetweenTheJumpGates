@@ -3,7 +3,7 @@
 //
 // Canon policy (spec 3.1, owner 2026-11-27, plan E12): canon characters may speak to and direct the captain, in person or by hail.
 // This module and its content test enforce what can be checked mechanically: a registered canon character must be available for
-// every year and place the text can show; an allowlisted verbatim phrase must belong to its own character, be confirmed (not
+// every year and place in which they speak (others may name them in any later year); an allowlisted verbatim phrase must belong to its own character, be confirmed (not
 // verify:true), be in character for the year and sit inside original dialogue; and the captain never speaks a canon line. The
 // message-only hail rule, the per-line label, the quotation rule and the per-mission caps were dropped. It does NOT detect unlisted
 // series dialogue in general: there is no script corpus in the repository. The test carries a short denylist of well-known lines
@@ -19,6 +19,7 @@ const systems=new Set(createRegion().keys());
 const text=(value,max)=>typeof value==='string'&&value.length>0&&value.length<=max&&value===value.trim()&&!/\p{Cc}/u.test(value);
 const year=value=>Number.isInteger(value)&&value>=2258&&value<=2262;
 const fail=message=>{throw Error('Canon registry: '+message);};
+const laterYear=value=>Number.isInteger(value)&&value>2262&&value<=2300;
 function exact(value,allowed,label){
   if(!value||typeof value!=='object'||Array.isArray(value))fail('invalid '+label);
   const extra=Object.keys(value).filter(key=>!allowed.includes(key));if(extra.length)fail('unsupported '+label+' fields '+extra.join(','));
@@ -30,7 +31,12 @@ export function validateCanonSpeakers(data){
   if(data.version!==1||!Array.isArray(data.speakers)||!data.speakers.length)fail('speaker registry needs version 1 and entries');
   const ids=new Set(),aliases=new Map();
   for(const entry of data.speakers){
-    exact(entry,['id','name','aliases','role','years','location','untilFlag','status','cite'],'speaker');
+    exact(entry,['id','name','aliases','role','years','location','untilFlag','status','cite',...('away' in entry?['away']:[]),...('later' in entry?['later']:[])],'speaker');
+    // away: times the speaker is elsewhere and comes back: from the canon flag `requires` until the canon flag `unless`. For who is in a venue (mission-venue.mjs).
+    if('away' in entry&&(!Array.isArray(entry.away)||!entry.away.length))fail('speaker '+entry.id+' away must list at least one absence');
+    for(const row of entry.away??[]){exact(row,['requires','unless'],'absence');if([row.requires,row.unless].some(key=>typeof key!=='string'||!/^canon\.[A-Za-z0-9]+$/.test(key)))fail('speaker '+entry.id+' has an absence without two canon flags');}
+    // later: single years after the campaign, for a mission that stands apart from it (apart-flight.mjs), each with its own role and place.
+    for(const row of entry.later??[]){exact(row,['year','role','place','cite'],'later year');if(!laterYear(row.year)||!text(row.role,80)||!text(row.place,120)||!text(row.cite,600))fail('speaker '+entry.id+' has an invalid later year');}
     // untilFlag: a canon milestone flag that ends this role early within its last year (G'Kar stops being ambassador at the surrender).
     if(entry.untilFlag!==null&&!(typeof entry.untilFlag==='string'&&/^canon\.[A-Za-z0-9]+$/.test(entry.untilFlag)))fail('speaker '+entry.id+' untilFlag must be null or a canon flag');
     if(!/^[a-z][a-z_]{1,31}$/.test(entry.id)||ids.has(entry.id))fail('invalid or duplicate speaker id '+entry.id);ids.add(entry.id);
@@ -81,7 +87,7 @@ export function canonSpeakersIn(value){
   }
   return [...found];
 }
-export const canonSpeakerAvailable=(id,fromYear,toYear)=>{const entry=canonSpeakerById(id);return !!entry&&fromYear>=entry.years.from&&toYear<=entry.years.to&&fromYear<=toYear;};
+export const canonSpeakerAvailable=(id,fromYear,toYear)=>{const entry=canonSpeakerById(id);return !!entry&&(fromYear>=entry.years.from&&toYear<=entry.years.to&&fromYear<=toYear||fromYear===toYear&&!!entry.later?.some(row=>row.year===fromYear));};
 
 // ---------- node voices (docked lines) ----------
 // Year window a `when` allows, from yearAtLeast and not-yearAtLeast terms (also inside all); any other test narrows nothing.
@@ -96,7 +102,10 @@ const gatedOnFlag=(test,flag)=>!!test&&(test.not?.flag===flag&&test.not.equals==
 // Problems (strings) with the canon rules for every voice of one mission. Empty array when the mission is fine. Voices are
 // presentation only, so they carry no trigger or slot.
 export function canonVoiceProblems(mission){
-  const problems=[],era=[mission.requirements?.minYear??2258,mission.requirements?.maxYear??2262];
+  const problems=[],offered=[mission.requirements?.minYear??2258,mission.requirements?.maxYear??2262];
+  // An opening scene that turns the year does so when the job is taken: every later step runs in that year or after it.
+  const turned=(mission.nodes?.[mission.start]?.enter??[]).find(effect=>effect.type==='year')?.value;
+  const eraOf=nodeId=>turned===undefined||nodeId===mission.start?offered:offered.map(year=>Math.max(year,turned));
   const countPhrases=(value,speaker,window,where)=>{
     value=withoutPivotLines(value);
     for(const entry of signaturePhrases){
@@ -108,6 +117,7 @@ export function canonVoiceProblems(mission){
     }
   };
   for(const [nodeId,node] of Object.entries(mission.nodes??{})){
+    const era=eraOf(nodeId);
     for(const hail of node.hails??[]){
       const span=whenYearWindow(hail.when);countPhrases(hail.text,hail.speaker,[Math.max(era[0],span[0]),Math.min(era[1],span[1])],mission.id+'/'+nodeId+' hail');
     }
@@ -116,7 +126,9 @@ export function canonVoiceProblems(mission){
       if(window[0]>window[1]){problems.push(where+': empty year window');return;}
       const speakers=canonSpeakersIn(voice.speaker);
       if(speakers.length>1)problems.push(where+': one canon speaker per header');
-      for(const speaker of new Set([...speakers,...canonSpeakersIn(voice.text)])){
+      // Who speaks must be there in that year. Anybody may still name a character who has left or died, once that character is known.
+      for(const named of canonSpeakersIn(voice.text))if(!speakers.includes(named)&&window[0]<named.years.from)problems.push(where+': '+named.id+' is registered for '+named.years.from+'-'+named.years.to+' and named in '+window[0]);
+      for(const speaker of speakers){
         if(!canonSpeakerAvailable(speaker.id,window[0],window[1]))problems.push(where+': '+speaker.id+' is registered for '+speaker.years.from+'-'+speaker.years.to+' but this voice can show in '+window[0]+'-'+window[1]);
         if(speaker.untilFlag&&!gatedOnFlag(voice.when,speaker.untilFlag))problems.push(where+': '+speaker.id+' must be gated on '+speaker.untilFlag);
       }

@@ -30,7 +30,7 @@ function reserveBerth(gate,ship,queue){
 }
 
 export function withdrawalGateActivity(world) {
- const arriving=world.raiders?.find(s=>s.bountyContract && s.inTransit && !s.disabled && !s.withdrawal);
+ const arriving=world.raiders?.find(s=>s.bountyContract && s.inTransit && !s.missionVortex && !s.disabled && !s.withdrawal);
  if(arriving)return arriving.bountyArrival<gateChargeSweep ? gateActivity('charging',arriving.bountyArrival,-1,'arriving')
    : gateActivity('open',arriving.bountyArrival-gateChargeSweep,-1,'arriving');
  const inGate=t=>t.withdrawal==='transit' && t.hull>0 && !t.disabled;

@@ -16,10 +16,12 @@ import {sweptContact} from './flight-collisions.mjs';
 import {combatPursuitRange,destroyShip,protectedPilot,reactToAttack,trafficContacts,trafficWeapon} from './flight-traffic.mjs';
 import {standingDown} from './mission-stance.mjs';
 import {fleetFits} from './faction-fleet.mjs';
+import {fightingRetreat} from './fleet-withdraw.mjs';
 import {distressHit} from './distress-rescue.mjs';
 import {npcCapacitor,npcCooldown,rechargeNpcCapacitors} from './npc-energy.mjs';
 import {rechargeNpcShields} from './npc-shields.mjs';
 import {derivePilotTrainingEffects} from './pilot-training.mjs';
+import {pilotColdPoint} from './pilot-training-runtime.mjs';
 import {shotProfile} from './hit-volumes.mjs';
 import * as traits from './unique-weapon-traits.mjs';
 import {eliteGuidance,eliteShieldRecoveryFactor,eliteNpcActor} from './elite-weapon-runtime.mjs';
@@ -29,7 +31,7 @@ import {elitePhaseGuidanceBlocked,eliteSystemRechargeFactor,eliteSystemShieldDel
 import {traitRechargeFactor} from './unique-traits.mjs';
 import {veiled,length,between,unit,dot,launchFrame,along,faceEscortTarget,escortMuzzle} from './combat-math.mjs';
 import {missileFlightFraction,missileSpeedAt,guide} from './missile-guidance.mjs';
-import {damageAtRange,applyHit,combatCandidates,closestContact,stationOfShooter,traceBeam,recordImpact,expireBeamBreaks,visibleImpacts,strikeContact,strikeContactBase,launch,launchInheriting,firstMissile,hitMissile,recoverFromNpcDefeat,strikeNpcResponse} from './combat-strike.mjs';
+import {damageAtRange,applyHit,groundImpact,combatCandidates,closestContact,stationOfShooter,traceBeam,recordImpact,expireBeamBreaks,visibleImpacts,strikeContact,strikeContactBase,launch,launchInheriting,firstMissile,hitMissile,recoverFromNpcDefeat,strikeNpcResponse} from './combat-strike.mjs';
 import {advanceSustainedBeam,windAccelerator} from './player-fire.mjs';
 import {engagePointDefense} from './point-defense.mjs';
 import {planetBlocks,planetWall} from './planet-flight.mjs';
@@ -38,6 +40,7 @@ import {crewHasContact} from './npc-crew-track.mjs';
 import {groupArcs} from './npc-weapon-groups.mjs';
 import {routePatrolTargets} from './route-battle-state.mjs';
 import {sensorRange} from './npc-engagement.mjs';
+import {recoverParts,spotPoint} from './capital-parts.mjs';
 
 // Exports that moved to the split-out combat modules, re-exported so importers need no change.
 export {combatSystems,carryAmmo,carryMountAmmo,createDrone,refitPilot} from './loadout-swap.mjs';
@@ -163,16 +166,27 @@ export function advanceShots(world,dt,starts,serialBeforePilotFire=Infinity) {
         else if(veiled(victim) || elitePhaseGuidanceBlocked(world,victim,shot)) target=null;
         else target=victim;
       }
+      // Cold Drift: with the drive out, every guided missile goes for the place where it was last burning.
+      const cold=victim && target===victim && shot.kind==='missile' && pilotColdPoint(victim);
+      if(cold)target={...cold,vx:0,vy:0,vz:0};
       // Existing shots and swept hulls begin this step at the captured poses. Preserve the current velocity
       // for tracking, but aim from the same instant as the missile rather than the target's end-of-step pose.
       const start=shot.kind==='missile' && target?.id && priorPoses?.get(target.id);
-      if(start)target={x:start.x,y:start.y,z:start.z,vx:target.vx,vy:target.vy,vz:target.vz};
+      if(start)target={x:start.x,y:start.y,z:start.z,vx:target.vx,vy:target.vy,vz:target.vz,...(shot.aimSpot&&{yaw:target.yaw,pitch:target.pitch,roll:target.roll})};
       const seeker=weapon.eliteId ? eliteGuidance(world,owner ?? eliteNpcActor(world,shot.ownerId),weapon,shot,target) : {target,weapon};
+      // A missile fired at a chosen part steers for that place on the hull.
+      if(seeker.target && seeker.target===target && shot.aimSpot && Number.isFinite(target.yaw))seeker.target={...spotPoint(target,shot.aimSpot),vx:target.vx,vy:target.vy,vz:target.vz};
       if (seeker.target) guide(shot,seeker.target,seeker.weapon,dt);
     }
     const flight=Math.min(shot.speed*dt,shot.range-shot.traveled);
     // The planet is solid: a round that reaches its surface this step ends there, and nothing behind it can be struck.
     const wall=planetWall(world,shot,shot.direction,flight),distance=wall??flight;
+    if(shot.ground){
+      const {target,range:entry}=closestContact(world,shot,shot.direction,distance,weapon,undefined,priorPoses,[],shot.ground.portId);
+      if(target||wall!==null)return groundImpact(world,shot,along(shot,shot.direction,target?entry:wall),weapon.damage);
+      shot.x+=shot.direction.x*distance;shot.y+=shot.direction.y*distance;shot.z+=shot.direction.z*distance;
+      shot.traveled+=distance;return shot.traveled<shot.range;
+    }
     if(shot.npcTrafficVictim) {
       const traffic=trafficContacts(world);
       const victim=world.pilots.get(shot.npcTrafficVictim) ?? traffic.find(c=>c.id===shot.npcTrafficVictim);
@@ -348,6 +362,7 @@ export function rechargeNpcs(world,dt) {
   const ships=[...world.targets,...trafficContacts(world)];
   rechargeNpcCapacitors(ships,dt,world.tick);
   rechargeNpcShields(ships,dt);
+  recoverParts(ships,dt);
 }
 
 export function trainingResponse(world,dt) {
@@ -355,7 +370,7 @@ export function trainingResponse(world,dt) {
   const traffic=trafficContacts(world);
   const armedTraffic=traffic.filter(craft=>(craft.aggressor || craft.npcTarget) && trafficWeapon(craft));
   for (const drone of [...world.targets,...armedTraffic]) {
-    if ((!drone.aggressor && !drone.npcTarget) || !drone.hull || drone.disabled || drone.withdrawal || drone.retreating || drone.missionFleeing || drone.inTransit || drone.shieldRestartRemaining>0) continue;
+    if ((!drone.aggressor && !drone.npcTarget) || !drone.hull || drone.disabled || (drone.withdrawal || drone.retreating)&&!fightingRetreat(drone) || drone.missionFleeing || drone.inTransit || drone.shieldRestartRemaining>0) continue;
     if(drone.missionHold||drone.missionHoldFire)continue;
     const pilot=nearerEscort(world,drone,world.pilots.get(drone.aggressor)) ?? traffic.find(other=>other.id===drone.npcTarget);
     // Mission orders can change between movement and the next firing tick.

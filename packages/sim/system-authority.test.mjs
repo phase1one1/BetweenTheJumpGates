@@ -32,7 +32,7 @@ test('all native Narn systems turn over and restore patrols across live changes'
       if(year===2261 && !active.length)delayed.add(world);
       else assert.ok(active.some(w=>w.faction===faction),id+' '+year+' '+faction);
       for(const wave of world.fleetWaves.filter(w=>w.retired&&w.members.some(c=>c.withdrawal)))
-        assert.equal(fleetMemberView(world,wave.members.find(c=>c.withdrawal)).routeStatus,'Withdrawing to the jumpgate');
+        assert.match(fleetMemberView(world,wave.members.find(c=>c.withdrawal)).routeStatus,/^(Breaking off|Withdrawing to the jumpgate)/);
     }
     if(year!==2261)continue;
     region.missionGraph={year,flags,resolved:[],completed:[]};
@@ -67,7 +67,8 @@ test('Narn advisory and inspection wing follow surrender rather than the year al
   assert.equal(campaignAdvisory(region,'narn'),'');assert.deepEqual(campaignTraffic(region,world),[]);
   region.missionGraph.flags=surrender;assert.match(campaignAdvisory(region,'narn'),/Occupation/);
   assert.equal(campaignTraffic(region,world)[0].hullId,'sentri');
-  region.missionGraph.year=2261;assert.equal(campaignAdvisory(region,'narn'),'');assert.deepEqual(campaignTraffic(region,world),[]);
+  region.missionGraph.year=2261;assert.match(campaignAdvisory(region,'narn'),/Occupation/);
+  region.missionGraph.flags={...surrender,'canon.narnFreed':true};assert.equal(campaignAdvisory(region,'narn'),'');assert.deepEqual(campaignTraffic(region,world),[]);
 });
 
 test('native culture and live authority follow the surrender and liberation windows',()=>{
@@ -79,7 +80,9 @@ test('native culture and live authority follow the surrender and liberation wind
     occupation:{id:'centauri-narn-occupation',authority:'centauri',subject:'narn'}
   });
   assert.equal(resolveSystemAuthority('narn',{year:2260}).authorityFaction,'centauri');
-  assert.equal(resolveSystemAuthority('narn',{year:2261,flags:surrender}).authorityFaction,'narn');
+  assert.equal(resolveSystemAuthority('narn',{year:2261,flags:surrender}).authorityFaction,'centauri');
+  for(const flag of ['canon.narnFreed','canon.ancientsDeparted'])assert.equal(resolveSystemAuthority('narn',{year:2261,flags:{...surrender,[flag]:true}}).authorityFaction,'narn',flag);
+  assert.equal(resolveSystemAuthority('narn',{year:2262,flags:surrender}).authorityFaction,'narn');
 });
 
 test('2.3 enter effects update live authority before the player selects declare or run',()=>{

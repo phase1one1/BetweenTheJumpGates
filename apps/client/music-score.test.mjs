@@ -58,8 +58,8 @@ test('the leitmotifs: Captain rises a fourth then falls by step and ends unresol
   const shadow=motifs.shadow.notes.map(([d])=>d);
   assert.ok(shadow.includes(6) && shadow.at(-1)!==0,'circles the tritone and never resolves');
   for(const [dyad] of motifs.vorlon.notes)assert.equal(dyad[1]-dyad[0],7,'open fifths');
-  // Every cue that is not a stinger states a leitmotif.
-  for(const id of Object.keys(cues).filter(id=>!id.startsWith('stinger.'))){
+  // Every bed states a leitmotif. Stingers and the scored cues (farewell.mjs, made of the Babylon 5 call) do not.
+  for(const id of Object.keys(cues).filter(id=>!/^(stinger|score)\./.test(id))){
     const named=Object.values(cues[id].stems).flatMap(s=>s.parts.flatMap(p=>p.phrases??[])).filter(p=>p.motif);
     assert.ok(named.length>=2,id);
   }

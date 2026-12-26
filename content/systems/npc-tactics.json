@@ -4,6 +4,28 @@
   "defendingWingPursuitRange": 9500,
   "strafingHulls": ["vorchan", "dagkar"],
   "throttle": {"cruise": 0.6, "route": 0.6, "closing": 1.0, "chase": 1.0, "standoff": 0.3, "attackRun": 0.7, "breakOff": 1.0},
+  "evasion": {
+    "slipSeconds": 0.7, "aimSeconds": 1.1, "aimCosine": 0.9985, "aimRange": 1500,
+    "tiers": {
+      "green": {"chance": 0.15, "reaction": 0.9, "rest": 9},
+      "standard": {"chance": 0.5, "reaction": 0.6, "rest": 7},
+      "veteran": {"chance": 0.75, "reaction": 0.42, "rest": 5.5},
+      "elite": {"chance": 0.9, "reaction": 0.3, "rest": 4.5},
+      "champion": {"chance": 1, "reaction": 0.24, "rest": 4}
+    }
+  },
+  "styles": {
+    "steady": {"breakRange": 230, "spread": 1, "throttle": 1, "evade": 0.8},
+    "press": {"breakRange": 170, "spread": 0.8, "throttle": 1, "evade": 0.5, "beside": 40, "headOn": {"breakRange": 120, "cosine": 0.85}},
+    "slash": {"breakRange": 330, "spread": 1.15, "throttle": 1.25, "evade": 0.8, "beside": 120},
+    "slip": {"breakRange": 360, "spread": 1.35, "throttle": 1, "evade": 1.2, "beside": 260},
+    "cover": {"breakRange": 230, "spread": 1, "throttle": 1, "evade": 1, "drag": {"chance": 0.75, "minimum": 350, "maximum": 2200, "past": 400}},
+    "pack": {"breakRange": 230, "spread": 1, "throttle": 1, "evade": 0.7, "flee": 0.4, "pack": {"range": 1500, "together": 0.75, "alone": 1.3}},
+    "unflinching": {"breakRange": 200, "spread": 0.9, "throttle": 1, "evade": 0}
+  },
+  "factionStyles": {
+    "narn": "press", "centauri": "slash", "minbari": "slip", "rangers": "slip", "earth": "cover", "outlaw": "pack", "raiders": "pack", "shadow": "unflinching"
+  },
   "profiles": {
     "interceptor": {"preferred": 0.20, "minimum": 180, "maximum": 520, "band": 0.35,"lateral": 0.72, "pursuit": 2.2, "strafe": true},
     "escort": {"preferred": 0.34, "minimum": 260, "maximum": 900, "band": 0.30,"lateral": 0.48, "pursuit": 2.1},
@@ -17,7 +39,8 @@
     "omega": "lineCapital", "omega-hybrid": "lineCapital", "nova": "lineCapital", "octurion": "lineCapital", "sharlin": "lineCapital", "gquan": "lineCapital",
     "shadow-vessel": "flanker", "white-star": "flanker",
     "thunderbolt": "interceptor", "shadow-fighter": "interceptor",
-    "shadow-scout": "skirmisher", "dagkar": "skirmisher",
+    "shadow-scout": "skirmisher", "dagkar": "skirmisher", "gallery-scout": "skirmisher",
+    "gallery-breacher": "escort", "gallery-carrier": "lineCapital",
     "hyperion": "escort", "artemis": "escort", "olympus": "escort", "tloth": "escort", "thentus": "escort", "vorchan": "escort", "maximus": "escort", "tinashi": "escort", "torotha": "escort"
   }
 }

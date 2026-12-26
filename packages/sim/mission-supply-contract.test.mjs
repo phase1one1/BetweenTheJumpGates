@@ -6,10 +6,10 @@ import {briefProblems,spoilerProblems} from './mission-brief.mjs';
 import {validateMissionDefinitions} from './mission-graph.mjs';
 import {createRegion} from './regional.mjs';
 import {addPilot} from './flight.mjs';
-import {initializeMissionSystem,missionOrder,advanceMissionSystem} from './mission-system.mjs';
+import {initializeMissionSystem,missionOrder,missionSystemView,advanceMissionSystem} from './mission-system.mjs';
 import {attachMissionRewardAdapter} from '../../apps/server/mission-reward-adapter.mjs';
 import {portById} from './port-services.mjs';
-import {supplyCost,goodsText,SUPPLY_REACH} from './contract-supply.mjs';
+import {contractPorts,goodsSoldAt,knownSeller,supplyCost,goodsText,SUPPLY_REACH} from './contract-supply.mjs';
 import commodities from '../../content/systems/commodities.json' with {type:'json'};
 import {commodityOrder,commodityRows} from './commodity-market.mjs';
 import {effectivePrices} from './war-economy.mjs';
@@ -88,6 +88,29 @@ test('supply delivered at the port completes the order, consumes the goods and p
     assert.equal(c.run.stage,'success',def.id);assert.equal(have(c.pilot,item),1,'only the ordered quantity is consumed');
     assert.equal(c.pilot.account.credits,100+def.rewards.credits);
   }
+});
+test('every line of a supply order names the amount, and the card names a seller only to a pilot who has docked there',()=>{
+  for(const def of supplies){
+    const item=def.nodes.supply.objective,order=item.quantity+' units of '+goodsText(item.commodityId),node=def.nodes.supply;
+    for(const text of [node.alert,...(def.contract.relationship?[]:[node.text]),def.brief.job,def.brief.success])assert.ok(text.includes(order),def.id+': '+text);
+    assert.doesNotMatch(JSON.stringify(def),/full order/);
+  }
+  for(const def of [supplies.find(row=>row.nodes.supply.objective.commodityId!=='ore'),supplies.find(row=>row.nodes.supply.objective.commodityId==='ore')]){
+    const c=context(def),item=def.nodes.supply.objective,ore=item.commodityId==='ore',lines=()=>{const view=missionSystemView(c.region,c.pilot,c.defs);return [view.activeRuns[0].alert,...view.contracts.concat(view.offers).filter(row=>row.id===def.id).map(row=>row.needs.join(' '))];};
+    const sellers=contractPorts.filter(port=>port.id!==item.portId&&goodsSoldAt(port).has(item.commodityId));
+    c.pilot.account.portIntel={};
+    for(const line of lines()){assert.equal(/You haven’t docked anywhere near here that sells it/.test(line),!ore,line);for(const port of sellers)assert.ok(!line.includes(port.name),line);}
+    if(ore)continue;
+    const known=knownSeller({portIntel:Object.fromEntries(sellers.map(port=>[port.id,{}]))},portById.get(item.portId),item.commodityId,2258);
+    c.pilot.account.portIntel={[known.port.id]:{}};
+    for(const line of lines())assert.ok(line.includes('Nearest seller you know: '+known.port.name),line);
+    c.pilot.account.portIntel={};
+  }
+});
+test('an accepted job says so on the board',()=>{
+  const def=supplies.find(row=>!row.contract.favour&&!row.contract.navalQualification),c=context(def),row=missionSystemView(c.region,c.pilot,c.defs).contracts.find(entry=>entry.id===def.id);
+  if(!row)return assert.fail('the port lists its own order');
+  assert.equal(row.contract.accepted,true);assert.equal(row.blockedReason,'You have already accepted this job.');
 });
 test('an undelivered supply order fails when its 30 minute window closes and pays nothing',()=>{
   const def=supplies[0],c=context(def),item=def.nodes.supply.objective;

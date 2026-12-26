@@ -28,7 +28,8 @@ function portraitOf(speakerName,year,available){
 // or the visible voice rows. Mentions in narration and gated-off voices do not identify the speaker.
 export function missionScenePortrait({speaker,text='',voices},year,available){
   if(!Number.isInteger(year))return;
-  for(const speakerName of [speaker?.name,...quoteLabels(text),...formatVoices(voices).map(voice=>voice.name)]){
+  // A scene that names its speaker shows that person or nobody, never the next one who talks.
+  for(const speakerName of speaker?.name?[speaker.name]:[...quoteLabels(text),...formatVoices(voices).map(voice=>voice.name)]){
     const found=portraitOf(speakerName,year,available);
     if(found)return found;
   }
@@ -49,7 +50,7 @@ function namedAt(words,from,shortest,year,available){
 export function scenePerson({speaker,text='',voices},year,available){
   if(!Number.isInteger(year))return;
   const known=missionScenePortrait({speaker,text,voices},year,available);
-  if(known)return known;
+  if(known||speaker?.name)return known;
   for(const paragraph of paragraphsOf(text)){
     const line=paragraph.trim();
     if(!line.includes('“')||line.startsWith('“'))continue;

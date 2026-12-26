@@ -2,12 +2,12 @@
 // Build the fixture with the pinned (WSL) node first:
 //   wsl.exe --distribution Ubuntu-24.04 --cd <repo> --exec ./.toolchain/node-v24.14.0-linux-x64/bin/node node_modules/vite/bin/vite.js build --config tools/validation/weapon-origin-survey.vite.mjs
 // then: node tools/validation/weapon-origin-survey.mjs [out.json]
+import {newEdgeProfile} from './lib/edge-profile.mjs';
 import {spawn} from 'node:child_process';
-import {readFileSync,writeFileSync,mkdirSync,mkdtempSync} from 'node:fs';
+import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
 import {resolve,dirname} from 'node:path';
-import {tmpdir} from 'node:os';
 const code=readFileSync(resolve('.tmp/survey/dist/survey.js'),'utf8');
-const port='9358',profile=mkdtempSync(resolve(tmpdir(),'b5-survey-'));
+const port='9358',profile=newEdgeProfile('b5-survey-');
 const edge=spawn('C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',['--headless=new','--mute-audio','--remote-debugging-port='+port,'--user-data-dir='+profile,'--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-first-run','about:blank'],{stdio:'ignore'});
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 let targets;for(let i=0;i<40;i++){try{targets=await (await fetch('http://127.0.0.1:'+port+'/json')).json();if(targets.some(t=>t.type==='page'))break;}catch{}await sleep(250);}

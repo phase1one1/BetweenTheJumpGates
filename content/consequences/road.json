@@ -1,0 +1,15 @@
+{
+ "version": 1,
+ "note": "The hidden road (spec 17.19): the people who hide telepaths from the Psi Corps, and what they think of a pilot. choices: mission id -> choice id -> +1 (helped a telepath) or -1 (gave one, or their names, to the Corps). people: the venue contacts who belong to it, and what each says to a pilot they no longer talk to. packages/sim/hidden-road.mjs reads it.",
+ "choices": {
+  "ch1-mind-war": {"unregistered": 1, "register": -1},
+  "side-missing": {"fled": 1, "lawful": -1},
+  "ch3-ship-of-tears": {"kept": 1, "cut": 1, "bester": -1},
+  "ch5-tragedy": {"hide": 1, "quarantine": 1, "handover": -1}
+ },
+ "people": [
+  {"name": "Oren Pike", "closed": "“I am not able to help you, Captain.” He squares a stack of forms that was already square. “The Psi Corps was given a name, and I am told that you gave it. Please sit somewhere else.”"},
+  {"name": "Bridie Cobb", "closed": "“No, love, not today, and not tomorrow either. You gave the Psi Corps a name, didn’t you? That was somebody’s child, however old they were. I’ll sell you soap. I won’t talk to you.”"},
+  {"name": "Colm Ridley", "closed": "“Sorry. Relay’s down.” Every light on it is green. He looks at the lights, and then at the floor. “It’ll be down next time as well. I heard you gave names to the Psi Corps, so. Sorry.”"}
+ ]
+}

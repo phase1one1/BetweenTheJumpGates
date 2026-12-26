@@ -112,7 +112,7 @@ try {
 
   // 3. Results through the wide debrief.
   await showResult('03-contract-result', {contractTemplate: 'intercept'}, {expectBanner: true, file: '_contract/intercept.webp'});
-  await showResult('04-ch5-fall-who', {missionId: 'ch5-fall', steps: [['forward', 'who'], ['frameLast', 'on']], epilogue: 'The Centauri Prime you left is not the one you return to.'}, {expectBanner: true, file: 'ch5-fall/outcome-who.webp'});
+  await showResult('04-ch5-fall-who', {missionId: 'ch5-fall', steps: [['forward', 'who'], ['frame2262', 'on']], epilogue: 'The Centauri Prime you left is not the one you return to.'}, {expectBanner: true, file: 'ch5-fall/outcome-who.webp'});
   await showResult('05-ch3-failure', {missionId: 'ch3-severed-dreams', stage: 'failure', steps: [['wardLost', 'names']], credits: 0}, {expectBanner: true, file: '_failure/ch3-ward-lost.webp'});
   await showResult('06-no-art-result', {missionId: 'side-endgame', steps: [['testimony', 'full']], stage: 'success'}, {expectBanner: false});
 

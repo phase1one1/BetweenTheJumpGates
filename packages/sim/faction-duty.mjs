@@ -1,12 +1,16 @@
-import {alienPackages} from './faction-catalog.mjs';
+import {alienPackages,vendorFaction} from './faction-catalog.mjs';
 import {rangerQualified} from './white-star.mjs';
 import {authorizedLocation} from './location-access.mjs';
 import {pilotTrainingLevel} from './pilot-training.mjs';
-import {standingOf} from './faction-standing.mjs';
+import {standingOf,thresholds} from './faction-standing.mjs';
 import {navalSaleReason} from './naval-commissions.mjs';
 // Hull licences and alien-hull sales. The commission desks that used to grant them are gone; licences now come from missions.
+// A faction that trusts the pilot (+40) also licenses its basic hull, for as long as the standing holds. Naval licences are separate.
+const basicLevel={};
+for(const {vendor,level} of alienPackages)basicLevel[vendor]=Math.min(level,basicLevel[vendor]??level);
+const trustedLevel=(account,vendor)=>standingOf(account,vendorFaction[vendor])>=thresholds.trusted?basicLevel[vendor]??0:0;
 export function licenseLevel(account,vendor){
-  return Math.max(account.missionLicenses?.[vendor]??0,vendor==='minbar'&&rangerQualified(account)?4:0);
+  return Math.max(account.missionLicenses?.[vendor]??0,vendor==='minbar'&&rangerQualified(account)?4:0,trustedLevel(account,vendor));
 }
 export function variantReason(pilot,sale,hangar){
   if(!sale.variantId)return '';
@@ -32,7 +36,7 @@ export function eligibleSale(pilot,sale,hangar,navalEra) {
   return pilot.portId===sale.vendor+'-port' && licenseLevel(pilot.account,sale.vendor)>=sale.level;
 }
 export function exchangePrice(pilot,sale) {
-  const faction=sale.naval?sale.faction:({narn:'narn',centauri_prime:'centauri',minbar:'minbari',drazi:'drazi',zhabar:'drazi'})[sale.vendor];
+  const faction=sale.naval?sale.faction:vendorFaction[sale.vendor];
   const adjustment=faction?Math.max(-.1,Math.min(.1,(pilot.account.missionStanding?.[faction]??0)*.005)):0;
   // A dealer kit already has its own discount. Apply the usual hull terms just once.
   const gear=sale.gearPrice??0;

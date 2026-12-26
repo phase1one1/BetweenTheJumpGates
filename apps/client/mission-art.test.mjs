@@ -12,6 +12,7 @@ const referenced=()=>{
   const files=new Set(Object.values(manifest.contracts).filter(file=>typeof file==='string'));
   for(const kinds of Object.values(manifest.failurePlates))for(const file of Object.values(kinds))files.add(file);
   for(const entry of Object.values(manifest.missions)){if(entry.brief)files.add(entry.brief);for(const outcome of entry.outcomes??[])files.add(outcome.file);}
+  for(const nodes of Object.values(manifest.scenes))for(const file of Object.values(nodes))files.add(file);
   return files;
 };
 

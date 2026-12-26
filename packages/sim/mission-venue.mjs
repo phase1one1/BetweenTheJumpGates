@@ -5,12 +5,16 @@ import {canonSpeakerById} from './canon-speakers.mjs';
 import {assignmentContact} from '../../content/systems/social-venues.mjs';
 import {offerOf} from './mission-offers.mjs';
 import {accessZoneById} from './consequences.mjs';
+import {plainLine} from './plain-line.mjs';
+import {storyRowApplies} from './story-conditions.mjs';
 
-// A venue contact with `canon: <speaker id>` is a resident only while that speaker is registered for the year and the
-// speaker's `untilFlag` canon milestone has not happened.
+// A venue contact with `canon: <speaker id>` is a resident only while that speaker is registered for the year, the speaker's
+// `untilFlag` canon milestone has not happened, and none of the speaker's `away` rows applies ({requires, unless}: gone from one
+// story flag until another). A world that never got the first flag has the speaker in as usual.
 function canonPresent(id,year,flags){
   const speaker=canonSpeakerById(id);
-  return !!speaker&&year>=speaker.years.from&&year<=speaker.years.to&&!(speaker.untilFlag&&flags?.[speaker.untilFlag]===true);
+  return !!speaker&&year>=speaker.years.from&&year<=speaker.years.to&&!(speaker.untilFlag&&flags?.[speaker.untilFlag]===true)&&
+    !speaker.away?.some(row=>storyRowApplies(row,{year,flags}));
 }
 export const venueResidents=(venue,{year,flags}={})=>venue.contacts.filter(contact=>!contact.canon||canonPresent(contact.canon,year,flags));
 
@@ -24,11 +28,23 @@ export function offerResident(venue,definition,context){
 
 export const venueOf=portId=>portById.get(portId)?.services.bar?.venue;
 
-// "Someone in the Zócalo at Babylon 5 wants a word." Names the place, never the mission.
-export function leadText(definition){
+// "Zack Allan, Blue Sector at Babylon 5": the person the mission names as its contact, and where to find them, never the mission. A broker keeps
+// to himself until he speaks, and an offer made by somebody other than the contact stays a stranger: "Someone in the Zócalo at Babylon 5 wants a word."
+// So does one whose contact is not in the venue at this moment ({year, flags}): somebody else passes the work on.
+function namedContact(definition,moment){
+  const offer=offerOf(definition),name=definition.contact?.name;
+  if(offer.approach==='broker'||!name||name!==offer.by)return undefined;
+  const contact=moment&&venueOf(offer.portId)?.contacts.find(row=>row.name===name);
+  return contact?.canon&&!canonPresent(contact.canon,moment.year,moment.flags)?undefined:name;
+}
+// Why they want to see the pilot: the job as the offer card words it, else the start of its situation. Only for a contact who is named.
+export const leadReason=(definition,moment)=>namedContact(definition,moment)&&(definition.brief?.job||plainLine(definition.premise))||undefined;
+export function leadText(definition,moment){
   const offer=offerOf(definition),port=portById.get(offer.portId);
   // A zone is named by its access label ("the Blue Sector"); an unregistered zone id is shown as written.
   const zone=offer.zone&&(accessZoneById(offer.systemId,offer.zone)?.label??offer.zone);
-  const name=zone??port?.services.bar?.name??'bar',place=/^the /i.test(name)?name:'the '+name;
+  const name=zone??port?.services.bar?.name??'bar',contact=namedContact(definition,moment);
+  if(contact)return contact+', '+name+' at '+(port?.name??offer.portId);
+  const place=/^the /i.test(name)?name:'the '+name;
   return offer.approach==='broker'?'Someone is asking after you in '+place+' at '+(port?.name??offer.portId)+'.':'Someone in '+place+' at '+(port?.name??offer.portId)+' wants a word.';
 }

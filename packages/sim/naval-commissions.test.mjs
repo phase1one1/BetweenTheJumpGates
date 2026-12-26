@@ -154,7 +154,7 @@ test('a completed Narn relief assignment awards only its accepting pilot and ope
   assert.equal(run.stage,'success',region.missionGraph.notice);
   assert.deepEqual(pilot.account.missionLicenses,{'naval:narn':2});
   assert.deepEqual(pilot.account.missionResult.licenses,[{vendor:'naval:narn',level:2}]);
-  assert.equal(licenseLevel(pilot.account,'narn'),0,'the Frazi requires its own licence');
+  assert.equal(licenseLevel({missionLicenses:pilot.account.missionLicenses},'narn'),0,'a naval licence is never the Frazi’s');
   assert.equal(helper.account.missionLicenses?.['naval:narn'],undefined);
   assert.equal(helper.account.missionResult.licenses.length,0);
   game.dock('narn');

@@ -6,6 +6,7 @@ import {eligibleSeasonIncidents} from './encounter-seasons.mjs';
 import {stampWorldWar} from './faction-war.mjs';
 import {npcShipCount,shipBudgetFor} from './faction-fleet.mjs';
 import {addPilot,createWorld,interactionPoint,setInput,tick} from './flight.mjs';
+import {callGapSeconds} from './call-variety.mjs';
 import {advanceFrontierEncounters,frontierContactView,releaseFrontierEncounter} from './frontier-encounters.mjs';
 import {addLocalMissionTraffic} from './fixtures/local-mission-traffic.mjs';
 
@@ -43,7 +44,7 @@ test('an actual station launch offers a fresh wing-visible recovery across the a
   addPilot(world,'wing','Wing');
   const wing=world.pilots.get('wing');
   Object.assign(wing,{x:pilot.x,y:pilot.y+80,z:pilot.z});
-  advance(world,()=>.1);
+  advance(world,()=>.05);
   const event=world.frontierEncounter;
   assert.equal(event?.theme?.kind,'passenger');
   assert.equal(event.mode,'recovery');
@@ -51,6 +52,8 @@ test('an actual station launch offers a fresh wing-visible recovery across the a
   assert.equal(distressView(world,pilot)?.id,event.id);
   assert.equal(distressView(world,wing)?.id,event.id);
   assert.ok(world.frontierClock<-58,'the departure leaves the shared cooldown clock alone');
+  let later=0;
+  world.clock=()=>Date.now()+later;
 
   releaseFrontierEncounter(world);
   for(let i=0;i<5;i++)advance(world,()=>assert.fail('remaining in flight cannot reroll'));
@@ -61,9 +64,16 @@ test('an actual station launch offers a fresh wing-visible recovery across the a
   interact(run);
   assert.equal(pilot.docked,false);
   clearApproach(run);
-  advance(world,()=>.26);
+  advance(world,()=>.1);
+  assert.equal(world.frontierEncounter,null,'a launch soon after a call stays quiet');
+  later=callGapSeconds*1000;
+  Object.assign(pilot,{x:at.x,y:at.y,z:at.z});
+  interact(run);
+  interact(run);
+  clearApproach(run);
+  advance(world,()=>.1);
   assert.notEqual(world.frontierEncounter?.id,event.id);
-  assert.equal(world.frontierEncounter?.theme?.kind,'cargo');
+  assert.notEqual(world.frontierEncounter?.theme?.id,event.theme.id,'and the next one tells another story');
   assert.deepEqual(world.frontierEncounter?.attackerIds,[]);
 });
 
@@ -121,7 +131,7 @@ test('station departures without a theatre can still show a customs warrant',()=
   const run=berth('wayfarer'),{world,pilot}=run;
   interact(run);
   clearApproach(run);
-  advance(world,()=>.38);
+  advance(world,()=>.2);
   assert.equal(world.frontierEncounter?.type,'smuggling');
   assert.deepEqual(world.frontierEncounter?.attackerIds,[]);
   assert.ok(frontierContactView(world,pilot)?.targetId);

@@ -9,8 +9,8 @@ import {isCapitalHull,hullSpatialScale} from './capital-hulls.mjs';
 export const clearanceFactor=1.5, driftMargin=60;
 export const cruiseSpacingScale=1.4, cruiseWanderCap=65;
 export const formationShapes=Object.freeze(['wedge','line','echelon','screen']);
-export const fighterHulls=new Set(['starfury','psi-starfury','thunderbolt','shadow-fighter','frazi','sentri','nial']);
-const mediumHulls=new Set(['hyperion','tloth','vorchan','tinashi','white-star','octurion-escort']);
+export const fighterHulls=new Set(['starfury','psi-starfury','thunderbolt','shadow-fighter','frazi','sentri','nial','gallery-scout','gallery-breacher']);
+const mediumHulls=new Set(['hyperion','tloth','vorchan','tinashi','white-star','octurion-escort','gallery-carrier']);
 const freighterHulls=new Set(['cargo','bulk-freighter']);
 
 // Members can bank or turn independently, so allow the full swept radius.

@@ -13,6 +13,11 @@
 //            (view: 3q|side|top|front|rear; "beauty" or an unknown word counts as 3q). A missing/empty folder is fine.
 //   --station babylon5  render the Babylon 5 station (apps/client/station.js) built as title-scene.js builds it, in station
 //            units (x12 = metres); add --bodies to overlay the sim collision boxes (station-bodies.mjs) as yellow wireframes.
+//   --ship a+b+c  one line-up: the named hulls side by side at true scale, in one picture (file <a_b_c>-<view>.png).
+//   --bodies with a ship id overlays that hull's sim collision boxes (ship-boxes.mjs) as yellow wireframes.
+//   --space  the flight scene's sun and fill light, hull finish and lit drive plumes on black (scene.js, hull-finish.js),
+//            instead of the grey hangar. Files end -space.
+//   --views 2km  what a pilot sees from 2 km with the flight camera, the middle of the screen enlarged eight times.
 //   --ref-filter <regex>  only pair references whose file name matches (e.g. the owner-approved set).
 //   --build  force a stage rebuild. Otherwise the stage (.tmp/ship-model-render/dist) is rebuilt only when it is
 //            missing or older than apps/client/*.js or packages/sim/*.mjs, so edited models are never stale.
@@ -41,12 +46,14 @@ const outDir = arg('out') && resolve(arg('out'));
 // Opt-in perspective beauty frames (40 degree vertical FOV, aimed at the bow): 3qbow is 45 degrees off the nose to
 // starboard and 7 below; 3qbow2 is 18 degrees off the nose to starboard and 15 below. 3qhigh (Hyperion 3q-01) frames the
 // whole ship from 32 degrees off the nose to starboard and 36 above, 30 degree FOV. Each is compared with every 3q ref.
-const DEFAULT_VIEWS = ['3q', 'side', 'top', 'front', 'rear'], BEAUTY = ['3qbow', '3qbow2', '3qhigh', '3qflank', '3qfront', '3qb5', '3qb5wide', '3qbay', '3qpylon', '3qbowfar', '3qnova', '3qolympus', '3qfury'], ALL_VIEWS = [...DEFAULT_VIEWS, ...BEAUTY];
+const DEFAULT_VIEWS = ['3q', 'side', 'top', 'front', 'rear'], BEAUTY = ['3qbow', '3qbow2', '3qhigh', '3qflank', '3qfront', '3qb5', '3qb5wide', '3qbay', '3qpylon', '3qbowfar', '3qnova', '3qolympus', '3qfury', '3qface', '3qastern', '3qaft', '2km'], ALL_VIEWS = [...DEFAULT_VIEWS, ...BEAUTY];
 const views = (arg('views') ?? DEFAULT_VIEWS.join(',')).split(',').map((s) => s.trim()).filter(Boolean);
 const refsDir = arg('refs') && resolve(arg('refs'));
 // --spin 0,30,60,90: render every view once per angle of the rotating section (files end -spin<deg>).
 const spins = arg('spin') ? arg('spin').split(',').map(Number).filter(Number.isFinite) : [null];
 if (!ships.length || !outDir) { console.error('Usage: node tools/validation/ship-model-render.mjs --ship <id>[,<id>...] --out <dir> [--views 3q,side,top,front,rear] [--refs <dir>] [--spin <deg>,<deg>...] [--build]'); process.exit(2); }
+const space = process.argv.includes('--space');
+const fileName = (id) => id.replaceAll('+', '_');
 for (const v of views) if (!ALL_VIEWS.includes(v)) { console.error('Unknown view ' + v + '; use ' + ALL_VIEWS.join(',')); process.exit(2); }
 mkdirSync(outDir, {recursive: true});
 
@@ -75,6 +82,10 @@ import {createStationFinishes} from '../../../apps/client/surface-finishes.js';
 import {stationBodies} from '../../../packages/sim/station-bodies.mjs';
 import {StandardMaterial} from '@babylonjs/core/Materials/standardMaterial.js';
 import {TransformNode} from '@babylonjs/core/Meshes/transformNode.js';
+import {applyHullFinish} from '../../../apps/client/hull-finish.js';
+import {createDrivePlume,drivePalette} from '../../../apps/client/propulsion-material.js';
+import {flameLength,flameWidth} from '../../../apps/client/drive-look.mjs';
+import {shipBoxes} from '../../../packages/sim/ship-boxes.mjs';
 import {MeshBuilder} from '@babylonjs/core/Meshes/meshBuilder.js';
 
 const W=1280,H=720;
@@ -92,6 +103,26 @@ const key=new DirectionalLight('overhead',new Vector3(-.45,-.72,-.3),scene);
 key.intensity=1.42;key.diffuse=new Color3(1,.92,.81);
 const rim=new DirectionalLight('rim',new Vector3(.65,-.14,.65),scene);
 rim.intensity=.54;rim.diffuse=new Color3(.8,.8,.8);
+// --space: the flight scene's light (scene.js: sun, space fill) on a black sky.
+function flightLight(){
+  scene.clearColor=new Color4(.004,.008,.025,1);rim.intensity=0;
+  key.direction.set(-.5,-.7,.35);key.intensity=2.1;key.diffuse=Color3.FromHexString('#ffead0');
+  bounce.direction.set(0,1,0);bounce.intensity=.65;bounce.groundColor=Color3.FromHexString('#17243c');
+}
+let exhaust;
+function lightDrives(root,id){
+  exhaust??=createDrivePlume(scene);
+  for(const [x,y,z,d] of root.metadata?.driveSockets??[]){
+    const plume=exhaust(root,'plume',x,y,z-.05,x+y,drivePalette(id,false));
+    plume.rotation.y=Math.PI;plume.scaling.set(flameWidth(d,1,0,.4),flameWidth(d,1,0,.4),flameLength(d,1,0,false,.4));
+    Object.assign(plume.metadata,{intensity:.9,ignition:.4,detail:2});plume.setEnabled(true);
+  }
+}
+const wireOf=()=>{const wire=new StandardMaterial('sim body wire',scene);wire.wireframe=true;wire.disableLighting=true;wire.emissiveColor=new Color3(1,.9,.1);return wire;};
+function addBoxes(root,boxes,k,wire=wireOf()){
+  for(const b of boxes){const m=MeshBuilder.CreateBox('sim body',{width:2*b.hx/k,height:2*b.hy/k,depth:2*b.hz/k},scene);
+    m.position.set(b.x/k,b.y/k,b.z/k);m.rotation.set(-(b.pitch||0),b.yaw||0,-(b.roll||0));m.material=wire;m.parent=root;}
+}
 const shuttle=createShuttleFactory(scene);
 const SHUTTLE=['meridian','kestrel','raider','frontier','white-star','caravan'];
 const FIGHTERS=['frazi','sentri','nial','sky_serpent','flyer'];
@@ -106,14 +137,23 @@ function makeStation(){
   buildBabylonStation(scene,root,material,createStationFinishes(scene,material));
   root.metadata={ownedMaterials:true,buildMs:performance.now()-t0};
   if(window.showBodies){
-    const wire=new StandardMaterial('sim body wire',scene);wire.wireframe=true;wire.disableLighting=true;wire.emissiveColor=new Color3(1,.9,.1);
-    const body=stationBodies({systemId:'epsilon',sites:[{id:'station',kind:'port',x:0,y:0,z:0}]})[0],k=12;
-    for(const b of body.boxes){const m=MeshBuilder.CreateBox('sim body',{width:2*b.hx/k,height:2*b.hy/k,depth:2*b.hz/k},scene);
-      m.position.set(b.x/k,b.y/k,b.z/k);m.rotation.set(-(b.pitch||0),b.yaw||0,-(b.roll||0));m.material=wire;m.parent=root;}
+    addBoxes(root,stationBodies({systemId:'epsilon',sites:[{id:'station',kind:'port',x:0,y:0,z:0}]})[0].boxes,12);
+  }
+  return root;
+}
+// Line-up: hulls side by side on a common axis, bows level, a gap between them.
+function lineUp(ids){
+  const root=new TransformNode('line-up',scene);let edge=0;
+  for(const id of ids){
+    const ship=makeHull(id);if(!ship)throw new Error('no client factory for '+id);
+    const {min,max}=ship.getHierarchyBoundingVectors(true),wide=max.x-min.x;
+    if(window.space)lightDrives(ship,id);
+    ship.parent=root;ship.position.set(edge-min.x,0,-max.z);edge+=wide+Math.max(5,wide*.12);
   }
   return root;
 }
 function makeHull(id){
+  if(id.includes('+'))return lineUp(id.split('+'));
   if(id==='babylon5')return makeStation();
   if(isFleetHull(id))return createFleetHull(scene,id,id);
   if(id==='starfury'||id==='aurora')return createStarfury(scene,id);
@@ -159,6 +199,12 @@ const VIEWS={ // direction from the ship to the camera, the screen-up hint, and 
   // 3qfury (owner Starfury livery frames): from ahead and well above the starboard bow, the upper wing plates facing the
   // camera and the nose to the lower right: 28 degrees off the nose to starboard and 34 above, 34 degree FOV.
   '3qfury':[azel(28,34),Vector3.Up(),{fov:34,dist:3.4,back:.5}],
+  // Earthforce One: 3qface from ahead on the port bow (Survivors, opening frame), 3qastern level from behind the port
+  // quarter (Survivors, arrival frame), 3qaft from behind and above the port quarter (turnaround).
+  '3qface':[azel(-33,9),Vector3.Up(),{fov:28,dist:2.6,back:.42}],
+  '3qastern':[azel(-118,3),Vector3.Up(),{fov:28,dist:2.6,back:.45}],
+  '3qaft':[azel(-140,22),Vector3.Up(),{fov:28,dist:2.7,back:.5}],
+  '2km':[azel(48,10),Vector3.Up(),{fov:.88*180/Math.PI,metres:2000,back:.5,crop:8}],
   side:[new Vector3(1,0,0),Vector3.Up()],
   top:[new Vector3(0,1,0),new Vector3(-1,0,0)], // nose points right, like the side view (fills the wide card)
   front:[new Vector3(0,0,1),Vector3.Up()],
@@ -168,7 +214,7 @@ let current=null;
 const cards={};
 function bounds(){
   current.computeWorldMatrix(true);
-  const meshes=current.getChildMeshes(false).filter(m=>m.isEnabled(true)&&m.getTotalVertices()>0);
+  const meshes=current.getChildMeshes(false).filter(m=>m.isEnabled(true)&&m.getTotalVertices()>0&&m.name!=='plume');
   for(const m of meshes){m.computeWorldMatrix(true);m.refreshBoundingInfo();}
   return meshes;
 }
@@ -185,6 +231,7 @@ window.loadShip=id=>{
   const spinObs=scene.onBeforeRenderObservable.add(()=>{if(window.spinDeg==null)return;
     for(const n of root.getChildTransformNodes(false))if(n.name==='habitat axle')n.rotation.z=window.spinDeg*Math.PI/180;});
   root.onDisposeObservable.addOnce(()=>scene.onBeforeRenderObservable.remove(spinObs));
+  if(window.showBodies&&id!=='babylon5'&&!id.includes('+'))addBoxes(root,shipBoxes({hullId:id}),1);
   const meshes=bounds();
   if(!meshes.length)return {skip:'factory produced no visible meshes'};
   let min=new Vector3(1e9,1e9,1e9),max=new Vector3(-1e9,-1e9,-1e9);
@@ -192,7 +239,8 @@ window.loadShip=id=>{
   const size=max.subtract(min);
   current.metadata={...current.metadata,harness:{min,max}};
   const real=meshes.filter(m=>m.name!=='sim body');
-  return {dims:{length:size.z,width:size.x,height:size.y,meshes:real.length,vertices:real.reduce((n,m)=>n+m.getTotalVertices(),0),buildMs:root.metadata?.buildMs}};
+  if(window.space){flightLight();for(const m of real)applyHullFinish(m.material);if(!id.includes('+'))lightDrives(root,id);}
+  return {dims:{length:size.z,width:size.x,height:size.y,meshes:real.length,triangles:real.reduce((n,m)=>n+m.getTotalIndices()/3,0),vertices:real.reduce((n,m)=>n+m.getTotalVertices(),0),buildMs:root.metadata?.buildMs}};
 };
 window.unload=()=>{
   if(current){const mats=new Set(current.getChildMeshes().map(m=>m.material).filter(Boolean));const own=current.metadata?.ownedMaterials;current.dispose();if(own)for(const mm of mats)mm.dispose();}
@@ -204,7 +252,7 @@ async function renderView(view){
   const dir=dir0.normalize(),f=dir.scale(-1);
   if(persp){
     // Perspective camera aimed at a point persp.back ship lengths behind the bow, persp.dist lengths away.
-    const {min,max}=current.metadata.harness,len=max.z-min.z,d=persp.dist*len;
+    const {min,max}=current.metadata.harness,len=max.z-min.z,d=persp.metres??persp.dist*len;
     const target=new Vector3((min.x+max.x)/2,(min.y+max.y)/2,max.z-persp.back*len),eye=target.add(dir.scale(d));
     camera.mode=Camera.PERSPECTIVE_CAMERA;camera.fov=persp.fov*Math.PI/180;camera.minZ=.5;camera.maxZ=d+len*2;
     camera.position.copyFrom(eye);
@@ -252,10 +300,10 @@ function label(ctx,id,view,dims,pxPerMetre,width){
 }
 window.card=async(id,view,dims,tag)=>{
   const key=tag?view+' '+tag:view;
-  const {pxPerMetre}=await renderView(view);
+  const crop=VIEWS[view][2]?.crop??1,{pxPerMetre}=await renderView(view);
   const c=document.createElement('canvas');c.width=W;c.height=H;
-  const ctx=c.getContext('2d');ctx.drawImage(canvas,0,0);
-  label(ctx,id,key,dims,pxPerMetre,W);
+  const ctx=c.getContext('2d');ctx.imageSmoothingEnabled=crop===1;ctx.drawImage(canvas,(W-W/crop)/2,(H-H/crop)/2,W/crop,H/crop,0,0,W,H);
+  label(ctx,id,key,dims,pxPerMetre*crop,W);
   cards[key]=c;
   return c.toDataURL('image/png');
 };
@@ -323,24 +371,25 @@ let failed = false;
 const page = await launchEdge({name: 'ship-model-render', outDir: join(root, '.tmp', 'ship-model-render', 'edge'), width: 1280, height: 720});
 try {
   await page.goto('http://127.0.0.1:' + server.address().port + '/index.html');
-  if (process.argv.includes('--bodies')) await page.js('window.showBodies=true');
   if (!await page.waitFor('window.ready===true', 90000)) throw new Error('stage did not load: ' + page.errors.slice(0, 3).join(' | '));
+  if (process.argv.includes('--bodies')) await page.js('window.showBodies=true');
+  if (space) await page.js('window.space=true');
   for (const id of ships) {
     const loaded = await page.js(`window.loadShip(${JSON.stringify(id)})`);
     if (loaded.skip) { console.log('SKIP ' + id + ': ' + loaded.skip); continue; }
     const dims = loaded.dims;
-    console.log(id + ': L ' + dims.length.toFixed(1) + ' x W ' + dims.width.toFixed(1) + ' x H ' + dims.height.toFixed(1) + ' m, ' + dims.meshes + ' meshes, ' + dims.vertices + ' vertices' + (dims.buildMs != null ? ', built in ' + dims.buildMs.toFixed(0) + ' ms' : ''));
+    console.log(id + ': L ' + dims.length.toFixed(1) + ' x W ' + dims.width.toFixed(1) + ' x H ' + dims.height.toFixed(1) + ' m, ' + dims.meshes + ' meshes, ' + dims.triangles + ' triangles, ' + dims.vertices + ' vertices' + (dims.buildMs != null ? ', built in ' + dims.buildMs.toFixed(0) + ' ms' : ''));
     for (const spin of spins) {
       if (spin != null) await page.js(`window.spinDeg=${spin}`);
       for (const view of views) {
         const tag = spin == null ? '' : 'spin ' + spin;
         const url = await page.js(`window.card(${JSON.stringify(id)},${JSON.stringify(view)},${JSON.stringify(dims)},${JSON.stringify(tag)})`);
-        writeFileSync(join(outDir, id + '-' + view + (spin == null ? '' : '-spin' + spin) + '.png'), dataUrl(url));
+        writeFileSync(join(outDir, fileName(id) + '-' + view + (space ? '-space' : '') + (spin == null ? '' : '-spin' + spin) + '.png'), dataUrl(url));
       }
     }
     if (spins[0] != null) await page.js('window.spinDeg=null');
     const sheet = await page.js('window.sheet()');
-    if (sheet) { writeFileSync(join(outDir, id + '-sheet.png'), dataUrl(sheet)); console.log('wrote ' + id + '-sheet.png'); }
+    if (sheet) { const name = fileName(id) + '-sheet' + (space ? '-space' : '') + '.png'; writeFileSync(join(outDir, name), dataUrl(sheet)); console.log('wrote ' + name); }
     const seen = {};
     const targets = referencesFor(id).flatMap((ref) => ref.view === '3q' ? [ref, ...BEAUTY.filter((v) => views.includes(v)).map((view) => ({...ref, view}))] : [ref]);
     for (const ref of targets) {

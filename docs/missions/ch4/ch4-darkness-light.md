@@ -1,22 +1,26 @@
-# 4.3 · Between the Darkness and the Light
+# 4.4 · Between the Darkness and the Light
 
-Built in `content/missions/chapter4.mjs` (version 9, 2026-12-12) from the design card in `docs/plans/chapters/ch4-civil-war.md`. The card below is the design. The **Build notes** say where the build differs and why.
+Built in `content/missions/chapter4.mjs` (version 16, 2026-12-25) from the design card in `docs/plans/chapters/ch4-civil-war.md`. The card below is the design. The **Build notes** say where the build differs and why.
 
 ## Build notes
 
 - **Staging.** Reach the marker 6.9 km beyond Sol’s gate. Both sides deploy on entering `line`. The reveal lasts eight seconds. The hybrids destroy White Star Six as the ambush opens.
-- **Fight from first contact.** Ivanova engages the two hybrids. Five White Stars intercept the Thunderbolts, then attack the hybrids when the screen is clear. A pilot can redirect them early by marking either destroyer. Hold it ahead within 2.5 km for six seconds to concentrate fire and multiply damage by 2.5 for 25 seconds. Disable or destroy both to advance.
-- **Cover.** Two fresh destroyers arrive. The rear ship cripples Ivanova’s White Star and draws the fleet’s counterattack. Once it is disabled or destroyed, the fleet switches to the ship carrying the telepath. At 35% hull that ship becomes a disabled derelict.
+- **Fight from first contact.** Ivanova engages the two hybrids. Five White Stars intercept the Thunderbolts, then attack the hybrids when the screen is clear. Their fire does nothing to a hybrid until a pilot marks it (`markGuard`): hold it ahead within 2.5 km for six seconds, and for 25 seconds the fleet can hurt it and all damage is multiplied by 2.5. Marcus asks for a mark at 45 seconds if there has been none. A pilot’s own fire always counts. Disable or destroy both to advance. Nobody fires in the first eight seconds, so contact may be immediate.
+- **Cover.** Two fresh destroyers and three Thunderbolts arrive and hold for six seconds while the hit on Ivanova plays. The leader of the Thunderbolts can only be hurt by pilots (`sectorGuard`), and the step needs him down, so a pilot who never fires can’t hold it. Both destroyers need a mark, like the first pair. The fleet goes for the one that crippled Ivanova’s White Star, or for whichever is marked. At 35% hull the ship carrying the telepath becomes a disabled derelict. A big ship turns on a pilot who hits it from inside 1.5 km; the text says to mark from farther out.
 - **Withdrawal.** The surviving White Stars help the pilot clear the final wave of Thunderbolts. Ivanova’s confirmed jump opens the pod decision.
 - **Earned support.** After surrender at Proxima, Marrow Point joins via Sol’s gate, screens Ivanova against fighters and returns to the gate at withdrawal.
 - **Franklin is on Mars** (canon). He speaks by message from Mars in `pod` ("Get her to Medlab. I'll be on the next transport."). A medlab orderly takes the bay hail in `franklin` and the wake-up line in `home`.
+
+- **The flight home.** Marcus’s message about Ivanova comes 35 seconds into the flight and Sheridan’s own message as the ship passes Proxima, on both forks: who got him out, and that Bester had been controlling Garibaldi. They are no longer dock voices. Both failed endings tell the same news in their epilogue.
+- **Sheridan’s capture.** Every ending of 4.3 closes on it (his father, the bar on Mars, Garibaldi). Ivanova opens `muster` with it, and says why the White Stars are not the ones going for him.
+- **The fork flies in 4.5.** `franklin`: a Mars Resistance Starfury joins the transports. `corps`: one of the four Nightwatch hunters is recalled by Bester.
 - The pilot can tow the pod to Babylon 5 or hand it to Ninth Hour. The transport must emerge from the gate before the handoff. The return order completes only on a confirmed outbound crossing.
 - **`ch3.lane`'s stored value is `held`** (the card said `hold`).
 - **Failure.** Below 30% fleet strength in `line` or `cover`, or on timeout, the operation ends in `broken`. Full flagship strain in `cover` or `withdraw` leads to `overrun`. Retry re-enters the failed step.
 - **Balance target.** The staged check in `packages/sim/chapter4-battle.test.mjs` compares an idle pilot with a pilot who marks and fires. The latter should break the line and cover the withdrawal well inside the clock.
 - **Ivanova's registry window is not closed.** Her `untilFlag` would require every mention of her in the chapter 3 missions and the arcs to sit in a gated hail (`canon-speakers.test.mjs`). `canon.ivanovaWounded` is still set in `cover.enter`, and her 4.3 lines are gated on it.
 
-## Card: 4.3 Between the Darkness and the Light
+## Card: 4.4 Between the Darkness and the Light
 
 | Field | Value |
 |---|---|
@@ -85,7 +89,7 @@ Fight: the biggest battle in the game so far, and it can be lost. Six White Star
 
 | Option | Card | Consequence |
 |---|---|---|
-| ◇ Bring her to Franklin on Babylon 5 | 0 cr · ◇ · Franklin remembers | `franklin`: dock with the pod aboard. She chooses for herself when she wakes |
+| ◇ Bring her to Franklin on Babylon 5 | 0 cr · Civilian +8 · ◇ · Franklin remembers | `franklin`: dock with the pod aboard. She chooses for herself when she wakes |
 | ◆ Hand her to Bester's transport | +300 cr · ◆ · Alfred Bester remembers | `corps`: Ninth Hour takes the pod. The Corps says thank you |
 
 Why ◆ for Bester, although Bester helped Sheridan here. In canon Bester helps free Sheridan and wants the wired telepaths out of Clark's ships (among them Carolyn, whom he loves). Rescuing her is not the ambition; **custody** is: giving a telepath to the Corps serves the Corps' own agenda (camp rule: Psi Corps and Bester are ◆ "even when it is lawful or ordered", the same as `ch3-ship-of-tears/manifest/bester`). Handing her to a doctor who will let her choose serves the telepaths evading the Corps (◇, `psi_resistance`). Nobody in the scene is wrong; Bester's line is sincere.
@@ -113,8 +117,8 @@ Why ◆ for Bester, although Bester helped Sheridan here. In canon Bester helps 
   "nodes": {
     "muster": {"playerJob": "dialogue", "maxSeconds": 60},
     "leg": {"playerJob": "travel", "withoutPlayer": "success", "withPlayer": "success", "firstContactSeconds": null, "maxDeadAirSeconds": 90, "maxSeconds": 420, "threatOwner": "none"},
-    "line": {"playerJob": "destroy", "withoutPlayer": "failure", "withPlayer": "success", "firstContactSeconds": [ 10, 45 ], "maxDeadAirSeconds": 20, "maxSeconds": 420, "threatOwner": "shared"},
-    "cover": {"playerJob": "escort", "withoutPlayer": "failure", "withPlayer": "success", "firstContactSeconds": [ 0, 20 ], "maxDeadAirSeconds": 20, "maxSeconds": 240, "threatOwner": "player"},
+    "line": {"playerJob": "destroy", "withoutPlayer": "failure", "withPlayer": "success", "firstContactSeconds": [ 0, 45 ], "maxDeadAirSeconds": 20, "maxSeconds": 420, "threatOwner": "shared"},
+    "cover": {"playerJob": "escort", "withoutPlayer": "failure", "withPlayer": "success", "firstContactSeconds": [ 0, 20 ], "maxDeadAirSeconds": 20, "maxSeconds": 240, "threatOwner": "shared"},
     "withdraw": {"playerJob": "intercept", "maxSeconds": 240, "threatOwner": "shared"},
     "pod": {"playerJob": "choice", "maxSeconds": 60},
     "franklin": {"playerJob": "travel", "maxDeadAirSeconds": 90, "maxSeconds": 420},
@@ -132,9 +136,9 @@ Why ◆ for Bester, although Bester helped Sheridan here. In canon Bester helps 
   "missionId": "ch4-darkness-light",
   "memorableMoment": "Ivanova's challenge goes out on the open channel, your marks turn four black destroyers into targets, and then a beam goes through her ship and Marcus takes the conn while you keep the fighters off her.",
   "plants": [
-    {"flag": "ch4.darkness", "meaning": "the telepath from the destroyer's spine went to Franklin or to the Corps", "payoff": "planned ch5: 5.1 Brown Sector (she is among Byron's people or not), 5.3 ledger page 3"},
-    {"flag": "canon.ivanovaWounded", "meaning": "Ivanova's White Star crippled, Ivanova gravely wounded", "payoff": "closes Ivanova's live lines; 4.4 close (Marcus)"},
-    {"flag": "ch4.flagshipCovered", "meaning": "how close the fighters came to the drifting flagship", "payoff": "4.4 close: Marcus's last line"}
+    {"flag": "ch4.darkness", "meaning": "the telepath from the destroyer's spine went to Franklin or to the Corps", "payoff": "4.5 `chorus`: a Resistance Starfury helps (franklin) or one hunter is recalled (corps); ch5: 5.1 Brown Sector (she is among Byron's people or not), 5.3 ledger page 3"},
+    {"flag": "canon.ivanovaWounded", "meaning": "Ivanova's White Star crippled, Ivanova gravely wounded", "payoff": "closes Ivanova's live lines; 4.5 close (Marcus)"},
+    {"flag": "ch4.flagshipCovered", "meaning": "how close the fighters came to the drifting flagship", "payoff": "4.5 close: Marcus's last line"}
   ],
   "payoffs": [
     {"flag": "side.proxima", "from": "side-proxima", "how": "Marrow Point flies as earned support and Okafor speaks (`leg`)"},

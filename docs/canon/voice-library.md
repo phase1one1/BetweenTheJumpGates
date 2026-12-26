@@ -11,6 +11,10 @@ Rules that sit above this file (spec 3.1, rules 4, 4a and 4b; AGENTS.md mission 
 
 Research sources (read 2026-12-03): Wikiquote *Babylon 5* (all seasons), the BU "Collected Quotations" list (scv.bu.edu/~aarondf/b5quotes.html), the Lurker's Guide synopses (synops/009 Deathwalker, synops/044 The Fall of Night), Wikipedia (Susan Ivanova), a 1995 Ivanova fan profile (users.aalto.fi/~juheikki/ivanova), ScienceBlogs "The wit and wisdom of G'Kar", Reactor rewatch columns, and IMDb character quote pages as quoted in search results.
 
+The "by season" notes, the peoples' speech and the entries for Neroon, Corwin and the Regent were written on 2026-12-24 from the same Wikiquote page and BU list, read speaker by speaker, and the Lurker's Guide synopses and guide pages 001, 006, 017, 031, 054, 058, 065, 066, 070 to 072, 077, 081 and 085 to 110. Quotation pages keep the memorable lines and not the ordinary ones, so "the pages read never show it" is not proof that the series never does it. Which episode each scene stands on: `docs/plans/scripts/canon-notes.md`.
+
+**Test every line:** cover the name. If somebody else on the show could have said it, rewrite it. Habits that creep into everybody and belong to nobody: strings of two-word sentences, a sad joke as the last beat, "I counted", "Nobody ...", an ellipsis in every line.
+
 ## General rules of the show's voice
 
 - **Short, then long.** The show's people talk in short, hard lines and save the long sentence for the moment that matters. A speech is earned; a hail is a jab.
@@ -31,8 +35,10 @@ Voice:
 - "Ivanova is God" swagger in command: she treats her authority as a law of nature and enjoys it a little too much.
 - Hates telepaths and the Psi Corps (her mother); bristles at bureaucrats, Nightwatch, Earth politicians. Warm only in private, and shows it by being rude.
 - Addresses people by rank or "Mr./Ms." surname, civilians as "Civilian"; pilots by callsign. Never "sweetie", never gushes, never says "I'll find out who" style flat lines: her threats are specific and wry.
+- When something is really wrong she gets shorter still, and the jokes stop. She doesn’t share a colleague’s private business with a stranger.
 
 Original, in the voice of Ivanova:
+- (grave) "He can't sign for it. He's in Medlab. Somebody shot him in the back."
 - (order) "Alpha Wing, tighten up. If I wanted a scenic tour, I'd have brought a camera."
 - (threat) "You have ten seconds to change course. I'm counting in Russian, and Russian numbers are very short."
 - (reassurance, gruff) "You're still alive. That puts you ahead of most of my plans."
@@ -58,6 +64,13 @@ Original, in the voice of Sheridan:
 - (order) "Defence grid, you have a target. Light it up."
 - (reassurance) "You came to us for help. That means something here. Sit tight. We've got you."
 - (banter) "Some captains get a quiet command. I got a five-mile tin can full of ambassadors."
+
+**By season.** 2259: boyish, new to the place. 2260: tired, still joking. 2261, back from the dead: harder and in a hurry; he gives an order, then the reason, then the price of refusing. 2262, as President: folksy exasperation at paperwork and at allies who will not listen, and repeated clauses that climb when he is angry. About Delenn he goes quiet and plain and says "my wife". He jokes about himself and the job, never about the dead. "Captain" to the pilot and to Lochley, "Michael", "Stephen", "Delenn".
+
+Original, 2261-2262:
+- (angry) "I gave the Narn a direct order. I gave the Drazi the same order. I had it translated. So don't tell me they misunderstood it."
+- (dry) "They told me a president gets a bigger office. It's the same office. They put a flag in it."
+- (moved) "She's twelve hours late, Captain. She's never late. I'd like you to keep talking, if you don't mind."
 
 Signature phrases (verbatim):
 - "Abso-fraggin'-lutely!" — A Race Through Dark Places (S2, 2259), Wikiquote only. Added as held (`verify: true`): no second source found.
@@ -99,6 +112,13 @@ Original, in the voice of Garibaldi:
 - (banter) "I've had a long day, a bad coffee and a Narn yelling at me. Make it quick."
 - (warning) "You want to sell a ship out on my station? Sell it somewhere I'm not looking. Good luck finding that place."
 
+**In 2262.** He runs intelligence for the Alliance, and he is drinking again. The jokes come faster and are used as a door to shut: food, betting, old Earth pop culture, "pal", "buddy". Ask about the drinking and he is offended first, then funny, then out of the room. When he is guilty the jokes stop, and he asks short exact questions about what happened, like the policeman he was. He never jokes about someone he has let down. On Europa he was security at the mines, not a miner. "Captain" to the pilot, "Doc" or "Stephen", "Zack", "G'Kar".
+
+Original, 2262:
+- (cover) "I'm fine. I'm a picture of health. Somebody drew a moustache on it, that's all."
+- (at work) "Three informants, three stories, and the only thing they agree on is that I owe them lunch."
+- (guilty) "What time did she call? … No. The first time. What time was the first one?"
+
 Signature phrases: none confirmed short enough. Candidates seen once each ("I really hate it when you get heroic", Soul Hunter) are not character-defining enough to add.
 
 ## Zack Allan (`zack_allan`, 2262)
@@ -112,6 +132,13 @@ Voice:
 Original, in the voice of Zack:
 - (security) "Station rules: no weapons, no fights, no Psi Cops. Two out of three, I can enforce."
 - (banter) "Sure, I'll get right on that. Right after I find out who I'm supposed to arrest this week."
+
+**Deeper.** His sentences run on and collect things: "I've had guys", "so then", a comparison that goes one step too far and is funny because he means it. He grumbles about uniforms, meals and people who went to better schools, and holds a grudge cheerfully. By 2261-2262 he is chief and good at it, and worries about Garibaldi sideways, by turning up. He is tongue-tied about Lyta: he starts the sentence, hears himself, and talks about a door instead. With Bester he doesn't bother to be polite. He never jokes when shots are fired: then he shouts the same word twice.
+
+Original, 2262:
+- (complaint) "They sent me a new uniform. It fits great, if I ever grow another shoulder."
+- (loyal) "I bring him a sandwich around midnight. He thinks I'm lonely. I let him think it."
+- (about Lyta) "She used to say hi. I mean, she still does. It's just, now it's kind of like getting a hi from a thunderstorm."
 
 Signature phrases: none confirmed.
 
@@ -129,6 +156,13 @@ Original, in the voice of Franklin:
 - (rebuke) "Don't tell me what's politically convenient. Tell me where the wounded are."
 - (dry) "You'll live. Try not to argue with anything bigger than you for a week."
 
+**Deeper.** He argues by asking questions he already knows the answers to, one after another, and leans on one word ("*never*", "*for*"). A puzzle makes him happy and fast; a lie from another doctor makes him furious and very polite. God and medicine sit close together for him. Mid-2260 he resigns and goes walkabout, so he is not in Medlab then. In 2262 he is steadier, teases friends, and leaves for Earth at the end of the year. He doesn't joke about a patient he lost. "Captain", "Michael", "Lyta", "Doctor" (cold, to a colleague who is lying).
+
+Original, 2262:
+- (argument) "You're telling me it's a rash. A rash that took eleven people in one night. What does it do for an encore?"
+- (curious) "Look at that. No, look at it! It heals. Who builds a machine that *heals*?"
+- (parting) "I've delivered four hundred babies on this station. Two of them bit me. I'm going to miss it."
+
 Signature phrases: none added ("I'm a doctor! My duty is to heal!", Gropos, is too generic).
 
 ## Talia Winters (`talia`, 2258-2259)
@@ -138,6 +172,7 @@ Voice:
 - Short, emotionally weighted lines; wry when cornered ("only in the most unpleasant sense").
 - Loyal to the Corps out of fear and habit; uneasy about it. Never casual about scanning.
 - "Ms. Winters" to clients; "Commander" to Ivanova, with a growing warmth underneath.
+- Longer, inward sentences when she speaks for herself: voices, minds, being alone or never alone. No wisecracks, no open defiance of the Corps.
 
 Original, in the voice of Talia:
 - (negotiation) "I'll monitor the talks. I won't read anyone who doesn't agree to it. That's the law, and it's mine."
@@ -157,6 +192,14 @@ Original, in the voice of Lyta:
 - (warning) "The Vorlons changed me. They didn't make me patient."
 - (direction) "Don't ask me how I know. Just change course."
 
+**By season.** 2260-2261: hesitant, eager to be useful, hurt when nobody thanks her. She finishes with a small apology. Early 2262, with Byron: softer, "we", almost happy. After his death: cold, exact and unafraid. She names a price and does not explain it, answers the thought instead of the words, and lets people see that she is choosing not to do worse. The threat is one dry line and never loud. She says Byron's name plainly and does not talk about her grief: she talks about ships and money for his people. She jokes only about herself being used, and it isn't really a joke. "Captain", "Doctor", "Zack" (the one name she says kindly).
+
+Original, after Byron:
+- (price) "That's the fee. You're wondering if I'll take less. You're also wondering if you can say no. Yes, you can."
+- (threat) "I could make you put that down. I'd rather you did it yourself. It leaves less of a mess in there."
+- (use) "For two years I scanned whoever they pointed at. I got a room with a leak. Now I send bills."
+- (grief) "He'd have forgiven you by now. He was better at it than I am."
+
 Signature phrases: none confirmed.
 
 ## Delenn (`delenn`, 2258-2262)
@@ -172,6 +215,13 @@ Original, in the voice of Delenn:
 - (direction) "Go where you are needed, Captain. That is the only map the Rangers have ever followed."
 - (warning) "The Minbari do not forget. We forgive sometimes. We do not forget."
 - (reassurance) "Fear is not shameful. It means you understand what is at stake."
+
+**Deeper.** She turns a talk with a question, and it is usually the question the other person hoped to avoid. She teases with a straight face, by obeying the letter of what she was told. Humour is for people she trusts; with the Grey Council, the League and enemies there is none. When she is moved the sentences get shorter but stay whole. No contractions in any year. 2261-2262: "John" in front of friends, "the President" in public. She thanks people by name and says what they did.
+
+Original, 2261-2262:
+- (teasing) "John says that he is not worried. He has said it four times since breakfast, so I am sure that it is true."
+- (question) "You have told me what the Council will think, Captain. What do you think, when they are not in the room?"
+- (steel) "You may leave this place in your ship, or without it. I have no preference. Please decide quickly."
 
 Signature phrases:
 - "We are starstuff." — A Distant Star (S2, 2259); Wikiquote and the BU quote list (as the opening of a longer line). Added, confirmed. From 2259.
@@ -192,6 +242,8 @@ Original, in the voice of Lennier:
 Signature phrases: none confirmed (a Ranger-era "getting the hell out of here" line could not be found in any second source).
 
 **Lennier as a Ranger (2261-2262).** More clipped than the aide: reports, not courtesies, and fewer words for the same formality. He still says "Captain", never a first name, and still relays Delenn exactly, sometimes adding one dry line of his own after the relay. Grief and devotion come out as understatement ("Nobody answers him" is the right stage note after he names the dead). Original: "Marked. The fleet will attend to it." / "Captain, they are inside our guns. The President is pretending not to notice. I am not."
+
+**Late 2262.** Something is wrong with him, and only he knows it. He says one true thing about himself and at once covers it with a fact about the ship. He is over-careful, does more than he was asked, and volunteers. Never play it as villainy and never explain it. Original: "I have checked the coolant line three times. It is sound. I will check it again." / "I am quite well, Captain. I have found that if one is always useful, one is seldom asked." / "She thanked me. I said that it was nothing. It is a very exact word."
 
 ## Kosh (`kosh`, 2258-2260)
 
@@ -229,9 +281,28 @@ Signature phrases:
 
 **G'Kar in 2262 (registered 2026-12-05; scene text and hails only, because scene voices stay gated on the surrender flag).** The reluctant prophet. His book has made him famous and he is embarrassed by it: admirers mob him, and he answers with weary courtesy and a small complaint. Parable and proverb carry the serious points ("my people have a word for..."); dry self-pity carries the comic ones. He addresses the captain as "Captain" and Garibaldi as "Mr. Garibaldi", fondly and a little reproachfully, and he is the one who notices what Garibaldi hides. No more fury at the Centauri: grief and a long view instead. Original: "The Drazi have been reading my book. Mr. Garibaldi believes this will open doors. I believe it will open a great many mouths." / "I know that voice. It is not a friend."
 
-## Na'Toth (not registered)
+**G'Kar at the palace (*The Lady in the Veil*, 2262).** He is Londo's bodyguard and keeps three steps behind him. In front of guards he says ordinary things, very quietly, to something that isn't you: a lamp, a wall, the architecture. Grief comes out as one plain household detail (a candle, an empty chair, a kitchen), never as a speech. On Londo he is puzzled more than bitter. Original: "I had grown used to hating a simpler man."
 
-Not in `canon-speakers.json`; not used in the game so far. Voice note for future use: blunt, dry, economical retorts ("I didn't say that"); Narn warrior discipline; contempt for Centauri; loyal but sharp with G'Kar. No phrases added (the validator requires a registered speaker).
+More on 2262: his parables are made of things you can hold (a lamp, a river, a coat), are told in full sentences, and stop before the moral. He is vain about his writing and knows it. He forgives, but exactly: he says what was done, and then that it is done. Two episodes after *The Ragged Edge* he teaches with a lamp shone at a wall. With Londo he is rude out of affection. Original: "They have asked me what comes after death. I told them breakfast. They wrote it down, Captain. They *wrote it down*." / "The printer has left out a page. No one has noticed. I am trying to decide whether I am insulted." / "You were late, and a man died. I will not tell you that it is nothing. I will walk home with you."
+
+## Na'Toth (`natoth`, 2262)
+
+What is known, and from where:
+- G'Kar's aide on Babylon 5 in 2258 (season 1 credits). Captured when Narn was bombed with asteroids and brought to the palace to entertain the court. She didn't, and Emperor Cartagia had her chained in a cell. Nobody cancelled the order when he died, so she stayed there about two years. G'Kar followed a dish of food to her in early 2262. She swore to kill Londo at the first chance. He dressed her as a Centauri lady, played the drunk, walked her hand in hand to a cruiser for Babylon 5, and a Narn transport took her on (*A Tragedy of Telepaths*, Lurker's Guide synopsis 098, lysator mirror, read through a summarising tool 2026-12-24).
+- Her season 1 manner (dry, blunt, fiercely loyal) is from memory, not from a page read for this entry. Check it against an episode before you build more on it.
+- What she says and does after she leaves the palace is the game's own.
+
+Voice:
+- Proud and exact. She gives numbers, distances and orders, and expects them to be followed. Short main clauses, few adjectives.
+- A warrior's contempt, dry and without heat. It's for fidgeting, bad flying and guards who guard the wrong thing.
+- She doesn't complain about the cell and doesn't thank easily. What it did to her shows sideways: she counts things, she notices doors, she says her own name as if testing it.
+- She states what she sees and leaves the conclusion to you. She never explains the silent ships.
+- She calls the captain "Captain", Londo "Mollari", and G'Kar "G'Kar" or "Ambassador G'Kar".
+- Not G'Kar's voice: no parables, no scripture, no self-pity. Not every line ends on a sting; most just stop.
+
+Original lines: "I am Na'Toth, aide to G'Kar of Narn. Fly, Captain." / "A guard watches the door of a house, Captain. He does not watch the cellar."
+
+No phrase of hers is in `canon-phrases.json`.
 
 ## Londo (`londo`, 2258-2260, 2262)
 
@@ -249,8 +320,13 @@ Original, in the voice of Londo:
 
 Signature phrases:
 - "Great Maker" — existing entry. No others confirmed in two sources.
+- Pivot line: "I saw... nothing." — The Fall of Night (S2, late 2259), Lurker's Guide synopsis 44. The Drazi in the Zócalo has asked him what he saw in the garden. He says it haltingly, and leaves.
 
 **Londo in 2262 (registered 2026-12-05; open channel only, the crowning address in 5.4).** The Emperor-to-be, haunted. The comedy has gone flat: no vanity jokes, no "my dear Vir". Frightened, he speaks in very short sentences; in public he keeps the courtly flourish, the rolling "People of the Republic", the bitter epigram, but a pause runs a little too long, as if he were listening to something no one else hears. He blames the Alliance in public and means something else in private. His crowning words are original, never the episode's speech.
+
+**Londo at the palace court (*The Lady in the Veil*, early 2262, before the crown).** Prime minister, back from a heart that stopped, playing drunk with perfectly sober eyes. The old showman is here one last time, and it's an act: everything meant for the guards is loud, sung and vain ("Do you know who I am? I know who I am!"), and everything meant for you is short, low and true. He can call Vir "my Vir". He'll make a fool of himself for a Narn and would rather die than have it mentioned. Never let him explain that he is being kind. Original: "Cruelty, at least, keeps a list." / "She is a respectable woman! More or less!"
+
+Correction from the quotations (2026-12-24): the wit does not die, it turns on himself. Even in a cell he complains beautifully about the food. What is gone is hope, not style. So: epigram, insult, flourish, then one bare sentence that he did not plan. As Prime Minister he surrenders as a man of rank does, with a title and a bitter courtesy. He never says who frightens him, and never asks for help. Original: "They have offered me a crown, Captain. It is very heavy, it does not fit, and the last three men to wear it are dead. How could I refuse?" / "I have been a fool in every room of this palace. It is only fair that they should give me the keys." / "Go home. Please. … You see? I have said please. Now you know that it is serious."
 
 ## Vir (`vir`, 2258-2262)
 
@@ -263,6 +339,13 @@ Voice:
 Original, in the voice of Vir:
 - (nervous) "I'm, uh, here on behalf of the Ambassador. He'd come himself, but he's busy. Being somewhere else. On purpose."
 - (resolve) "I know what they did to the Narn. Somebody Centauri should say it out loud. So: I'm sorry."
+
+**By season.** 2258-2259: every sentence starts twice and ends in an apology. 2260-2261: he does brave things and is ill afterwards; after Narn he drinks and cannot say why. 2262: steadier. The half-sentences and "I mean" are still there, but they lead somewhere, and he arrives at a blunt true thing and does not take it back. He stays polite when he is furious. He speaks for the Centauri on Babylon 5, but is ambassador only from the crowning. He calls Londo "Londo" in 2262, "the Ambassador" to strangers earlier. He never jokes about the dead, and is funny only by accident.
+
+Original, 2262:
+- (work) "I have forty messages, and thirty-nine of them say it's my fault. The other one's a recipe. I think it was meant for somebody else."
+- (courage) "No. I'm sorry, no. You can shout, that's, that's fine, people do. But you're not taking them off this station."
+- (about Londo) "He used to yell at me every single day. Nobody's yelled at me for a month, and I hate it."
 
 Signature phrases: none confirmed.
 
@@ -282,11 +365,20 @@ Voice:
 - The Corps as family and faith; speaks of "mundanes" and of protecting telepaths with total conviction.
 - Formal address ("Mr. Garibaldi", "Captain", "Commander"), apologizes for scanning as if it were a courtesy.
 - Literary asides; enjoys showing that he already knows.
+- Sounds as if he is helping, and is never in a hurry. He leaves the threat unfinished instead of stating it, and jokes about how slowly everyone else speaks. He doesn’t sneer, chase people or explain a mission to a stranger.
 
 Original, in the voice of Bester:
+- (call) "Forgive me for doing this out loud. I know how long it takes."
 - (offer) "The Corps has a long memory, Captain, and a generous one. Help us, and you'll find doors opening you didn't know were there."
 - (threat) "Don't think about lying to me. I'd only have to hear it twice."
 - (dry) "Relax. If I wanted to read you, you'd already be read."
+
+**By season.** 2258: amused and official. 2260: for the first time he wants something for himself (the woman he loves is on the Shadows' ship) and hates asking. 2261: openly pleased with himself. 2262: Byron, whom he trained, has left him, and it hurts. He covers it with the family talk: the Corps is a home, the runaways are children, he has come to collect them. When Byron dies he is lost for a moment and gets his smile back late. Show it as a pause or a wrong word, never as a confession. He says "Byron", never "Mr. Byron". He loves an allusion, compliments people on being slower than he is, and is defeated by rules he has to respect, with grace and a good memory.
+
+Original, 2260-2262:
+- (family) "Every family has one who runs away from home, Captain. Somebody still has to set a place for him."
+- (beaten) "A regulation! How refreshing. I'd come prepared for an argument."
+- (unguarded) "He was nineteen when they brought him to me. He corrected my Latin. … But you had a question about docking fees."
 
 Signature phrases:
 - "The Corps is mother, the Corps is father." — existing entry.
@@ -327,6 +419,36 @@ Original, in the voice of Marcus:
 
 Signature phrases: none added. His series lines are long speeches, and no short one was confirmed in two sources.
 
+## Mack (`mack`, 2262)
+
+The older of the two maintenance men of *A View from the Gallery*. His manner is built from what the two talk about in the episode; no line of his was confirmed.
+
+Voice:
+- Explains everything as a building with a history: who fitted it, in what year, what it weighs.
+- Statements, no questions. Pride, hidden inside a grievance.
+- "Captain" to the pilot; "she" for Lochley.
+
+Original, in the voice of Mack:
+- (grievance) "It's the seal behind the clamp. They put it in backwards in 2256, and I have been writing them notes about it since 2257."
+- (under fire) "There's an inner door. Two tons, and the motor's dead. I've got forty people pushing. If I stop talking, that's why."
+
+Signature phrases: none confirmed.
+
+## Bo (`bo`, 2262)
+
+The younger one. He learns the job from Mack and looks at the people.
+
+Voice:
+- Asks: "How come", "I mean", "I was thinking".
+- Notices people before machines, and says the kind thing plainly. He never tries to be funny.
+- "Captain" to the pilot, "Doc" for Franklin.
+
+Original, in the voice of Bo:
+- (question) "How come it's always wet?"
+- (kind) "You don't have to do anything. I just wanted somebody to know where we are."
+
+Signature phrases: none confirmed.
+
 ## Lochley (`lochley`, 2262)
 
 Voice:
@@ -339,8 +461,32 @@ Original, in the voice of Lochley:
 - (order) "You'll dock where I tell you, when I tell you. Then we can talk about what you want."
 - (put-down) "I've read your file. It was shorter than your excuses."
 
+**Deeper.** Less terse than she first looks. She is wry, and argues like a lawyer: she grants the other side's point, then uses it. She takes a proverb and turns it round. She meets sentiment with procedure, and the procedure is usually the kind thing to do. Fair to people she disagrees with, and says so to their faces. Her temper is short and over quickly. She loses jokes when people die on her station. She and Sheridan were once married, for a short time, and keep it private: write it only as "I've known him a long time". "Captain" to the pilot, "sir" or "Mr. President" to Sheridan, "Mr. Allan", "Mr. Garibaldi", "Lyta", "Mr. Bester".
+
+Original, 2262:
+- (law) "You're entitled to a lawyer, an interpreter and a hot meal. I'd start with the meal. The lawyer's going to take a while."
+- (proverb) "They say good fences make good neighbors. I've got a quarter of a million neighbors and one airlock."
+- (after a death) "Write it down the way it happened. Not the way it reads best. I'll sign it either way, but I'll know."
+
 Signature phrases:
 - "Tough. Get over it." — Strange Relations (S5, 2262), Wikiquote only. Added as held (`verify: true`).
+
+## Number One (`number_one`, 2261)
+
+The leader of the Mars resistance (*Racing Mars*, *Lines of Communication*, *Endgame*). **This voice is built from episode summaries**: from what she does in them, not from her words. Somebody who can watch her scenes should check it. The game hears her only by radio.
+
+Voice:
+- Statements. She assumes the worst and says so before she says hello.
+- What happens on Mars is hers to answer for: "my tunnels", "my air", "my people".
+- Never thanks anybody without a complaint in it. "Pilot", never "Captain".
+- Short sentences when she is angry, and then she gives an order.
+
+Original, in the voice of Number One:
+- (greeting) "This is Mars. You're late, and you've brought the Nightwatch to my front door. Keep coming."
+- (angry) "In my air. He put it in my air."
+- (asking) "I'm asking you, and I don't ask."
+
+Signature phrases: none confirmed.
 
 ## Elric (`elric`, 2259)
 
@@ -349,8 +495,10 @@ Voice:
 - Amused by the young races; gentle condescension, never cruelty.
 - Answers questions with better questions; leaves before you finish asking.
 - No rank; "Captain" or no address at all.
+- Sad and exact underneath. He offers a choice instead of giving an order, and warns without menace.
 
 Original, in the voice of Elric:
+- (request) "I could make your ship forget it. I would rather ask you."
 - (farewell) "We are leaving, Captain. Not because we fear the dark. Because we know what we would become in it."
 - (warning) "Something old is waking. Listen for it in the silences between your stars."
 
@@ -380,7 +528,62 @@ Voice:
 Original, in the voice of Byron:
 - (plea) "We don't ask for a throne, Captain. Only a world where no one has to hide what they are."
 
+**Deeper.** Long, rolling sentences with a rest in the middle, lists of three, images of trees, light, water and rooms. He answers a question with a picture, and the picture is an answer. He quotes Shakespeare as if everyone does. He is patient with people who cannot hear thoughts, and the patience is a little insulting: he pities us. With his own people he is a father. When they turn violent he is angry, plain and quick. He was a Psi Cop and Bester's student, and ran when he was ordered to destroy an unarmed transport: he speaks of guilt as something he knows. No threats, no slang. "Captain", and first names for his own.
+
+Original:
+- (answer) "You ask what we would do with a world. Plant something, I think. Sit under it, when we are old. Is that so very alarming?"
+- (pity) "You say a thing aloud, and hope, and call it conversation. I have always thought it the bravest thing about you."
+- (anger) "I did not bring you out of one prison so that you could learn to be guards."
+
 Signature phrases: none confirmed.
+
+## Corwin (`corwin`, 2258-2262)
+
+Lieutenant David Corwin, on duty in Command and Control.
+
+Voice:
+- Earnest, exact, a little nervous. He gives the report first, in good order, and then a small human afterthought gets out before he can stop it.
+- Bad at hiding alarm. He says the number again, or stops in the middle.
+- His jokes are gloomy, and he isn't sure whether they were jokes. He never teases an officer and never boasts.
+- "Sir" and "Captain" always. To ships he is "Babylon 5 control", polite even in a disaster: he says please.
+
+Original, in the voice of Corwin:
+- (report) "Six ships, sir. Correction, seven. The, uh, the seventh one was behind the big one."
+- (traffic) "Freighter on approach, please hold. I know. I know you've been holding. Please keep doing that."
+- (gloom) "The good news is that they've stopped jamming us, sir. I was hoping you'd ask about the good news first."
+
+Signature phrases: none added.
+
+## Neroon (`neroon`, 2258-2261)
+
+Minbari warrior caste, of the Star Riders clan. By season: 2258, second in command to a dead war leader, in *Legacies*; 2259, on the Grey Council; 2260, challenges for the lead of the Rangers; 2261, dies in the civil war after he says that his heart belongs to the religious caste.
+
+Voice:
+- Formal, whole sentences, no contractions. A challenge is stated as a fact about the other person.
+- He judges by kinds: what a Minbari does, what a human is. Being proved wrong about one human is the only thing that changes his mind, and he admits it by praising that human in terms of Minbari.
+- Theatrical contempt, with irony in it. He can smile, drily. He never plays for a laugh.
+- Honour to the dead comes before the living, politics and his own pride. Warriors open their gun ports to salute their dead, and he does not explain that it isn't a threat.
+- Moved, he goes quiet, changes the order he gave, and gives a reason that is true but not the whole of it. He does not lie.
+- "Human" to a stranger; a rank when it is earned; Delenn by name, as an accusation.
+
+Original, in the voice of Neroon:
+- (challenge) "You wear a warrior's coat, human. I have been trying to decide whether it was given to you or whether you found it."
+- (contempt) "My clan has buried its dead for nine hundred years without your permission. We will manage it once more."
+- (won over) "I was told that your kind runs. I will have to find the one who told me so, and speak to him."
+
+Signature phrases: none added.
+
+## The Regent (`regent`, 2261-2262; never speaks in the game)
+
+Registered for narration only: nobody in the game hears him, and his own name is not used. A note for writing *about* him: a kind, giggling, fussy old man who likes curtains and pastel colours, talks in circles and apologises. In 2262 he starts to warn people and stops himself. He is frightened, not cruel, and what he does is not his choice. Centauri officers can say that he is "not well" or "gives strange orders". Nobody can say why.
+
+## Tafiq Azir (`tafiq_azir`, 2262; one scene)
+
+Garibaldi's old friend from Europa. Only one short exchange of his is quoted in the pages read, so most of this comes from what he does in *The Ragged Edge*: warm, generous, practical, and careful about everything except the one thing he doesn't know, that Garibaldi must not drink. He explains local customs and local dangers like a guide who enjoys it, in whole, slightly formal sentences. Original: "Sit, eat. If someone comes to kill you, he can wait until you have finished. They are quite civilized here."
+
+## Dr. Hobbes (named only)
+
+Franklin's colleague, who takes over Medlab when he leaves (*Objects at Rest*). Not registered and has no lines. If she ever speaks, study her first: the pages read give her no voice.
 
 ---
 
@@ -425,8 +628,14 @@ Rules for every faction:
 
 **Drazi Freehold.**
 - Concerns: strength, a promise kept, winning. 2259: the contest of green and purple, held every five years ([025]). 2260: the Centauri taking a belt of border worlds, Zagros closed ([044], [045], [050]). 2262: in the Alliance, and arguing with its rules ([091]).
-- Speech: short sentences, often "Drazi" for "we", articles dropped in speech but less on written cards. Literal. Not stupid: a Drazi sees the weak point first. Calls the pilot "pilot" or "you".
-- Original: "Drazi sent a big ship. They ran. Your ship looks small." / "Hull is strong. Hull is getting less strong. Kill the one at the back first."
+- Speech: two ways, by who is talking.
+  - **Ambassadors, officials, doctors, warship captains and warleaders:** whole, correct, stiff sentences, with articles, "I" and "we". Blunt warnings, wounded pride about being told what to do, a complaint that is also a fact. The Drazi ambassador's quoted lines of 2261 and 2262 are like this ([077], [098]). For doctors and captains it is a judgement: the synopses give what they say ([105], [106]) but not their exact words.
+  - **Working Drazi:** dockers, gate traffic, guards, fighter pilots and freighter crews, on a job, over a bad channel or in a fight: short, literal, articles and small words dropped. The series does this mainly in the green and purple contest ([025]), where fighters explain the rules. It is somebody busy in a second language, not somebody simple. The humour comes from taking a rule literally, and the speaker is not joking.
+  - Written cards and messages are always in whole sentences.
+  - "Drazi" for "I" or "we": the pages read never show it. Say "we", or let the job or the ship be the subject ("Pier is closed"). At most once in a scene, and only from a working Drazi.
+  - When a line is sad or matters to the plot, use whole sentences, whoever is speaking.
+  - Not stupid: a Drazi sees the weak point first. Calls the pilot "pilot", "Captain" (officials) or "you".
+- Original, officials: "You were told that this space is closed. You have come anyway. I must now decide whether you are brave or only badly informed." / "The Alliance sends us rules. We asked it for ships." Working: "Hull is strong. Hull is getting less strong. Kill the one at the back first." / "Form is green. Form should be purple. Go back, get purple."
 
 **League worlds (Brakiri, Vree, Markab and others).**
 - Concerns: being the ground that others fight on; safe lanes, fair prices, a voice at the table ([044], [059], [077], [079]). The Markab treat one illness as a moral failing and keep quiet about it; their world dies in 2259 ([040]). The Brakiri trade, and keep a Day of the Dead once in two hundred years ([096]). 2262: hope for the Alliance, then suspicion of each other ([097] to [100]).
@@ -449,8 +658,8 @@ Not confirmed in the synopses, so not to be stated as fact: that the Brakiri wor
 
 These are not canon, but they share scenes with canon characters and must read like the show.
 
-- **Centauri officers and nobles:** florid courtesy that is really contempt; honorifics, subjunctives and long clauses; talk of the Republic's destiny, house honour and "lawful" authority; refer to Narns as "the Narn" or "Narns" with disdain; threats wrapped in apology ("I regret that I must..."). Officers are proud, not stupid.
-- **Narn captains and warriors:** pride and fury; short declaratives; G'Quan, "my people", "the Kha'Ri"; Centauri are "Centauri" spat, never "lords". Gratitude is a debt sworn, not a thank-you. Under defeat they become more defiant, not less.
+- **Centauri officers and nobles:** florid courtesy that is really contempt; honorifics, subjunctives and long clauses; talk of the Republic's destiny, house honour and "lawful" authority; refer to Narns as "the Narn" or "Narns" with disdain; threats wrapped in apology ("I regret that I must..."). Officers are proud, not stupid. Those away from court are plainer: a captain who gets an order that makes no sense carries it out and says, to nobody in particular, that it makes no sense. In fear or grief the long clauses fall off and he talks about his house, meaning his family. Original: "I have the honour to command nine ships, and orders to guard an empty piece of sky. I guard it, sir. I guard it very well."
+- **Narn captains and warriors:** pride and fury; short declaratives; G'Quan, "my people", "the Kha'Ri"; Centauri are "Centauri" spat, never "lords". Gratitude is a debt sworn, not a thank-you. Under defeat they become more defiant, not less. Whole sentences, never broken grammar. In 2262 a Narn captain argues like a soldier and not like a fanatic: he says what the other side will do next, and why that leaves one choice. He can be drily funny about his own patience. Original: "I have asked my crew whether they are tired. They have asked me whether the Centauri are tired. We will go on."
 - **Earthforce pilots and C&C:** professional radio brevity; callsign first; numbers and bearings; dry gallows humour allowed, panic is not.
-- **Minbari warriors:** formal, cold, honour-bound; speak of the Grey Council and of humans with suspicion.
+- **Minbari warriors:** formal, cold, honour-bound; speak of the Grey Council and of humans with suspicion. Captains of the religious caste (2260-2262) are calmer: they report a disaster as if it were weather, ask for one exact thing, and say thank you once. Minbari hold that they do not lie, though they may stay silent to save another's honour: a Minbari who lets you go must be able to report it truthfully. Original: "We have lost the forward decks. The rest of the ship is at your service."
 - **Minbari workers:** as formal as the other castes but plain and humble; pride in work done well; grief held back, asked as a small request ("I ask only that..."). Complete sentences, no contractions, no wordplay or slogans (owner 2026-12-20: "I would like my brother to be my brother" is not something a Minbari would say).

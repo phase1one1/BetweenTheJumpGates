@@ -53,7 +53,8 @@ test('overdrive: sooner to the first trigger pull from outside firing range, to 
   const cases={
     target:[{groups:[{name:'bad',hullId:'cargo',position:[0,0,6000],idle:true}]},'fireAt'],// Start beyond the courier's extended reach so closing speed matters.
     rejoin:[{wardGroup:'ward',groups:[{name:'ward',hullId:'cargo',position:[0,0,4500],hostile:false},{name:'far',hullId:'cargo',position:[0,0,-9000],idle:true}]},'wardReachedAt'],
-    escape:[{goal:[0,0,5000],escape:true,groups:[{name:'bad',hullId:'starfury',count:2,position:[0,0,-1200]}]},'goalReachedAt']
+    // A long run: out of the hunters’ reach this pilot moves power from engines to shields, which hides the gain over 5 km.
+    escape:[{goal:[0,0,9000],escape:true,groups:[{name:'bad',hullId:'starfury',count:2,position:[0,0,-1200]}]},'goalReachedAt']
   };
   for(const [name,[options,key]] of Object.entries(cases)){
     const run=overrides=>[1,2,3].map(seed=>bench({skill:'average',seed,overrides,seconds:60,...options,until:out=>out[key]!==undefined}));

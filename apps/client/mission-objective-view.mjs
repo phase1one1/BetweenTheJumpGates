@@ -1,6 +1,7 @@
 // What the flight mission panel says about the active node's time limit and objectives. The server decides (timeLeft, timerHeld and each
 // objective row's line and status in missionSystem.active); this only words them.
 import {setText} from './dom-text.mjs';
+import {sceneWaitingText} from './mission-guidance.mjs';
 
 export const CLOCK_WARNING_SECONDS=60;
 
@@ -9,13 +10,13 @@ export function clockText(seconds){
   return Math.floor(whole/60)+':'+String(whole%60).padStart(2,'0');
 }
 
-// The countdown line, or null when the node has no time limit. A clock that waits for arrival says so and does not warn.
+// The countdown line, or null when the node has no time limit. A node can name its own clock (`clockLabel`: "Arrives in"). A clock that waits for arrival says so and does not warn.
 export function clockView(row,charges,traffic){
   if(!row||!Number.isFinite(row.timeLeft)||!['active',undefined].includes(row.status))return null;
-  if(row.timerHeld)return {text:'Time limit '+clockText(row.timeLeft)+' · starts when you arrive',warning:false};
+  if(row.timerHeld)return {text:'Time limit '+clockText(row.timeLeft)+' · starts when you '+(row.timerStarts==='flight'?'lift off':'arrive'),warning:false};
   const platforms=chargingPlatforms(row.runId,charges,traffic);
   if(platforms.length)return {text:'Grid fires in '+clockText(row.timeLeft),warning:row.timeLeft<=CLOCK_WARNING_SECONDS,platforms};
-  return {text:'Time left '+clockText(row.timeLeft),warning:row.timeLeft<=CLOCK_WARNING_SECONDS};
+  return {text:(row.clockLabel??'Time left')+' '+clockText(row.timeLeft),warning:row.timeLeft<=CLOCK_WARNING_SECONDS};
 }
 
 // The deadline belongs to the objective. The beam animation can finish earlier.
@@ -35,18 +36,51 @@ function chargingPlatforms(runId,charges,traffic){
   return Array.from(labels,([label,n])=>n>1?label+' ×'+n:label);
 }
 
+const openRun=row=>!!row&&row.joined!==false&&!['success','failure'].includes(row.status);
+const countsDown=row=>!!clockView(row)&&!row.timerHeld;
+// The most pressing first: the shortest running clock, then those without one.
+const byUrgency=(a,b)=>(countsDown(a)?a.timeLeft:Infinity)-(countsDown(b)?b.timeLeft:Infinity)||0;
+
+// The alert banner. It speaks for the tracked mission. Another joined mission is only named, with its clock, unless under a minute is left or nothing is
+// tracked: then its alert shows in full. `panelHidden`: the flight panel's own step and clock are out of sight
+// (docked, or behind a dialog), so the banner carries the tracked mission's.
+export function alertView(model,{panelHidden=false}={}){
+  const tracked=openRun(model?.active)?model.active:null;
+  const all=model?.policyVersion===2?(model.activeRuns??[]).filter(openRun):tracked?[tracked]:[];
+  const away=row=>row.scene?.here?'':sceneWaitingText(row);// at the berth the scene itself is on screen
+  const step=row=>[row.instruction||row.next,away(row)].filter(text=>typeof text==='string'&&text).join(row.instruction?' ':'. ');
+  const message=row=>typeof row.alert==='string'&&row.alert||(row===own&&panelHidden&&(countsDown(row)||away(row))?step(row):'');
+  const own=all.find(row=>row.runId===tracked?.runId);
+  const waiting=all.filter(row=>row!==own&&(row.alert||countsDown(row))).sort(byUrgency);
+  const lead=own?message(own)?own:undefined:waiting.find(row=>row.alert);
+  const clock=lead&&(panelHidden||lead!==own)?clockView(lead):null;
+  const others=waiting.filter(row=>row!==lead),next=others[0],soon=next&&clockView(next);
+  return {
+    text:lead?lead.title+' · '+message(lead):'',
+    clock,
+    also:next?['Also: '+next.title,soon?.warning&&next.alert,soon?.text,others.length>1&&others.length-1+' more in the Journal'].filter(Boolean).join(' · '):'',
+    alsoWarning:!!soon?.warning
+  };
+}
+
+const isOptional=item=>String(item.id).includes(':optional:');
 function hudObjectives(row){
   if(row?.objectiveType==='choice')return [];
-  return (row?.objectives??[]).filter(item=>!String(item.id).includes(':optional:'));
+  return (row?.objectives??[]).filter(item=>!isOptional(item));
 }
+const optionalRows=row=>row?.objectiveType==='choice'||row?.joined===false?[]:(row?.objectives??[]).filter(isOptional);
+// The ships an open optional objective is about: the HUD always names their markers in full, on screen and at its edge.
+export const optionalTargets=row=>optionalRows(row).filter(item=>item.status==='active'&&item.targetId).map(item=>item.targetId);
 
 // One grid gets the dedicated meter. Other objectives and older runs keep their text.
 const gridObjective=rows=>rows.find(item=>item.showProgressOnHud && Number.isFinite(item.grid?.percent) && typeof item.grid.label==='string' && item.grid.label.trim());
 
 export function checklistView(row){
   const rows=hudObjectives(row),meter=gridObjective(rows);
-  const list=rows.filter(item=>item!==meter && (rows.length>1||item.showProgressOnHud))
-    .map(item=>({done:item.status==='complete',text:item.showProgressOnHud?item.progress:item.line||item.text}));
+  const list=rows.filter(item=>item!==meter && (rows.length>1||item.showProgressOnHud||item.showLineOnHud))
+    .map(item=>({done:item.status==='complete',text:item.showProgressOnHud?item.progress:[item.line||item.text,item.showLineOnHud&&item.note].filter(Boolean).join(' · ')}));
+  // An optional objective is listed from the moment it opens, with its pay, and stays ticked or struck out until the step ends.
+  for(const item of optionalRows(row))list.push({done:item.status==='complete',...(item.status==='failed'&&{lost:true}),text:item.text+(item.credits?' · '+item.credits+' cr':'')});
   if(row?.failureReason)list.unshift({failed:true,done:false,text:row.failureReason});
   return list;
 }

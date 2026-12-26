@@ -12,9 +12,9 @@ import {cruiseMotion} from './formations.mjs';
 import {stepStance} from './fleet-stance.mjs';
 import {opposingFactions} from './faction-war.mjs';
 import {routeScene} from './route-clashes.mjs';
-import {routeMusterActive} from './route-battle-state.mjs';
 import {resolveSystemAuthority} from './system-authority.mjs';
 import {advanceClashes,advanceStandingWave,alertPatrols,ensureStandingPatrols,loiter,retreat,waveContact} from './fleet-ops.mjs';
+import {exitStatus} from './fleet-withdraw.mjs';
 import {advanceFleetTrafficWindow,consumeFleetTrafficWindow,fleetTrafficAdmission} from './fleet-traffic-budget.mjs';
 import {acquirePilotTarget} from './npc-engagement.mjs';
 import {planPatrolResponse,patrolOrder} from './patrol-response.mjs';
@@ -479,9 +479,6 @@ export function advanceFleets(world,dt,moveAlertTraffic,followRoute,speedLimitOf
   const targetById=new Map(); // the first craft with an id, as find() would give
   for(const other of fleetTargets)if(!targetById.has(other.id))targetById.set(other.id,other);
   for(const wave of [...world.fleetWaves]) {
-    // Hold the formations and their ward in the opening disposition until a
-    // pilot closes to visual contact, or any participant takes fire.
-    if(routeMusterActive(world) && wave.clashId===world.clash.count)continue;
     if(wave.shadowAmbush){
       const craft=wave.members[0];
       wave.shadowAmbush.seconds=(wave.shadowAmbush.seconds??0)+dt;
@@ -505,7 +502,7 @@ export function advanceFleets(world,dt,moveAlertTraffic,followRoute,speedLimitOf
       moveAlertTraffic(world,craft,dt);
       continue;
     }
-    const hasCarrier=!isRouteFleetWave(world,wave)&&wave.members.some(ship=>fleetFits[ship.hullId]?.fighterComplement||ship.carrierSlot!==undefined);
+    const hasCarrier=!wave.exit&&!isRouteFleetWave(world,wave)&&wave.members.some(ship=>fleetFits[ship.hullId]?.fighterComplement||ship.carrierSlot!==undefined);
     const departing=hasCarrier&&!wave.standing&&(wave.gatePhase==='departure'||wave.waitingForGate||
       wave.members.some((ship,i)=>mobileForGate(ship)&&effectiveTime(wave,i)+dt>=departureQueue));
     const handled=hasCarrier&&stepNavyCarriers(world,wave,dt,targetById,departing);
@@ -609,14 +606,14 @@ export function fleetMemberView(world,craft) {
     const duty=patrolOrder(world,craft)?.mode;
     const escaping=wave.clashId!==undefined&&craft.kind==='freighter';
     const status=craft.inTransit&&craft.missionVortex?'Emerging from a jump point':
-      craft.withdrawal||craft.retreating||escaping?'Withdrawing to the jumpgate':target?'Engaging '+target.name:
+      craft.withdrawal||craft.retreating||escaping?exitStatus(craft):target?'Engaging '+target.name:
       duty==='repair'?'Delivering repairs':duty==='supply'?'Delivering supplies':duty==='defend'?'Responding to distress':
-      duty==='watch'?'Checking transponder':duty==='escort'?'Escorting an ally':duty==='challenge'?'Intercepting hostile ship':wave.clashId!==undefined?(wave.stance==='engaged'?'Fleet engagement':'Holding position'):
+      duty==='watch'?'Checking transponder':duty==='escort'?'Escorting an ally':duty==='challenge'?'Intercepting hostile ship':wave.clashId!==undefined?(world.clash?.field?'Holding the field':wave.stance==='engaged'?'Fleet engagement':'Holding position'):
       craft.visitorOf?'Earthforce capital on a station call':
       wave.stance==='engaged'?'Engaged':wave.stance==='reforming'?'Reforming the patrol':wave.security?'Security patrol':wave.occupation?'Occupation patrol':'Station patrol';
     return {faction:wave.faction,captain:craft.flightCrew?.captain,phase:'on-station',routeStatus:status,
       motivation:craft.withdrawal||craft.retreating?'Leave the system':wave.clashId!==undefined?(routeScene(wave.clashRow)?.title??'Fight for '+(factionNames[wave.faction] ?? wave.faction)+' in the war'):craft===wave.members[0]?'Guard '+(port?.name ?? 'the station'):'Cover '+wave.members[0].name,
-      flightPlan:craft.withdrawal||craft.retreating||escaping?'Jumpgate departure':wave.clashId!==undefined?'Battle line':'Patrol loop · '+(port?.name ?? 'station'),formation:wave.shape,stance:wave.stance};
+      flightPlan:craft.withdrawal||craft.retreating||escaping?(craft.withdrawal==='jump'?'Jump point departure':'Jumpgate departure'):wave.clashId!==undefined?'Battle line':'Patrol loop · '+(port?.name ?? 'station'),formation:wave.shape,stance:wave.stance};
   }
   const seconds=effectiveTime(wave,wave.members.indexOf(craft));
   const phase=wave.originSystemId && seconds<7?'arriving':seconds>waveDuration-8?'departing':'on-station';

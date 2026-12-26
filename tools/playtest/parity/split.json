@@ -1,0 +1,31 @@
+{
+ "about": "Frozen by split.mjs, where the rule is written. Fights after `last` belong to neither part.",
+ "gap": 4,
+ "each": 2,
+ "least": 10,
+ "share": 0.4,
+ "last": "2026-12-20T20:40:20.032Z",
+ "later": {
+  "bccee542fc": {
+   "held": [
+    "ch1-mind-war",
+    "ch3-shadow-dancing",
+    "ch3-ship-of-tears",
+    "none"
+   ]
+  }
+ },
+ "counted": [
+  "aurora",
+  "white-star",
+  "meridian"
+ ],
+ "held": [
+  "612503f80b",
+  "9a51f922a4",
+  "9dd975a3a3",
+  "dd5f7ab567",
+  "f99008be4b",
+  "fdcb88cb76"
+ ]
+}

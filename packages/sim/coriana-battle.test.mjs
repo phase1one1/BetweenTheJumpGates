@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {missionDefinitions} from '../../content/missions/index.mjs';
 import {addPilot} from './flight.mjs';
-import {missionOrder,advanceMissionSystem} from './mission-system.mjs';
+import {missionOrder,advanceMissionSystem,missionSystemView} from './mission-system.mjs';
 import {findMissionEntities} from './mission-scenarios.mjs';
 import {newRegion,place,prepare} from './mission-autoplay-support.mjs';
 import {arrival} from './mission-combat-flight.mjs';
@@ -61,7 +61,7 @@ test('Coriana deploys the Army of Light opposite two complete ancient fleets',()
   const counts={};
   for(const ship of ships)counts[ship.hullId]=(counts[ship.hullId]??0)+1;
   assert.deepEqual(counts,{'white-star':5,sharlin:3,gquan:2,'sun-hawk':4,nial:3,frazi:2,
-    'shadow-planet-killer':1,'vorlon-planet-killer':1,'shadow-vessel':8,'shadow-fighter':6,'vorlon-transport':8,'vorlon-fighter':6});
+    'shadow-planet-killer':1,'vorlon-planet-killer':1,'shadow-vessel':8,'shadow-fighter':5,'vorlon-transport':8,'vorlon-fighter':5});
   assert.deepEqual(ships.filter(s=>s.invulnerable).map(s=>s.hullId).sort(),['shadow-planet-killer','vorlon-planet-killer']);
   assert.equal(group(c,'taren-tug').length,0);
   const [flagship]=group(c,'white-two'),[shadows]=group(c,'shadow-fleet'),[vorlons]=group(c,'vorlon-fleet');
@@ -99,13 +99,15 @@ test('Coriana deploys the Army of Light opposite two complete ancient fleets',()
   for(const faction of ['shadow','vorlon']){
     assert.ok(group(c,faction+'-strike').some(s=>s.missionHostile&&s.npcTarget===flagship.id));
     assert.ok(group(c,faction+'-fleet').some(s=>s.missionHostile&&s.npcTarget&&s.npcTarget!==flagship.id));
-    // A nearby pilot can draw one fighter without first doing damage.
-    const flight=group(c,faction+'-strike'),escort=flight.find(ship=>!ship.destroyed);
+    // A pilot who hits the leader's wingman draws it off the flagship.
+    const [lead]=group(c,faction+'-lead'),flight=group(c,faction+'-strike'),escort=flight.find(ship=>!ship.destroyed);
     assert.ok(escort);
     place(c.region,c.pilot,'coriana',{position:[escort.x,escort.y+300,escort.z]});
+    c.driver.step();applyHit(escort,{...fleetWeapons.sharlinNeutron,damage:5},0,null,{world:c.region.get('coriana'),attackerId:c.pilot.id});
+    const seen=c.region.get('coriana');(seen.impacts??=[]).push({targetId:escort.id,ownerId:c.pilot.id,tick:seen.tick,expiresAt:seen.tick+10});
     for(let i=0;i<5;i++)c.driver.step();
-    assert.ok(flight.some(s=>s.aggressor===c.pilot.id),'a strike wingman engages the nearby player');
-    assert.equal(escort.npcTarget,flagship.id,'the flight leader keeps pursuing White Star 2');
+    assert.equal(escort.aggressor,c.pilot.id,'a strike wingman turns on the player who hit it');
+    assert.equal(lead.npcTarget,flagship.id,'the flight leader keeps pursuing White Star 2');
   }
 });
 
@@ -118,14 +120,18 @@ test('Ta’Ren adds his own escort when the earlier relief convoy survived',()=>
 
 const step=c=>advanceMissionSystem(c.region,.25,missionDefinitions);
 const hit=(c,ship,attackerId)=>applyHit(ship,{...fleetWeapons.sharlinNeutron,damage:100000},0,null,{world:c.region.get('coriana'),attackerId});
+const stopLeader=(c,name)=>{const [lead]=group(c,name);for(let i=0;i<8&&lead.hull>0;i++)hit(c,lead,c.pilot.id);assert.ok(lead.hull<=0,name);};
 function stageScreen(){
   const c=setup();deploy(c);
   for(let i=0;i<144&&c.run.node==='convergence';i++)step(c);
   assert.equal(c.run.node,'screen');
   return c;
 }
-test('Coriana caps fire drawn across enemy groups and requires actual damage to hold the screen',()=>{
+// The rule stored runs of version 26 and earlier still carry in their own definition.
+const olderScreen={type:'defend',systemId:'coriana',position:[0,-1200,0],radius:6000,groups:['shadow-strike','vorlon-strike'],minDamage:45,seconds:150,protectGroup:'white-two',drawFireCredit:15,drawFireCap:30};
+test('an older Coriana run caps fire drawn across enemy groups and requires actual damage to hold the screen',()=>{
   const c=stageScreen(),world=c.region.get('coriana');
+  c.run.definitionSnapshot.nodes.screen.objective=structuredClone(olderScreen);
   const item=c.run.definitionSnapshot.nodes.screen.objective;
   assert.equal(item.drawFireCredit,15);
   assert.equal(item.drawFireCap,30);
@@ -154,16 +160,17 @@ test('Coriana caps fire drawn across enemy groups and requires actual damage to 
   assert.equal(defenseResult(c.run,item,[c.pilot]).done,true,'15 damage qualifies');
 });
 
-test('Coriana fails the defense when the pilot neither fires nor draws fire',()=>{
-  const c=stageScreen(),item=c.run.definitionSnapshot.nodes.screen.objective;
-  place(c.region,c.pilot,'coriana',{position:item.position});
-  c.run.elapsed=item.seconds;
+test('only the wing can stop the flight leaders, and a leader left alive at the deadline fails the escort',()=>{
+  const c=stageScreen(),[ally]=group(c,'fleet'),leaders=['shadow-lead','vorlon-lead'].map(name=>group(c,name)[0]);
+  for(const lead of leaders){for(let i=0;i<8;i++)hit(c,lead,ally.id);assert.equal(lead.hull,lead.maxHull,'an allied ship cannot do the job');}
+  stopLeader(c,'shadow-lead');
+  c.run.elapsed=150;
   step(c);
   assert.equal(c.run.node,'screen','surviving the clock alone does not qualify');
   c.run.elapsed=definition.nodes.screen.timeout;
   step(c);
   assert.equal(c.run.node,'challenge');
-  assert.equal(c.state.flags['ch4.screenOutcome'],'absent','the flagship survived but the wing did not contribute');
+  assert.equal(c.state.flags['ch4.screenOutcome'],'absent','the flagship survived but a leader was still flying');
 });
 test('a vanguard arriving during the fallback wait cannot restart the paired ambush',()=>{
   const c=setup();deploy(c);
@@ -202,8 +209,18 @@ test('Sheridan needs both damage and a nearby pursuer to call for cover once',()
 });
 
 const committed=c=>['shadow-fighters','vorlon-fighters'].filter(name=>group(c,name).some(s=>s.missionAttackGroup==='white-two'));
+test('stopping both flight leaders and keeping the flagship alive wins, and the marker follows the one still flying',()=>{
+  const c=stageScreen(),marked=()=>missionSystemView(c.region,c.pilot,missionDefinitions,{run:c.run,raw:true}).active.targetId;
+  const shadow=group(c,'shadow-lead')[0].id,vorlon=group(c,'vorlon-lead')[0].id;
+  assert.equal(marked(),shadow);
+  stopLeader(c,'shadow-lead');assert.equal(marked(),vorlon,'the marker moves on to the leader still flying');
+  stopLeader(c,'vorlon-lead');
+  step(c);assert.equal(c.run.node,'screen','the clock still runs');
+  c.run.elapsed=150;step(c);
+  assert.equal(c.run.node,'challenge');assert.equal(c.state.flags['ch4.screenOutcome'],'held');
+});
 test('the screen holds during approach and a swarm, then sends only one flight when attackers peel off',()=>{
-  const c=stageScreen(),[flagship]=group(c,'white-two'),strike=group(c,'shadow-strike');
+  const c=stageScreen(),[flagship]=group(c,'white-two'),strike=[...group(c,'shadow-strike'),...group(c,'shadow-lead')];
   place(c.region,c.pilot,'coriana',{position:[flagship.x,flagship.y+4500,flagship.z]});
   c.run.elapsed=10;step(c);assert.deepEqual(committed(c),[]);
   for(const ship of strike)pursue(ship,flagship);
@@ -236,8 +253,8 @@ for(const held of [true,false]){
     assert.equal(c.run.node,'screen');
     const [flagship]=group(c,'white-two'),[attacker]=group(c,'vorlon-strike');
     if(held){
-      hit(c,attacker,c.pilot.id);
-      const {seconds}=definition.nodes.screen.objective;
+      for(const name of ['shadow-lead','vorlon-lead'])stopLeader(c,name);
+      const {seconds}=definition.nodes.screen.objective.objectives.find(item=>item.type==='wait');
       c.run.elapsed=seconds-1;step(c);assert.equal(c.run.node,'screen','engagement alone cannot skip the survival clock');
       for(let i=0;i<5&&c.run.node==='screen';i++)step(c);
     }else{
@@ -249,11 +266,16 @@ for(const held of [true,false]){
     // Exercise both the rear guard and the fallback camera. A reserve
     // group should show one interceptor even when it has surviving peers.
     if(!held)for(const name of ['drazi','interceptor'])hit(c,group(c,name)[0],attacker.id);
+    // The pilot who wins the screen also clears the Sun-Hawk's path; the other leaves the two fighters alone.
+    const holdouts=group(c,'shadow-holdouts');assert.equal(holdouts.length,2);
+    const health=ship=>ship.hull+ship.armor+ship.shield,whole=health(holdouts[0]);hit(c,holdouts[0],group(c,'fleet')[0].id);assert.equal(health(holdouts[0]),whole,'only the pilots can stop them');
     const victims=['vorlon-killer',...(held?['drazi','interceptor']:['sunhawks','minbari'])].map(id=>group(c,id)[0]);
     const start=victims.map(s=>({...s})),seen=new Set();
     let finaleTimes;
-    for(let i=0;i<400&&c.run.node==='challenge';i++){
-      step(c);
+    const heard=new Set();
+    for(let i=0;i<500&&c.run.node==='challenge';i++){
+      if(held&&c.run.elapsed>=35)for(const ship of holdouts)if(ship.hull>0)hit(c,ship,c.pilot.id);
+      step(c);for(const hail of c.run.hailEvents??[])heard.add(hail.text);
       if(c.run.node==='challenge')finaleTimes={...c.run.eventTimes};
       for(const strike of c.run.scriptedStrikes??[]){
         if(strike.age<strike.seconds)continue;
@@ -277,6 +299,9 @@ for(const held of [true,false]){
     const drazi=held?'death-cloud':'death-cloud-reserve',minbari=held?'second-missile':'second-missile-reserve';
     assert.ok(time('death-cloud-warning')<time('drazi-volunteer')&&time('drazi-volunteer')<time(drazi));
     assert.ok(time(drazi)<time('minbari-volunteer')&&time('minbari-volunteer')<time(minbari));
+    assert.ok(heard.has('Two of them don’t care for the cease-fire. They’re on the Sun-Hawk. Civilian, get her there.'));
+    assert.equal(heard.has('The fighters are gone. Thank you, human. Now we can get between that missile and Sheridan.'),held);assert.equal(heard.has('Our engine is burning. We are going anyway.'),!held);
+    assert.equal(c.state.flags['ch4.sunhawkCleared'],held?true:undefined);
     for(const id of ['sheridan-pivot','lorien','ancients-leave'])assert.ok(c.run.receipts.includes(c.run.id+':challenge:event:'+id),id);
     assert.equal(c.state.flags['canon.ancientsDeparted'],true);
     assert.equal(c.state.flags['ch4.screenOutcome'],held?'held':'relieved');

@@ -41,7 +41,7 @@ function approach(choice='declare',wing=false,beforeChoice){
   return {region,narn,pilot,wingmate,run,arrival,ship};
 }
 
-// The raid on its own: since 2.3 v50 Ja’Dor’s cruiser arrives with it, and in a full system that mission fight takes the place of a raid still waiting for room.
+// The raid on its own: since 2.3 v50 Na’Kal’s cruiser arrives with it, and in a full system that mission fight takes the place of a raid still waiting for room.
 const raidOnly=(_pilot,run)=>{const node=run.definitionSnapshot.nodes.declared;node.events=node.events.filter(event=>event.id==='resistance-raid');};
 
 function stageBeyondPursuitRange(pilot,run){
@@ -114,7 +114,7 @@ test('fleet requests validate the declared occupation row and event shape',()=>{
   delete node.events[0].fleetEncounter.unbounded;
   const optional=definitions.find(d=>d.id==='ch2-twilight').nodes.run.optional;
   optional.objective={type:'wait',duration:5};
-  assert.throws(()=>validateMissionDefinitions(definitions),/optional navigation needs a travel position/);
+  assert.throws(()=>validateMissionDefinitions(definitions),/optional navigation needs a travel or scan position/);
 });
 
 test('an occupied authored raid placement is declined without moving traffic or announcing a fight',()=>{
@@ -198,7 +198,7 @@ test('Twilight reserves Narn through the surrender call and leaves a visiting wi
   assert.equal(liveMissionTraffic(narn),false,'a finished run cannot reserve space even if its ship is still present');
 });
 
-// The raid's own admission rules, without Ja’Dor's cover fight: that is a live mission fight, so in a crowded Narn it takes the raid's place (twilight-debt.test.mjs).
+// The raid's own admission rules, without Na’Kal's cover fight: that is a live mission fight, so in a crowded Narn it takes the raid's place (twilight-debt.test.mjs).
 const raidAlone=run=>{const node=run.definitionSnapshot.nodes.declared;node.events=node.events.filter(event=>event.id==='resistance-raid');assert.equal(node.events.length,1);};
 test('capacity, an existing clash and a live mission fight consume the optional attempt without a hail',()=>{
   for(const blocked of ['capacity','combat','clash']){

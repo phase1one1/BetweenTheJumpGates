@@ -82,7 +82,7 @@ test('new personal licenses unlock actual alien dealers without manufacturing le
  }
  assert.equal(p.account.factions,undefined);p.account.missionLicenses.minbar=0;assert.equal(licenseLevel(p.account,'minbar'),0);
  p.account.missionReceipts=[{missionId:'ch5-objects-at-rest',outcome:'success',choices:['who']}];assert.equal(licenseLevel(p.account,'minbar'),4);
- p.account.missionReceipts[0].choices=['bought'];assert.equal(licenseLevel(p.account,'minbar'),0);
+ p.account.missionReceipts=[{missionId:'ch5-objects-at-rest',outcome:'success',choices:['bought']}];assert.equal(licenseLevel(p.account,'minbar'),0);
 });
 
 test('saved legacy and speaker-bearing pins reconnect without inheriting new catalog speakers',()=>{

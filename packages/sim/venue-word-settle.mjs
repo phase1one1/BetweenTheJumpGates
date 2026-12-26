@@ -3,7 +3,7 @@
 // glance at each pilot's held list unless a pair is open. The timer lives on the pilot, never in the save, so leaving, docking, jumping
 // or disconnecting midway simply loses the few seconds.
 import {simNow} from './sim-random.mjs';
-import {wordOf} from './word-state.mjs';
+import {wordOf,leaveDock} from './word-state.mjs';
 import {catalogueOf,pieceOf} from './venue-word-core.mjs';
 
 export const SETTLE_RANGE=1500;
@@ -33,7 +33,7 @@ export function wordTick(region,dt,{commit,onError}={}){
     for(const pilot of world.pilots.values()){
       try{
         const account=pilot.account;
-        if(!pilot.docked&&account?.word?.tipAsked)delete account.word.tipAsked;
+        if(!pilot.docked)leaveDock(account);
         if(!account?.word?.held||!world.gate||pilot.docked||pilot.jump||pilot.disabled||pilot.trainingRecoverySeconds){delete pilot.wordSettle;continue;}
         const pair=openPair(account,cat,world.systemId);
         if(!pair||Math.hypot(pilot.x-world.gate.x,pilot.y-world.gate.y,pilot.z-world.gate.z)>SETTLE_RANGE){delete pilot.wordSettle;continue;}

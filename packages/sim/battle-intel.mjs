@@ -6,7 +6,7 @@ import {travelAuthorized} from './location-access.mjs';
 import {liveMissionTraffic,pendingAuthoredFleetEncounter} from './encounter-locations.mjs';
 import {simNow} from './sim-random.mjs';
 import {reportedClashSeconds} from './fleet-ops.mjs';
-import {currentBattleIntercept,routeMusterActive} from './route-battle-state.mjs';
+import {battleHeldBy,routeMusterActive} from './route-battle-state.mjs';
 import {routeClashScale} from './route-battle-fleet.mjs';
 
 const names={...factionNames,outlaw:'Raiders'};
@@ -28,7 +28,7 @@ export function battleIntel(region,pilot,home,routes,hyper,intercept){
     if(!outlook&&!inProgress&&!recent)continue;
     let state='risk',title=outlook?.title,secondsLeft,interceptFields;
     const reported=clash?.phase==='abstract'&&clash.sides&&reportedClashSeconds(world,clash);
-    const reserved=!!currentBattleIntercept(pilot,world);
+    const reserved=battleHeldBy(pilot,world);
     const approach=reported>0&&intercept?.(world);
     if(reported>0 && (reserved || approach?.eta<=reported)){
       state='reported';

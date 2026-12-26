@@ -75,7 +75,7 @@ test('the view reads threats, locks, docking, hyperspace, culture and the missio
   assert.equal(musicView(snap({me:{jump:{phase:'hyperspace'}}}),'p1').hyper,true);
   assert.equal(musicView(snap({missionMusic:'battle'}),'p1').missionMusic,'battle');
   assert.equal(musicView(snap({missionMusic:'disco'}),'p1').missionMusic,undefined);
-  assert.deepEqual(musicTags,['critical','tension','battle','calm']);
+  assert.deepEqual(musicTags,['critical','tension','battle','calm','silent']);
   assert.deepEqual(musicTags,[...missionMusicTags],'the director and the mission graph accept the same tags');
 });
 
@@ -305,4 +305,24 @@ test('the test-only ?music=1 switch',async()=>{
   assert.equal(musicForced('?sound=1&music=1'),true);
   assert.equal(musicForced('?music=10'),false);
   assert.equal(musicForced(''),false);
+});
+
+test('a silent node stops the score at once, in a fight too, and the score returns after it',()=>{
+  const director=createMusicDirector(),view=(extra={})=>musicView(snap(extra),'p1');
+  assert.ok(director.update(view(),0).cue);
+  const quiet=director.update({...view({missionMusic:'silent'}),threats:3},1);
+  assert.equal(quiet.cue,null);assert.equal(quiet.changed,true);assert.equal(quiet.stinger,undefined);
+  assert.equal(director.update(view({missionMusic:'silent'}),2).cue,null);
+  assert.ok(director.update(view({missionMusic:'tension'}),3).cue);
+});
+
+test('a scene that asks for silence, a scored cue and a dead port all stop the ordinary score',()=>{
+  const base=snap(),tagged=(tag,extra={})=>musicView({...base,...mission(tag,{runId:'r'}),...extra},'p1');
+  const quiet=createMusicDirector().update(tagged('silent'),0);
+  assert.equal(quiet.cue,null);assert.equal(quiet.stinger,undefined);
+  const director=createMusicDirector(),cue={id:'r:dark',cue:'farewell',age:3,peak:40.6};
+  const scored=director.update(tagged(cue),0);
+  assert.equal(scored.cue,null);assert.deepEqual(scored.scored,cue);
+  assert.equal(musicView({...snap({me:{docked:true}}),emptyPort:true},'p1').emptyPort,true);
+  assert.equal(createMusicDirector().update(musicView({...snap({me:{docked:true}}),emptyPort:true},'p1'),0).cue,null);
 });

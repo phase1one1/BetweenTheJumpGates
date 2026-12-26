@@ -109,13 +109,13 @@ function reslotIfHeld(world,pilot,stage) {
 }
 
 // Start (or restart) staging for one ship or a wing. Returns false when every slot is taken.
-export function beginStaging(world,pilots,route,{batch,armed=false,auto=false,wing=false}={}) {
+export function beginStaging(world,pilots,route,{batch,armed=false,auto=false,wing=false,roads=[]}={}) {
   const slots=assignSlots(world,pilots,batch);
   if(!slots) {for(const pilot of pilots)pilot.jumpMessage='Every staging slot at the gate is taken.';return false;}
   for(const [index,pilot] of pilots.entries()) {
     const approachDistance=gateClearanceDistance(pilot),target=slotPosition(world.gate,slots[index],approachDistance);
     pilot.gateStage={batch,lead:pilots[0].id,destination:route.destination,path:route.path,slot:slots[index],target,approachDistance,
-      armed,auto,wing,elapsed:0,staged:false,...(gateYawOf(world.gate)&&{gateYaw:gateYawOf(world.gate)})};
+      armed,auto,wing,elapsed:0,staged:false,...(roads.length&&{roads}),...(gateYawOf(world.gate)&&{gateYaw:gateYawOf(world.gate)})};
     pilot.wingJumpReady=false;
     pilot.jumpMessage=armed?'Flight computer is flying to the gate staging point.':'Course engaged. Hold at the staging point and confirm the jump.';
   }
@@ -229,7 +229,7 @@ function commit(world,members) {
     const stage=pilot.gateStage;
     const {x,y,z,yaw,pitch,roll}=pilot;
     pilot.vx=pilot.vy=pilot.vz=pilot.speed=pilot.throttle=0;
-    pilot.jump={batch:stage.batch,destination:stage.destination,path:stage.path,phase:'charging',elapsed:0,
+    pilot.jump={batch:stage.batch,destination:stage.destination,path:stage.path,...(stage.roads&&{roads:stage.roads}),phase:'charging',elapsed:0,
       remaining:gateJumpSeconds,side:-1,slot:stage.slot,from:{x,y,z,yaw,pitch,roll}};
     if(pilot.course && stage.armed)pilot.course.auto=true;
     cancelStaging(pilot);

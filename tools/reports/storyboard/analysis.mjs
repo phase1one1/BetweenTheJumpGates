@@ -143,7 +143,8 @@ function replayVariants(definition,summary,{paths,variants,card,flownLegs,opts,l
       const runs=[];
       for(let variant=1;variant<=variants;variant++){
         if(over()){skipped.push('seed variant '+variant+' of '+nodeId+' ('+path.id+', time budget)');continue;}
-        const reuseLegs=new Map([...flownLegs].map(([id,pathId])=>[id,'flight leg flown on '+pathId+'; teleported in the variant run']));
+        // The leg under test is flown again: a teleported one has no result to judge.
+        const reuseLegs=new Map([...flownLegs].filter(([id])=>id!==nodeId).map(([id,pathId])=>[id,'flight leg flown on '+pathId+'; teleported in the variant run']));
         const result=playStoryboardRun(definition,opts({forced:path.forced,policy:'solo',seed:path.seed,reuseLegs,rngSeed:variantRngSeed(variant),startJitter:variantStartJitter(variant)}));
         const rec=result.nodes.find(row=>row.nodeId===nodeId&&row.flown&&row.policy!=='nofire');
         runs.push(rec?{...nodeMeasure(result,rec),variant}:{nodeId,outcome:'failure',notReached:true,variant,hostiles:0,seconds:0,deadAirSeconds:0,firstContactSeconds:null,kills:{},disables:{},wards:{}});

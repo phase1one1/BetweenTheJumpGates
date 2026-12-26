@@ -14,7 +14,7 @@ export function recoveryContext(region,world,target){
 }
 export function recoveryProblem(region,world,target,pilot,context){
   const {run,item}=context;
-  if(!pilot||world.pilots.get(pilot.id)!==pilot||!run.members.some(member=>member.id===key(pilot))||region.missionOnline&&!region.missionOnline.has(key(pilot)))return 'Only an enrolled pilot can recover this shipment.';
+  if(!pilot||world.pilots.get(pilot.id)!==pilot||!run.members.some(member=>member.id===key(pilot))||region.missionOnline&&!region.missionOnline.has(key(pilot)))return 'Only a pilot on this mission can recover this shipment.';
   if(target.destroyed||target.hull<=0||!target.disabled||target.boardingState==='scuttled')return 'The disabled carrier is no longer viable.';
   if(run.cargo[item.cargo.id]||pilot.account.missionCargo)return 'A mission shipment already occupies this hold.';
   if(pilot.cargoCapacity-occupiedHold(pilot.account)<item.cargo.quantity)return 'Free '+item.cargo.quantity+' hold unit(s) before recovering the shipment.';

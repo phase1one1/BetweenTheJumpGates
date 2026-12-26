@@ -33,17 +33,75 @@ function line(parent,tag,text){
   return node;
 }
 
+/** The sealed case in its bay, with its short opening and the skip. The container shop and the mission result both open one.
+ *  live(): is this view still on screen. onPhase(phase): 'opening' or 'result'. onResult(): show what was inside. */
+export function containerBay(parent,opening,{tier,label='Open container',keyHint='Enter',archive=false,live,onPhase=()=>{},onResult}){
+  const view=opening.view;
+  let unlockTimer,resultTimer;
+  const bay=line(parent,'div');
+  bay.className='shipping-container-bay';
+  const stage=line(bay,'div');
+  stage.className='shipping-container-stage';
+  stage.setAttribute('aria-hidden','true');
+  for(const phase of phases){
+    const image=containerFrame(tier,phase);
+    if(image)stage.append(image);
+  }
+  stage.dataset.phase=archive?'open':'closed';
+  const trigger=line(bay,'button');
+  trigger.className='shipping-container-trigger';
+  trigger.type='button';
+  const prompt=line(trigger,'span');
+  line(prompt,'span',label);
+  line(prompt,'kbd',keyHint).setAttribute('aria-hidden','true');
+  const progress=line(bay,'p','Disengaging locks');
+  progress.className='shipping-container-progress';
+  progress.setAttribute('role','status');
+  progress.hidden=true;
+  const skip=line(bay,'button','Skip reveal');
+  skip.type='button';
+  skip.className='shipping-container-skip';
+  skip.hidden=true;
+  function stop(){clearTimeout(unlockTimer);clearTimeout(resultTimer);}
+  function showResult(){
+    stop();
+    stage.dataset.phase='open';
+    trigger.hidden=progress.hidden=skip.hidden=true;
+    onPhase('result');
+    onResult();
+  }
+  skip.onclick=()=>{if(opening.reveal())showResult();};
+  trigger.onclick=()=>{
+    if(!opening.activate())return;
+    if(view.phase==='result'){showResult();return;}
+    onPhase('opening');
+    stage.dataset.phase='unlock';
+    trigger.hidden=true;
+    progress.hidden=skip.hidden=false;
+    skip.focus({preventScroll:true});
+    const [unlockMs,resultMs]=timings[tier];
+    unlockTimer=setTimeout(()=>{
+      if(!live())return;
+      stage.dataset.phase='open';
+      progress.textContent='Container open';
+    },unlockMs);
+    resultTimer=setTimeout(()=>{
+      if(live()&&opening.reveal())showResult();
+    },resultMs);
+  };
+  return {bay,trigger,showResult,stop};
+}
+
 export function createContainerDialog(opening,{playCue,restoreFocus}){
   const dialog=line(document.body,'dialog');
   dialog.className='shipping-container-dialog';
   dialog.setAttribute('aria-labelledby','shippingContainerTitle');
-  let current,pilot,compare,unlockTimer,resultTimer;
+  let current,pilot,compare,stopBay=()=>{};
   function close(){
     if(!current)return;
     const former=current;
     current=undefined;
-    clearTimeout(unlockTimer);
-    clearTimeout(resultTimer);
+    stopBay();
     if(dialog.open)dialog.close();
     dialog.replaceChildren();
     restoreFocus(former);
@@ -97,62 +155,17 @@ export function createContainerDialog(opening,{playCue,restoreFocus}){
 
       const workspace=line(dialog,'div');
       workspace.className='shipping-container-workspace';
-      const bay=line(workspace,'div');
-      bay.className='shipping-container-bay';
-      const stage=line(bay,'div');
-      stage.className='shipping-container-stage';
-      stage.setAttribute('aria-hidden','true');
-      for(const phase of phases){
-        const image=containerFrame(tier,phase);
-        if(image)stage.append(image);
-      }
-      stage.dataset.phase=archive?'open':'closed';
-      const trigger=line(bay,'button');
-      trigger.className='shipping-container-trigger';
-      trigger.type='button';
-      const prompt=line(trigger,'span');
-      line(prompt,'span','Open container');
-      line(prompt,'kbd','Enter').setAttribute('aria-hidden','true');
-      const progress=line(bay,'p','Disengaging locks');
-      progress.className='shipping-container-progress';
-      progress.setAttribute('role','status');
-      progress.hidden=true;
-      const skip=line(bay,'button','Skip reveal');
-      skip.type='button';
-      skip.className='shipping-container-skip';
-      skip.hidden=true;
-      function showResult(){
-        clearTimeout(unlockTimer);
-        clearTimeout(resultTimer);
-        dialog.dataset.phase='result';
-        stage.dataset.phase='open';
-        trigger.hidden=progress.hidden=skip.hidden=true;
-        const heading=renderContainerReceipt(workspace,receipt,pilot,{compare,fresh:!archive});
-        heading.focus({preventScroll:true});
-        if(!archive)playCue?.(grade==='elite'?'unique':grade);
-      }
-      skip.onclick=()=>{if(opening.reveal())showResult();};
-      trigger.onclick=()=>{
-        if(!opening.activate())return;
-        if(view.phase==='result'){showResult();return;}
-        dialog.dataset.phase='opening';
-        stage.dataset.phase='unlock';
-        trigger.hidden=true;
-        progress.hidden=skip.hidden=false;
-        skip.focus({preventScroll:true});
-        const [unlockMs,resultMs]=timings[tier];
-        unlockTimer=setTimeout(()=>{
-          if(current!==view||!dialog.open)return;
-          stage.dataset.phase='open';
-          progress.textContent='Container open';
-        },unlockMs);
-        resultTimer=setTimeout(()=>{
-          if(current===view&&dialog.open&&opening.reveal())showResult();
-        },resultMs);
-      };
+      const bay=containerBay(workspace,opening,{tier,archive,live:()=>current===view&&dialog.open,
+        onPhase:phase=>{dialog.dataset.phase=phase;},
+        onResult(){
+          const heading=renderContainerReceipt(workspace,receipt,pilot,{compare,fresh:!archive});
+          heading.focus({preventScroll:true});
+          if(!archive)playCue?.(grade==='elite'?'unique':grade);
+        }});
+      stopBay=bay.stop;
       dialog.showModal();
-      if(archive)showResult();
-      else trigger.focus({preventScroll:true});
+      if(archive)bay.showResult();
+      else bay.trigger.focus({preventScroll:true});
     },
   };
 }
@@ -174,10 +187,13 @@ function renderContainerReceipt(parent,receipt,pilot,{fresh,compare}){
   const owns=account.items?.some(entry=>entry.id===item.id);
   const mounted=ship=>Object.values(ship.hardwareMounts??{}).some(binding=>binding.itemId===item.id);
   const fitted=account.installedItemId===item.id||mounted(account)||account.parkedShips?.some(mounted);
-  const storage=!owns?'Delivery receipt · This item has left your inventory.':fitted?'In your inventory · Fitted to a ship.':'Stored equipment · Ready to inspect, fit or trade.';
+  // The snapshot does not carry Bonded Storage items, so a delivery there is reported from the receipt.
+  const storage=fitted?'In your inventory · Fitted to a ship.':owns?'In your ship locker · Ready to inspect, fit or trade.':
+    receipt.storage==='bonded'?'Sent to Bonded Storage because it did not fit in your ship locker.':'Delivery receipt · This item has left your inventory.';
   line(reveal,'p',storage).className='shipping-container-storage';
   const upgrades=[...model.boosts,...(model.tradeoff?['Tradeoff · '+model.tradeoff]:[]),...(model.signature?[model.signature]:[])];
-  const stats=upgrades.length?upgrades:model.stats.map(stat=>stat.text+' '+stat.label);
+  const said=model.stats.map(stat=>stat.text+' '+stat.label);
+  const stats=upgrades.length?[...(model.weapon?said.filter((_,i)=>model.stats[i].key==='dps'):[]),...upgrades]:said;
   if(stats.length){
     const list=line(reveal,'ul');
     list.className='shipping-container-item-stats';

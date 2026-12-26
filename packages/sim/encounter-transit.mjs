@@ -1,3 +1,5 @@
+import {noteCareer} from './pilot-career.mjs';
+import {goodNews} from './law-notice.mjs';
 import {occupiedHold} from './cargo.mjs';
 import {interceptionRisk} from './transit-interception.mjs';
 import {standingNotices,suppliers} from './faction-benefits.mjs';
@@ -88,7 +90,7 @@ function close(account,line,commit,rewards={}){
   const {eventId:id,originSystemId:systemId,title}=account.encounterTransit;
   const history=account.encounterHistory??[];
   const row={...history.find(entry=>entry.id===id),id,systemId,text:(title+' · '+line).slice(0,180)};
-  return update(account,{...rewards,encounterTransit:undefined,lawNotice:line,
+  return update(account,{...rewards,encounterTransit:undefined,lawNotice:Object.keys(rewards).length?goodNews(line):line,
     encounterHistory:[row,...history.filter(entry=>entry.id!==id)].slice(0,5)},commit);
 }
 
@@ -116,5 +118,7 @@ export function settleEncounterTransit(world,pilot,commit){
   const gain=changes[0]?.amount;
   const line=[port.recipient+' at '+port.name+' accepted the '+(lot.kind==='cargo'?'shipment':'passengers'),
     port.credits+' cr',rescueStanding(port.faction,gain),...standingNotices(changes)].join(' · ');
-  return close(account,line,commit,rewards);
+  const closed=close(account,line,commit,rewards);
+  if(lot.kind!=='cargo')noteCareer(account,'carried',1);// a party brought to its berth
+  return closed;
 }

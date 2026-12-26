@@ -6,6 +6,12 @@ import {portById} from './port-services.mjs';
 import {missionPilotKey,missionPilots} from './mission-scenarios.mjs';
 
 export const supplyName=id=>id==='ore'?'bulk ore':commodities.goods[id]?.name??id;
+// The order in the market's own words, and how much of it one pilot has aboard.
+export const supplyTask=item=>'Bring '+item.quantity+' '+supplyName(item.commodityId)+' to '+(portById.get(item.portId)?.name??'the named berth');
+export function supplyProgress(run,account,item){
+  const name=supplyName(item.commodityId),source=run.definitionSnapshot?.contract?.reliefIncidentId?' from another system':'';
+  return name[0].toUpperCase()+name.slice(1)+source+' aboard: '+Math.min(supplyAmount(run,account,item),item.quantity)+' / '+item.quantity;
+}
 
 export function supplyAmount(run,account,item){
   const id=item.commodityId,count=id==='ore'?account.ore:commodityAboard(account,id);
@@ -38,7 +44,7 @@ export function supplyCarrier(region,run,item){
 
 export function consumeSupply(region,run,item){
   const pilot=supplyCarrier(region,run,item);
-  if(!pilot)throw Error('A present enrolled pilot must bring the full supply.');
+  if(!pilot)throw Error('One pilot must dock with all of the goods in their own hold.');
   const {commodityId:id,portId,quantity}=item,account=pilot.account;
   if(id==='ore')account.ore-=quantity;
   else applyTransfer({owner:account,line:{row:{id}},count:quantity},false,portId);

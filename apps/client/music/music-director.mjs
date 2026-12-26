@@ -17,6 +17,9 @@
 //   'critical' plays 'critical' in every flying state (intensity 1; in a fight 2, or 3 at battle intensity 2+, with
 //   battle's hold and calm timing),
 //   or 'critical.countdown' while the node's clock runs (intensity 1 above 90 s left, 2 above 30 s, 3 in the last 30 s);
+// - a node may instead name one scored cue (`music:{cue, peak?}`, packages/sim/node-presentation.mjs): the bed falls silent and the player
+//   starts the cue against the node's own clock. Nothing else plays until the pilot docks, jumps or is attacked, also after the mission ends;
+// - a port nobody works in (`state.emptyPort`) has no music;
 // - stingers: a newly settled mission plays 'victory', 'chapter' on chapter completion or 'failed'; a battle of `victorySeconds` or
 //   more that calms with the pilot still flying plays 'victory'. At most one stinger per `stingerGap` seconds.
 // The same decision twice is not a change: the engine never restarts the cue already playing.
@@ -25,7 +28,7 @@ import {activeShatter} from '../strike-presentation.mjs';
 import {lockedMissiles} from '../missile-lock-warning.mjs';
 import {cues,quietCueFor,stingerIds} from './cues/index.mjs';
 
-export const musicTags=Object.freeze(['critical','tension','battle','calm']);
+export const musicTags=Object.freeze(['critical','tension','battle','calm','silent']);
 
 // A rescue can still play out after its objective was lost. The next playable
 // objective (including a retry) is independent of the previous loss.
@@ -63,6 +66,7 @@ export function musicView(state,localId,presentation,encounters){
     culture:state?.systemProfile?.culture,threats:personalThreatCount(state,pilot),missileLock:lockedMissiles(state,pilot)>0,
     contacts:hostilesInSensorRange(state,pilot),scanned:scanWatching(active?.detection),
     missionMusic:strike?'critical':here&&musicTags.includes(tag)?tag:undefined,strike,
+    scored:here&&typeof tag==='object'?tag:undefined,scoredNext:active?.musicNext,emptyPort:!!state?.emptyPort,
     countdown:!strike&&here&&tag==='critical'&&Number.isFinite(active.timeLeft)&&!active.timerHeld?active.timeLeft:undefined,
     beat,encounter,failedBeat:lostTriumph(beat,state.missionSystem,result),
     runHere:here?active.runId:undefined,lossHere:here&&defeat,lostRun:defeat?active.runId:undefined,
@@ -117,7 +121,7 @@ export function createMusicDirector({tensionCalmSeconds=6,calmSeconds=8,dropSeco
   let battleSince,lastThreat=-Infinity,lastTension=-Infinity,inTension=false,held=0,heldSeenAt=-Infinity,seenResult,lastStinger=-Infinity,lastCue=null,seenBeat,seenBeatReady=false;
   let lastSystem,lastPilot,lastCriticalBeat,handledBeatEnd,gateTailUntil=-Infinity;
   let battleRun,battleLost=false;
-  let previousCrossing,lastAccent=-Infinity;
+  let previousCrossing,lastAccent=-Infinity,scoredRun;
   const lastSignature={berth:-Infinity,launch:-Infinity};
 
   // Only two consecutive, safe observations of the same local seat can
@@ -180,6 +184,10 @@ export function createMusicDirector({tensionCalmSeconds=6,calmSeconds=8,dropSeco
       }
     }
     seenBeatReady=true;
+    if(!view.present)scoredRun=undefined;
+    if(view.scored)scoredRun=view.runHere;
+    // The scored scene has its own ending: the settled mission adds no call of its own.
+    if(scoredRun!==undefined && view.result?.runId===scoredRun)stinger=undefined;
     if(!view.present){battleSince=undefined;held=0;return {cue:null,intensity:0,align:'phrase',stinger};}
     const raw=view.hyper||view.docked?0:threatIntensity(view);
     if(raw>0)lastThreat=now;
@@ -228,6 +236,11 @@ export function createMusicDirector({tensionCalmSeconds=6,calmSeconds=8,dropSeco
     if(flying && now<gateTailUntil && has('critical')){cue='critical';intensity=1;align='bar';}
     if(flying && view.strike && has('critical')){cue='critical';intensity=3;align='bar';}
     if(cue && !has(cue))cue=null;
+    if(view.emptyPort && view.docked)return {cue:null,intensity:0,align:'phrase',stinger:undefined};
+    // A scene that asks for silence gets it at once: no bed, no accent.
+    if(flying && view.missionMusic==='silent')return {cue:null,intensity:0,align:'bar',stinger:undefined};
+    if(scoredRun!==undefined && (!flying || battle || view.runHere && view.runHere!==scoredRun))scoredRun=undefined;
+    if(scoredRun!==undefined)return {cue:null,intensity:0,align:'bar',stinger,scored:view.scored};
     if(stinger && now-lastStinger<stingerGap)stinger=undefined;
     if(stinger)lastStinger=now;
     // Incidental accents never spend the result cooldown. A result or a

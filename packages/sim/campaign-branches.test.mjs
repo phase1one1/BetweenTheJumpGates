@@ -8,6 +8,7 @@
 // enabled option; every objective node, once met (or failed), moves on. Pull is settled per the plan (success +2 to the chosen side,
 // failure +1 to each side). Pilot movement and combat are teleported and staged, as in mission-autoplay; the point is the campaign
 // graph, not flight. Covers only the chapters that exist so far, and grows as chapters land.
+import {caseUses} from './venue-word-core.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {missionDefinitions} from '../../content/missions/index.mjs';
@@ -16,7 +17,8 @@ import {sceneOf,offerOf} from './mission-offers.mjs';
 import {findMissionEntities,missionPilotKey,cargoPickupLocation,wardGateHop} from './mission-scenarios.mjs';
 import {collectSharedRewards} from './mission-shared-rewards.mjs';
 import {addPilot,setInput} from './flight.mjs';
-import {landWard,place,newRegion,satisfyDefense} from './mission-autoplay-support.mjs';
+import {landWard,place,newRegion,satisfyDefense,holdAttention} from './mission-autoplay-support.mjs';
+import {openEndPosition} from './cover-pilot.mjs';
 import {rng} from './aim-assist-eval.mjs';
 import {leafObjectives} from './mission-detection.mjs';
 import {hover} from './fleet-battle-fixture.mjs';
@@ -25,11 +27,11 @@ const SEEDS=10;
 // The catalog walked. The self-check at the end swaps in a broken copy to prove the soft-lock check fires, then restores it.
 let definitions,chapterDefinitions,byId;
 // The compact scenes are not chapter work to finish: they are played after chapter 2 closes, by the broker the pull brought.
-// Retired stories are never offered (ch4 plan item 7), so they are not work to finish.
-function useCatalog(catalog){definitions=catalog;chapterDefinitions=catalog.filter(definition=>definition.chapter!==undefined&&definition.kind!=='compact'&&!definition.retired);byId=new Map(catalog.map(definition=>[definition.id,definition]));}
+// Retired stories are never offered (ch4 plan item 7), so they are not work to finish. Nor is a flight apart from the campaign (`apart`): it starts from the Journal.
+function useCatalog(catalog){definitions=catalog;chapterDefinitions=catalog.filter(definition=>definition.chapter!==undefined&&definition.kind!=='compact'&&!definition.retired&&!definition.apart);byId=new Map(catalog.map(definition=>[definition.id,definition]));}
 useCatalog(missionDefinitions);
 const profiles=['order','ambition','mixed','fail'];
-const FAILURE_FLIES_ON=new Set(['ch5-fall']);
+const FAILURE_FLIES_ON=new Set(['ch5-fall','ch5-no-answer']);
 
 // `path` names the leaf as the client does ('0', or '0.<i>' inside `all`); a scan inside a compound objective is started with that id.
 function satisfy(region,pilot,run,item,path='0'){
@@ -38,17 +40,25 @@ function satisfy(region,pilot,run,item,path='0'){
     case 'any':satisfy(region,pilot,run,item.objectives[0]);return;
     case 'travel':place(region,pilot,item.systemId,{position:item.position});return;
     case 'defend':satisfyDefense(region,pilot,run,item);return;
-    case 'dock':case 'deliver':case 'smuggle':place(region,pilot,item.systemId,{portId:item.portId});return;
+    case 'dock':case 'deliver':case 'smuggle':{
+      // An open end that waits for ships to reach a point (`until` an event on their range): nothing flies here, so set them at the finish.
+      const waits=item.position&&item.until?.eventFired&&run.definitionSnapshot.nodes[run.node].events?.find(event=>event.id===item.until.eventFired)?.trigger.group;
+      if(waits){for(const ship of findMissionEntities(region,run,waits))Object.assign(ship,{x:item.position[0],y:item.position[1],z:item.position[2]});advanceMissionSystem(region,.05,definitions);}
+      place(region,pilot,item.systemId,item.portId?{portId:item.portId}:{position:openEndPosition(region,run,item,pilot)});
+      // An open end that waits for a timed line: nothing flies here, so its flight clock is set, and the pilot leaves the cover for the finish once the line is said.
+      if(item.until?.eventFired&&!waits){const node=run.node,after=run.definitionSnapshot.nodes[node].events.find(event=>event.id===item.until.eventFired).after;run.flightElapsed=Math.max(run.flightElapsed??0,after);advanceUntil(region,run,120,()=>run.node!==node||run.stage!=='active',()=>{place(region,pilot,item.systemId,{position:openEndPosition(region,run,item,pilot)});});}
+      return;}
     case 'supply':(pilot.account.commodityCargo??={})[item.commodityId]=item.quantity;if(item.commodityId==='ore')pilot.account.ore=item.quantity;place(region,pilot,item.systemId,{portId:item.portId});return;
     case 'escort':{const ships=findMissionEntities(region,run,item.group);place(region,pilot,item.systemId,{position:item.destination});for(const ship of ships){landWard(ship,item.destination);if(ship.missionRoute?.gateDeparture||wardGateHop(run.definitionSnapshot,run.node,item))ship.missionGateDone=true;}return;}// stage the completed crossing; flight is covered separately
     case 'destroy':for(const ship of findMissionEntities(region,run,item.group)){ship.hull=0;ship.destroyed=true;}return;
     case 'disable':case 'down':for(const ship of findMissionEntities(region,run,item.group)){ship.disabled=true;ship.hull=Math.max(1,ship.maxHull*.08);ship.shield=0;}return;
     case 'board':for(const ship of findMissionEntities(region,run,item.group)){ship.disabled=true;ship.plundered=true;}return;
     case 'wait':{
-      if(!item.position){run.elapsed=Math.max(run.elapsed,item.seconds);return;}
-      place(region,pilot,item.systemId,{position:item.position});
-      const node=run.node;
-      advanceUntil(region,run,item.seconds+1,()=>run.node!==node||run.stage!=='active');
+      const node=run.node,{timeout,lure}=run.definitionSnapshot.nodes[node];
+      if(!item.position&&!item.until){run.elapsed=Math.max(run.elapsed,item.seconds);return;}
+      if(item.position)place(region,pilot,item.systemId,{position:item.position});
+      // A wait that ends on an event lasts as long as its step may; with a `lure` the pilot keeps the hunters' attention meanwhile.
+      advanceUntil(region,run,(item.until?timeout??Math.max(item.seconds,240):item.seconds)+1,()=>run.node!==node||run.stage!=='active',()=>{if(lure)holdAttention(region,pilot,run,lure);});
       return;
     }
     case 'scan':{const ship=findMissionEntities(region,run,item.group)[0],at=item.position??[ship.x,ship.y,ship.z];place(region,pilot,item.systemId,{position:at});
@@ -73,6 +83,13 @@ function authoredEncounter(region,pilot,run,node){
   const finish=()=>run.stage!=='active'||run.node!==nodeId;
   const fired=id=>run.receipts.includes(run.id+':'+nodeId+':event:'+id);
   switch(run.definitionId+'/'+nodeId){
+    case 'ch4-apotheosis/burn': {
+      // Nobody tows Night Scale here: she is left behind and the mission goes on.
+      advanceUntil(region,run,node.objective.seconds+25,finish);
+      for(const id of ['drive-out','strike','left-behind'])assert.ok(fired(id),'Ventari missed '+id);
+      assert.equal(run.node,node.onSuccess);
+      return true;
+    }
     case 'ch4-into-the-fire/convergence': {
       advanceUntil(region,run,32,finish);
       assert.ok(fired('detonate')||fired('fallback'),'Sheridan gives the order');
@@ -93,8 +110,13 @@ function authoredEncounter(region,pilot,run,node){
       advanceUntil(region,run,30,()=>findMissionEntities(region,run,item.group).length>0&&!run.groups[item.group].pendingLaunch?.length);
       satisfyDefense(region,pilot,run,{...item,seconds:0});
       advanceUntil(region,run,item.seconds+15,finish);
-      for(const id of ['pollux-launch','pollux-impact','heracles-recalls'])assert.ok(fired(id),'Proxima missed '+id);
+      for(const id of ['pollux-launch','pollux-impact'])assert.ok(fired(id),'Proxima missed '+id);
       assert.equal(run.node,node.onSuccess);
+      return true;
+    }
+    case 'side-proxima/recall': {
+      advanceUntil(region,run,node.objective.seconds+5,finish);
+      assert.ok(fired('heracles-recalls'),'Heracles surrenders');
       return true;
     }
     case 'side-proxima/rescue': {
@@ -138,7 +160,7 @@ function authoredEncounter(region,pilot,run,node){
       return true;
     }
     case 'ch4-endgame/closing': {
-      advanceUntil(region,run,30,finish);
+      advanceUntil(region,run,50,finish);
       for(const id of ['ramming','apollo-arrives','apollo-shot','grid-dark'])assert.ok(fired(id),'Endgame missed '+id);
       assert.equal(run.node,node.onSuccess);
       return true;
@@ -153,7 +175,21 @@ function fail(region,pilot,run,node){
     if(['escort','disable','board'].includes(item.type))for(const ship of findMissionEntities(region,run,item.group)){ship.hull=0;ship.destroyed=true;}
     if(['deliver','smuggle'].includes(item.type))delete pilot.account.missionCargo;
   }
-  if(node.timeout)run.elapsed=node.timeout;
+  // A step lost through an authored event (`failWhen`): the ships that event watches are shot down to its threshold.
+  const lost=node.events?.find(event=>event.id===node.failWhen?.eventFired)?.trigger;
+  if(lost?.kind==='hull')for(const ship of findMissionEntities(region,run,lost.group))Object.assign(ship,{shield:0,hull:ship.maxHull*lost.fraction*.5});
+  // A step lost by hitting a ship (`failWhen` `groupDamaged`): it takes one hit.
+  if(node.failWhen?.groupDamaged)for(const ship of findMissionEntities(region,run,node.failWhen.groupDamaged))ship.shield*=.5;
+  // A step lost when a ship is shot to pieces (`failWhen` `groupDestroyed`).
+  for(const group of [node.failWhen?.groupDestroyed??[]].flat())for(const ship of findMissionEntities(region,run,group)){ship.hull=0;ship.destroyed=true;}
+  // A step lost by a clock of its own ships (a craft at its post, a ship at the gate) or by a count: ships do not fly in this test, so it is staged.
+  const {eventFired,counter}=node.failWhen??{};
+  if(eventFired&&lost?.kind!=='hull')(run.eventTimes??={})[run.node+':'+eventFired]=run.elapsed;
+  if(counter){advanceMissionSystem(region,.05,definitions);run.counters[counter.id].value=counter.atLeast;}
+  // A step lost when nobody stood in front of the guns: its meter has run out.
+  const breaks=row=>row?.standoff==='broken'||[...row?.all??[],...row?.any??[]].some(breaks);
+  if(breaks(node.failWhen)){advanceMissionSystem(region,.05,definitions);run.standoff.meter=100;}
+  if(node.timeout){run.elapsed=node.timeout;run.clockStart??=0;}// also a clock that waits for lift-off, which this pilot never makes
 }
 const canFail=node=>!!node.onFailure;
 
@@ -189,7 +225,11 @@ function play(region,pilot,definition,profile,random,log){
     if(profile==='fail'&&canFail(node)){failed=true;fail(region,pilot,run(),node);}
     else if(!authoredEncounter(region,pilot,run(),node))satisfy(region,pilot,run(),node.objective);
     const was=id+':'+run().revision;
-    for(let tick=0;tick<4&&run().stage==='active'&&run().node===id;tick++)advanceMissionSystem(region,.5,definitions);
+    for(let tick=0;tick<4&&run().stage==='active'&&run().node===id;tick++){
+      advanceMissionSystem(region,.5,definitions);
+      // Setting the clock forward brings on the ships that join later in the step: they go down like the first.
+      if(!failed&&run().node===id&&node.objective.type==='all')for(const item of node.objective.objectives)if(item.type==='down'||item.type==='destroy')satisfy(region,pilot,run(),item);
+    }
     assert.ok(run().stage!=='active'||run().node!==id||was!==id+':'+run().revision,definition.id+'/'+id+' did not move on once its objective was '+(failed?'failed':'met')+' (soft-lock)');
     assert.notEqual(run().node===id&&run().stage==='active',true,definition.id+'/'+id+' has no reachable exit');
   }
@@ -246,7 +286,11 @@ function brokerStep(region,pilot,profile,seed){
   }
 }
 // A side arc that names `canon.ancientsDeparted` in its gate closes for good once the ancients leave (ch4 plan item 5): leaving it unplayed is the design, not a soft-lock.
+// So is a mission offered only until a later one is resolved (`when:{not:{resolved}}`), as long as no mission needs it.
 function closedUnplayed(definition,graph){
+  const when=definition.requirements?.when,until=(when?.all??[when]).map(row=>row?.not?.resolved).find(Boolean);
+  if(caseUses(when).length)return true;// a gossip case opens it: a pilot who never solves the case is never offered it
+  if(until&&graph.resolved.includes(until)&&!definitions.some(other=>JSON.stringify(other.requirements??{}).includes('"'+definition.id+'"')))return true;
   return definition.kind==='arc'&&JSON.stringify(definition.requirements?.when??{}).includes('canon.ancientsDeparted')&&graph.flags['canon.ancientsDeparted']===true;
 }
 function campaign(profile,seed){
@@ -255,6 +299,8 @@ function campaign(profile,seed){
   Object.assign(pilot,{docked:true,portId:'station'});
   advanceMissionSystem(region,0,definitions);
   const graph=()=>region.missionGraph,log=[],outcomes={};let brokered=false;
+  // Every other pilot is one who solves the gossip cases, and flies the missions they open too.
+  if(seed%2===0)pilot.account.word={held:{},cases:Object.fromEntries(definitions.flatMap(row=>caseUses(row.requirements?.when)).map(({id})=>[id,{tries:0,hints:[],solved:'right',at:2258}]))};
   for(let round=0;round<chapterDefinitions.length+2;round++){
     if(!brokered&&graph().resolved.includes('ch2-twilight')){brokerStep(region,pilot,profile,seed);brokered=true;}
     const view=missionSystemView(region,pilot,definitions);
@@ -280,7 +326,7 @@ for(const profile of profiles)test('campaign branches: '+profile+' over '+SEEDS+
   for(let seed=1;seed<=SEEDS;seed++){
     const {graph,outcomes,pilot,region,log}=campaign(profile,seed);
     assert.deepEqual(chapterDefinitions.filter(d=>!graph().resolved.includes(d.id)&&!closedUnplayed(d,graph())).map(d=>d.id),[],profile+' seed '+seed+' left chapter missions unplayed');
-    // 5.4 is the campaign finale: a broken line still flies the coda to the campaign's end (reduced fee), so it ends in success.
+    // 5.6 is the campaign finale: a broken line still flies the coda to the campaign's end (reduced fee), so it ends in success.
     for(const [id,{stage,injected}] of Object.entries(outcomes))assert.equal(stage,profile==='fail'&&injected&&!FAILURE_FLIES_ON.has(id)?'failure':'success',profile+' seed '+seed+' '+id);
     if(profile==='fail')assert.ok(Object.values(outcomes).filter(row=>row.stage==='failure').length>=6,profile+' seed '+seed+': most missions were failed');
     // The year turns at the end of chapters 1, 2, 3 and 5.1 on every path (chapters 4 and 5 are landed, so the whole campaign is

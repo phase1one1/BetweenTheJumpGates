@@ -37,7 +37,7 @@ function fly(seed,coop=false){
     place(region,pilot,'wayfarer',{portId:'wayfarer-port'});
     if(wing)place(region,wing,'wayfarer',{portId:'wayfarer-port'});
     const world=()=>locate(region,pilot.id), target=()=>findMissionEntities(region,run,'ledger-nine')[0];
-    const escorts=()=>findMissionEntities(region,run,'hired-guns');
+    const escorts=()=>['hired-guns','hired-second'].flatMap(group=>findMissionEntities(region,run,group));
     const bot=createBot({tracking:false}),wingBot=createBot({tracking:false});
     const driver=createFlightDriver(region,missionDefinitions,wing?[pilot,wing]:[pilot],{afterStep:seconds=>advanceBoarding(world(),undefined,seconds*1000)});
     let ticks=0; const clock=()=>driver.seconds;

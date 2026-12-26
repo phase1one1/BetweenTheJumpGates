@@ -43,7 +43,7 @@ function audioRig(){
 
 test('rooms have long irregular activity, restrained peaks and repeatable levels',()=>{
   const {update,sources}=audioRig();
-  for(const section of ['bar','news','outfitter','market','missions','shipyard']){
+  for(const section of ['bar','news','outfitter','market','missions','shipyard','empty']){
     update('station',section);
     const source=sources.at(-1),{wave,rate}=source.buffer;
     assert.ok(wave.length/rate>20);

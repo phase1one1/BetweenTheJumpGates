@@ -6,7 +6,7 @@
 | Year, place | 2260-2261; Babylon 5, Sigma Draconis, Minbar |
 | Contact | Marcus Cole (`epsilon/station`, Sera Imani's counter, approach `bar`), once 3.1 is resolved, for an order-leaning or Vorlon-compact pilot; never for a Shadow-compact pilot |
 | Directors | Marcus Cole (in person, then by message); Sarenn (original, transport pilot); Adrian Kell (original Shadow agent, private channel) |
-| Kind, version | arc, `version: 3`, `sideHelp: 'holds'`, chapter 3 side arc; first of two Ranger escorts (then `ranger-long-watch`) |
+| Kind, version | arc, `version: 9`, `sideHelp: 'holds'`, chapter 3 side arc; first of two Ranger escorts (then `ranger-long-watch`) |
 
 ## Player fantasy
 A quiet favour for a Ranger turns into the first time someone tries to buy you. You fly a transport full of trainees down a route that officially does not exist, a pleasant voice offers you credits to look away, and either you look away or you are the only gun between two corsairs and twelve children in cloaks.
@@ -20,7 +20,7 @@ A quiet favour for a Ranger turns into the first time someone tries to buy you. 
 | `berth` | Undock with the transport | Sarenn counts trainees aboard | warmth | none | — | 30 s |
 | `outbound` | Escort Tirrhan Ve out along the Ranger route to a point far from the lane (8.5 km at her own 160 m/s) | Sarenn: the trainees are waving | calm before | none | transport lost; 4 min | about 50 s |
 | `whisper` | **Fork**: take Kell's 400 cr or refuse | Kell on a private channel | temptation | none | — | 30-60 s |
-| `drift` → `hour` → `late` | Fly to the lane shoulder, wait, jump to Minbar | Kell's thanks; Sarenn alone on the channel | guilt | none | — | about 1.5 min |
+| `drift` → `hour` → `late` | Fly to the marked point 2.5 km from the transport, hold 45 s, jump to Minbar | The gate makes Tirrhan Ve wait; at 6 s a black ship opens beside her and the view turns; Sarenn: "Something is beside us"; Kell: "It's only reading"; at 34 s it is gone | guilt: you see what you were paid for | the black ship, which harms nobody | — | about 2 min |
 | `raid` | Escort Tirrhan Ve 15.0 km back in to the gate, round a second point, through two hired corsairs (4 s grace once the escort is with the ward); jump with it | Kell: "I did ask nicely"; Sarenn under fire | protective | 2 Salt Jackals (standard, green) on the transport (they need the longer way back to stop her, `packages/sim/escort-needs-pilot.test.mjs`); **player** | transport lost; 5 min | about 95 s |
 | `crossing` | Bring Tirrhan Ve in to the Minbar approach | Sarenn: the trainees want your name | relief | none | transport lost; 5 min | about 15 s |
 | `land` → `arrived` / `lateArrival` | Dock at Minbar; Marcus by message | "Someone is watching the Rangers" | — | none | — | 1 min |
@@ -30,14 +30,14 @@ A quiet favour for a Ranger turns into the first time someone tries to buy you. 
 
 | Node | Option | Mark | Why | Sets | Status |
 |---|---|---|---|---|---|
-| `whisper` | `deal` Take Kell's credits and drift off the lane | ◆ | serving Kell, a Shadow agent (Shadow camp) | `rangers.quietCargo='sold'`; +400 cr | correct |
-| | `refuse` Refuse and stay with the transport | ◇ | the Rangers and the Minbari (Vorlon camp) | `rangers.quietCargo='held'`; Minbari +2 | correct |
+| `whisper` | `deal` Take Kell's credits and drift off the lane | ◆ | serving Kell, a Shadow agent (Shadow camp) | `rangers.quietCargo='sold'`; +400 cr; Rangers −3 | correct |
+| | `refuse` Refuse and stay with the transport | ◇ | the Rangers and the Minbari (Vorlon camp) | `rangers.quietCargo='held'`; Rangers +8 | correct |
 
 ## Rewards
 
 | Outcome | Credits | Other |
 |---|---|---|
-| Success (`refuse`) | 800 | Minbari +2 (fork) +2 (close) |
+| Success (`refuse`) | 800 | Rangers +8 (fork), Minbari +2 (close) |
 | Success (`deal`) | 800 + 400 from Kell | — |
 | Failure | 0 | — |
 
@@ -53,7 +53,7 @@ A quiet favour for a Ranger turns into the first time someone tries to buy you. 
     "outbound": {"playerJob": "escort", "withPlayer": "success", "firstContactSeconds": null, "maxDeadAirSeconds": 30, "maxSeconds": 150, "threatOwner": "none"},
     "whisper": {"playerJob": "choice", "maxSeconds": 60},
     "drift": {"playerJob": "travel", "maxDeadAirSeconds": 30, "maxSeconds": 90},
-    "hour": {"playerJob": "other", "maxSeconds": 60},
+    "hour": {"playerJob": "other", "maxSeconds": 75},
     "late": {"playerJob": "travel", "maxDeadAirSeconds": 30, "maxSeconds": 120},
     "lateArrival": {"playerJob": "dialogue", "maxSeconds": 60},
     "raid": {"playerJob": "escort", "withoutPlayer": "failure", "withPlayer": "success", "firstContactSeconds": [0, 30], "maxDeadAirSeconds": 30, "maxSeconds": 240, "threatOwner": "player", "knownGap": "the combat autoplay's human model wins the raid 0-33% in every chapter 3 ship (rangerTodo rows of packages/sim/mission-combat-autoplay.test.mjs): it cannot kill the Salt Jackals diving on the ward without navy help; owner playtest pending"},

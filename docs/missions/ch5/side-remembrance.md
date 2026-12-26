@@ -5,8 +5,8 @@ Copied from the design card when the mission was built (2026-12-03, version 1). 
 ## Build notes
 
 - Built new as `side-remembrance` (kind `arc`, chapter 5) in `content/missions/chapter5.mjs`. The pre-plan `culture-remembrance` (Brakir, no fork) is still in `cultures.mjs`; retiring it is the coordinator's call (several tests and the equipment guide pin it).
-- Offered by Leth Oran (original venue resident at the edge of the Zócalo) in 2262. Both fork options end the mission; the "lost names" on the list are three voices (Last Light, Third Mercy, Ventari).
-- Rewards as carded: 260 cr, Drazi (Zhabar) licence level 2, a Unique thruster; ◆ +180 cr.
+- Offered by Leth Oran (original venue resident at the edge of the Zócalo) in 2262. Both fork options lead to one last docked scene, `night`, where her father comes and opens the case; its voice says whose name is missing if one was sold. The "lost names" on the list are three voices (Last Light, Third Mercy, Ventari).
+- Rewards as carded: 260 cr, Drazi (Zhabar) licence level 2, one entry from Leth Oran’s prize list; ◇ civilian +4; ◆ +180 cr and civilian −3.
 
 ## Design card
 
@@ -26,20 +26,21 @@ Copied from the design card when the mission was built (2026-12-03, version 1). 
 | 2 | `fetch` | dock | `copper_exchange/copper_exchange-port` | cargo `tool-case` ×1 |
 | 3 | `return` | deliver `tool-case` | `epsilon/station` | `thieves`: 2 × `sentri` "Grave-goods thief" hostile at Mokafa |
 | 4 | `list` | choice, **Fork** | `at epsilon/station` | — |
+| 5 | `night` | choice (Continue) | `at epsilon/station` | The dead man lays out his tools and shows her how to hold one |
 
 > *case* **Leth Oran:** "The Brakiri have bought a piece of your station for one night. On that night, the dead come back to visit. My father's case is at Mokafa. I want it on the table when he comes."
 > *list* The remembrance list is short and full. A mourner in a good coat offers money for a place on it, for someone who isn't dead yet and wants to be remembered early.
 > **Leth:** "The rite says the list is for the dead you knew. Your dead too, if you want."
-> The list shows the names from your own story that the 5.3 ledger marks as lost (for example Jessa if her claim failed and she left; Third Mercy's crew; Ventari).
+> The list shows the names from your own story that the 5.3 ledger marks as lost (for example Gwen if her claim failed and she left; Third Mercy's crew; Ventari).
 
 | Option | Card | Consequence |
 |---|---|---|
 | ◇ Keep the list as the rite asks | 0 cr · ◇ · Leth Oran remembers | Your dead go on the list, by name |
-| ◆ Sell a name's place to the mourner | +180 cr · ◆ · Leth Oran remembers | One of your names comes off. The mourner's goes on |
+| ◆ Sell a name's place to the mourner | +180 cr · Civilian −3 · ◆ · Leth Oran remembers | One of your names comes off. The mourner's goes on |
 
 **After action.** "The case is on the table. The night is long, and some of it is kind." **Failure.** "The case was taken. Leth sets an empty space where it should have been."
 
-**Rewards.** 260 cr (+ fork). **Licence: Drazi level 2** (`zhabar`; plan section 4a, kept for the alien-ship route). Gear: a Unique from the `thrusters` family.
+**Rewards.** 260 cr (+ fork). **Licence: Drazi level 2** (`zhabar`; plan section 4a, kept for the alien-ship route). Gear: one entry from Leth Oran’s prize list.
 
 **Flags.** `side.remembrance` = `rite`|`sold`. Callback in: the 5.3 ledger's lost names. Callback out: on ◇ the remembrance names appear at the top of the 5.3 ledger; on ◆ one is missing and Delenn notes it.
 
@@ -52,6 +53,7 @@ Copied from the design card when the mission was built (2026-12-03, version 1). 
     "thieves": {"playerJob": "fight", "withPlayer": "success", "firstContactSeconds": [0, 60], "maxDeadAirSeconds": 60, "maxSeconds": 240, "threatOwner": "player"},
     "return": {"playerJob": "deliver", "withPlayer": "success", "firstContactSeconds": null, "maxDeadAirSeconds": 90, "maxSeconds": 300, "threatOwner": "none"},
     "list": {"playerJob": "choice", "maxSeconds": 90},
+    "night": {"playerJob": "dialogue", "maxSeconds": 90},
     "lost": {"playerJob": "dialogue", "maxSeconds": 45}
   }
 }

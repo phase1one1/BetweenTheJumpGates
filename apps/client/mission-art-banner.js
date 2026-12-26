@@ -1,7 +1,7 @@
 // Mission art (docs/plans/mission-art-plan.md section 6): the outcome banner on a result, and the briefing plate that replaces a venue's scene (social-venue.js).
 // The manifest is content/missions/mission-art.json; the files are apps/client/mission-art/<path>.webp, fetched only when shown.
 // A mission or ending without a plate gets no banner at all: the caller's markup stays as it was.
-import {briefArtFile} from '../../packages/sim/mission-art.mjs';
+import {briefArtFile,sceneArtFile} from '../../packages/sim/mission-art.mjs';
 import manifest from '../../content/missions/mission-art.json' with {type:'json'};
 
 const plates=import.meta.glob('./mission-art/**/*.webp',{query:'?url',import:'default'});
@@ -28,5 +28,6 @@ export function addArtBanner(card,file,{wide=false,plate=false,onFail}={}){
 }
 // The briefing plate's file for an offer row, and its url once loaded (null: no plate, or the file is missing).
 export const briefPlateFile=missionId=>briefArtFile(manifest,missionId);
+export const scenePictureFile=(missionId,nodeId)=>sceneArtFile(manifest,missionId,nodeId);
 export const loadArtUrl=file=>{const load=file&&plates['./mission-art/'+file];return load?load().catch(()=>null):Promise.resolve(null);};
 export {manifest as missionArtManifest};

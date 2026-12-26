@@ -6,7 +6,7 @@
 | Year, place | 2259+; Mokafa, Vega, Proxima or Babylon 5 (Down Below), Tau Ceti |
 | Contact | Nella Orr, freeport shift worker (`copper_exchange`, approach `bar`) |
 | Directors | Tamsin Roke (Corps liaison, original), Ketra Voss (Down Below fixer, original), Sera Tal (unregistered telepath, original) |
-| Kind, version | arc, `version: 20` (2026-12-19) |
+| Kind, version | arc, `version: 25` |
 
 ## Player fantasy
 You find a missing friend and let her choose her own door. The moment to remember: Sera, alive in a bunk room with a packed bag, asks what you are telling Nella before she will say what she wants.
@@ -19,9 +19,9 @@ You find a missing friend and let her choose her own door. The moment to remembe
 | `toProxima` → `liaison` → `roke` → `fromProxima` | 2 + 2 jumps to Proxima, dock, 2 jumps back | Roke copies the file: "'yet' is doing a lot of work" | the slow lawful road | none | — | about 6-7 min |
 | `fixer` → `voss` | 1 jump to Babylon 5, dock in Down Below | Voss takes the file unread | the quick dirty road | none | — | about 1-2 min |
 | `wayfarer` | Fly to Tau Ceti and dock | nothing | — | none | — | 2-4 min |
-| `sera` | **Fork B**: tell Nella, or fly Sera out tonight | Sera's packed bag; her jab if the file was sold | respect | none | — | 30-90 s |
-| `ferry` | Escort Open Choice out round the lane beacon to the Tau Ceti gate lane (15.0 km at her own 200 m/s, 75 s) and stop the lead retriever | Iona or Roke, depending on Quiet Ash | a getaway | Two green Salt Jackals. One chases the ferry after four seconds of grace. The lead intercepts the **player** and must be disabled or destroyed. | ferry disabled or destroyed, or either task unfinished after 6 min | 40-90 s |
-| `away` / `ferryLost` | Continue | "Tell Nella I chose." | — | none | — | 30 s |
+| `sera` | **Fork B**: tell Nella, or take Sera aboard tonight | Sera's packed bag; she says who wants her back: the freight boss at Mokafa she and Nella work for; her jab if the file was sold | respect | none | — | 30-90 s |
+| `ferry` | Carry Sera three jumps to Procyon, slip past a Psi Corps cutter inside the gate (420 m scan rings) and dock beside Open Choice | Iona or Roke at Tau Ceti; Sera aboard: "They're bored. Let's keep them bored"; "One of them just looked up"; "They've gone back to being bored" | holding your breath | the cutter; it scans, it never fires | the cutter finishes a scan | 1-3 min in Procyon |
+| `away` / `ferryLost` | Continue | Sera on the Open Choice: "Tell Nella I chose." / the Corps takes her off your ship, very politely | — | none | — | 30 s |
 
 ## Forks
 
@@ -35,14 +35,14 @@ You find a missing friend and let her choose her own door. The moment to remembe
 
 **Applied 2026-12-02 (v9):** both swaps approved on 2026-11-28 (audit rewordings 3 and 4), with the audit's labels. The remembers already follow the act (Roke on the Corps options, Nella and Sera on the others), and the psi heat signals already match the new marks: serving the Corps cools heat, defying it raises heat. They are unchanged.
 
-**Fork-shape note.** The ◇ road (after the swap: fixer, then fled) is short to Tau Ceti but ends in the only fight; the ◆ road (liaison, then lawful) is 8 extra jumps and ends at a desk. After the swap, ◆ pays +40 and ◇ pays nothing, which matches the chapter's "◆ pays more".
+**Fork-shape note.** The ◇ road (fixer, then fled) is short to Tau Ceti and ends in three more jumps and a cutter; the ◆ road (liaison, then lawful) is 8 extra jumps and ends at a desk. ◆ pays +40 and ◇ pays nothing, which matches the chapter's "◆ pays more".
 
 ## Rewards
 
 | Outcome | Credits | Other |
 |---|---|---|
 | Success | 200 (+40 on `lawful`) | psi heat −2 or +3 (A), +4 (`fled`); remembers per fork; pull +2 per fork |
-| Failure (ferry lost or lane unsecured) | 0 | Fork A pull +1 each side |
+| Failure (Sera scanned) | 0 | Fork A pull +1 each side |
 
 ## Experience
 
@@ -59,7 +59,7 @@ You find a missing friend and let her choose her own door. The moment to remembe
     "voss": {"playerJob": "dialogue", "maxSeconds": 60},
     "wayfarer": {"playerJob": "travel", "withoutPlayer": "success", "withPlayer": "success", "firstContactSeconds": null, "maxDeadAirSeconds": 90, "maxSeconds": 200, "threatOwner": "none"},
     "sera": {"playerJob": "choice", "maxSeconds": 90},
-    "ferry": {"playerJob": "escort", "withoutPlayer": "failure", "withPlayer": "success", "firstContactSeconds": [0, 40], "maxDeadAirSeconds": 30, "maxSeconds": 200, "threatOwner": "player"},
+    "ferry": {"playerJob": "deliver", "withoutPlayer": "any", "withPlayer": "success", "maxDeadAirSeconds": 90, "maxSeconds": 400, "threatOwner": "none"},
     "away": {"playerJob": "dialogue", "maxSeconds": 45},
     "ferryLost": {"playerJob": "dialogue", "maxSeconds": 45}
   }
@@ -71,7 +71,8 @@ You find a missing friend and let her choose her own door. The moment to remembe
 **Build 2026-12-02 (v10), measured by storyboard** (`.tmp/sb-retune/side-missing.md` in worktree `ch2-batch`, 4 paths):
 
 - **Fork marks applied** (above).
-- **Changed 2026-12-19 (v20, escort speed review):** no authored speed, a waypoint at the lane beacon, and the first two retrievers near it, high, as Iona says. **The escort needs the pilot (owner 2026-12-19).** The route is long enough for one retriever to stop her (`packages/sim/escort-needs-pilot.test.mjs`).
+- **Since v22 there is no escort.** Sera rides with the pilot and the last leg is the scan run from The Long Night (`packages/sim/early-missions.test.mjs`). The notes below on the ferry and its retrievers describe older versions.
+- Changed 2026-12-19 (v20, escort speed review): a waypoint at the lane beacon, and the first two retrievers near it.
 - **Original tuning of `ferry`.** Open Choice is now a light `cargo` hull at 36 m/s, and the two green retrievers hold fire until the escort reaches the ferry, plus 4 s (`escortGraceSeconds: 4`, idea 4). Solo: success in 37 s, ferry lowest 91 %. No-fire: ferry lost at 36.5 s (13 %). Before: no-fire succeeded at 62 %, solo 90 %.
 - **Current escort.** The earlier encounter allowed no-fire escorts to arrive with 36% health. The lead retriever now blocks the route and must be stopped. The other retriever remains a threat to Open Choice. No additional ships or time have been added.
 - **The getaway has a voice** (idea 1): a presence hail on `ferry`, from Iona Vale if `ch1.ionaFate` is `free` (where the retrievers wait), or from Tamsin Roke if `registered` (the Corps notes the ferry). Not measured (the tool does not carry Chapter 1 flags).

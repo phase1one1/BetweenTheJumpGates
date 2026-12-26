@@ -175,6 +175,38 @@
       "turnScale": 0.3,
       "rollScale": 0.3
     },
+    "earthforce-one": {
+      "class": "capital",
+      "driveSupportedSpeedMps": 157,
+      "driveRatedThrustN": 205714000,
+      "loadedMassKg": 1200000,
+      "turnScale": 0.35,
+      "rollScale": 0.35
+    },
+    "gallery-scout": {
+      "class": "fighter",
+      "driveSupportedSpeedMps": 545,
+      "driveRatedThrustN": 17500000,
+      "loadedMassKg": 48000,
+      "turnScale": 1.25,
+      "rollScale": 1.25
+    },
+    "gallery-breacher": {
+      "class": "fighter",
+      "driveSupportedSpeedMps": 370,
+      "driveRatedThrustN": 23143000,
+      "loadedMassKg": 105000,
+      "turnScale": 0.85,
+      "rollScale": 0.85
+    },
+    "gallery-carrier": {
+      "class": "cruiser",
+      "driveSupportedSpeedMps": 260,
+      "driveRatedThrustN": 105000000,
+      "loadedMassKg": 1300000,
+      "turnScale": 0.44,
+      "rollScale": 0.44
+    },
     "vorlon-planet-killer": {
       "class": "capital",
       "driveSupportedSpeedMps": 157,

@@ -3,7 +3,7 @@
 import {portById} from './port-services.mjs';
 import {systemNames} from './galaxy-sortie.mjs';
 import {distances} from './fleet-transport.mjs';
-import {pieceOf,whereIs,heardAt} from './venue-word-core.mjs';
+import {pieceOf,piecesOf,aboutOf,whereIs,heardAt} from './venue-word-core.mjs';
 
 export const LEAD_PLACEHOLDERS=Object.freeze(['person','port','system','about']);
 export const MAX_SEEKS=2;
@@ -38,8 +38,8 @@ export function regularLeads(region,pilot,state,cat,here,word,regular,{quiet,ope
 
   const line=cat.leadLines?.[regular.name];let lead;
   if(quiet&&line){
-    const to=nearest(cat.venueWord.map(piece=>about[piece.id]&&!sought.has(piece.id)?attempt('lead:'+piece.id,()=>source(piece)):undefined));
-    if(to)lead={from:regular.name,line:fill(line,{person:to.name,port:to.place,system:to.system,about:about[to.id]}),...card(to)};
+    const to=nearest(piecesOf(cat).map(piece=>aboutOf(cat,piece)&&!sought.has(piece.id)?attempt('lead:'+piece.id,()=>source(piece)):undefined));
+    if(to)lead={from:regular.name,line:fill(line,{person:to.name,port:to.place,system:to.system,about:aboutOf(cat,pieceOf(cat,to.id))}),...card(to)};
   }
   return {...(lead&&{lead}),...(seeks.length&&{seeks:seeks.slice(0,MAX_SEEKS)})};
 }

@@ -20,7 +20,7 @@ try {
   await c.approach({missionId: 'ch1-mind-war', by: 'Iona Vale', approach: 'bar'});
   await c.accept('ch1-mind-war');
   await c.choose('fly');
-  await c.choose('unregistered');
+  await c.choose('later');
   await staging.command('clear');
   await page.clickText('Request departure'); await sleep(2500);
   const info = async () => (await staging.command('ferry'))?.outcome?.result;

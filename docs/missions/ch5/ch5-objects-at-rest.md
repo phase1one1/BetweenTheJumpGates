@@ -72,7 +72,7 @@ Fight: none. A formation flight and a walk through the people you met.
 
 | Page | Voices (each reads a flag; one line, alive or not, and what they think of you) | Fixed line |
 |---|---|---|
-| `pageStart` *Where you started* | Mara Venn and Jessa (`ch1.report`: "Jessa got her claim. Her hand works well enough to wave." / "Jessa never got her claim. She never forgot whose name was on the form."); Iona Vale (`ch1.ionaRegistered`); Tomas Rusk (`ch1.ruskHidden`, `ch4.testimony`: "Signed his own name. Sleeps at night." / "His record was cleaned. He wasn't.") | "The first page is short. It always is." |
+| `pageStart` *Where you started* | Mara Venn and Gwen (`ch1.report`: "Gwen got her claim. Her hand works well enough to wave." / "Gwen never got her claim. She never forgot whose name was on the form."); Iona Vale (`ch1.ionaRegistered`); Tomas Rusk (`ch1.ruskHidden`, `ch4.testimony`: "Signed his own name. Sleeps at night." / "His record was cleaned. He wasn't.") | "The first page is short. It always is." |
 | `pageWar` *The war years* | Kel'Rosh's people (`ch4.coopSurvivors`, `ch4.colony`); Ta'Ren and Ves'Tara (`ch2.berths`, `ch4.liners`, `ch5.restitution`); Ha'Rin and the clinic (`ch2.clinicOpen`, `ch4.longNight`) | "Some of these names you never learned. Somebody did." |
 | `pageRoad` *People on the road* | Edda Pell and Elric (`ch2.navLog`, `ch2.elricGift`, `side.kindness`: "No word from Elric. There never is."); Oren Pell (`side.foundry`); Joss Harrow and Shaal (`side.pier`, `side.body`) | "You met most of these people once. Once was enough." |
 | `pageAsked` *The ones who asked* | Neris Quill or Hadrik Sorel (`ch4.patronAnswer`, `ch3.blackGlassLost`: Quill "runs the Valens relief office under her own name now"; Sorel "is selling ships at Gorash. Ordinary ones."); Varo Senn (`ch5.pod`, `ch5.restitution`); Sera or the cadet (`ch5.sera`, `ch5.byron`; `ch5.remnant` adds "Someone in a hood still knows your hull.") | "Nobody's asking any more. You'll have to ask yourself." |
@@ -141,7 +141,7 @@ A page whose three voices all read unset flags (side stories never played) shows
     {"flag": "ch5.forward", "meaning": "who (White Star commission) or want (Nial licence and purse)", "payoff": "ch5-objects-at-rest epilogue frames 3 and 4"}
   ],
   "payoffs": [
-    {"flag": "ch1.report", "from": "ch1-firing-line", "how": "Jessa on page 1; Mara's drawer in frame 2262"},
+    {"flag": "ch1.report", "from": "ch1-firing-line", "how": "Gwen on page 1; Mara's drawer in frame 2262"},
     {"flag": "ch1.ionaRegistered", "from": "ch1-mind-war", "how": "Iona Vale on page 1"},
     {"flag": "ch4.testimony", "from": "side-endgame", "how": "Rusk on page 1"},
     {"flag": "ch4.coopSurvivors", "from": "ch4-apotheosis", "how": "Kel'Rosh's people on page 2"},

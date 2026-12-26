@@ -17,7 +17,7 @@
 export const ARCHETYPE_IDS=Object.freeze(['babylon5','surface','spindle','ring','cluster','yard','spire']);
 export const KIT_IDS=Object.freeze(['earthforce','civil','centauri','narn','minbari','drazi','league','frontier','vorlon','shadow','haven']);
 export const ROLE_IDS=Object.freeze(['trade','defense','science','rescue','clinic','shipyard','breakers','refinery','foundry','mining']);
-export const FORM_IDS=Object.freeze(['squat','sphere','disc','crystal','small','platform','spar','freight','wedge','organic','spined']);
+export const FORM_IDS=Object.freeze(['squat','sphere','disc','crystal','small','platform','spar','freight','wedge','organic','spined','palace']);
 export const LEAGUE_MARKINGS=Object.freeze(['brakiri','markab','vree','mokafa']);
 
 const T=(r=1,g=1,b=1)=>Object.freeze([r,g,b]);
@@ -33,6 +33,9 @@ export const STATION_DESIGNS=Object.freeze({
   'spur':d('yard','earthforce',['mining','refinery'],1063,{weathering:.7,tint:T(.96,.94,.9)}),
   'spur-surface':d('surface','frontier',['science'],1087),
   'coriana-surface':d('surface','civil',[],1103),
+  // `palace`: a landing site with its own buildings (palace-site.mjs); a surface port without a form is the weather station.
+  'centauri_prime-surface':d('surface','centauri',[],1109,{form:'palace',weathering:.05}),
+  'narn-surface':d('surface','narn',[],1123,{weathering:.6}),
   // Neutral.
   'wayfarer-port':d('cluster','civil',['rescue','trade'],1117,{weathering:.5}),
   'riftwatch-port':d('cluster','civil',['science'],1129,{tint:T(.95,.97,1.02),weathering:.35}),

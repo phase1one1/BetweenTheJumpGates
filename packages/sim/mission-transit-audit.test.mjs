@@ -7,19 +7,32 @@ import {transitAudit,auditTransitOrders} from './mission-transit-audit.mjs';
 
 // Outstanding scripted orders at 40acdfef. Remove entries as content or
 // fleet capabilities are corrected. Old saved definitions remain loadable.
+// ch5-no-answer: And All My Dreams, Torn Asunder shows this very convoy jump in from hyperspace in front of the Drazi, warships and transports together.
+// 5.5's rows (2026-12-25) come from its approved plan: the fleets that bombard Centauri Prime open jump points, as they do in 5.6: Narn heavy cruisers
+// open their own in the series, and the Drazi go through with them. The two events are one arrival at two times.
+// 3.1's Churchill (an Omega) and 5.6's Captain Vorro (an Octurion) come out of their own jump points: capital ships have jump engines. Vorro's two Vorchans come home with him.
+// side-quiet-road's Minbari warship opens her own point where there is no gate: that is the scene, from its approved script.
 const legacy=`
-ch3-shadow-dancing vmuster shadow-line shadow-vessel 2 jumpOutAt
+side-quiet-road door minbari torotha 1 arrival
+ch3-severed-dreams secede churchill omega 1 arrival
+ch5-fall standoff vorro octurion 1 arrival
+ch5-fall standoff home2 vorchan 1 arrival
+ch5-fall standoff home3 vorchan 1 arrival
+ch5-fall standoff home4 octurion 1 arrival
 ranger-long-watch kell shadow-vessel shadow-vessel 1 arrival
+ranger-quiet-cargo hour black-ship shadow-vessel 1 arrival
 ch4-apotheosis burn pk vorlon-planet-killer 1 arrival jumpOut
 ch4-into-the-fire convergence shadow-fleet shadow-vessel 8 arrival jumpOut
 ch4-into-the-fire convergence shadow-vanguard shadow-vessel 4 arrival jumpOut
 ch4-into-the-fire convergence shadow-fighters shadow-fighter 8 arrival jumpOut
 ch4-into-the-fire convergence shadow-strike shadow-fighter 4 arrival jumpOut
+ch4-into-the-fire convergence shadow-lead shadow-fighter 1 arrival jumpOut
 ch4-into-the-fire convergence shadow-killer shadow-planet-killer 1 arrival jumpOut
 ch4-into-the-fire convergence vorlon-fleet vorlon-transport 8 arrival jumpOut
 ch4-into-the-fire convergence vorlon-vanguard vorlon-transport 4 arrival jumpOut
 ch4-into-the-fire convergence vorlon-fighters vorlon-fighter 8 arrival jumpOut
 ch4-into-the-fire convergence vorlon-strike vorlon-fighter 4 arrival jumpOut
+ch4-into-the-fire convergence vorlon-lead vorlon-fighter 1 arrival jumpOut
 ch4-into-the-fire convergence vorlon-killer vorlon-planet-killer 1 arrival jumpOut
 side-proxima blockade juno omega 1 jumpOut
 side-proxima blockade loyal-reinforcements starfury 2 jumpOut
@@ -27,9 +40,31 @@ ch4-darkness-light line support artemis 1 arrival jumpOut
 ch4-darkness-light corps corpsShip hyperion 1 route
 ch4-endgame grid apollo omega 1 arrival
 ch5-tragedy chase pursuit-carrier hyperion 1 arrival jumpOut
-ch5-ragged-edge raid raiders vorchan 3 arrival
+ch5-ragged-edge raid raiders vorchan 1 arrival
+ch5-ragged-edge raid raiders vorchan 1 arrival
+ch5-ragged-edge raid raiders vorchan 1 arrival
 ch5-ragged-edge raid dark dark-ship 1 jumpOut withdrawAt
-ch5-movements hunt writ vorchan 1 route
+ch5-no-answer between valerian vorchan 1 arrival
+ch5-no-answer between cassian vorchan 1 arrival
+ch5-no-answer between first cargo 1 arrival
+ch5-no-answer between second cargo 1 arrival
+ch5-no-answer between third cargo 1 arrival
+ch5-movements lift narn-1 gquan 1 arrival
+ch5-movements lift narn-2 gquan 1 arrival
+ch5-movements lift narn-3 gquan 1 arrival
+ch5-movements lift narn-4 gquan 1 arrival
+ch5-movements lift drazi-1 sun-hawk 2 arrival
+ch5-movements lift drazi-2 sun-hawk 2 arrival
+ch5-movements lift fighters-1 sun-hawk 3 arrival
+ch5-movements lift fighters-2 sun-hawk 3 arrival
+ch5-movements lift narn-1 gquan 1 arrival
+ch5-movements lift narn-2 gquan 1 arrival
+ch5-movements lift narn-3 gquan 1 arrival
+ch5-movements lift narn-4 gquan 1 arrival
+ch5-movements lift drazi-1 sun-hawk 2 arrival
+ch5-movements lift drazi-2 sun-hawk 2 arrival
+ch5-movements lift fighters-1 sun-hawk 3 arrival
+ch5-movements lift fighters-2 sun-hawk 3 arrival
 ch5-fall approach bombardment gquan 2 jumpOut
 ch5-fall approach drazi sun-hawk 2 jumpOut
 ch5-fall approach ninth sun-hawk 1 arrival
@@ -89,12 +124,12 @@ test('the CLI filters real missions, supports strict mode and rejects unknown mi
   assert.match(result.stdout,/Missions scanned 2 /);
   assert.doesNotMatch(result.stdout,/ch4-endgame/);
   // Keep passing as the existing backlog shrinks to zero.
-  const [first]=auditTransitOrders(missionDefinitions);
+  const orders=auditTransitOrders(missionDefinitions),[first]=orders;
   if(first){
     const strict=run(first.missionId,'--strict');
     assert.equal(strict.status,1);
     for(const field of Object.values(first))assert.ok(strict.stdout.includes(field),field);
   }
-  assert.equal(run('ch3-severed-dreams','--strict').status,0);
+  assert.equal(run(missionDefinitions.find(row=>!orders.some(order=>order.missionId===row.id)).id,'--strict').status,0);
   assert.equal(run('missing').status,2);
 });

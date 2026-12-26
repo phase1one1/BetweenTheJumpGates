@@ -154,3 +154,12 @@ test('an old account without the new fields works, and the daily counter is clea
   assert.equal(seat.account.raiderStandingToday,undefined);
   assert.equal(seat.account.missionStanding.earth,1,'standing itself is kept');
 });
+
+test('a mission ship of the navy that owns the system earns no commendation from that navy, a raider still does',()=>{
+  for(const [victimFaction,mission,thanked] of [['earth',true,false],['raiders',true,true],['raiders',false,true]]){
+    const {world,account}=arena();
+    recordNpcDestruction(world,account,{id:'v',kind:'raider',faction:victimFaction,legalRole:'pirate',hull:0,...(mission&&{missionEntity:true})},50,'p');
+    assert.equal(account.missionStanding?.earth??0,thanked?1:0,victimFaction+' standing');
+    assert.equal(/commendation/.test(JSON.stringify(account.lawNotice??'')),thanked,victimFaction+' notice');
+  }
+});

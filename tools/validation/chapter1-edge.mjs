@@ -29,7 +29,7 @@ try {
   // ---- 1.1 Midnight on the Firing Line: Mara Venn in the Red Sector (person) ----
   await c.dock('epsilon', 'station');
   await page.click('#openStory');
-  checks.check('the Journal lead names the Red Sector, not the mission', await page.waitFor(`/Someone in the Red Sector at Babylon 5 wants a word/.test(document.querySelector('#journalPage')?.innerText??'')`, 10000));
+  checks.check('the Journal lead names the Red Sector, not the mission', await page.waitFor(`/, Red Sector at Babylon 5/.test(document.querySelector('#journalPage')?.innerText??'')`, 10000));
   await page.js(`document.querySelector('#campaignJournal').close()`);
   await c.approach({missionId: 'ch1-firing-line', by: 'Mara Venn', approach: 'person'});
   await c.shot('1-1-01-approach');
@@ -58,11 +58,14 @@ try {
   await c.shot('1-2-01-approach');
   await c.accept('ch1-mind-war');
   await c.choose('fly');
-  await c.sceneHas(['register', 'unregistered'], '1.2 the Corps fork opens');
-  await c.choose('unregistered');
+  await c.sceneHas(['later', 'both'], '1.2 the Corps call opens');
+  await c.choose('later');
   await c.stage('finish');
   await c.stage('point', {systemId: 'wayfarer', position: [400, 80, 2200]});
   await approachPort('wayfarer', 'wayfarer-port', {shot: '1-2-02-flight'});
+  await c.sceneHas(['register', 'unregistered'], '1.2 the fork opens on the ramp at Cutter Anchorage');
+  await c.shot('1-2-03-ramp');
+  await c.choose('unregistered');
   await c.choose('homeward', {label: '1.2 Iona ashore scene at Cutter Anchorage'});
   const r12 = await c.result('1.2');
   checks.check('1.2 pays the charter and Iona’s fee at Tau Ceti', /\+260 cr/.test(r12), r12.slice(0, 400));
@@ -80,7 +83,9 @@ try {
   await approachPort('wayfarer', 'wayfarer-port');
   await c.sceneHas(['turnover', 'hide'], '1.3 Rusk’s scene opens on docking');
   await c.choose('hide');
-  await c.stage('finish'); // The blackout approach is flown in the focused Chrysalis replay.
+  await c.stage('finish'); // At the crates by Io. The escort's warning and the loss run on the mission clock (85 s and 38 s).
+  await sleep(130000);
+  await c.stage('finish'); // Out through the gate to Babylon 5.
   await approachPort('epsilon', 'station', {range: 1200, shot: '1-3-02-flight'});
   await c.sceneHas(['command'], '1.3 the bar witness scene opens on docking');
   const bar = await c.text('#missionDock .mission-scene-card');
@@ -89,7 +94,7 @@ try {
   await c.choose('command');
   await c.choose('whole');
   const r13 = await c.result('1.3');
-  checks.check('1.3 result shows the pay and the fee', /\+350 cr/.test(r13), r13.slice(0, 400));
+  checks.check('1.3 result shows the courier pay', /\+260 cr/.test(r13), r13.slice(0, 400));
   await c.shot('1-3-04-reward');
   const s13 = await c.status();
   checks.check('1.3 turned the year and opened Down Below', s13?.year === 2259 && s13.access?.epsilon?.includes('downBelow'), JSON.stringify(s13));
@@ -110,7 +115,7 @@ try {
   await c.shot('s1-03-reward');
   await c.closeResult();
 
-  // ---- What an elder owes: Jessa at Tau Ceti (person; needs the Blue Sector access 1.1 granted) ----
+  // ---- What an elder owes: Gwen at Tau Ceti (person; needs the Blue Sector access 1.1 granted) ----
   await approachPort('wayfarer', 'wayfarer-port', {shot: 's2-02-flight'});
   await c.approach({missionId: 'side-elder', by: 'Kessa Dorn', approach: 'person'});
   await c.shot('s2-01-approach');

@@ -39,5 +39,5 @@ export function createStationPorts(scene,material){
     root.setEnabled(!!visible);
     return true;
   }
-  return {sync,animate:t=>{if(root?.isEnabled()&&model)model.animate(t);},current:()=>built,dispose:clear};
+  return {sync,animate:t=>{if(root?.isEnabled()&&model)model.animate(t);},current:()=>built,root:()=>root,dispose:clear};
 }

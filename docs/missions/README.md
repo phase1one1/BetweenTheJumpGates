@@ -6,7 +6,7 @@ Independent arcs without a chapter use `docs/missions/arcs/<missionId>.md`. Incl
 
 ## A card is required
 
-The storyboard (`tools/reports/mission-storyboard.mjs`) checks every card against what its runs measure. A mission that is not in the frozen list `tools/reports/storyboard/legacy-missions.json` (every mission authored by 2026-12-11) is **strict**: a missing card, or a card with no `json experience` block, is a `FAIL`. So is "bots disagree" (below). The merge gate `node scripts/test.mjs storyboard --missions <id,id>` runs every named mission in strict mode. Legacy missions get `WARN` for both outside the gate.
+The storyboard (`tools/reports/mission-storyboard.mjs`) checks every card against what its runs measure. A mission that is not in the frozen list `tools/reports/storyboard/legacy-missions.json` (every mission authored by 2026-12-11) is **strict**: a missing card, or a card with no `json experience` block, is a `FAIL`. The merge gate `node scripts/test.mjs storyboard --missions <id,id>` runs every named mission in strict mode. Legacy missions get `WARN` for both outside the gate.
 
 ## Sections
 
@@ -22,14 +22,12 @@ Info string `json experience`. One entry per node; every field is optional (a mi
 | `withoutPlayer` | the no-fire result: `success`, `failure` or `any` |
 | `withPlayer` | the solo result: `success`, `failure` or `any` |
 | `firstContactSeconds` | `[low, high]` seconds to the first hostile within 3000 m; `null` expects no contact |
-| `maxDeadAirSeconds` | the longest quiet stretch (jump time left out) is at most this |
-| `maxSeconds` | the node took at most this long |
-| `minSeconds` | the node took at least this long (a leg that is over before its beat lands, such as a 17 s travel node) |
 | `wardFloor` | a fraction (0.5 = half): when the node succeeded, every escorted ward kept at least this much health; a failed run is left to `withPlayer` |
 | `objectiveDownedBy` | `"player"`: every ship of the node's destroy, disable or board groups was downed by the pilot's hit, not an NPC's (the side of the last recorded impact; nothing downed is a `FAIL`) |
 | `threatOwner` | `player` (no-fire fails and NPC friendlies make under half the kills and disables), `none` (no hostile appears), `shared` or `npc` (informational) |
 | `ownerAccepted` | a reason, set only after the owner played the node: a solo loss is a `WARN`, not a `FAIL` |
-| `knownGap` | a reason, with the `todo` row it cites (for example in `packages/sim/mission-combat-autoplay.test.mjs`): "bots disagree" at this node is a note, even in strict mode |
+| `repeats` | not a node field: a map beside `nodes`, `{"<step>": "<why>"}`. The reason why a step asks for the same thing as a step of a mission that can be played right before this one (`docs/reviews/storyboard-rubric.md`) |
+| `knownGap` | a reason, with the `todo` row it cites (for example in `packages/sim/mission-combat-autoplay.test.mjs`): "bots disagree" at this node is a note |
 
 "Bots disagree": the storyboard's solo bot (tracking aim, upper bound) wins the node in every run while the combat autoplay's human model wins under 30 % from the staging point or the gate, or the solo bot fails while the human model wins 70 % or more. Both fly the chapter's first realistic ship (`chapterShips` in `packages/sim/mission-combat-flight.mjs`; the White Star at rank 3 in chapters 4 and 5).
 
@@ -39,4 +37,4 @@ Info string `json threads`: `memorableMoment`, `plants` (flag, meaning, payoff),
 
 ## Review
 
-A top-tier reviewer fills in `docs/reviews/storyboard-rubric.md` for every new mission, from its storyboard's "Reviewer rubric" section.
+Every new or changed mission passes the gate in `docs/reviews/storyboard-rubric.md`: `node scripts/mission-review.mjs <missionId>`, then two cold readers and a judge. A card can't set a limit on time. The limits are the same for every mission (`tools/review/limits.json`), and older cards that still hold `minSeconds`, `maxSeconds` or `maxDeadAirSeconds` are read as if they did not.

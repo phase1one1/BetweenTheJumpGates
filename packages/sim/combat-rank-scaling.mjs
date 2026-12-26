@@ -7,10 +7,11 @@
 // (seeded by the contract id and level, so the card shows what will spawn). War raises the level by 1 (war 1-2) or 2 (war 3).
 // Pay follows the threat actually spawned (one lethality function) and the gear odds follow the toughest ship.
 import {combatRecord} from './pilot-record.mjs';
-import {fleetFits,fleetWeapons} from './faction-fleet.mjs';
-import {captainTiers,stepTier,tierOrder} from './npc-captains.mjs';
-import {rewardOdds,rewardPresentationOdds} from './loot-sources.mjs';
+import {PAY_EXPONENT,shipThreat} from './ship-threat.mjs';
+import {stepTier,tierOrder} from './npc-captains.mjs';
+import {rewardOdds} from './loot-sources.mjs';
 import {seedPick,seedRoll} from './seed-roll.mjs';
+import {perDefinition} from './derived-cache.mjs';
 
 // Rank rows keep the names the contract board shows; `floor` is the lowest contract level of that rank.
 export const rankScaling=Object.freeze([
@@ -57,14 +58,7 @@ export function settleContractLevel(account,definition,outcome,run){
 }
 const round5=value=>Math.round(value/5)*5;
 
-// Lethality: what one ship can take times what it can give, square-rooted; a group is the sum. The crew tier scales both factors.
-// Measured against the typical ship in flown contracts (2026-11-28): the guided Dag'Kar missiles and the Vorchan's blast plasma cannot be out-turned
-// the way a beam can, so a frigate of either killed the pilot at a threat where a Thentus of the same number was won 9 times in 10.
-export const HULL_LETHALITY=Object.freeze({dagkar:1.4,vorchan:1.4});
-export const shipThreat=(hullId,tier='standard')=>{
-  const fit=fleetFits[hullId],weapon=fleetWeapons[fit.weapon]??{damage:0,cooldown:1},crew=captainTiers[tier];
-  return (HULL_LETHALITY[hullId]??1)*Math.sqrt(((fit.hull+fit.armor)*crew.structure+fit.shield*crew.shield)*Math.max(1,fit.battery.length)*weapon.damage*crew.weaponDamage/Math.max(.2,weapon.cooldown));
-};
+export {HULL_LETHALITY,shipThreat} from './ship-threat.mjs';
 
 // Hull pools by side and class. Pirates fly the lawless hulls; a strike contract uses the enemy navy.
 const pools={
@@ -128,9 +122,10 @@ export const RAIDER_PLATEAU=15,RAIDER_CHAMPION_LEVEL=20,RAIDER_MAX_SHIPS=4;
 /** Past the plateau the pack keeps its hulls but not its size: champion crews are tougher, so the threat may rise only about 2 % a level (flat from level 20)
  *  and escorts drop off the back of the pack to hold it (a champion frigate with one escort at the top). Balance spot-check 2026-12-05: 4 champions won 13 % at level 20, a +5 % a level cap 25 %. */
 export const RAIDER_THREAT_GROWTH=.02;
+const raiderCap=level=>levelThreat(RAIDER_PLATEAU)*(1+RAIDER_THREAT_GROWTH*Math.min(Math.max(0,level-RAIDER_PLATEAU),RAIDER_CHAMPION_LEVEL-RAIDER_PLATEAU));
 function champions(mix,level){
   const top=tierOrder.indexOf('champion'),progress=Math.min(1,(level-RAIDER_PLATEAU)/(RAIDER_CHAMPION_LEVEL-RAIDER_PLATEAU));
-  const cap=levelThreat(RAIDER_PLATEAU)*(1+RAIDER_THREAT_GROWTH*Math.min(level-RAIDER_PLATEAU,RAIDER_CHAMPION_LEVEL-RAIDER_PLATEAU));
+  const cap=raiderCap(level);
   const promoted=mix.map((ship,i)=>{
     const from=tierOrder.indexOf(ship.tier),raw=from+(top-from)*progress;
     return {...ship,tier:tierOrder[Math.min(top,i===0?Math.ceil(raw-1e-9):Math.floor(raw+1e-9))]};// the leader is promoted first
@@ -173,6 +168,34 @@ export function mixesFor(side,level){
   candidateCache.set(key,chosen);
   return chosen;
 }
+/** Raider packs past the plateau for a contract that asks for variety (contract.variedPacks): every make-up of frigates, heavy and light fighters that
+ *  meets the same threat, one mix for each make-up, so each is equally likely. The crews are the plateau's: led by elite or better, all champion from level 20. */
+export function variedRaiders(level){
+  const key='varied:'+level;
+  if(candidateCache.has(key))return candidateCache.get(key);
+  const cap=raiderCap(level),pool=pools.pirate,all=level>=RAIDER_CHAMPION_LEVEL,near=level>=RAIDER_CHAMPION_LEVEL-2;
+  const classes=new Map(['light','heavy','medium'].flatMap(kind=>pool[kind].map(hullId=>[hullId,kind])));
+  const crews=(hulls,tiers)=>hulls.flatMap(hullId=>tiers.map(tier=>({hullId,class:classes.get(hullId),tier})));
+  const leaders=crews([...classes.keys()],all?['champion']:['elite','champion']);
+  const escorts=crews([...classes.keys()].filter(hullId=>classes.get(hullId)!=='medium'),all?['champion']:near?['veteran','elite','champion']:['standard','veteran','elite']);
+  const best=new Map();
+  const consider=mix=>{
+    const total=threatOfMix(mix);
+    if(total<cap*(1-TOLERANCE)||total>cap*(mix.length===1?LONE_ROOM:1))return;
+    const makeup=mix.map(ship=>ship.hullId).sort().join('+'),known=best.get(makeup);
+    if(!known||Math.abs(total-cap)<Math.abs(known.total-cap))best.set(makeup,{mix,total});
+  };
+  const grow=(mix,from)=>{
+    consider(mix);
+    if(mix.length>=RAIDER_MAX_SHIPS||threatOfMix(mix)>cap)return;
+    for(let i=from;i<escorts.length;i++)if(shipThreat(escorts[i].hullId,escorts[i].tier)<=shipThreat(mix[0].hullId,mix[0].tier)&&tierOrder.indexOf(escorts[i].tier)<=tierOrder.indexOf(mix[0].tier))grow([...mix,escorts[i]],i);
+  };
+  for(const leader of leaders)grow([leader],0);
+  const mixes=[...best.values()].map(entry=>entry.mix);
+  candidateCache.set(key,mixes);
+  return mixes;
+}
+const LONE_ROOM=1.08;// a single frigate may stand a little above the threat: it has no wing to cover it
 const suffix={medium:' frigate',capital:' flagship'};
 const sideOf=definition=>definition?.contract?.variant==='strike'&&pools[definition.contract.enemy]?definition.contract.enemy:'pirate';
 const warOf=definition=>Number(definition?.contract?.war)||0;
@@ -186,19 +209,33 @@ export const effectiveLevel=(definition,level,shift=0)=>clampLevel((Math.trunc(N
 export const BOUNTY_FROM=4,BOUNTY_PAY=1.3,BOUNTY_GEAR=.5;
 export const bountyChance=effective=>effective<BOUNTY_FROM?0:.06+.14*Math.min(1,(effective-BOUNTY_FROM)/8);
 const BOUNTY_ROOM=1.04,BOUNTY_ESCORTS=2;
+// contract.captainLed: the captain always flies with the main pack, at every level (the last fight of an operation, a rival who is back).
+// contract.returning: that rival has hired better escorts since.
+const RETURN_ROOM=1.12;
+const wantsVariety=definition=>definition?.contract?.variedPacks===true;
 function bountyPack(definition,level,ward){
   const effective=effectiveLevel(definition,level,ward?-warBonus(definition):0);
+  if(definition?.contract?.captainLed&&definition.contract.captain)return captainPack(definition,effective,ward);
   if(!definition?.contract?.bounty||!definition.contract.captain||clampLevel(level)<BOUNTY_FROM||effective>RAIDER_PLATEAU)return null;
   const seed=definition.id+':bounty:'+effective;
   if(seedRoll(seed)>=bountyChance(effective))return null;
+  return captainPack(definition,effective,ward);
+}
+function captainPack(definition,effective,ward){
+  const seed=definition.id+':bounty:'+effective,returning=!!definition.contract.returning;
+  if(effective>RAIDER_PLATEAU){
+    // Past the plateau the ordinary packs are already as strong as raiders get: one with a champion at its head.
+    const mix=seedPick(variedRaiders(effective).filter(ships=>ships[0].tier==='champion'),seed+':lead');
+    return mix.map(ship=>({...ship,tier:returning?stepTier(ship.tier,1):ship.tier}));
+  }
   const ordinary=ward?threatOfMix(drawMix(definition,effective).map(ship=>({...ship,tier:stepTier(ship.tier,WARD_TIER_STEPS)}))):levelThreat(effective);
   // The smallest champion always fits, so the raiders who hunt a convoy (a weaker pack) can have a captain from level 4 as well.
-  const pool=pools.pirate,room=Math.max(ordinary*BOUNTY_ROOM,shipThreat(pool.light[0],'champion')),hulls=new Map(['light','heavy','medium'].flatMap(kind=>pool[kind].map(hullId=>[hullId,kind])));
+  const pool=pools.pirate,room=Math.max(ordinary*(returning?RETURN_ROOM:BOUNTY_ROOM),shipThreat(pool.light[0],'champion')),hulls=new Map(['light','heavy','medium'].flatMap(kind=>pool[kind].map(hullId=>[hullId,kind])));
   const leads=[...hulls].map(([hullId,kind])=>({hullId,class:kind,tier:'champion'})).filter(ship=>shipThreat(ship.hullId,ship.tier)<=room);
   if(!leads.length)return null;
   const strongest=Math.max(...leads.map(ship=>shipThreat(ship.hullId,ship.tier)));
   const pack=[seedPick(leads.filter(ship=>shipThreat(ship.hullId,ship.tier)>=strongest*.8),seed+':lead')];
-  const escorts=['standard','green'].map(tier=>({hullId:pool.light[0],class:'light',tier}));
+  const escorts=(returning?['veteran','standard','green']:['standard','green']).map(tier=>({hullId:pool.light[0],class:'light',tier}));
   while(pack.length<=BOUNTY_ESCORTS){
     const next=escorts.find(ship=>threatOfMix(pack)+shipThreat(ship.hullId,ship.tier)<=room);
     if(!next)break;
@@ -207,22 +244,36 @@ function bountyPack(definition,level,ward){
   return pack;
 }
 /** Whether a named captain leads the pack at this pilot level. */
-export const bountyAt=(definition,level)=>!!bountyPack(definition,level,hasWardAttack(definition));
-const drawMix=(definition,effective)=>{const mixes=mixesFor(sideOf(definition),effective);return mixes[Math.floor(seeded(String(definition?.id??'')+':'+effective)*mixes.length)%mixes.length];};
+export const bountyAt=perDefinition((definition,level)=>!!bountyPack(definition,level,hasWardAttack(definition)));
+const mixesOf=(definition,effective)=>wantsVariety(definition)&&sideOf(definition)==='pirate'&&effective>RAIDER_PLATEAU?variedRaiders(effective):mixesFor(sideOf(definition),effective);
+const drawMix=(definition,effective)=>{const mixes=mixesOf(definition,effective);return mixes[Math.floor(seeded(String(definition?.id??'')+':'+effective)*mixes.length)%mixes.length];};
 // Raiders of a contract that names its gang fly under call signs, its frigates under their own names. `earlier` is how many packs of the same
 // gang came before: other ships, and never the captain again.
-function gangNames(definition,entries,earlier){
+function gangNames(definition,entries,earlier,led=false){
   const gang=definition?.contract?.gang,captain=definition?.contract?.captain,used={calls:earlier*3,frigates:earlier};
   if(!gang)return entries;
   const next=kind=>gang[kind][used[kind]++%gang[kind].length];
-  return entries.map((entry,i)=>i===0&&captain&&!earlier&&entry.tier==='champion'?{...entry,name:captain.name+' · '+captain.ship,captain:captain.name}:{...entry,name:next(entry.class==='medium'?'frigates':'calls')});
+  return entries.map((entry,i)=>i===0&&captain&&(led||!earlier&&!definition.contract.captainLed&&entry.tier==='champion')?{...entry,name:captain.name+' · '+captain.ship,captain:captain.name}:{...entry,name:next(entry.class==='medium'?'frigates':'calls')});
+}
+/** One ship on its own, as heavy as the level's threat allows: a frigate wherever one fits, else the best fighter. */
+function soloShip(definition,effective){
+  const side=sideOf(definition),pool=poolOf(side),target=(side==='pirate'&&effective>RAIDER_PLATEAU?raiderCap(effective):levelThreat(effective))*(1+TOLERANCE/3);
+  const fits=['light','heavy','medium'].flatMap(kind=>pool[kind].flatMap(hullId=>tierOrder.map(tier=>({hullId,class:kind,tier})))).filter(ship=>shipThreat(ship.hullId,ship.tier)<=target);
+  const frigates=fits.filter(ship=>ship.class==='medium'),open=frigates.length?frigates:fits;
+  if(!open.length)return {hullId:pool.light[0],class:'light',tier:'green'};
+  const most=Math.max(...open.map(ship=>shipThreat(ship.hullId,ship.tier)));
+  return seedPick(open.filter(ship=>shipThreat(ship.hullId,ship.tier)>=most*.85),definition.id+':solo:'+effective);
 }
 /** The ships a rank-scaled contract spawns at this level: [{hullId,name,tier,class}], leader first. `shift` moves the ladder level (war excluded),
  *  `tierSteps` moves every crew tier, `extra` adds green light escorts, `war:false` skips the war bonus (raiders hunting a ward). */
-export function opposition(definition,level,{shift=0,extra=0,name='Raider',tierSteps=0,war=true,bounty=true,earlier=shift?1:0}={}){
+export function opposition(definition,level,{shift=0,extra=0,name='Raider',tierSteps=0,war=true,bounty=true,earlier=shift?1:0,solo=false}={}){
+  if(solo){
+    const ship=soloShip(definition,effectiveLevel(definition,level,shift-(war?0:warBonus(definition))));
+    return gangNames(definition,[{...ship,name:name+(suffix[ship.class]??'')}],Math.max(1,earlier));
+  }
   // The captain comes once, with the contract's main pack (no level shift).
   const led=bounty&&shift===0&&sideOf(definition)==='pirate'?bountyPack(definition,level,!war):null;
-  if(led)return gangNames(definition,led.map(entry=>({hullId:entry.hullId,tier:entry.tier,name,class:entry.class})),earlier);
+  if(led)return gangNames(definition,led.map(entry=>({hullId:entry.hullId,tier:entry.tier,name,class:entry.class})),earlier,true);
   const effective=clampLevel((Math.trunc(Number(level))||0)+(war?warBonus(definition):0)+shift),side=sideOf(definition);
   const mix=drawMix(definition,effective);
   const pool=poolOf(side);
@@ -246,7 +297,7 @@ const wardGroups=(node,out=new Set())=>{
 };
 const attacksWard=(node,group,wards=wardGroups(node))=>Array.isArray(node)?node.some(item=>attacksWard(item,group,wards)):node&&typeof node==='object'
   ?((group===undefined||node.group===group)&&wards.has(node.attackGroup))||Object.values(node).some(item=>attacksWard(item,group,wards)):false;
-const hasWardAttack=definition=>attacksWard(definition?.nodes);
+const hasWardAttack=perDefinition(definition=>attacksWard(definition?.nodes));
 /** What the contract spawns at a level, as the card shows it (ward raiders skip the war bonus and are one tier lower). */
 export const contractOpposition=(definition,level,options={})=>hasWardAttack(definition)?opposition(definition,level,{...options,war:false,tierSteps:WARD_TIER_STEPS}):opposition(definition,level,options);
 /** A hostile attacker spec expanded into the ships its level calls for (one spec per ship), or null when the spec is spawned as written. */
@@ -257,9 +308,16 @@ export function runOpposition(run,group,spec){
   // Raiders hunting a ward skip the war bonus: at war 2 a frigate on a freighter killed the ward at the gate arrival in 80-90 % of flown runs
   // while the pilot kept full hull (2026-11-28). War still raises the opposition the pilot fights directly.
   const earlier=Object.entries(run.groups??{}).filter(([id,record])=>id!==group&&record.config?.hostile&&record.config.ships?.some(ship=>ship.role==='attacker')).length;
-  return opposition(definition,committedLevel(run),{shift:spec.tierShift??0,earlier,extra:Math.max(0,(spec.count??1)-1),name:spec.name,tierSteps:ward?WARD_TIER_STEPS:0,war:!ward}).map(entry=>
-    ({...spec,hullId:entry.hullId,name:entry.name,count:1,tier:entry.tier}));
+  // A captain who may become a rival (contract.rivals, rivals.mjs) leaves through a jump point when badly hurt, or stands and fights. Never a run for the gate.
+  const slips=rivalSlips(definition,run.id);
+  return opposition(definition,committedLevel(run),{shift:spec.tierShift??0,earlier,solo:spec.solo===true,extra:Math.max(0,(spec.count??1)-1),name:spec.name,tierSteps:ward?WARD_TIER_STEPS:0,war:!ward}).map(entry=>
+    ({...spec,hullId:entry.hullId,name:entry.name,count:1,tier:entry.tier,...((spec.solo||entry.captain&&(definition.contract.rivals||definition.contract.captainLed))&&{standFast:true}),...(ward&&entry.class!=='medium'&&{flightStyle:'pack'}),...(entry.captain&&entry.class!=='medium'&&{flightStyle:'press'}),...(entry.captain&&slips&&{jumpOutAt:RIVAL_SLIPS_AT})}));
 }
+
+// Rivals (rivals.mjs): how often a badly hurt captain has a jump point waiting, and the share of hull, armour and shield at which it opens.
+export const RIVAL_SLIP_CHANCE=.45,RIVAL_SLIPS_AT=.35;
+export const rivalSlips=(definition,runId)=>!!definition?.contract?.rivals&&!definition.contract.returning&&seedRoll(runId+':slip')<RIVAL_SLIP_CHANCE;
+export const DRIVEN_OFF_PAY=.6;// of the contract's pay, when its captain got away
 
 const hullTitle=hullId=>hullId.split(/[-_]/).map(part=>part[0].toUpperCase()+part.slice(1)).join(' ');
 const counts={2:'pair',3:'trio',4:'quartet'};
@@ -279,10 +337,9 @@ export function threatSummary(ships){
 }
 
 // The pay counts the ships spawned (class and crew tier): a bigger or better-crewed ship always pays more.
-const threatOf=(definition,level)=>contractOpposition(definition,level,{bounty:false}).reduce((sum,ship)=>sum+shipThreat(ship.hullId,ship.tier),0);
-const PAY_EXPONENT=.5;
+const threatOf=perDefinition((definition,level)=>contractOpposition(definition,level,{bounty:false}).reduce((sum,ship)=>sum+shipThreat(ship.hullId,ship.tier),0));
 /** The pay multiplier for this contract at this level: the threat spawned against one standard-crew light fighter of the same side (never below 1). */
-export function lethalityPay(definition,level){
+export const lethalityPay=perDefinition((definition,level)=>{
   const reference=poolOf(sideOf(definition)).light[0];
   // A higher level never pays less than a lower one (a mix is drawn, so a level's raw threat can dip below the last).
   const top=clampLevel(level);
@@ -291,30 +348,33 @@ export function lethalityPay(definition,level){
   // Raiders past the all-champion level keep the same pack, so the pay climbs 4 % a level instead.
   const beyond=sideOf(definition)==='pirate'?1+.04*Math.max(0,top-RAIDER_CHAMPION_LEVEL):1;
   return Math.max(1,Math.pow(threat/shipThreat(reference,'standard'),PAY_EXPONENT)*beyond);
-}
+});
 /** The credits a pilot at this level is offered for a generated combat contract (other definitions are returned unchanged). */
 export const scaledCredits=(definition,credits,level)=>isRankScaled(definition)?round5(credits*lethalityPay(definition,level)*(bountyAt(definition,level)?BOUNTY_PAY:1)):credits;
 /** What one member of a finished run is paid (the run's credits at that member's committed level; a run saved before levels has only a rank). */
 export function memberBaseCredits(run,member){
   const level=Number.isSafeInteger(run.level)?run.level:member?.level!==undefined?member.level:floorOfRank(member?.rank??0);
-  return scaledCredits(run.definitionSnapshot,run.rewardCredits,level);
+  const credits=scaledCredits(run.definitionSnapshot,run.rewardCredits,level);
+  return run.drivenOff?round5(credits*DRIVEN_OFF_PAY):credits;
 }
 
 /** The gear a rank-scaled contract can pay: only a medium or capital opposition carries any (35 % and certain). The odds are the crew tier's
  *  own Rare and Unique chances (rewardOdds, the same table a boarded ship uses), taken from the best-crewed medium or capital ship. */
-export function tierGear(definition,level){
+export const tierGear=(definition,level)=>{const gear=gearAt(definition,level);return gear&&{...gear,odds:{...gear.odds}};};// a run keeps the odds
+const gearAt=perDefinition((definition,level)=>{
   if(!isRankScaled(definition)||definition.rewards?.rewardFamily)return null;
   const ships=contractOpposition(definition,level),bounty=bountyAt(definition,level);
-  const prize=bounty?ships[0]:ships.find(ship=>ship.class==='capital')??ships.find(ship=>ship.class==='medium');
+  const prize=bounty?ships[0]:ships.find(ship=>ship.class==='capital')??ships.find(ship=>ship.class==='medium')??(wantsVariety(definition)&&ships[0].tier==='champion'?ships[0]:undefined);
   if(!prize)return null;
   const odds=rewardOdds({family:'boarding',captainTier:prize.tier});
-  const text=Object.entries(rewardPresentationOdds(odds)).filter(([rarity,chance])=>rarity!=='Regular'&&chance>0)
+  const text=Object.entries(odds).filter(([rarity,chance])=>rarity!=='Regular'&&chance>0)
     .map(([rarity,chance])=>rarity+' '+chance+' %').join(', ');
   // owner 2026-11-28: capital was a sure drop (chance 1)
+  // Sure gear holds from the level that opens the contract, so a pilot who picks an easier fight takes the ordinary chance.
   // A champion-led pack (raiders past level 15) pays gear more often, and a little more with every level.
-  const champion=prize.tier==='champion',chance=prize.class==='capital'?.5:bounty?BOUNTY_GEAR:champion?Math.min(.9,.6+.02*Math.max(0,clampLevel(level)-RAIDER_CHAMPION_LEVEL)):.35;
+  const champion=prize.tier==='champion',sure=definition.contract.sureGear&&clampLevel(level)>=(definition.requirements?.contractLevel??0),chance=sure?1:prize.class==='capital'?.5:bounty?BOUNTY_GEAR:champion?Math.min(.9,.6+.02*Math.max(0,clampLevel(level)-RAIDER_CHAMPION_LEVEL)):.35;
   return {chance,odds,text};
-}
+});
 /** Decided once when a run starts, from its id, so the roll is the same for every claim. */
 export function gearRoll(runId){
   let hash=2166136261;

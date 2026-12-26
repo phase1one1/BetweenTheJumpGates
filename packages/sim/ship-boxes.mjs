@@ -5,7 +5,7 @@ import {capitalScale,hullSpatialScale} from './capital-hulls.mjs';
 import {caravanBoxes,caravanScale,cargoFreighterScale} from './caravan.mjs';
 import {octurionRailSections,octurionWingSections} from './octurion.mjs';
 import {maximusBoxes} from './maximus.mjs';
-import {battlecrabCore,battlecrabLimbs} from './shadow-vessel.mjs';
+import {battlecrabCore,battlecrabLimbs,shadowWreckCore,shadowWreckLimbs} from './shadow-vessel.mjs';
 import {vorlonFighterBoxes,vorlonTransportBoxes,vorlonPlanetKillerBoxes} from './vorlon-ships.mjs';
 import {technomageBoxes} from './technomage-ship.mjs';
 import {sunHawkBoxes} from './sun-hawk.mjs';
@@ -17,6 +17,8 @@ import {olympusBoxSpecs} from './olympus-layout.mjs';
 import {thunderboltBoxSpecs} from './thunderbolt-layout.mjs';
 import {shadowFighterBoxes} from './shadow-fighter-layout.mjs';
 import {sharlinCrest,sharlinVentral} from './sharlin-layout.mjs';
+import {earthforceOneBoxes} from './earthforce-one.mjs';
+import {galleryBreacherBoxes,galleryCarrierBoxes,galleryScoutBoxes} from './gallery-ships.mjs';
 import {planetKillerClaws,planetKillerControl,planetKillerFingers,planetKillerHub,planetKillerSpines} from './shadow-planet-killer.mjs';
 const box = (x,y,z,width,height,depth,angles) =>
   Object.freeze({x,y,z,hx:width/2,hy:height/2,hz:depth/2,...angles});
@@ -30,6 +32,13 @@ function loft(sections, x = 0) {
       width+prevWidth,(top-bottom+prevTop-prevBottom)/2,z-prevZ);
   });
 }
+
+// One box for each stretch of a battlecrab limb.
+const limbBoxes=side=>stations=>stations.slice(1).map(([x,w,h,y,z],i)=>{
+  const [px,pw,ph,py,pz]=stations[i];
+  return box(side*(x+px)/2,(y+py)/2,(z+pz)/2,Math.hypot(x-px,z-pz),h+ph+Math.abs(y-py),w+pw,
+    {yaw:-side*Math.atan2(z-pz,x-px)});
+});
 
 function sharlinBladeBoxes(profile, sign, side) {
   return profile.slice(1).map(([y, aft, fore, thickness, x = 0], i) => {
@@ -329,13 +338,15 @@ const fleetBoxes={
   technomage:technomageBoxes(),'sun-hawk':sunHawkBoxes(),
   // Canon Achilles-type bulk freighter (apps/client/bulk-freighter.js, 2026-12-04): disc, spine, drive, eight modules.
   'bulk-freighter':bulkFreighterBoxSpecs().map(spec=>box(...spec)),
-  'shadow-vessel':[...loft(battlecrabCore.map(([z,w,h])=>[z,w,-h,h])),
-    ...sides(side=>battlecrabLimbs.flatMap(stations=>stations.slice(1).map(([x,w,h,y,z],i)=>{
-      const [px,pw,ph,py,pz]=stations[i];
-      return box(side*(x+px)/2,(y+py)/2,(z+pz)/2,Math.hypot(x-px,z-pz),h+ph+Math.abs(y-py),w+pw,
-        {yaw:-side*Math.atan2(z-pz,x-px)});
-    })))],
+  'shadow-vessel':[...loft(battlecrabCore.map(([z,w,h])=>[z,w,-h,h])),...sides(side=>battlecrabLimbs.flatMap(limbBoxes(side)))],
+  'shadow-wreck':[...loft(shadowWreckCore.map(([z,w,h,y])=>[z,w,y-h,y+h]),-9),...shadowWreckLimbs.flatMap(limbBoxes(1))],
   'shadow-planet-killer':planetKillerBoxes(),
+  'cargo-crate':[box(0,0,0,5.6,5.6,9.6),box(0,6.6,1,2.4,1.2,3.6)],
+  'earthforce-one':earthforceOneBoxes().map(spec=>box(...spec)),
+  // The Gallery raiders (gallery-ships.mjs): a box per block or two of every hoop, so the open bow and belly stay open.
+  'gallery-scout':galleryScoutBoxes().map(spec=>box(...spec)),
+  'gallery-breacher':galleryBreacherBoxes().map(spec=>box(...spec)),
+  'gallery-carrier':galleryCarrierBoxes().map(spec=>box(...spec)),
   'shadow-scout':scoutBoxes(),
   // Dark ship (dark-ship.mjs, chapter 5): body loft plus a box per stretch of each claw, blade and horn.
   'dark-ship':tubeHullBoxes(darkShipBody,darkShipTubes,1,1),

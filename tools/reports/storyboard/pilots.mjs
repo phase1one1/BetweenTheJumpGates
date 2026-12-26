@@ -1,9 +1,11 @@
 // Mission storyboard: the ship the bots fly and the second pilot (docs/plans/mission-storyboard.md, section 3c). The solo bot tracks at
-// the ship's own turn limits, an upper bound on human aim; the human model (aim-assist-eval.mjs createHumanPilot, through the combat
-// autoplay's own measureDifficulty) has perception lag, a wandering hand and the sticky reticle. A fight the first wins and the second
+// the ship's own turn limits, an upper bound on human aim; the human model (pilot-model.mjs at average skill, through the combat
+// autoplay's own measureDifficulty) has perception lag and a wandering hand, marks targets and answers the bars a player sees. A fight the first wins and the second
 // almost never does (or the reverse) is "bots disagree". No second pilot is written here: this only calls the harness.
-import {measureDifficulty,benchmarkFit,combatLeaves,STARTER_LOADOUT,HUMAN_AIMER} from '../../../packages/sim/mission-combat-flight.mjs';
+import {measureDifficulty,benchmarkFit,combatLeaves,STARTER_LOADOUT} from '../../../packages/sim/mission-combat-flight.mjs';
+import {loadoutName} from '../../../packages/sim/benchmark-loadouts.mjs';
 
+export const SECOND_PILOT='average';
 export const DISAGREE_LOW=.3,DISAGREE_HIGH=.7;
 // Chapters 4 and 5 (owner 2026-12-05): a top-tier hull at combat rank 3. Chapters 1 to 3: the chapter's first realistic ship (mission
 // design plan 9a, chapterShips). A mission with no chapter flies the starter Meridian.
@@ -24,11 +26,11 @@ export function measureHumanPilot(definition,{definitions,loadout=null,rank=0,se
   const ship=loadout??STARTER_LOADOUT,started=Date.now(),nodes={},errors=[];
   for(const [start,fromGate] of [['staging',false],['gate',true]]){
     const t0=Date.now();
-    try{for(const row of measureDifficulty(definition,{loadout:ship,seeds,fromGate,definitions,rank}))(nodes[row.nodeId]??={})[start]=row;}
+    try{for(const row of measureDifficulty(definition,{loadout:ship,seeds,fromGate,definitions,rank,pilot:{skill:SECOND_PILOT}}))(nodes[row.nodeId]??={})[start]=row;}
     catch(error){errors.push(start+': '+String(error?.message??error));}
-    log(definition.id+' human model from the '+start+' ('+seeds+' seeds, '+ship+'): '+(Date.now()-t0)+' ms');
+    log(definition.id+' human model from the '+start+' ('+seeds+' seeds, '+loadoutName(ship)+'): '+(Date.now()-t0)+' ms');
   }
-  return {loadout:ship,rank,seeds,aimer:HUMAN_AIMER,nodes,errors,wallMs:Date.now()-started};
+  return {loadout:ship,rank,seeds,aimer:SECOND_PILOT,nodes,errors,wallMs:Date.now()-started};
 }
 
 const pct=value=>value===null||value===undefined?'n/a':Math.round(value*100)+'%';

@@ -10,9 +10,9 @@ export const leadLines={
   'Mikel Saint':'“I deal in what I’ve measured, and I haven’t measured this. {person} has first-hand information about {about}. {port}, in {system}. First-hand, mind. Not what somebody heard in a queue.”',
   'Ruth Paredes':'“We’ve all heard there’s something to be said about {about}. {person} is the one saying it, at {port}. Management won’t go and ask. So we’re asking you.”',
   'Luz Havel':'“{person}, at {port}. It’s about {about}. I don’t know if it’s anything. It might be. Nobody asks until it’s too late, do they? So ask.”',
-  'Pavel Nass':'“If you’ll forgive me for suggesting it, {person}, at {port}, would be glad of a visitor, and would tell you about {about}. One ought not to leave such things to the post.”',
+  'Pavel Nass':'“If you’ll forgive me for suggesting it, {person}, at {port}, would be glad of a visitor, and would tell you about {about}. One ought not to leave such things to a recording.”',
   'Aya Shiro':'“Look, here’s the route. {port}. Find {person}. Ask about {about}. I’ve tried it every way round and it doesn’t fit with anything I know. Does it fit with what you know?”',
-  'Emil Dunn':'“I thought about whether I should say this. I think it’s all right, because it isn’t in anybody’s mail. {person}, at {port}, knows something about {about}. I only know because people talk while they queue.”',
+  'Colm Ridley':'“I thought about whether I should say this. I think it’s all right, because it isn’t in anybody’s messages. {person}, at {port}, knows something about {about}. I only know because people talk while they queue.”',
   'Voria Pellano':'“One hears that {person} could tell you a great deal about {about}. At {port}, alas. One cannot choose where the interesting people live.”',
   'Lenti Corva':'“{person} would tell you about {about}, Captain, if you went to {port} and asked nicely. I would go myself, but the trays need turning every four hours.”',
   'Pava Astini':'“I interpret for a living, so let me interpret. When {person}, at {port}, says there is nothing to tell about {about}, there is a great deal to tell. Do go and ask.”',
@@ -37,7 +37,7 @@ export const leadLines={
   'Mova Kur':'“I do not charge for this, because I cannot verify it. {person}, at {port}, has information about {about}. If it proves sound, I expect to hear it before my competitors do.”',
   'Daven Sol':'“One does not like to gossip. But {person}, at {port}, knows something about {about}, and I think that somebody ought to be told. Please be kind when you ask.”',
   'Tesa Ol':'“We counted the people who talk about {about}. Fourteen. We counted the people who know anything. One. {person}, at {port}. We recommend the one.”',
-  'Mina Vale':'“Oh, I meant to say, love, my grandson had it off a driver, or was it Nella, anyway it’s {person} you want, at {port}, and it’s about {about}, and I do worry that nobody’s been to ask.”',
+  'Bridie Cobb':'“Oh, I meant to say, love, my grandson had it off a driver, or was it Nella, anyway it’s {person} you want, at {port}, and it’s about {about}, and I do worry that nobody’s been to ask.”',
 };
 
 // What each piece of word is about, in a phrase that makes a pilot curious and gives nothing away. It completes “… about …”.
@@ -52,10 +52,11 @@ export const wordAbout={
   'seal-count-sender':'how to keep names off a legal manifest','every-towman':'how to answer people who demand names','dead-on-paper':'bread for sixty dead men',
   'cabin-cut-out':'a ship sold for scrap with no cabin','eleven-open-berths':'eleven passengers who vanished between ports','voice-with-no-cabin':'a voice on a ship with nobody aboard',
   'leak-drill':'how to empty a dock without raising an alarm','quiet-worlds':'the worlds that have gone quiet','left-behind':'nine people who were left behind',
+  'light-message':'a message with no words in it','gkar-in-chains':'where G’Kar is now','what-bester-did':'what happened to Garibaldi last year',
   'convoy-rebels':'what Earth says happened to the refugee ships','convoy-loyalists':'what Proxima says happened to the refugee ships','sleeping-choir':'some passengers who are hard to wake',
-  'whole-hulls':'lost ships that came back with nothing wrong','wren-boat':'an empty boat that drifted in','wren-log':'a packet that was posted in 2258',
+  'whole-hulls':'lost ships that came back with nothing wrong','wren-boat':'an empty boat that drifted in','wren-log':'a message that was sent in 2258',
   'sixty-days':'how Captain Lochley sent the Psi Corps home','first-to-declare':'what a guilty house should do first','yard-book':'what the shipyard says about the D’Grn attack',
-  'no-answer':'what the escort says about the D’Grn attack','seventeen-letters':'a bundle of letters that nobody collects','seed-lighter':'a seed ship that can’t get home',
+  'no-answer':'what the escort says about the D’Grn attack','seventeen-letters':'seventeen messages that nobody answers','seed-lighter':'a seed ship that can’t get home',
   'same-recording':'an old signal that is back on the air','crooked-rivets':'a piece of a raider’s hull','still-needle':'an instrument that has stopped moving',
 };
 // Where two people tell a story two ways, what a buyer wants is the settled truth of it. Keyed by the true half, the only one that is told.

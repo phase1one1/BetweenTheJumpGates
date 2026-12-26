@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {clockText,clockView,checklistView,defenseGridView,drawDefenseGrid} from './mission-objective-view.mjs';
+import {alertView,clockText,clockView,checklistView,optionalTargets,defenseGridView,drawDefenseGrid} from './mission-objective-view.mjs';
 import {roleTag} from './mission-roles.mjs';
 import {missionUiParts} from './port-key.mjs';
 import {stateKey} from './state-key.js';
@@ -10,6 +10,7 @@ import {chargeBeamView,startChargeBeam} from '../../packages/sim/charge-beam.mjs
 test('the countdown reads minutes and seconds and warns under a minute',()=>{
   assert.equal(clockText(252),'4:12');assert.equal(clockText(59.2),'1:00');assert.equal(clockText(0),'0:00');assert.equal(clockText(NaN),'0:00');
   assert.deepEqual(clockView({status:'active',timeLeft:252}),{text:'Time left 4:12',warning:false});
+  assert.deepEqual(clockView({status:'active',timeLeft:65,clockLabel:'It arrives in'}),{text:'It arrives in 1:05',warning:false});
   assert.equal(clockView({status:'active',timeLeft:60}).warning,true);assert.equal(clockView({status:'active',timeLeft:61}).warning,false);
   assert.match(clockView({status:'active',timeLeft:420,timerHeld:true}).text,/^Time limit 7:00 · starts when you arrive/);
   assert.equal(clockView({status:'active',timeLeft:420,timerHeld:true}).warning,false);
@@ -47,7 +48,19 @@ test('the checklist lists each leaf of a multi-objective node and nothing for a 
   const row={objectiveType:'all',objectives:[{id:'r:n:0',line:'Escort the Mage transport to its destination',text:'Keep the convoy alive until arrival',status:'active'},{id:'r:n:1',line:"Disable the Broker’s scout — don't destroy it",text:'x',status:'complete'}]};
   assert.deepEqual(checklistView(row),[{done:false,text:'Escort the Mage transport to its destination'},{done:true,text:"Disable the Broker’s scout — don't destroy it"}]);
   assert.deepEqual(checklistView({objectiveType:'disable',objectives:[row.objectives[1]]}),[]);
-  assert.deepEqual(checklistView({objectiveType:'all',objectives:[...row.objectives,{id:'r:n:optional:o',text:'Optional: x',status:'active'}]}).length,2,'the optional row is not a checklist line');
+});
+
+test('an open optional objective is listed with its pay, then ticked or struck out, and its ship keeps a full marker while it is open',()=>{
+  const step={id:'r:n:0',line:'Escort the freighter',status:'active'},goal={id:'r:n:optional:runner',text:'Optional: stop the raider',credits:80,targetId:'ship-2',status:'active'};
+  const row=status=>({objectiveType:'escort',objectives:[step,{...goal,status}]});
+  assert.deepEqual(checklistView(row('active')),[{done:false,text:'Optional: stop the raider · 80 cr'}]);
+  assert.deepEqual(checklistView(row('complete')),[{done:true,text:'Optional: stop the raider · 80 cr'}]);
+  assert.deepEqual(checklistView(row('failed')),[{done:false,lost:true,text:'Optional: stop the raider · 80 cr'}]);
+  assert.equal(checklistView({objectiveType:'escort',objectives:[{...goal,credits:undefined}]})[0].text,'Optional: stop the raider','no pay, no figure');
+  assert.deepEqual(optionalTargets(row('active')),['ship-2']);
+  assert.deepEqual(optionalTargets(row('complete')),[]);assert.deepEqual(optionalTargets(row('failed')),[]);
+  assert.deepEqual(optionalTargets(undefined),[]);
+  assert.deepEqual(checklistView({...row('active'),objectiveType:'choice'}),[]);
 });
 
 test('a timed position hold has live HUD progress while an ordinary wait stays quiet',()=>{
@@ -57,6 +70,11 @@ test('a timed position hold has live HUD progress while an ordinary wait stays q
   assert.deepEqual(checklistView(row),[]);
 });
 
+test('an escort of one ship shows the order, alone or beside other rows, and what the ship needs',()=>{
+  const row={id:'r:n:0',objectiveType:'escort',status:'active',line:'Escort the Relief to the jumpgate',progress:'On its way',showLineOnHud:true};
+  assert.deepEqual(checklistView({objectiveType:'escort',objectives:[row]}),[{done:false,text:row.line}]);
+  assert.deepEqual(checklistView({objectiveType:'escort',objectives:[{...row,note:'Relief needs a tow'}]}),[{done:false,text:row.line+' · Relief needs a tow'}]);
+});
 test('a single gate escort shows the live crossing tally',()=>{
   const escort={objectiveType:'escort',objectives:[{id:'r:n:0',status:'active',line:'Escort the transports',progress:'0 / 2 escaped',showProgressOnHud:true}]};
   assert.deepEqual(checklistView(escort),[{done:false,text:'0 / 2 escaped'}]);
@@ -74,8 +92,8 @@ test('a grid replaces only its own progress line and keeps the timer and other o
   assert.deepEqual(checklistView(row),[]);
   assert.equal(clockView(row).text,'Time left 1:33');
   row.objectiveType='all';
-  row.objectives.push({id:'r:n:1',line:'Protect the shuttle',status:'complete'},{...item,id:'r:n:optional:scan'});
-  assert.deepEqual(checklistView(row),[{done:true,text:'Protect the shuttle'}]);
+  row.objectives.push({id:'r:n:1',line:'Protect the shuttle',status:'complete'},{...item,id:'r:n:optional:scan',text:'Optional: scan the wreck'});
+  assert.deepEqual(checklistView(row).map(item=>item.text),['Protect the shuttle','Optional: scan the wreck']);
   for(const grid of [undefined,{percent:NaN,label:'Station defenses'},{percent:60,label:''}]){
     item.grid=grid;
     assert.equal(defenseGridView(row),null);
@@ -126,4 +144,36 @@ test('the countdown ticking does not change the mission screen key',()=>{
   assert.equal(key(300),key(299));
   const changed=model(299);changed.active.objectives[0].status='complete';
   assert.notEqual(key(300),stateKey(missionUiParts({model:changed,state:{systemId:'epsilon'},pilot:{docked:false},rangerReady:false})));
+});
+
+test('the banner speaks for the tracked mission and only names the others',()=>{
+  const run=(runId,fields)=>({runId,title:'Mission '+runId,joined:true,status:'active',next:'Step '+runId,...fields});
+  const model=(tracked,...rows)=>({policyVersion:2,active:rows.find(row=>row.runId===tracked)??null,activeRuns:rows});
+  const a=run('a',{alert:'Keep the ferry alive.',timeLeft:300}),b=run('b',{alert:'Dock with the order.',timeLeft:900}),c=run('c',{alert:'Hold the line.',timeLeft:120});
+  let view=alertView(model('a',a,b,c));
+  assert.equal(view.text,'Mission a · Keep the ferry alive.');assert.equal(view.clock,null,'the flight panel already shows this clock');
+  assert.equal(view.also,'Also: Mission c · Time left 2:00 · 1 more in the Journal');assert.equal(view.alsoWarning,false);
+  // Under a minute the other mission's alert is spelled out.
+  view=alertView(model('a',a,{...c,timeLeft:42}));
+  assert.equal(view.also,'Also: Mission c · Hold the line. · Time left 0:42');assert.equal(view.alsoWarning,true);
+  // The tracked mission has nothing to say: the others still take only their one line.
+  view=alertView(model('d',run('d'),b,c));
+  assert.equal(view.text,'');assert.equal(view.also,'Also: Mission c · Time left 2:00 · 1 more in the Journal');
+  // Nothing is tracked: the most urgent alert shows in full, with its clock.
+  view=alertView(model(null,b,c));
+  assert.equal(view.text,'Mission c · Hold the line.');assert.equal(view.clock.text,'Time left 2:00');assert.match(view.also,/^Also: Mission b/);
+  // A mission the pilot left, or one that ended, is not shown.
+  assert.deepEqual(alertView(model('d',run('d'),{...b,joined:false},{...c,status:'failure'})),{text:'',clock:null,also:'',alsoWarning:false});
+  assert.equal(alertView(undefined).text,'');
+});
+test('with the flight panel out of sight the banner gives the tracked step, its clock, and where to report',()=>{
+  const timed={runId:'t',title:'Order',joined:true,status:'active',next:'Fill the order',timeLeft:754,objectiveType:'supply'};
+  const model=row=>({policyVersion:2,active:row,activeRuns:[row]});
+  assert.equal(alertView(model(timed)).text,'','in flight the panel has it');
+  const view=alertView(model(timed),{panelHidden:true});
+  assert.equal(view.text,'Order · Fill the order');assert.equal(view.clock.text,'Time left 12:34');
+  assert.equal(alertView(model({...timed,timeLeft:undefined}),{panelHidden:true}).text,'','an untimed step needs no banner');
+  const back={runId:'t',title:'Order',joined:true,status:'active',next:'Delivered',objectiveType:'choice',contact:{name:'Vahl'},scene:{kind:'landing',systemId:'epsilon',portId:'station',debrief:true,here:false}};
+  assert.match(alertView(model(back),{panelHidden:true}).text,/^Order · Delivered\. Report to Vahl at .+\.$/);
+  assert.equal(alertView(model({...back,scene:{...back.scene,here:true}}),{panelHidden:true}).text,'','the scene itself is on screen');
 });

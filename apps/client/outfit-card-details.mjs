@@ -3,6 +3,7 @@
 // core stat, engine values (intercept strength, burst size, base cooldown, hit radius, socket ids, raw multipliers).
 import {damageTypes,ammunition,weapons} from '../../packages/sim/flight-content.mjs';
 import {overdriveText,stockOverdrive} from '../../packages/sim/overdrive-profile.mjs';
+import {weaponCycleSeconds,weaponShotDamage} from '../../packages/sim/catalog-presentation.mjs';
 import {mageTools} from '../../packages/sim/mage-tools.mjs';
 import {BOARDING_MAX_PERCENT} from '../../packages/sim/boarding.mjs';
 
@@ -24,8 +25,8 @@ export function identityLine(subject,strong){
     const good=strong?' · '+strong.toLowerCase():'';
     if(w.trackingTurret)return 'Hold primary fire to track the selected ship. No missile defense.';
     if(w.pointDefense)return 'Point defense: shoots down missiles on its own, fires on ships you target';
-    const text={beam:'Beam: hits at once, no aiming ahead',projectile:'Bolts: aim ahead of moving targets',guided_projectile:'Guided missile: lock on, then fire',
-      charged_projectile:'Accelerator: hold to charge, full damage all the way',burst_projectile:'Burst gun: fires in short volleys'}[w.primitive];
+    const text={beam:'Beam: hits at once, no aiming ahead',projectile:'Bolts: aim ahead of moving targets',guided_projectile:'Guided missile: lock on for '+fmt(w.lockSeconds??0,1)+' s, then fire',
+      charged_projectile:'Accelerator: hold '+fmt(w.chargeSeconds??0,1)+' s to charge, full damage all the way',burst_projectile:'Burst gun: fires in short volleys'}[w.primitive];
     return text&&text+good;
   }
   if(kind==='mage-utility'){
@@ -45,13 +46,13 @@ const row=(label,value,unit='',decimals=0)=>finite(value)?[label,fmt(value,decim
 function weaponGroups(subject){
   const w=weaponOf(subject);
   if(!w)return [];
-  const cycle=(w.pointDefense?(w.shipCooldown??w.cooldown):w.cooldown)+(w.chargeSeconds||0)+(w.lockSeconds||0);
+  const cycle=weaponCycleSeconds(w);
   const out=[];
   if(w.pointDefense){
     out.push(group('Missile defense',[
       finite(w.acquireSeconds)?['Lock-on',fmt(w.acquireSeconds,2)+' s, '+(w.acquireSeconds>=.4?'slow on salvos':'fast')]:undefined,
       row('Missile reserve',w.missileReserveRounds)]));
-    out.push(group('Ship fire',[row('Fire rate',1/cycle,' /s',1),row('Full damage to',w.fullRange,' m'),
+    out.push(group('Ship fire',[row('Damage per shot',weaponShotDamage(w),'',1),row('Fire rate',1/cycle,' /s',1),row('Full damage to',w.fullRange,' m'),
       row('Capacitor per shot',w.energyCost,'',2)]));
   }else{
     const layers=damageTypes[w.damageType];
@@ -63,7 +64,7 @@ function weaponGroups(subject){
       layers?['Shield / armor / hull',[layers.shield,layers.armor,layers.hull].map(n=>fmt(n*100)).join(' / ')+' %']:undefined]));
     const energy=w.chargeSeconds?'Capacitor per full wind':w.burstShots>1?'Capacitor per burst':'Capacitor per shot';
     out.push(group('Handling',[
-      w.primitive==='guided_projectile'?row('Fire rate',1/cycle,' /s',2):undefined,
+      w.heldBeam?undefined:row('Fire rate',1/cycle,' /s',2),
       row(energy,w.energyCost,'',2),
       w.chargeSeconds?row('Winding draw',w.energyCost/w.chargeSeconds,' /s',1):undefined,
       w.chargeSeconds?row('Ready hold draw',w.holdEnergyPerSecond,' /s',1):undefined,
@@ -71,7 +72,6 @@ function weaponGroups(subject){
       row('Arming distance',w.armingRange,' m'),
       finite(w.turnRate)?['Tracking turn rate',fmt(w.turnRate*180/Math.PI)+' °/s']:undefined,
       w.beamSeconds>0?row('Beam duration',w.beamSeconds,' s',2):undefined,
-      w.beamSeconds>0?row('Damage per second firing',w.damage/w.beamSeconds,'',1):undefined,
       w.beamSeconds>0&&w.heldBeam?row('Capacitor per second held',w.heldEnergyPerSecond,'',1):undefined,
       w.burstShots>1?row('Shots per burst',w.burstShots):undefined,
       w.burstShots>1&&w.burstSeconds?row('Burst length',w.burstSeconds*(w.burstShots-1),' s',2):undefined]));

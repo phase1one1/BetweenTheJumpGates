@@ -71,8 +71,8 @@ test('every manifest outcome and failure resolves from a history built out of th
 
 test('a route outcome needs its route; first match wins; the wrong ending or an active run gives nothing',()=>{
   assert.equal(missionArtOutcome(manifest,'ch1-mind-war',shaped('success',['ashore','homeward'])),null);
-  assert.equal(missionArtOutcome(manifest,'ch1-mind-war',shaped('success',['corps','register'],['ashore','homeward'])),'registered');
-  assert.equal(missionArtOutcome(manifest,'ch1-mind-war',shaped('active',['corps','register'],['ashore','homeward'])),null);
+  assert.equal(missionArtOutcome(manifest,'ch1-mind-war',shaped('success',['ramp','register'],['ashore','homeward'])),'registered');
+  assert.equal(missionArtOutcome(manifest,'ch1-mind-war',shaped('active',['ramp','register'],['ashore','homeward'])),null);
   assert.equal(missionArtOutcome(manifest,'ch1-chrysalis',shaped('success',['record','copy'])),'copy');
   assert.equal(missionArtOutcome(manifest,'ch1-chrysalis',shaped('success',['record','whole'])),'whole');
   assert.equal(missionArtOutcome(manifest,'ch1-chrysalis',shaped('success')),null);
@@ -143,7 +143,7 @@ test('content validation rejects each kind of broken manifest',()=>{
 // Coverage is on: the real manifest passes against the real content, and each gap says exactly what is missing.
 test('coverage is required and every live mission is covered',()=>{
   assert.equal(ART_REQUIRED,true);
-  const live=[...new Map(missionDefinitions.filter(d=>!d.retired).map(d=>[d.id,d])).values()];
+  const live=[...new Map(missionDefinitions.filter(d=>!d.retired&&!d.apart).map(d=>[d.id,d])).values()];// an epilogue has no plates
   assert.ok(live.length>=30);
   for(const d of live){
     const entry=artEntry(manifest,d.id);
@@ -165,7 +165,7 @@ test('coverage errors name the missing piece',()=>{
 
 // One route outcome per chapter 2-5, from the real graph's pairs.
 test('route outcomes resolve in chapters 2 to 5',()=>{
-  assert.equal(missionArtOutcome(manifest,'ch2-geometry',shaped('success',['gift','tool'])),'tool');
+  assert.equal(missionArtOutcome(manifest,'ch2-geometry',shaped('success',['navlog','keep'])),'tool');
   assert.equal(missionArtOutcome(manifest,'side-missing',shaped('success',['sera','fled'],['away','tellNella'])),'chose');
   assert.equal(missionArtOutcome(manifest,'side-missing',shaped('success',['away','tellNella'])),null);
   assert.equal(missionArtOutcome(manifest,'ch3-shadow-dancing',shaped('success',['sorelRecoveryDebrief','send'])),'morden');
@@ -176,8 +176,9 @@ test('route outcomes resolve in chapters 2 to 5',()=>{
   assert.equal(missionArtOutcome(manifest,'ch4-into-the-fire',shaped('success',['lastOrderS','stay'],['quiet','count'])),'shadow');
   assert.equal(missionArtOutcome(manifest,'ch4-into-the-fire',shaped('success',['quiet','count'])),null,'no route, no plate');
   assert.equal(missionArtOutcome(manifest,'ch5-tragedy',shaped('success',['cadet','hide'],['caught','heave'])),'caught');
-  assert.equal(missionArtOutcome(manifest,'ch5-fall',shaped('success',['forward','who'],['frameLast','on'])),'who');
-  assert.equal(missionArtOutcome(manifest,'ch5-fall',shaped('success',['forward','want'],['frameLast','on'])),'want');
+  assert.equal(missionArtOutcome(manifest,'ch5-fall',shaped('success',['forward','who'],['frame2262','on'])),'who');
+  assert.equal(missionArtOutcome(manifest,'ch5-fall',shaped('success',['forward','who'],['frameLast','on'])),'who','a run begun when the mission still ended on the later card');
+  assert.equal(missionArtOutcome(manifest,'ch5-fall',shaped('success',['forward','want'],['frame2262','on'])),'want');
   assert.equal(missionArtOutcome(manifest,'ch5-fall',shaped('success',['replayEnd','done'])),'crowned');
 });
 test('Coriana relief shows a tow only when this run recorded the rescue event',()=>{

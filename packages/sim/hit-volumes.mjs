@@ -42,7 +42,8 @@ export function shieldSemiAxes(boxes,scale=SHIELD_VOLUME_SCALE){
 // Only a living, powered shield forms a bubble. Static scenery, rocks and
 // disabled hulls (shields offline) keep their precise hull boxes.
 export function shieldBubbleActive(target){
-  return !target.boxes && !target.oreRock && !target.disabled && target.shield>0 && Number.isFinite(target.x);
+  return !target.boxes && !target.oreRock && !target.disabled && target.shield>0 && Number.isFinite(target.x) &&
+    !(target.partsRecover>0); // hits must reach the parts of a protected ship (capital-parts.mjs)
 }
 
 const angles=['yaw','pitch','roll'];

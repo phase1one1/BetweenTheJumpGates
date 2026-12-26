@@ -29,51 +29,58 @@ const OBJECTIVES=merge(
 // Objective fields beyond the type: where they change what a pilot must do.
 const OBJECTIVE_FIELDS=merge(
   rows('flown','type group groups systemId position radius destination minSurvivors cargo portId commodityId quantity duration maxSpeed creditGroups protectGroup'),
-  rows('engine','minDamage grid seconds until freshArrival departureActor drawFireCredit drawFireCap',{}),
-  rows('unhandled','mustAvoidDetection detectorGroup detectionRadius scannerLabel pursuitStartFactor pursueOnActivation inspectionResponse',{
+  rows('flown','cover scanSeconds',{cover:'the storyboard flies it with flyUnderCover (cover-pilot.mjs); the other sweeps place the pilot beneath the ship',scanSeconds:'how long the storyboard pilot may stay in a scan'}),
+  rows('engine','minDamage grid seconds until freshArrival orLeave departureActor sameShip patience noHold drawFireCredit drawFireCap keeps',{}),
+  rows('unhandled','mustAvoidDetection detectorGroup detectionRadius scannerLabel pursuitStartFactor pursueOnActivation inspectionResponse listening',{
+    listening:'smuggle stealth is not played',
     mustAvoidDetection:'smuggle stealth: the pilot is placed, never detected or inspected',detectorGroup:'smuggle stealth is not played',detectionRadius:'smuggle stealth is not played',
     scannerLabel:'smuggle stealth is not played',pursuitStartFactor:'smuggle stealth is not played',pursueOnActivation:'smuggle stealth is not played',inspectionResponse:'smuggle stealth is not played'})
 );
 // failWhen (and other predicate) kinds, as real content uses them.
 const PREDICATES=merge(
   rows('flown','groupDestroyed all any not',{groupDestroyed:'the model spares the named group (failGroups)',all:'compound of the others',any:'compound of the others',not:'compound of the others'}),
-  rows('flown','battleBelow wardStrained',{battleBelow:'glances at allied strength and its failure threshold',wardStrained:'strain increases priority of threats to the ward'}),
+  rows('flown','battleBelow wardStrained standoff',{standoff:'flies to the marker of the ship that is calling',battleBelow:'glances at allied strength and its failure threshold',wardStrained:'strain increases priority of threats to the ward'}),
   rows('unhandled','groupDown groupDeparted',{
     groupDown:'no rule keeps the pilot from downing the group early',groupDeparted:'the pilot does not stop a group leaving'}),
-  rows('engine','flag groupExited eventFired optionalComplete standing pull compact pullLeads compactBroken word wordTold contactTrust contactDebt contactFlag remembers psiHeat access groupTargets completed resolved yearAtLeast groupDamaged groupDisabled cargoDetected')
+  rows('engine','flag groupExited eventFired visited optionalComplete standing pull compact commission pullLeads compactBroken word wordTold case contactTrust contactDebt contactFlag remembers psiHeat road access groupTargets counter lured lureSpent completed resolved yearAtLeast groupDamaged groupDisabled groupArrived gridDown cargoDetected')
 );
-const TRIGGERS=merge(rows('engine','elapsed range hull proximity pressure destroyed disabled damaged departed down gateArrival designated formationReady fleetClear'));
+const TRIGGERS=merge(rows('engine','elapsed range hull proximity pressure destroyed disabled damaged departed down gateArrival designated formationReady fleetClear partOut scanHeld posted covered'));
 // Spawn options. The model meets hostiles and wards as ships; these options change how they behave.
 const SPAWN=merge(
-  rows('engine','type group systemId position ships carrierGroup route formation hostile hostileOnRelease attackGroup defendGroup defendFightersOnly defendRadius chance when arrival follow post postYaw returnPortId sharedPoint background'),
+  rows('engine','type group systemId position ships carrierGroup route formation hostile hostileOnRelease attackGroup defendGroup defendFightersOnly defendRadius slot chance when arrival follow post postYaw returnPortId sharedPoint background join'),
   rows('flown','hold',{hold:'a held group is passed over until released'}),
-  rows('unhandled','attackPattern escortGraceSeconds awake anchored',{
-    attackPattern:'the pilot uses the same target rule against split and intercept groups',escortGraceSeconds:'the pilot does not know the grace before hostiles turn on the ward',
+  rows('unhandled','attackPattern escortGraceSeconds escortWaitSeconds awake anchored afterTargets',{
+    afterTargets:'the pilot has no use for where an ally flies once its targets are down',
+    attackPattern:'the pilot uses the same target rule against split and intercept groups',escortGraceSeconds:'the pilot does not know the grace before hostiles turn on the ward',escortWaitSeconds:'the pilot does not know how long hostiles wait for it',
     awake:'the pilot does not wait for a dormant group to wake',anchored:'the pilot does not read an anchored ship'})
 );
 const SHIPS=merge(
-  rows('engine','hullId name role count disabled invulnerable faction stock credits tier tierShift boardingRetry killableBy friendGuard sectorGuard scriptedHullFloor canDisable toughness withdrawAt jumpOutAt battleDamage'),
+  rows('engine','hullId name role count disabled invulnerable faction stock credits tier tierShift boardingRetry killableBy friendGuard sectorGuard markGuard scriptedHullFloor canDisable toughness withdrawAt jumpOutAt fleeAt flightStyle battleDamage partsRecover solo noQuarter unlit silent'),
   rows('flown','shrouded',{shrouded:'holds a designation and withholds fire until the contact resolves'})
 );
 const ROUTES=merge(
-  rows('engine','destination speed independent gateDeparture departs jumpOut pace gateWaitForDestroyed gateHoldPosition batteriesOnly holdWeapons stop')
+  rows('engine','destination speed silent independent gateDeparture departs jumpOut pace gateWaitForDestroyed gateHoldPosition batteriesOnly holdWeapons stop'),
+  rows('unhandled','tow',{tow:'the pilot escorts at its usual distance; it does not know that it must come close to pull the ship'})
 );
 const NODES=merge(
   rows('flown','objective onSuccess onFailure timeout enter enterOnArrival choices branches failureBranches failWhen events'),
-  rows('engine','title text italicParagraphs alert speaker hails voices at departLine music clockFrom timeoutImpact noRetry requirePresence departureChoice'),
-  rows('flown','battle designation ward',{designation:'selects a known contact with pdTarget and tries to hold it in the cone'}),
-  rows('unhandled','onDisabled optional',{
+  rows('engine','title text instruction italicParagraphs alert speaker hails voices at departLine music clockFrom timeoutImpact clockLabel clock noRetry requirePresence departureChoice distantBattle page radio counter disguise lanes sky quiet stays'),
+  rows('flown','battle designation ward lure standoff',{standoff:'flies to the marker of the ship that is calling and stays',lure:'keeps the hunters in sight and turns to fight them',designation:'selects a known contact with pdTarget and tries to hold it in the cone'}),
+  rows('unhandled','onDisabled optional fallingFire',{
+    fallingFire:'the pilot does not steer out from under a warning line; it takes the shield loss',
     onDisabled:'the pilot does not deliberately trigger the alternate branch by disabling a target',
     optional:'an optional objective is never pursued'})
 );
 // Effect types run inside the real engine during a flight; the harness lists the ones a pilot should react to.
 const EFFECTS=merge(
-  rows('engine','spawn launchWing transit retarget maneuver reroute cargo credits reputation price flag year contact access psiHeat breakCompact permit bodyStrike jumpOut stationFire bombard chargeBeam hailBurst cripple scriptedStrike asteroidBlast scriptedCollision collect'),
+  rows('engine','spawn launchWing transit retarget maneuver reroute cargo unload credits reputation price security flag count year contact access psiHeat breakCompact permit grant road bodyStrike jumpOut stationFire bombard chargeBeam standoff hailBurst cripple scriptedStrike asteroidBlast stationBreakup runningLights stationLights scriptedCollision collect'),
   rows('flown','ceaseFire release',{ceaseFire:'drops targets that have stood down',release:'reconsiders released ships unless they are leaving'})
 );
 
+// What a mission pays: nothing here is flown. gearWhen follows the branch the harness picks; a prize list is drawn when the run ends.
+const REWARDS=merge(rows('engine','credits failureCredits summary rewardFamily odds licenses permits gearWhen namedGear perSurvivor bonuses pool poolFrom'));
 const JUMP_OUT=merge(rows('engine','type group withGroups'));
-export const FLIGHT_COVERAGE=Object.freeze({objective:OBJECTIVES,objectiveField:OBJECTIVE_FIELDS,predicate:PREDICATES,trigger:TRIGGERS,spawn:SPAWN,jumpOut:JUMP_OUT,ship:SHIPS,route:ROUTES,node:NODES,effect:EFFECTS});
+export const FLIGHT_COVERAGE=Object.freeze({objective:OBJECTIVES,objectiveField:OBJECTIVE_FIELDS,predicate:PREDICATES,trigger:TRIGGERS,spawn:SPAWN,jumpOut:JUMP_OUT,ship:SHIPS,route:ROUTES,node:NODES,effect:EFFECTS,reward:REWARDS});
 export const STATUSES=Object.freeze(['flown','shortcut','unhandled','engine']);
 
 const graphSource=()=>readFileSync(new URL('./mission-graph.mjs',import.meta.url),'utf8');
@@ -102,7 +109,7 @@ export function engineFeatureKeys(definitions){
   const fields=new Set(Object.values(objectiveFields).flat().filter(name=>name!=='objectives'));
   return {
     objective:new Set(objectiveTypes),objectiveField:fields,predicate:predicates,trigger:new Set(eventTriggerKinds),
-    spawn:new Set(effectFields.spawn),jumpOut:new Set(effectFields.jumpOut),ship:new Set(labelledKeys('spawn ship')),route:new Set(labelledKeys('route')),node:new Set(labelledKeys('node')),effect:new Set(effectTypes)
+    spawn:new Set(effectFields.spawn),jumpOut:new Set(effectFields.jumpOut),ship:new Set(labelledKeys('spawn ship')),route:new Set(labelledKeys('route')),node:new Set(labelledKeys('node')),effect:new Set(effectTypes),reward:new Set(labelledKeys('rewards'))
   };
 }
 /** Table problems against the engine, as text lines (empty when the table and the engine agree). */

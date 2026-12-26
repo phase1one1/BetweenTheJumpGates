@@ -173,7 +173,7 @@ function applyHeat(world,ship,hazard,damage){
 
 function heatProtected(world,ship){
   if(ship.account)return safeSpace(world,ship);
-  return ship.invulnerable || ship.killableBy || ship.friendGuard || ship.sectorGuard || ship.missionDerelict&&ship.disabled;
+  return ship.invulnerable || ship.killableBy || ship.friendGuard || ship.sectorGuard || ship.markGuard || ship.missionDerelict&&ship.disabled;
 }
 
 function spreadAxis(contacts){

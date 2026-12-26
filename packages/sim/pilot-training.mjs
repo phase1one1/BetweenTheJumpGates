@@ -1,9 +1,10 @@
 // Pure catalogue and allocation rules. No saved or fitted objects are mutated.
 export const DOGFIGHT_SECONDS=Object.freeze([6,8,9.5,10.5,11]);
-export const PILOT_TRAINING_ACTIVE_BONUSES=Object.freeze({secondWindSpeed:.25,secondWindDrain:.33,meditation:.33});
-export const PILOT_TRAINING_ACTIVE_RULES=Object.freeze({secondWind:Object.freeze({duration:6,cooldown:35}),dogfightAssist:Object.freeze({cooldown:45}),focusedMeditation:Object.freeze({duration:7,cooldown:60})});
+export const COLD_DRIFT_SECONDS=Object.freeze([2,2.5,3,3.5,4]);
+export const PILOT_TRAINING_ACTIVE_BONUSES=Object.freeze({secondWindSpeed:.25,secondWindDrain:.33,meditation:.33,shieldTransferCharge:.50,shieldTransferConversion:Object.freeze([.24,.28,.32,.36,.40])});
+export const PILOT_TRAINING_ACTIVE_RULES=Object.freeze({secondWind:Object.freeze({duration:6,cooldown:15}),dogfightAssist:Object.freeze({cooldown:45}),focusedMeditation:Object.freeze({duration:7,cooldown:60}),coldDrift:Object.freeze({cooldown:20}),shieldTransfer:Object.freeze({duration:2,cooldown:5})});
 const paths = [
-  ['beam','Weapons engineering',['Beam alignment','Long focus','Coherent light'],[.25,.18,.35]],
+  ['beam','Weapons engineering',['Beam alignment','Long focus','Coherent light'],[.50,.18,.35]],
   ['gun','Weapons engineering',['Pulse timing','Mass driver handling','Close assault'],[.15,.18,.25]],
   ['missile','Weapons engineering',['Extended range','Advanced guidance','Warhead specialist'],[.25,.33,.25]],
   ['charge','Reactor engineering',['Capacitor banks','Power conditioning','Reserve circuit'],[.25,.12,.13]],
@@ -15,12 +16,15 @@ const paths = [
   ['mass','Piloting',['Load Distribution'],[.10]],
   ['breach','Piloting',['Breach Specialist'],[.10]],
   ['prize','Piloting',['Prize Crew'],[.50]],
-  ['active','Piloting',['Second Wind','Dogfight Assist','Focused Meditation'],[PILOT_TRAINING_ACTIVE_BONUSES.secondWindSpeed,0,PILOT_TRAINING_ACTIVE_BONUSES.meditation]]
+  ['active','Piloting',['Second Wind','Dogfight Assist','Focused Meditation'],[PILOT_TRAINING_ACTIVE_BONUSES.secondWindSpeed,0,PILOT_TRAINING_ACTIVE_BONUSES.meditation]],
+  ['cold','Rocket engineering',['Cold Drift'],[0]],
+  ['transfer','Reactor engineering',['Shield Transfer'],[PILOT_TRAINING_ACTIVE_BONUSES.shieldTransferConversion.at(-1)]]
 ];
-const pathNames=['Beam optics','Projectile guns','Missile systems','Capacitors','Shield power','Main drive','Thrusters','Veteran pilot','Cargo','Fitting mass','Boarding operations','Boarding operations','Active techniques'];
+const activePaths=new Set(['active','cold','transfer']);
+const pathNames=['Beam optics','Projectile guns','Missile systems','Capacitors','Shield power','Main drive','Thrusters','Veteran pilot','Cargo','Fitting mass','Boarding operations','Boarding operations','Active techniques','Active technique','Active technique'];
 const descriptions=[
-  ['Extend the full-damage band, capped at the original fitted range.','Stretch the outer beam falloff band and maximum reach.','Recover a fraction of beam damage lost to distance.'],
-  ['Reduce pulse shot interval.','Shorten kinetic shot interval.','Increase pulse and kinetic damage within 25% of range; the bonus fades to zero at 50%.'],
+  ['Your beams keep their full damage out to a longer range, never past the reach of the gun.','Stretch the outer beam falloff band and maximum reach.','Recover a fraction of beam damage lost to distance.'],
+  ['Reduce pulse shot interval. It does not affect beam-type guns such as the Lumen pulse laser.','Shorten kinetic shot interval.','Increase pulse and kinetic damage within 25% of range; the bonus fades to zero at 50%.'],
   ['Increase missile travel range.','Increase missile turn rate.','Increase missile damage.'],
   ['Increase maximum stored charge.','Reduce energy weapon costs, up to 25% combined.','Further reduce energy weapon costs below 25% charge, up to 25% combined.'],
   ['Increase shield capacity.','Increase shield recharge per unit of power.','Add recharge below 30% shields, up to 33% total.'],
@@ -31,10 +35,12 @@ const descriptions=[
   ['Raise the fitting limit based on the original hull allowance. Equipment and ammunition keep their full weight.'],
   ['Add percentage points to Board & Loot chance, up to 95%. Does not affect hijacking.'],
   ['Increase hijack chance relative to its base, up to 15% before the target class penalty. Does not affect loot.'],
-  [`Engage forward overdrive and spend less charge for ${PILOT_TRAINING_ACTIVE_RULES.secondWind.duration} seconds. Cooldown ${PILOT_TRAINING_ACTIVE_RULES.secondWind.cooldown} seconds.`,`Give the flight computer one pass behind a selected hostile fighter. Cooldown ${PILOT_TRAINING_ACTIVE_RULES.dogfightAssist.cooldown} seconds.`,`Strengthen existing aim assistance for ${PILOT_TRAINING_ACTIVE_RULES.focusedMeditation.duration} seconds, within its normal limits. Cooldown ${PILOT_TRAINING_ACTIVE_RULES.focusedMeditation.cooldown} seconds.`]
+  [`Engage forward overdrive for ${PILOT_TRAINING_ACTIVE_RULES.secondWind.duration} seconds, with up to +${100*PILOT_TRAINING_ACTIVE_BONUSES.secondWindSpeed}% top speed and less charge spent. Cooldown ${PILOT_TRAINING_ACTIVE_RULES.secondWind.cooldown} seconds.`,`Give the flight computer one pass behind a selected hostile fighter. Cooldown ${PILOT_TRAINING_ACTIVE_RULES.dogfightAssist.cooldown} seconds.`,`Strengthen existing aim assistance for ${PILOT_TRAINING_ACTIVE_RULES.focusedMeditation.duration} seconds, within its normal limits. Cooldown ${PILOT_TRAINING_ACTIVE_RULES.focusedMeditation.cooldown} seconds.`],
+  [`Cut the drive and coast. Guided missiles chase the spot where your drive went cold. You can still turn and fire. Cooldown ${PILOT_TRAINING_ACTIVE_RULES.coldDrift.cooldown} seconds.`],
+  [`Pour half your capacitor into the shields over ${PILOT_TRAINING_ACTIVE_RULES.shieldTransfer.duration} seconds, even under fire. Your energy guns hold fire while it flows. A bigger capacitor gives more shield. Ready again after ${PILOT_TRAINING_ACTIVE_RULES.shieldTransfer.cooldown} seconds.`]
 ];
 export const PILOT_TRAINING_SKILLS = Object.freeze(paths.flatMap(([path,discipline,names,maxima],p) => names.map((name,i) => Object.freeze({
-  id:`${path}-${i+1}`, name, path, pathName:pathNames[p], description:descriptions[p][i], discipline, depth:i+1, gate:[2,10,25][i], maximum:maxima[i], active:path==='active',...(path==='veteran'&&i===1?{brakingMaximum:.15}:{})
+  id:`${path}-${i+1}`, name, path, pathName:pathNames[p], description:descriptions[p][i], discipline, depth:i+1, gate:[2,10,25][i], maximum:maxima[i], active:activePaths.has(path),...(path==='veteran'&&i===1?{brakingMaximum:.15}:{})
 }))));
 const byId = new Map(PILOT_TRAINING_SKILLS.map(skill => [skill.id,skill]));
 export const PILOT_TRAINING_RANK_FACTORS = Object.freeze([0,.30,.55,.75,.90,1]);
@@ -93,7 +99,7 @@ export function derivePilotTrainingEffects(ranks, context={}) {
   const speed=ratio(context.speedRatio), charge=ratio(context.chargeRatio), shield=ratio(context.shieldRatio), distance=ratio(context.rangeRatio);
   const close=distance===null ? 0 : Math.max(0,Math.min(1,(.5-distance)/.25));
   return {
-    beamFullRange:cap(v('beam-1')), beamRange:cap(v('beam-2')), beamFalloffRecovery:v('beam-3'),
+    beamFullRange:Math.min(byId.get('beam-1').maximum,v('beam-1')), beamRange:cap(v('beam-2')), beamFalloffRecovery:v('beam-3'),
     pulseIntervalReduction:cap(v('gun-1')), kineticIntervalReduction:cap(v('gun-2')), closeDamage:cap(v('gun-3')*close),
     missileRange:cap(v('missile-1')), missileTurnRate:cap33(v('missile-2')), missileDamage:cap(v('missile-3')),
     capacitor:cap(v('charge-1')), energyCostReduction:cap(v('charge-2'),charge!==null && charge<.25?v('charge-3'):0),
@@ -116,8 +122,10 @@ export function applyPilotTrainingWeapon(weapon, ranks, context={}) {
   if (context.kind==='beam') {
     const originalRange=result.range;
     scale('range',1+e.beamRange);
-    if (e.beamFullRange && Number.isFinite(result.fullRange) && Number.isFinite(originalRange)) result.fullRange=Math.min(originalRange,result.fullRange*(1+e.beamFullRange));
     if (e.beamRange && Number.isFinite(result.falloffRange)) result.falloffRange*=1+e.beamRange;
+    // Never past the knee of a two-step curve (damageAtRange needs fullRange below falloffRange), nor past the fitted range.
+    if (e.beamFullRange && Number.isFinite(result.fullRange) && Number.isFinite(originalRange)) result.fullRange=Math.max(result.fullRange,
+      Math.min(originalRange,result.falloffRange??originalRange,result.fullRange*(1+e.beamFullRange)));
   }
   if (context.kind==='pulse') scale('cooldown',1-e.pulseIntervalReduction);
   if (context.kind==='kinetic') scale('cooldown',1-e.kineticIntervalReduction);

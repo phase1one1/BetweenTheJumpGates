@@ -14,6 +14,7 @@
 //  lufsI      gated integrated loudness over the rendered window, LUFS (for loops: the steady part only)
 //  errorLU    lufsM minus the registry target (null where the event has no target)
 // Dual-mono means both channels carry the signal, so values read about 3 dB above a single-channel measurement.
+import {seedEdgeProfile} from './lib/edge-profile.mjs';
 import {spawn} from 'node:child_process';
 import {createServer} from 'node:http';
 import {readFileSync,writeFileSync,mkdirSync,existsSync,statSync} from 'node:fs';
@@ -246,7 +247,7 @@ const server=createServer((req,res)=>{
   res.setHeader('content-type',mime[extname(file)]??'application/octet-stream');res.end(readFileSync(file));
 }).listen(staticPort,'127.0.0.1');
 
-const edge=spawn('C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',['--headless=new','--mute-audio','--remote-debugging-port='+cdpPort,'--user-data-dir='+profileDir,'--no-first-run','--mute-audio','--autoplay-policy=no-user-gesture-required','about:blank'],{stdio:'ignore'});
+const edge=spawn('C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',['--headless=new','--mute-audio','--remote-debugging-port='+cdpPort,'--user-data-dir='+seedEdgeProfile(profileDir),'--no-first-run','--mute-audio','--autoplay-policy=no-user-gesture-required','about:blank'],{stdio:'ignore'});
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 let targets;for(let i=0;i<60;i++){try{targets=await (await fetch('http://127.0.0.1:'+cdpPort+'/json')).json();if(targets.some(t=>t.type==='page'))break;}catch{}await sleep(250);}
 const ws=new WebSocket(targets.find(t=>t.type==='page').webSocketDebuggerUrl);await new Promise(r=>ws.onopen=r);

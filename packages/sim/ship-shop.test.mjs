@@ -123,20 +123,19 @@ test('a hull broker accepts stocked delivery warrants and blocks workshop action
     assert.equal(p.hullId,'meridian');assert.equal(p.account.items.length,2);
     Object.assign(hangar,{outfitter:false,shipyard:{stock:['swift']}});
     submit('redeemCertificate',{itemId:'w'});
-    assert.equal(p.hullId,'swift');assert.deepEqual(p.account.items.map(i=>i.id),['gun']);
+    assert.equal(p.hullId,'meridian');assert.deepEqual(p.account.parkedShips.map(ship=>ship.loadoutId),['swift-standard']);assert.deepEqual(p.account.items.map(i=>i.id),['gun']);
   } finally {Object.assign(hangar,original);}
 });
 
-test('Nial sales and certificate redemption require both pilot level and advanced Minbari licence',async()=>{
+test('Nial sales require both pilot level and advanced Minbari licence',async()=>{
   const {portById,serviceOrder}=await import('./port-services.mjs');
   const {shipSales}=await import('./flight-content.mjs');
   const {eligibleSale}=await import('./faction-duty.mjs');
   const sale=shipSales.find(row=>row.hullId==='nial');assert.equal(sale.minPilotLevel,10);
   assert.ok(portById.get('minbar-port').services.hangar);
-  for(const action of ['buyFleetHull','purchaseHull','redeemCertificate']){
+  for(const action of ['buyFleetHull','purchaseHull']){
     const {p}=setup();p.portId='minbar-port';p.account.credits=100000;p.account.missionLicenses={minbar:4};
-    p.account.items=[{category:'certificate',id:'proof',template:'nial'}];
-    const order=(id)=>serviceOrder(p,{id,action,hullId:'nial',itemId:'proof'});
+    const order=(id)=>serviceOrder(p,{id,action,hullId:'nial'});
     assert.equal(eligibleSale(p,sale),false);order(1);assert.equal(p.hullId,'meridian');assert.equal(p.account.parkedShips?.length??0,0);
     p.account.training={xp:539};assert.equal(eligibleSale(p,sale),false);
     p.account.training.xp=540;p.account.missionLicenses.minbar=0;assert.equal(eligibleSale(p,sale),false);order(2);assert.equal(p.hullId,'meridian');
@@ -144,6 +143,25 @@ test('Nial sales and certificate redemption require both pilot level and advance
     if(action==='buyFleetHull')assert.ok(p.account.parkedShips.some(ship=>ship.loadoutId===sale.loadoutId));
     else assert.equal(p.hullId,'nial');
   }
+});
+
+test('an order for a ship is honoured by any shipyard, licence or not, and a choice order delivers only a listed hull within its value',async()=>{
+  const {serviceOrder}=await import('./port-services.mjs');
+  const {shipOrderItem,shipChoiceOrderItem,orderHulls}=await import('./ship-orders.mjs');
+  const {p}=setup();const flown=p.hullId;let id=0;
+  const redeem=(itemId,hullId)=>serviceOrder(p,{id:++id,action:'redeemCertificate',itemId,...(hullId&&{hullId})});
+  // Babylon 5 sells neither the Nial nor the Starfury, and this pilot holds no licence.
+  p.account.items=[shipOrderItem('nial','n'),shipOrderItem('starfury','s')];
+  redeem('n');redeem('s');
+  assert.deepEqual(p.account.parkedShips.map(ship=>ship.loadoutId),['nial-retrofit','starfury-fleet']);
+  assert.equal(new Set(p.account.parkedShips.map(ship=>ship.id)).size,2);assert.equal(p.hullId,flown);assert.equal(p.account.items.length,0);
+  assert.throws(()=>shipChoiceOrderItem({hulls:['hyperion','omega'],maxValueCr:7200},'c'),/worth more/);
+  assert.throws(()=>shipChoiceOrderItem({hulls:['white-star'],maxValueCr:7200},'c'),/commission/);
+  const choice=shipChoiceOrderItem({hulls:['hyperion','tloth','vorchan'],maxValueCr:7200},'c');
+  p.account.items=[choice];
+  assert.deepEqual(orderHulls(choice),['hyperion','tloth','vorchan']);
+  for(const wrong of [undefined,'omega','aurora']){redeem('c',wrong);assert.equal(p.account.items.length,1);assert.equal(p.account.parkedShips.length,2);assert.match(p.account.receipt,/Choose one/);}
+  redeem('c','tloth');assert.equal(p.account.items.length,0);assert.equal(p.account.parkedShips.at(-1).loadoutId,'tloth-fleet');
 });
 
 test('unfitting a bought outfit returns it to the locker, and a full locker refuses without changing anything',()=>{

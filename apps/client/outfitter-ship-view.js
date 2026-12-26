@@ -10,6 +10,7 @@ import {hullImageUrl,mountRole,slotIcon} from './loadout-map.js';
 import {internalLabel,massBar,shipViewSlots} from './ship-view-layout.mjs';
 import {mountLabel} from './mount-labels.mjs';
 import {slotFitCheck} from './outfitter-slot-actions.mjs';
+import {slotRounds} from './ammo-order.mjs';
 import {addGlobalListener,sweepGlobalListeners} from './global-listeners.mjs';
 import anchorTable from './mount-art/internal-anchors.json' with {type:'json'};
 import {placeInternals} from './ship-view-anchors.mjs';
@@ -44,7 +45,7 @@ function fitted(fit,pilot,mount) {
     instance:binding && pilot.account.items?.find(entry=>entry.id===binding.itemId)};
 }
 
-function drawSlot(parent,{mount,item,label,caption,pressed,tipEdge,onClick,className='',offer=false,card}) {
+function drawSlot(parent,{mount,item,label,caption,pressed,tipEdge,onClick,className='',offer=false,card,rounds}) {
   const button=make(parent,'button',('ship-slot '+className).trim());
   button.type='button';
   button.dataset.kind=offer?'offer':slotKind(mount);
@@ -54,18 +55,22 @@ function drawSlot(parent,{mount,item,label,caption,pressed,tipEdge,onClick,class
   if(!offer)button.setAttribute('aria-pressed',String(pressed));
   button.dataset.edge=tipEdge;
   // A weapon hardpoint with nothing in it (its weapon was unfitted) says what to do about it.
-  const detail=item?item.name:offer?'Add a hardpoint':mount.offset?'Empty · fit a weapon':mount.id===auxiliaryReactorSlot?'Empty · 50% of an upgrade’s output bonus':'Empty';
+  const detail=item?item.name:offer?'Add a hardpoint':mount.offset?'Empty':mount.id===auxiliaryReactorSlot?'Empty · 50% of an upgrade’s output bonus':'Empty';
   if(!item&&!offer&&(mount.offset||mount.id===auxiliaryReactorSlot))button.dataset.empty='true';
-  button.setAttribute('aria-label',label+' · '+detail);
+  // Only a magazine that is not full shows its count.
+  const low=rounds&&rounds.loaded<rounds.max;
+  button.setAttribute('aria-label',label+' · '+detail+(low?' · '+rounds.loaded+' of '+rounds.max+' rounds':''));
   const frame=make(button,'span','ship-slot-frame');
   if(offer)frame.textContent='+';
   else if(item)frame.append(slotIcon(item));
+  if(low)make(frame,'span','ship-slot-count',rounds.loaded+'/'+rounds.max).setAttribute('aria-hidden','true');
   if(caption)make(button,'span','ship-slot-caption',caption);
   if(item&&card)button.dataset.card='installed';
   else{
     const tip=make(button,'span','ship-tip');tip.setAttribute('aria-hidden','true');
     make(tip,'span','ship-tip-title',label);
     make(tip,'span','ship-tip-detail',detail);
+    if(!offer)make(tip,'span','ship-tip-hint','Click to see what fits here');
   }
   button.onclick=onClick;
   return button;
@@ -75,6 +80,9 @@ export function shipView(parent,{fit,pilot,selection,storage,retrofit,onSlot,onR
   const root=make(parent,'div','ship-view');
   const heading=make(root,'div','ship-view-heading');
   make(heading,'div','ship-view-name',fit.hull.name);
+  // The cargo hold's size stands here, and the hovered or focused slot's name in its place, so no tooltip can cover a slot box and nothing below moves.
+  const hold='Cargo hold '+fit.hull.cargoCrates+' units'+(fit.hull.convertedHoldUnits?' · '+fit.hull.convertedHoldUnits+' converted':'');
+  const caption=make(heading,'div','ship-caption',hold);caption.setAttribute('role','status');
   make(heading,'span','ship-bow','Bow');
   const frame=frames[fit.hullId];
   const layout=shipViewSlots(fit.hull,frame,retrofit?.option);
@@ -129,6 +137,7 @@ export function shipView(parent,{fit,pilot,selection,storage,retrofit,onSlot,onR
     const built=build();if(!built)return;
     pop.replaceChildren();pop.dataset.grade=built.model.grade;
     renderOutfitCard(pop,built.model,{art:()=>slotIcon(built.icon),about:false});
+    make(pop,'div','ship-pop-hint','Click to see what fits here');
     pop.hidden=false;placeCard(button);popFor=button;button.setAttribute('aria-describedby',pop.id);
   }
   function hideCard(button){
@@ -148,9 +157,9 @@ export function shipView(parent,{fit,pilot,selection,storage,retrofit,onSlot,onR
     const {mount}=entry,item=entry.offer?undefined:fitted(fit,pilot,mount);
     // Every weapon mount takes every weapon: no mount type or size is shown (owner 2026-11-27).
     const label=mountLabel(mount)+' · Weapon mount';
-    const button=drawSlot(hull,{mount,item,label,pressed:selection.mountFilter===mount.id,offer:entry.offer,card:item&&(()=>installedCard(item)),
+    const button=drawSlot(hull,{mount,item,label,pressed:selection.mountFilter===mount.id,offer:entry.offer,rounds:item&&slotRounds(pilot,fit,mount.id),card:item&&(()=>installedCard(item)),
       tipEdge:entry.x<30?'start':entry.x>70?'end':'middle',
-      onClick:entry.offer?()=>onRetrofitToggle():()=>onSlot(mount.id)});
+      onClick:entry.offer?()=>onRetrofitToggle():event=>onSlot(mount.id,event)});
     button.style.left=entry.x+'%';button.style.top=entry.y+'%';
     if(entry.offer){
       button.dataset.mountOffer=mount.id;
@@ -173,35 +182,23 @@ export function shipView(parent,{fit,pilot,selection,storage,retrofit,onSlot,onR
     const internalItem=isAux?undefined:fitted(fit,pilot,mount);
     const button=drawSlot(internals,isAux?{mount,card:aux&&(()=>({model:cardModel(aux,{fit,pilot,installed:true}),icon:{id:aux.template,design:catalog[aux.template],instance:aux,name:inventoryDisplayName(aux)}})),
       item:aux&&{id:aux.template,mount:'auxiliary',name:inventoryDisplayName(aux),design:catalog[aux.template],instance:aux},
-      label:'Auxiliary interface · stored component',caption:'Auxiliary',pressed:selection.mountFilter==='auxiliary',tipEdge:spot.side==='left'?'start':'end',onClick:()=>onSlot('auxiliary')}:
-      {mount,item:internalItem,card:internalItem&&(()=>installedCard(internalItem)),label:mountRole(mount.id)+(mount.id===auxiliaryReactorSlot?'':' · size '+mount.size),
-      caption:internalLabel(mount.id),pressed:selection.mountFilter===mount.id,tipEdge:spot.side==='left'?'start':'end',onClick:()=>onSlot(mount.id)});
+      label:'Auxiliary interface · stored component',caption:'Auxiliary',pressed:selection.mountFilter==='auxiliary',tipEdge:spot.side==='left'?'start':'end',onClick:event=>onSlot('auxiliary',event)}:
+      {mount,item:internalItem,rounds:internalItem&&slotRounds(pilot,fit,mount.id),card:internalItem&&(()=>installedCard(internalItem)),label:mountRole(mount.id)+(mount.id===auxiliaryReactorSlot?'':' · size '+mount.size),
+      caption:internalLabel(mount.id),pressed:selection.mountFilter===mount.id,tipEdge:spot.side==='left'?'start':'end',onClick:event=>onSlot(mount.id,event)});
     button.style.setProperty('--sx',spot.x+'%');button.style.setProperty('--sy',spot.y+'%');
     slots.push(button);
     if(isAux&&aux)wireCard(button,()=>({model:cardModel(aux,{fit,pilot,installed:true}),icon:{id:aux.template,design:catalog[aux.template],instance:aux,name:inventoryDisplayName(aux)}}));
     else if(internalItem)wireCard(button,()=>installedCard(internalItem));
   }
   showGuide(selection.mountFilter);
-  // One fixed caption line under the diagram names the hovered or focused slot, so no tooltip can cover a slot box.
-  const caption=make(null,'div','ship-caption');caption.setAttribute('role','status');
-  stage.after(caption);
   for(const slot of stage.querySelectorAll('.ship-slot')){
     const say=()=>{
-      caption.textContent=slot.getAttribute('aria-label')??'';
+      caption.textContent=caption.title=slot.getAttribute('aria-label')??'';
       showGuide(slot.dataset.mountSlot??slot.dataset.mountOffer);
     };
-    const reset=()=>{caption.textContent='';showGuide(selection.mountFilter);};
+    const reset=()=>{caption.textContent=caption.title=hold;showGuide(selection.mountFilter);};
     slot.addEventListener('pointerenter',say);slot.addEventListener('focus',say);
     slot.addEventListener('pointerleave',reset);slot.addEventListener('blur',reset);
-  }
-  const clear=make(root,'button','ship-clear','Show all equipment');
-  clear.type='button';clear.setAttribute('aria-pressed',String(!selection.mountFilter));
-  clear.onclick=()=>onSlot(undefined);
-  if(retrofit){
-    const toggle=make(root,'button','ship-retrofit-toggle',retrofit.summary);
-    toggle.type='button';toggle.setAttribute('aria-expanded',String(Boolean(retrofitOpen)));toggle.setAttribute('aria-controls','outfitter-retrofit-offer');
-    toggle.onclick=()=>onRetrofitToggle();
-    retrofit.toggle=toggle;
   }
   // Drag from the Ship locker: highlight compatible slots, refuse the rest with a visible reason.
   const note=make(hull,'span','ship-drop-note');note.setAttribute('role','status');note.hidden=true;
@@ -248,18 +245,12 @@ export function shipView(parent,{fit,pilot,selection,storage,retrofit,onSlot,onR
     track.setAttribute('aria-label',name+' mass '+kb.format(used)+' of '+kb.format(capacity)+' kilograms');
     make(track,'span','ship-bar-fill').style.width=percent+'%';
   }
-  const holdBar=make(bars,'div','ship-bar');holdBar.dataset.bar='hold';
-  make(holdBar,'span','ship-bar-label','Cargo hold '+fit.hull.cargoCrates+' units'+(fit.hull.convertedHoldUnits?' · '+fit.hull.convertedHoldUnits+' converted':''));
   return {
     root,retrofitButton,
     setFilter(id) {
-      clear.setAttribute('aria-pressed',String(!id));
       for(const slot of slots)slot.setAttribute('aria-pressed',String(slot.dataset.mountSlot===id));
       showGuide(id);
     },
-    setRetrofitOpen(open) {
-      retrofitButton?.setAttribute('aria-expanded',String(open));
-      retrofit?.toggle?.setAttribute('aria-expanded',String(open));
-    },
+    setRetrofitOpen(open) {retrofitButton?.setAttribute('aria-expanded',String(open));},
   };
 }

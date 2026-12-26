@@ -21,6 +21,7 @@ import {planLanes} from './lane-plan.mjs';
 import {patrolForecast} from './patrol-forecast.mjs';
 import {systemProfiles} from './galaxy-sortie.mjs';
 import {miningView} from './mining.mjs';
+import {missionLaneExits,privateRoads,roadExits,roadsOnPath} from './mission-lanes.mjs';
 import {addPilot, clearInput, createWorld, neighbors, snapshot, systemNames, tick,withinSiteRange} from './flight.mjs';
 import {trafficContacts} from './flight-traffic.mjs';
 import {commissionNpcRoutes,fleetGateActivity,transferFleetWaves} from './faction-fleet.mjs';
@@ -39,11 +40,16 @@ import {worldRegions as regions} from './world-region.mjs';
 import {simNow} from './sim-random.mjs';
 import {advanceEliteClock} from './elite-state.mjs';
 import {bodyStrikeView} from './body-strike.mjs';
+import {stationEffectView} from './station-breakup.mjs';
+import {stepCareer} from './pilot-career.mjs';
+import {groundLookView} from './ground-look.mjs';
 import {chargeBeamView} from './charge-beam.mjs';
+import {missionSceneryView} from './mission-scenery.mjs';
 import {battleView} from './fleet-battle.mjs';
 import {battleIntel} from './battle-intel.mjs';
 import {reportedClashSeconds,routeClashCanReserve} from './fleet-ops.mjs';
-import {battleIntercept,currentBattleIntercept,releaseBattleIntercept,reserveBattleIntercept} from './route-battle-state.mjs';
+import {battleIntercept,currentBattleIntercept,releaseBattleIntercept,reserveBattleIntercept,settleBattleIntercept} from './route-battle-state.mjs';
+import {battleCueFor} from './clash-aid.mjs';
 import {interceptSeconds,stepBattleIntercept} from './route-intercept.mjs';
 import {crippleView} from './mission-cripple.mjs';
 import {scriptedStrikeView} from './scripted-strike.mjs';
@@ -111,8 +117,10 @@ export function joinRegion(region,id,name,fit) {
 }
 
 export {authorizedLocation} from './location-access.mjs';
-function seatRoutes(world,pilot) {
-  const publicRoutes=(neighbors[world.systemId] || []).map(destination=>({destination,name:systemNames[destination]}));
+// `roads`: private roads of somebody else that this pilot may take, as a wingmate behind the lead.
+function seatRoutes(world,pilot,roads=[]) {
+  const own=roadExits([...privateRoads(pilot.account),...roads],world.systemId);
+  const publicRoutes=[...new Set([...neighbors[world.systemId] || [],...missionLaneExits(regions.get(world),pilot,world.systemId),...own])].map(destination=>({destination,name:systemNames[destination]}));
   return publicRoutes.concat((world.privateLinks || []).filter(link=>authorizedLocation(pilot.account,link.permit))
     .map(({destination,name})=>({destination,name})));
 }
@@ -169,9 +177,11 @@ export function setWingJumpReady(world,id,ready) {
 }
 
 function readyWingmates(world,pilot,route,online) {
+  const roads=roadsOnPath(pilot.account,[world.systemId,...route.path]);
   return [...world.pilots.values()].filter(peer=>
     peer!==pilot && online.has(peer.id) && peer.wingJumpReady && pilotGateReady(world,peer,withinSiteRange) &&
-    eligibleJump(world,peer,route.destination)?.path.join()===route.path.join());
+    (eligibleJump(world,peer,route.destination)?.path.join()===route.path.join() ||
+      roads.length>0 && !!revalidatePath(regions.get(world),world,peer,{path:route.path,roads})));
 }
 
 export function wingJumpOptions(world,pilot,online) {
@@ -212,7 +222,8 @@ export function requestJump(world,id,request,wing) {
   }
   if(pilot.course && !followsCourse)pilot.course=null;
   cancelStaging(pilot);
-  beginStaging(world,passengers,route,{batch:world.systemId+':'+(++world.serial),armed:true,wing:passengers.length>1});
+  const roads=passengers.length>1?roadsOnPath(pilot.account,[world.systemId,...route.path]):[];
+  beginStaging(world,passengers,route,{batch:world.systemId+':'+(++world.serial),armed:true,wing:passengers.length>1,roads});
 }
 
 const nameOf=(region,id)=>region?.get(id)?.name || systemNames[id] || id;
@@ -226,7 +237,7 @@ function planCourse(region,world,pilot,destination,safer=false) {
 
 function battleInterceptRoute(home,pilot,world,path){
   const eta=interceptSeconds(home,pilot,world,path);
-  const canIntercept=!currentBattleIntercept(pilot,world) && !home.fullMomentum && !world.fullMomentum &&
+  const canIntercept=!currentBattleIntercept(pilot,world)?.helm && !home.fullMomentum && !world.fullMomentum &&
     routeClashCanReserve(world) && eta<=reportedClashSeconds(world,world.clash);
   return {path,eta,canIntercept};
 }
@@ -294,7 +305,14 @@ export function plotCourse(world,id,request) {
   if(intercept){
     const target=region?.get(destination);
     if(!target || target.tradeRestricted || target.dockingClosed || !travelAuthorized(region.missionGraph,pilot.account,target.permit))return false;
-    if(currentBattleIntercept(pilot,target))return true;
+    // "Locate battle": the marker and the hold, with the helm left to the pilot.
+    const claim=currentBattleIntercept(pilot,target);
+    if(claim&&(claim.helm||request.manual===true))return true;
+    if(request.manual===true){
+      if(world!==target||pilot.course||pilot.gateStage||!battleCueFor(world,pilot))return false;
+      reserveBattleIntercept(world,pilot,world,false);
+      return true;
+    }
     const planned=world===target||pilot.jump?null:planCourse(region,world,pilot,destination,safer);
     const plan=battleInterceptRoute(world,pilot,target,planned);
     if(!plan.canIntercept){pilot.jumpMessage='That battle report is no longer reachable.';return false;}
@@ -384,6 +402,8 @@ export function cancelCourse(world,id) {
   // Cancelling during hyperspace means dropping out at the next system.
   if(inHyper(pilot))return dropOutOfHyperspace(world,id);
   if(!pilot || pilot.jump)return false;
+  const claim=battleIntercept(pilot);
+  if(claim)settleBattleIntercept(pilot,claim.world);
   const had=releaseBattleIntercept(pilot) || !!pilot.course || !!pilot.gateStage;
   pilot.course=null;
   cancelStaging(pilot,had?'Course cancelled.':'');
@@ -425,7 +445,7 @@ function revalidatePath(region,world,pilot,jump) {
   const stops=[];
   for(const id of jump.path) {
     const next=region.get(id);
-    if(!next || !travelAuthorized(region.missionGraph,pilot.account,next.permit) || !seatRoutes(current,pilot).some(route=>route.destination===id))return;
+    if(!next || !travelAuthorized(region.missionGraph,pilot.account,next.permit) || !seatRoutes(current,pilot,jump.roads).some(route=>route.destination===id))return;
     stops.push(next);current=next;
   }
   return stops.length?stops:undefined;
@@ -504,6 +524,7 @@ export function tickRegion(region,dt) {
       prepareGateStaging(region,world,{resolvePath:revalidatePath,dt});
       for(const pilot of world.pilots.values())stepBattleIntercept(world,pilot,dt);
       tick(world,dt);
+      if(!region.trainingReplay)stepCareer(world.pilots.values(),dt,region.missionGraph?.year);
       for(const pilot of world.pilots.values()){
         observeBerth(world,pilot);
         if(pilot.account.encounterTransit)settleEncounterTransit(world,pilot);
@@ -663,7 +684,7 @@ export function regionalState(region,id) {
     interceptRoutes??=new Map(laneRoutes(region,world,pilot).map(route=>[route.destination,[world.systemId,...route.path]]));
     return battleInterceptRoute(world,pilot,target,interceptRoutes.get(target.systemId));
   };
-  return {...state,...bodyStrikeView(region,world,pilot),...chargeBeamView(region,world,pilot),distress:rescue?.broadcast?rescue:null,...(rescue && !rescue.broadcast && {distressChannel:rescue}),
+  return {...state,...bodyStrikeView(region,world,pilot),...stationEffectView(region,world,pilot),...groundLookView(region,world),...chargeBeamView(region,world,pilot),...missionSceneryView(region,world,pilot),distress:rescue?.broadcast?rescue:null,...(rescue && !rescue.broadcast && {distressChannel:rescue}),
     ...battleView(region,world,pilot),...crippleView(region,world,pilot),...scriptedStrikeView(region,world,pilot),nearbyDistress,frontierContact:frontierContactView(world,pilot),
     gateActivity:playerGateActivity(world,region) ?? withdrawalGateActivity(world) ?? fleetGateActivity(world),
     // The death report goes out only while the ship is disabled or destroyed.

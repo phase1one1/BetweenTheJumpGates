@@ -72,7 +72,9 @@ test('measureNode seeds are independent and deterministic',()=>{
   const {pressure,seed,...original}=once.flights[0];
   assert.equal(seed,1);
   assert.deepEqual(single.flights[0],original,'observation and seed count leave the original flight unchanged');
-  assert.ok(pressure.targetedSeconds>0&&pressure.directed>0);
+  // The raider of 1.1 hunts the trader; the blocker of 2.2 comes for the pilot, so his fire is what the pressure counts.
+  const hunted=measureNode(missionDefinitions.find(entry=>entry.id==='ch2-coming-of-shadows'),'escort',{...options,seeds:1,details:true}).flights[0].pressure;
+  assert.ok(hunted.targetedSeconds>0&&hunted.directed>0,JSON.stringify(hunted));
   assert.equal(pressure.directed,pressure.contacts+pressure.misses+pressure.pending);
   assert.equal(Object.values(once.outcomes).reduce((n,count)=>n+count,0),once.runs);
   assert.equal(Object.values(once.nodeOutcomes).reduce((n,count)=>n+count,0),once.runs);

@@ -1,7 +1,7 @@
 export function authorizedLocation(account,permit) {
   return !permit || (permit==='haven' ? account?.patrons?.haven===true : account?.patrons?.compact===permit);
 }
-// The homeworld roads close when the ancients leave (spec, Into the Fire; owner plan 2026-12-11). 4.1 sets the graph flag
+// The homeworld roads close when the ancients leave (spec, Into the Fire; owner plan 2026-12-11). 4.2 sets the graph flag
 // `canon.ancientsDeparted`; from then on the Vorlon and Shadow roads are closed to everyone. The haven road is unaffected.
 // authorizedLocation stays the permit rule (it also gates patron gear sales and use, which stay usable); travel asks both.
 export const ANCIENTS_DEPARTED_FLAG='canon.ancientsDeparted';

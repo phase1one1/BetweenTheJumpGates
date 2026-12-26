@@ -3,6 +3,8 @@
 // to go (a lead, what they want to hear), and under "Who's who" the primers. Each new answer replaces the last.
 // The projection's `venue.word` says what this pilot can use here (wordFor); `topics` are the person's authored small talk and rumours;
 // `compact` is the held compact's plain topic. Pure helpers first (tested in venue-word-ui.test.mjs); `createWordBox` is the DOM.
+import {createAnswerForm,answerText} from './case-answer-ui.js';
+
 const FACTIONS={earth:'Earth Alliance',narn:'Narn',centauri:'Centauri',minbari:'Minbari',civilian:'civilian',drazi:'Drazi',ranger:'Ranger'};
 
 export const CLOSES='Telling one person closes the others.';
@@ -18,17 +20,21 @@ export function rewardLine(row){
   if(row.standing?.faction)parts.push((row.standing.amount>0?'+':'')+row.standing.amount+' standing with '+people(row.standing.faction)+(row.capped?' (this year\u2019s limit)':''));
   else if(row.capped)parts.push('No more standing with '+people(row.capped)+' this year');
   if(row.remember)parts.push(row.remember==='-'?'they will remember this against you':'they will remember you kindly');
+  // Only an answer to a case brings these two (venue-case.mjs).
+  if(row.prize)parts.push('something for your ship: look in the ship locker');
+  if(row.access)parts.push(row.access+' is open to you');
   return parts.join(' · ');
 }
 // What one person offers: their pieces, primers, what can be told to them, what they already answered, the tip (the regular), a new greeting.
 export function wordFor(word,name){
   const mine=list=>(list??[]).filter(row=>row.from===name);
   return {pieces:mine(word?.pieces),primers:mine(word?.primers),tells:(word?.tells??[]).filter(row=>row.to===name),told:(word?.told??[]).filter(row=>row.to===name),
-    tip:word?.tip?.from===name?word.tip:undefined,greet:word?.greet?.[name],lead:word?.lead?.from===name?word.lead:undefined,seeks:mine(word?.seeks)};
+    tip:word?.tip?.from===name?word.tip:undefined,greet:word?.greet?.[name],lead:word?.lead?.from===name?word.lead:undefined,seeks:mine(word?.seeks),
+    rethinks:mine(word?.rethinks),answers:(word?.answers??[]).filter(row=>row.to===name)};
 }
 // One reply is shown: the one to what was just told. Older replies are in the Journal as "You told …".
 export const tellKey=row=>row.thread?row.thread+':'+row.chapter:row.piece;
-export const hasWord=mine=>!!(mine.pieces.length||mine.primers.length||mine.tells.length||mine.told.length||mine.tip||mine.lead||mine.seeks?.length);
+export const hasWord=mine=>!!(mine.pieces.length||mine.primers.length||mine.tells.length||mine.told.length||mine.tip||mine.lead||mine.seeks?.length||mine.rethinks?.length||mine.answers?.length);
 // “Vesari Customs House, Beta Hydri · 2 jumps”
 export const placeLine=row=>(row.place?row.place+', ':'')+row.system+(row.hops?' · '+row.hops+(row.hops===1?' jump':' jumps'):' · this system');
 export const seekLine=row=>(row.credits?'Will pay '+row.credits+' credits for '+(/^the truth /.test(row.about)?'':'word about '):'Would like to hear ')+(row.credits||/^the truth /.test(row.about)?'':'about ')+row.about+'.';
@@ -50,6 +56,8 @@ export const topicKeyOf=topic=>'topic:'+(topic.rumour?'r:'+topic.rumour:topic.in
 export function buildQuestions(mine,{topics=[],compact,heard=new Set()}={}){
   const list=[];
   for(const piece of mine?.pieces??[])list.push({key:'piece:'+piece.id,kind:'piece',group:'ask',ask:piece.ask,heard:!!piece.heard,fresh:!piece.heard});
+  // A person who gave a clue to a case says which part of it they would look at again. The price of a second hint is on the question.
+  for(const row of mine?.rethinks??[])list.push({key:'rethink:'+row.clue,kind:'rethink',group:'ask',ask:'Is there anything about “'+row.title+'” you’d look at again?',heard:!!row.heard,fresh:false,...(row.costs&&{cost:'A second hint: a right answer will pay less.'})});
   if(mine?.tip)list.push({key:'tip',kind:'tip',group:'ask',ask:mine.tip.ask,heard:!!mine.tip.line,fresh:!mine.tip.line});
   if(compact)list.push({key:'compact',kind:'compact',group:'ask',ask:'About the compact',heard:false,fresh:false});
   for(const topic of topics){const key=topicKeyOf(topic);list.push({key,kind:'topic',group:'ask',ask:topic.question,heard:topic.heard===true||heard.has(key),fresh:false});}
@@ -98,7 +106,15 @@ export function createWordBox(parent,{send=()=>{},plot,hear,between,memory}={}){
     speechNode.replaceChildren();rest.replaceChildren();
     if(mine)build(()=>{pending=true;});
     if(!pending)clearTimeout(timer);// the answer came (or nothing waits for one): no redraw is due
-    if(focusKey)for(const node of box.querySelectorAll('button'))if(node.dataset.key===focusKey){node.focus({preventScroll:true});break;}
+    if(focusKey&&box.contains(active)){if(document.activeElement!==active)active.focus({preventScroll:true});}// a case's form keeps its nodes
+    else if(focusKey)for(const node of box.querySelectorAll('button'))if(node.dataset.key===focusKey){node.focus({preventScroll:true});break;}
+  }
+  // The answer to a case, said to this person: one form per case, kept across redraws; the picks also survive a rebuilt room (memory.cases).
+  const forms=new Map();
+  function answerForm(row){
+    if(!forms.has(row.case))forms.set(row.case,createAnswerForm(row.case,{memory:(memory.cases??={})[row.case]??={},label:'Say it to '+row.to,commit:picks=>{
+      memory.told='case:'+row.case;memory.toldLabel=answerText(row.picks,picks);memory.open=null;send({action:'wordAnswer',case:row.case,picks,to:row.to});}}));
+    const form=forms.get(row.case);form.update(row);return form.node;
   }
   // The order may be refused: a pending answer gives up after a moment instead of sticking.
   const open=(key,fn)=>()=>{memory.open=key;memory.told=null;memory.sentAt=Date.now();fn?.();clearTimeout(timer);timer=setTimeout(()=>{signature='';draw();},PENDING_MS+50);draw();};
@@ -118,15 +134,18 @@ export function createWordBox(parent,{send=()=>{},plot,hear,between,memory}={}){
     const you=text=>add(speechNode,'div','You: '+text,'social-speech-you');
     const say=(text,cls)=>add(speechNode,'p',speech(text),cls);
     const [kind,id]=(memory.open??'').split(':');
-    const piece=kind==='piece'&&mine.pieces.find(row=>row.id===id),primer=kind==='primer'&&mine.primers.find(row=>row.id===id);
+    const piece=kind==='piece'&&mine.pieces.find(row=>row.id===id),primer=kind==='primer'&&mine.primers.find(row=>row.id===id),rethink=kind==='rethink'&&mine.rethinks?.find(row=>row.clue===id);
     const topic=kind==='topic'&&topics.find(row=>topicKeyOf(row)===memory.open);
     if(piece?.heard){
       you(piece.ask);say(piece.text);
       if(piece.careful){const care=add(speechNode,'p',undefined,'social-word-careful');add(care,'strong','Careful who hears this. ');care.append(piece.careful);}
-      const why=press(speechNode,'Why does that matter?','social-word-why',()=>{memory.why.has(id)?memory.why.delete(id):memory.why.add(id);draw();},'why:'+id);
-      why.setAttribute('aria-expanded',String(memory.why.has(id)));
-      if(memory.why.has(id))add(speechNode,'p',piece.why,'social-word-explain');
-    }else if(primer?.heard){you(primer.ask);say(primer.text);}
+      if(piece.why){// a clue to a case has none: what it means is for the pilot to work out
+        const why=press(speechNode,piece.askWhy??'Why does that matter?','social-word-why',()=>{memory.why.has(id)?memory.why.delete(id):memory.why.add(id);draw();},'why:'+id);
+        why.setAttribute('aria-expanded',String(memory.why.has(id)));
+        if(memory.why.has(id))add(speechNode,'p',piece.why,'social-word-explain');
+      }
+    }else if(rethink?.heard){you(by(memory.open)?.ask??'');say(rethink.text);}
+    else if(primer?.heard){you(primer.ask);say(primer.text);}
     else if(memory.open==='tip'&&tip?.line){
       you(tip.ask);say(tip.line);
       if(tip.systemId)go(speechNode,tip,'tip',{place:false,label:'Navigate to '+(tip.system??'the place')});
@@ -135,14 +154,15 @@ export function createWordBox(parent,{send=()=>{},plot,hear,between,memory}={}){
       you('About the compact');add(speechNode,'p',compact.text);
       const actions=add(speechNode,'div',undefined,'social-topic-actions');
       compact.buttons.forEach((entry,index)=>press(actions,entry.label,'social-topic-action',()=>ctx.compact?.buttons?.[index]?.run?.(),'compact:'+index));
-    }else if(piece||primer||memory.open==='tip'){
+    }else if(piece||primer||rethink||memory.open==='tip'){
       you(by(memory.open)?.ask??'');
       const waiting=Date.now()-memory.sentAt<PENDING_MS;
       if(waiting)onPending();
       add(speechNode,'p',waiting?'…':'Nothing came of that. Ask again.','social-word-pending');
     }else{
-      const reply=mine.told.find(row=>tellKey(row)===memory.told);
-      if(reply){if(memory.toldLabel)you(memory.toldLabel);say(reply.reply,'social-word-reply');}
+      const reply=mine.told.find(row=>tellKey(row)===memory.told),answered=mine.answers?.find(row=>row.result&&'case:'+row.case===memory.told);
+      if(answered){you(memory.toldLabel??answered.result.said.join(' … '));say(answered.result.text,'social-word-reply');}
+      else if(reply){if(memory.toldLabel)you(memory.toldLabel);say(reply.reply,'social-word-reply');}
       else if(greeting)say(greeting);
     }
     // ---- cards that carry a consequence ----
@@ -159,6 +179,19 @@ export function createWordBox(parent,{send=()=>{},plot,hear,between,memory}={}){
         if(tell.closes)add(actions,'small',CLOSES,'social-word-closes');
       }
     }
+    // ---- a case this person will hear the pilot's answer to (venue-case.mjs) ----
+    for(const row of mine.answers??[]){
+      const card=add(rest,'section',undefined,'social-word-tell social-case');
+      add(card,'strong',row.title);
+      if(row.result){
+        add(card,'p',row.result.note);
+        const pay=rewardLine(row.result);if(pay)add(card,'p',pay,row.result.kind==='solved'?'social-word-reward':'social-word-cost');
+      }else{
+        add(card,'p',row.question);
+        if(row.wait)add(card,'p','You have given an answer during this visit. Leave the dock before you try another.','social-word-closes');
+        else card.append(answerForm(row));
+      }
+    }
     // ---- the questions ----
     const first=String(name??'').split(' ')[0];
     const section=(group,title,cls)=>{
@@ -171,6 +204,7 @@ export function createWordBox(parent,{send=()=>{},plot,hear,between,memory}={}){
         const node=press(holder,undefined,'social-word-ask'+(item.group==='who'?' social-word-primer':'')+(item.heard?' heard':item.fresh?' fresh':''),()=>askItem(item),item.key);
         if(index<9)add(node,'kbd',String(index+1),'social-word-hint');
         add(node,'span',item.ask,'social-word-q');
+        if(item.cost)add(node,'small',item.cost,'social-word-cost');
         node.setAttribute('aria-pressed',String(memory.open===item.key));
         if(item.kind==='compact')node.dataset.venueControl='about-compact';
       }
@@ -194,6 +228,7 @@ export function createWordBox(parent,{send=()=>{},plot,hear,between,memory}={}){
     const piece=mine.pieces.find(row=>'piece:'+row.id===item.key),primer=mine.primers.find(row=>'primer:'+row.id===item.key);
     if(item.kind==='piece')return open(item.key,()=>{if(!piece.heard)send({action:'wordHear',piece:piece.id});})();
     if(item.kind==='primer')return open(item.key,()=>{if(!primer.heard)send({action:'wordPrimer',primer:primer.id});})();
+    if(item.kind==='rethink'){const row=mine.rethinks.find(entry=>'rethink:'+entry.clue===item.key);return open(item.key,()=>{if(!row.heard)send({action:'wordRethink',case:row.case,clue:row.clue});})();}
     if(item.kind==='tip')return open('tip',()=>{if(!mine.tip.line)send({action:'wordTip'});})();
     if(item.kind==='topic'){const topic=ctx.topics.find(row=>topicKeyOf(row)===item.key);return open(item.key,()=>{memory.heard.add(item.key);hear?.(topic);})();}
     return open(item.key)();
@@ -210,6 +245,6 @@ export function createWordBox(parent,{send=()=>{},plot,hear,between,memory}={}){
     },
     // The Nth question (0-based) in the order shown, as a number key asks it. False when there is none.
     ask(index){const item=questions[index];if(!item||!mine)return false;askItem(item);return true;},
-    destroy(){clearTimeout(timer);box.remove();},
+    destroy(){clearTimeout(timer);for(const form of forms.values())form.destroy();box.remove();},
   };
 }

@@ -15,6 +15,9 @@ import {createShortBreakupBudget} from './short-ship-breakup.js';
 import {impactKind} from './impact-kind.mjs';
 import {shieldColor,shieldHighlight} from './shield-colors.mjs';
 import {createFlameMaterial} from './flame-material.js';
+import {createFirePool} from './fire-pool.js';
+import {createCapitalFires,hasBurningHull} from './capital-fires.js';
+import {createWreckBudget} from './wreck-motion.mjs';
 import {distantPixel} from './beam-range.mjs';
 import {isCuttingContact,nearBeamContactRange} from './impact-presentation.mjs';
 
@@ -167,12 +170,14 @@ function effectsMaterials(scene){
     }
     return entry;
   }
-  return {fire,arc,ring,blastRing,flash,shieldRing,dust,warm,cool,shield};
+  // Round falloff for embers and smoke puffs, tinted per puff.
+  const softTile=()=>textureTile('soft puff',ctx=>glow(ctx,64,64,63,[[0,'rgba(255,255,255,1)'],[.3,'rgba(255,255,255,.6)'],[.65,'rgba(255,255,255,.17)'],[1,'rgba(255,255,255,0)']]));
+  return {fire,flameTile,softTile,arc,ring,blastRing,flash,shieldRing,dust,warm,cool,shield};
 }
 
 // One mesh carries the entire spray. Each splinter has a different end point
 // and width so the moving fragments don't expand as a single circular shell.
-function sparkGeometry(scene,count,seed,wreck,shield=false){
+export function sparkGeometry(scene,count,seed,wreck,shield=false){
   const positions=[],indices=[],colors=[];
   for(let i=0;i<count;i++){
     const y=1-2*(i+.5)/count,r=Math.sqrt(1-y*y),a=i*2.4+seed*1.73;
@@ -225,6 +230,10 @@ function shieldBillboard(outer,inner=0){
 // `hooks.onDetonate(hit,position)` fires once when a ship's reactor goes (the breakup timeline starts its blast).
 export function createImpactEffects(scene,findHull,hooks){
   const materials=effectsMaterials(scene),active=new Map(),shortBreakup=createShortBreakupBudget();
+  // Fires on damaged warships and embers on wrecks share one pool, made when the first warship arrives.
+  let firePool,damageFailed=false;
+  const fires={glow:(...puff)=>firePool?.glow(...puff)},wrecks=createWreckBudget();
+  const damage=createCapitalFires(scene,findHull,{fire:(...puff)=>firePool.fire(...puff),glow:(...puff)=>firePool.glow(...puff),smoke:(...puff)=>firePool.smoke(...puff)});
   let lastSystem,seen=new Set(),snapshotTick=0,snapshotTime=0;
   const rotation=Quaternion.Identity();
   const shieldFlash=shieldBillboard(.86),shieldRim=shieldBillboard(1,.63);
@@ -276,11 +285,13 @@ export function createImpactEffects(scene,findHull,hooks){
   }
   function reset(){
     for(const item of active.values())item.dispose?item.dispose():item.root.dispose();
-    active.clear();seen.clear();
+    active.clear();seen.clear();damage.reset();
   }
   function sync(state,elapsed){
     if(lastSystem!==state.systemId || state.tick<snapshotTick)reset();
     lastSystem=state.systemId;snapshotTick=state.tick??0;snapshotTime=elapsed;
+    if(!firePool&&hasBurningHull(state))firePool=createFirePool(scene,{flame:materials.flameTile,soft:tiles().soft});
+    damage.sync(state);
     const current=new Set();
     for(const hit of state.impacts??[]){
       current.add(hit.id);
@@ -289,12 +300,18 @@ export function createImpactEffects(scene,findHull,hooks){
         let item=active.get(hit.id);
         if(item)item.hit=hit;
         else if(!seen.has(hit.id)){
-          item={hit,...createShipBreakup(scene,hit,materials,findHull,hooks)};
+          item={hit,...createShipBreakup(scene,hit,materials,findHull,
+            // Hyperspace moves the scenery past the pilot, so no wreck can stay behind there.
+            {...hooks,fires,wrecks:state.hyper?null:wrecks})};
           active.set(hit.id,item);
         }
         // The scene synchronizes impacts before retiring the visible hull on
         // this snapshot. Capture it while the fitted model is still present.
         if(hit.detonated&&item)item.life=item.captureHull(shortBreakup)??item.life;
+        continue;
+      }
+      if(kind==='part'){
+        if(!seen.has(hit.id)&&Number.isFinite(hit.x))hooks?.onPart?.(hit,{x:hit.x,y:hit.y,z:hit.z});
         continue;
       }
       if(kind==='blast'){
@@ -316,10 +333,18 @@ export function createImpactEffects(scene,findHull,hooks){
     seen=current;
   }
   function frame(elapsed){
+    firePool?.begin();
+    try{if(firePool&&!damageFailed)damage.frame(elapsed,quality());}
+    catch(error){damageFailed=true;console.warn('Warship damage fires are off',error);}
+    events(elapsed);
+    firePool?.end();
+  }
+  const quality=()=>scene.metadata?.celestialDetail?'high':scene.metadata?.transitLighting?'medium':'low';
+  function events(elapsed){
     for(const [id,item] of active){
       if(item.frame){
         const age=(snapshotTick-item.hit.detonateTick)/pilotDefeatTickRate+Math.min(.2,elapsed-snapshotTime);
-        if(age>=(item.life??2)){item.dispose?item.dispose():item.root.dispose();active.delete(id);continue;}
+        if(item.done?item.done(age):age>=(item.life??2)){item.dispose?item.dispose():item.root.dispose();active.delete(id);continue;}
         item.frame(item.hit.detonated?Math.max(0,age):Math.min(-.001,age));
         if(item.hit.detonated && age>=0 && age<1.2 && !item.exploded){
           // The reactor has gone: let the discharge system add its ember glow, shock ring, debris and secondary blasts.
@@ -378,5 +403,8 @@ export function createImpactEffects(scene,findHull,hooks){
       }
     }
   }
-  return {sync,frame,reset,shortBreakupStats:shortBreakup.stats};
+  // The painted gas and soft tiles, for another fire pool (station-charges-view.js). The materials stay their owner.
+  let softTile;
+  const tiles=()=>({flame:materials.flameTile,soft:softTile??=materials.softTile()});
+  return {sync,frame,reset,tiles,shortBreakupStats:()=>({...shortBreakup.stats(),wrecks:wrecks.size,...damage.stats(),puffs:firePool?.stats()})};
 }

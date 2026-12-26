@@ -27,6 +27,7 @@ import {grantChapterReset,resetChapterForId} from '../../packages/sim/pilot-trai
 import {deckFor} from '../../packages/sim/carrier-deck.mjs';
 import {fleetFits,retiredHullIds} from '../../packages/sim/faction-fleet.mjs';
 import {sanitizeEliteState,sanitizeEliteItem} from '../../packages/sim/elite-state.mjs';
+import {oweChapterUnique} from '../../packages/sim/chapter-uniques.mjs';
 import {migrateContactRelationships} from '../../packages/sim/contact-relationships.mjs';
 import {sanitizeWord} from '../../packages/sim/word-state.mjs';
 import {migratePendingEscortGrace} from '../../packages/sim/mission-scenarios.mjs';
@@ -35,12 +36,17 @@ import {migrateCorianaApproach,migrateMissionWaypoints} from './mission-waypoint
 import {ports,portApproach} from '../../packages/sim/port-services.mjs';
 import {factionHonors} from '../../packages/sim/faction-dealer.mjs';
 import {suppliers} from '../../packages/sim/faction-benefits.mjs';
+import {longestHuntGap} from '../../packages/sim/standing-hunters.mjs';
 import {buildEncounterTransit} from '../../packages/sim/encounter-transit.mjs';
 import {seasonIncidents} from '../../packages/sim/encounter-seasons.mjs';
 import {civilianTransitTheme} from '../../packages/sim/civilian-incidents.mjs';
 import {dutyRate,DUTY_SECONDS} from '../../packages/sim/hired-crew.mjs';
+import {prizeValue} from '../../packages/sim/prize-hulls.mjs';
 import {resultArtFile} from '../../packages/sim/mission-art.mjs';
 import missionArt from '../../content/missions/mission-art.json' with {type:'json'};
+import {shipChoiceOrderItem} from '../../packages/sim/ship-orders.mjs';
+import {waitAtStation,wasGranted} from '../../packages/sim/mission-grants.mjs';
+import {cruiserHulls} from '../../content/missions/ch5-shared.mjs';
 import {
   sanitizeSeat,refreshSeatItems,refreshItemStats,repairFittedOutfitIds,returnRemovedMountWeapons,repairRetrofitRecord,
   settleInstalledAuxiliaries,settleTransientSides,retireNavLauncherMount,
@@ -151,7 +157,7 @@ export const migrations = [
   {id:'2026-12-06-mokafa-food-confirmation',appliesTo:'graph',phase:'region',description:'Show the Mokafa confirmation in 5.1 runs that have yet to pick up food. A crate already in transit keeps its carrier and delivery leg.',
     run:(graph,{catalog})=>{
       const latest=catalog.get('ch5-tragedy');
-      if(![13,14,17,18].includes(latest?.version)||latest.nodes.food?.onSuccess!=='loaded'||latest.nodes.loaded?.objective?.type!=='choice')return;
+      if(![13,14,17,18,19,20,21].includes(latest?.version)||latest.nodes.food?.onSuccess!=='loaded'||latest.nodes.loaded?.objective?.type!=='choice')return;
       for(const run of graph.runs??[]){
         const snapshot=run?.definitionSnapshot;
         if(run?.stage!=='active'||run.definitionId!==latest.id||![11,12].includes(snapshot?.version)||run.definitionVersion!==snapshot.version)continue;
@@ -166,15 +172,15 @@ export const migrations = [
   {id:'2026-12-06-psi-corps-pursuit',appliesTo:'graph',phase:'region',description:'Update the pending Chapter 5 smuggling fork and chase without moving pursuit ships in a run already in flight.',
     run:(graph,{catalog})=>{
       const latest=catalog.get('ch5-tragedy');
-      if(![13,14,17,18].includes(latest?.version)||!latest.nodes.chase?.enter?.some(effect=>effect.group==='pursuit-carrier'))return;
+      if(![13,14,17,18,19,20,21].includes(latest?.version)||!latest.nodes.chase?.enter?.some(effect=>effect.group==='pursuit-carrier'))return;
       for(const run of graph.runs??[]){
         const snapshot=run?.definitionSnapshot;
-        if(run?.stage!=='active'||run.definitionId!==latest.id||![11,12,13,14,17,18].includes(snapshot?.version)||run.definitionVersion!==snapshot.version)continue;
+        if(run?.stage!=='active'||run.definitionId!==latest.id||![11,12,13,14,17,18,19,20,21].includes(snapshot?.version)||run.definitionVersion!==snapshot.version)continue;
         if(!['terms','food','loaded','brown','byron','bay','runaway','cadet'].includes(run.node))continue;
         if(!snapshot.nodes?.chase?.events?.some(event=>event.id==='hounds'&&event.effects?.some(effect=>effect.group==='hounds')))continue;
         const nodes={...snapshot.nodes};
-        // `isolation` is where the fork's quarantine answer leads (word of mouth, 2026-12-19).
-        for(const id of ['runaway','cadet','run','chase','caught','drop',...['stopped','isolation'].filter(id=>latest.nodes[id])])nodes[id]=structuredClone(latest.nodes[id]);
+        // `isolation` is where the fork's quarantine answer leads (word of mouth, 2026-12-19); `shotDown` where a lost ship does (2026-12-24).
+        for(const id of ['runaway','cadet','run','chase','caught','drop',...['stopped','isolation','shotDown'].filter(id=>latest.nodes[id])])nodes[id]=structuredClone(latest.nodes[id]);
         run.definitionSnapshot={...snapshot,version:latest.version,nodes};
         run.definitionVersion=latest.version;
         run.revision=(run.revision??0)+1;
@@ -249,7 +255,7 @@ export const migrations = [
   {id:'2026-12-10-sanctuary-strike',appliesTo:'graph',phase:'region',description:'Upgrade compatible pre-battle Sanctuary runs without changing encounters already deployed.',
     run:(graph,{catalog})=>{
       const latest=catalog.get('ch2-twilight'),battle=latest?.nodes?.sanctuaryBattle,approach=latest?.nodes?.run;
-      if(![41,42,43,44,45,46,48,49,50,51,52,53].includes(latest?.version)||!battle||!approach?.objective?.inspectionResponse)return;
+      if(!(latest?.version>=41)||!battle||!approach?.objective?.inspectionResponse)return;
       const beforeBattle=new Set(['crates','narnApproach','surrender','declared','run','clinic','seized','homeward','sanctuaryDock']);
       const battleGroups=[...(battle.enter??[]),...(battle.events??[]).flatMap(event=>event.effects??[])]
         .filter(effect=>effect.type==='spawn').map(effect=>effect.group);
@@ -381,7 +387,7 @@ export const migrations = [
       for(const crew of Array.isArray(a.hires)?a.hires:[])
         if(crew&&typeof crew==='object'&&crew.captainTier!=='veteran')crew.captainTier='standard';
       const clocks=a.bountyChecks;
-      if(clocks&&typeof clocks==='object'&&(!Number.isFinite(clocks.standing)||clocks.standing<0||clocks.standing>180))delete clocks.standing;
+      if(clocks&&typeof clocks==='object'&&(!Number.isFinite(clocks.standing)||clocks.standing<0||clocks.standing>longestHuntGap))delete clocks.standing;
     }},
   {id:'2026-12-15-standing-hunters',appliesTo:'world',
     description:'Limit active faction contracts to their remaining flight time.',
@@ -511,6 +517,50 @@ export const migrations = [
         ship.shield=ship.hull>0&&!ship.disabled&&!ship.destroyed?ship.maxShield:0;
       }
     }},
+  {id:'2026-12-23-relay-technician',appliesTo:'seat',
+    description:'The regular at Procyon is Colm Ridley now, not Emil Dunn: a piece of word told to him keeps its answer under the new name.',
+    run:seat=>{
+      for(const entry of Object.values(seat.account?.word?.held??{}))if(entry?.told==='Emil Dunn')entry.told='Colm Ridley';
+    }},
+  {id:'2026-12-24-chapter-uniques',appliesTo:'seat',
+    description:'Owe each pilot one unique for every chapter they already finished, won or lost: from their training resets and from the receipts of their own finales.',
+    run:({account})=>{
+      if(!account||typeof account!=='object')return;
+      const own=receipt=>['success','failure'].includes(receipt?.outcome)&&receipt.worker!==false&&(receipt.policyVersion!==2||receipt.worker===true);
+      const finished=[...(Array.isArray(account.training?.resetChapters)?account.training.resetChapters:[]),
+        ...(Array.isArray(account.missionReceipts)?account.missionReceipts:[]).filter(own).map(receipt=>resetChapterForId(receipt.missionId))];
+      for(const number of finished)oweChapterUnique(account,number);
+    }},
+  {id:'2026-12-24-landing-sites',appliesTo:'world',description:'A stored world keeps its own list of ports: a landing site added to the content since (the palace court on Centauri Prime) is put in after the ports it has.',
+    run:(world,{systemId})=>addLandingSites(world,systemId)},
+  {id:'2026-12-24-cruiser-order',appliesTo:'seat',
+    description:'“What I want” at the end of 5.4 was paid as 1,500 cr. It is now an order for a ship worth 7,200 cr: a pilot paid the old way finds the rest, an order worth 5,700 cr, at Babylon 5.',
+    run:({account})=>{
+      const paid=(Array.isArray(account?.missionReceipts)?account.missionReceipts:[]).find(receipt=>['ch5-fall','ch5-objects-at-rest'].includes(receipt?.missionId)&&receipt.outcome==='success'&&receipt.worker!==false&&
+        (receipt.policyVersion!==2||receipt.worker===true)&&receipt.choices?.includes('want')&&!wasGranted(receipt));
+      if(!paid||Object.keys(account.rewardLedger?.issued??{}).some(key=>key.startsWith('cruiser-order-')))return;
+      const item=shipChoiceOrderItem({hulls:cruiserHulls.filter(id=>prizeValue(id)<=5700),maxValueCr:5700,change:true},'cruiser-order-'+paid.runId);
+      item.acquisition='Mara Venn’s drawer, Babylon 5';
+      waitAtStation(account,item,{title:'An envelope from Mara Venn',says:'Mara Venn: “This was in the drawer. Order for a cruiser, 5,700. They’d already paid you 1,500 and somebody can subtract.”'});
+    }},
+  {id:'2026-12-25-narn-landing-site',appliesTo:'world',description:'The landing pad on Narn is put into a stored world, as the palace court was. A mission on its way to the council, or in its scene at the anchorage, finishes on the definition it was accepted with.',
+    run:(world,{systemId})=>addLandingSites(world,systemId)},
+  {id:'2026-12-25-vega-vein',appliesTo:'world',description:'The charted rock cluster beside Vega Drillworks is gone: its site, its reserves and its broken-rock records are dropped. Ore already floating loose there can still be picked up, and the belt is untouched.',
+    run:world=>removeVegaVein(world)},
+  {id:'2026-12-25-landing-reach',appliesTo:'world',description:'A stored landing site takes the landing range its port now has (the palace court on Centauri Prime: 600 m).',
+    run:(world,{systemId})=>refreshLandingReach(world,systemId)},
+  {id:'2026-12-25-mokafa-storekeeper',appliesTo:'seat',
+    description:'The stores keeper at Mokafa is Bridie Cobb now, not Mina Vale: whatever a pilot told her (a piece of word, a finished thread, an answer to a case) keeps its answer under the new name.',
+    run:seat=>{
+      const word=seat.account?.word,now=name=>name==='Mina Vale'?'Bridie Cobb':name;
+      if(!word||typeof word!=='object')return;
+      for(const entry of Object.values(word.held??{}))if(entry?.told==='Mina Vale')entry.told=now(entry.told);
+      for(const [key,name] of Object.entries(word.threads??{}))if(name==='Mina Vale')word.threads[key]=now(name);
+      for(const entry of Object.values(word.cases??{})){
+        if(entry?.to==='Mina Vale')entry.to=now(entry.to);
+        if(Array.isArray(entry?.missedTo))entry.missedTo=entry.missedTo.map(now);
+      }
+    }},
 ];
 
 // Cargo cleanup (2026-12-05): `account.missionCargo` always carries `runId`. Only a shipment whose run is no longer active is removed.
@@ -592,6 +642,33 @@ export function renamePortSites(world,systemId){
   }
   const label=world.objective?.label;
   if(typeof label==='string')for(const [from,to] of swaps)if(from&&label.includes(from)){world.objective.label=label.split(from).join(to);break;}
+}
+
+// Landing sites (ports of kind `planet`) that a stored world does not have yet. Every other site stays as it is, in its order.
+export function addLandingSites(world,systemId){
+  if(!world||!Array.isArray(world.sites))return;
+  for(const port of ports){
+    if(port.kind!=='planet'||port.systemId!==systemId||world.sites.some(site=>site?.id===port.id))continue;
+    world.sites.splice(world.sites.findLastIndex(site=>currentPortSites.has(site?.id))+1,0,structuredClone(portApproach(port)));
+  }
+}
+
+// The five rocks were a site called spur-vein, with their ore under world.mining and rock ids ore-rock-0 to ore-rock-4.
+export function removeVegaVein(world){
+  if(Array.isArray(world?.sites))world.sites=world.sites.filter(site=>site?.id!=='spur-vein');
+  const mining=world?.mining;
+  if(!mining||typeof mining!=='object')return;
+  for(const key of ['reserve','richReserve','veinReserves'])delete mining[key];
+  for(const id of Object.keys(mining.fractures??{}))if(id.startsWith('ore-rock-'))delete mining.fractures[id];
+}
+
+export function refreshLandingReach(world,systemId){
+  if(!Array.isArray(world?.sites))return;
+  for(const port of ports){
+    const site=port.kind==='planet'&&port.systemId===systemId&&world.sites.find(item=>item?.id===port.id);
+    if(!site||site.reach===port.approach.reach)continue;
+    if(port.approach.reach===undefined)delete site.reach;else site.reach=port.approach.reach;
+  }
 }
 
 const phaseOf=migration=>migration.phase??'payload';

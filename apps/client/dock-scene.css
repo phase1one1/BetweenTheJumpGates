@@ -6,6 +6,10 @@
 /* Softened behind a person or a picture, so they stand out; sharp when the port itself is the picture. */
 #port:is([data-scene-art="person"],[data-scene-art="message"],[data-scene-art="illustration"])[data-view="scene"]::after{inset:-12px;z-index:-2;background:var(--arrival-art,var(--port-fallback)) center/cover;filter:blur(5px) brightness(.85)}
 
+/* A port nobody works in any more: no picture of people and lit windows behind the scene. */
+#port[data-empty]:is([aria-label],[data-view="scene"][aria-label]){background:radial-gradient(ellipse at 28% 78%,#101a24,#070c12 62%,#04070b)}
+#port[data-empty]:is([data-scene-art],[data-view])::after{display:none}
+
 #port[data-view="scene"]>article{overflow:visible}
 #port[data-view="scene"] #portScroll{display:flex;flex-direction:column;gap:.533rem;width:100%;max-width:none;padding:0;overflow:visible;background:none;border:0}
 #port[data-view="scene"] :is(#berthName,#portTitle,#portReport,#portTraffic,.portDirectory){display:none}
@@ -22,10 +26,13 @@
 .dock-stage[data-density="dense"]{grid-template-columns:minmax(0,1fr) 66vw}
 .dock-stage[data-art="illustration"][data-density="dense"]{grid-template-columns:minmax(0,38fr) minmax(0,62fr)}
 .dock-stage[data-density="widest"]{grid-template-columns:minmax(0,1fr) 76vw}
+/* A scene's own picture is its point: it gives up less width at each fit step than an opening does. */
+.dock-stage[data-own][data-density="dense"]{grid-template-columns:minmax(0,47fr) minmax(0,53fr)}
+.dock-stage[data-own][data-density="widest"]{grid-template-columns:minmax(0,38fr) minmax(0,62fr)}
 
 .dock-art{position:relative;min-width:0;min-height:0}
 .dock-cutout{position:absolute;bottom:0;left:50%;translate:-50%;height:100%;max-width:none;filter:drop-shadow(0 0 26px #000a)}
-.dock-comms{position:absolute;bottom:5.5rem;left:50%;translate:-50%;width:min(20rem,80%);aspect-ratio:4/5;max-height:calc(100% - 5.5rem);overflow:hidden;border:1px solid #6f9fb0;border-top:3px solid #9ad8ff;background:#0a1c28;box-shadow:0 10px 40px #000a}
+.dock-comms{position:absolute;bottom:5.5rem;left:50%;translate:-50%;height:calc(100% - 5.5rem);aspect-ratio:4/5;max-width:100%;overflow:hidden;border:1px solid #6f9fb0;border-top:3px solid #9ad8ff;background:#0a1c28;box-shadow:0 10px 40px #000a}
 .dock-comms img{display:block;width:100%;height:118%;margin-top:8%;object-fit:cover;object-position:top}
 .dock-comms::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(#9ad8ff14 0 1px,#0000 1px 4px)}
 .dock-art>.mission-art{border:1px solid #748c9866;box-shadow:0 10px 40px #0009}
@@ -46,7 +53,7 @@
 .dock-stage .dock-text strong{display:inline;color:#ffd9a8;font-weight:600}
 .dock-text.cut{mask-image:linear-gradient(#000 calc(100% - 2.56rem),#0003)}
 
-/* Answers: key or lock, what it says and does, then what it pays and who remembers. */
+/* Answers: key or lock, what it says and does, then what it pays, the standing it moves and who remembers. */
 .dock-answers{display:grid;gap:.533rem}
 .dock-answer{box-sizing:border-box;width:100%;display:grid;grid-template-columns:var(--key) minmax(0,1fr) var(--facts);gap:.8rem;align-items:center;margin:0;padding:.587rem .8rem;text-align:left;color:inherit;background:#132836;border:1px solid #6f8792;border-radius:2px}
 button.dock-answer:hover:not(:disabled){background:#1d3846;border-color:#ffc98a}
@@ -60,10 +67,12 @@ button.dock-answer:hover:not(:disabled){background:#1d3846;border-color:#ffc98a}
 .dock-stage .dock-facts .remembers{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.32rem;color:#e6edf0;text-wrap:balance}
 .dock-stage .dock-facts .remembers::before{margin:0;color:#8fe3b0}
 .dock-stage .dock-facts .remembers.loss::before{color:#f2a08a}
+.dock-stage .dock-facts .standing{text-wrap:balance}
+.dock-stage .dock-facts .standing>.mission-choice-fact{font-weight:600;white-space:nowrap}
 .dock-facts.inline{display:flex;flex-wrap:wrap;align-items:center;gap:1.067rem;padding:0;border:0}
-/* No answer here pays or is remembered: no empty column. */
-.dock-answers:not(:has(.credits,.remembers))>.dock-answer{grid-template-columns:var(--key) minmax(0,1fr)}
-.dock-answers:not(:has(.credits,.remembers)) .dock-facts{display:none}
+/* No answer here pays, moves standing or is remembered: no empty column. */
+.dock-answers:not(:has(.credits,.standing,.remembers,.attention,.road))>.dock-answer{grid-template-columns:var(--key) minmax(0,1fr)}
+.dock-answers:not(:has(.credits,.standing,.remembers,.attention,.road)) .dock-facts{display:none}
 
 .dock-answer.locked{background:#0d1c27;border:1px dashed #5d737d}
 .dock-lock{width:1.013rem;height:1.152rem;fill:none;stroke:#a4c4cb;stroke-width:1.6}
@@ -72,7 +81,7 @@ button.dock-answer:hover:not(:disabled){background:#1d3846;border-color:#ffc98a}
 .dock-ask>.mission-block{flex:1;min-width:0}
 .dock-plot{flex:none;padding:.213rem .64rem;font-size:.867rem;white-space:nowrap;color:#ffd9a8;background:#2a2218;border:1px solid #c99a5e;border-radius:2px}
 .dock-plot:hover,.dock-plot:focus-visible{background:#3a2d1c}
-.dock-stage .locked .dock-facts :is(.credits,.remembers){color:#93a7af}
+.dock-stage .locked .dock-facts :is(.credits,.standing>*,.remembers){color:#93a7af}
 .dock-stage .locked .dock-facts .remembers::before{color:inherit}
 
 .dock-answers>.dock-continue{justify-self:start;padding:.693rem 1.173rem;color:#1a1206;background:#edb877;border:0;border-radius:2px}
@@ -120,7 +129,7 @@ body:has(#port[data-view="scene"][data-scene-art="illustration"]:not([hidden])) 
 }
 /* A narrow window stacks the two: the picture shrinks and the panel keeps the room. */
 @media(max-width:900px){
-  .dock-stage,.dock-stage[data-art="illustration"],.dock-stage[data-density]{grid-template:minmax(0,22%) minmax(0,1fr)/minmax(0,1fr);row-gap:.533rem}
+  .dock-stage,.dock-stage[data-art="illustration"],.dock-stage[data-density],.dock-stage[data-own][data-density]{grid-template:minmax(0,22%) minmax(0,1fr)/minmax(0,1fr);row-gap:.533rem}
   .dock-art{overflow:hidden}
   .dock-stage{--facts:8.533rem}
 }

@@ -1,43 +1,41 @@
 import {noteRedraw} from './redraw-watch.js';
+import {FREE_RESET_LEVEL,freeReset,trainingRefusal} from '../../packages/sim/pilot-training-resets.mjs';
 import {trainingHull} from '../../packages/sim/flight-content.mjs';
 import {boardingOdds} from '../../packages/sim/boarding-odds.mjs';
-import {DOGFIGHT_SECONDS,PILOT_TRAINING_ACTIVE_BONUSES,PILOT_TRAINING_MAX_LEVEL,PILOT_TRAINING_PREREQUISITE_RANK,pilotTrainingXpForLevel,trainedHoldCapacity} from '../../packages/sim/pilot-training.mjs';
+import {COLD_DRIFT_SECONDS,DOGFIGHT_SECONDS,PILOT_TRAINING_ACTIVE_BONUSES,PILOT_TRAINING_MAX_LEVEL,PILOT_TRAINING_PREREQUISITE_RANK,pilotTrainingXpForLevel,trainedHoldCapacity} from '../../packages/sim/pilot-training.mjs';
 
 const count=ranks=>Object.values(ranks).reduce((n,v)=>n+v,0);
 const labels={beam:'Beam optics',gun:'Projectile guns',missile:'Missile systems',charge:'Capacitors',shield:'Shield power',drive:'Main drive',jets:'Thrusters',veteran:'Veteran pilot',active:'Active techniques',weapons:'Weapons engineering',reactor:'Reactor engineering',rocket:'Rocket engineering',piloting:'Piloting'};
 const pretty=value=>labels[value]??String(value??'').replaceAll('_',' ').replaceAll('-',' ');
 const reasons={level:'Level requirement not met',gate:'Level requirement not met',prerequisite:`Train the preceding skill to rank ${PILOT_TRAINING_PREREQUISITE_RANK} first`,specialty:'Only one finale per discipline',overspend:'No points available',rank:'Invalid rank',unknown:'Unknown skill'};
 const errorText=error=>reasons[error.code]??String(error.code??'Invalid allocation').replaceAll('_',' ').replaceAll('-',' ');
-export const pilotTrainingUiKey=pilot=>JSON.stringify([pilot?.training?.xp,pilot?.training?.resets,pilot?.training?.revision,pilot?.training?.ranks,pilot?.training?.editable,pilot?.training?.technique?.slot,pilot?.docked,pilot?.jump,pilot?.hyper,pilot?.disabled,Number.isFinite(pilot?.hull)&&pilot.hull<=0,pilot?.trainingRecoverySeconds]);
-export function trainingRestriction(pilot){
-  if(pilot?.jump||pilot?.hyper)return 'Wait until the jump is complete before changing training.';
-  if(pilot?.disabled||(Number.isFinite(pilot?.hull)&&pilot.hull<=0)||pilot?.trainingRecoverySeconds>0)return 'Recover your ship before changing training.';
-  if(pilot?.training?.technique?.slot)return 'Wait for the active technique to end before changing training.';
-  return '';
-}
+export const pilotTrainingUiKey=pilot=>JSON.stringify([pilot?.training?.xp,pilot?.training?.resets,pilot?.training?.revision,pilot?.training?.ranks,pilot?.training?.editable,pilot?.training?.technique?.slot,pilot?.docked,pilot?.disabled,Number.isFinite(pilot?.hull)&&pilot.hull<=0,pilot?.trainingRecoverySeconds]);
+export const trainingRestriction=pilot=>trainingRefusal(pilot,!!pilot?.training?.technique?.slot);
 
 // Only a new server snapshot may change ranks, points or reset balance.
 export function createTrainingEditor(adapter,submit){
   const skills=adapter?.catalogue??[];
-  let ranks={},revision,level=1,xp=0,selected=skills[0]?.id,resets=0,confirming=false,pending=false,editable=true,message='',restriction='';
+  let ranks={},revision,level=1,xp=0,selected=skills[0]?.id,resets=0,free=false,confirming=false,pending=false,editable=true,message='',restriction='';
   function reset(){
     ranks={};revision=undefined;level=1;xp=resets=0;selected=skills[0]?.id;
-    confirming=pending=false;editable=true;message=restriction='';
+    free=confirming=pending=false;editable=true;message=restriction='';
   }
-  function sync(training,blocked=''){
+  function sync(training,blocked='',pilot){
     if(!training||!adapter){reset();return;}
     if(editable!==(training.editable!==false))reset();
     editable=training.editable!==false;
     restriction=blocked;
     xp=training.xp??0;level=adapter.level(xp);resets=training.resets??0;
+    // The price shown for a reset must not change under an open confirmation.
+    if(free!==freeReset(pilot)){free=freeReset(pilot);confirming=false;}
     if(revision!==(training.revision??0)){
       ranks=Object.fromEntries(skills.map(s=>[s.id,training.ranks?.[s.id]??0]));
       revision=training.revision??0;
       pending=confirming=false;message='';
     }
-    if(restriction||!resets)confirming=false;
+    if(restriction||!free&&!resets)confirming=false;
   }
-  const state=()=>({skills,ranks,revision,level,xp,selected,resets,confirming,pending,editable,message,restriction,ready:revision!==undefined,available:level-1-count(ranks)});
+  const state=()=>({skills,ranks,revision,level,xp,selected,resets,free,confirming,pending,editable,message,restriction,ready:revision!==undefined,available:level-1-count(ranks)});
   function blocked(){
     if(revision===undefined)return 'Waiting for pilot training';
     if(!editable)return 'Training is read-only during replay';
@@ -45,7 +43,7 @@ export function createTrainingEditor(adapter,submit){
     return restriction||(!submit?'Training is unavailable':'');
   }
   function resetReason(){
-    return blocked()||(!resets?'Complete a chapter to earn a skill reset':!count(ranks)?'No spent points to return':'');
+    return blocked()||(!free&&!resets?(level<FREE_RESET_LEVEL?'Dock at a port to reset skills for free':'No banked reset. You earn one after chapter 3 and one after the campaign'):!count(ranks)?'No spent points to return':'');
   }
   function reason(id){
     const skill=skills.find(s=>s.id===id);if(!skill)return 'Unknown skill';
@@ -84,6 +82,8 @@ function button(parent,text,action,focus,disabledReason=''){
 export function trainingRankValue(skill,rank,factors){
   if(!rank)return '—';
   if(skill.id==='active-2')return (DOGFIGHT_SECONDS[rank-1]??0)+' s';
+  if(skill.id==='cold-1')return (COLD_DRIFT_SECONDS[rank-1]??0)+' s';
+  if(skill.id==='transfer-1')return `${PILOT_TRAINING_ACTIVE_BONUSES.shieldTransferConversion[rank-1]??0} shield per charge`;
   if(skill.id==='active-1'){const factor=factors[rank]??0;return `${+(100*skill.maximum*factor).toFixed(2)}% speed · −${+(100*PILOT_TRAINING_ACTIVE_BONUSES.secondWindDrain*factor).toFixed(2)}% drain`;}
   if(skill.path==='breach')return `+${+(100*skill.maximum*(factors[rank]??0)).toFixed(2)} points`;
   if(skill.path==='prize')return `+${+(100*skill.maximum*(factors[rank]??0)).toFixed(2)}% relative`;
@@ -116,21 +116,23 @@ export function renderTraining(parent,editor,redraw,{artUrl,hull,hires}={}){
   add(stats,'strong',`${s.available} skill point${s.available===1?'':'s'} available`,'pilot-training-points');
   stats.append(document.createTextNode(` · ${spent} spent · Level ${s.level} · ${s.level>=PILOT_TRAINING_MAX_LEVEL?`${s.xp} XP · maximum level`:`${s.xp} / ${pilotTrainingXpForLevel(s.level+1)} XP`}`));
   const actions=add(summary,'div','','pilot-training-actions');
-  add(actions,'strong',`${s.resets} skill reset${s.resets===1?'':'s'}`);
+  const banked=`${s.resets} skill reset${s.resets===1?'':'s'}`;
+  if(s.free)add(actions,'strong',`Free reset while docked · below level ${FREE_RESET_LEVEL}`);
+  if(!s.free||s.resets)add(actions,'strong',banked+' banked');
   if(s.confirming){
     add(wrap,'h3','Reset all skills?');
-    add(wrap,'p',`Use 1 skill reset to return ${spent} spent point${spent===1?'':'s'}. All ranks will be cleared. You keep your level and XP.`);
+    add(wrap,'p',`${s.free?'Free while docked. Returns':'Use 1 skill reset to return'} ${spent} spent point${spent===1?'':'s'}. All ranks will be cleared. You keep your level and XP.`);
     button(wrap,'Cancel',update(()=>editor.confirmReset(false)),'back');
     button(wrap,'Confirm reset',update(()=>editor.resetSkills()),'confirm',editor.resetReason());
     return;
   }
   button(actions,'Reset all skills',update(()=>editor.confirmReset(true)),'reset',editor.resetReason());
-  const notice=add(wrap,'p',!s.editable?'Training is read-only during replay.':s.message||s.restriction||(s.pending?'Waiting for training confirmation.':'Ranks take effect immediately. Earn one skill reset per campaign chapter to reassign points.'),'pilot-training-notice');
+  const notice=add(wrap,'p',!s.editable?'Training is read-only during replay.':s.message||s.restriction||(s.pending?'Waiting for training confirmation.':'Ranks take effect immediately. '+(s.level<FREE_RESET_LEVEL?`Until level ${FREE_RESET_LEVEL}, resetting is free at any port. After that you`:'A reset uses a banked one, anywhere. You')+' earn one after chapter 3 and one after the campaign.'),'pilot-training-notice');
   notice.setAttribute('role','status');
   const grid=add(wrap,'div','','pilot-training-grid'),sidebar=add(grid,'div','','pilot-training-areas'),paths=add(grid,'div','','pilot-training-paths'),detail=add(grid,'aside','','pilot-training-detail');
   for(const area of [...new Set(s.skills.map(x=>x.discipline))]){
     const first=s.skills.find(x=>x.discipline===area),points=s.skills.filter(x=>x.discipline===area).reduce((n,x)=>n+s.ranks[x.id],0);
-    const b=button(sidebar,`${pretty(area)} · ${points} points`,update(()=>editor.select(first.id)),'area-'+area);b.setAttribute('aria-pressed',String(skill.discipline===area));
+    const b=button(sidebar,`${pretty(area)} · ${points} point${points===1?'':'s'}`,update(()=>editor.select(first.id)),'area-'+area);b.setAttribute('aria-pressed',String(skill.discipline===area));
   }
   // The independent capacity skills share a column, without a prerequisite arrow.
   const groups=Map.groupBy(s.skills.filter(x=>x.discipline===skill.discipline),x=>capacitySkill(x)?'Ship capacity':boardingSkill(x)?'Boarding operations':x.pathName??pretty(x.path));

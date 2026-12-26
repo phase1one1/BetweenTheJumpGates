@@ -62,9 +62,11 @@ export function chapterSteps(page, staging, checks) {
       await page.js(`document.querySelector('#portScroll')&&(document.querySelector('#portScroll').scrollTop=0)`);
       await sleep(400);
     },
-    async accept(missionId) {
+    // `answered`: the opening scene has one answer, so the offer card carries it and accepting goes straight on (mission-offers.mjs).
+    async accept(missionId, {answered = false} = {}) {
       checks.check(missionId + ': accepted in the venue', await page.click(`[data-mission-control="${missionId}:accept:${missionId}"]`));
-      checks.check(missionId + ': the first scene opens without the Journal', await sceneOpen(15000) && !(await journalOpen()));
+      if (answered) checks.check(missionId + ': the offer carried the opening scene, and the Journal stays shut', !(await journalOpen()));
+      else checks.check(missionId + ': the first scene opens without the Journal', await sceneOpen(15000) && !(await journalOpen()));
       await page.js(`document.querySelector('#portScroll')&&(document.querySelector('#portScroll').scrollTop=0)`);
       await sleep(400);
     },

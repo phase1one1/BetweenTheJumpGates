@@ -5,10 +5,11 @@ import {aimError, AIM_ASSIST} from './aim-assist.mjs';
 import {avoidanceGoal} from './gate-staging.mjs';
 import {approachVelocity,automaticHelm,helmForward,helmVelocity} from './automatic-helm.mjs';
 import {isFighterClass} from './npc-strafe.mjs';
-import {DOGFIGHT_SECONDS,PILOT_TRAINING_RANK_FACTORS,PILOT_TRAINING_ACTIVE_BONUSES,PILOT_TRAINING_ACTIVE_RULES} from './pilot-training.mjs';
+import {COLD_DRIFT_SECONDS,DOGFIGHT_SECONDS,PILOT_TRAINING_RANK_FACTORS,PILOT_TRAINING_ACTIVE_BONUSES,PILOT_TRAINING_ACTIVE_RULES} from './pilot-training.mjs';
 
-export const ACTIVE_SLOTS=Object.freeze(['secondWind','dogfightAssist','focusedMeditation']);
-const WINDOWS={secondWind:Array(5).fill(PILOT_TRAINING_ACTIVE_RULES.secondWind.duration),dogfightAssist:DOGFIGHT_SECONDS,focusedMeditation:Array(5).fill(PILOT_TRAINING_ACTIVE_RULES.focusedMeditation.duration)};
+export const ACTIVE_SLOTS=Object.freeze(['secondWind','dogfightAssist','focusedMeditation','coldDrift','shieldTransfer']);
+const WINDOWS={secondWind:Array(5).fill(PILOT_TRAINING_ACTIVE_RULES.secondWind.duration),dogfightAssist:DOGFIGHT_SECONDS,focusedMeditation:Array(5).fill(PILOT_TRAINING_ACTIVE_RULES.focusedMeditation.duration),
+  coldDrift:COLD_DRIFT_SECONDS,shieldTransfer:Array(5).fill(PILOT_TRAINING_ACTIVE_RULES.shieldTransfer.duration)};
 const COOLDOWNS=Object.fromEntries(ACTIVE_SLOTS.map(slot=>[slot,PILOT_TRAINING_ACTIVE_RULES[slot].cooldown]));
 const finitePoint=p=>p&&['x','y','z'].every(k=>Number.isFinite(p[k]));
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
@@ -75,11 +76,13 @@ export function activateTechnique(state,slot,rank,c,now){
     (slot==='secondWind'&&windBlocked(c.input)?'wind-controls':null) ??
     (slot==='secondWind'&&c.windChargeAvailable!==true?'overdrive':null) ??
     (slot==='focusedMeditation'&&c.assistEnabled!==true?'assist-disabled':null) ??
+    (slot==='shieldTransfer'&&c.transferAvailable!==true?'transfer':null) ??
     (slot==='dogfightAssist'&&!targetEligible(c,2000)?targetRejection(c):null) ??
     (slot==='dogfightAssist'&&c.weaponSightSupported===false?'sight':null) ??
     (slot==='dogfightAssist'&&c.obstructed!==false?'obstruction':null);
   if(reason)return {state,accepted:false,reason};
-  const active={slot,rank,until:now+WINDOWS[slot][rank-1],...(slot==='dogfightAssist'?{targetId:c.selectedId,phase:'trail'}:{})};
+  const active={slot,rank,until:now+WINDOWS[slot][rank-1],...(slot==='dogfightAssist'?{targetId:c.selectedId,phase:'trail'}:{}),
+    ...(slot==='coldDrift'&&finitePoint(c.pilot)?{cold:{x:c.pilot.x,y:c.pilot.y,z:c.pilot.z}}:{})};
   return {state:{active,deadlines:{...state?.deadlines,[slot]:now+COOLDOWNS[slot]}},accepted:true,reason:null};
 }
 
@@ -145,6 +148,17 @@ export function dogfightInputs(state,c){
     z:c.aim.z-from.z+(targetVelocity.z-shipVelocity.z)*follow,
   }:velocity;
   return {...automaticHelm(pilot,{velocity,facing,gain:aiming?7:3}),overdrive:false};
+}
+// The drive is out: the ship coasts and can only turn. Weapons stay with the pilot.
+export const coldDriftInput=input=>({...input,thrust:0,strafe:0,lift:0,brake:false,overdrive:false,drift:true});
+// Where guided missiles go while the drive is cold.
+export const coldDriftPoint=state=>state?.active?.slot==='coldDrift'?state.active.cold??null:null;
+// Fraction of maximum charge moved in one second, and the shield each unit of charge becomes.
+export function shieldTransferRates(state){
+  const active=state?.active;
+  if(active?.slot!=='shieldTransfer')return null;
+  const {duration}=PILOT_TRAINING_ACTIVE_RULES.shieldTransfer,bonus=PILOT_TRAINING_ACTIVE_BONUSES;
+  return {charge:bonus.shieldTransferCharge/duration,conversion:bonus.shieldTransferConversion[active.rank-1]??0};
 }
 export function secondWindModifiers(state){
   const gain=state?.active?.slot==='secondWind'?rankGain(state.active.rank):0;

@@ -11,7 +11,7 @@ import {ELITE_RARITY,eliteDesignOfItem} from '../../packages/sim/elite-uniques.m
 const bytesFor=(n,domain='drops')=>createHmac('sha256','affix-drop-test').update(domain+n).digest();
 const hardware=items=>items.filter(item=>item.template==='hardware');
 
-test('mission drops resolve to real outfits and keep either their affixes or their authored Elite identity',()=>{
+test('mission drops resolve to real outfits with their affixes, and never to an Elite Unique',()=>{
   const seen={Regular:0,Rare:0,Unique:0,[ELITE_RARITY]:0},mix=[0,0,0,0];
   for(let n=0;n<6000;n++){
     const bytes=bytesFor(n),item=drawItem(bytes,{family:'mission',key:'test:'+n,rewardFamily:'weapon',odds:{Regular:34,Rare:33,Unique:33}});
@@ -20,18 +20,14 @@ test('mission drops resolve to real outfits and keep either their affixes or the
     if(item.rarity==='Regular'){assert.equal(item.affixes,undefined);continue;}
     const outfit=getFittingOutfit(item.outfitId);
     assert.ok(outfit&&outfit.weapon,item.outfitId);
-    if(item.rarity===ELITE_RARITY){
-      assert.equal(eliteDesignOfItem(item)?.baseOutfitId,item.baseOutfitId);
-      assert.equal(item.affixes,undefined);
-      continue;
-    }
     assert.deepEqual(item.affixes.map(row=>row.key),outfit.affixes?.map(row=>row.key)??item.affixes.map(row=>row.key));
     assert.ok(item.affixes[0].main);
     if(item.rarity==='Unique')assert.equal(item.affixes.length,outfit.quality.fixedUnique?1:1+poolOf(item.baseOutfitId).length,'a Unique carries its authored boosts');
     else{assert.ok(item.affixes.length<=3);mix[item.affixes.length]++;}
     assert.equal(gradeOfOutfit(item.outfitId).baseOutfitId,item.baseOutfitId);
   }
-  assert.ok(Object.values(seen).every(count=>count>0));
+  assert.equal(seen[ELITE_RARITY],0,'only finishing the campaign gives an Elite Unique');
+  assert.ok(seen.Regular&&seen.Rare&&seen.Unique);
   const rares=mix[1]+mix[2]+mix[3];
   assert.ok(mix[2]/rares>.3&&mix[2]/rares<.5&&mix[3]/rares>.04&&mix[3]/rares<.15,'Rare boost mix '+mix.join('/'));
 });

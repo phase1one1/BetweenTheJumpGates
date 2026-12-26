@@ -169,6 +169,13 @@ test('bombard has no flag and lasts the node; snapshot rows stay small',()=>{
   c.region.missionGraph.clock+=300;assert.ok(view(c,c.lead).bodyStrikes,'still on while the node runs');
 });
 
+test('bombard on a city: the direction reaches the client; only a bombardment takes one',()=>{
+  const city=[.9,.4,0],on=(...extra)=>[mission({type:'wait',seconds:120},[killer,strike({kind:'bombard',flag:undefined,city,...Object.assign({},...extra)})])];
+  const c=context(on());accept(c);moveTo(c,c.lead,'kar_desh_belt');step(c);
+  assert.deepEqual(view(c,c.lead).bodyStrikes[0].city,city);
+  for(const bad of [{city:[0,0,0]},{city:[1,2]},{city:'north'},{kind:'shatter'}])assert.throws(()=>validateMissionDefinitions(on(bad)),/Mission configuration/);
+});
+
 test('body-strikes content is valid and names the real Kar\'Desh system',()=>{
   assert.deepEqual(checkBodyStrikes(bodyStrikes,contentReferences()),[]);
   assert.ok(checkBodyStrikes([{systemId:'nowhere',flag:'x'}],contentReferences()).length>0);

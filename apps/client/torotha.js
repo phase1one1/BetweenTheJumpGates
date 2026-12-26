@@ -4,7 +4,7 @@ import {TransformNode} from '@babylonjs/core/Meshes/transformNode.js';
 import {Color3} from '@babylonjs/core/Maths/math.color.js';
 import {StandardMaterial} from '@babylonjs/core/Materials/standardMaterial.js';
 import {FresnelParameters} from '@babylonjs/core/Materials/fresnelParameters.js';
-import {canvasTexture} from './hull-canvas.js';
+import {canvasTexture,tileWave} from './hull-canvas.js';
 
 // Minbari Torotha-class assault frigate, built from the reference images (2026-12-04).
 // The Torotha is a Babylon 5 Wars design: no CGI exists. References (private study copies,
@@ -85,11 +85,14 @@ function seeded(seed){return ()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/
 // integer frequencies 1..4 per 5.5 m tile, so it tiles at constant scale). The same field drives colour and normals.
 const FIELD=256;
 function mottleField(seed){
-  const r=seeded(seed),terms=Array.from({length:9},(_,i)=>[1+Math.floor(r()*4),Math.floor(r()*5)-2,r()*6.3,1/(1+i*.35)]);
+  const r=seeded(seed),terms=Array.from({length:9},(_,i)=>{
+    const a=1+Math.floor(r()*4),b=Math.floor(r()*5)-2,p=r()*6.3;
+    return [a,b,tileWave(FIELD,p),tileWave(FIELD,p*1.7),1/(1+i*.35)];
+  });
   const f=new Float32Array(FIELD*FIELD);let lo=Infinity,hi=-Infinity;
   for(let y=0;y<FIELD;y++)for(let x=0;x<FIELD;x++){
-    const u=x/FIELD,v=y/FIELD;let h=0;
-    for(const [a,b,p,k] of terms)h+=k*Math.sin(2*Math.PI*(a*u+b*v)+p)+.5*k*Math.sin(2*Math.PI*(b*u+a*v)+p*1.7);
+    let h=0;
+    for(const [a,b,wave,swapped,k] of terms)h+=k*wave(a*x+b*y)+.5*k*swapped(b*x+a*y);
     f[y*FIELD+x]=h;lo=Math.min(lo,h);hi=Math.max(hi,h);
   }
   for(let i=0;i<f.length;i++)f[i]=(f[i]-lo)/(hi-lo);

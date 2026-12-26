@@ -5,10 +5,11 @@
 #campaignJournal>.journal-header .quest-guide-open{margin:0 0 0 auto}
 #campaignJournal>.journal-header .close{position:static}
 .journal-page{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:.2rem .25rem}
-#campaignJournal .journal-tabs{display:flex;gap:.35rem;padding:.15rem .25rem .35rem;border-bottom:1px solid #395965}
-#campaignJournal .journal-tabs button{border:1px solid #395965;border-bottom-color:#527384;padding:.45rem .8rem;background:#0b1d29;color:#aac8d0;font:inherit;cursor:pointer}
-#campaignJournal .journal-tabs button[aria-selected="true"]{border-color:#77deb7;color:#e4f3ef;background:#17313a;box-shadow:inset 0 -2px 0 #77deb7}
-#campaignJournal .journal-tabs button[aria-selected="true"]:focus-visible{outline:2px solid #ffd484;outline-offset:2px}
+/* Tabs of the Journal, and of Settings (settings.css stands them in a column). */
+:is(#campaignJournal,#settings) .journal-tabs{display:flex;gap:.35rem;padding:.15rem .25rem .35rem;border-bottom:1px solid #395965}
+:is(#campaignJournal,#settings) .journal-tabs button{border:1px solid #395965;border-bottom-color:#527384;padding:.45rem .8rem;background:#0b1d29;color:#aac8d0;font:inherit;cursor:pointer}
+:is(#campaignJournal,#settings) .journal-tabs button[aria-selected="true"]{border-color:#77deb7;color:#e4f3ef;background:#17313a;box-shadow:inset 0 -2px 0 #77deb7}
+:is(#campaignJournal,#settings) .journal-tabs button[aria-selected="true"]:focus-visible{outline:2px solid #ffd484;outline-offset:2px}
 .mission-system-content{display:grid;gap:18px;padding:2px 4px 18px}
 .campaign-journal-content{gap:10px;padding-bottom:10px}
 .mission-system-content h3,.mission-system-content p{margin:0}
@@ -30,28 +31,19 @@
 .mission-art{position:relative}
 .mission-art.plate{width:min(100%,45rem);margin-inline:auto;aspect-ratio:3/1;max-height:none}
 .mission-art.wide{aspect-ratio:16/9;max-height:none;border:0}
-/* Illustrated results keep the reward list and its Continue footer beside the plate. */
-dialog.mission-result:has(.mission-result-aside>.mission-art){width:min(70rem,94vw);overflow:hidden}
-.mission-result .mission-result-card:has(.mission-result-aside>.mission-art){padding:0;gap:0;grid-template-columns:minmax(0,61fr) minmax(0,39fr);max-height:calc(88dvh - 2px)}
-.mission-result-aside{border-right:1px solid #274553;min-width:0;min-height:0;overflow-y:auto}
-.mission-result-aside .mission-result-head{padding:1rem 1.4rem 1.3rem}
-.mission-result-main{display:flex;flex-direction:column;min-width:0;min-height:0;max-height:calc(88dvh - 2px);box-sizing:border-box}
-.mission-result-scroll{display:grid;gap:1rem;align-content:start;padding:1.2rem 1.4rem;min-height:0;overflow-y:auto;flex:1 1 auto}
-.mission-result-footer{display:flex;justify-content:center;flex:none;padding:.8rem .65rem 1rem;background:#07121b}
-.mission-result-card.wide:not(:has(.mission-result-aside>.mission-art)) :is(.mission-result-aside,.mission-result-main,.mission-result-scroll,.mission-result-footer){display:contents}
-.mission-result-card.wide:not(:has(.mission-result-aside>.mission-art)) .mission-result-head{padding:0}
 .mission-art img{display:block;width:100%;height:100%;object-fit:cover;object-position:center}
 .mission-art.wide img{object-fit:contain}
-@media(max-width:700px){
-  .mission-result .mission-result-card:has(.mission-result-aside>.mission-art){display:block;overflow-y:auto}
-  .mission-result-aside{border-right:0;overflow:visible}
-  .mission-result-main{display:contents}
-  .mission-result-scroll{overflow:visible}
-  .mission-result-footer{position:sticky;bottom:0;border-top:1px solid #395965}
-}
 .mission-actions{display:flex;flex-wrap:wrap;gap:9px;align-items:center}
 .mission-actions>p{flex-basis:100%}
 .mission-next{font-size:1.06em;color:#e4f3ef}
+.mission-step,.mission-recent-title{color:#a9c3cb}
+.campaign-journal-content .mission-next{font-size:1.2em}
+.mission-reason,.mission-lead-reason{color:#c4d8dd}
+.mission-recent{margin:-6px 0 0;padding-left:20px;color:#afcbd4}
+.mission-story{border-left:3px solid #526f7a;padding:2px 0 2px 14px;display:grid;gap:6px;min-width:0}
+.mission-story h3{margin:0;font-size:1rem;color:#b8d7dd}
+.mission-story ul{margin:0;padding-left:18px;display:grid;gap:5px;color:#afcbd4}
+.mission-story strong{color:#d6e8ec;font-weight:600}
 .mission-role,.mission-members{color:#afcbd4}
 .mission-flight-mode{padding:9px 12px;border:1px solid #526f7a;color:#d1e5e9;background:#152a34}
 .mission-commission{display:grid;gap:12px;padding:18px 20px;border:2px solid #e7b66f;background:#182c34}
@@ -110,7 +102,8 @@ dialog.departure-catch .mission-actions button{margin:.2rem 0}
 .mission-leads{margin:.75rem 0}
 .mission-lead{padding:.5rem 0;border-top:1px solid #52606a}
 .mission-phase-alert{margin:0 0 8px;padding:8px 10px;border-left:3px solid #ffca7e;background:#34251b;color:#ffe6bc;font:600 .88rem/1.35 system-ui}
-#assignment > .mission-phase-alert{max-height:5em;overflow:auto}
+.mission-phase-alert p{margin:0}.mission-phase-alert p+p{margin-top:.25rem}.mission-alert-clock{font-variant-numeric:tabular-nums;color:#ffca7e}.mission-alert-also{font-weight:400;font-variant-numeric:tabular-nums}.mission-phase-alert [data-warning="true"]{color:#ff8d80}
+#assignment > .mission-phase-alert{font-size:.84rem;max-height:min(12em,24dvh);overflow:auto}
 #campaignJournal[open]:has(> .mission-phase-alert:not([hidden])){grid-template-rows:auto auto auto minmax(0,1fr)}
 dialog > .mission-phase-alert{max-height:25vh;overflow:auto}
 #playerTrade .trade-header:has(.mission-phase-alert){flex-wrap:wrap}
@@ -120,13 +113,15 @@ dialog > .mission-phase-alert{max-height:25vh;overflow:auto}
 .mission-consent{border-left:3px solid #e7b66f;background:#1c2a30;padding:10px 12px;color:#f0ddbd;line-height:1.45}
 
 .mission-speaker{font-weight:600;color:#b8ded8;overflow-wrap:anywhere}
-/* E8 choice card facts: credits, the pull marker and one remembered name sit under the option label. */
+/* E8 choice card facts: credits, the pull marker, the standing moved and one remembered name sit under the option label. */
 .mission-choice-facts{display:grid;grid-template-columns:5.2rem 1.8rem minmax(0,1fr);gap:.2rem .6rem;align-items:center;margin:.1rem 0 .6rem;font-size:.95rem}
 .mission-choice-fact.empty{visibility:hidden}
 .mission-choice-fact.credits{font-weight:700;font-variant-numeric:tabular-nums}
 .mission-choice-fact.gain{color:#8fe3b0}.mission-choice-fact.loss{color:#f2a08a}
 .mission-choice-fact.pull{font-size:1.3rem;line-height:1;cursor:help}
 .mission-choice-fact.pull-order{color:#9ad8ff}.mission-choice-fact.pull-ambition{color:#ffb35c}
+.mission-choice-fact.standing>.mission-choice-fact{font-weight:600;white-space:nowrap}
+.mission-choice-both{display:grid;gap:.1rem;min-width:0}
 .mission-choice-fact.remembers{color:#d3e3e7}
 .mission-choice-fact.remembers::before{content:attr(data-mark);margin-right:.4rem;font-weight:800}
 /* E8 after-action notice: what the answer set in motion. */
@@ -135,6 +130,8 @@ dialog > .mission-phase-alert{max-height:25vh;overflow:auto}
 @supports (top:anchor(--flight-radio bottom)){.mission-aftermath{top:calc(anchor(--flight-radio bottom,max(5rem,var(--flight-warning-end,0rem))) + .5rem)}}
 /* ...and below the law banner when that shows too. */
 @supports (top:anchor(--law-banner bottom)){body:has(#lawBanner:not([hidden])) .mission-aftermath{top:calc(anchor(--law-banner bottom,5rem) + .5rem)}}
+/* Where a prize lies: low on the port desk, clear of the port's tabs and the Outfitter's, which are where the pilot goes next. */
+.mission-aftermath[data-kind="prize"]{top:auto;bottom:5.5rem}.mission-aftermath[data-kind="prize"] strong:not(:first-child){display:block;margin-top:.6rem}
 .mission-aftermath[hidden]{display:none}.mission-aftermath p{margin:.3rem 0 0}
 /* E7 reward summary: full-screen result, and the compact Journal history entry. */
 dialog.mission-result{position:fixed;inset:0;width:min(38rem,94vw);height:fit-content;max-height:88dvh;margin:auto;padding:0;border:1px solid #52808f;box-shadow:0 1rem 3rem #000a;overflow:auto;background:#07121b;color:#e9f1f3}
@@ -178,6 +175,73 @@ dialog.mission-result::backdrop{background:#0008}
 .mission-result-card.compact .mission-result-heading{font-size:.72rem}
 .mission-result-card.compact .mission-result-text{font-size:1rem}
 .mission-result-outcome{color:#8fe3b0}.mission-result-card[data-outcome="failure"] .mission-result-outcome{color:#f2bd7f}
+/* The full-screen result: story left, rewards right, Continue under both. It fits 1280x720; a longer one scrolls only the details. */
+dialog.mission-result:has(.mission-result-card.full){max-height:calc(100dvh - 1.6rem);overflow:hidden}
+dialog.mission-result:has(.mission-result-card.full:not(.solo)){width:min(72rem,96vw)}
+.mission-result .mission-result-card.full{padding:0;gap:0;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;max-height:calc(100dvh - 1.6rem - 2px)}
+.mission-result .mission-result-card.solo{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
+.mission-result-card small{font-family:inherit;font-size:.86rem;font-weight:400;line-height:1.4;letter-spacing:normal}
+.mission-result-card .mission-result-rarity{text-transform:uppercase;letter-spacing:.08em;font-weight:700}
+.mission-result-aside{display:flex;flex-direction:column;min-width:0;min-height:0;border-right:1px solid #274553}
+.mission-result-card.solo .mission-result-aside{border-right:0}
+.mission-result-aside>.mission-art{flex:0 100 auto;min-height:10rem;max-height:34dvh}
+.mission-result-aside>.mission-art img{object-fit:cover;object-position:50% 30%}
+.mission-result-aside .mission-result-head{flex:none;padding:.7rem 1.2rem 0}
+.mission-result-story{display:grid;gap:.7rem;align-content:start;flex:1 1 auto;min-height:5rem;overflow-y:auto;padding:.6rem 1.2rem .9rem}
+.mission-result-story:empty{display:none}
+.mission-result-card.full .mission-result-name{font-size:1.6rem}
+.mission-result-card.full .mission-result-epilogue{margin:0;font-style:normal;line-height:1.5;white-space:pre-line}
+.mission-result-deeds{display:grid;gap:.45rem}
+.mission-result-deed{display:flex;gap:.6rem;min-width:0;line-height:1.35}
+.mission-result-deed .mission-result-mark{font-size:1rem;flex:none}
+.mission-result-deed.gain .mission-result-mark{color:#8fe3b0}
+.mission-result-deed-text{font-weight:600}
+.mission-result-main{display:flex;flex-direction:column;min-width:0;min-height:0;overflow-y:auto}
+.mission-result-rewards{display:grid;gap:.4rem;align-content:start;flex:none;padding:.6rem .9rem}
+.mission-result-scroll{display:grid;gap:.5rem;align-content:start;flex:none;padding:0 .9rem .7rem}
+.mission-result-scroll:empty{display:none}
+.mission-result-card.full .mission-result-section{gap:.25rem;padding:.35rem .75rem}
+.mission-result-card.full .mission-result-heading{font-size:.74rem}
+.mission-result-score{display:grid;grid-template-columns:repeat(auto-fit,minmax(12rem,1fr));gap:.5rem}
+.mission-result-score .mission-result-section{align-content:start}
+.mission-result-extras{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5rem,1fr));gap:.5rem}
+.mission-result-extras .mission-result-section{align-content:start}
+.mission-result-extras .mission-result-section .mission-result-text{font-size:.82rem;line-height:1.25}
+.mission-result-extras .mission-result-section .mission-result-note{font-size:.76rem;line-height:1.25}
+.mission-result-card.full .mission-result-credits{font-size:1.9rem}
+.mission-result-score [data-section="training-xp"]{grid-template-columns:auto minmax(0,1fr);column-gap:.6rem;align-items:center}
+.mission-result-score [data-section="training-xp"]>:is(h3,small){grid-column:1/-1}
+.mission-result-score [data-section="training-xp"]>.mission-result-credits{grid-column:1/-1}
+.mission-result-level{margin:0;font-weight:700;color:#8fe3b0}
+.mission-result-bar{width:100%;height:.45rem;accent-color:#8fe3b0}
+.mission-result-card.full .mission-result-row{gap:.6rem}
+.mission-result-card.full .mission-result-text{font-size:1rem}
+.mission-result-card.full .mission-result-row.gear .mission-result-text{font-size:1.15rem}
+.mission-result-card.full .mission-result-delta{font-size:1.1rem}
+.mission-result-card.full .mission-result-marker{font-size:1.2rem}
+.mission-result-card.full [data-section="reputation"] .mission-result-row{display:grid;grid-template-columns:minmax(0,1fr) 3.5rem 5.5rem;align-items:baseline;gap:0 .6rem}
+[data-section="reputation"] .mission-result-delta{text-align:right}
+.mission-result-now{grid-column:3;text-align:right;color:#c9dbe0;font-variant-numeric:tabular-nums}
+.mission-result-card.full [data-section="reputation"] .mission-result-note{grid-column:1/-1;font-size:.8rem;line-height:1.2}
+.mission-result-card.full [data-section="reputation"] .mission-result-section,.mission-result-card.full [data-section="reputation"]{gap:.15rem}
+.mission-result-card.full [data-section="reputation"] .mission-result-text{line-height:1.25}
+.mission-result-card.full [data-section="reputation"] .mission-result-delta{line-height:1.1}
+/* The sealed case is a short strip here. */
+.mission-result-card.full .mission-prize{gap:.4rem}
+.mission-result-card.full .mission-prize-result{gap:.3rem;padding:.6rem}
+.mission-result-card.full .mission-prize-result>.equipment-illustration{max-height:5rem}
+.mission-result-card.full .mission-prize .shipping-container-bay{height:4.8rem}
+.mission-result-card.full .mission-prize .shipping-container-stage{width:7rem;flex:none}
+/* Side by side, so the button does not hide so short a case. */
+.mission-result-card.full .mission-prize:not([data-phase="result"]) .shipping-container-bay{display:flex;align-items:center;justify-content:center;gap:1.2rem;padding:0}
+.mission-result-card.full .mission-prize .shipping-container-trigger{position:static;align-self:center;align-items:center}
+.mission-result-card.full [data-section="dispatches"]{border-left-width:1px;background:transparent}
+.mission-result-card.full [data-section="dispatches"] :is(.mission-result-text,.mission-result-note){font-size:.82rem}
+.mission-result-card.full .mission-result-footer{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.55rem 1.2rem;border-top:1px solid #395965;background:#07121b}
+.mission-result-next{margin:0;min-width:0;font-weight:600;color:#ffd484}
+.mission-result-card.full .mission-result-continue{flex:none;margin-left:auto;display:flex;align-items:center;justify-content:center;gap:.7rem;background:#ffbd73;border-color:#ffbd73;color:#241503;font-weight:700}
+.mission-result-card.full .shipping-container-trigger>span{display:flex;align-items:center;gap:.7rem}
+.mission-result-continue kbd{font:600 .74rem/1.4 Consolas,monospace;border:1px solid #6b4a22;border-radius:3px;padding:0 .35rem}
  .mission-scene{white-space:pre-line}
 /* Offer card brief: labelled blocks, numbered steps, risk tags. */
 .mission-brief-block{display:grid;gap:4px;min-width:0}
@@ -226,6 +290,7 @@ dialog#campaignReplayDebrief .campaign-replay-debrief-card { min-height:0; max-h
 .contract-list{display:flex;flex-direction:column;gap:8px;min-height:0;overflow-y:auto;scrollbar-width:thin}
 .contract-item{position:relative;display:flex;align-items:stretch;flex:1 1 0;min-height:4.9rem;max-height:9rem;padding:0;overflow:hidden;text-align:left;border:1px solid #2c4a58;border-radius:0;background:#0b1822;color:#e6f4f8;cursor:pointer}
 /* The whole 16:9 plate beside the text, never under it. */
+.contract-list:has(.contract-item:nth-child(6)) .contract-item{min-height:4.1rem}/* six rows with an operation on the board */
 .contract-item>.mission-art{flex:none;width:auto;max-width:45%;max-height:none;aspect-ratio:16/9;margin:0;border:0}
 .contract-item.no-art::before{content:'';flex:none;max-width:45%;aspect-ratio:16/9;background:linear-gradient(135deg,#1b3542,#10222d)}
 .contract-item-cap{flex:1;min-width:0;display:grid;align-content:center;gap:3px;padding:4px 11px}
@@ -274,6 +339,13 @@ dialog#campaignReplayDebrief .campaign-replay-debrief-card { min-height:0; max-h
 .mission-level-picker select{background:#0d1d24;color:#e6f4f8;border:1px solid #3f6672;border-radius:3px;font:inherit}
 .mission-level-note{display:block;opacity:.8}
 
+/* A page kept with the pilot (kept-page-ui.js): in the docked scene and in the Journal. */
+.kept-page{margin:.6rem 0;padding:1.1rem 1.4rem;border-left:3px solid #c9a86a;background:linear-gradient(100deg,#c9a86a1c,#c9a86a08);font-family:Georgia,"Times New Roman",serif}
+.kept-page .kept-page-header{margin:0 0 1rem;padding-bottom:.7rem;border-bottom:1px solid #c9a86a55;color:#c9b896;font-style:italic}
+.kept-page .kept-page-entry{margin:0 0 .85rem}
+.kept-page .kept-page-entry:last-child{margin:0}
+.kept-page .kept-page-entry p{margin:0 0 .3rem;max-width:72ch;color:#e6dcc8;line-height:1.5}
+
 /* Journal "Word" tab (word-journal-ui.js). */
 #campaignJournal .word-sides{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
 #campaignJournal .word-side{border:1px solid #395965;padding:.4rem .6rem}
@@ -282,3 +354,66 @@ dialog#campaignReplayDebrief .campaign-replay-debrief-card { min-height:0; max-h
 #campaignJournal .word-piece,#campaignJournal .word-who,#campaignJournal .word-found{margin:.35rem 0}
 #campaignJournal .word-taker{display:flex;gap:.6rem;align-items:center}
 #campaignJournal .word-careful{border-left:3px solid #ffd484;padding-left:.5rem}
+/* The questions at the top of the "Word" tab (casebook-ui.js) and the answer to a case, which the conversation at a bar shows too (case-answer-ui.js). */
+#campaignJournal .case{display:grid;gap:.6rem}
+#campaignJournal .case+section,#campaignJournal .case+details{border-top:1px solid #395965;padding-top:1rem}
+#campaignJournal .case-question{font-size:1.05rem;color:#e4f3ef}
+#campaignJournal .case-clue{border-left:3px solid #395965;padding:.1rem 0 .1rem .8rem;display:grid;gap:.25rem;max-width:80ch}
+#campaignJournal .case-words{font-style:italic;color:#e6dcc8}
+#campaignJournal .case-hint{border-left:3px solid #ffd484;padding-left:.5rem}
+#campaignJournal .case-result{border:1px solid #c98a6a;background:#0b1d29;padding:.6rem .8rem;display:grid;gap:.3rem}
+#campaignJournal .case-result.solved{border-color:#77deb7}
+#campaignJournal .case-pay{color:#77deb7}
+#campaignJournal .case-result.wrong .case-pay{color:#ffb38a}
+#campaignJournal .case-hold{color:#ffd484}
+.case-answer{display:grid;gap:.7rem}
+#campaignJournal .case-answer{border-top:1px solid #395965;padding-top:.7rem}
+.case-pick{display:grid;gap:.4rem}
+.case-pick-head{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap}
+.case-pick-head input{font:inherit;padding:.35rem .6rem;border:1px solid #527384;background:#07131c;color:#e4f3ef;width:14rem}
+.case-options{display:grid;grid-template-columns:repeat(auto-fill,minmax(9.5rem,1fr));gap:.3rem;align-content:start}
+.case-options.long{grid-template-columns:repeat(auto-fill,minmax(17rem,1fr))}
+.case-answer .case-options button{margin:0;padding:.35rem .6rem;border:1px solid #2b4552;background:#10222e;color:#cfe0e4;font:inherit;text-align:left;cursor:pointer}
+.case-answer .case-options button[hidden]{display:none}
+.case-answer .case-options button:hover{border-color:#527384}
+.case-answer .case-options button[aria-pressed="true"]{border-color:#77deb7;background:#17313a;color:#fff}
+.case-answer .case-warning{margin:0;border-left:3px solid #ffb38a;padding-left:.6rem;color:#ffd2b8}
+.case-commit{display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
+.case-answer .case-commit button{margin:0;padding:.5rem 1rem;border:1px solid #f2bc78;background:#f2bc7822;color:#ffe3bd;font:inherit;cursor:pointer}
+.case-answer .case-commit button:disabled{opacity:.45;cursor:default}
+.case-summary{color:#a4c4cb}
+/* Campaign complete */
+dialog.campaign-complete{width:min(74rem,95vw)}
+.campaign-complete-card{display:grid;gap:.6rem;padding:.7rem 1.4rem 0}
+.campaign-complete-head{text-align:center}
+.campaign-complete-head h2{margin:.1rem 0 0;font-size:2rem;line-height:1.15}
+.campaign-complete-title{margin:.1rem 0 0;color:#ffd77a;font-size:1.05rem}
+.campaign-complete-closing{margin:.5rem auto 0;max-width:46rem;color:#c9dbe0;font-style:italic}
+.campaign-complete-later{display:grid;justify-items:center;gap:.5rem;padding:.8rem 1rem;border:1px solid #395965;background:#0b1d29}
+.campaign-complete-later :is(h3,h4,p){margin:0}
+.campaign-complete-pages{display:grid;grid-template-columns:repeat(auto-fit,minmax(16rem,1fr));gap:1.2rem}
+.campaign-complete-pages article{display:grid;align-content:start;gap:.5rem;font-size:.95rem;line-height:1.4}
+.campaign-complete-pages h4{color:#aac8d0}
+.campaign-complete-voice strong{color:#ffd77a}
+.campaign-complete-years{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.6rem}
+.campaign-complete-years li{display:grid;align-content:start;gap:.2rem;padding:.55rem;border:1px solid #395965;background:#0b1d29}
+.campaign-complete-years p{margin:0;font-size:.92rem;line-height:1.3;overflow-wrap:anywhere}
+.campaign-complete-years .empty p{color:#8ba4ad}
+.campaign-complete-picture{aspect-ratio:16/9;background:#07121b;overflow:hidden}
+.campaign-complete-picture :is(img,.mission-art){display:block;width:100%;height:100%;object-fit:cover;margin:0;border:0}
+.campaign-complete-mission{color:#aac8d0;font-size:.8rem}
+.campaign-complete-prize{display:grid;grid-template-columns:auto 1fr;gap:1rem;align-items:center;padding:.9rem 1.1rem;border:1px solid var(--grade-elite,#f19df5);border-left-width:4px;background:#101e2a}
+.campaign-complete-prize>.equipment-illustration{width:11rem;height:7rem;object-fit:contain}
+.campaign-complete-prize :is(h3,p){margin:.15rem 0}
+.campaign-complete-prize :is(h3,.campaign-complete-prize-grade){color:var(--grade-elite,#f19df5)}
+.campaign-complete-prize-grade{text-transform:uppercase;letter-spacing:.1em;font-weight:700;font-size:.9rem}
+.campaign-complete-prize-story{font-style:italic;color:#c9dbe0}
+.campaign-complete-columns{display:grid;grid-template-columns:repeat(auto-fit,minmax(14rem,1fr));gap:.6rem}
+.campaign-complete-columns section{padding:.7rem .9rem;border-left:3px solid #52808f;background:#0b1d29}
+.campaign-complete-columns :is(h3,h4,p,dl,dd){margin:0}
+.campaign-complete-columns h3{font-size:1rem;margin-bottom:.35rem}
+.campaign-complete-columns h4{font-size:.8rem;color:#aac8d0;margin-top:.4rem}
+.campaign-complete-columns p,.campaign-complete-columns dd{font-size:.95rem;line-height:1.35}
+.campaign-complete-columns dt{font-size:.8rem;color:#aac8d0;margin-top:.3rem}
+.campaign-complete-count{color:#ffd77a}
+.campaign-complete .mission-result-footer{position:sticky;bottom:0}

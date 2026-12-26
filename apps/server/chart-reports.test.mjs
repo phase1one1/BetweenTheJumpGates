@@ -2,7 +2,9 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createRegion} from '../../packages/sim/regional.mjs';
 import {initializeMissionSystem} from '../../packages/sim/mission-system.mjs';
-import {addLocalEffect,recordIncidentEffect} from '../../packages/sim/local-effects.mjs';
+import {applyMissionEffect} from '../../packages/sim/mission-effects.mjs';
+import {chartReports} from '../client/chart-alerts.mjs';
+import {addLocalEffect,recordIncidentEffect,securityEffectProblem} from '../../packages/sim/local-effects.mjs';
 import {systemProfiles} from '../../packages/sim/galaxy-sortie.mjs';
 import {systemStanceFor} from './mission-engine.mjs';
 import {commodityRows,commodityTotal} from '../../packages/sim/market-quotes.mjs';
@@ -52,6 +54,8 @@ test('chart warns about denied berths before a first visit, including the exact 
   region.missionGraph.year=2260;
   assert.equal(forecast().narn.berthDenied,true);
   region.missionGraph.year=2261;
+  assert.equal(forecast().narn.berthDenied,true,'still occupied');
+  region.missionGraph.flags['canon.narnFreed']=true;
   assert.equal(forecast().narn?.berthDenied,undefined);
 });
 
@@ -60,8 +64,8 @@ test('all Narn rings use the occupying patrol at the alliance threshold, then re
   const pilot={account:{missionStanding:{narn:40}}};
   const ids=Object.keys(systemProfiles).filter(id=>systemProfiles[id].culture==='narn');
   assert.equal(ids.length,4);
-  for(const [year,surrender,hostile] of [[2259,false,false],[2259,true,true],[2260,false,true],[2261,true,false]]){
-    region.missionGraph.year=year;region.missionGraph.flags['canon.narnSurrender']=surrender;
+  for(const [year,surrender,hostile,freed=false] of [[2259,false,false],[2259,true,true],[2260,false,true],[2261,true,true],[2261,true,false,true]]){
+    region.missionGraph.year=year;Object.assign(region.missionGraph.flags,{'canon.narnSurrender':surrender,'canon.narnFreed':freed});
     const chart=systemStanceFor(region,pilot,'narn');
     for(const id of ids){
       assert.equal(chart[id].stance,hostile?'hostile':'friendly',id);
@@ -107,6 +111,20 @@ test('known local relief expires and stacks without sharing mission identifiers'
   assert.doesNotMatch(JSON.stringify(read()),/secret/);
   graph.contractEpoch=(graph.contractEpoch??0)+changes.next;
   assert.equal(read().epsilon?.changes,undefined);
+});
+
+test('a mission can change the security of a system until the year ends',()=>{
+  const region=createRegion();initializeMissionSystem(region,[]);
+  const graph=region.missionGraph,run={id:'r',receipts:[],members:[],groups:{}},effect={type:'security',systemId:'epsilon',level:2,until:'year'};
+  const read=()=>systemStanceFor(region,{account:{}},'epsilon').epsilon?.changes;
+  applyMissionEffect(region,graph,run,effect,'one');applyMissionEffect(region,graph,run,effect,'one');
+  assert.equal(graph.localEffects.length,1,'once per receipt');assert.match(run.effectText,/patrols until the year ends/);
+  graph.contractEpoch=50;region.missionGraph=JSON.parse(JSON.stringify(graph));
+  assert.deepEqual(read(),{security:2,prices:[]});
+  assert.match(chartReports({changes:read()}).join(),/More patrols expected\. Lasts until the year ends\./);
+  region.missionGraph.year++;assert.equal(read(),undefined);
+  assert.equal(securityEffectProblem(effect),null);
+  for(const bad of [{level:0},{level:4},{level:1.5},{until:'always'}])assert.ok(securityEffectProblem({...effect,...bad}));
 });
 
 test('public shortage reports reach the next gate, with live bids only at trusted pilots’ observed markets',()=>{

@@ -23,8 +23,10 @@ import {publicOrigins} from './market-cargo.mjs';
 export function publicStorageAccount(account){
   // Prune before the snapshot can be cloned or serialized. Never traverse the
   // private inventory here: even a full warehouse is O(1) summary work.
+  // `keptPages` (pages kept in the Journal) travels by itself, when it changes (apps/server/mission-engine.mjs).
   // `word` (word of mouth) is private too: the Journal and the venue read it from the mission projection, never from the account.
-  const {bondedStorage,marketOrigin,marketRelief,hires,word,...visible}=account??{};
+  // `sharedMissionReceipts` is the host's own record of what a shared mission paid: no screen reads it.
+  const {bondedStorage,marketOrigin,marketRelief,hires,word,keptPages,sharedMissionReceipts,...visible}=account??{};
   const here=account&&publicOrigins(account);
   if(here)visible.marketHere=here;
   if(hires?.length)visible.hires=hires.map(hire=>{

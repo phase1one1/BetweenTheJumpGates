@@ -24,7 +24,7 @@ test('shipped registries validate and every launch system resolves to a row, reg
  assert.equal(envelopeRow('markab',2260,{}),null);
  assert.equal(effectiveInfluence({year:2260},'markab'),null);
  for(const id of ['epsilon','narn','gorash','ragesh','zagros','proxima','centauri_prime','minbar','brakir','sol','zhabar'])assert.ok(envelope.systems[id],id);
- assert.equal(contacts.contacts.length,43,'P2 starter registry plus the P6 Psi Corps liaison, the two P7 brokers, the four P8 arc contacts, the twelve P5 chapter 1, the eight chapter 2, the three chapter 3, the three chapter 4 and the four chapter 5 contacts: thirty original and thirteen canon contacts');
+ assert.equal(contacts.contacts.length,44,'P2 starter registry plus the P6 Psi Corps liaison, the two P7 brokers, the four P8 arc contacts, the twelve P5 chapter 1, the eight chapter 2, the three chapter 3, the three chapter 4 the four chapter 5 contacts and the cook of the gossip cases: thirty-one original and thirteen canon contacts');
  assert.equal(accessRegistry.stations[0].zones.find(z=>z.default).id,'red');
 });
 test('low-confidence rows are flagged and every entry cites its source',()=>{

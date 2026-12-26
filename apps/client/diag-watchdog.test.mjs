@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createDiagWatchdog,FLUSH_MS,BATCH_MAX} from './diag-watchdog.js';
+import {createDiagWatchdog,wireBytes,FLUSH_MS,BATCH_MAX,ERROR_QUIET_MS} from './diag-watchdog.js';
 
 function make(extra={}){
   let t=1000;const sent=[];
@@ -152,4 +152,28 @@ test('a window error without an error object still records its file and line (CL
   const record=sent[0][0];
   assert.equal(record.source,'window.onerror');
   assert.match(record.stack,/^outfitter\.js:51:12\n/);
+});
+
+const SERVER_LIMIT=8*1024;// maxPayload in apps/server/main.mjs
+test('an error that comes back every frame is sent once a minute with its count, and no message reaches the server limit',()=>{
+  const wide='\u20ac'.repeat(700);// three bytes each
+  const context=()=>({tick:123456,systemId:'s'.repeat(64),weapon:'w'.repeat(64),targetId:'t'.repeat(64),primaryHeld:true});
+  const {diag,sent,advance}=make({context});
+  const same=Object.assign(new Error(wide),{stack:wide});
+  for(let i=0;i<60*90;i++){diag.error(same,'state');diag.frame();advance(1000/60);}
+  diag.flush();
+  const errors=sent.flat().filter(r=>r.kind==='error');
+  assert.equal(errors.length,2);assert.equal(errors[0].count,undefined);assert.ok(Math.abs(errors[1].count-ERROR_QUIET_MS*60/1000)<3);
+  // A different error in every frame cannot fill a message either; what does not fit goes later.
+  const flood=make({context});
+  for(let i=0;i<60*30;i++){flood.diag.error(Object.assign(new Error(i+wide),{stack:i+wide}),'state');flood.diag.frame();flood.advance(1000/60);}
+  for(let i=0;i<40;i++)flood.diag.flush();
+  assert.ok(flood.sent.length>5);assert.equal(flood.diag.pending(),0);
+  for(const batch of [...sent,...flood.sent]){assert.ok(batch.length>0&&batch.length<=BATCH_MAX);assert.ok(wireBytes(batch)<SERVER_LIMIT-512);}
+});
+
+test('one record too large for any message is dropped and does not block the ones behind it',()=>{
+  let huge=true;const {diag,sent}=make({context:()=>huge?{targetId:'x'.repeat(20000)}:{}});
+  diag.linkDown();diag.error(new Error('huge'));huge=false;diag.error(new Error('small'));diag.linkUp();
+  assert.deepEqual(sent.flat().map(r=>r.message),['small',undefined]);
 });

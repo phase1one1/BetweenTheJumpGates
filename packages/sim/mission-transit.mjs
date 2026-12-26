@@ -1,8 +1,14 @@
 import {currentHullId,fleetFits} from './fleet-roster.mjs';
+import {hasPartsHull} from './capital-hulls.mjs';
 
 // The drive belongs to a hull, not its faction or group. Missing arrival means an
 // in-system spawn. Explicit legacy orders remain readable in pinned definitions.
 export const hasOwnJumpPoint=hullId=>fleetFits[currentHullId(hullId)]?.ownJumpPoint===true;
+// Shadow ships open no jump point: one that leaves fades out where it is (the client's picture: shadow-fade.js). So they need no drive to leave.
+export const FADING_HULLS=new Set(['shadow-fighter','shadow-scout','shadow-vessel','shadow-planet-killer']);
+export const leavesByItself=hullId=>hasOwnJumpPoint(hullId)||FADING_HULLS.has(hullId);
+// A navy warship that leaves of its own accord (a fleet, a raid): the hunters' rule. Every cruiser and capital ship has jump engines.
+export const opensJumpPoint=hullId=>leavesByItself(hullId)||hasPartsHull(currentHullId(hullId));
 export const arrivalMode=(arrival,hullId)=>arrival==='auto'?(hasOwnJumpPoint(hullId)?'vortex':'gate'):arrival;
 
 const count=spawn=>spawn.ships.reduce((n,s)=>n+(s.count??1),0);

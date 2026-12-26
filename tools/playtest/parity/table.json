@@ -1,0 +1,716 @@
+{
+ "about": "Distance between the test pilot and the people in the log, in dogfights. 0 is the same; `floor` is what two draws from the people themselves reach in 95 of 100 cases.",
+ "split": "split.json",
+ "heldLooks": 2,
+ "rows": [
+  {
+   "name": "t1-none",
+   "part": "fit",
+   "version": "20a9a9e640",
+   "player": "fighter",
+   "able": "none",
+   "seeds": 1,
+   "fights": 13,
+   "flown": 13,
+   "counted": 9,
+   "noShot": 0,
+   "tooShort": 4,
+   "distance": null,
+   "floor": null,
+   "lost": { "people": 0.154, "pilot": 0.417
+   },
+   "measures": [],
+   "habits": [],
+   "hulls": {}
+  },
+  {
+   "name": "w1-none",
+   "part": "fit",
+   "version": "82e7845850",
+   "player": "fighter",
+   "able": "none",
+   "seeds": 3,
+   "fights": 36,
+   "flown": 108,
+   "counted": 69,
+   "noShot": 6,
+   "tooShort": 33,
+   "distance": 0.68,
+   "floor": 0.34,
+   "lost": { "people": 0.083, "pilot": 0.35
+   },
+   "measures": [ { "measure": "seconds", "people": [ 13, 16.7, 27.4 ], "pilot": [ 11.9, 17.2, 33.4 ], "distance": 0.34, "floor": 0.46 }, { "measure": "health lost", "people": [ 0.03, 0.13, 0.47 ], "pilot": [ 0.56, 0.78, 0.98 ], "distance": 1.18, "floor": 0.45 }, { "measure": "hit share", "people": [ 0.46, 0.67, 0.86 ], "pilot": [ 0.1, 0.24, 0.35 ], "distance": 1.08, "floor": 0.47 }, { "measure": "enemies downed", "people": [ 0, 0, 1 ], "pilot": [ 0, 0.5, 1 ], "distance": 0.25, "floor": 0.47 }, { "measure": "fired a missile", "people": [ 0.03 ], "pilot": [ 0.12 ], "distance": 0.55, "floor": 0.49 }
+   ],
+   "habits": [ { "measure": "died", "people": [ 0.08 ], "pilot": [ 0.25 ], "distance": 0.62, "floor": 0.47 }, { "measure": "sidestep share", "people": [ 0.09, 0.25, 0.45 ], "pilot": [ 0, 0, 0 ], "distance": 1.29, "floor": 0.47 }, { "measure": "boost share", "people": [ 0, 0, 0.06 ], "pilot": [ 0, 0, 0 ], "distance": 0.37, "floor": 0.5 }, { "measure": "mean speed", "people": [ 161.4, 232.5, 338.9 ], "pilot": [ 134.1, 183.6, 226.4 ], "distance": 0.52, "floor": 0.53 }, { "measure": "mean range", "people": [ 1140, 1633, 2322 ], "pilot": [ 427, 459, 711 ], "distance": 1.13, "floor": 0.5 }, { "measure": "nearest", "people": [ 86, 243, 1195 ], "pilot": [ 59, 98, 197 ], "distance": 0.59, "floor": 0.5 }, { "measure": "hit something", "people": [ 0.11 ], "pilot": [ 0.17 ], "distance": 0.19, "floor": 0.45 }, { "measure": "changed power", "people": [ 0.08 ], "pilot": [ 0 ], "distance": 0.29, "floor": 0.51 }
+   ],
+   "hulls": { "aurora": { "fights": 21, "distance": 1.5, "floor": 0.42 }
+   }
+  },
+  {
+   "name": "w6-aim",
+   "part": "fit",
+   "version": "82e7845850",
+   "player": "fighter",
+   "able": "clock,condition,repair,sidestep,collision,radar,pace,missile,beam,range,aim",
+   "seeds": 3,
+   "fights": 36,
+   "flown": 108,
+   "counted": 82,
+   "noShot": 3,
+   "tooShort": 23,
+   "distance": 0.44,
+   "floor": 0.34,
+   "lost": { "people": 0.083, "pilot": 0.153
+   },
+   "measures": [ { "measure": "seconds", "people": [ 13, 16.7, 27.4 ], "pilot": [ 14.8, 25.1, 39.2 ], "distance": 0.87, "floor": 0.46 }, { "measure": "health lost", "people": [ 0.03, 0.13, 0.47 ], "pilot": [ 0.23, 0.46, 0.96 ], "distance": 0.68, "floor": 0.45 }, { "measure": "hit share", "people": [ 0.46, 0.67, 0.86 ], "pilot": [ 0.5, 0.71, 0.83 ], "distance": 0.21, "floor": 0.47 }, { "measure": "enemies downed", "people": [ 0, 0, 1 ], "pilot": [ 0, 0, 0.5 ], "distance": 0.26, "floor": 0.47 }, { "measure": "fired a missile", "people": [ 0.03 ], "pilot": [ 0 ], "distance": 0.18, "floor": 0.49 }
+   ],
+   "habits": [ { "measure": "died", "people": [ 0.08 ], "pilot": [ 0.12 ], "distance": 0.14, "floor": 0.47 }, { "measure": "sidestep share", "people": [ 0.09, 0.25, 0.45 ], "pilot": [ 0.31, 0.36, 0.47 ], "distance": 0.5, "floor": 0.47 }, { "measure": "boost share", "people": [ 0, 0, 0.06 ], "pilot": [ 0, 0, 0 ], "distance": 0.25, "floor": 0.5 }, { "measure": "mean speed", "people": [ 161.4, 232.5, 338.9 ], "pilot": [ 157.5, 253.4, 329.9 ], "distance": 0.25, "floor": 0.53 }, { "measure": "mean range", "people": [ 1140, 1633, 2322 ], "pilot": [ 983, 1225, 1617 ], "distance": 0.54, "floor": 0.5 }, { "measure": "nearest", "people": [ 86, 243, 1195 ], "pilot": [ 72, 120, 327 ], "distance": 0.43, "floor": 0.5 }, { "measure": "hit something", "people": [ 0.11 ], "pilot": [ 0.12 ], "distance": 0.03, "floor": 0.45 }, { "measure": "changed power", "people": [ 0.08 ], "pilot": [ 0 ], "distance": 0.29, "floor": 0.51 }
+   ],
+   "hulls": { "aurora": { "fights": 21, "distance": 0.81, "floor": 0.42 }
+   }
+  },
+  {
+   "name": "w2-seven",
+   "part": "fit",
+   "version": "82e7845850",
+   "player": "fighter",
+   "able": "clock,condition,repair,sidestep,collision,radar,pace",
+   "seeds": 3,
+   "fights": 36,
+   "flown": 108,
+   "counted": 89,
+   "noShot": 4,
+   "tooShort": 15,
+   "distance": 0.82,
+   "floor": 0.34,
+   "lost": { "people": 0.083, "pilot": 0.172
+   },
+   "measures": [ { "measure": "seconds", "people": [ 13, 16.7, 27.4 ], "pilot": [ 15.7, 28.5, 43.9 ], "distance": 0.92, "floor": 0.46 }, { "measure": "health lost", "people": [ 0.03, 0.13, 0.47 ], "pilot": [ 0.39, 0.64, 1.07 ], "distance": 1.05, "floor": 0.45 }, { "measure": "hit share", "people": [ 0.46, 0.67, 0.86 ], "pilot": [ 0.07, 0.15, 0.26 ], "distance": 1.28, "floor": 0.47 }, { "measure": "enemies downed", "people": [ 0, 0, 1 ], "pilot": [ 0, 0, 0.5 ], "distance": 0.29, "floor": 0.47 }, { "measure": "fired a missile", "people": [ 0.03 ], "pilot": [ 0.12 ], "distance": 0.55, "floor": 0.49 }
+   ],
+   "habits": [ { "measure": "died", "people": [ 0.08 ], "pilot": [ 0.13 ], "distance": 0.18, "floor": 0.47 }, { "measure": "sidestep share", "people": [ 0.09, 0.25, 0.45 ], "pilot": [ 0.24, 0.27, 0.34 ], "distance": 0.49, "floor": 0.47 }, { "measure": "boost share", "people": [ 0, 0, 0.06 ], "pilot": [ 0, 0, 0.11 ], "distance": 0.23, "floor": 0.5 }, { "measure": "mean speed", "people": [ 161.4, 232.5, 338.9 ], "pilot": [ 211.4, 275.7, 362.9 ], "distance": 0.33, "floor": 0.53 }, { "measure": "mean range", "people": [ 1140, 1633, 2322 ], "pilot": [ 741, 969, 1511 ], "distance": 0.73, "floor": 0.5 }, { "measure": "nearest", "people": [ 86, 243, 1195 ], "pilot": [ 51, 74, 111 ], "distance": 0.59, "floor": 0.5 }, { "measure": "hit something", "people": [ 0.11 ], "pilot": [ 0.28 ], "distance": 0.54, "floor": 0.45 }, { "measure": "changed power", "people": [ 0.08 ], "pilot": [ 0 ], "distance": 0.29, "floor": 0.51 }
+   ],
+   "hulls": { "aurora": { "fights": 21, "distance": 1.92, "floor": 0.42 }
+   }
+  },
+  {
+   "name": "w5-range",
+   "part": "fit",
+   "version": "82e7845850",
+   "player": "fighter",
+   "able": "clock,condition,repair,sidestep,collision,radar,pace,missile,beam,range",
+   "seeds": 3,
+   "fights": 36,
+   "flown": 108,
+   "counted": 87,
+   "noShot": 3,
+   "tooShort": 18,
+   "distance": 0.76,
+   "floor": 0.34,
+   "lost": { "people": 0.083, "pilot": 0.178
+   },
+   "measures": [ { "measure": "seconds", "people": [ 13, 16.7, 27.4 ], "pilot": [ 17.4, 33.3, 54.4 ], "distance": 1.34, "floor": 0.46 }, { "measure": "health lost", "people": [ 0.03, 0.13, 0.47 ], "pilot": [ 0.21, 0.51, 0.98 ], "distance": 0.76, "floor": 0.45 }, { "measure": "hit share", "people": [ 0.46, 0.67, 0.86 ], "pilot": [ 0.06, 0.13, 0.27 ], "distance": 1.24, "floor": 0.47 }, { "measure": "enemies downed", "people": [ 0, 0, 1 ], "pilot": [ 0, 0, 0.5 ], "distance": 0.3, "floor": 0.47 }, { "measure": "fired a missile", "people": [ 0.03 ], "pilot": [ 0.06 ], "distance": 0.18, "floor": 0.49 }
+   ],
+   "habits": [ { "measure": "died", "people": [ 0.08 ], "pilot": [ 0.15 ], "distance": 0.25, "floor": 0.47 }, { "measure": "sidestep share", "people": [ 0.09, 0.25, 0.45 ], "pilot": [ 0.27, 0.35, 0.45 ], "distance": 0.43, "floor": 0.47 }, { "measure": "boost share", "people": [ 0, 0, 0.06 ], "pilot": [ 0, 0, 0.02 ], "distance": 0.22, "floor": 0.5 }, { "measure": "mean speed", "people": [ 161.4, 232.5, 338.9 ], "pilot": [ 142.2, 242.4, 338.7 ], "distance": 0.28, "floor": 0.53 }, { "measure": "mean range", "people": [ 1140, 1633, 2322 ], "pilot": [ 899, 1102, 1411 ], "distance": 0.68, "floor": 0.5 }, { "measure": "nearest", "people": [ 86, 243, 1195 ], "pilot": [ 68, 90, 210 ], "distance": 0.52, "floor": 0.5 }, { "measure": "hit something", "people": [ 0.11 ], "pilot": [ 0.18 ], "distance": 0.22, "floor": 0.45 }, { "measure": "changed power", "people": [ 0.08 ], "pilot": [ 0 ], "distance": 0.29, "floor": 0.51 }
+   ],
+   "hulls": { "aurora": { "fights": 21, "distance": 1.51, "floor": 0.42 }
+   }
+  },
+  {
+   "name": "w3-missile",
+   "part": "fit",
+   "version": "82e7845850",
+   "player": "fighter",
+   "able": "clock,condition,repair,sidestep,collision,radar,pace,missile",
+   "seeds": 3,
+   "fights": 36,
+   "flown": 108,
+   "counted": 88,
+   "noShot": 6,
+   "tooShort": 14,
+   "distance": 0.69,
+   "floor": 0.34,
+   "lost": { "people": 0.083, "pilot": 0.187
+   },
+   "measures": [ { "measure": "seconds", "people": [ 13, 16.7, 27.4 ], "pilot": [ 11.9, 22.6, 40.4 ], "distance": 0.87, "floor": 0.46 }, { "measure": "health lost", "people": [ 0.03, 0.13, 0.47 ], "pilot": [ 0.16, 0.49, 1.02 ], "distance": 0.72, "floor": 0.45 }, { "measure": "hit share", "people": [ 0.46, 0.67, 0.86 ], "pilot": [ 0.09, 0.19, 0.33 ], "distance": 1.18, "floor": 0.47 }, { "measure": "enemies downed", "people": [ 0, 0, 1 ], "pilot": [ 0, 0, 0.5 ], "distance": 0.38, "floor": 0.47 }, { "measure": "fired a missile", "people": [ 0.03 ], "pilot": [ 0.08 ], "distance": 0.3, "floor": 0.49 }
+   ],
+   "habits": [ { "measure": "died", "people": [ 0.08 ], "pilot": [ 0.16 ], "distance": 0.29, "floor": 0.47 }, { "measure": "sidestep share", "people": [ 0.09, 0.25, 0.45 ], "pilot": [ 0.29, 0.36, 0.51 ], "distance": 0.51, "floor": 0.47 }, { "measure": "boost share", "people": [ 0, 0, 0.06 ], "pilot": [ 0, 0, 0.07 ], "distance": 0.21, "floor": 0.5 }, { "measure": "mean speed", "people": [ 161.4, 232.5, 338.9 ], "pilot": [ 191.5, 255, 339.4 ], "distance": 0.28, "floor": 0.53 }, { "measure": "mean range", "people": [ 1140, 1633, 2322 ], "pilot": [ 641, 870, 1267 ], "distance": 0.85, "floor": 0.5 }, { "measure": "nearest", "people": [ 86, 243, 1195 ], "pilot": [ 52, 77, 162 ], "distance": 0.54, "floor": 0.5 }, { "measure": "hit something", "people": [ 0.11 ], "pilot": [ 0.22 ], "distance": 0.35, "floor": 0.45 }, { "measure": "changed power", "people": [ 0.08 ], "pilot": [ 0 ], "distance": 0.29, "floor": 0.51 }
+   ],
+   "hulls": { "aurora": { "fights": 21, "distance": 1.41, "floor": 0.42 }
+   }
+  },
+  {
+   "name": "w4-beam",
+   "part": "fit",
+   "version": "82e7845850",
+   "player": "fighter",
+   "able": "clock,condition,repair,sidestep,collision,radar,pace,missile,beam",
+   "seeds": 3,
+   "fights": 36,
+   "flown": 108,
+   "counted": 89,
+   "noShot": 5,
+   "tooShort": 14,
+   "distance": 0.65,
+   "floor": 0.34,
+   "lost": { "people": 0.083, "pilot": 0.185
+   },
+   "measures": [ { "measure": "seconds", "people": [ 13, 16.7, 27.4 ], "pilot": [ 14, 23.6, 35.4 ], "distance": 0.57, "floor": 0.46 }, { "measure": "health lost", "people": [ 0.03, 0.13, 0.47 ], "pilot": [ 0.18, 0.49, 0.94 ], "distance": 0.69, "floor": 0.45 }, { "measure": "hit share", "people": [ 0.46, 0.67, 0.86 ], "pilot": [ 0.06, 0.17, 0.29 ], "distance": 1.2, "floor": 0.47 }, { "measure": "enemies downed", "people": [ 0, 0, 1 ], "pilot": [ 0, 0, 0 ], "distance": 0.48, "floor": 0.47 }, { "measure": "fired a missile", "people": [ 0.03 ], "pilot": [ 0.08 ], "distance": 0.3, "floor": 0.49 }
+   ],
+   "habits": [ { "measure": "died", "people": [ 0.08 ], "pilot": [ 0.16 ], "distance": 0.29, "floor": 0.47 }, { "measure": "sidestep share", "people": [ 0.09, 0.25, 0.45 ], "pilot": [ 0.31, 0.4, 0.5 ], "distance": 0.65, "floor": 0.47 }, { "measure": "boost share", "people": [ 0, 0, 0.06 ], "pilot": [ 0, 0, 0.02 ], "distance": 0.23, "floor": 0.5 }, { "measure": "mean speed", "people": [ 161.4, 232.5, 338.9 ], "pilot": [ 201.2, 248.1, 341.7 ], "distance": 0.31, "floor": 0.53 }, { "measure": "mean range", "people": [ 1140, 1633, 2322 ], "pilot": [ 619, 801, 1222 ], "distance": 0.86, "floor": 0.5 }, { "measure": "nearest", "people": [ 86, 243, 1195 ], "pilot": [ 56, 77, 156 ], "distance": 0.52, "floor": 0.5 }, { "measure": "hit something", "people": [ 0.11 ], "pilot": [ 0.2 ], "distance": 0.29, "floor": 0.45 }, { "measure": "changed power", "people": [ 0.08 ], "pilot": [ 0 ], "distance": 0.29, "floor": 0.51 }
+   ],
+   "hulls": { "aurora": { "fights": 21, "distance": 1.25, "floor": 0.42 }
+   }
+  },
+  {
+   "name": "x3-lets-go",
+   "part": "fit",
+   "version": "1e533bf344",
+   "player": "fighter",
+   "able": "clock,condition,repair,sidestep,collision,radar,pace,missile,beam,range,aim",
+   "seeds": 1,
+   "fights": 33,
+   "flown": 33,
+   "counted": 24,
+   "noShot": 1,
+   "tooShort": 8,
+   "distance": 0.5,
+   "floor": 0.29,
+   "lost": { "people": 0.091, "pilot": 0.2
+   },
+   "measures": [ { "measure": "seconds", "people": [ 12.2, 16.7, 25.9 ], "pilot": [ 16.3, 29.6, 46 ], "distance": 1.16, "floor": 0.53 }, { "measure": "health lost", "people": [ 0.02, 0.13, 0.3 ], "pilot": [ 0.36, 0.56, 1.11 ], "distance": 0.94, "floor": 0.47 }, { "measure": "hit share", "people": [ 0.46, 0.69, 0.88 ], "pilot": [ 0.5, 0.62, 1 ], "distance": 0.19, "floor": 0.51 }, { "measure": "enemies downed", "people": [ 0, 0, 1 ], "pilot": [ 0, 0, 0.5 ], "distance": 0.2, "floor": 0.5 }, { "measure": "fired a missile", "people": [ 0 ], "pilot": [ 0 ], "distance": 0, "floor": 0 }
+   ],
+   "habits": [ { "measure": "died", "people": [ 0.09 ], "pilot": [ 0.17 ], "distance": 0.28, "floor": 0.42 }, { "measure": "sidestep share", "people": [ 0.17, 0.26, 0.45 ], "pilot": [ 0.31, 0.39, 0.55 ], "distance": 0.52, "floor": 0.48 }, { "measure": "boost share", "people": [ 0, 0, 0.06 ], "pilot": [ 0, 0, 0.12 ], "distance": 0.25, "floor": 0.47 }, { "measure": "mean speed", "people": [ 147.4, 226.3, 323.8 ], "pilot": [ 160.9, 269.5, 348.1 ], "distance": 0.26, "floor": 0.48 }, { "measure": "mean range", "people": [ 1243, 1659, 2360 ], "pilot": [ 1055, 1257, 1610 ], "distance": 0.62, "floor": 0.5 }, { "measure": "nearest", "people": [ 86, 243, 1195 ], "pilot": [ 58, 88, 263 ], "distance": 0.41, "floor": 0.56 }, { "measure": "hit something", "people": [ 0.09 ], "pilot": [ 0.25 ], "distance": 0.56, "floor": 0.52 }, { "measure": "changed power", "people": [ 0.06 ], "pilot": [ 0 ], "distance": 0.25, "floor": 0.5 }
+   ],
+   "hulls": { "aurora": { "fights": 18, "distance": 1.93, "floor": 0.38 }
+   }
+  },
+  {
+   "name": "y2",
+   "part": "fit",
+   "version": "e58836f344",
+   "player": "fighter",
+   "able": "clock,condition,repair,sidestep,collision,radar,pace,missile,beam,range,aim",
+   "seeds": 1,
+   "fights": 33,
+   "flown": 33,
+   "counted": 26,
+   "noShot": 2,
+   "tooShort": 5,
+   "distance": 0.4,
+   "floor": 0.29,
+   "lost": { "people": 0.091, "pilot": 0.185
+   },
+   "measures": [ { "measure": "seconds", "people": [ 12.2, 16.7, 25.9 ], "pilot": [ 16.2, 22.5, 40.1 ], "distance": 0.76, "floor": 0.53 }, { "measure": "health lost", "people": [ 0.02, 0.13, 0.3 ], "pilot": [ 0.25, 0.46, 1.03 ], "distance": 0.78, "floor": 0.47 }, { "measure": "hit share", "people": [ 0.46, 0.69, 0.88 ], "pilot": [ 0.49, 0.57, 0.71 ], "distance": 0.35, "floor": 0.51 }, { "measure": "enemies downed", "people": [ 0, 0, 1 ], "pilot": [ 0, 0, 1 ], "distance": 0.1, "floor": 0.5 }, { "measure": "fired a missile", "people": [ 0 ], "pilot": [ 0 ], "distance": 0, "floor": 0 }
+   ],
+   "habits": [ { "measure": "died", "people": [ 0.09 ], "pilot": [ 0.15 ], "distance": 0.21, "floor": 0.42 }, { "measure": "sidestep share", "people": [ 0.17, 0.26, 0.45 ], "pilot": [ 0.28, 0.41, 0.51 ], "distance": 0.45, "floor": 0.48 }, { "measure": "boost share", "people": [ 0, 0, 0.06 ], "pilot": [ 0, 0, 0.12 ], "distance": 0.26, "floor": 0.47 }, { "measure": "mean speed", "people": [ 147.4, 226.3, 323.8 ], "pilot": [ 153.6, 206.8, 303.7 ], "distance": 0.28, "floor": 0.48 }, { "measure": "mean range", "people": [ 1243, 1659, 2360 ], "pilot": [ 900, 1151, 1558 ], "distance": 0.65, "floor": 0.5 }, { "measure": "nearest", "people": [ 86, 243, 1195 ], "pilot": [ 62, 114, 328 ], "distance": 0.47, "floor": 0.56 }, { "measure": "hit something", "people": [ 0.09 ], "pilot": [ 0.08 ], "distance": 0.03, "floor": 0.52 }, { "measure": "changed power", "people": [ 0.06 ], "pilot": [ 0 ], "distance": 0.25, "floor": 0.5 }
+   ],
+   "hulls": { "aurora": { "fights": 18, "distance": 1.35, "floor": 0.4 }
+   }
+  },
+  {
+   "name": "y1",
+   "part": "fit",
+   "version": "07db42f344",
+   "player": "fighter",
+   "able": "clock,condition,repair,sidestep,collision,radar,pace,missile,beam,range,aim",
+   "seeds": 1,
+   "fights": 33,
+   "flown": 33,
+   "counted": 25,
+   "noShot": 3,
+   "tooShort": 5,
+   "distance": 0.44,
+   "floor": 0.29,
+   "lost": { "people": 0.091, "pilot": 0.192
+   },
+   "measures": [ { "measure": "seconds", "people": [ 12.2, 16.7, 25.9 ], "pilot": [ 18.1, 24.7, 32.5 ], "distance": 0.86, "floor": 0.53 }, { "measure": "health lost", "people": [ 0.02, 0.13, 0.3 ], "pilot": [ 0.3, 0.39, 1.03 ], "distance": 0.79, "floor": 0.47 }, { "measure": "hit share", "people": [ 0.46, 0.69, 0.88 ], "pilot": [ 0.48, 0.59, 0.67 ], "distance": 0.32, "floor": 0.51 }, { "measure": "enemies downed", "people": [ 0, 0, 1 ], "pilot": [ 0, 0, 1 ], "distance": 0.22, "floor": 0.5 }, { "measure": "fired a missile", "people": [ 0 ], "pilot": [ 0 ], "distance": 0, "floor": 0 }
+   ],
+   "habits": [ { "measure": "died", "people": [ 0.09 ], "pilot": [ 0.16 ], "distance": 0.24, "floor": 0.42 }, { "measure": "sidestep share", "people": [ 0.17, 0.26, 0.45 ], "pilot": [ 0.33, 0.39, 0.45 ], "distance": 0.41, "floor": 0.48 }, { "measure": "boost share", "people": [ 0, 0, 0.06 ], "pilot": [ 0, 0, 0.12 ], "distance": 0.26, "floor": 0.47 }, { "measure": "mean speed", "people": [ 147.4, 226.3, 323.8 ], "pilot": [ 132.4, 210.3, 267.9 ], "distance": 0.29, "floor": 0.48 }, { "measure": "mean range", "people": [ 1243, 1659, 2360 ], "pilot": [ 905, 1384, 1555 ], "distance": 0.62, "floor": 0.5 }, { "measure": "nearest", "people": [ 86, 243, 1195 ], "pilot": [ 51, 114, 424 ], "distance": 0.39, "floor": 0.56 }, { "measure": "hit something", "people": [ 0.09 ], "pilot": [ 0.2 ], "distance": 0.38, "floor": 0.52 }, { "measure": "changed power", "people": [ 0.06 ], "pilot": [ 0 ], "distance": 0.25, "floor": 0.5 }
+   ],
+   "hulls": { "aurora": { "fights": 18, "distance": 1.63, "floor": 0.4 }
+   }
+  },
+  {
+   "name": "y4",
+   "part": "fit",
+   "version": "fbbd94f344",
+   "player": "fighter",
+   "able": "clock,condition,repair,sidestep,collision,radar,pace,missile,beam,range,aim",
+   "seeds": 1,
+   "fights": 33,
+   "flown": 33,
+   "counted": 23,
+   "noShot": 5,
+   "tooShort": 5,
+   "distance": 0.32,
+   "floor": 0.29,
+   "lost": { "people": 0.091, "pilot": 0.125
+   },
+   "measures": [ { "measure": "seconds", "people": [ 12.2, 16.7, 25.9 ], "pilot": [ 12.5, 21.2, 34.3 ], "distance": 0.35, "floor": 0.53 }, { "measure": "health lost", "people": [ 0.02, 0.13, 0.3 ], "pilot": [ 0.22, 0.33, 0.7 ], "distance": 0.53, "floor": 0.47 }, { "measure": "hit share", "people": [ 0.46, 0.69, 0.88 ], "pilot": [ 0.41, 0.49, 0.69 ], "distance": 0.49, "floor": 0.51 }, { "measure": "enemies downed", "people": [ 0, 0, 1 ], "pilot": [ 0, 0.5, 1 ], "distance": 0.21, "floor": 0.5 }, { "measure": "fired a missile", "people": [ 0 ], "pilot": [ 0 ], "distance": 0, "floor": 0 }
+   ],
+   "habits": [ { "measure": "died", "people": [ 0.09 ], "pilot": [ 0.09 ], "distance": 0, "floor": 0.42 }, { "measure": "sidestep share", "people": [ 0.17, 0.26, 0.45 ], "pilot": [ 0.34, 0.47, 0.59 ], "distance": 0.71, "floor": 0.48 }, { "measure": "boost share", "people": [ 0, 0, 0.06 ], "pilot": [ 0, 0, 0 ], "distance": 0.26, "floor": 0.47 }, { "measure": "mean speed", "people": [ 147.4, 226.3, 323.8 ], "pilot": [ 139.9, 209.6, 293.8 ], "distance": 0.28, "floor": 0.48 }, { "measure": "mean range", "people": [ 1243, 1659, 2360 ], "pilot": [ 1141, 1560, 1907 ], "distance": 0.46, "floor": 0.5 }, { "measure": "nearest", "people": [ 86, 243, 1195 ], "pilot": [ 79, 107, 579 ], "distance": 0.32, "floor": 0.56 }, { "measure": "hit something", "people": [ 0.09 ], "pilot": [ 0.09 ], "distance": 0, "floor": 0.52 }, { "measure": "changed power", "people": [ 0.06 ], "pilot": [ 0 ], "distance": 0.25, "floor": 0.5 }
+   ],
+   "hulls": { "aurora": { "fights": 18, "distance": 0.9, "floor": 0.4 }
+   }
+  },
+  {
+   "name": "y3",
+   "part": "fit",
+   "version": "1a4a02f344",
+   "player": "fighter",
+   "able": "clock,condition,repair,sidestep,collision,radar,pace,missile,beam,range,aim",
+   "seeds": 1,
+   "fights": 33,
+   "flown": 33,
+   "counted": 24,
+   "noShot": 4,
+   "tooShort": 5,
+   "distance": 0.4,
+   "floor": 0.29,
+   "lost": { "people": 0.091, "pilot": 0.16
+   },
+   "measures": [ { "measure": "seconds", "people": [ 12.2, 16.7, 25.9 ], "pilot": [ 13.4, 25.9, 41.2 ], "distance": 0.85, "floor": 0.53 }, { "measure": "health lost", "people": [ 0.02, 0.13, 0.3 ], "pilot": [ 0.24, 0.42, 1.08 ], "distance": 0.72, "floor": 0.47 }, { "measure": "hit share", "people": [ 0.46, 0.69, 0.88 ], "pilot": [ 0.4, 0.56, 0.79 ], "distance": 0.31, "floor": 0.51 }, { "measure": "enemies downed", "people": [ 0, 0, 1 ], "pilot": [ 0, 0, 1 ], "distance": 0.1, "floor": 0.5 }, { "measure": "fired a missile", "people": [ 0 ], "pilot": [ 0 ], "distance": 0, "floor": 0 }
+   ],
+   "habits": [ { "measure": "died", "people": [ 0.09 ], "pilot": [ 0.13 ], "distance": 0.14, "floor": 0.42 }, { "measure": "sidestep share", "people": [ 0.17, 0.26, 0.45 ], "pilot": [ 0.36, 0.47, 0.59 ], "distance": 0.55, "floor": 0.48 }, { "measure": "boost share", "people": [ 0, 0, 0.06 ], "pilot": [ 0, 0, 0 ], "distance": 0.23, "floor": 0.47 }, { "measure": "mean speed", "people": [ 147.4, 226.3, 323.8 ], "pilot": [ 173, 251.4, 311 ], "distance": 0.33, "floor": 0.48 }, { "measure": "mean range", "people": [ 1243, 1659, 2360 ], "pilot": [ 898, 1240, 1880 ], "distance": 0.57, "floor": 0.5 }, { "measure": "nearest", "people": [ 86, 243, 1195 ], "pilot": [ 78, 126, 467 ], "distance": 0.41, "floor": 0.56 }, { "measure": "hit something", "people": [ 0.09 ], "pilot": [ 0.08 ], "distance": 0.03, "floor": 0.52 }, { "measure": "changed power", "people": [ 0.06 ], "pilot": [ 0 ], "distance": 0.25, "floor": 0.5 }
+   ],
+   "hulls": { "aurora": { "fights": 18, "distance": 1.3, "floor": 0.4 }
+   }
+  },
+  {
+   "name": "y5",
+   "part": "fit",
+   "version": "3bac65f344",
+   "player": "fighter",
+   "able": "clock,condition,repair,sidestep,collision,radar,pace,missile,beam,range,aim",
+   "seeds": 1,
+   "fights": 33,
+   "flown": 33,
+   "counted": 23,
+   "noShot": 5,
+   "tooShort": 5,
+   "distance": 0.28,
+   "floor": 0.29,
+   "lost": { "people": 0.091, "pilot": 0.167
+   },
+   "measures": [ { "measure": "seconds", "people": [ 12.2, 16.7, 25.9 ], "pilot": [ 14.2, 21, 30.7 ], "distance": 0.33, "floor": 0.53 }, { "measure": "health lost", "people": [ 0.02, 0.13, 0.3 ], "pilot": [ 0.22, 0.36, 0.72 ], "distance": 0.58, "floor": 0.47 }, { "measure": "hit share", "people": [ 0.46, 0.69, 0.88 ], "pilot": [ 0.39, 0.5, 0.67 ], "distance": 0.42, "floor": 0.51 }, { "measure": "enemies downed", "people": [ 0, 0, 1 ], "pilot": [ 0, 0, 1 ], "distance": 0.07, "floor": 0.5 }, { "measure": "fired a missile", "people": [ 0 ], "pilot": [ 0 ], "distance": 0, "floor": 0 }
+   ],
+   "habits": [ { "measure": "died", "people": [ 0.09 ], "pilot": [ 0.13 ], "distance": 0.14, "floor": 0.42 }, { "measure": "sidestep share", "people": [ 0.17, 0.26, 0.45 ], "pilot": [ 0.34, 0.47, 0.59 ], "distance": 0.72, "floor": 0.48 }, { "measure": "boost share", "people": [ 0, 0, 0.06 ], "pilot": [ 0, 0, 0.06 ], "distance": 0.24, "floor": 0.47 }, { "measure": "mean speed", "people": [ 147.4, 226.3, 323.8 ], "pilot": [ 131.7, 209.6, 293.8 ], "distance": 0.27, "floor": 0.48 }, { "measure": "mean range", "people": [ 1243, 1659, 2360 ], "pilot": [ 1201, 1610, 1901 ], "distance": 0.45, "floor": 0.5 }, { "measure": "nearest", "people": [ 86, 243, 1195 ], "pilot": [ 75, 122, 638 ], "distance": 0.31, "floor": 0.56 }, { "measure": "hit something", "people": [ 0.09 ], "pilot": [ 0.09 ], "distance": 0, "floor": 0.52 }, { "measure": "changed power", "people": [ 0.06 ], "pilot": [ 0 ], "distance": 0.25, "floor": 0.5 }
+   ],
+   "hulls": { "aurora": { "fights": 18, "distance": 0.83, "floor": 0.4 }
+   }
+  },
+  {
+   "name": "y4",
+   "part": "fit",
+   "version": "fbbd94f344",
+   "player": "fighter",
+   "able": "clock,condition,repair,sidestep,collision,radar,pace,missile,beam,range,aim",
+   "seeds": 2,
+   "fights": 33,
+   "flown": 66,
+   "counted": 55,
+   "noShot": 2,
+   "tooShort": 9,
+   "distance": 0.29,
+   "floor": 0.29,
+   "lost": { "people": 0.091, "pilot": 0.123
+   },
+   "measures": [ { "measure": "seconds", "people": [ 12.2, 16.7, 25.9 ], "pilot": [ 16.3, 24, 35.4 ], "distance": 0.5, "floor": 0.53 }, { "measure": "health lost", "people": [ 0.02, 0.13, 0.3 ], "pilot": [ 0.16, 0.36, 0.6 ], "distance": 0.48, "floor": 0.47 }, { "measure": "hit share", "people": [ 0.46, 0.69, 0.88 ], "pilot": [ 0.42, 0.56, 0.83 ], "distance": 0.33, "floor": 0.51 }, { "measure": "enemies downed", "people": [ 0, 0, 1 ], "pilot": [ 0, 0.5, 1 ], "distance": 0.15, "floor": 0.5 }, { "measure": "fired a missile", "people": [ 0 ], "pilot": [ 0 ], "distance": 0, "floor": 0 }
+   ],
+   "habits": [ { "measure": "died", "people": [ 0.09 ], "pilot": [ 0.09 ], "distance": 0, "floor": 0.42 }, { "measure": "sidestep share", "people": [ 0.17, 0.26, 0.45 ], "pilot": [ 0.37, 0.44, 0.57 ], "distance": 0.59, "floor": 0.48 }, { "measure": "boost share", "people": [ 0, 0, 0.06 ], "pilot": [ 0, 0, 0.09 ], "distance": 0.23, "floor": 0.47 }, { "measure": "mean speed", "people": [ 147.4, 226.3, 323.8 ], "pilot": [ 155.2, 207, 302.6 ], "distance": 0.23, "floor": 0.48 }, { "measure": "mean range", "people": [ 1243, 1659, 2360 ], "pilot": [ 1093, 1385, 1742 ], "distance": 0.52, "floor": 0.5 }, { "measure": "nearest", "people": [ 86, 243, 1195 ], "pilot": [ 85, 176, 434 ], "distance": 0.36, "floor": 0.56 }, { "measure": "hit something", "people": [ 0.09 ], "pilot": [ 0.02 ], "distance": 0.24, "floor": 0.52 }, { "measure": "changed power", "people": [ 0.06 ], "pilot": [ 0 ], "distance": 0.25, "floor": 0.5 }
+   ],
+   "hulls": { "aurora": { "fights": 18, "distance": 0.78, "floor": 0.4 }
+   }
+  },
+  {
+   "name": "y6-nobeam",
+   "part": "fit",
+   "version": "3bac65f344",
+   "player": "fighter",
+   "able": "clock,condition,repair,sidestep,collision,radar,pace,missile,range,aim",
+   "seeds": 1,
+   "fights": 33,
+   "flown": 33,
+   "counted": 23,
+   "noShot": 4,
+   "tooShort": 6,
+   "distance": 0.29,
+   "floor": 0.29,
+   "lost": { "people": 0.091, "pilot": 0.167
+   },
+   "measures": [ { "measure": "seconds", "people": [ 12.2, 16.7, 25.9 ], "pilot": [ 12.5, 19.8, 27.4 ], "distance": 0.22, "floor": 0.53 }, { "measure": "health lost", "people": [ 0.02, 0.13, 0.3 ], "pilot": [ 0.25, 0.36, 0.78 ], "distance": 0.58, "floor": 0.47 }, { "measure": "hit share", "people": [ 0.46, 0.69, 0.88 ], "pilot": [ 0.41, 0.54, 0.69 ], "distance": 0.36, "floor": 0.51 }, { "measure": "enemies downed", "people": [ 0, 0, 1 ], "pilot": [ 0, 0.5, 1 ], "distance": 0.31, "floor": 0.5 }, { "measure": "fired a missile", "people": [ 0 ], "pilot": [ 0 ], "distance": 0, "floor": 0 }
+   ],
+   "habits": [ { "measure": "died", "people": [ 0.09 ], "pilot": [ 0.13 ], "distance": 0.14, "floor": 0.42 }, { "measure": "sidestep share", "people": [ 0.17, 0.26, 0.45 ], "pilot": [ 0.26, 0.43, 0.59 ], "distance": 0.53, "floor": 0.48 }, { "measure": "boost share", "people": [ 0, 0, 0.06 ], "pilot": [ 0, 0, 0.12 ], "distance": 0.23, "floor": 0.47 }, { "measure": "mean speed", "people": [ 147.4, 226.3, 323.8 ], "pilot": [ 132.4, 181.3, 291.5 ], "distance": 0.31, "floor": 0.48 }, { "measure": "mean range", "people": [ 1243, 1659, 2360 ], "pilot": [ 1178, 1610, 1907 ], "distance": 0.45, "floor": 0.5 }, { "measure": "nearest", "people": [ 86, 243, 1195 ], "pilot": [ 75, 130, 638 ], "distance": 0.31, "floor": 0.56 }, { "measure": "hit something", "people": [ 0.09 ], "pilot": [ 0.13 ], "distance": 0.14, "floor": 0.52 }, { "measure": "changed power", "people": [ 0.06 ], "pilot": [ 0 ], "distance": 0.25, "floor": 0.5 }
+   ],
+   "hulls": { "aurora": { "fights": 18, "distance": 0.85, "floor": 0.4 }
+   }
+  },
+  {
+   "name": "c-noturn",
+   "part": "fit",
+   "version": "8a09aef344",
+   "player": "fighter",
+   "able": "clock,condition,repair,sidestep,collision,radar,pace,missile,range,aim",
+   "seeds": 1,
+   "fights": 33,
+   "flown": 33,
+   "counted": 24,
+   "noShot": 3,
+   "tooShort": 6,
+   "distance": 0.43,
+   "floor": 0.29,
+   "lost": { "people": 0.091, "pilot": 0.24
+   },
+   "measures": [ { "measure": "seconds", "people": [ 12.2, 16.7, 25.9 ], "pilot": [ 19.3, 30.8, 42.1 ], "distance": 0.96, "floor": 0.53 }, { "measure": "health lost", "people": [ 0.02, 0.13, 0.3 ], "pilot": [ 0.28, 0.46, 0.94 ], "distance": 0.7, "floor": 0.47 }, { "measure": "hit share", "people": [ 0.46, 0.69, 0.88 ], "pilot": [ 0.33, 0.58, 0.83 ], "distance": 0.3, "floor": 0.51 }, { "measure": "enemies downed", "people": [ 0, 0, 1 ], "pilot": [ 0, 0, 0.5 ], "distance": 0.2, "floor": 0.5 }, { "measure": "fired a missile", "people": [ 0 ], "pilot": [ 0 ], "distance": 0, "floor": 0 }
+   ],
+   "habits": [ { "measure": "died", "people": [ 0.09 ], "pilot": [ 0.21 ], "distance": 0.42, "floor": 0.42 }, { "measure": "sidestep share", "people": [ 0.17, 0.26, 0.45 ], "pilot": [ 0.38, 0.46, 0.56 ], "distance": 0.67, "floor": 0.48 }, { "measure": "boost share", "people": [ 0, 0, 0.06 ], "pilot": [ 0, 0, 0 ], "distance": 0.25, "floor": 0.47 }, { "measure": "mean speed", "people": [ 147.4, 226.3, 323.8 ], "pilot": [ 201.4, 256.5, 362 ], "distance": 0.27, "floor": 0.48 }, { "measure": "mean range", "people": [ 1243, 1659, 2360 ], "pilot": [ 962, 1362, 1901 ], "distance": 0.57, "floor": 0.5 }, { "measure": "nearest", "people": [ 86, 243, 1195 ], "pilot": [ 66, 106, 338 ], "distance": 0.4, "floor": 0.56 }, { "measure": "hit something", "people": [ 0.09 ], "pilot": [ 0.08 ], "distance": 0.03, "floor": 0.52 }, { "measure": "changed power", "people": [ 0.06 ], "pilot": [ 0 ], "distance": 0.25, "floor": 0.5 }
+   ],
+   "hulls": { "aurora": { "fights": 18, "distance": 0.9, "floor": 0.4 }
+   }
+  },
+  {
+   "name": "c1",
+   "part": "fit",
+   "version": "fbbd94f344",
+   "player": "fighter",
+   "able": "clock,condition,repair,sidestep,collision,radar,pace,missile,range,aim",
+   "seeds": 3,
+   "fights": 33,
+   "flown": 99,
+   "counted": 74,
+   "noShot": 7,
+   "tooShort": 18,
+   "distance": 0.33,
+   "floor": 0.29,
+   "lost": { "people": 0.091, "pilot": 0.156
+   },
+   "measures": [ { "measure": "seconds", "people": [ 12.2, 16.7, 25.9 ], "pilot": [ 15.5, 22.5, 31.4 ], "distance": 0.36, "floor": 0.53 }, { "measure": "health lost", "people": [ 0.02, 0.13, 0.3 ], "pilot": [ 0.23, 0.41, 0.63 ], "distance": 0.59, "floor": 0.47 }, { "measure": "hit share", "people": [ 0.46, 0.69, 0.88 ], "pilot": [ 0.42, 0.55, 0.71 ], "distance": 0.4, "floor": 0.51 }, { "measure": "enemies downed", "people": [ 0, 0, 1 ], "pilot": [ 0, 0.5, 1 ], "distance": 0.29, "floor": 0.5 }, { "measure": "fired a missile", "people": [ 0 ], "pilot": [ 0 ], "distance": 0, "floor": 0 }
+   ],
+   "habits": [ { "measure": "died", "people": [ 0.09 ], "pilot": [ 0.12 ], "distance": 0.1, "floor": 0.42 }, { "measure": "sidestep share", "people": [ 0.17, 0.26, 0.45 ], "pilot": [ 0.36, 0.46, 0.55 ], "distance": 0.6, "floor": 0.48 }, { "measure": "boost share", "people": [ 0, 0, 0.06 ], "pilot": [ 0, 0, 0 ], "distance": 0.24, "floor": 0.47 }, { "measure": "mean speed", "people": [ 147.4, 226.3, 323.8 ], "pilot": [ 130.2, 186.6, 269.5 ], "distance": 0.33, "floor": 0.48 }, { "measure": "mean range", "people": [ 1243, 1659, 2360 ], "pilot": [ 923, 1333, 1821 ], "distance": 0.55, "floor": 0.5 }, { "measure": "nearest", "people": [ 86, 243, 1195 ], "pilot": [ 83, 163, 488 ], "distance": 0.35, "floor": 0.56 }, { "measure": "hit something", "people": [ 0.09 ], "pilot": [ 0.18 ], "distance": 0.31, "floor": 0.52 }, { "measure": "changed power", "people": [ 0.06 ], "pilot": [ 0 ], "distance": 0.25, "floor": 0.5 }
+   ],
+   "hulls": { "aurora": { "fights": 18, "distance": 0.95, "floor": 0.4 }
+   }
+  },
+  {
+   "name": "c-nosize",
+   "part": "fit",
+   "version": "7f9ba3f344",
+   "player": "fighter",
+   "able": "clock,condition,repair,sidestep,collision,radar,pace,missile,range,aim",
+   "seeds": 1,
+   "fights": 33,
+   "flown": 33,
+   "counted": 23,
+   "noShot": 5,
+   "tooShort": 5,
+   "distance": 0.33,
+   "floor": 0.29,
+   "lost": { "people": 0.091, "pilot": 0.125
+   },
+   "measures": [ { "measure": "seconds", "people": [ 12.2, 16.7, 25.9 ], "pilot": [ 13.8, 20.5, 24.6 ], "distance": 0.21, "floor": 0.53 }, { "measure": "health lost", "people": [ 0.02, 0.13, 0.3 ], "pilot": [ 0.25, 0.33, 0.72 ], "distance": 0.57, "floor": 0.47 }, { "measure": "hit share", "people": [ 0.46, 0.69, 0.88 ], "pilot": [ 0.41, 0.5, 0.69 ], "distance": 0.4, "floor": 0.51 }, { "measure": "enemies downed", "people": [ 0, 0, 1 ], "pilot": [ 0, 0.5, 1 ], "distance": 0.46, "floor": 0.5 }, { "measure": "fired a missile", "people": [ 0 ], "pilot": [ 0 ], "distance": 0, "floor": 0 }
+   ],
+   "habits": [ { "measure": "died", "people": [ 0.09 ], "pilot": [ 0.09 ], "distance": 0, "floor": 0.42 }, { "measure": "sidestep share", "people": [ 0.17, 0.26, 0.45 ], "pilot": [ 0.36, 0.51, 0.59 ], "distance": 0.72, "floor": 0.48 }, { "measure": "boost share", "people": [ 0, 0, 0.06 ], "pilot": [ 0, 0, 0.01 ], "distance": 0.24, "floor": 0.47 }, { "measure": "mean speed", "people": [ 147.4, 226.3, 323.8 ], "pilot": [ 136.1, 204.3, 273.4 ], "distance": 0.31, "floor": 0.48 }, { "measure": "mean range", "people": [ 1243, 1659, 2360 ], "pilot": [ 1043, 1336, 1901 ], "distance": 0.5, "floor": 0.5 }, { "measure": "nearest", "people": [ 86, 243, 1195 ], "pilot": [ 69, 191, 673 ], "distance": 0.29, "floor": 0.56 }, { "measure": "hit something", "people": [ 0.09 ], "pilot": [ 0.09 ], "distance": 0, "floor": 0.52 }, { "measure": "changed power", "people": [ 0.06 ], "pilot": [ 0 ], "distance": 0.25, "floor": 0.5 }
+   ],
+   "hulls": { "aurora": { "fights": 18, "distance": 0.92, "floor": 0.4 }
+   }
+  },
+  {
+   "name": "y3-s2",
+   "part": "fit",
+   "version": "1a4a02f344",
+   "player": "fighter",
+   "able": "clock,condition,repair,sidestep,collision,radar,pace,missile,beam,range,aim",
+   "seeds": 1,
+   "fights": 33,
+   "flown": 33,
+   "counted": 26,
+   "noShot": 1,
+   "tooShort": 6,
+   "distance": 0.33,
+   "floor": 0.29,
+   "lost": { "people": 0.091, "pilot": 0.111
+   },
+   "measures": [ { "measure": "seconds", "people": [ 12.2, 16.7, 25.9 ], "pilot": [ 14.2, 26.9, 32.1 ], "distance": 0.45, "floor": 0.53 }, { "measure": "health lost", "people": [ 0.02, 0.13, 0.3 ], "pilot": [ 0.22, 0.54, 0.76 ], "distance": 0.66, "floor": 0.47 }, { "measure": "hit share", "people": [ 0.46, 0.69, 0.88 ], "pilot": [ 0.5, 0.63, 0.73 ], "distance": 0.32, "floor": 0.51 }, { "measure": "enemies downed", "people": [ 0, 0, 1 ], "pilot": [ 0, 0, 0.5 ], "distance": 0.2, "floor": 0.5 }, { "measure": "fired a missile", "people": [ 0 ], "pilot": [ 0 ], "distance": 0, "floor": 0 }
+   ],
+   "habits": [ { "measure": "died", "people": [ 0.09 ], "pilot": [ 0.08 ], "distance": 0.03, "floor": 0.42 }, { "measure": "sidestep share", "people": [ 0.17, 0.26, 0.45 ], "pilot": [ 0.36, 0.42, 0.51 ], "distance": 0.59, "floor": 0.48 }, { "measure": "boost share", "people": [ 0, 0, 0.06 ], "pilot": [ 0, 0, 0.13 ], "distance": 0.24, "floor": 0.47 }, { "measure": "mean speed", "people": [ 147.4, 226.3, 323.8 ], "pilot": [ 179, 238.3, 317.6 ], "distance": 0.26, "floor": 0.48 }, { "measure": "mean range", "people": [ 1243, 1659, 2360 ], "pilot": [ 773, 1358, 1740 ], "distance": 0.59, "floor": 0.5 }, { "measure": "nearest", "people": [ 86, 243, 1195 ], "pilot": [ 74, 96, 262 ], "distance": 0.44, "floor": 0.56 }, { "measure": "hit something", "people": [ 0.09 ], "pilot": [ 0.12 ], "distance": 0.1, "floor": 0.52 }, { "measure": "changed power", "people": [ 0.06 ], "pilot": [ 0 ], "distance": 0.25, "floor": 0.5 }
+   ],
+   "hulls": { "aurora": { "fights": 18, "distance": 0.92, "floor": 0.4 }
+   }
+  },
+  {
+   "name": "y3-s3",
+   "part": "fit",
+   "version": "1a4a02f344",
+   "player": "fighter",
+   "able": "clock,condition,repair,sidestep,collision,radar,pace,missile,beam,range,aim",
+   "seeds": 1,
+   "fights": 33,
+   "flown": 33,
+   "counted": 25,
+   "noShot": 3,
+   "tooShort": 5,
+   "distance": 0.51,
+   "floor": 0.29,
+   "lost": { "people": 0.091, "pilot": 0.154
+   },
+   "measures": [ { "measure": "seconds", "people": [ 12.2, 16.7, 25.9 ], "pilot": [ 17.9, 28.1, 40.7 ], "distance": 1.19, "floor": 0.53 }, { "measure": "health lost", "people": [ 0.02, 0.13, 0.3 ], "pilot": [ 0.3, 0.49, 1.05 ], "distance": 0.79, "floor": 0.47 }, { "measure": "hit share", "people": [ 0.46, 0.69, 0.88 ], "pilot": [ 0.37, 0.5, 0.67 ], "distance": 0.52, "floor": 0.51 }, { "measure": "enemies downed", "people": [ 0, 0, 1 ], "pilot": [ 0, 0, 1 ], "distance": 0.07, "floor": 0.5 }, { "measure": "fired a missile", "people": [ 0 ], "pilot": [ 0 ], "distance": 0, "floor": 0 }
+   ],
+   "habits": [ { "measure": "died", "people": [ 0.09 ], "pilot": [ 0.12 ], "distance": 0.1, "floor": 0.42 }, { "measure": "sidestep share", "people": [ 0.17, 0.26, 0.45 ], "pilot": [ 0.35, 0.45, 0.55 ], "distance": 0.66, "floor": 0.48 }, { "measure": "boost share", "people": [ 0, 0, 0.06 ], "pilot": [ 0, 0, 0.11 ], "distance": 0.23, "floor": 0.47 }, { "measure": "mean speed", "people": [ 147.4, 226.3, 323.8 ], "pilot": [ 172.4, 229, 270.1 ], "distance": 0.27, "floor": 0.48 }, { "measure": "mean range", "people": [ 1243, 1659, 2360 ], "pilot": [ 1101, 1411, 1866 ], "distance": 0.54, "floor": 0.5 }, { "measure": "nearest", "people": [ 86, 243, 1195 ], "pilot": [ 74, 121, 399 ], "distance": 0.44, "floor": 0.56 }, { "measure": "hit something", "people": [ 0.09 ], "pilot": [ 0.08 ], "distance": 0.03, "floor": 0.52 }, { "measure": "changed power", "people": [ 0.06 ], "pilot": [ 0 ], "distance": 0.25, "floor": 0.5 }
+   ],
+   "hulls": { "aurora": { "fights": 18, "distance": 2, "floor": 0.4 }
+   }
+  },
+  {
+   "name": "look-1",
+   "part": "held",
+   "version": "e06ec58cfc",
+   "player": "fighter",
+   "able": "all",
+   "seeds": 3,
+   "fights": 26,
+   "flown": 78,
+   "counted": 65,
+   "noShot": 4,
+   "tooShort": 9,
+   "distance": 0.4,
+   "floor": 0.33,
+   "measures": [ { "measure": "hit share", "people": [ 0.5, 0.71, 0.9 ], "pilot": [ 0.46, 0.56, 0.7 ], "distance": 0.64, "floor": 0.64 }, { "measure": "main gun a second", "people": [ 0.33, 0.63, 0.78 ], "pilot": [ 0.34, 0.52, 0.72 ], "distance": 0.32, "floor": 0.57 }, { "measure": "fired a missile", "people": [ 0 ], "pilot": [ 0 ], "distance": 0, "floor": 0 }, { "measure": "sidestep share", "people": [ 0.07, 0.22, 0.42 ], "pilot": [ 0.24, 0.41, 0.5 ], "distance": 0.58, "floor": 0.57 }, { "measure": "boost share", "people": [ 0, 0, 0 ], "pilot": [ 0, 0, 0 ], "distance": 0.23, "floor": 0.52 }, { "measure": "mean speed", "people": [ 133, 173.4, 284.5 ], "pilot": [ 136.8, 198.7, 244.3 ], "distance": 0.25, "floor": 0.58 }, { "measure": "mean range", "people": [ 1102, 1613, 2356 ], "pilot": [ 982, 1177, 1568 ], "distance": 0.53, "floor": 0.59 }, { "measure": "nearest", "people": [ 134, 179, 458 ], "pilot": [ 77, 102, 189 ], "distance": 0.51, "floor": 0.53 }, { "measure": "hit something", "people": [ 0.08 ], "pilot": [ 0.22 ], "distance": 0.53, "floor": 0.56 }, { "measure": "changed power", "people": [ 0.12 ], "pilot": [ 0 ], "distance": 0.38, "floor": 0.59 }
+   ],
+   "difficulty": { "fights": 9, "verdict": "not enough data"
+   },
+   "hulls": { "aurora": { "fights": 16, "distance": 0.53, "floor": 0.4 }
+   }
+  },
+  {
+   "name": "g1",
+   "part": "fit",
+   "version": "20382513ed",
+   "player": "fighter",
+   "able": "all",
+   "seeds": 3,
+   "fights": 33,
+   "flown": 99,
+   "counted": 80,
+   "noShot": 6,
+   "tooShort": 13,
+   "distance": 0.32,
+   "floor": 0.29,
+   "measures": [ { "measure": "hit share", "people": [ 0.46, 0.69, 0.88 ], "pilot": [ 0.36, 0.45, 0.67 ], "distance": 0.49, "floor": 0.5 }, { "measure": "main gun a second", "people": [ 0.42, 0.67, 0.99 ], "pilot": [ 0.16, 0.71, 1.13 ], "distance": 0.37, "floor": 0.52 }, { "measure": "fired a missile", "people": [ 0 ], "pilot": [ 0 ], "distance": 0, "floor": 0 }, { "measure": "sidestep share", "people": [ 0.17, 0.26, 0.45 ], "pilot": [ 0.36, 0.44, 0.53 ], "distance": 0.55, "floor": 0.48 }, { "measure": "boost share", "people": [ 0, 0, 0.06 ], "pilot": [ 0, 0, 0.01 ], "distance": 0.24, "floor": 0.52 }, { "measure": "mean speed", "people": [ 147.4, 226.3, 323.8 ], "pilot": [ 136.1, 214.9, 292.5 ], "distance": 0.26, "floor": 0.54 }, { "measure": "mean range", "people": [ 1243, 1659, 2360 ], "pilot": [ 979, 1294, 1689 ], "distance": 0.62, "floor": 0.51 }, { "measure": "nearest", "people": [ 86, 243, 1195 ], "pilot": [ 84, 160, 429 ], "distance": 0.41, "floor": 0.5 }, { "measure": "hit something", "people": [ 0.09 ], "pilot": [ 0.08 ], "distance": 0.03, "floor": 0.52 }, { "measure": "changed power", "people": [ 0.06 ], "pilot": [ 0 ], "distance": 0.25, "floor": 0.5 }
+   ],
+   "difficulty": { "fights": 14, "verdict": "not enough data"
+   },
+   "hulls": { "aurora": { "fights": 18, "distance": 0.62, "floor": 0.35 }
+   }
+  },
+  {
+   "name": "g2",
+   "part": "fit",
+   "version": "8028e713ed",
+   "player": "fighter",
+   "able": "all",
+   "seeds": 3,
+   "fights": 33,
+   "flown": 99,
+   "counted": 78,
+   "noShot": 6,
+   "tooShort": 15,
+   "distance": 0.44,
+   "floor": 0.29,
+   "measures": [ { "measure": "hit share", "people": [ 0.46, 0.69, 0.88 ], "pilot": [ 0.38, 0.5, 0.75 ], "distance": 0.35, "floor": 0.5 }, { "measure": "main gun a second", "people": [ 0.42, 0.67, 0.99 ], "pilot": [ 0.14, 0.31, 0.66 ], "distance": 0.55, "floor": 0.52 }, { "measure": "fired a missile", "people": [ 0 ], "pilot": [ 0 ], "distance": 0, "floor": 0 }, { "measure": "sidestep share", "people": [ 0.17, 0.26, 0.45 ], "pilot": [ 0.41, 0.46, 0.52 ], "distance": 0.64, "floor": 0.48 }, { "measure": "boost share", "people": [ 0, 0, 0.06 ], "pilot": [ 0, 0, 0.13 ], "distance": 0.24, "floor": 0.52 }, { "measure": "mean speed", "people": [ 147.4, 226.3, 323.8 ], "pilot": [ 195.7, 241.4, 319.7 ], "distance": 0.31, "floor": 0.54 }, { "measure": "mean range", "people": [ 1243, 1659, 2360 ], "pilot": [ 743, 1137, 1689 ], "distance": 0.72, "floor": 0.51 }, { "measure": "nearest", "people": [ 86, 243, 1195 ], "pilot": [ 43, 79, 199 ], "distance": 0.51, "floor": 0.5 }, { "measure": "hit something", "people": [ 0.09 ], "pilot": [ 0.32 ], "distance": 0.8, "floor": 0.52 }, { "measure": "changed power", "people": [ 0.06 ], "pilot": [ 0 ], "distance": 0.25, "floor": 0.5 }
+   ],
+   "difficulty": { "fights": 14, "verdict": "not enough data"
+   },
+   "hulls": { "aurora": { "fights": 18, "distance": 0.71, "floor": 0.35 }
+   }
+  },
+  {
+   "name": "g6",
+   "part": "fit",
+   "version": "f600ad13ed",
+   "player": "fighter",
+   "able": "all",
+   "seeds": 3,
+   "fights": 33,
+   "flown": 99,
+   "counted": 73,
+   "noShot": 6,
+   "tooShort": 20,
+   "distance": 0.41,
+   "floor": 0.29,
+   "measures": [ { "measure": "hit share", "people": [ 0.46, 0.69, 0.88 ], "pilot": [ 0.6, 0.8, 0.94 ], "distance": 0.46, "floor": 0.5 }, { "measure": "main gun a second", "people": [ 0.42, 0.67, 0.99 ], "pilot": [ 0.12, 0.33, 0.61 ], "distance": 0.57, "floor": 0.52 }, { "measure": "fired a missile", "people": [ 0 ], "pilot": [ 0 ], "distance": 0, "floor": 0 }, { "measure": "sidestep share", "people": [ 0.17, 0.26, 0.45 ], "pilot": [ 0.36, 0.45, 0.56 ], "distance": 0.58, "floor": 0.48 }, { "measure": "boost share", "people": [ 0, 0, 0.06 ], "pilot": [ 0, 0, 0 ], "distance": 0.22, "floor": 0.52 }, { "measure": "mean speed", "people": [ 147.4, 226.3, 323.8 ], "pilot": [ 135.8, 235.5, 355.4 ], "distance": 0.19, "floor": 0.54 }, { "measure": "mean range", "people": [ 1243, 1659, 2360 ], "pilot": [ 804, 1172, 1581 ], "distance": 0.71, "floor": 0.51 }, { "measure": "nearest", "people": [ 86, 243, 1195 ], "pilot": [ 51, 98, 305 ], "distance": 0.42, "floor": 0.5 }, { "measure": "hit something", "people": [ 0.09 ], "pilot": [ 0.29 ], "distance": 0.7, "floor": 0.52 }, { "measure": "changed power", "people": [ 0.06 ], "pilot": [ 0 ], "distance": 0.25, "floor": 0.5 }
+   ],
+   "difficulty": { "fights": 14, "verdict": "not enough data"
+   },
+   "hulls": { "aurora": { "fights": 18, "distance": 0.6, "floor": 0.35 }
+   }
+  },
+  {
+   "name": "g9",
+   "part": "fit",
+   "version": "ec2dc913ed",
+   "player": "fighter",
+   "able": "all",
+   "seeds": 3,
+   "fights": 33,
+   "flown": 99,
+   "counted": 76,
+   "noShot": 2,
+   "tooShort": 21,
+   "distance": 0.31,
+   "floor": 0.29,
+   "measures": [ { "measure": "hit share", "people": [ 0.46, 0.69, 0.88 ], "pilot": [ 0.65, 0.77, 0.88 ], "distance": 0.44, "floor": 0.5 }, { "measure": "main gun a second", "people": [ 0.42, 0.67, 0.99 ], "pilot": [ 0.21, 0.51, 0.98 ], "distance": 0.34, "floor": 0.52 }, { "measure": "fired a missile", "people": [ 0 ], "pilot": [ 0 ], "distance": 0, "floor": 0 }, { "measure": "sidestep share", "people": [ 0.17, 0.26, 0.45 ], "pilot": [ 0.25, 0.35, 0.52 ], "distance": 0.34, "floor": 0.48 }, { "measure": "boost share", "people": [ 0, 0, 0.06 ], "pilot": [ 0, 0, 0 ], "distance": 0.23, "floor": 0.52 }, { "measure": "mean speed", "people": [ 147.4, 226.3, 323.8 ], "pilot": [ 139.4, 214.9, 279.1 ], "distance": 0.26, "floor": 0.54 }, { "measure": "mean range", "people": [ 1243, 1659, 2360 ], "pilot": [ 800, 1119, 1659 ], "distance": 0.7, "floor": 0.51 }, { "measure": "nearest", "people": [ 86, 243, 1195 ], "pilot": [ 58, 116, 267 ], "distance": 0.45, "floor": 0.5 }, { "measure": "hit something", "people": [ 0.09 ], "pilot": [ 0.12 ], "distance": 0.1, "floor": 0.52 }, { "measure": "changed power", "people": [ 0.06 ], "pilot": [ 0 ], "distance": 0.25, "floor": 0.5 }
+   ],
+   "difficulty": { "fights": 14, "verdict": "not enough data"
+   },
+   "hulls": { "aurora": { "fights": 18, "distance": 0.42, "floor": 0.35 }
+   }
+  },
+  {
+   "name": "g10",
+   "part": "fit",
+   "version": "3e11df13ed",
+   "player": "fighter",
+   "able": "all",
+   "seeds": 3,
+   "fights": 33,
+   "flown": 99,
+   "counted": 78,
+   "noShot": 5,
+   "tooShort": 16,
+   "distance": 0.34,
+   "floor": 0.29,
+   "measures": [ { "measure": "hit share", "people": [ 0.46, 0.69, 0.88 ], "pilot": [ 0.61, 0.76, 0.88 ], "distance": 0.37, "floor": 0.5 }, { "measure": "main gun a second", "people": [ 0.42, 0.67, 0.99 ], "pilot": [ 0.31, 0.52, 0.95 ], "distance": 0.26, "floor": 0.52 }, { "measure": "fired a missile", "people": [ 0 ], "pilot": [ 0 ], "distance": 0, "floor": 0 }, { "measure": "sidestep share", "people": [ 0.17, 0.26, 0.45 ], "pilot": [ 0.18, 0.27, 0.35 ], "distance": 0.27, "floor": 0.48 }, { "measure": "boost share", "people": [ 0, 0, 0.06 ], "pilot": [ 0, 0, 0 ], "distance": 0.35, "floor": 0.52 }, { "measure": "mean speed", "people": [ 147.4, 226.3, 323.8 ], "pilot": [ 125.7, 153.2, 228.5 ], "distance": 0.44, "floor": 0.54 }, { "measure": "mean range", "people": [ 1243, 1659, 2360 ], "pilot": [ 784, 1074, 1575 ], "distance": 0.75, "floor": 0.51 }, { "measure": "nearest", "people": [ 86, 243, 1195 ], "pilot": [ 51, 83, 217 ], "distance": 0.44, "floor": 0.5 }, { "measure": "hit something", "people": [ 0.09 ], "pilot": [ 0.18 ], "distance": 0.31, "floor": 0.52 }, { "measure": "changed power", "people": [ 0.06 ], "pilot": [ 0 ], "distance": 0.25, "floor": 0.5 }
+   ],
+   "difficulty": { "fights": 14, "verdict": "not enough data"
+   },
+   "hulls": { "aurora": { "fights": 18, "distance": 0.37, "floor": 0.35 }
+   }
+  },
+  {
+   "name": "g12",
+   "part": "fit",
+   "version": "1a38dfad64",
+   "player": "fighter",
+   "able": "all",
+   "seeds": 3,
+   "fights": 33,
+   "flown": 99,
+   "counted": 72,
+   "noShot": 4,
+   "tooShort": 23,
+   "distance": 0.33,
+   "floor": 0.29,
+   "measures": [ { "measure": "hit share", "people": [ 0.46, 0.69, 0.88 ], "pilot": [ 0.63, 0.75, 0.91 ], "distance": 0.4, "floor": 0.5 }, { "measure": "main gun a second", "people": [ 0.42, 0.67, 0.99 ], "pilot": [ 0.47, 0.88, 1.26 ], "distance": 0.4, "floor": 0.52 }, { "measure": "second gun a minute", "people": [ 0, 0, 5 ], "pilot": [ 0, 2.03, 6.86 ], "distance": 0.34, "floor": 0.53 }, { "measure": "fired a missile", "people": [ 0 ], "pilot": [ 0 ], "distance": 0, "floor": 0 }, { "measure": "sidestep share", "people": [ 0.17, 0.26, 0.45 ], "pilot": [ 0.09, 0.18, 0.26 ], "distance": 0.6, "floor": 0.51 }, { "measure": "boost share", "people": [ 0, 0, 0.06 ], "pilot": [ 0, 0, 0 ], "distance": 0.35, "floor": 0.51 }, { "measure": "mean speed", "people": [ 147.4, 226.3, 323.8 ], "pilot": [ 151.6, 230.8, 339.5 ], "distance": 0.14, "floor": 0.5 }, { "measure": "mean range", "people": [ 1243, 1659, 2360 ], "pilot": [ 849, 1157, 1719 ], "distance": 0.62, "floor": 0.53 }, { "measure": "nearest", "people": [ 86, 243, 1195 ], "pilot": [ 71, 117, 305 ], "distance": 0.39, "floor": 0.47 }, { "measure": "hit something", "people": [ 0.09 ], "pilot": [ 0.13 ], "distance": 0.14, "floor": 0.52 }, { "measure": "changed power", "people": [ 0.06 ], "pilot": [ 0 ], "distance": 0.25, "floor": 0.5 }
+   ],
+   "difficulty": { "fights": 14, "verdict": "not enough data"
+   },
+   "hulls": { "aurora": { "fights": 18, "distance": 0.34, "floor": 0.36 }
+   }
+  },
+  {
+   "name": "g14",
+   "part": "fit",
+   "version": "37f012ad64",
+   "player": "fighter",
+   "able": "all",
+   "seeds": 3,
+   "fights": 33,
+   "flown": 99,
+   "counted": 74,
+   "noShot": 5,
+   "tooShort": 20,
+   "distance": 0.28,
+   "floor": 0.29,
+   "measures": [ { "measure": "hit share", "people": [ 0.46, 0.69, 0.88 ], "pilot": [ 0.62, 0.77, 0.88 ], "distance": 0.35, "floor": 0.5 }, { "measure": "main gun a second", "people": [ 0.42, 0.67, 0.99 ], "pilot": [ 0.38, 0.61, 0.88 ], "distance": 0.24, "floor": 0.52 }, { "measure": "second gun a minute", "people": [ 0, 0, 5 ], "pilot": [ 0, 1.89, 7.14 ], "distance": 0.43, "floor": 0.53 }, { "measure": "fired a missile", "people": [ 0 ], "pilot": [ 0 ], "distance": 0, "floor": 0 }, { "measure": "sidestep share", "people": [ 0.17, 0.26, 0.45 ], "pilot": [ 0.22, 0.35, 0.46 ], "distance": 0.26, "floor": 0.51 }, { "measure": "boost share", "people": [ 0, 0, 0.06 ], "pilot": [ 0, 0, 0 ], "distance": 0.35, "floor": 0.51 }, { "measure": "mean speed", "people": [ 147.4, 226.3, 323.8 ], "pilot": [ 146.2, 195.4, 310.2 ], "distance": 0.14, "floor": 0.5 }, { "measure": "mean range", "people": [ 1243, 1659, 2360 ], "pilot": [ 891, 1167, 1673 ], "distance": 0.67, "floor": 0.53 }, { "measure": "nearest", "people": [ 86, 243, 1195 ], "pilot": [ 74, 119, 439 ], "distance": 0.4, "floor": 0.47 }, { "measure": "hit something", "people": [ 0.09 ], "pilot": [ 0.09 ], "distance": 0, "floor": 0.52 }, { "measure": "changed power", "people": [ 0.06 ], "pilot": [ 0 ], "distance": 0.25, "floor": 0.5 }
+   ],
+   "difficulty": { "fights": 14, "verdict": "not enough data"
+   },
+   "hulls": { "aurora": { "fights": 18, "distance": 0.32, "floor": 0.36 }
+   }
+  },
+  {
+   "name": "g14b",
+   "part": "fit",
+   "version": "37f012ad64",
+   "player": "fighter",
+   "able": "all",
+   "seeds": 3,
+   "fights": 33,
+   "flown": 99,
+   "counted": 74,
+   "noShot": 4,
+   "tooShort": 21,
+   "distance": 0.28,
+   "floor": 0.29,
+   "measures": [ { "measure": "hit share", "people": [ 0.46, 0.69, 0.88 ], "pilot": [ 0.63, 0.79, 0.92 ], "distance": 0.44, "floor": 0.5 }, { "measure": "main gun a second", "people": [ 0.42, 0.67, 0.99 ], "pilot": [ 0.46, 0.71, 1.1 ], "distance": 0.21, "floor": 0.52 }, { "measure": "second gun a minute", "people": [ 0, 0, 5 ], "pilot": [ 0, 3.97, 6.09 ], "distance": 0.42, "floor": 0.53 }, { "measure": "fired a missile", "people": [ 0 ], "pilot": [ 0 ], "distance": 0, "floor": 0 }, { "measure": "sidestep share", "people": [ 0.17, 0.26, 0.45 ], "pilot": [ 0.18, 0.34, 0.46 ], "distance": 0.18, "floor": 0.51 }, { "measure": "boost share", "people": [ 0, 0, 0.06 ], "pilot": [ 0, 0, 0 ], "distance": 0.35, "floor": 0.51 }, { "measure": "mean speed", "people": [ 147.4, 226.3, 323.8 ], "pilot": [ 122.9, 201.5, 290.4 ], "distance": 0.26, "floor": 0.5 }, { "measure": "mean range", "people": [ 1243, 1659, 2360 ], "pilot": [ 932, 1503, 2044 ], "distance": 0.51, "floor": 0.53 }, { "measure": "nearest", "people": [ 86, 243, 1195 ], "pilot": [ 58, 200, 750 ], "distance": 0.3, "floor": 0.47 }, { "measure": "hit something", "people": [ 0.09 ], "pilot": [ 0.14 ], "distance": 0.17, "floor": 0.52 }, { "measure": "changed power", "people": [ 0.06 ], "pilot": [ 0 ], "distance": 0.25, "floor": 0.5 }
+   ],
+   "difficulty": { "fights": 14, "verdict": "not enough data"
+   },
+   "hulls": { "aurora": { "fights": 18, "distance": 0.31, "floor": 0.36 }
+   }
+  },
+  {
+   "name": "look2",
+   "part": "held",
+   "version": "37f012ad64",
+   "player": "fighter",
+   "able": "all",
+   "seeds": 3,
+   "fights": 26,
+   "flown": 78,
+   "counted": 61,
+   "noShot": 6,
+   "tooShort": 11,
+   "distance": 0.39,
+   "floor": 0.33,
+   "measures": [ { "measure": "hit share", "people": [ 0.5, 0.71, 0.9 ], "pilot": [ 0.64, 0.73, 0.81 ], "distance": 0.3, "floor": 0.64 }, { "measure": "main gun a second", "people": [ 0.33, 0.63, 0.78 ], "pilot": [ 0.15, 0.47, 0.64 ], "distance": 0.53, "floor": 0.57 }, { "measure": "second gun a minute", "people": [ 0, 2.73, 6.03 ], "pilot": [ 0, 3.97, 11.04 ], "distance": 0.24, "floor": 0.6 }, { "measure": "fired a missile", "people": [ 0 ], "pilot": [ 0 ], "distance": 0, "floor": 0 }, { "measure": "sidestep share", "people": [ 0.07, 0.22, 0.42 ], "pilot": [ 0.25, 0.37, 0.47 ], "distance": 0.49, "floor": 0.61 }, { "measure": "boost share", "people": [ 0, 0, 0 ], "pilot": [ 0, 0, 0 ], "distance": 0.4, "floor": 0.53 }, { "measure": "mean speed", "people": [ 133, 173.4, 284.5 ], "pilot": [ 168, 258.6, 433.8 ], "distance": 0.79, "floor": 0.58 }, { "measure": "mean range", "people": [ 1102, 1613, 2356 ], "pilot": [ 764, 1019, 1538 ], "distance": 0.65, "floor": 0.58 }, { "measure": "nearest", "people": [ 134, 179, 458 ], "pilot": [ 68, 115, 218 ], "distance": 0.34, "floor": 0.56 }, { "measure": "hit something", "people": [ 0.08 ], "pilot": [ 0.13 ], "distance": 0.19, "floor": 0.56 }, { "measure": "changed power", "people": [ 0.12 ], "pilot": [ 0 ], "distance": 0.38, "floor": 0.59 }
+   ],
+   "difficulty": { "fights": 9, "verdict": "not enough data"
+   },
+   "hulls": { "aurora": { "fights": 16, "distance": 0.46, "floor": 0.4 }
+   }
+  },
+  {
+   "name": "banked",
+   "part": "fit",
+   "version": "c82c574f79",
+   "player": "fighter",
+   "able": "all",
+   "seeds": 3,
+   "fights": 33,
+   "flown": 99,
+   "counted": 76,
+   "noShot": 5,
+   "tooShort": 18,
+   "distance": 0.35,
+   "floor": 0.29,
+   "measures": [ { "measure": "hit share", "people": [ 0.46, 0.69, 0.88 ], "pilot": [ 0.35, 0.55, 0.71 ], "distance": 0.41, "floor": 0.5 }, { "measure": "main gun a second", "people": [ 0.42, 0.67, 0.99 ], "pilot": [ 0.47, 0.73, 1.09 ], "distance": 0.27, "floor": 0.52 }, { "measure": "second gun a minute", "people": [ 0, 0, 5 ], "pilot": [ 3.14, 5.77, 8.57 ], "distance": 0.88, "floor": 0.53 }, { "measure": "fired a missile", "people": [ 0 ], "pilot": [ 0 ], "distance": 0, "floor": 0 }, { "measure": "sidestep share", "people": [ 0.17, 0.26, 0.45 ], "pilot": [ 0.35, 0.47, 0.54 ], "distance": 0.6, "floor": 0.51 }, { "measure": "boost share", "people": [ 0, 0, 0.06 ], "pilot": [ 0, 0, 0.07 ], "distance": 0.22, "floor": 0.51 }, { "measure": "mean speed", "people": [ 147.4, 226.3, 323.8 ], "pilot": [ 162.8, 218.7, 301.1 ], "distance": 0.26, "floor": 0.5 }, { "measure": "mean range", "people": [ 1243, 1659, 2360 ], "pilot": [ 1104, 1400, 1854 ], "distance": 0.49, "floor": 0.53 }, { "measure": "nearest", "people": [ 86, 243, 1195 ], "pilot": [ 82, 131, 532 ], "distance": 0.34, "floor": 0.47 }, { "measure": "hit something", "people": [ 0.09 ], "pilot": [ 0.05 ], "distance": 0.14, "floor": 0.52 }, { "measure": "changed power", "people": [ 0.06 ], "pilot": [ 0 ], "distance": 0.25, "floor": 0.5 }
+   ],
+   "difficulty": { "fights": 14, "verdict": "not enough data"
+   },
+   "hulls": { "aurora": { "fights": 18, "distance": 0.58, "floor": 0.36 }
+   }
+  },
+  {
+   "name": "level",
+   "part": "fit",
+   "version": "c82c574f79",
+   "player": "fighter",
+   "able": "all",
+   "seeds": 3,
+   "fights": 33,
+   "flown": 99,
+   "counted": 77,
+   "noShot": 6,
+   "tooShort": 16,
+   "distance": 0.35,
+   "floor": 0.29,
+   "measures": [ { "measure": "hit share", "people": [ 0.46, 0.69, 0.88 ], "pilot": [ 0.41, 0.49, 0.67 ], "distance": 0.52, "floor": 0.5 }, { "measure": "main gun a second", "people": [ 0.42, 0.67, 0.99 ], "pilot": [ 0.44, 0.71, 0.93 ], "distance": 0.23, "floor": 0.52 }, { "measure": "second gun a minute", "people": [ 0, 0, 5 ], "pilot": [ 3.28, 4.96, 7.74 ], "distance": 0.8, "floor": 0.53 }, { "measure": "fired a missile", "people": [ 0 ], "pilot": [ 0 ], "distance": 0, "floor": 0 }, { "measure": "sidestep share", "people": [ 0.17, 0.26, 0.45 ], "pilot": [ 0.32, 0.45, 0.53 ], "distance": 0.55, "floor": 0.51 }, { "measure": "boost share", "people": [ 0, 0, 0.06 ], "pilot": [ 0, 0, 0.01 ], "distance": 0.23, "floor": 0.51 }, { "measure": "mean speed", "people": [ 147.4, 226.3, 323.8 ], "pilot": [ 139.7, 204, 283.3 ], "distance": 0.3, "floor": 0.5 }, { "measure": "mean range", "people": [ 1243, 1659, 2360 ], "pilot": [ 1046, 1390, 1756 ], "distance": 0.55, "floor": 0.53 }, { "measure": "nearest", "people": [ 86, 243, 1195 ], "pilot": [ 95, 188, 519 ], "distance": 0.36, "floor": 0.47 }, { "measure": "hit something", "people": [ 0.09 ], "pilot": [ 0.12 ], "distance": 0.1, "floor": 0.52 }, { "measure": "changed power", "people": [ 0.06 ], "pilot": [ 0 ], "distance": 0.25, "floor": 0.5 }
+   ],
+   "difficulty": { "fights": 14, "verdict": "not enough data"
+   },
+   "hulls": { "aurora": { "fights": 18, "distance": 0.54, "floor": 0.36 }
+   }
+  }
+ ]
+}

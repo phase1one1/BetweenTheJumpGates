@@ -8,10 +8,11 @@ import {Constants} from '@babylonjs/core/Engines/constants.js';
 import {Ray} from '@babylonjs/core/Culling/ray.js';
 import {displayLoadout} from './display-loadout.mjs';
 import {idleManeuver} from '../../packages/sim/maneuver-motion.mjs';
-import {driveLevel,driveSockets,driveSurge,plumeLength,plumeWidth,PLUME_SOCKET_OFFSET,PLUME_THRESHOLD} from '../../packages/sim/drive-plume.mjs';
+import {driveLevel,driveSockets,driveSurge,PLUME_SOCKET_OFFSET,PLUME_THRESHOLD} from '../../packages/sim/drive-plume.mjs';
 import {barrelHeat} from './weapon-feel.mjs';
 import {distantPixel,sizeBeam} from './beam-range.mjs';
 import {OFF,FULL} from './propulsion-detail.mjs';
+import {driveHeft,flameLength,flameLevel,flameWidth,plumeShare,PLUME_GAS,pointShare} from './drive-look.mjs';
 import {createDrivePlume,drivePalette,DriveCowling} from './propulsion-material.js';
 
 const pair=(x,y,z,diameter)=>[[-x,y,z,diameter],[x,y,z,diameter]];
@@ -60,6 +61,9 @@ function maneuverPortLevel({force,torque},motion) {
     (torque[0]*pitch+torque[1]*turn+torque[2]*roll)*1.35;
   return Math.min(1,Math.max(0,(level-.045)*1.1));
 }
+
+// The distance model hides a plume without disabling it.
+const drawn=plume=>!!plume?.isEnabled() && plume.isVisible;
 
 export function createShipEffects(scene,{wash,refraction,quality=()=>'high'}={}) {
   const finish=new StandardMaterial('flight socket alloy',scene);
@@ -265,7 +269,7 @@ export function createShipEffects(scene,{wash,refraction,quality=()=>'high'}={})
         if(rings)coils.push({mountId:weapon.mountId,lead:weapon.mountId===fit.secondary?.mountId,rings});
       }
     }
-    const sockets=driveSockets(hullId);
+    const sockets=driveSockets(hullId),heft=driveHeft(sockets.flat());
     const palette=drivePalette(hullId,isRaider),phase=root.uniqueId*.731%37;
     const buildDrives=()=>sockets.map((anchors,index)=>({
       sign:index===0 ? 1 : -1,level:0,glow:0,ignition:1,clock:0,
@@ -316,16 +320,16 @@ export function createShipEffects(scene,{wash,refraction,quality=()=>'high'}={})
         // Finish the short falloff before dropping updates on distant ships.
         if(detail===OFF && (active||channel.glow>.012))update.detail=previous;
         const glow=channel.glow>.012?channel.glow:0;
-        const width=plumeWidth(channel.level,surge);
+        const flame=flameLevel(channel.level,heft);
         for(const {plume,diameter,light,spot} of channel.nozzles) {
           plume.setEnabled(active);
           for(let i=0;i<3;i++)light[i]=palette.plasma[i]*glow;
           if (!active) continue;
-          const length=plumeLength(diameter,channel.level,surge,channel.sign<0);
-          plume.scaling.set(diameter*width,diameter*width,length);
+          const width=flameWidth(diameter,flame,surge,heft)/PLUME_GAS;
+          plume.scaling.set(width,width,flameLength(diameter,flame,surge,channel.sign<0,heft));
           const flow=plume.metadata;
           flow.clock=channel.clock;
-          flow.intensity=Math.min(1,channel.level*2.8)*(1+.23*surge);
+          flow.intensity=Math.min(1,flame*2.8)*(.82+.25*flame)*(1+.23*surge);
           flow.ignition=channel.ignition;
           flow.detail=update.detail===FULL?shaderDetail:0;
           if(update.detail===FULL)wash?.submit(root,spot,channel.level,surge>.2,palette.plasma);
@@ -342,7 +346,7 @@ export function createShipEffects(scene,{wash,refraction,quality=()=>'high'}={})
         if(active && detail!==FULL)update.detail=FULL;
         jet.setEnabled(active);
         if (!active) continue;
-        const width=diameter*.75*(.78+level*.24);
+        const width=diameter*.75*(.78+level*.24)/PLUME_GAS;
         jet.scaling.set(width,width,diameter*(.55+3.5*level));
         jet.metadata.clock=steeringClock;
         jet.metadata.intensity=Math.min(.96,level*2.5);
@@ -354,14 +358,29 @@ export function createShipEffects(scene,{wash,refraction,quality=()=>'high'}={})
     update.bankSize=layout?.reduce((max,bank)=>Math.max(max,bank[3]),0) || 1;
     update.fireHeat=()=>{if(coils.length)heatAge=0;};
     update.distant=(thrust,motion,pixel,weight)=>{
-      if(!wash?.distantRoom || !pixel)return;
-      // Draw one representative nozzle. A steering-only move uses the
+      if(!pixel)return;
+      if(update.detail!==OFF && channels)for(const {nozzles} of channels)for(const {plume,diameter} of nozzles){
+        if(plume.isEnabled())plume.metadata.intensity*=plumeShare(diameter,pixel);
+      }
+      if(!wash?.distantRoom)return;
+      // Every nozzle while they can be told apart, then one point in their middle. A steering-only move uses the
       // strongest active port from the same controls as the full-detail jets.
-      distantDrives??=sockets.map(anchors=>anchors.reduce((best,port)=>!best||port[3]>best[3]?port:best,null));
-      const reversing=thrust<0,socket=distantDrives[reversing?1:0],level=Math.abs(thrust);
-      if(socket && level>.12){
-        const [x,y,z,diameter]=socket,sign=reversing?1:-1;
-        if(update.detail!==FULL || diameter<pixel*1.2)wash.submitDistant(root,x,y,z+sign*.1,diameter,0,0,sign,level,pixel,weight,palette.plasma);
+      distantDrives??=sockets.map(anchors=>{
+        const n=anchors.length;
+        if(!n)return null;
+        const [x,y,z]=[0,1,2].map(a=>anchors.reduce((sum,port)=>sum+port[a],0)/n);
+        return {anchors,spread:Math.max(...anchors.map(port=>Math.hypot(port[0]-x,port[1]-y))),
+          middle:[x,y,z,Math.sqrt(anchors.reduce((sum,port)=>sum+port[3]**2,0))]};
+      });
+      const reversing=thrust<0,index=reversing?1:0,bank=distantDrives[index],channel=channels?.[index];
+      // The point follows the flame as it dies, and is there from the first frame of a flame still building.
+      const level=Math.max(Math.abs(thrust),update.detail===OFF?0:channel?.level??0);
+      if(bank && level>.12){
+        const sign=reversing?1:-1;
+        for(const [x,y,z,diameter] of bank.spread>pixel*3?bank.anchors:[bank.middle]){
+          const share=drawn(channel?.nozzles[0]?.plume)?pointShare(bank.anchors[0][3],pixel):1;
+          if(share>.02)wash.submitDistant(root,x,y,z+sign*diameter*.2,diameter,0,0,sign,level,pixel,weight*share,palette.plasma);
+        }
         return;
       }
       let best,bestLevel=.12;
@@ -369,7 +388,9 @@ export function createShipEffects(scene,{wash,refraction,quality=()=>'high'}={})
         const level=maneuverPortLevel(port,motion);
         if(level>bestLevel){best=port;bestLevel=level;}
       }
-      if(best)wash.submitDistant(root,best.x,best.y,best.z,best.diameter,-best.force[0],-best.force[1],0,bestLevel,pixel,weight,palette.plasma);
+      if(!best)return;
+      const share=drawn(best.jet)?pointShare(best.diameter,pixel):1;
+      if(share>.02)wash.submitDistant(root,best.x,best.y,best.z,best.diameter,-best.force[0],-best.force[1],0,bestLevel,pixel,weight*share,palette.plasma);
     };
     return update;
   };

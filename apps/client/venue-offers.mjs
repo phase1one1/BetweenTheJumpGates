@@ -37,8 +37,10 @@ export function venueCast(venue,model,seen=new Set()){
   const tags=seen.tags??=new Map();
   for(const member of info)if(member.reason&&!tags.has(member.name))tags.set(member.name,member.reason);
   const names=[...seen];// insertion order: the roster never reorders while you are here
-  return names.map(name=>venue.contacts.find(contact=>contact.name===name)).filter(Boolean).map(contact=>{
-    const member=byName.get(contact.name),heard=new Set(member?.heard??[]);
+  return names.map(name=>venue.contacts.find(contact=>contact.name===name)).filter(Boolean).map(written=>{
+    const member=byName.get(written.name),heard=new Set(member?.heard??[]);
+    // The role, greeting and topics this person has at this point of the story (`as`, packages/sim/venue-cast.mjs).
+    const {role,greeting,topics:exchanges}=written.versions?.[member?.as]??written,contact={...written,role,greeting,topics:exchanges};
     const topics=contact.topics.map((topic,index)=>({...topic,index,heard:heard.has(index)}));
     if(contact.regular)for(const rumour of model.venue.rumours??[])topics.push({question:rumour.ask,answer:rumour.text,rumour:rumour.id,heard:rumour.heard});
     return {...contact,...((member?.reason??tags.get(contact.name))&&{reason:member?.reason??tags.get(contact.name)}),topics};

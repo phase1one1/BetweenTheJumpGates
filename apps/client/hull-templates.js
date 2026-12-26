@@ -6,7 +6,8 @@ import '@babylonjs/core/Meshes/instancedMesh.js';
 // builder-owned state and need their own construction paths.
 const staticFleet=new Set(['shadow-vessel','shadow-fighter','vorlon-transport','vorlon-fighter',
   'sharlin','gquan','sun-hawk','shadow-scout','dark-ship','technomage','thunderbolt',
-  'dagkar','octurion','hyperion','nova','olympus','tinashi','artemis','tloth','thentus','maximus','torotha','vorchan']);
+  'dagkar','octurion','hyperion','nova','olympus','tinashi','artemis','tloth','thentus','maximus','torotha','vorchan',
+  'gallery-scout','gallery-breacher','gallery-carrier']);
 
 // Transparent surfaces require independent depth sorting. Keep those, moving
 // fittings and unsupported devices on the ordinary shared-geometry path.
@@ -43,18 +44,26 @@ function copyTree(node,parent,rename){
 export function createHullTemplates(scene,createFleetHull){
   const templates=new Map();
   scene.onDisposeObservable.addOnce(()=>templates.clear());
+  // Builds the template ahead of the first ship. False when it is there already.
+  function prepare(key,build){
+    if(templates.has(key))return false;
+    const template=build();
+    template.setEnabled(false);
+    templates.set(key,template);
+    return true;
+  }
   function copyHull(key,build,name){
-    let template=templates.get(key);
-    if(!template){template=build();template.setEnabled(false);templates.set(key,template);}
-    const root=copyTree(template,null,name);
+    prepare(key,build);
+    const template=templates.get(key),root=copyTree(template,null,name);
     root.setEnabled(true);
     root.metadata={...template.metadata,ownedMaterials:false};
     return root;
   }
+  const fleetTemplate=id=>id==='white-star'?createWhiteStar(scene,'White Star template'):createFleetHull(scene,id,id+' template');
+  const shared=id=>id==='white-star' || staticFleet.has(id);
   function fleetHull(id,name){
-    if(id==='white-star')return copyHull(id,()=>createWhiteStar(scene,'White Star template'),name);
-    if(!staticFleet.has(id))return createFleetHull(scene,id,name);
-    return copyHull(id,()=>createFleetHull(scene,id,id+' template'),name);
+    return shared(id)?copyHull(id,()=>fleetTemplate(id),name):createFleetHull(scene,id,name);
   }
-  return {copyHull,fleetHull,get size(){return templates.size;}};
+  const prepareFleet=id=>shared(id) && prepare(id,()=>fleetTemplate(id));
+  return {copyHull,fleetHull,prepare,prepareFleet,get size(){return templates.size;}};
 }

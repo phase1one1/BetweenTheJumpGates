@@ -12,7 +12,8 @@ import {applyMissionEffect} from './mission-scenarios.mjs';
 import {captainTiers} from './npc-captains.mjs';
 import {missionDefinitions} from '../../content/missions/index.mjs';
 import {launchRaider} from './raider-encounters.mjs';
-import {launchBountyHunters,launchPsiWing} from './bounty-hunters.mjs';
+import {launchBountyHunters,launchPsiWing,launchStandingHunt} from './bounty-hunters.mjs';
+import {huntBands,huntSenders} from './standing-hunters.mjs';
 import {launchFrontierEncounter} from './frontier-encounters.mjs';
 import {seasonTheme} from './encounter-seasons.mjs';
 import {resolvePrizeDamage} from './boarding.mjs';
@@ -27,6 +28,9 @@ import {hullBound} from './compound-sweep.mjs';
 import {planetKillerEmitters,planetKillerFingers,planetKillerSpines} from './shadow-planet-killer.mjs';
 import {shipSales} from './flight-content.mjs';
 import {hiredContacts} from './hired-contacts.mjs';
+import {orderHullProblem,shipOrderItem} from './ship-orders.mjs';
+import {playerFleetHulls} from './prize-hulls.mjs';
+import {serviceOrder} from './port-services.mjs';
 import {placeAtClashContact} from './fixtures/route-clash-contact.mjs';
 
 const shipsOf=world=>[...(world.traffic??[]),...(world.raiders??[]),...(world.ambientTraffic??[])];
@@ -195,6 +199,21 @@ test('a pilot in each patron fighter is a valid ship (Vorlon fighter, Shadow fig
   assertValid(pilots,'patron fighter player hulls',{requireKind:false});
   for(const hullId of ['vorlon-fighter','shadow-fighter'])assert.ok(shipBoxes({kind:'pilot',hullId})!==shipBoxes({kind:'pilot',hullId:'unknown-hull'}),hullId+' has its own collision boxes');
 });
+test('every ship an order can name, delivered at a shipyard, boarded and flown by the pilot',()=>{
+  const hulls=[...new Set([...shipSales.map(sale=>sale.hullId),...Object.keys(playerFleetHulls)])].filter(hull=>!orderHullProblem(hull));
+  assert.ok(hulls.length>20);
+  const flown=[];
+  for(const hullId of hulls){
+    const world=createWorld('epsilon');addPilot(world,'p','P');const pilot=Object.assign(world.pilots.get('p'),{docked:true,portId:'station'});
+    if(pilot.hullId===hullId)continue;
+    pilot.account.items=[shipOrderItem(hullId,'o')];
+    serviceOrder(pilot,{id:1,action:'redeemCertificate',itemId:'o'},world);
+    assert.equal(pilot.account.parkedShips?.length,1,hullId+': '+pilot.account.receipt);
+    serviceOrder(pilot,{id:2,action:'switchHull',shipId:pilot.account.parkedShips[0].id},world);
+    assert.equal(pilot.hullId,hullId,pilot.account.receipt);flown.push(pilot);
+  }
+  assertValid(flown,'ordered ships',{requireKind:false});
+});
 // The Shadow planet-killer is NPC-only: story copies spawn through the mission spawn effect with `invulnerable`.
 test('the Shadow planet-killer spawns as an invulnerable story hull with its own collision proxy and is never sold',()=>{
   const region=createRegion(),run={id:'run-spk',groups:{},receipts:[],members:[]};
@@ -276,6 +295,7 @@ test('raiders, bounty hunters, Psi Corps wings and frontier encounters launched 
   const world=()=>{const w=createWorld('new_harbor');addPilot(w,'p','Aster');const p=w.pilots.get('p');Object.assign(p,{x:5400,y:150,z:1800,docked:false});p.account.localHeat={new_harbor:3};return {w,p};};
   for(const mission of [false,true]){const {w,p}=world();launchRaider(w,p,mission);ships.push(...w.raiders);}
   for(const roll of [.1,.85,.99]){const {w,p}=world();launchBountyHunters(w,p,()=>roll);ships.push(...w.raiders??[],...w.traffic);}
+  for(const faction of huntSenders)for(const band of huntBands){const {w,p}=world();const group=launchStandingHunt(w,p,{faction,band},()=>.5);assert.ok(group.length>1,faction+' '+band.id);ships.push(...group);}
   for(const kind of ['wing','cop','elite']){const {w,p}=world();launchPsiWing(w,p,()=>.5,{kind});ships.push(...(w.raiders??[]),...w.traffic);}
   for(const type of ['raid','smuggling','distress']){
     const w=createWorld('riftwatch');addPilot(w,'p','Lead');const p=w.pilots.get('p');Object.assign(p,{x:8500,y:150,z:400,docked:false});

@@ -83,7 +83,7 @@ test('somewhere to go: the card names the person, the place and the distance, an
   fakeDom();
   const root=new Node('div'),plotted=[],box=createWordBox(root,{send(){},plot:row=>plotted.push(row)});
   const at={name:'Pava Astini',place:'Vesari Customs House',system:'Beta Hydri',systemId:'vesari_gate',portId:'vesari_gate-port',hops:1};
-  box.update(wordFor({lead:{from:'Emil Dunn',line:'Go and ask.',...at},seeks:[{from:'Emil Dunn',about:'x',settle:true,system:'Beta Hydri',systemId:'vesari_gate',hops:1}]},'Emil Dunn'));
+  box.update(wordFor({lead:{from:'Colm Ridley',line:'Go and ask.',...at},seeks:[{from:'Colm Ridley',about:'x',settle:true,system:'Beta Hydri',systemId:'vesari_gate',hops:1}]},'Colm Ridley'));
   const key=name=>root.all().find(node=>node.dataset?.key===name);
   key('go:lead').onclick();key('go:seek0').onclick();
   assert.deepEqual(plotted.map(row=>[row.systemId,row.siteId]),[['vesari_gate','vesari_gate-port'],['vesari_gate',undefined]]);

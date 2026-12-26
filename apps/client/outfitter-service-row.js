@@ -1,0 +1,58 @@
+// The buttons under the ship in the Outfitter: Restock all, Repair, + Weapon mount, and Pay local fine when there is one.
+// The Shipyard uses the fine button too.
+import {needsRepair,repairPrice} from '../../packages/sim/repair-price.mjs';
+import {warrantFine} from '../../packages/sim/port-services.mjs';
+import {restockPlan} from './ammo-order.mjs';
+import {mountName} from './outfit-mount-picker.js';
+import {supplierStanding} from './vendor-terms.mjs';
+
+const numeric=value=>new Intl.NumberFormat('en-US',{maximumFractionDigits:1}).format(value);
+const missing=(price,credits)=>price>credits?'You need '+numeric(price-credits)+' cr more':'';
+
+// A button with a quiet second line. `reason` blocks it and takes the place of the caption.
+function serviceButton(row,{action,label,caption='',reason='',detail='',go=false,onClick}){
+  const button=document.createElement('button'),small=document.createElement('span');
+  button.type='button';button.dataset.action=action;button.className='service-button'+(go?' go':'');
+  button.append(label,small);small.className='service-caption';small.textContent=reason||caption;
+  button.disabled=!!reason;
+  if(detail){button.title=detail;button.setAttribute('aria-label',label+'. '+(reason?reason+'. ':'')+detail);}
+  button.onclick=onClick;row.append(button);
+  return button;
+}
+
+// Test mode only lifts the warrant's purchase block; the fine can still be paid (owner 2026-11-28).
+export function fineButton(row,{account,systemId,send}){
+  const fine=warrantFine(account,systemId);
+  if(fine)serviceButton(row,{action:'pay-fine',label:'Pay local fine · '+numeric(fine)+' cr',caption:'Clears the warrant here',reason:missing(fine,account.credits),onClick:()=>send({action:'settleWarrant'})});
+}
+
+/** `retrofit`: {label,caption,title} of the weapon mount offer, or nothing on a hull without one. Returns {retrofitToggle}. */
+export function serviceRow(parent,{pilot,currentPort,fit,send,ammo,replay,terms,retrofit,retrofitOpen,onRetrofitToggle}){
+  const {account}=pilot,hangar=currentPort.services.hangar,box=document.createElement('div'),row=document.createElement('div');
+  box.className='service-box';box.dataset.resultAnchor='services';row.className='service-row';box.append(row);
+  const plan=restockPlan(pilot,hangar,{fit,replay,slotName:mountName});
+  if(plan){
+    const warrant=!hangar.testMode&&warrantFine(account,currentPort.systemId)>0;
+    const restock=serviceButton(row,{action:'restock-all',label:plan.label,caption:plan.caption,reason:warrant?'Blocked by local warrant':plan.reason,detail:plan.list,go:true,
+      onClick:event=>{if(event.detail<2&&ammo.start(plan))restock.disabled=true;}});
+    if(ammo.waiting())restock.disabled=true;
+  }
+  if(Number.isFinite(hangar.repair)&&needsRepair(pilot)){
+    const price=repairPrice(pilot,hangar.repair),union=hangar.unionDiscount;
+    serviceButton(row,{action:'repair',label:'Repair ship · '+numeric(price)+' cr',reason:missing(price,account.credits),go:true,
+      caption:union?Math.abs(union)+'% '+(union>0?'discount':'surcharge')+' included':'Hull, armor and shields',
+      detail:'Restores hull, armor and shields to full strength.'+(union?' '+(terms?supplierStanding(terms):'Civilian standing')+'.':''),
+      onClick:()=>send({action:'repair',quoteTotal:price})});
+  }
+  let retrofitToggle;
+  if(retrofit){
+    retrofitToggle=serviceButton(row,{action:'weapon-mount',label:retrofit.label,caption:retrofit.caption,detail:retrofit.title,onClick:onRetrofitToggle});
+    retrofitToggle.classList.add('ship-retrofit-toggle');
+    retrofitToggle.setAttribute('aria-expanded',String(!!retrofitOpen));retrofitToggle.setAttribute('aria-controls','outfitter-retrofit-offer');
+  }
+  fineButton(row,{account,systemId:currentPort.systemId,send});
+  // The port's answer to these buttons. It keeps its line, so nothing moves when it appears.
+  const result=document.createElement('div');result.className='service-result';result.dataset.resultSlot='services';result.dataset.resultFirst='';
+  box.append(result);parent.append(box);
+  return {retrofitToggle};
+}

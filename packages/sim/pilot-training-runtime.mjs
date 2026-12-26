@@ -1,6 +1,6 @@
 // Transient active control, with simulation-time cooldowns checkpointed on the
 // account. The room supplies only region-only permissions, never effects.
-import {activateTechnique,cooldownRemaining,dogfightInputs,meditationTuning,restoreCooldowns,secondWindModifiers,stepTechnique} from './pilot-training-active.mjs';
+import {activateTechnique,coldDriftPoint,cooldownRemaining,dogfightInputs,meditationTuning,restoreCooldowns,secondWindModifiers,shieldTransferRates,stepTechnique} from './pilot-training-active.mjs';
 import {assistWeapon} from './aim-assist.mjs';
 import {pilotOnOtherSide} from './npc-engagement.mjs';
 import {isRaiderShip} from './pilot-record.mjs';
@@ -10,9 +10,11 @@ import {resolvePilotLoadoutSafe} from './flight-content.mjs';
 import {projectileLead} from './projectile-lead.mjs';
 import {launchFrame} from './combat-math.mjs';
 import {overdriveFloor,overdriveHasCharge} from './overdrive-budget.mjs';
+import {canTransferToShield,markShieldTransfer,transferCanFlow,transferToShield} from './pilot-training-power.mjs';
+import {interceptReserve} from './point-defense.mjs';
 
 const records=new WeakMap(),providers=new WeakMap();
-const ranks={secondWind:'active-1',dogfightAssist:'active-2',focusedMeditation:'active-3'};
+const ranks={secondWind:'active-1',dogfightAssist:'active-2',focusedMeditation:'active-3',coldDrift:'cold-1',shieldTransfer:'transfer-1'};
 const axes=['turn','look','roll','thrust','strafe','lift','brake'];
 function record(pilot){
   const account=pilot?.account;
@@ -87,6 +89,7 @@ export function requestPilotTechniqueForWorld(world,pilot,slot,options){
   r.world=world;
   const c=context(world,pilot,options,slot==='dogfightAssist');
   if(slot==='secondWind'&&c.controlAvailable)c.windChargeAvailable=overdriveHasCharge(pilot,overdriveFloor(world,pilot));
+  if(slot==='shieldTransfer')c.transferAvailable=canTransferToShield(pilot,interceptReserve(world,pilot));
   const result=activateTechnique(r.state,slot,pilot.account.training?.ranks?.[ranks[slot]],c,r.time);
   r.state=result.state;
   if(result.accepted){
@@ -153,5 +156,18 @@ export function pilotWindModifiers(pilot){
   if(local?.owner===pilot)return secondWindModifiers(local.state);
   const technique=pilot?.training?.technique;
   return secondWindModifiers(technique?.remaining>0?{active:technique}:null);
+}
+export function pilotColdPoint(pilot){const r=records.get(pilot?.account);return r?.owner===pilot?coldDriftPoint(r.state):null;}
+// Once per real-space tick, after the technique step. A transfer that can move nothing more ends at once,
+// so the guns it silences come back; its cooldown still counts from the press.
+export function stepShieldTransfer(pilot,dt){
+  const r=records.get(pilot?.account),rates=r?.owner===pilot?shieldTransferRates(r.state):null;
+  let flows=!!rates;
+  if(rates){
+    const reserve=r.world?interceptReserve(r.world,pilot):0;
+    transferToShield(pilot,rates,dt,reserve);
+    if(!transferCanFlow(pilot,reserve)){cancelPilotTechnique(pilot);flows=false;}
+  }
+  markShieldTransfer(pilot,flows);
 }
 export function pilotMeditationTuning(pilot,base){return meditationTuning(records.get(pilot?.account)?.owner===pilot?records.get(pilot.account).state:null,base);}

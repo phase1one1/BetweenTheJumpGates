@@ -2,14 +2,14 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {
- mergePsi,rememberPsi,currentPsi,forgetPsi,psiGaugeText,psiGaugeFill,psiSection,denialNotice,feeMultiplier,liaisonContacts,dealOffers,replyLabel,tierNames,tierBehaviour,emptyPsiText,
+ mergePsi,rememberPsi,currentPsi,forgetPsi,psiGaugeText,psiGaugeFill,psiSection,roadSection,denialNotice,feeMultiplier,liaisonContacts,dealOffers,replyLabel,tierNames,tierBehaviour,emptyPsiText,
 } from './psi-gauge.mjs';
 
 const view=(extra={})=>({tier:2,name:'Notice',band:'40 to 49',sources:['Attacking Psi Corps ships','Carrying flagged telepaths or cargo'],hiding:false,denial:null,fee:null,liaison:[],...extra});
 
 test('the gauge is plain text with a coarse band, never a number alone, and never depends on colour',()=>{
- assert.equal(psiGaugeText(view()),'Tier 2 of 4 · Notice · heat 40 to 49 of 100');
- assert.equal(psiGaugeText(view({tier:0,band:'0 to 9'})),'Tier 0 of 4 · Quiet · heat 0 to 9 of 100');
+ assert.equal(psiGaugeText(view()),'Tier 2 of 4 · Notice · attention 40 to 49 of 100');
+ assert.equal(psiGaugeText(view({tier:0,band:'0 to 9'})),'Tier 0 of 4 · Quiet · attention 0 to 9 of 100');
  assert.equal(psiGaugeText(undefined),emptyPsiText);assert.equal(psiGaugeText({tier:9,band:'x'}),emptyPsiText);
  assert.equal(psiGaugeFill(view()),.5);assert.equal(psiGaugeFill(null),0);
  assert.deepEqual(tierNames,['Quiet','Watch','Notice','Pursuit','Elite']);assert.equal(tierBehaviour.length,5);
@@ -17,7 +17,7 @@ test('the gauge is plain text with a coarse band, never a number alone, and neve
 
 test('the section lists the gauge, what it means, the top sources, hiding and any docking denial',()=>{
  const section=psiSection(view());
- assert.equal(section.gauge,'Tier 2 of 4 · Notice · heat 40 to 49 of 100');assert.equal(section.empty,'');
+ assert.equal(section.gauge,'Tier 2 of 4 · Notice · attention 40 to 49 of 100');assert.equal(section.empty,'');
  const rows=Object.fromEntries(section.rows);
  assert.match(rows['What this means'],/compliance deal/);assert.equal(rows['Raised by'],'Attacking Psi Corps ships; Carrying flagged telepaths or cargo');
  assert.equal(rows['Hiding'],'Not hiding');assert.equal(rows['Docking'],'No docking denial.');assert.equal(rows['Port fees'],undefined);
@@ -56,4 +56,14 @@ test('hail list entries for the liaison and deal buttons are validated',()=>{
  assert.deepEqual(dealOffers(message),[{deal:'bribe',label:'Offer a private payment · 400 cr',kind:'port',id:'psi:proxima-port',price:400},{deal:'favour',label:'Ask for a favour',kind:'port',id:'psi:proxima-port'}]);
  assert.deepEqual(dealOffers({}),[]);assert.deepEqual(dealOffers({psiDeals:'nope'}),[]);
  assert.equal(replyLabel(message),'Original adaptation');assert.equal(replyLabel({}),'');
+});
+
+test('the hidden road is explained once the pilot has a trust with it, with what it does now and nothing about what comes later',()=>{
+ assert.equal(roadSection(view()),null);assert.equal(roadSection(view({road:{trust:0}})),null);assert.equal(roadSection(null),null);assert.equal(roadSection(view({road:{trust:9}})),null);
+ const one=roadSection(view({road:{trust:1}})),rows=Object.fromEntries(one.rows);
+ assert.match(one.intro,/hide telepaths from the Psi Corps/);assert.match(rows['Their trust in you'],/^\+1 /);assert.match(rows.Warnings,/before you dock/);assert.equal(rows['Safe berth'],undefined);
+ assert.match(Object.fromEntries(roadSection(view({road:{trust:2,berth:'open',harbours:['New Harbor','Mokafa']}})).rows)['Safe berth'],/safe harbour \(New Harbor, Mokafa\)/);
+ assert.match(Object.fromEntries(roadSection(view({road:{trust:3,berth:'used'}})).rows)['Safe berth'],/^Used this year/);
+ const shut=Object.fromEntries(roadSection(view({road:{trust:-2}})).rows);
+ assert.match(shut['Their trust in you'],/^−2 /);assert.match(shut['What it means'],/no longer talk to you/);assert.equal(shut.Warnings,undefined);
 });

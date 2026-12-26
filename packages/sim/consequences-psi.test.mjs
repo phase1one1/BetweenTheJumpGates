@@ -94,15 +94,15 @@ test('the psiHeat predicate and requirements key validate and evaluate on the st
  assert.equal(testMissionPredicate({psiHeat:{min:60}},state,{personal:personal(60)}),true);
  assert.equal(testMissionPredicate({psiHeat:{max:0}},state,{}),true,'a run with no snapshot reads heat 0');
  assert.equal(testPsiHeatPredicate({min:20},personal(19.9)),false);
- assert.equal(psiRequirementText({max:39}),'Needs Psi Corps heat of 39 or less.');
- assert.equal(psiRequirementText({min:20,max:59}),'Needs Psi Corps heat between 20 and 59.');
+ assert.equal(psiRequirementText({max:39}),'Needs Psi Corps attention of 39 or less.');
+ assert.equal(psiRequirementText({min:20,max:59}),'Needs Psi Corps attention between 20 and 59.');
  // An offer is gated by the live account with readable text.
  const d=definition({id:'gate',requirements:{psiHeat:{max:39}}});
  const {region,pilot}=setup([d]);
  const offer=()=>missionSystemView(region,pilot,[d]).offers.find(o=>o.id==='gate');
  assert.equal(offer().eligible,true);
  setHeat(pilot,50);
- assert.equal(offer().eligible,false);assert.equal(offer().blockedReason,'Needs Psi Corps heat of 39 or less.');
+ assert.equal(offer().eligible,false);assert.equal(offer().blockedReason,'Needs Psi Corps attention of 39 or less.');
  assert.equal(missionOrder(region,pilot,{action:'accept',missionId:'gate'},[d]),false);
 });
 

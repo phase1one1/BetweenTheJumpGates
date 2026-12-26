@@ -5,7 +5,9 @@
 import {flag,told,won,lost,recentUntil} from './when.mjs';
 
 const tragedyOver={resolved:'ch5-tragedy'},warOver={resolved:'ch5-fall'},raidsKnown={resolved:'ch5-ragged-edge'};
-// The last choice of 5.4: by then Delenn, Sheridan and Franklin have left the station.
+// A wrong answer to the case It isn’t them that was said to somebody who can’t keep it quiet.
+const rumour={any:['Gresh Takk','Keth’Var','Jora Bellan'].map(to=>({case:{id:'it-isnt-them',is:'missed',to}}))};
+// The last choice of 5.6: by then Delenn, Sheridan and Franklin have left the station.
 const farewells={any:[flag('ch5.forward','who'),flag('ch5.forward','want')]};
 
 const passRecord='D’Grn pass beacon. Drazi freighter, hailing: “Centauri ship, state your business.” Sent nine times. Attacking vessel: Centauri-built warship, running lights on. No answer on any band. No voice traffic of any kind. Weapons fire.';
@@ -14,11 +16,33 @@ export const venueWord=[
   {
     // Strange Relations (S5): Earth's own regulation says telepaths who have travelled in alien space must wait out sixty days' quarantine before
     // they go back to Earth. Captain Lochley used it to send Bester away without Byron's people. That some joined later, unsigned, is ours.
-    id:'sixty-days',title:'The sixty-day rule',from:'Mina Vale',years:[2262,2262],until:tragedyOver,
+    id:'sixty-days',title:'The sixty-day rule',from:'Bridie Cobb',years:[2262,2262],until:tragedyOver,
     ask:'You pack the food for Brown Sector. How are they holding up?',
     text:'“Thin, my grandson says, he carries the boxes as far as the seal. Did you hear how they got to stay at all? The Psi Corps sent that man Bester to fetch them, and Captain Lochley found a rule, and it’s Earth’s own rule, that a telepath who’s been living among aliens has to sit sixty days in quarantine before Earth can have them back. So she signed the lot of them in, and he had to go home without them. I was so glad I told everyone who came in.”',
     why:'“Well, the sixty days start when she signs you in, and that was weeks back, so Byron’s people have had most of theirs. But there’s a few came to him after that, my grandson says, and nobody’s ever put them on a list. And if she signed one of those in today, they’d get the whole sixty, wouldn’t they, starting today? He’ll be back, that Bester. Somebody ought to remind her. I’d do it myself, only I’d get in a muddle.”',
     note:'Under Earth’s own law, a telepath who is put into quarantine can’t be taken by the Psi Corps for sixty days. Captain Lochley, who commands Babylon 5, has used this once to protect Byron’s people. Anyone who joined them later has never been signed in, so she could do it again for them.',
+  },
+  {
+    // The Face of the Enemy (S4): Bester tells Garibaldi that the Psi Corps took him, changed his mind and used him. Between the Darkness and the Light
+    // (S4): Lyta Alexander reads his memory and proves it, and he helps to free Sheridan. That he asks Franklin to tell people, that the counter goes
+    // quiet, and both takers' plans are original.
+    id:'what-bester-did',title:'What Bester did to Garibaldi',from:'Dr. Stephen Franklin',years:[2262,2262],until:tragedyOver,
+    ask:'Why do people stop talking when Garibaldi sits down?',
+    text:'“Because he handed Sheridan over to Clark last year, and that’s the part that made the news. Do they know what was done to him first? No. The Shadows took Michael, and then a man called Bester got hold of him. Bester’s a telepath, an officer of the Psi Corps. He went into Michael’s mind and changed it, and he sent him home, and Michael had no idea.”',
+    askWhy:'How did Bester do it?',
+    why:'“He took the part of Michael that was already suspicious and made it stronger, until Michael didn’t trust any of us. Then there were messages, made of lights. I think that’s what set it off. After that he did what Bester wanted, and he thought it was his own idea. Lyta Alexander is a telepath too, and she read his memory on Mars and found it there. I’d tested him when he came home, and I told everybody that he was fine. I got that wrong. He can’t talk about it, so he’s left it to me who hears it, and when. I want people to know that it wasn’t his choice.”',
+    careful:'A telepath did this to Garibaldi. Byron’s telepaths live on this station and had no part in it, but people who hear the story may blame them.',
+    note:'Garibaldi did not choose to betray Sheridan in 2261. Bester, a telepath and an officer of the Psi Corps, had changed his mind while he was missing. Lyta Alexander, another telepath, proved it by reading his memory.',
+    tell:[
+      {to:'Sera Imani',label:'Tell Sera Imani what was done to Garibaldi',
+        wants:'Runs the lunch counter in the Zócalo. She will tell everyone who eats there, so that people stop treating Garibaldi as a traitor. They will also hear that a telepath did it, and some of them will take it out on Byron’s telepaths.',
+        reply:'“Somebody went into his head? Oh, and I threw his mug out! I stood here and told people that he did it for the money. Well, I’ll be telling them something different today, every one of them, and I’m buying him a new mug. They’ll ask me who did it, won’t they, and I’ll have to say it was a telepath. And there’s all those poor people down in Brown Sector who never touched him.”',
+        standing:{faction:'civilian',amount:2}},
+      {to:'Leth Oran',label:'Tell Leth Oran what was done to Garibaldi',
+        wants:'Repairs the pipes in Brown Sector, where Byron’s telepaths live. She wants it kept quiet until she has warned them to stay out of the market. Until then people will go on calling Garibaldi a traitor.',
+        reply:'“A telepath did it. Then people will blame the telepaths I work for, and they had no part in it. I will warn them tonight, and they can stay out of the market. Please tell nobody else until I have done that. People will go on calling Mr. Garibaldi a traitor until then, and I am sorry for it. Tell the doctor so.”',
+        remember:{contactId:'leth_oran',mark:'+'}},
+    ],
   },
   {
     // The Brakiri and their trade are canon; this rule of their market is original. It serves the pod in Movements of Fire and Shadow (S5).
@@ -60,12 +84,12 @@ export const venueWord=[
   },
   {
     // Phoenix Rising (S5): as Byron's surviving telepaths leave the station, Lyta Alexander gives each of them safe houses to go to.
-    id:'seventeen-letters',title:'Seventeen letters in one hand',from:'Emil Dunn',years:[2262,2262],when:tragedyOver,
-    ask:'What’s wrong with that bundle?',
-    text:'“It’s seventeen letters. There’s seventeen names and seventeen ports, but it’s all one handwriting. And nobody’s called at the counter for any of them. They send a child, or a man who can’t tell me the surname, so I started to wonder.” He has squared the bundle so often that the corners have gone soft. “I think it’s Byron’s people, the ones who walked out after the fire. I think somebody’s writing to see if they’re alive.”',
-    why:'“They’re telepaths, and they ran from the Psi Corps, and anyone with a list could pick them up in a week. And I’ve got a list. I didn’t ask for it, it came in the post. So I put the bundle behind the tea at shift change, because the day man doesn’t drink tea. He’s begun to ask me why I’m always making it, and I’m no good at being asked things.”',
-    careful:'These letters show where seventeen runaway telepaths are hiding. The Psi Corps hunts runaways and takes them back by force.',
-    note:'A mail sorter at Procyon is holding letters that show where seventeen of Byron’s telepaths are hiding from the Psi Corps.',
+    id:'seventeen-letters',title:'Seventeen messages, one sender',from:'Colm Ridley',years:[2262,2262],when:tragedyOver,
+    ask:'What’s wrong with those messages?',
+    text:'“There’s seventeen of them. Seventeen names and seventeen ports, but they were all sent from the one machine. And nobody’s answered in their own name. It’s a child, or a man who can’t tell me the surname, so I started to wonder.” He has turned the screen so that nobody else can see it. “I think it’s Byron’s people, the ones who walked out after the fire. I think somebody’s calling round to see if they’re alive.”',
+    why:'“They’re telepaths, and they ran from the Psi Corps, and anyone with a list could pick them up in a week. And I’ve got a list. I didn’t ask for it, it came through the relay. So at shift change I file them under ‘clock faults’, because the day man never opens that. He’s begun to ask me why the clock has so many faults, and I’m no good at being asked things.”',
+    careful:'These messages show where seventeen runaway telepaths are hiding. The Psi Corps hunts runaways and takes them back by force.',
+    note:'A relay technician at Procyon is holding messages that show where seventeen of Byron’s telepaths are hiding from the Psi Corps.',
     tell:[
       {to:'Dr. Stephen Franklin',years:[2262,2262],until:farewells,label:'Take the addresses to Dr. Franklin',
         wants:'Chief of medicine on Babylon 5. Some of the seventeen were hurt in the fire that killed Byron, and none of them dares see a doctor who writes things down. He will send doctors who don’t. Each visit is a chance for someone to be followed.',
@@ -74,7 +98,7 @@ export const venueWord=[
       {to:'Mirello Rast',label:'Sell Mirello Rast the addresses',
         wants:'Centauri auctioneer at Delta Pavonis. He has a buyer who wears black gloves indoors, as Psi Corps officers do. The seventeen will be taken back to the Corps.',
         reply:'“Seventeen lots, and no reserve.” For once he does not describe the goods. “My client pays on the hour. He wished me to say you have been a friend to the Corps. I said I would pass it on, and now I have, and I should like to talk about silk.”',
-        credits:200,standing:{faction:'centauri',amount:1},leak:{standing:{faction:'civilian',amount:-2},text:'Emil Dunn will know that the list went through you. So will everyone who sends their letters through him.'}},
+        credits:200,standing:{faction:'centauri',amount:1},leak:{standing:{faction:'civilian',amount:-2},text:'Colm Ridley will know that the list went through you. So will everyone who sends their messages through him.'}},
     ],
   },
   {
@@ -117,7 +141,7 @@ export const venueWord=[
     ask:'People say the Shadows are back. What does your dish say?',
     text:'“It used to flinch. When one of the old powers went by, any of them, the needle leaned over before there was anything to see. Two seconds before. You’d get so you watched it and not the window.” He still hasn’t looked round. “The last time was the week they all left. It hasn’t moved since. Over a year.”',
     why:'“Every crew through here tells me they’ve come back. I show them the needle. A lane not far off lost four freighters in a month, and it never so much as shivered. So it’s not them. It’s somebody our size.” He looks at it again. “I keep checking, though. In case I’m wrong.”',
-    note:'An instrument at Sigma 957 always moved when one of the ancient powers passed. It has not moved since they left in 2261, though freighters have vanished close by. Whoever is doing this, it isn’t the Shadows.',
+    note:'An instrument at Sigma 957 always moved when one of the ancient powers passed. It has not moved since they left in 2261, though freighters have vanished close by. Ivo Marr is sure that it isn’t the Shadows.',
   },
 ];
 
@@ -158,21 +182,26 @@ export const primers=[
 const recent=recentUntil(2263);
 const quarantined=flag('ch5.quarantine');
 export const reactions=[
+  // What Bester did to Garibaldi. The news is open only until 5.1 ends, so everything below is newer.
+  {id:'told-bester-sera',from:'Sera Imani',when:recent(told('what-bester-did','Sera Imani')),
+    text:'“Garibaldi had his lunch here, sitting down, with his coffee in the new mug, and two of the dockers moved along to make room for him! And then one of Byron’s people came by for bread, just a girl, and a man shouted at her that they’re all the same. She hadn’t done anything. I gave her the bread and I sent him away, and I’ve been upset about it all day.”'},
+  {id:'told-bester-leth',from:'Leth Oran',when:recent(told('what-bester-did','Leth Oran')),
+    text:'“I warned them, and they stayed out of the market. Nobody has laid a hand on them. Nobody has told the market about Mr. Garibaldi yet, so he still eats alone, beside the lift, and people walk round him. I will tell them myself when it is safe for the people I work for. I say good evening to him when I go down to the pipes.”'},
   // A Tragedy of Telepaths
-  {id:'telepaths-hungry',from:'Mina Vale',when:recent(lost('ch5-tragedy')),
+  {id:'telepaths-hungry',from:'Bridie Cobb',when:recent(lost('ch5-tragedy')),
     text:'“That crate never got to Brown Sector, did it, love? I’d put biscuits in, right at the bottom, for a surprise. With everything that’s happened, and it’s the biscuits I keep thinking of. I’m not blaming you.”'},
-  {id:'telepaths-fed',from:'Mina Vale',when:recent(won('ch5-tragedy')),
+  {id:'telepaths-fed',from:'Bridie Cobb',when:recent(won('ch5-tragedy')),
     text:'“They ate, at least, I do hold on to that. And then there was that fire, and Byron, and all of it. My grandson still goes down as far as the seal. He’s only young, and I don’t know what to say to him.”'},
   {id:'telepaths-dossier',from:'Leth Oran',when:recent(flag('ch5.byron','dossier')),
     text:'“Two men in gloves came and asked which ships left the day the food went in. They offered me forty credits. Nobody opens at forty unless he can go to four thousand. I said I only do pipes. If you have something of Byron’s, Captain, then you are the one carrying the risk. I would not carry it for long.”'},
   {id:'telepaths-terms',from:'Leth Oran',when:recent(flag('ch5.byron','terms')),
-    text:'“You’re the one who read them Lochley’s terms. One of them told me Byron had offered you something first, and you looked at it as if it were hot. She didn’t hold it against you. She’d heard you thinking.”'},
+    text:'“You’re the one who signed for Lochley. One of them told me Byron had offered you something first, and you looked at it as if it were hot. She didn’t hold it against you. She’d heard you thinking.”'},
   {id:'runaway-hidden',from:'Kessa Dorn',when:recent(flag('ch5.sera','hidden'),{not:quarantined}),
     text:'“Your passenger’s well. Slept two days, then mended my kettle. A man from the Corps called about it. I said we get a lot of people through. He called again this morning. Same answer.”'},
   {id:'runaway-quarantine',from:'Kessa Dorn',when:recent(quarantined),
     text:'“Your runaway’s on day nine of sixty. Eating, no fever. There’s a man from the Corps outside the ward every morning. I show him the date Captain Lochley signed, he writes it down, and he goes. Fifty-one days left.”'},
   {id:'runaway-corps',from:'Sera Imani',when:recent(flag('ch5.sera','corps')),
-    text:'“Security told me about the one under your ship. Bester walked them right past the counter with a hand on their shoulder, and they looked at me, and I just stood there. I should have said something, shouldn’t I?”'},
+    text:'“Security told me about the one on your ramp. Bester walked them right past the counter with a hand on their shoulder, and they looked at me, and I just stood there. I should have said something, shouldn’t I?”'},
   // The Ragged Edge
   {id:'zagros-clean',from:'Pesh Drom',when:recent(won('ch5-ragged-edge'),flag('ch5.convoy','clean')),
     text:'“Green Ninth is here, with her grain! Not one hole. The master kissed the cradle and got grease on his face. You eat free at Zagros. It is grain. I hope you like grain.”'},
@@ -191,14 +220,23 @@ export const reactions=[
     text:'“A Centauri house signed its own declaration before the inquiry had finished setting out chairs. I have the copy here. The hand shakes, but it is his own hand. I charged him the lower fine.”'},
   {id:'pod-sold',from:'Mova Kur',when:recent(flag('ch5.pod','varo')),
     text:'“A claim has been settled that was never filed. The house of Senn paid, all parties are content, and there is a blank where the cause of loss should be. If I am asked, I shall have to say that it is blank.”'},
-  {id:'courier-escaped',from:'Mina Vale',when:recent(lost('ch5-movements'),{not:flag('ch5.pod')}),
+  {id:'courier-escaped',from:'Bridie Cobb',when:recent(lost('ch5-movements'),{not:flag('ch5.pod')}),
     text:'“Writ of Ash got through the gate, then. My deck crew heard it go by, and they say you can always tell when there’s somebody aboard, because they will chatter, and there wasn’t a word. They’ve all been sitting in here with me since, and I’m glad of them.”'},
-  {id:'crew-paid-public',from:'Mina Vale',when:recent(flag('ch5.restitution','public')),
+  {id:'crew-paid-public',from:'Bridie Cobb',when:recent(flag('ch5.restitution','public')),
     text:'“They read it out, you know, the compensation for the crew of that Narn relief ship, name by name, in the open, and one of them came in after and bought a round for the whole bar. He had to ask me how. I was so pleased for him I gave him the wrong change.”'},
-  {id:'crew-paid-quiet',from:'Mina Vale',when:recent(flag('ch5.restitution','family')),
-    text:'“The relief crew’s money came, and it’s good money, I’m not saying it isn’t, only it came in an envelope with no letter. They keep looking in it again. I think they wanted somebody to say sorry, love, and to put a name to it.”'},
+  {id:'crew-paid-quiet',from:'Bridie Cobb',when:recent(flag('ch5.restitution','family')),
+    text:'“The relief crew’s money came, and it’s good money, I’m not saying it isn’t, only it came with no message. They keep checking again. I think they wanted somebody to say sorry, love, and to put a name to it.”'},
+  // The case It isn’t them, and its side mission Nineteen Empty Cradles
+  {id:'cradles-jora',from:'Jora Bellan',when:recent(won('side-cradles')),
+    text:'“The palace has asked for the book. I sent it, with every signature in its place. I have kept a copy, in which I was more honest.”'},
+  {id:'cradles-sella',from:'Sella Varn',when:recent(won('side-cradles')),
+    text:'“They’re still sick, thank you for asking. Two of them have gone and got fat on it.”'},
+  {id:'isnt-gresh',from:'Gresh Takk',when:recent(rumour,{not:told('no-answer','Gresh Takk')}),
+    text:'“A Centauri cook was beaten here. For the ships! He makes soup! I said rivets, I said look at the rivets. Nobody looks at the rivets.”'},
+  {id:'isnt-aya',from:'Aya Shiro',when:recent({case:{id:'it-isnt-them',is:'solved'}}),
+    text:'“I got my clamp out. I had to ask it nicely. Heat, about forty degrees, and then you wait. I should have thought of waiting.”'},
   // The Fall of Centauri Prime
-  {id:'fall-voria',from:'Voria Pellano',when:recent(warOver),
+  {id:'fall-voria',from:'Voria Pellano',when:recent(flag('canon.londoEmperor')),
     text:'“We have an emperor. Londo Mollari, all in white. There were to be two thousand chairs, and there are four hundred, because of the ceiling. The settee survived. Both houses are sitting on it. Together.”'},
   {id:'fall-line-held',from:'Pesh Drom',when:recent(won('ch5-fall')),
     text:'“So the raiders were empty ships. Lights on, nobody home! And for that we burned their cities. My Centauri families asked me when the ferry runs, and I could not find my schedule.”'},
@@ -214,7 +252,7 @@ export const reactions=[
   {id:'asked-who',from:'Sera Imani',when:recent(flag('ch5.forward','who')),
     text:'“Delenn’s gone to Minbar, then, and I miss her already. She came down before she left and ate at the counter with everybody else, and she said you’d told her who you were, and she looked so happy about it. What did you say?”'},
   {id:'asked-want',from:'Sera Imani',when:recent(flag('ch5.forward','want')),
-    text:'“So you’ve got money now, and it suits you, it does. But the President’s gone and the Ambassador’s gone, and it’s so quiet, and everybody I like gets on a ship sooner or later. You’ll still come in, won’t you?”'},
+    text:'“So there’s a warship coming to you, a proper big one, and it’ll suit you, it will. But the President’s gone and the Ambassador’s gone, and it’s so quiet, and everybody I like gets on a ship sooner or later. You’ll still come in, won’t you?”'},
   {id:'remembrance-kept',from:'Leth Oran',when:recent(flag('side.remembrance','rite')),
     text:'“He came. He picked up every tool in that case and told me which ones I’d let go rusty. All night. I’d forgotten his voice went up at the end like that. Thank you for carrying it.”'},
   {id:'remembrance-sold',from:'Leth Oran',when:recent(flag('side.remembrance','sold')),
@@ -222,10 +260,10 @@ export const reactions=[
   {id:'remembrance-lost',from:'Leth Oran',when:recent(lost('side-remembrance')),
     text:'“I set the table without the case. He came anyway. He put his hand down where it should have been, and he asked me if I was eating. You did try. I told him that.”'},
   // Who was told
-  {id:'told-letters-franklin',from:'Emil Dunn',when:recent(told('seventeen-letters','Dr. Stephen Franklin')),
-    text:'“A letter’s come back the other way, the first one. It says, ‘He knocked, and then he stood back.’ So they opened the door to him. I was right to tell you, then, wasn’t I?”'},
-  {id:'told-letters-mirello',from:'Emil Dunn',when:recent(told('seventeen-letters','Mirello Rast')),
-    text:'“Seventeen letters returned. ‘Gone away.’ It’s the same stamp on every one, and the same afternoon.” He doesn’t offer tea. “People don’t all go away on one afternoon. I told you where they were, Captain. I thought you’d help them.”'},
+  {id:'told-letters-franklin',from:'Colm Ridley',when:recent(told('seventeen-letters','Dr. Stephen Franklin')),
+    text:'“A message has come back the other way, the first one. It says, ‘He knocked, and then he stood back.’ So they opened the door to him. I was right to tell you, then, wasn’t I?”'},
+  {id:'told-letters-mirello',from:'Colm Ridley',when:recent(told('seventeen-letters','Mirello Rast')),
+    text:'“Seventeen messages, all sent back. ‘Gone away.’ It’s the same two words on every one, and the same afternoon.” He doesn’t offer tea. “People don’t all go away on one afternoon. I told you where they were, Captain. I thought you’d help them.”'},
   {id:'told-seeds-therin',from:'Lenti Corva',when:recent(told('seed-lighter','Therin')),
     text:'“She’s in! Nobody would go and sit on the Minbari’s bench, so nobody stopped her. We were planting by lamplight, the whole colony, even the governor. He’s hopeless at it. I’ve soil up to the elbows.”'},
   {id:'told-seeds-dren',from:'Lenti Corva',when:recent(told('seed-lighter','Dren Vekk')),

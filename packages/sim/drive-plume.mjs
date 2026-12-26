@@ -1,3 +1,5 @@
+import {earthforceOneDrives} from './earthforce-one.mjs';
+import {galleryDrives} from './gallery-ships.mjs';
 // Sockets surveyed from the flight models in game metres, after hull scaling.
 // Each channel is [x, y, z, diameter] at the aperture, with +Z forward.
 const pair=(x,y,z,d)=>[[-x,y,z,d],[x,y,z,d]];
@@ -45,8 +47,10 @@ const layouts={
   'vorlon-transport':[[[0,0,-61,3.4]],pair(7,0,26,1.2)],
   'white-star':[[[0,-1.05,-26.32,1.61],...pair(19.6,-1.092,-8.26,1.33)],pair(2.24,-.56,36.4,.63)],
 };
+layouts['earthforce-one']=earthforceOneDrives;
+Object.assign(layouts,galleryDrives);
 const nozzlesOff=[[],[]];
-const unplumed=new Set(['drone','grid-satellite','dark-ship','shadow-vessel','shadow-fighter','shadow-scout','shadow-planet-killer']);
+const unplumed=new Set(['drone','cargo-crate','grid-satellite','dark-ship','shadow-vessel','shadow-fighter','shadow-scout','shadow-planet-killer','shadow-wreck']);
 export const driveSockets=hullId=>Object.hasOwn(layouts,hullId)?layouts[hullId]:nozzlesOff;
 
 // Match the flight models used for training targets and legacy traffic rows.

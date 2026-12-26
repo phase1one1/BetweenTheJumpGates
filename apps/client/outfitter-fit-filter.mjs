@@ -11,9 +11,19 @@ export function slotAmmo(fit,slotId){
   if(installed&&getFittingOutfit(installed.id)?.navBeacons)return beaconAmmoId;
 }
 
+// Everything loose aboard. An item the last storage view does not know yet (a prize that just arrived) is listed at once.
 export function lockerItems(account,options){
-  return (account.items??[]).filter(item=>options?.[item.id]?.source==='ship'&&!fittedPlace(account,item.id));
+  return (account.items??[]).filter(item=>(options?.[item.id]?.source??'ship')==='ship'&&!fittedPlace(account,item.id));
 }
+
+// What fitting this outfit in this slot would give: the sim's own replacement preview, aimed at the slot.
+export function slotPreview(fit,outfitId,slotId){
+  const mount=fit.hull.mounts.find(entry=>entry.id===slotId);
+  return replacementPreview(fit,outfitId,true,mount&&(isWeaponMount(mount)||mount.socket==='reactor')?slotId:undefined);
+}
+// "15" when the fitting mass is all that stands in the way: the kg to free first.
+export const overMassKg=preview=>preview.fit||preview.installed?undefined:
+  preview.limits?.map(reason=>/^Mass exceeds capacity by ([\d,.]*\d) kg/.exec(reason)?.[1]).find(Boolean);
 
 export function compatibleWithOutfitterSlot(fit,pilot,item,slotId){
   if(fittedPlace(pilot?.account,item.id))return false;
@@ -28,7 +38,7 @@ export function compatibleWithOutfitterSlot(fit,pilot,item,slotId){
   const outfitId=item.outfitId||item.id;
   if(!outfitId)return false;
   // Every weapon mount takes every weapon; the Dealer lists whatever the fitting mass allows.
-  const preview=replacementPreview(fit,outfitId,true,isWeaponMount(mount)||mount.socket==='reactor'?slotId:undefined);
+  const preview=slotPreview(fit,outfitId,slotId);
   // Owner report 2026-11-28: an upgraded Meridian (195 kg free) saw "No dealer stock fits" on its retrofit mount because every
   // weapon (lightest 300 kg) was over the mass budget. A slot lists what fits the MOUNT; an item over the mass budget still shows,
   // and its card says why it cannot be installed (the preview's limits), instead of vanishing.
@@ -36,12 +46,6 @@ export function compatibleWithOutfitterSlot(fit,pilot,item,slotId){
   return placed?.fit?.some(entry=>entry.mount===slotId&&entry.outfit===outfitId)===true;
 }
 
-// What choosing a ship slot does to the Outfitter view. Choosing the selected slot again clears the filter. A slot
-// supersedes a category chosen earlier (a leftover category used to leave the Dealer empty with no way to tell why),
-// the Fitted inspector remains available even when a magazine takes the pilot straight to the Dealer.
-export function slotChoiceView(selection,slotId,plan,fit){
-  const mountFilter=slotId&&slotId===selection.mountFilter?undefined:slotId;
-  if(!mountFilter)return {mountFilter,category:'all',source:selection.source==='fitted'?'ship':selection.source};
-  if(slotAmmo(fit,slotId))return {mountFilter,category:'ammunition',source:'dealer'};
-  return {mountFilter,category:'all',source:plan&&plan.kind!=='empty'?'fitted':'dealer'};
-}
+// What choosing a ship slot does to the Outfitter view. A slot supersedes a category chosen earlier (a leftover category used
+// to leave the Dealer empty with no way to tell why). Only "All equipment" (no slot) leaves the slot's list.
+export const slotChoiceView=slotId=>({mountFilter:slotId,category:'all'});

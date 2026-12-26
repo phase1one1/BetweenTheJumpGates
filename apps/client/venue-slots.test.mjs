@@ -46,7 +46,8 @@ test('portrait ids: originals are name slugs and canon characters carry their er
   assert.equal(resolvePortrait(garibaldi, 2258, new Set(portraitIds)), 'canon-garibaldi-2258');
   assert.equal(resolvePortrait(garibaldi, 2262, new Set(portraitIds)), 'canon-garibaldi-2261');
   const rusk = {name: 'Tomas Rusk'};
-  assert.equal(resolvePortrait(rusk, 2258, new Set(portraitIds)), 'tomas-rusk-2261', 'every era later: the earliest');
+  assert.equal(resolvePortrait(rusk, 2258, new Set(portraitIds)), 'tomas-rusk-2258');
+  assert.equal(resolvePortrait(rusk, 2258, new Set(['tomas-rusk-2261'])), 'tomas-rusk-2261', 'every era later: the earliest');
   assert.equal(resolvePortrait(rusk, 2262, new Set(portraitIds)), 'tomas-rusk-2261');
   assert.equal(resolvePortrait({name: 'Nobody Here'}, 2258, new Set(portraitIds)), undefined);
 });

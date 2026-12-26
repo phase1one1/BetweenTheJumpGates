@@ -13,7 +13,6 @@ import {commissionCaptain} from './npc-captains.mjs';
 import trafficRules from '../../content/systems/npc-traffic.json' with {type:'json'};
 import {SYSTEM_RADIUS} from './outer-asteroids.mjs';
 import {formationWidth,cruiseMotion,hullRadius} from './formations.mjs';
-import {fleetWaypoint} from './fleet-clearance.mjs';
 import {stepStance} from './fleet-stance.mjs';
 import {clashPairs,neutralSystems,opposingFactions} from './faction-war.mjs';
 import {resolveSystemAuthority,occupationAuthorities} from './system-authority.mjs';
@@ -22,9 +21,11 @@ import {charterRandom,factionNames,fleetFits,fleetWeapons,member,navyHull,npcShi
 import {acquirePilotTarget} from './npc-engagement.mjs';
 import {patrolOrder,patrolPose} from './patrol-response.mjs';
 import {behaviourSpeed} from './npc-performance.mjs';
-import {stepMissionVortex} from './jump-fx.mjs';
-import {encounterPositionClear,encounterRouteClear,liveMissionTraffic,pendingAuthoredFleetEncounter} from './encounter-locations.mjs';
-import {cancelRouteRadio,clashKey,closeRouteRadio,hailClash,takeClashCredits} from './clash-aid.mjs';
+import {beginJumpOut,beginWingVortexArrival,stepMissionVortex} from './jump-fx.mjs';
+import {beginWaveExit,fieldReach,leaveTogether,retreat,settleField,stepWaveExit} from './fleet-withdraw.mjs';
+import {inProtectedSpace} from './navy-carriers.mjs';
+import {encounterPositionClear,encounterRouteClear,encounterSegmentDistance,liveMissionTraffic,pendingAuthoredFleetEncounter} from './encounter-locations.mjs';
+import {cancelRouteRadio,clashKey,closeBattleIntercepts,closeRouteRadio,hailClash,takeClashCredits} from './clash-aid.mjs';
 import {settleFleetEncounter} from './encounter-outcomes.mjs';
 import {worldRegions} from './world-region.mjs';
 import {recordBattleReport} from './battle-aftermath.mjs';
@@ -32,12 +33,14 @@ import {noteBattleEnd} from './battle-bulletins.mjs';
 import {simNow} from './sim-random.mjs';
 import {battleSceneEligible,battleTheatre} from './battle-theatres.mjs';
 import {routeScene,selectRouteClashPairs} from './route-clashes.mjs';
-import {distantBattlePlacement,routeBattleApproach,routeBattlePlacements,routeBattleSpaceClear,routeContactRange} from './route-battle-space.mjs';
+import {distantBattlePlacement,routeBattleApproach,routeBattlePlacements,routeArrivalSeen,routeBattleSpaceClear,routeContactRange,routeSightRange} from './route-battle-space.mjs';
 import {advanceRouteChatter,closeRouteChatter} from './route-chatter.mjs';
 import {travelAuthorized} from './location-access.mjs';
-import {advanceRouteReserves,clearRouteFleet,commitRouteFleet,isCommittedRouteFleet,prepareRouteFleet,routeClashScale,routeFleetDisengaged,routeFleetDuration,routeFleetHeadroom,routeFleetOpening,routeFleetOutcome,routeFleetReserve,routeReserveApproach} from './route-battle-fleet.mjs';
-import {beginRouteMuster,releaseRouteMusterOnContact,releaseWorldBattleIntercepts,routeBattleReserved,routeMusterActive,routeMusterSeconds} from './route-battle-state.mjs';
+import {advanceRouteReserves,clearRouteFleet,commitRouteFleet,isCommittedRouteFleet,prepareRouteFleet,routeClashScale,routeFleetDisengaged,routeFleetDuration,routeFleetHeadroom,routeFleetOpening,routeFleetOutcome,routeFleetReserve,routeReserveApproach,routeReservesDue} from './route-battle-fleet.mjs';
+import {beginRouteMuster,releaseRouteMusterOnContact,routeBattleMissed,routeBattleReserved,routeClashSeconds,routeMusterActive,routeMusterLeft,routeMusterSeconds,routeMusterWaiting,spendBattleHold} from './route-battle-state.mjs';
 
+// How ships leave lives in fleet-withdraw.mjs, re-exported so importers need no change.
+export {retreat,retreatAim,retreatClearance} from './fleet-withdraw.mjs';
 const sep=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
 const armed=craft=>!!fleetFits[craft.hullId]?.weapon;
 const alive=craft=>!craft.destroyed && !craft.disabled && !(craft.hull<=0);
@@ -118,7 +121,7 @@ export function ensureStandingPatrols(world){
   for(const wave of world.fleetWaves){
     if(!wave.standing || wave.clashId!==undefined || !wave.id.startsWith('patrol-') || wanted.has(wave.patrolSpecId??wave.id))continue;
     wave.retired=true;
-    for(const craft of wave.members)if(alive(craft) && !craft.withdrawal){craft.withdrawal='approach';craft.gateOffset=0;}
+    beginWaveExit(world,wave,{queue:true});
   }
   world.fleetWaves=world.fleetWaves.filter(wave=>!wave.retired || wave.members.some(craft=>!craft.destroyed));
   let index=0;
@@ -152,43 +155,6 @@ function placeStanding(world,wave,craft,i,time){
 }
 
 function gateExit(world){return {...gatePoint(world.gate,0,0,-gateExitDistance),yaw:gateYaw(world.gate,Math.PI),pitch:0};}
-
-// A retreat keeps clear of port and station protection: when the straight leg to the gate crosses a site's
-// protection sphere, the ship aims at a waypoint just outside it, on the side it is already on. Stateless, so it
-// is re-planned every tick and stays deterministic.
-export const retreatClearance=170,retreatDetour=230;
-export function retreatAim(world,from,goal){
-  let aim=goal,best=Infinity;
-  const dx=goal.x-from.x,dy=goal.y-from.y,dz=goal.z-from.z,len2=dx*dx+dy*dy+dz*dz;
-  if(!(len2>1))return goal;
-  for(const site of world.sites ?? []){
-    if(site.kind!=='port' && site.kind!=='station')continue;
-    const guard=(site.radius??0)+retreatClearance;
-    const t=Math.max(0,Math.min(1,((site.x-from.x)*dx+(site.y-from.y)*dy+(site.z-from.z)*dz)/len2));
-    let ox=from.x+dx*t-site.x,oy=from.y+dy*t-site.y,oz=from.z+dz*t-site.z;
-    const gap=Math.hypot(ox,oy,oz);
-    if(gap>=guard)continue;
-    const near=Math.hypot(from.x-site.x,from.y-site.y,from.z-site.z);
-    if(near>=best)continue;
-    if(gap<1){ox=-dz;oy=0;oz=dx;}
-    const m=Math.hypot(ox,oy,oz)||1,r=(site.radius??0)+retreatDetour;
-    best=near;aim={x:site.x+ox/m*r,y:site.y+oy/m*r,z:site.z+oz/m*r,yaw:goal.yaw,pitch:goal.pitch};
-  }
-  return aim;
-}
-
-// Fly a ship to the gate mouth and report whether it has arrived (it is then removed from the world).
-export function retreat(world,craft,dt,followRoute){
-  const before={x:craft.x,y:craft.y,z:craft.z},gate={...gatePoint(world.gate,0,0,-340),yaw:gateYaw(world.gate,0),pitch:0};
-  const waypoint=fleetWaypoint(world,craft,retreatAim(world,before,gate));
-  const target=waypoint.avoiding?{x:waypoint.x,y:waypoint.y,z:waypoint.z,yaw:craft.yaw,pitch:craft.pitch}:waypoint;
-  craft.returningToRoute=true;craft.npcTarget=null;craft.aggressor=null;craft.alertSeconds=0;
-  followRoute(craft,target,dt,105*shipSpeedScale);
-  if(dt>0)Object.assign(craft,{vx:(craft.x-before.x)/dt,vy:(craft.y-before.y)/dt,vz:(craft.z-before.z)/dt});
-  // Reaching a detour waypoint is not leaving: the next tick re-plans from there.
-  if(target!==gate && !craft.returningToRoute){craft.returningToRoute=true;return false;}
-  return !craft.returningToRoute;
-}
 
 function queueRespawns(wave){
   const cfg=trafficRules.patrols.respawnSeconds;
@@ -227,6 +193,15 @@ function runVisitor(world,wave,dt,followRoute){
   }else if(wave.clock>=here.visitorUntil && !here.npcTarget && !here.aggressor)here.retreating=true;
 }
 
+// A long opening exchange must not wander off its published position, and the side that holds the field must not leave it to chase.
+const recalled=new WeakSet();
+function positionRecall(world,craft){
+  const field=world.clash.field,center=field??(routeMusterActive(world)&&world.clash.center),range=center?sep(craft,center):0;
+  if(range>fieldReach||field&&inProtectedSpace(world,craft))recalled.add(craft);
+  else if(range<fieldReach/2)recalled.delete(craft);
+  if(recalled.has(craft))return {...center,yaw:Math.atan2(center.x-craft.x,center.z-craft.z),pitch:0};
+}
+
 export function advanceStandingWave(world,wave,dt,{moveAlertTraffic,followRoute,handled}){
   wave.clock=(wave.clock ?? 0)+dt;
   const clash=wave.clashId!==undefined;
@@ -242,6 +217,7 @@ export function advanceStandingWave(world,wave,dt,{moveAlertTraffic,followRoute,
       if(wave.clock-craft.disabledAt>trafficRules.patrols.disabledLingerSeconds && !flyingPilots(world).some(pilot=>sep(pilot,craft)<2000)){craft.destroyed=true;craft.hull=0;}
     }
   }
+  if(wave.exit){stepWaveExit(world,wave,dt,followRoute);return;}
   const living=wave.members.filter(alive);
   const stance=stepStance(wave,dt,{contact:waveContact(world,wave),formed:living.every(craft=>!craft.returningToRoute)});
   if(stance==='reforming' && !wave.reformEq){
@@ -254,7 +230,12 @@ export function advanceStandingWave(world,wave,dt,{moveAlertTraffic,followRoute,
     craft.fleetFaction=wave.faction;
     crewShip(craft,wave.faction);
     if(!craft.captainTier)commissionCaptain(craft,wave.faction==='outlaw'?'pirate':'civilian',charterRandom(craft.id),undefined,world.systemId);
-    if(craft.missionVortex&&stepMissionVortex(craft,dt))continue;
+    if(craft.missionVortex&&stepMissionVortex(craft,dt)){
+      if(craft.missionDeparted)craft.departed=true;
+      continue;
+    }
+    // The convoy keeps its place until a pilot can take part.
+    if(clash&&craft.kind==='freighter'&&!craft.retreating&&routeMusterActive(world)){loiter(craft,dt);continue;}
     // A convoy runs for the gate under cover. Unlike a retiring warship
     // it remains a valid target until it reaches protected space.
     if(craft.retreating || clash&&craft.kind==='freighter'){
@@ -266,8 +247,9 @@ export function advanceStandingWave(world,wave,dt,{moveAlertTraffic,followRoute,
     if(armed(craft) && !clash)acquirePilotTarget(world,craft,fleetWeapons[fleetFits[craft.hullId].weapon].range,{stationPatrol:true,
       wing:living.filter(mate=>armed(mate) && !mate.inTransit && !mate.missionVortex && !(handled&&handled.has(mate)))});
     const order=patrolOrder(world,craft);
-    const reserveApproach=routeReserveApproach(craft);
-    let engaged=moveAlertTraffic(world,craft,dt,order?.foe||clash&&isCommittedRouteFleet(world)?{closeOnNpc:true}:undefined);
+    const recall=clash&&positionRecall(world,craft);
+    const reserveApproach=recall||routeReserveApproach(craft);
+    let engaged=!recall&&moveAlertTraffic(world,craft,dt,order?.foe||clash&&isCommittedRouteFleet(world)?{closeOnNpc:true}:undefined);
     if(!engaged&&reserveApproach){
       craft.returningToRoute=true;
       followRoute(craft,reserveApproach,dt,behaviourSpeed(craft,'closing'));
@@ -282,7 +264,7 @@ export function advanceStandingWave(world,wave,dt,{moveAlertTraffic,followRoute,
       if(dt>0)Object.assign(craft,{vx:(craft.x-before.x)/dt,vy:(craft.y-before.y)/dt,vz:(craft.z-before.z)/dt});
       engaged=true;
     }
-    if(!engaged && stance==='engaged' && armed(craft)){loiter(craft,dt);engaged=true;}
+    if(!engaged && (stance==='engaged' || clash&&world.clash?.field) && armed(craft)){loiter(craft,dt);engaged=true;}
     if(!engaged && !clash){
       const time=wave.clock-(craft.routeDelay ?? 0);
       followRoute(craft,standingPose(world,wave,craft,i,time),dt,105*shipSpeedScale);
@@ -393,6 +375,27 @@ export function routeBattleFits(world,pair,level=clashLevel(world)){
   return trimClashSides(clashSides(world,pair,level,random,false),pair,capacity,true);
 }
 
+const jumpGroupWidth=700;
+// Ships a pilot would see appear come out of jump points, neighbours through
+// one. False when a crossing would pass a body or a pilot.
+function arriveByJump(world,waves,pilots){
+  for(const {members} of waves){
+    const pending=new Set(members);
+    for(const lead of pending){
+      const group=[...pending].filter(craft=>sep(craft,lead)<jumpGroupWidth);
+      const exits=group.map(({x,y,z})=>({x,y,z}));
+      for(const craft of group)pending.delete(craft);
+      beginWingVortexArrival(group);
+      if(group.some((craft,i)=>{
+        const clearance=Math.max(120,hullRadius(craft.hullId));
+        return !encounterPositionClear(world,craft,clearance)||!encounterRouteClear(world,craft,exits[i],clearance)||
+          pilots.some(pilot=>encounterSegmentDistance(pilot,craft,exits[i])<trafficRules.clashes.minPilotDistance);
+      }))return false;
+    }
+  }
+  return true;
+}
+
 function startLive(world,pair,level,count,allowReinforcement=true,minResistanceCapacity=4,placement,preview=false){
   const cfg=trafficRules.clashes,random=clashRandom(world,count);
   const resistance=pair.kind==='occupation';
@@ -455,6 +458,8 @@ function startLive(world,pair,level,count,allowReinforcement=true,minResistanceC
         (placement?.position||placement?.arrival)&&existing.some(other=>!other.destroyed&&sep(craft,other)<350);
     })))
       return reinforced?startLive(world,pair,level,count,false,minResistanceCapacity,placement):null;
+    if(route&&!preview&&!placement.plain&&routeArrivalSeen(pilots,center,Math.max(...waves.flatMap(wave=>wave.members.map(craft=>hullRadius(craft.hullId)))))&&
+      !arriveByJump(world,waves,pilots))return null;
   }
   if(resistance){
     const raider=waves[1].members[0];
@@ -509,8 +514,8 @@ function endLive(world,clash){
   world.fleetWaves=world.fleetWaves.filter(wave=>!clash.waveIds.includes(wave.id));
 }
 
-function withdrawLive(world,clash){
-  if(!isCommittedRouteFleet(world)){
+function withdrawLive(world,clash,byJump=false){
+  if(!byJump&&!isCommittedRouteFleet(world)){
     endLive(world,clash);
     return;
   }
@@ -518,7 +523,9 @@ function withdrawLive(world,clash){
     delete wave.clashId;
     delete wave.clashRow;
     wave.retired=true;
-    for(const craft of wave.members)if(alive(craft))craft.retreating=true;
+    beginWaveExit(world,wave,{quiet:true});
+    // Nobody came: nobody is near enough to see who opens which point, and the next battle needs the room.
+    if(byJump)for(const craft of wave.members)if(alive(craft)){craft.withdrawal='jump';beginJumpOut(craft);}
   }
 }
 
@@ -553,7 +560,7 @@ function missionBusy(world){
 
 function routeClashBlock(world){
   if(missionBusy(world))return 'mission';
-  if(world.frontierEncounter || world.raiders?.some(ship=>ship.transitEventId&&alive(ship)&&!ship.withdrawal))return 'incident';
+  if(world.frontierEncounter || world.raiders?.some(ship=>(ship.transitEventId||ship.standingHunterFaction)&&alive(ship)&&!ship.withdrawal))return 'incident';
 }
 
 const theatreReserves=new WeakMap();
@@ -598,18 +605,26 @@ function arrivalWindow(world,count){
   return randomIn(random,arrivalWindowSeconds);
 }
 
-function launchRouteClash(world,clash,flying,live,muster){
+function launchRouteClash(world,clash,flying,live,reported){
+  // What is left of the arrival window carries over: the ships are there, but
+  // the battle is not decided before somebody could have come.
+  const muster=reported?Math.max(routeMusterSeconds,clash.duration-clash.elapsed):0,waited=clash.elapsed;
   Object.assign(clash,{phase:'live',elapsed:0,waveIds:live.ids,center:live.center,
-    duration:routeFightDuration(world,clash.level,clash.count)+(muster?routeMusterSeconds:0),endedAt:null,winner:undefined});
-  if(muster)beginRouteMuster(clash);
-  releaseWorldBattleIntercepts(world,{retainLocal:muster});
+    duration:routeFightDuration(world,clash.level,clash.count)+muster,endedAt:null,winner:undefined});
+  if(muster){
+    beginRouteMuster(clash,muster,waited);
+    releaseRouteMusterOnContact(world,[],flying,routeContactRange);
+  }
   hailClash(world,clash,flying,factionNames);
 }
 
 function startRouteClash(world,clash,pairs,flying,pilot=flying[0],lane){
   flying=routePilots(world,flying);
   if(!flying.length)return false;
-  const placements=routeBattlePlacements(world,pilot,trafficRules.clashes.minPilotDistance,lane);
+  // A lane is given for a pilot coming out of the gate: that scene is in place
+  // when he emerges. At any other time ships beside the lane arrive in view.
+  const placements=routeBattlePlacements(world,pilot,trafficRules.clashes.minPilotDistance,lane)
+    .map(placement=>lane&&!placement.spatial?{...placement,plain:true}:placement);
   const reported=clash.phase==='abstract',level=reported?clash.level:clashLevel(world);
   for(const pair of pairs){
     if(!routeBattleFits(world,pair,level))continue;
@@ -673,21 +688,23 @@ function advanceReportedRoute(world,clash,pair,flying,dt){
   const minimum=trafficRules.clashes.minPilotDistance;
   if(!flying.some(pilot=>{
     const distance=sep(pilot,clash.center);
-    return distance>=minimum && distance<=routeContactRange;
+    return distance>=minimum && distance<=routeSightRange;
   }))return;
   const retry=(approachRetry.get(clash)??0)-dt;
   approachRetry.set(clash,retry>0?retry:1);
   if(retry>0)return;
+  // Close in, a battle with no room for its jump points is better than none.
+  const plain=!flying.some(pilot=>sep(pilot,clash.center)>routeContactRange);
   const place=openingLimit=>{
-    for(const rotation of [0,Math.PI/4,-Math.PI/4,Math.PI/2]){
-      const placement={...distantBattlePlacement(clash.center,rotation),openingLimit};
+    for(const eighths of [0,2,-2,4,1,-1,3,-3]){
+      const placement={...distantBattlePlacement(clash.center,eighths*Math.PI/8),openingLimit,plain};
       const live=startLive(world,pair,clash.level,clash.count,false,4,placement);
       if(live)return live;
     }
   };
   // Keep the published bearing and full roster. If the formation will
   // not fit this approach, commit more of it to the jump reserve.
-  const live=place()??(routeClashScale(world,clash)?.size==='major'?place(12)??place(10):undefined);
+  const live=place()??(routeClashScale(world,clash)?.size==='major'?place(12)??place(10)??place(8):undefined);
   if(live){
     launchRouteClash(world,clash,flying,live,true);
   }
@@ -727,15 +744,18 @@ function advanceAbstract(world,clash,flying,dt){
         }
       }
     }
-    if(clash.center)cancelRouteRadio(world,clash);
     if(clash.center&&(reason==='mission'||reason==='incident')){
+      cancelRouteRadio(world,clash);
       logClash(world,{abstract:true,reason,row:clash.row,a:pair.a,b:pair.b,level:clash.level});
-    }else{
-      const outcome=resolveAbstractClash(world,clash,flying.length?reason??'no room':'abstract');
-      if(!routeScene(clash.row))hailClash(world,clash,flying,factionNames,factionNames[outcome.winner]+' ships hold the field.');
-    }
+    }else settleUnseen(world,clash,flying,flying.length?reason??'no room':'abstract');
   }
   finish(world,clash);
+}
+
+function settleUnseen(world,clash,flying,reason){
+  if(clash.center)cancelRouteRadio(world,clash);
+  const outcome=resolveAbstractClash(world,clash,reason);
+  if(!routeScene(clash.row))hailClash(world,clash,flying,factionNames,factionNames[outcome.winner]+' ships hold the field.');
 }
 
 function settleAid(world,clash,reason){
@@ -803,10 +823,10 @@ export function advanceClashes(world,dt,{moveAlertTraffic,followRoute}){
     }else{clash.timer=10;}
   }else if(clash.phase==='abstract'){
     const reserved=routeBattleReserved(world)&&routeClashCanReserve(world);
-    if(!reserved)clash.elapsed+=dt;
+    if(reserved)spendBattleHold(clash,dt);else clash.elapsed+=dt;
     if(clash.elapsed>=clash.duration || flying.length)advanceAbstract(world,clash,flying,dt);
   }else if(clash.phase==='live'){
-    clash.elapsed+=dt;
+    if((routeMusterWaiting(world)||!flying.length&&routeMusterActive(world))&&routeBattleReserved(world))spendBattleHold(clash,dt);else clash.elapsed+=dt;
     if(!clash.authored&&(!validPair(world,clash)||routeScene(clash.row)&&missionBusy(world))){
       cancelRouteRadio(world,clash);
       withdrawLive(world,clash);
@@ -815,25 +835,38 @@ export function advanceClashes(world,dt,{moveAlertTraffic,followRoute}){
       return;
     }
     const waves=world.fleetWaves.filter(wave=>clash.waveIds.includes(wave.id));
-    releaseRouteMusterOnContact(world,waves,flying);
+    releaseRouteMusterOnContact(world,waves,flying,routeContactRange);
+    if(routeBattleMissed(clash)){
+      // Nobody came: decided as if out of sight, and the ships leave.
+      settleUnseen(world,clash,flying,'late');
+      withdrawLive(world,clash,true);
+      finish(world,clash);
+      return;
+    }
     if(clash.row==='centauri-narn-occupation')for(const wave of waves)if(wave.faction==='narn'){
       const raider=wave.members.find(craft=>craft.resistanceMissiles);
       // Reinforced raids fire one Anvil, then break off before the escorts close into a second blast.
       const ammunitionSpent=raider?.mainAmmo<=0 && (wave.members.length<4 || clash.elapsed>=5);
       const breakingOff=!raider || !alive(raider) || ammunitionSpent || clash.elapsed>=24 ||
         !clashPairs(world).some(pair=>pair.id===clash.row) || !waves.some(other=>other!==wave && remaining(other)>0);
-      if(breakingOff)for(const [i,craft] of wave.members.entries())if(alive(craft) && !craft.withdrawal){
-        craft.withdrawal='approach';craft.gateOffset=[0,50,-100,100][i] ?? 0;craft.assistTarget=null;craft.npcTarget=null;
-      }
+      if(breakingOff)beginWaveExit(world,wave,{queue:true});
     }
+    if(clash.endedAt===null)leaveTogether(world,waves.filter(wave=>!routeReservesDue(world,wave)));
     const objectiveWinner=routeFleetOutcome(world);
     const done=!!objectiveWinner || waves.length<2 || waves.some(wave=>remaining(wave)===0);
-    const timeUp=clash.elapsed>=clash.duration||clash.endedAt===null&&routeFleetDisengaged(world,waves);
+    const timeUp=clash.elapsed>=clash.duration||clash.endedAt===null&&!routeMusterActive(world)&&routeFleetDisengaged(world,waves);
     if(!clash.authored && !done && !timeUp && clash.endedAt===null){
       hailClash(world,clash,flying,factionNames);
-      advanceRouteChatter(world,clash,flying,waves);
+      if(!routeMusterActive(world))advanceRouteChatter(world,clash,flying,waves);
       if(isCommittedRouteFleet(world)&&!routeMusterActive(world))
         advanceRouteReserves(world,waves,clashSlots(world,true)+routeFleetHeadroom(world),flying);
+    }
+    if(!watched&&(routeMusterWaiting(world)||routeMusterActive(world)&&routeBattleReserved(world))){
+      // Everybody here has left before joining in: it is a report again.
+      const elapsed=routeClashSeconds(clash),duration=elapsed+routeMusterLeft(world);
+      endLive(world,clash);
+      Object.assign(clash,{phase:'abstract',elapsed,duration,waveIds:undefined});
+      return;
     }
     if(!watched){
       // Nobody is looking any more: settle it off-screen by what is left of each side.
@@ -853,14 +886,14 @@ export function advanceClashes(world,dt,{moveAlertTraffic,followRoute}){
       settleAid(world,clash,done?'decided':'withdrew');
       recordBattleReport(world,clash,waves,done?'decided':'withdrew');
       closeRouteRadio(world,clash,flying,waves);
+      closeBattleIntercepts(world,clash);
       closeRouteChatter(world,clash,flying,waves,done);
     }
-    if(clash.endedAt!==null && clash.elapsed-clash.endedAt>=(done?12:0)){
-      for(const wave of waves)for(const craft of wave.members)if(alive(craft))craft.retreating=true;
-    }
-    if(waves.every(wave=>wave.members.every(craft=>craft.destroyed))){
+    // One side leaves, the other holds the field (fleet-withdraw.mjs).
+    const closed=clash.endedAt!==null && (clash.field || clash.elapsed-clash.endedAt>=(done?12:0)) && settleField(world,clash,waves,dt);
+    if(closed || waves.every(wave=>wave.members.every(craft=>craft.destroyed))){
       recordBattleReport(world,clash,waves,done?'decided':'withdrew');
-      endLive(world,clash);
+      if(!closed)endLive(world,clash);
       logClash(world,{abstract:false,reason:done?'decided':'withdrew',row:clash.row,a:clash.sides[0],b:clash.sides[1],winner:clash.winner ?? clash.sides[0],level:clash.level});
       finish(world,clash);
     }
@@ -868,16 +901,17 @@ export function advanceClashes(world,dt,{moveAlertTraffic,followRoute}){
 }
 
 function finish(world,clash){
-  releaseWorldBattleIntercepts(world);
+  closeBattleIntercepts(world,clash);
   clearRouteFleet(clash);
   const level=clashLevel(world),random=charterRandom('clash-next|'+world.systemId+'|'+clash.count);
   const theatre=battleTheatre(world);
-  const timer=theatre?Math.max(30,randomIn(random,theatre.interval)-clash.elapsed):
+  const timer=theatre?Math.max(30,randomIn(random,theatre.interval)-routeClashSeconds(clash)):
     randomIn(random,trafficRules.clashes.intervalSeconds[level]);
   clash.count++;
   approachRetry.delete(clash);
   delete clash.crew;
   delete clash.heard;
   delete clash.authored;
+  delete clash.field;
   Object.assign(clash,{phase:'idle',elapsed:0,timer,waveIds:undefined,center:undefined,sides:undefined});
 }

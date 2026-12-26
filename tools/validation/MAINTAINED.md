@@ -1,8 +1,7 @@
 # Maintained browser checks
 
 Generated 2026-12-01 (code review ENG-9). These scripts drive headless Edge or render in the real client and are kept
-working. Everything else that used to live in `tools/validation/` is in `tools/validation/archive/` (history kept,
-not maintained, may not run). Build new checks on `lib/` (`edge.mjs`, `host.mjs`, `bot.mjs`); template: `dry-fire-edge.mjs`
+working. Older scripts were deleted on 2026-12-25; git history has them. Build new checks on `lib/` (`edge.mjs`, `host.mjs`, `bot.mjs`); template: `dry-fire-edge.mjs`
 (simple), `compact-conversation-edge.mjs` (staging host plus scene), `ammo-default-edge.mjs` (Outfitter UI).
 
 Rules: a script is listed here if it imports `lib/`, is named by AGENTS.md or docs/reviews/mission-evaluation.md, or is
@@ -16,6 +15,8 @@ element id a listed script queries must still exist in `apps/client`. Add a row 
 | `ambush-staging-edge.mjs` | check | Headless Edge flythrough: an escort into epsilon. Undock, the ward at the gate, the real transit, arrival, then the raiders stage 4+ km out and close  |
 | `ambush-staging-host.mjs` | host | Staging host for ambush-staging-edge.mjs (pinned Linux Node in WSL). Stages a real generated one-jump escort contract into epsilon through the real |
 | `ammo-default-edge.mjs` | check | Headless Edge check: the Outfitter ammunition inspector defaults to what the pilot can afford. |
+| `apotheosis-lane-host.mjs` | host | Staging host for apotheosis-lane-edge.mjs and apotheosis-tow-edge.mjs: the real 4.1, walked to the climb. |
+| `apotheosis-tow-edge.mjs` | check | Headless Edge flythrough of 4.1: the looters, Night Scale on the tow line, Ventari burning behind, the gate. Filmstrips. |
 | `bake-orbital-native.mjs` | tool | Rebuild orbital WebPs with the project's Edge CDP harness, no network. |
 | `caravan-edge.mjs` | check | Live browser check of the Caravan freighter: shipyard card at Babylon 5, buy and board through the shipyard |
 | `caravan-host.mjs` | host | Staging host for caravan-edge.mjs (Linux Node in WSL, started by startStagingHost). Real sim paths only. |

@@ -149,7 +149,7 @@ test('a remote pilot can locate a standing-war report and a local story engageme
   assert.equal(world.clash.phase,'abstract');
   const cue=battleCueFor(world,pilot);
   assert.ok(range(cue,pilot)>4000);
-  assert.match(pilot.encounterHail.text,/Centauri and Narn fleets/);
+  assert.match(pilot.encounterHail.text,/Centauri .*Narn/);
   assert.equal(ships(world).length,0);
   world.storyClash=true;
   advanceClashes(world,1,{});

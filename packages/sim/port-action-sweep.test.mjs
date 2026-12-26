@@ -298,7 +298,10 @@ test('every Contracts terminal lists only generated contracts from its own issue
     advanceMissionSystem(region,0,definitions);
     support.place(region,ace,port.systemId,{portId:port.id});
     const view=missionSystemView(region,ace,definitions),issuer=contractIssuer(port);
-    assert.ok(view.contracts.length>=3&&view.contracts.length<=5,port.id+' lists '+view.contracts.length+' contracts');
+    const operations=view.contracts.filter(row=>row.id.startsWith('contract-operation')),plain=view.contracts.length-operations.length;
+    assert.ok(plain>=3&&plain<=5&&operations.length<=1,port.id+' lists '+view.contracts.length+' contracts');
+    // A new pilot sees the operation, and what it takes to accept one.
+    for(const row of operations)assert.ok(row.eligible||/contract level 3/.test(row.blockedReason),row.id+': '+row.blockedReason);
     for(const row of view.contracts){
       assert.ok(!storyIds.has(row.id),port.id+' lists the story mission '+row.id);
       assert.equal(row.kind,'contract');assert.equal(row.contact.portId,port.id);assert.equal(row.contract.issuerId,issuer.id,port.id+' lists another issuer\'s contract');
@@ -332,6 +335,7 @@ test('every offer is reachable from its venue by its approach',()=>{
   for(const definition of support.definitions){
     if(definition.contract&&!definition.contract.favour)continue;// terminal contracts are covered by the Contracts terminal sweep
     if(definition.retired)continue;// retired stories are never offered (ch4 plan item 7); the retired-never-offered check below covers them
+    if(definition.apart)continue;// an apart flight starts from the Journal (apart-flight.mjs)
     const region=support.newRegion(),offer=offerOf(definition),world=region.get(offer.systemId);
     addPilot(world,'ace','Ace');const pilot=world.pilots.get('ace');pilot.legalId='seat:ace';
     support.prepare(region,definition,pilot);

@@ -9,11 +9,13 @@ import {aggregateCombat} from '../balance/lib/combat-log.mjs';
 const root=fileURLToPath(new URL('../..',import.meta.url)),dir=join(root,'logs','playtest');
 const files=process.argv.slice(2).length?process.argv.slice(2):existsSync(dir)?readdirSync(dir).filter(name=>name.endsWith('.jsonl')).map(name=>join(dir,name)):[];
 if(!files.length){console.log('No playtest logs found in '+dir);process.exit(0);}
-const missions=new Map(),combat=[];let runs=0,bad=0;
+const missions=new Map(),combat=[],sessions=[];let runs=0,bad=0;
 for(const file of files)for(const text of readFileSync(file,'utf8').split('\n')){
   if(!text.trim())continue;
   let line;try{line=JSON.parse(text);}catch{bad++;continue;}
+  if(line.kind==='session'){sessions.push(line);continue;}// what a pilot's time is made of (apps/server/session-lines.mjs)
   if(line.kind==='combat'){combat.push(line);continue;}// combat telemetry lines are summarized below
+  if(line.kind)continue;// hail reactions and any later kind: not a mission run
   runs++;
   const row=missions.get(line.missionId)??{runs:0,success:0,failure:0,timeout:0,abandoned:0,join:0,stall:0,air:0,problems:[]};missions.set(line.missionId,row);
   row.runs++;row[line.outcome==='success'||line.outcome==='failure'?line.outcome:'abandoned']++;
@@ -47,4 +49,8 @@ if(combat.length){
   if(total.movement)console.log('movement ('+total.movement.fights+' fights): mean speed '+Math.round(total.movement.meanSpeed)+', closest approach '+(total.movement.meanMinRange===null?'n/a':Math.round(total.movement.meanMinRange))+', overdrive '+Math.round(total.movement.overdriveSeconds)+' s, drift '+Math.round(total.movement.driftSeconds)+' s, strafe '+Math.round(total.movement.strafeSeconds)+' s; mean lowest health '+(total.healthPath?Math.round(total.healthPath.meanHealthMin*100)+'%':'n/a'));
   const hurt=Object.entries(total.taken).sort((a,b)=>b[1]-a[1]).slice(0,4).map(([k,v])=>k+' '+Math.round(v));
   if(hurt.length)console.log('damage taken, top sources: '+hurt.join(', '));
+}
+if(sessions.length){
+  const sum=name=>sessions.reduce((total,line)=>total+(line[name]??0),0),hours=sum('seconds')/3600,rate=name=>(sum(name)/(hours||1)).toFixed(1);
+  console.log('\nsessions: '+hours.toFixed(1)+' h of play, '+Math.round(100*sum('docked')/(sum('seconds')||1))+'% docked. An hour: '+['callsShown','callsAnswered','battlesMarked','battlesFollowed','courses','jumps','visits','refused','deaths'].map(name=>name+' '+rate(name)).join(', '));
 }

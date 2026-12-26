@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {missionDefinitions} from '../../content/missions/index.mjs';
+import stored from './fixtures/geometry-stored-definition.json' with {type:'json'};// 2.1 as runs begun before 2026-12-24 have it
 import {definitions as catalog} from './mission-autoplay-support.mjs';
 import {measureNode} from './mission-measure.mjs';
 import {bench} from './pilot-bench.mjs';
@@ -9,10 +9,10 @@ import {bench} from './pilot-bench.mjs';
 // fly() hands the model the disable and board groups as `soft`; pilot-model.mjs fight() taps the trigger near the disable line; a disabled ship
 // is dropped from its targets and counts as a friend in its line of fire).
 
-// The real ch2-geometry convoy node (Elric's transport and the broker's scout, "disable it, do not destroy it") with the two hired guns removed:
+// The convoy node of 2.1 as stored runs still have it (Elric's transport and the broker's scout, "disable it, do not destroy it") with the two hired guns removed:
 // with them the transport is lost before the pilot arrives, which is a different problem (the pilot's defence of the ward), not this one.
 const withoutGuns=()=>{
-  const definition=structuredClone(missionDefinitions.find(entry=>entry.id==='ch2-geometry'));
+  const definition=structuredClone(stored);
   definition.nodes.convoy.enter=definition.nodes.convoy.enter.filter(effect=>effect.group!=='broker-guns');
   for(const event of definition.nodes.convoy.events)for(const effect of event.effects??[]){
     if(effect.type==='release')effect.groups=effect.groups.filter(group=>group!=='broker-guns');

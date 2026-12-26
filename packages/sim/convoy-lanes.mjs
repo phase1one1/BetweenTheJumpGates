@@ -17,6 +17,13 @@ export function spawnLanes(ships,route){
   ships.forEach((a,i)=>ships.slice(0,i).forEach(b=>{const gap=Math.hypot(a.x-b.x,a.z-b.z);if(gap>0)keep=Math.max(keep,(size(a).radius+size(b).radius+ROOM)/gap);}));
   for(const ship of ships)ship.missionLane=offset(ship).map(v=>v*Math.min(1,keep));
 }
+/** Side by side toward one place, `gap` metres apart: ships that did not set out as one group close up without crossing or touching. */
+export function abreastLanes(ships,destination,gap){
+  if(!ships.length)return;
+  const [lead]=ships,dx=destination[0]-lead.x,dz=destination[2]-lead.z,length=Math.hypot(dx,dz)||1,side={x:dz/length,z:-dx/length};
+  const across=ship=>ship.x*side.x+ship.z*side.z;
+  [...ships].sort((a,b)=>across(a)-across(b)).forEach((ship,i)=>{const at=(i-(ships.length-1)/2)*gap;ship.missionLane=[side.x*at,0,side.z*at];});
+}
 /** Behind a pilot through a gate: the group comes out line astern and stays so. Returns each ship's metres behind the lead
  *  and its lane, or null to keep the old places. */
 export function columnPlaces(ships,route,gate){

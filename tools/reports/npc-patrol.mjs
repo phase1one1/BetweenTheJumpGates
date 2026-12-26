@@ -1,5 +1,6 @@
 // Seeded, stationary-observer microbenchmark. Never import into the game.
 // Linux Node: node tools/reports/npc-patrol.mjs [seed ...]
+import {bareMission} from '../../packages/sim/bare-mission.mjs';
 import {rig5,fallDefinition,real} from '../../packages/sim/chapter5-fixture.mjs';
 import {fallOrbit} from '../../content/missions/chapter5.mjs';
 
@@ -10,7 +11,7 @@ function battle(seed,chapter){
   }
   const def=structuredClone(real('ch4-darkness-light'));
   const at=def.nodes.leg.objective.position;
-  def.requirements={};def.start='line';delete def.policyVersion;
+  def.requirements={};def.start='line';bareMission(def);
   delete def.nodes.muster;delete def.nodes.leg;
   return rig5(seed,def,{systemId:'sol',at});
 }

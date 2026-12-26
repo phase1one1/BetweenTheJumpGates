@@ -1,9 +1,10 @@
 import {gateEntrance,gateActivationRange} from './jump-timing.mjs';
 import {stationOrigin} from './station-bodies.mjs';
 
+// How close a ship must be to use a site. A landing site may set its own `reach` in metres (regional-ports.json `approach`).
 export function interactionRadius(site) {
   if(site.kind==='gate')return gateActivationRange;
-  if(site.kind==='port')return site.surface ? Math.max(250,site.radius*1.8) : site.id==='station' ? 1550 : 500;
+  if(site.kind==='port')return site.surface ? site.reach ?? Math.max(250,site.radius*1.8) : site.id==='station' ? 1550 : 500;
   return site.radius ?? 0;
 }
 

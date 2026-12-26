@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {readFileSync} from 'node:fs';
-import {assignHudKeys,BOARDING_PLOT_KEY,BOARDING_SEND_KEY,reservedHudKeys} from './interface-shortcuts.js';
+import {assignHudKeys,BOARDING_PLOT_KEY,BOARDING_SEND_KEY,menuKeyOrder,reservedHudKeys} from './interface-shortcuts.js';
 
 const control=(name,fixedKey)=>({name,dataset:fixedKey?{fixedKey}:{}});
 const keyOf=(map,el)=>map.get(el);
@@ -50,6 +50,13 @@ test('story answers get distinct flight chords even when other HUD actions fill 
   assert.equal(new Set(map.values()).size,map.size);
   const source=readFileSync(new URL('./interface-shortcuts.js',import.meta.url),'utf8');
   assert.match(source,/modal\?\[root\]:\[document\.querySelector\('\.mission-hail'\),root/);
+});
+
+test('the keys of a menu’s tabs and footer do not depend on the page shown between them',()=>{
+  const first=name=>({name,dataset:{keyFirst:''}}),tabs=[first('Sound'),first('Graphics')],footer=first('Save and switch pilot');
+  for(const page of [[],[control('Measure')],[control('Source'),control('Licence')]]){
+    assert.deepEqual(menuKeyOrder(new Set([...tabs,...page,footer])),[...tabs,footer,...page]);
+  }
 });
 
 test('Shift+B and Shift+G are not claimed by any other flight handler',()=>{

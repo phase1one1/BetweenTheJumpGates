@@ -63,6 +63,7 @@
 .pilot-training>.pilot-training-notice{margin:.35rem 0 .7rem}
 .pilot-training-detail p{margin:.55rem 0}
 .pilot-training-detail [aria-current=true]{color:#78e2c6}
+#pilotInformation .pilot-training button:disabled{cursor:not-allowed}
 #pilotInformation .pilot-training-detail button:not(:disabled){background:#f4c578;color:#121f28;font-weight:bold}
 @media(min-width:801px) and (max-height:800px){
   #pilotInformation:has(.pilot-training){max-height:94dvh;padding:.8rem 1.4rem}

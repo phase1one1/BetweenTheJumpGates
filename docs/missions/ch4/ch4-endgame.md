@@ -1,9 +1,12 @@
-# 4.4 · Endgame
+# 4.5 · Endgame
 
-Built in `content/missions/chapter4.mjs` (version 14, 2026-12-13) from the design card in `docs/plans/chapters/ch4-civil-war.md`. The card below is the design. The **Build notes** say where the build differs and why.
+Built in `content/missions/chapter4.mjs` (version 26, 2026-12-25) from the design card in `docs/plans/chapters/ch4-civil-war.md`. The card below is the design. The **Build notes** say where the build differs and why.
 
 ## Build notes
 
+- **The closing fight.** Three loyalist Starfurys go for the Agamemnon’s engines as she starts her run. They hold no clock: stopped or not, she keeps going and Apollo destroys the last platform 31 s in. Only the pilot can stop them. She runs at 42 m/s, because 2,050 m at 70 m/s would put her into the platform before Apollo’s shot and the reactor’s three seconds.
+- **The Late Shift.** A pilot who kept the 3.3 manifest (`ch3.manifest` = `kept`) has a freeport cutter beside the transports at Mars.
+- **The crane drivers (2026-12-25).** A pilot who flew Air for Mars (`side-mars-air`) has the Second Bell beside the transports, and the Long Handle too if `side.marsAir` = `told`. One of the two drivers speaks at 27 s of `chorus`, and Number One speaks at `paymaster`. With every friend along, a run in which nobody fires still loses both transports (`escort-needs-pilot.test.mjs`). For a pilot who never flew it, nothing changes.
 - **Platform countdown.** After Crosby’s warning the upper-left mission panel shows the shared firing deadline and groups the remaining threats by sector. The North America inner platform retains its stored charge when disabled. The closing phase has its own deadline.
 
 - **Intervention.** Apollo arrives 3.5 seconds into the ramming run. Its shot follows 3.5 seconds later. Agamemnon starts 2,050 m from the platform and aims through it at full speed. The platform stays visible for three seconds after Apollo hits. Its reactor must explode before the bow reaches it.
@@ -24,10 +27,12 @@ Built in `content/missions/chapter4.mjs` (version 14, 2026-12-13) from the desig
 - **Failure does not decide canon (review 2026-12-05).** Head home from `glassed` or `chorusLost` sets `canon.earthLiberated`, `canon.clarkDead` and `canon.marcusDied` (`chorusLost` also sets `canon.marsFreed`). The grid loss records civilian casualties. The separate transport loss leaves the captain at Mars. Chapter 5 reads the same history after a failure as after a success. The card's "You will see it again until you stop it" is dropped.
 - **The hearing.** Rusk's line for a pilot who handed him over keys on `ch1.ruskHidden` = false. A pilot who never met him gets a neutral line. The "kept a copy" line is a hail on `weeks`.
 - **The hearing** is reached by a dock node, `weeks`. Its `branches` skip `testimony` when `ch4.testimony` is already set. The cutter archive and the Clean Ledger list are hails on that leg, because a node holds at most 3 voices. Sheridan's request is in the `testimony` text.
-- **The close.** Franklin's and Delenn's words, which name Ivanova and Marcus, are in the `marcus` text, not voices: a voice that names Marcus must be gated on `canon.marcusDied`. `canon.marcusDied` is set on the closing choice, not on entry.
+
+- **Fleet reports in flight.** Garibaldi’s report comes 20 seconds into `weeks` and Delenn’s as the pilot passes Proxima. They tell only what the pilot could not see: Mars has a government, and who Lefcourt is to Sheridan. Franklin’s message about Marcus waits at the dock. After a win the fleet stays over Earth instead of queueing at the gate ahead of the pilot.
+- **The close.** The `marcus` text names Marcus and says why Clark turned the platforms on Earth. Franklin's two voices then say "he": a voice that names Marcus must be gated on `canon.marcusDied`. They say what the alien machine does, that it moves life from one person to another. Both failed endings say it too. `canon.marcusDied` is set on the closing choice, not on entry.
 - **Not built:** the "Endgame commendation". No such permit or decoration exists yet, so the chapter reward is credits and reputation only (KISS).
 
-## Card: 4.4 Endgame
+## Card: 4.5 Endgame
 
 | Field | Value |
 |---|---|
@@ -46,7 +51,7 @@ Built in `content/missions/chapter4.mjs` (version 14, 2026-12-13) from the desig
 |---|---|---|---|---|
 | 1 | `fleet` | choice (Continue) | `at epsilon/station` (zone `command`) | — |
 | 2 | `mars` | travel to the marker on the Mars approach, radius 1500 m | `sol` | `mars-hybrids`: 2 × `omega-hybrid` hostile presentation, invulnerable for now, holding orbit, never an objective |
-| 3 | `chorus` | escort `chorus` to the jam point 3 km from `mars-hybrids`, `minSurvivors:1`, and disable or destroy `mars-lead` | `sol` | `chorus`: 2 × `cargo` "Telepath transport Long Quiet", "Telepath transport Open Hand" (original, mortal), 9.1 km at their own 200 m/s (46 s). `mars-lead` and `mars-wing` field one lead interceptor and three other Nightwatch Starfurys, `attackGroup:'chorus'`, `escortGraceSeconds:12`. On success: **cripple** effect (engine item 3) on `mars-hybrids` (scripted, no beam: the telepaths' scream) |
+| 3 | `chorus` | escort `chorus` to the jam point 3 km from `mars-hybrids`, `minSurvivors:1`, and disable or destroy `mars-lead` | `sol` | `chorus`: 2 × `cargo` "Telepath transport Long Quiet", "Telepath transport Open Hand" (original, mortal), 9.1 km at their own 200 m/s (46 s). `mars-lead` and `mars-wing` (2) and `mars-third` (1) field one lead interceptor and three other Nightwatch Starfurys, `attackGroup:'chorus'`, `escortGraceSeconds:12`. On success: **cripple** effect (engine item 3) on `mars-hybrids` (scripted, no beam: the telepaths' scream) |
 | 4 | `paymaster` | choice, **Fork** (comms) | `sol` | `shuttle`: 1 × `starfury` "Nightwatch shuttle Clean Ledger" disabled, boardable |
 | 5 | `earth` | travel to the Earth approach marker, radius 2000 m | `sol` | `alliance`: 4 × `white-star` friendly, mortal, + `flagship`: 1 × `white-star` "White Star (Sheridan)" invulnerable (canon); `defectors`: 2 × `omega` "Earthforce destroyer" friendly, mortal (Earthforce ships coming over) |
 | 6 | `grid` | **countdown destroy** (engine item 5): destroy group `grid`, timeout 240, `onFailure:'glassed'` | `sol` | `grid`: 6 × `grid-satellite` "Defence platform" hostile, mortal, anchored in a ring above Earth (engine item 4); `chargeBeam` on `grid` over 240 s (the countdown made visible). `grid-wing`: 3 × `starfury` hostile. The fleet attacks the platforms too, slowly; designation (engine item 2) is on: a marked platform is focused by the White Stars |
@@ -137,7 +142,7 @@ Fight: an escort at Mars (four fighters on two transports), then the chapter's h
 
 **After action.** "Mars is free. Earth is free. Clark is dead, and the grid is dark." Plus: "The Mars paymaster is in a room with a lawyer." / "Clean Ledger got away." Plus the testimony epilogue as in `side-endgame`. "Marcus Cole is dead. Ivanova lives." **Failure aftermath** (from `chorus`): "The window over Mars closed. The fleet went on to Earth without you." (from `glassed`, after Head home): "You saw it happen. You will see it again until you stop it."
 
-**Rewards.** 1200 cr (plus fork credits). Earth reputation +4, Minbari +2. Chapter reward: the **Endgame commendation** permit or decoration as already planned for chapter close (no new gear; KISS). **Flags.** `ch4.mars` = `held`|`payroll` → 5.2 (Garibaldi's intelligence work: he trusts you or he watches you), 5.3 ledger page 1. `ch4.testimony` = `full`|`sanitized` (kept, same values) → 5.2, 5.3 ledger page 1. Canon flags `canon.marsFreed` (in `paymaster.enter`), `canon.earthLiberated` and `canon.clarkDead` (in `quiet.enter`), `canon.marcusDied` (in `marcus.enter`).
+**Rewards.** 1200 cr (plus fork credits). Earth reputation +4, Minbari +2. The paymaster fork: civilian +4 (hold) or −3 (payroll). Chapter reward: the **Endgame commendation** permit or decoration as already planned for chapter close (no new gear; KISS). **Flags.** `ch4.mars` = `held`|`payroll` → 5.2 (Garibaldi's intelligence work: he trusts you or he watches you), 5.3 ledger page 1. `ch4.testimony` = `full`|`sanitized` (kept, same values) → 5.2, 5.3 ledger page 1. Canon flags `canon.marsFreed` (in `paymaster.enter`), `canon.earthLiberated` and `canon.clarkDead` (in `quiet.enter`), `canon.marcusDied` (in `marcus.enter`).
 
 ```json experience
 {
@@ -149,7 +154,7 @@ Fight: an escort at Mars (four fighters on two transports), then the chapter's h
     "paymaster": {"playerJob": "choice", "maxSeconds": 60},
     "earth": {"playerJob": "travel", "withoutPlayer": "success", "withPlayer": "success", "firstContactSeconds": null, "maxDeadAirSeconds": 45, "maxSeconds": 180, "threatOwner": "none"},
     "grid": {"knownGap": "Legacy route pilot won 0/2 from staging and never reached the grid from the gate. Skilled pilot won 3/3 isolated runs with charged travel. Isolated results do not establish full-route balance.", "playerJob": "destroy", "withoutPlayer": "failure", "withPlayer": "success", "firstContactSeconds": [ 0, 5 ], "maxDeadAirSeconds": 15, "maxSeconds": 250, "threatOwner": "shared"},
-    "closing": {"playerJob": "other", "maxSeconds": 40, "threatOwner": "shared"},
+    "closing": {"playerJob": "other", "maxSeconds": 50, "threatOwner": "shared"},
     "glassed": {"playerJob": "other", "maxSeconds": 25, "threatOwner": "none"},
     "quiet": {"playerJob": "dialogue", "maxSeconds": 60},
     "testimony": {"playerJob": "choice", "maxSeconds": 60},
@@ -171,7 +176,8 @@ Fight: an escort at Mars (four fighters on two transports), then the chapter's h
     {"flag": "canon.marcusDied", "meaning": "Marcus gave his life for Ivanova", "payoff": "planned ch5: 5.3 page Your dead (one line)"}
   ],
   "payoffs": [
-    {"flag": "ch4.darkness", "from": "ch4-darkness-light", "how": "Delenn: Franklin's patient asks after you (`fleet`)"},
+    {"flag": "side.marsAir", "from": "side-mars-air", "how": "told: both crane drivers beside the transports; dropped: Reyes alone. Their line in `chorus`, Number One's at `paymaster`"},
+    {"flag": "ch4.darkness", "from": "ch4-darkness-light", "how": "Delenn: Franklin's patient asks after you (`fleet`). In `chorus`, franklin adds a Mars Resistance Starfury (Franklin says why); corps has Bester recall one hunter 6 s after they attack"},
     {"flag": "ch4.flagshipCovered", "from": "ch4-darkness-light", "how": "one narration line at `marcus`"},
     {"flag": "ch1.ruskHidden", "from": "ch1-chrysalis", "how": "Rusk's opening line (`testimony`)"},
     {"flag": "ch1.ruskRecord", "from": "ch1-chrysalis", "how": "Rusk on `copy` (`testimony`)"},

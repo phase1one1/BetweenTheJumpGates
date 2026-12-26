@@ -1,11 +1,12 @@
 // Pure formatting for the Psi Corps heat gauge and notices (faction consequences P6). No DOM.
 // Packet shape (state.pilotPsi, this pilot only, sent on change):
 //   {tier:0..4,name,band:'40 to 49',sources:[text x3],hiding:bool,
-//    denial:null|{text,harbours:[label],fine?:n,here:bool},fee:null|{portId,multiplier},liaison:[{portId}]}
+//    denial:null|{text,harbours:[label],fine?:n,here:bool},fee:null|{portId,multiplier},liaison:[{portId}],
+//    road:{trust:-4..4,berth?:'open'|'used',harbours?:[label]}}
 // Everything is written as words; the gauge never depends on colour and never shows the exact heat.
 export const tierNames=Object.freeze(['Quiet','Watch','Notice','Pursuit','Elite']);
 export const tierBehaviour=Object.freeze([
-  'No Corps attention.',
+  'The Corps is not watching you. It starts to at an attention of 20.',
   'Manifest and passenger inspections are more frequent at Earth-held ports, and a Corps liaison answers hails there.',
   'A Psi Cop may hail you with a compliance deal. Inspections run slower and repairs and rearming cost 25 percent more at Earth-held ports.',
   'Corps wings hunt you in flight. Earth-held ports refuse you, and clearance zones there are closed. Safe harbours remain.',
@@ -23,10 +24,25 @@ export function rememberPsi(packet){latest=mergePsi(latest,packet);return latest
 export const currentPsi=()=>latest;
 export function forgetPsi(){latest=undefined;}
 
-// "Tier 2 of 4 · Notice · heat 40 to 49 of 100"
+// "Tier 2 of 4 · Notice · attention 40 to 49 of 100"
 export function psiGaugeText(view){
   if(!valid(view))return emptyPsiText;
-  return 'Tier '+view.tier+' of 4 · '+tierNames[view.tier]+' · heat '+text(view.band)+' of 100';
+  return 'Tier '+view.tier+' of 4 · '+tierNames[view.tier]+' · attention '+text(view.band)+' of 100';
+}
+// The hidden road (spec 17.19): {title,intro,rows:[[label,detail]]}, or null while the pilot has done nothing for or against a telepath.
+// Each kind of help is listed once the pilot has it; the next one is not announced.
+export const roadIntro='People who hide telepaths from the Psi Corps. They have no office and no shop. They judge you by the telepaths you helped, and by those you reported.';
+export function roadSection(view){
+  const road=valid(view)&&view.road&&typeof view.road==='object'?view.road:null;
+  if(!road||!Number.isInteger(road.trust)||road.trust===0||Math.abs(road.trust)>4)return null;
+  const rows=[['Their trust in you',(road.trust>0?'+':'−')+Math.abs(road.trust)+' (it runs from −4 to +4)']];
+  if(road.trust<0)rows.push(['What it means','They no longer talk to you. In a bar they turn away, and you hear nothing from them.']);
+  else rows.push(['Warnings','When Psi Corps inspectors are waiting for your ship at a port, one of them calls you before you dock.']);
+  const harbours=(Array.isArray(road.harbours)?road.harbours:[]).map(text).filter(Boolean).slice(0,5);
+  if(road.berth)rows.push(['Safe berth',road.berth==='open'?
+    'Once a year they hide your ship. It happens by itself when you dock at a safe harbour'+(harbours.length?' ('+harbours.join(', ')+')':'')+' while the Corps is watching you: its attention falls by 10, and you are hiding.':
+    'Used this year. They can hide your ship again next year.']);
+  return {title:'The hidden road',intro:roadIntro,rows};
 }
 // A fill fraction for an optional bar; the text above always carries the same information.
 export const psiGaugeFill=view=>valid(view)?view.tier/4:0;
@@ -39,10 +55,10 @@ export function psiSection(view){
   if(!valid(view))return {rows:[],empty:emptyPsiText,gauge:emptyPsiText};
   const sources=(Array.isArray(view.sources)?view.sources:[]).map(text).filter(Boolean).slice(0,3);
   const rows=[
-    ['Psi Corps heat',psiGaugeText(view)],
+    ['Psi Corps attention',psiGaugeText(view)],
     ['What this means',tierBehaviour[view.tier]],
     ['Raised by',sources.length?sources.join('; '):view.tier?'Nothing recorded':'Nothing'],
-    ['Hiding',view.hiding?'Hiding: the Corps cannot add heat from routine sources for the rest of this chapter year.':'Not hiding'],
+    ['Hiding',view.hiding?'Hiding: nothing routine draws more Corps attention for the rest of this year.':'Not hiding'],
     ['Docking',denialNotice(view)||'No docking denial.'],
   ];
   if(view.fee&&Number.isFinite(view.fee.multiplier)&&view.fee.multiplier>1)rows.push(['Port fees','Repairs and rearming are '+Math.round((view.fee.multiplier-1)*100)+' percent dearer here.']);

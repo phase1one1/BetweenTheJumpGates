@@ -1,21 +1,19 @@
 import {canStore,storageRequirement} from '../../packages/sim/outfit-storage.mjs';
+import {addBondedItems} from '../../packages/sim/bonded-storage.mjs';
+import {bondedStorageConfig,readBondedStorage} from '../../packages/sim/bonded-storage-state.mjs';
 import {createHmac,randomBytes} from 'node:crypto';
-import {applySignature,gearTemplates} from '../../packages/sim/loot-items.mjs';
+import {auxiliaryInstance,gearTemplates} from '../../packages/sim/loot-items.mjs';
 import {hardwareGrades,hardwareInstance} from '../../packages/sim/hardware-inventory.mjs';
 import {catalogItems} from '../../packages/sim/systems-stock.mjs';
 import {prizeChampions} from '../../packages/sim/prize-champions.mjs';
 import {auxiliaryRewardPool,boardingFaction,boardingRewardPool,boardingUniqueCatalog,canPromoteUnique,eliteUniqueChance,namedGearOutfit,outfitFaction,rewardFamilies,rewardFamilyPool,rewardOdds,shippingContainers} from '../../packages/sim/loot-sources.mjs';
 import {availableRegionalVaults} from '../../packages/sim/regional-vaults.mjs';
 import {eliteInstance,eliteInstanceForBase} from '../../packages/sim/elite-instances.mjs';
+import {CHAPTER_UNIQUE_PORT,chapterUniqueItem,chapterUniqueTable,payChapterUniques} from '../../packages/sim/chapter-uniques.mjs';
 import '../../packages/sim/flight-content.mjs';
 
-const warrants=[
-  ['swift','Swift delivery warrant'],
-  ['gantry','Gantry delivery warrant'],
-  ['lantern','Lantern delivery warrant'],
-];
-const unit=(bytes,offset)=>bytes.readUInt32BE(offset)/0x100000000;
-const itemId=bytes=>'drop-'+bytes.toString('hex',16,32);
+export const unit=(bytes,offset)=>bytes.readUInt32BE(offset)/0x100000000;
+export const itemId=bytes=>'drop-'+bytes.toString('hex',16,32);
 const pick=(pool,fraction)=>pool[Math.floor(fraction*pool.length)];
 const promote=(bytes,odds,item)=>item.rarity==='Unique' && canPromoteUnique(odds) &&
   // Bytes 13 through 15 are independent of the existing rarity, pool, bonus, family and item-id bytes.
@@ -31,7 +29,8 @@ export function drawItem(bytes,{family='mission',key,compact,captainTier,salvage
   if(named)return hardwareInstance(named,itemId(bytes));
   const odds=rewardOdds({family,key,captainTier,odds:configuredOdds});
   const item=drawBaseItem(bytes,rollRarity(bytes,odds),{family,key,compact,salvageRole,faction,rewardFamily});
-  return promote(bytes,odds,item)?eliteInstance(item)??item:item;
+  // Only salvage from a boarded ship can turn a Unique into an Elite Unique. No mission does (spec 19.2).
+  return family==='boarding'&&promote(bytes,odds,item)?eliteInstance(item)??item:item;
 }
 
 function drawBaseItem(bytes,rarity,{family,key,compact,salvageRole,faction,rewardFamily}) {
@@ -56,21 +55,10 @@ function drawBaseItem(bytes,rarity,{family,key,compact,salvageRole,faction,rewar
   const auxiliaryPool=auxiliaryRewardPool(rarity);
   const definition=signature ? gearTemplates.find(item=>item.namedId===champion.signatureId)
     : pick(auxiliaryPool,unit(bytes,4));
-  const {template,category,baseName,baseStat}=definition;
-  const item={id:itemId(bytes),name:baseName,category,template,rarity,baseName,baseStat,effect:definition.effect,tradeable:true};
-  const roll=unit(bytes,8);
-  if (rarity==='Unique') {
-    return applySignature({...item,namedId:definition.namedId});
-  }
-  const rolledBonus=rarity==='Rare'?definition.quality.rareBonuses[Math.floor(roll*definition.quality.rareBonuses.length)]:0;
-  return {...item,rolledBonus,stat:baseStat+rolledBonus};
+  return auxiliaryInstance(definition,rarity,itemId(bytes),unit(bytes,8));
 }
-
-export function drawWarrant(bytes) {
-  if (unit(bytes,0)>=.05) return;
-  const [template,name]=warrants[Math.floor(unit(bytes,4)*warrants.length)];
-  return {id:itemId(bytes),name,category:'certificate',template,rarity:'Rare',stat:0,tradeable:true};
-}
+// One of a chapter's designs (chapter-uniques.mjs), each as likely.
+const drawDesign=(bytes,designs)=>chapterUniqueItem(pick(designs,unit(bytes,4)),itemId(bytes));
 
 export function drawContainer(bytes,container){
   const {odds,eliteBaseIds}=container,rarity=rollRarity(bytes,odds);
@@ -84,7 +72,7 @@ export function drawContainer(bytes,container){
   return elite;
 }
 
-export function attachRewardLedger(region,secret=randomBytes(32),checkpoint) {
+export function attachRewardLedger(region,secret=randomBytes(32),checkpoint,{chapterUniques=chapterUniqueTable}={}) {
   for (const world of region.values()) attachWorld(world);
   // Worlds made later (hyperspace site and ambush worlds, registered through region.worldHooks in regional.mjs) get the same
   // adapters: a wreck boarded in a hyperspace site rolls its gear like any other prize (scenario check 2026-12-05).
@@ -106,25 +94,36 @@ export function attachRewardLedger(region,secret=randomBytes(32),checkpoint) {
       const item=drawContainer(bytes,container);
       const berth=world.sites?.find(site=>site.id===pilot.portId && site.kind==='port');
       item.acquisition=container.name+' · '+(berth?.name ?? 'Local outfitter');
-      if(!canStore(pilot,item)){a.receipt=storageRequirement(pilot,item);return;}
+      // The draw never changes for this order, so an item too heavy for the ship locker goes to Bonded Storage (no custody fee).
+      const storage=canStore(pilot,item)?'locker':'bonded';
+      if(storage==='bonded'&&readBondedStorage(a).items?.length>=bondedStorageConfig.maxItems){
+        a.receipt=storageRequirement(pilot,item)+' Bonded Storage is full too ('+bondedStorageConfig.maxItems+' outfits). No credits were charged.';return;
+      }
       const before=structuredClone(a);
-      (a.items??=[]).push(item);a.credits-=container.price;a.containerSequence=sequence+1;
-      a.lastContainer={sequence:sequence+1,containerId:container.id,price:container.price,item:structuredClone(item),portId:pilot.portId};
-      a.receipt=container.name+' opened: '+item.rarity+' '+item.name+' stored for fitting or trade. Paid '+container.price+' cr.';
+      try{
+        if(storage==='locker')(a.items??=[]).push(item);else addBondedItems(a,[item]);
+      }catch(error){
+        pilot.account=before;pilot.account.receipt=error.message+' No credits were charged.';return;
+      }
+      a.credits-=container.price;a.containerSequence=sequence+1;
+      a.lastContainer={sequence:sequence+1,containerId:container.id,price:container.price,item:structuredClone(item),portId:pilot.portId,storage};
+      a.receipt=container.name+' opened: '+item.rarity+' '+item.name+
+        (storage==='locker'?' is in your ship locker.':' was sent to Bonded Storage because it did not fit in your ship locker.')+' Paid '+container.price+' cr.';
       try{checkpoint?.();}catch(error){
         // Preserve the previous order fence as well as the inventory if storage
         // rejects the transaction. Nothing was published or charged.
         pilot.account=before;pilot.account.receipt='Purchase could not be saved. No credits were charged. Try again.';
       }
     };
-    world.sealLoot=(pilot,{key,destination,elite=false,family='mission',title,captainTier,salvageRole,faction,rewardFamily,odds,namedGear,defer=false,immediate=false})=>{
+    // `designs` gives one of these chapter designs instead of a draw (chapter-uniques.mjs).
+    world.sealLoot=(pilot,{key,destination,designs,family='mission',title,captainTier,salvageRole,faction,rewardFamily,odds,namedGear,defer=false,immediate=false})=>{
       const ledger=pilot.account.rewardLedger ??= {sequence:0,issued:{},pending:[]};
       if (Object.hasOwn(ledger.issued,key)) return;
       const sequence=++ledger.sequence;
       const seedRef=JSON.stringify([pilot.legalId || pilot.id,key,family,sequence]);
       const draw=domain=>createHmac('sha256',secret).update(domain).update(seedRef).digest();
-      const gearBytes=draw('gear-v2'), gear=drawItem(gearBytes,{family,key,compact:pilot.account.patrons?.compact,captainTier,salvageRole,faction,rewardFamily,odds,namedGear});
-      if(gear.rarity!=='Regular' && title){
+      const gearBytes=draw('gear-v2'), gear=designs?drawDesign(gearBytes,designs):drawItem(gearBytes,{family,key,compact:pilot.account.patrons?.compact,captainTier,salvageRole,faction,rewardFamily,odds,namedGear});
+      if(!designs && gear.rarity!=='Regular' && title){
         const captain=family==='boarding' && prizeChampions[key]?.captain;
         gear.acquisition=family==='boarding'
           ? 'Boarding salvage · '+title+(captain?' · Captain '+captain:'')
@@ -132,11 +131,6 @@ export function attachRewardLedger(region,secret=randomBytes(32),checkpoint) {
       }
       ledger.issued[key]=sequence;
       ledger.pending.push({sequence,key,destination,title,item:gear,version:2,seedRef:gearBytes.toString('hex',0,8)});
-      if (elite) {
-        const warrantBytes=draw('warrant-v2'), warrant=drawWarrant(warrantBytes);
-        if (warrant) ledger.pending.push({sequence,key,destination,title:title+' warrant bonus',item:warrant,version:2,
-          seedRef:warrantBytes.toString('hex',0,8)});
-      }
       if(immediate&&canStore(pilot,gear)){
         (pilot.account.items??=[]).push(gear);
         ledger.pending=ledger.pending.filter(claim=>claim.item.id!==gear.id);
@@ -148,8 +142,14 @@ export function attachRewardLedger(region,secret=randomBytes(32),checkpoint) {
       if(!defer)world.claimLoot(pilot);
       return gear;
     };
+    world.grantChapterUniques=(pilot,options)=>payChapterUniques(region,world,pilot,chapterUniques,options);
     world.claimLoot=pilot=>{
-      const {account:a}=pilot,ledger=a.rewardLedger;
+      const {account:a}=pilot;
+      // An owed chapter unique is handed over here, once its chapter has designs.
+      if(pilot.docked && pilot.portId===CHAPTER_UNIQUE_PORT && a.chapterUniques?.owed?.length){
+        try{world.grantChapterUniques(pilot);}catch(error){console.error('Chapter unique failed:',error?.message??error);}
+      }
+      const ledger=a.rewardLedger;
       if (!pilot.docked || !ledger) return;
       const received=[];
       ledger.pending=ledger.pending.filter(claim=>{
@@ -157,7 +157,7 @@ export function attachRewardLedger(region,secret=randomBytes(32),checkpoint) {
         if(!canStore(pilot,claim.item)){a.lootReceipt=storageRequirement(pilot,claim.item);return true;}
         (a.items??=[]).push(claim.item);
         received.push({id:claim.item.id,title:claim.title});
-        a.lootReceipt=claim.title+' · '+claim.item.rarity+' '+claim.item.name+' received.';
+        a.lootReceipt=(claim.says??claim.title)+' · '+claim.item.rarity+' '+claim.item.name+' received.';
         return false;
       });
       if(received.length)a.lastLootDelivery=received;

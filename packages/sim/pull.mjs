@@ -1,5 +1,7 @@
 import {peekAccountConsequences} from './consequences.mjs';
 import {wordPersonal} from './word-state.mjs';
+import {roadTrust} from './hidden-road.mjs';
+import {rangerCommission} from './white-star.mjs';
 
 // Mission design plan sections 3.2 and 6 (E1, E2). Pull is the personal order/ambition score every fork option may carry.
 //  - A fork option carries pull: 'order' | 'ambition'. The run records each pull choice (run.pullChoices) and settlement applies it.
@@ -31,7 +33,7 @@ export function accountPull(account){
 }
 // The pilot's personal snapshot for predicates: the consequences record plus the pull and compact the pull/compact predicates read.
 export function personalWithPull(account){
-  return {...peekAccountConsequences(account),pull:peekPull(account),compact:account?.patrons?.compact??null,compactBroken:account?.patrons?.broken===true?account.patrons.brokenFrom??'any':null,word:wordPersonal(account)};
+  return {...peekAccountConsequences(account),pull:peekPull(account),compact:account?.patrons?.compact??null,compactBroken:account?.patrons?.broken===true?account.patrons.brokenFrom??'any':null,word:wordPersonal(account),road:roadTrust(account),commission:rangerCommission(account)};
 }
 export function testPullPredicate(spec,personal){return (Number(personal?.pull?.[spec.side])||0)>=spec.min;}
 // P5 compact scenes: {pullLeads: side} holds when that side is ahead or level with the other, and above zero (both brokers on a tie).

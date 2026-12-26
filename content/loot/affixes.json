@@ -780,7 +780,7 @@
     },
     "portMarines": {
       "name": "Rescue section",
-      "text": "when a breach fails, the team gets out and the ship does not scuttle: it stays a disabled, salvageable wreck with no second attempt, shown as \"Team recovered\"; once per 3 min",
+      "text": "when a breach fails, the team gets out: on a ship's first failure nothing is lost and no charges are armed; on its second the ship does not scuttle and stays a disabled wreck, shown as \"Team recovered\"; once per 3 min",
       "implemented": true
     },
     "regimeMarines": {

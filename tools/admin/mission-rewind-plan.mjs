@@ -19,12 +19,14 @@ const retiredMilestones = new Map([
   ['campaign-peace', 'ch5-movements'],
 ]);
 
-// Old progress can outlive its terminal run. These three dispatches have unique story milestones.
-const dispatchMilestones = new Map([
+// Old progress can outlive its terminal run. These dispatches have known story milestones. Older saves were told of the war at the end of 1.3.
+const dispatchMilestones = [
+  ['centauri-narn-border', 'ch1-chrysalis'],
   ['centauri-narn-war', 'ch1-chrysalis'],
+  ['centauri-narn-war', 'ch2-coming-of-shadows'],
   ['narn-occupation', 'ch2-twilight'],
   ['narn-liberation', 'ch3-shadow-dancing'],
-]);
+];
 
 const writtenFlags = definition => (definition?.resources?.writes ?? [])
   .filter(key => key.startsWith('flag:')).map(key => key.slice(5));
@@ -111,13 +113,15 @@ export function planMissionRewind(payload, selector) {
   assert.equal(matches.length, 1, 'Choose the number or definition ID of a live main campaign episode.');
   const [target] = matches;
   const { by: giver, systemId, portId, zone } = offerOf(target);
-  const year = target.requirements.minYear;
   assert.equal(payload?.version, saveFormatVersion, 'The save format does not match this checkout.');
   const graph = payload.missionGraph;
   assert.ok(graph && Array.isArray(graph.runs) && Array.isArray(graph.resolved) && Array.isArray(graph.completed),
     'The save has no initialized mission graph.');
   assert.ok(!graph.runs.some(run => run.stage === 'active'), 'Finish or abandon the active operation before rewinding.');
-  assert.ok(Number.isInteger(year) && Number.isInteger(graph.year) && graph.year >= year, 'The target year is ahead of the saved story.');
+  const { minYear, maxYear } = target.requirements;
+  assert.ok(Number.isInteger(minYear) && Number.isInteger(graph.year) && graph.year >= minYear, 'The target year is ahead of the saved story.');
+  // An episode open over two years keeps the later one: 5.1 follows 5.0, which turns the year, and a save without 5.0 opens it only in 2262.
+  const year = Math.min(graph.year, maxYear ?? minYear);
   for (const id of target.requirements.resolved ?? []) {
     assert.ok(graph.resolved.includes(id), 'The earlier episode must be resolved first (' + id + ').');
   }

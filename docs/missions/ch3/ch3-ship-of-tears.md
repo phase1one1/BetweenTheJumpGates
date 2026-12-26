@@ -6,29 +6,29 @@
 | Year, place | 2260; Babylon 5, Tau Ceti, Sector 14 |
 | Contact | Michael Garibaldi (`epsilon/station`, zone red, approach `person`); Bester in his chair |
 | Directors | Bester (in person, 2260 per registry), Garibaldi, G'Kar (offers his wing); Tamsin Roke and Nella Orr (originals) |
-| Kind, version | campaign, `version: 28` |
+| Kind, version | campaign, `version: 41` |
 
 ## Player fantasy
-Two men who hate each other both want the same list, and you are the one who gets to read it first. The moment to remember: aboard the courier, Garibaldi's message tells you what was in the transport's hold: people, frozen, and Bester's face when he heard.
+Two men who hate each other both want the same list, and you are the one who gets to read it first. The moment to remember: aboard the courier, Garibaldi's message tells you what was in the transport's hold: people, frozen, and that one of them is a woman Bester loves.
 
 ## Beat sheet
 
 | Node | Player does | Sees and hears | Feeling | Threat, owner | Can fail by | Duration |
 |---|---|---|---|---|---|---|
 | `bester` | Continue | Bester in Garibaldi's chair; Garibaldi standing; G'Kar at the door; Bester on Iona Vale (per 1.2) | menace, two masters | none | — | 30-90 s |
-| `intercept` | Follow the Sector 14 marker. Disable and board Ledger Nine before pickup. Optionally record its transponder (800 m, 4 s, under 320 m/s). | The Narn wing calls ahead, then prompts the scan when the courier is disabled. | the hunt | Ledger Nine runs. The Narn Frazi draws one escort while the other turns on an approaching pilot. **Shared** | courier destroyed or escaped within the seven-minute intercept | 1-4 min |
-| `seized` | Continue | Garibaldi: "People. Telepaths, frozen." | horror | none | — | 30-60 s |
-| `return` | Follow the Epsilon marker and dock at Babylon 5 | Garibaldi reports on the sleepers. B5 control warns of a Psi Cop at your berth. | carrying something heavy | none | — | about 3 min |
-| `manifest` | **Fork A**: give it to Bester (◆), or keep it (◇) | Tamsin Roke with a clipboard; Nella by message; Sera's hello (per *Missing*) | whose list is it | none | — | 30-90 s |
+| `intercept` | Follow the Sector 14 marker. Disable and board Ledger Nine before pickup. Optionally record its transponder (800 m, 4 s, under 320 m/s). | The Narn wing calls ahead, then prompts the scan when the courier is disabled. | the hunt | Ledger Nine runs. The Narn Frazi draws one escort while the second hunts the pilot. How Vigil ended in 3.1 decides the second one: a Babylon 5 security Starfury takes it on, or it runs. **Shared** | courier destroyed or escaped within the seven-minute intercept | 1-4 min |
+| `seized` | Continue | Garibaldi: "People. Telepaths, frozen." One of the sleepers is a woman Bester loves, and Garibaldi stood in the hall to watch him learn it | horror | none | — | 30-60 s |
+| `return` | Follow the Epsilon marker and dock at Babylon 5 | Garibaldi says who bought the sleepers and why (the Shadows wire telepaths into their ships), then that he has read the copy and the sealed original is the pilot’s to give. B5 control warns of a Psi Cop at your berth. | carrying something heavy | none | — | about 3 min |
+| `manifest` | **Fork A**: give it to Bester (◆), or keep it (◇) | Tamsin Roke with a clipboard, who says that one of the names is dearer to Bester than the rest (he never says it himself); Garibaldi keeps a copy on every route. The sealed original goes to Bester (◆) or to Nella, who hides it (◇ and the cut copy); Nella by message (she says who she is if *One missing person* was never played); Sera's hello (per *Missing*) | whose list is it | none | — | 30-90 s |
 | `wreckHome` → `wreckReport` | Dock at Tau Ceti, report the loss (325 cr) | Garibaldi records it | — | none | — | 2 min |
 
 ## Forks
 
 | Fork | Option | Mark | Why | Sets |
 |---|---|---|---|---|
-| A `manifest` | `bester` Give it to Bester; keep it in the family, +150 | ◆ | serves Bester and the Corps (Shadow camp); Bester +, psi heat −3 (both Shadow signals) | `ch3.manifest='bester'`; Narn +2 |
-| | `kept` Keep it out of the Corps' hands | ◇ | defies the Corps; Nella + (no camp), psi heat +4 (not a signal) | `ch3.manifest='kept'`; Narn +2 |
-| | `cut` Give Roke a legal copy, with the sleepers’ names cut out (needs the word `seal-count-sender`, Emil Dunn at Procyon) | ◇ | keeps the names from the Corps, lawfully | `ch3.manifest='kept'`, `ch3.manifestCut=true`; Narn +2 |
+| A `manifest` | `bester` Give it to Bester; keep it in the family, +150 | ◆ | serves Bester and the Corps (Shadow camp); Bester +, psi heat −3 (both Shadow signals) | `ch3.manifest='bester'` |
+| | `kept` Keep it out of the Corps' hands | ◇ | defies the Corps; Nella + (no camp), psi heat +4 (not a signal) | `ch3.manifest='kept'` |
+| | `cut` Give Roke a legal copy, with the sleepers’ names cut out (needs the word `seal-count-sender`, Colm Ridley at Procyon) | ◇ | keeps the names from the Corps, lawfully | `ch3.manifest='kept'`, `ch3.manifestCut=true` |
 
 **Applied 2026-12-02 (version 13)**, audit rewording 5. ◆ pays 150 and ◇ nothing, the campaign's pattern. Camp check: no ◇ option carries a Shadow signal and no ◆ option a Vorlon signal.
 
@@ -36,7 +36,7 @@ Two men who hate each other both want the same list, and you are the one who get
 
 | Outcome | Credits | Other |
 |---|---|---|
-| Success (manifest home) | 650 (+150 on `bester`) | Narn +2; G'Kar +; psi heat −3 or +4; pull +2 |
+| Success (manifest home) | 650 (+150 on `bester`) | Narn +2 on reaching `manifest`; G'Kar +; psi heat −3 or +4; pull +2 |
 | Courier destroyed | 325 (reported at Tau Ceti) | no manifest; the fork is not reached |
 
 ## Experience
@@ -59,6 +59,10 @@ Two men who hate each other both want the same list, and you are the one who get
 `intercept` starts at Babylon 5. The clock starts when the first enrolled pilot reaches Sector 14. The Narn wing draws fire and only a pilot can board.
 
 ## Intent vs current build
+
+**Build 2026-12-22, version 30: the cutter fork of 3.1 changes this fight.** The two hired escorts are now two groups. `ch3.cutter='disabled'`: Garibaldi read the archive, found the second escort on a payroll and sent a Starfury, which attacks it (his message plays as you leave Babylon 5). `ch3.cutter='destroyed'`: the second escort recognises the ship that destroyed Vigil and leaves for the gate when you come within 3 km. Neither value (older saves): both escorts fight, as before. Both answers remove one gun, so neither is a trap. The Starfury then guards the Narn wing and leaves the courier alone (`defendRadius` 600 m), so disabling it stays the pilot’s job. Once its escort is disabled or destroyed, it says so and flies slow circles round him (`afterTargets`); the Narn wing does the same with the escort it was sent for. When the courier is disabled, the goal reads “Board the Courier Ledger Nine to finish this step”, and the scan prompt is marked optional. The Narn wing is ordered onto both escorts and holds position once they are down, so it does not trail the courier and block the shot. The flag belongs to the campaign, so the whole crew sees the same result.
+
+**Build 2026-12-22, version 29:** the pickup moved from 4.1 to 15 km down the same heading. The briefing and the timer give seven minutes; at 28 m/s (35 with the speed scale) the courier reached the old pickup after 114 s and the node failed with five minutes on the clock.
 
 **Build 2026-12-02, version 14** (storyboard round 3, C4 and C7):
 - **A failed boarding roll is not final (engine, general).** A spawn ship may carry `boardingRetry: true` (optional; absent on every older ship and run): a failed roll leaves it `repelled`, and the pilot may send another team after 6 s (`BOARDING_REPEL_MS`, `boarding.mjs`). Ledger Nine carries it, so a starter-rank pilot who disables and closes on the courier gets more than one 33 % roll inside the timeout. Ships without the field still scuttle.
@@ -92,6 +96,7 @@ Earlier findings (before version 13):
     {"flag": "ch3.manifest", "meaning": "given to Bester or kept", "payoff": "planned ch5: 5.1 Byron knows if you kept it; Bester's opening line; 5.3 | side-missing epilogue (plan)"}
   ],
   "payoffs": [
+    {"flag": "ch3.cutter", "from": "ch3-severed-dreams", "how": "Flown: at `intercept` a security Starfury takes the second escort (disabled), or that escort runs from you (destroyed)."},
     {"flag": "ch1.ionaFate", "from": "ch1-mind-war", "how": "Bester's opening voice (registered, free or ferry failed)"},
     {"flag": "side.missing", "from": "side-missing", "how": "Nella's voice at `manifest` ('fixer' and completed)"},
     {"flag": "ch1.raiderLog", "from": "ch1-firing-line", "how": "Garibaldi’s message on `intercept` asks for a copy or recalls who took the original log."}

@@ -58,6 +58,97 @@ test('a White Star thrusting at a real Octurion hull from any starting overlap a
   assert.deepEqual(stuck,[],'every pilot is clear of the hull after 10 s of thrusting');
 });
 
+// Found by a test pilot in The Cheap Seats: a White Star pressed against Babylon 5 with the throttle and the stick held could not turn at
+// all, for minutes. Every way of holding the stick has to bring it round.
+test('a ship pressed against the station still answers the stick',()=>{
+  const wedged={x:77.3212,y:-238.7434,z:-1320.9093,yaw:-2.9693,pitch:.1654,roll:-.4016,vx:0,vy:0,vz:0};
+  for(const thrust of [0,1])for(const turn of [-1,.2,1])for(const look of [-1,1]){
+    const world=createWorld('epsilon');world.fleetWaves=[];world.traffic=[];world.ambientTraffic=[];world.targets=[];
+    addPilot(world,'p','P','white-star-ranger');const p=world.pilots.get('p');Object.assign(p,wedged);
+    let turned=0,was={yaw:p.yaw,pitch:p.pitch};
+    for(let i=0;i<90;i++){setInput(world,'p',{seq:i+1,thrust,turn,look});tick(world,1/30);
+      turned+=Math.abs(Math.atan2(Math.sin(p.yaw-was.yaw),Math.cos(p.yaw-was.yaw)))+Math.abs(p.pitch-was.pitch);was={yaw:p.yaw,pitch:p.pitch};}
+    assert.ok(turned>1,`thrust ${thrust}, stick ${turn}/${look}: turned ${turned.toFixed(2)} rad in 3 s`);
+  }
+});
+
+// Owner playtest 2026-12-25: a Meridian held at full thrust against the Sharlin on patrol at Minbar was hit every few tenths of a second
+// and drained to nothing in 12 s. Real port, real patrol, the owner's stick (a tenth left) and throttle.
+function atSharlin(n,seconds) {
+  const world=createWorld('minbar');addPilot(world,'p','Captain','meridian-courier');
+  const pilot=world.pilots.get('p');
+  for(let i=0;i<seconds*30;i++)tick(world,1/30);
+  const cruiser=world.fleetWaves.filter(wave=>wave.standing).flatMap(wave=>wave.members).find(ship=>ship.hullId==='sharlin');
+  const bearing=n*.9,x=cruiser.x+Math.cos(bearing)*1100,y=cruiser.y-150+(n%5)*70,z=cruiser.z+Math.sin(bearing)*1100;
+  Object.assign(pilot,{x,y,z,vx:0,vy:0,vz:0,roll:0,yaw:Math.atan2(cruiser.x-x,cruiser.z-z),pitch:Math.atan2(cruiser.y-y,1100)});
+  const health=ship=>ship.shield+ship.armor+ship.hull,total=pilot.maxShield+pilot.maxArmor+pilot.maxHull;
+  return {world,pilot,cruiser,health,cap:total*COLLISION_CAP_FRACTION};
+}
+
+test('leaning on a friendly cruiser at full thrust costs one bump, not the ship',()=>{
+  let met=0;
+  for(let n=0;n<10;n++){
+    const {world,pilot,cruiser,cap}=atSharlin(n,5+n*9);
+    let first=null,lost=0,seen=-1,worst=0;
+    for(let i=0;i<30*18;i++){
+      if(first===null)Object.assign(pilot,{yaw:Math.atan2(cruiser.x-pilot.x,cruiser.z-pilot.z), // the nose stays on her until they touch
+        pitch:Math.atan2(cruiser.y-pilot.y,Math.hypot(cruiser.x-pilot.x,cruiser.z-pilot.z))});
+      setInput(world,'p',{seq:i+1,thrust:1,turn:first===null?0:-.1,look:first===null?0:.02});
+      tick(world,1/30);
+      const hit=pilot.lastCollision;
+      if(hit && hit.tick!==seen){
+        seen=hit.tick;lost+=hit.damage;first??=i;
+        if(i-first<60)worst=Math.max(worst,lost); // everything taken in the first two seconds is one contact
+      }
+      assert.ok(!pilot.trainingRecoverySeconds,'approach '+n+' never kills the ship');
+    }
+    if(first===null)continue;
+    met++;
+    assert.ok(lost>0,'approach '+n+': hitting her at speed still hurts');
+    assert.ok(worst<=cap+1,'approach '+n+': one contact took '+worst+' of at most '+cap);
+  }
+  assert.ok(met>=6,'the pilot met the cruiser on '+met+' of 10 approaches');
+});
+
+test('a second ram after flying clear hurts both ships again',()=>{
+  const {world,pilot,cruiser,health}=atSharlin(4,41);
+  const ram=()=>{
+    const mine=health(pilot),hers=health(cruiser);
+    Object.assign(pilot,{x:cruiser.x+260,y:cruiser.y,z:cruiser.z,vx:-250,vy:0,vz:0,yaw:-Math.PI/2,pitch:0,roll:0,flightAssist:false});
+    for(let i=0;i<30 && health(pilot)>=mine;i++)tick(world,1/30);
+    assert.ok(health(pilot)<mine,'the ram hurts the pilot');assert.ok(health(cruiser)<hers,'and the cruiser');
+  };
+  ram();
+  Object.assign(pilot,{x:cruiser.x+3000,vx:0,vy:0,vz:0});
+  for(let i=0;i<30*2.5;i++)tick(world,1/30);
+  ram();
+});
+
+test('repeated touches are one contact for a pilot and for an NPC, and a harder one adds only the difference',()=>{
+  const strengths=npc=>{
+    const world=createWorld();world.targets=[];world.fleetWaves=[];world.traffic=[];world.ambientTraffic=[];
+    const small={id:'small',name:'Small',hullId:'starfury',x:0,y:0,z:0,yaw:0,pitch:0,roll:0,hull:50,armor:0,shield:0};
+    const big={id:'big',name:'Big',hullId:'sharlin',x:0,y:0,z:0,yaw:0,pitch:0,roll:0,hull:5000,armor:0,shield:0};
+    if(!npc)world.pilots.set('small',small);
+    const traffic=npc?[small,big]:[big],dealt=[];
+    const bump=speed=>{
+      const from={x:0,y:600,z:0,yaw:0,pitch:0,roll:0};
+      const starts=new Map([['small',from],['big',{x:0,y:0,z:0,yaw:0,pitch:0,roll:0}]]);
+      Object.assign(small,{x:0,y:600-speed,z:0,vx:0,vy:-speed,vz:0});Object.assign(big,{x:0,y:0,z:0});
+      let sum=0;
+      resolveShipCollisions(world,traffic,starts,1,(w,ship,strength)=>{if(ship===small)sum+=strength;return strength;});
+      dealt.push(Math.round(sum));
+    };
+    bump(460);bump(460);
+    resolveShipCollisions(world,[],new Map(),5,()=>0); // five seconds clear of each other
+    bump(460);
+    return dealt;
+  };
+  const pilot=strengths(false),npc=strengths(true);
+  assert.deepEqual(pilot,npc,'pilots and NPCs share the rule');
+  assert.ok(pilot[0]>0);assert.equal(pilot[1],0,'the same contact');assert.equal(pilot[2],pilot[0],'a new contact');
+});
+
 const at=(x,y=0,z=0)=>({x,y,z});
 function setup() {
   const world=createWorld();

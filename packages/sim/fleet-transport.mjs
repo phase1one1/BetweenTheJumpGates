@@ -2,6 +2,7 @@ import {neighbors} from './galaxy-sortie.mjs';
 import {authorizedLocation,travelAuthorized} from './location-access.mjs';
 import {stocked} from './faction-dealer.mjs';
 import {simNow} from './sim-random.mjs';
+import {privateRoads,roadExits} from './mission-lanes.mjs';
 
 // Quotes are derived from the live worlds and never persisted with a ship.
 function berth(region,ports,id) {
@@ -17,10 +18,10 @@ function openBerth(region,port,account) {
 export function distances(region,account,from) {
   const origin=region.get(from);
   if(!origin || !travelAuthorized(region.missionGraph,account,origin.permit))return new Map();
-  const seen=new Map([[from,0]]);
+  const seen=new Map([[from,0]]),roads=privateRoads(account);
   for(const [id,count] of seen){
     const world=region.get(id);
-    const links=[...(neighbors[id]??[]),...(world.privateLinks??[]).filter(link=>authorizedLocation(account,link.permit)).map(link=>link.destination)];
+    const links=[...(neighbors[id]??[]),...roadExits(roads,id),...(world.privateLinks??[]).filter(link=>authorizedLocation(account,link.permit)).map(link=>link.destination)];
     for(const next of links){
       const target=region.get(next);
       if(seen.has(next)||!target||!travelAuthorized(region.missionGraph,account,target.permit))continue;

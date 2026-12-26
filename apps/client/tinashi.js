@@ -4,7 +4,7 @@ import {TransformNode} from '@babylonjs/core/Meshes/transformNode.js';
 import {Color3} from '@babylonjs/core/Maths/math.color.js';
 import {StandardMaterial} from '@babylonjs/core/Materials/standardMaterial.js';
 import {FresnelParameters} from '@babylonjs/core/Materials/fresnelParameters.js';
-import {canvasTexture} from './hull-canvas.js';
+import {canvasTexture,tileWave} from './hull-canvas.js';
 
 // Minbari Tinashi-class war frigate, built from the reference images (2026-12-04).
 // References (private study copies, docs/reviews/evidence/ship-refs/tinashi/):
@@ -64,15 +64,16 @@ function seeded(seed){return ()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/
 // field drives the colour (grooves darker) and a normal map (the ridges catch the light). All terms wrap.
 const FIELD=256;
 function ribField(seed){
-  const r=seeded(seed),waves=Array.from({length:5},()=>[1+Math.floor(r()*3),1+Math.floor(r()*4),r()*6.3,.03+r()*.03]);
-  const deep=Array.from({length:3},()=>[1+Math.floor(r()*2),1+Math.floor(r()*3),r()*6.3]);
+  const r=seeded(seed),waves=Array.from({length:5},()=>[1+Math.floor(r()*3),1+Math.floor(r()*4),tileWave(FIELD,r()*6.3),.03+r()*.03]);
+  const deep=Array.from({length:3},()=>[1+Math.floor(r()*2),1+Math.floor(r()*3),tileWave(FIELD,r()*6.3)]);
+  const fine=tileWave(FIELD,0),cross=tileWave(FIELD,1.3);
   const f=new Float32Array(FIELD*FIELD);
   for(let y=0;y<FIELD;y++)for(let x=0;x<FIELD;x++){
     const u=x/FIELD,v=y/FIELD;
-    let ph=u+v;for(const [a,b,p,k] of waves)ph+=k*Math.sin(2*Math.PI*(a*u+b*v)+p);
-    let depth=.75;for(const [a,b,p] of deep)depth+=.12*Math.sin(2*Math.PI*(a*u+b*v)+p);
+    let ph=u+v;for(const [a,b,wave,k] of waves)ph+=k*wave(a*x+b*y);
+    let depth=.75;for(const [a,b,wave] of deep)depth+=.12*wave(a*x+b*y);
     const groove=Math.pow(.5+.5*Math.cos(2*Math.PI*ph),1.6)*depth;
-    f[y*FIELD+x]=groove+.035*Math.sin(2*Math.PI*(9*u+23*v))+.03*Math.sin(2*Math.PI*(17*u-11*v)+1.3);
+    f[y*FIELD+x]=groove+.035*fine(9*x+23*y)+.03*cross(17*x-11*y);
   }
   return f;
 }
@@ -85,10 +86,10 @@ function striation([r0,g0,b0],depth,seed,edges){
     const img=ctx.createImageData(W,H),f=fieldFor(seed);
     for(let y=0;y<H;y++)for(let x=0;x<W;x++){
       const g=f[(y%FIELD)*FIELD+(x%FIELD)],k=1-depth*g,i=(y*W+x)*4;
-      let rgb=[r0*k,g0*k,b0*k];
+      let r=r0*k,g1=g0*k,b=b0*k;
       if(edges){const u=x/W,e=Math.max(0,1-Math.min(u,Math.abs(u-.5),1-u)/.07);
-        rgb=rgb.map((c,j)=>c+(edges[j]-c)*e*.85);}
-      img.data[i]=Math.min(255,rgb[0]);img.data[i+1]=Math.min(255,rgb[1]);img.data[i+2]=Math.min(255,rgb[2]);img.data[i+3]=255;
+        r+=(edges[0]-r)*e*.85;g1+=(edges[1]-g1)*e*.85;b+=(edges[2]-b)*e*.85;}
+      img.data[i]=Math.min(255,r);img.data[i+1]=Math.min(255,g1);img.data[i+2]=Math.min(255,b);img.data[i+3]=255;
     }
     ctx.putImageData(img,0,0);
   };

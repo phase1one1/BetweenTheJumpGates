@@ -16,6 +16,14 @@ export function createNpcHulls(scene,{traffic,box,steel,pale,dark,orange,red,mak
   const mountFleetBattery=createFleetBatteryFactory(scene);
   const templates=createHullTemplates(scene,createFleetHull);
   const {copyHull,fleetHull}=templates;
+  const fighters={aurora:()=>createStarfury(scene,'Starfury template'),
+    'psi-starfury':()=>createStarfury(scene,'Psi Corps Starfury template',{livery:'psi'})};
+  for(const id of ['nial','frazi','sentri','flyer','sky_serpent'])fighters[id]=()=>createFactionFighter(scene,id,id+' template');
+  // Builds what the first ship of this hull would have to wait for. Hulls that own their builder state have nothing to share.
+  function prepare(hullId){
+    const id=hullId==='starfury'?'aurora':hullId;
+    return Object.hasOwn(fighters,id)?templates.prepare(id,fighters[id]):templates.prepareFleet(id);
+  }
   function buildTraffic(t){
     let root;
     let engineHull=t.hullId;
@@ -30,12 +38,12 @@ export function createNpcHulls(scene,{traffic,box,steel,pale,dark,orange,red,mak
     }else if (engineHull==='white-star' || isFleetHull(engineHull)) root=fleetHull(engineHull,t.name);
     else if (['starfury','aurora'].includes(engineHull) || (!engineHull && t.kind==='patrol')) {
       engineHull='aurora';
-      root=copyHull('aurora',()=>createStarfury(scene,'Starfury template'),'patrol '+t.id);
+      root=copyHull('aurora',fighters.aurora,'patrol '+t.id);
     } else if (engineHull==='psi-starfury') {
       engineHull='aurora';
-      root=copyHull('psi-starfury',()=>createStarfury(scene,'Psi Corps Starfury template',{livery:'psi'}),'patrol '+t.id);
+      root=copyHull('psi-starfury',fighters['psi-starfury'],'patrol '+t.id);
     } else if (['nial','frazi','sentri','flyer','sky_serpent'].includes(engineHull)) {
-      root=copyHull(engineHull,()=>createFactionFighter(scene,engineHull,engineHull+' template'),t.name);
+      root=copyHull(engineHull,fighters[engineHull],t.name);
     } else if (['meridian','kestrel','frontier','caravan'].includes(engineHull)) root=makeShip(t.id,engineHull);
     else {
       if (!['swift','gantry'].includes(engineHull)) engineHull='lantern';
@@ -66,5 +74,5 @@ export function createNpcHulls(scene,{traffic,box,steel,pale,dark,orange,red,mak
     root.metadata={...root.metadata,hullId:t.hullId,raider:!!t.escortRaider,keepDrawn:!!t.missionEntity};
     return root;
   }
-  return {templates,build:(roots,t)=>roots===traffic?buildTraffic(t):buildTarget(t)};
+  return {templates,prepare,build:(roots,t)=>roots===traffic?buildTraffic(t):buildTarget(t)};
 }

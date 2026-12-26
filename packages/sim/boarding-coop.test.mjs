@@ -52,7 +52,7 @@ test('a docked partner in the same system also shares, and the prize persists th
   assert.equal(target.prizeManifest.length,2);
 });
 
-test('a failed boarding roll still scuttles the prize, and every wing member in flight nearby is told, not just the boarder',()=>{
+test('every wing member in flight nearby is told of a failed breach and of the scuttling, not just the boarder',()=>{
   const {world,a,b,target}=setup();
   addPilot(world,'c','Cy');addPilot(world,'d','Di');
   const c=world.pilots.get('c'),d=world.pilots.get('d');
@@ -61,6 +61,13 @@ test('a failed boarding roll still scuttles the prize, and every wing member in 
   world.randomPrize=()=>.999;
   boardPirate(world,a,{action:'plunder',targetId:target.id,attempt:1},0);
   advanceBoarding(world,undefined,BOARDING_CHANNEL_MS);
+  assert.equal(target.boardingState,'repelled');
+  assert.match(a.account.lawNotice,/repelled.*charges armed/);
+  assert.match(b.account.lawNotice,/Ada.s boarding team was repelled/);
+  assert.doesNotMatch(c.account.lawNotice??'',/repelled/);
+  assert.doesNotMatch(d.account.lawNotice??'',/repelled/);
+  boardPirate(world,a,{action:'plunder',targetId:target.id,attempt:2},2*BOARDING_CHANNEL_MS+2000);
+  advanceBoarding(world,undefined,3*BOARDING_CHANNEL_MS+2000);
   assert.equal(target.boardingState,'scuttled');assert.ok(target.destroyed);
   assert.match(a.account.lawNotice,/Boarding failed.*self-destructing/);
   assert.match(b.account.lawNotice,/Ada.s boarding team failed.*self-destructing/);

@@ -2,7 +2,7 @@
 const labels={active:'Fighting now',reported:'Contact reported',recent:'Recent report',risk:'Possible fighting'};
 const priority={active:0,reported:1,recent:2,risk:3};
 const tiers={front:'War front',border:'Border',frontier:'Frontier',trade:'Trade route',core:'Core'};
-const sizes={patrol:'Patrol',tactical:'Tactical engagement',fleet:'Fleet engagement',major:'Major operation'};
+const sizes={patrol:'Patrol',tactical:'Tactical engagement',warships:'Warships engaged',fleet:'Fleet engagement',major:'Major operation'};
 const objectives={convoy:'Convoy escort',flagship:'Flagship defense'};
 export function battleIntelText(report) {
   if(!report || !labels[report.state] || typeof report.title!=='string' || !report.title.trim())return '';

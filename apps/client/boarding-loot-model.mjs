@@ -1,6 +1,7 @@
 // What the boarding loot screen says, with no DOM (boarding-loot.js draws it). Tiles, the stats card, the reasons a take
 // is refused, the "take all" preview, arrow-key movement and the two-press Jettison.
 import {itemMass} from '../../packages/sim/outfit-storage.mjs';
+import {describePilotFit} from '../../packages/sim/flight-content.mjs';
 import {inventoryDisplayName} from '../../packages/sim/catalog-presentation.mjs';
 import {cardModel,tileModel,GRADES} from './outfit-card-model.mjs';
 import {ammoReserveLimit} from '../../packages/sim/boarding-ammo.mjs';
@@ -13,15 +14,12 @@ export const APPROACH_REASON='Approach within 100 m of the hull at 12 m/s or slo
 // The tile of one outfit, in the Outfitter's tile shape ({id,name,detail,value,rarity,ribbon}), plus its mass.
 // The grade is on the name ("Midnight at Proxima · Unique"); the stat line is the main boost, else the first core stat.
 export function lootTile(item,pilot){
-  const tile=tileModel(item),massKg=itemMass(item);
+  const tile=tileModel(item,{pilot,fit:pilot?.loadoutId?describePilotFit(pilot):undefined}),massKg=itemMass(item);
   const name=inventoryDisplayName(item)??tile.name;
-  let stat=tile.roll;
-  if(!stat){
-    const row=cardModel(item,{pilot})?.stats?.[0];
-    if(row)stat=row.num+(row.unit??'')+' '+row.label.toLowerCase();
-  }
+  // A weapon always shows its damage per second, on its own line, so the stat line keeps the boost.
+  const stat=tile.roll??(tile.weapon?tile.type:tile.figure&&tile.figure.num+(tile.figure.unit??'')+' '+tile.figure.label.toLowerCase());
   return {id:item.id,plainName:name,name:name+(tile.grade==='regular'?'':' · '+GRADES[tile.grade]),grade:tile.grade,rarity:tile.grade,
-    detail:stat??'',value:fmt(massKg)+' kg',massKg,ribbon:item.prizeCrew?'Prize crew':undefined};
+    detail:stat??'',figure:tile.weapon?tile.figure:undefined,value:fmt(massKg)+' kg',massKg,ribbon:item.prizeCrew?'Prize crew':undefined};
 }
 
 // The stat card of an outfit: the Outfitter's card model with the comparison against the fitted gear. An auxiliary part

@@ -81,11 +81,12 @@ export function createShipBreakup(scene,hit,materials,findHull,hooks){
   const sparks=ejecta(root,fireballs.length*REACTOR_SPARKS_PER_LOBE,radius,random,materials.warm);
   // Capitals keep their long set-piece death. Short hull sections accompany
   // the existing pressure front, plasma jets and sparks on smaller ships.
-  const capital=hit.blastClass==='capital'?createCapitalBreakup(scene,root,hit,{boxes,orientation,random,materials,findHull,onShake:hooks?.onShake}):null;
+  const capital=hit.blastClass==='capital'?createCapitalBreakup(scene,root,hit,{boxes,orientation,random,materials,findHull,onShake:hooks?.onShake,wrecks:hooks?.wrecks,fires:hooks?.fires}):null;
   const streaks=capital?ejecta(root,90,hull*2.6,random,materials.warm,4.5):null;
   const drift=new Vector3(hit.vx??0,hit.vy??0,hit.vz??0);
   let short,captured=false,flashFinished=false;
   return {root,life:capital?CAPITAL_LIFE:REACTOR_FIRE_LIFE,
+    done:capital?age=>capital.done(age):undefined,
     captureHull(budget){
       if(capital||captured)return;
       captured=true;
@@ -97,7 +98,9 @@ export function createShipBreakup(scene,hit,materials,findHull,hooks){
     short?.frame(age);
     if(capital){
       root.position.copyFrom(drift).scaleInPlace(Math.max(0,age)).addInPlaceFromFloats(hit.x,hit.y,hit.z);
-      capital.frame(age);streaks(age);
+      capital.frame(age);
+      if(age>=CAPITAL_LIFE)return;// only lasting wreckage is left, every spark is out
+      streaks(age);
     }
     if(!capital&&age>=REACTOR_FIRE_LIFE){
       if(!flashFinished){

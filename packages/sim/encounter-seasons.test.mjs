@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createWorld,addPilot,tick} from './flight.mjs';
 import {stampWorldWar,clashPairs} from './faction-war.mjs';
+import {callGapSeconds} from './call-variety.mjs';
 import {advanceFrontierEncounters,launchFrontierEncounter,noteGateArrival,releaseFrontierEncounter} from './frontier-encounters.mjs';
 import {distressHail,distressHit,distressView} from './distress-rescue.mjs';
 import {encounterPositionClear,encounterRouteClear} from './encounter-locations.mjs';
@@ -50,7 +51,7 @@ test('replay suppresses seasonal themes while exposed Riftwatch pilots can still
   addPilot(world,'one','Pilot');
   Object.assign(world.pilots.get('one'),{x:8500,y:150,z:400});
   assert.deepEqual(eligibleSeasonIncidents(world),[]);
-  const rolls=[.01,.91];
+  const rolls=[.01,.75];
   advanceFrontierEncounters(world,45,moveAlertTraffic,()=>rolls.shift()??.21);
   assert.equal(world.frontierEncounter?.type,'distress');
   assert.equal(world.frontierEncounter.theme,undefined);
@@ -178,14 +179,15 @@ test('a short Babylon 5 approach can share a neutral pickup with the wing',()=>{
   assert.equal(distressView(world,pilot).canAccept,false,'aid requires a deliberate diversion');
 });
 
-test('quiet passage rolls can offer a seasonal recovery or an optional customs warrant',()=>{
+test('quiet visits never force a call, and a passage roll can offer a seasonal recovery or an optional customs warrant',()=>{
   const recovery=stamp('epsilon',2258),pilot=putOnArrivalLane(recovery,'lead');
-  for(let pass=0;pass<3;pass++){
+  // However many quiet visits came before, only the roll decides.
+  for(let pass=0;pass<4;pass++){
     noteGateArrival(recovery,pilot);
     Object.assign(pilot,gatePoint(recovery.gate,0,120,-950));
     let calls=0;
-    advanceFrontierEncounters(recovery,1,moveAlertTraffic,()=>calls++===0?.95:.68);
-    if(pass<2){
+    advanceFrontierEncounters(recovery,1,moveAlertTraffic,()=>calls++===0?(pass<3?.95:.3):.68);
+    if(pass<3){
       assert.equal(recovery.frontierEncounter,undefined);
       pilot.docked=true;
       advanceFrontierEncounters(recovery,31,moveAlertTraffic,()=>assert.fail('docking cannot roll'));
@@ -198,7 +200,7 @@ test('quiet passage rolls can offer a seasonal recovery or an optional customs w
   assert.deepEqual(event.attackerIds,[]);
   assert.ok(distressView(recovery,pilot)?.broadcast && encounterPositionClear(recovery,freight,120));
 
-  const customs=stamp('wayfarer',2258),hauler=putOnArrivalLane(customs,'hauler');
+  const customs=stamp('brakir',2258),hauler=putOnArrivalLane(customs,'hauler');
   advanceFrontierEncounters(customs,1,moveAlertTraffic,()=>.49);
   assert.equal(customs.frontierEncounter?.type,'smuggling');
   assert.deepEqual(customs.frontierEncounter.attackerIds,[]);
@@ -212,20 +214,23 @@ test('quiet passage rolls can offer a seasonal recovery or an optional customs w
   assert.equal(customs.frontierEncounter,null,'redocking only rearms the original gate roll');
 });
 
-test('later civilian opportunities vary the last call even with the same random draws',()=>{
+test('a pilot hears a different story each time even with the same random draws',()=>{
   const world=stamp('epsilon',2258);
-  const seen=new Set();
-  for(const id of ['one','two','three']){
-    const pilot=putOnArrivalLane(world,id);
+  const seen=new Set(),pilot=putOnArrivalLane(world,'one');
+  let now=0;
+  world.clock=()=>now;
+  for(let call=0;call<3;call++){
     noteGateArrival(world,pilot);
     Object.assign(pilot,gatePoint(world.gate,0,120,-950));
     advanceFrontierEncounters(world,1,moveAlertTraffic,()=>.23);
     assert.equal(world.frontierEncounter?.type,'distress');
     seen.add(world.frontierEncounter.theme.id);
     releaseFrontierEncounter(world);
-    world.pilots.delete(id);
+    pilot.docked=true;
     world.raiders=[];
     advanceFrontierEncounters(world,61,moveAlertTraffic,()=>.23);
+    pilot.docked=false;
+    now+=callGapSeconds*1000;
   }
   assert.equal(seen.size,3);
 });

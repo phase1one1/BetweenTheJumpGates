@@ -86,7 +86,7 @@ test('legacy campaigns add the Harbor runner and keep saved attempts and one con
   assert.equal((lead.account.items || []).length,0);
   assert.equal((docked.account.items || []).length,0);
   assert.equal(items[0].namedId,'redshift-drive-governor');
-  assert.match(items[0].acquisition,/Salt Jackal recovery · Captain Tavi Rusk/);
+  assert.match(items[0].acquisition,/Salt Jackal recovery · Captain Tavi Lorne/);
   assert.equal(items[0].rarity,'Unique');
   assert.notEqual(items[0].id,items[1].id);
   assert.equal(target.prizeDestination,'harbor');

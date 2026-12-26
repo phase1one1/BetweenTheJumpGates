@@ -25,6 +25,14 @@ export function impactShot(rows,ids,focus,{planet,aspect=16/9,fov=.88}={}){
     const eyeScale=d/Math.hypot(ox,.12,oz);
     return {aim,eye:{x:aim.x+ox*eyeScale,y:aim.y+.12*eyeScale,z:aim.z+oz*eyeScale}};
   }
+  if(row.kind==='internal'){
+    // Nobody fired: stand off her beam with the planet behind her, a little above, and draw back as she comes apart.
+    let ox=1,oz=0;
+    if(planet){const px=target.x-planet.x,pz=target.z-planet.z,depth=Math.hypot(px,pz);if(depth>1){ox=px/depth;oz=pz/depth;}}
+    const turn=.38,ex=ox*Math.cos(turn)-oz*Math.sin(turn),ez=ox*Math.sin(turn)+oz*Math.cos(turn);
+    const d=r*(3.5+clamp((row.impactAge||0)/7)*1.5)*widthScale;
+    return {aim:target,eye:{x:target.x+ex*d,y:target.y+d*.16,z:target.z+ez*d}};
+  }
   // Cut from the launch to the interceptor. A pan across the battlefield
   // would spend most of a short flight looking at empty space.
   if(row.kind==='missile'&&row.cloud&&!row.impact&&row.progress<.42){

@@ -15,13 +15,13 @@ test('public band edges include their exact thresholds',()=>{
   assert.deepEqual([-60,-59,-30,-29,-15,-14,14,15,39,40,74,75].map(standingBand),
     ['enemy','hostile','hostile','suspicious','suspicious','neutral','neutral','friendly','friendly','trusted','trusted','ally']);
 });
-test('trusted supplier stock is personal, and never overrules an embargo',()=>{
-  for(const [faction,{port,item}] of Object.entries(suppliers)){
+test('supplier stock is personal, and never overrules an embargo',()=>{
+  for(const [faction,{port,item,required}] of Object.entries(suppliers)){
     const {services,systemId}=portById.get(port),gear=outfitStock.find(row=>row.id===item);
     assert.ok(gear,item);
     const can=(points,hangar=services.hangar)=>outfitAvailable({portId:port,account:{missionStanding:{[faction]:points}}},hangar,systemId,gear,{});
-    assert.ok(!can(39),faction);
-    assert.ok(can(40),faction);
+    assert.ok(!can(required-1),faction);
+    assert.ok(can(required),faction);
     assert.ok(!can(75,{...services.hangar,missionStock:{outfits:{[item]:0}}}),faction);
   }
 });
@@ -57,7 +57,7 @@ test('civilian repair terms apply per pilot through the real berth without touch
 test('journal records only net thresholds and leaves legacy signed deltas intact',()=>{
   const rows=[{faction:'narn',amount:1,before:39,after:40}];
   const result=buildMissionResult({run:{id:'demo',definitionId:'demo',stage:'success'},definition:{},reputation:rows});
-  assert.match(result.effects[0],/Narn .*39.*40.*Babylon 5/);
+  assert.match(result.effects[0],/^Standing · Narn Regime \+1 \(now 40\)\. The Frazi Siege is on sale at Narn\.$/);
   assert.deepEqual(result.reputation,[{faction:'narn',amount:1}]);
   assert.deepEqual(standingNotices([...rows,{faction:'narn',before:40,after:39}]),[]);
 });

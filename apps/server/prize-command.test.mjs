@@ -3,7 +3,7 @@ import test from 'node:test';
 import {dispatchLawOrder,prizeLawContext,projectPrizeLaw} from './law-order.mjs';
 import {attachMissionRewardAdapter} from './mission-reward-adapter.mjs';
 import {openStorageCampaign,saveSeatKey} from './sortie-save.mjs';
-import {advanceBoarding,boardingBaseChance,boardingDistance,BOARDING_CHANNEL_MS,BOARDING_RADIUS,resolvePrizeDamage} from '../../packages/sim/boarding.mjs';
+import {advanceBoarding,boardPirate,boardingBaseChance,boardingDistance,BOARDING_CHANNEL_MS,BOARDING_RADIUS,resolvePrizeDamage} from '../../packages/sim/boarding.mjs';
 import {boardingOdds} from '../../packages/sim/boarding-odds.mjs';
 import {addPilot,removePilot} from '../../packages/sim/flight.mjs';
 import {member} from '../../packages/sim/fleet-roster.mjs';
@@ -186,17 +186,24 @@ test('an interrupted or replaced boarding ship releases the pod without a roll',
   assert.equal(b.account.parkedShips.length,1);
 });
 
-test('a failed hijack scuttles once at the exact roll cutoff',()=>{
+test('a failed hijack arms the charges once at the exact roll cutoff and leaves boarding as the second attempt',()=>{
   const game=prepare(),{world,a,b,target}=game;
   const {chance}=view(game,a).hijackOptions[target.id];
   let rolls=0,commits=0;world.randomPrize=()=>{rolls++;return chance;};
   send(world,a,target);finish(world,()=>{commits++;});
-  assert.equal(target.boardingState,'scuttled');
-  assert.equal(savedShipBlasts(world).length,1);
+  assert.equal(target.boardingState,'repelled');
+  assert.ok(target.scuttleMs>0);
+  assert.equal(savedShipBlasts(world).length,0);
   assert.match(b.account.lawNotice,/prize crew failed/);
+  world.tick+=300;
   send(world,b,target);finish(world,()=>{commits++;});
   assert.equal(rolls,1);assert.equal(commits,1);
   assert.equal(a.account.parkedShips,undefined);
+  world.randomPrize=()=>.999;
+  boardPirate(world,b,{action:'plunder',targetId:target.id,attempt:2});
+  finish(world,()=>{commits++;});
+  assert.equal(target.boardingState,'scuttled');
+  assert.equal(savedShipBlasts(world).length,1);
 });
 
 test('synchronous save failures roll back capture and command; capture does not roll again',()=>{

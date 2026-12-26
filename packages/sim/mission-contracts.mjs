@@ -12,9 +12,10 @@ import {contactPrograms} from './contact-confidence.mjs';
 import {navalDealer,navalDealerEra,navalLicenceLabel} from './naval-commissions.mjs';
 import {contractSite,contractDistance,FAIR_PACE,fairTimeout,flightDistance,minuteWords} from './contract-sites.mjs';
 import {contractPay,expectedMinutes,SURVIVOR_CREDITS} from './contract-pay.mjs';
-import {contractPorts,emergencySupplyOrders,goodsText,supplyCandidates,supplyCost} from './contract-supply.mjs';
+import {contractPorts,emergencySupplyOrders,goodsText,orderText,supplyCandidates,supplyCost} from './contract-supply.mjs';
 import {contractTopic,contractText,contractGang,contractCaptain,contractFreighters,contractLine} from './contract-variety.mjs';
-import {RAIDER_TAUNT} from './contract-bounty.mjs';
+import {RAIDER_TAUNT,jobLine} from './contract-bounty.mjs';
+import {addTwist,operationPlan,twistOf,twistOffsets} from './contract-twists.mjs';
 import {tradeOpen} from './campaign-era.mjs';
 import {seedHash,seedRoll} from './seed-roll.mjs';
 export {contractPay} from './contract-pay.mjs';
@@ -90,19 +91,19 @@ export function contractBrief(definition){
   const table={
     intercept:{job:'Raiders are shaking down traffic near '+work+'. Find them and put a stop to it.',success:'Destroy the marked ships. Pays '+pay+extra+'.',failure:'The raiders get away, time runs out or you lose your ship. No payment.',risks:['armed-opposition','time-pressure'],recommend:'Combat-capable ship recommended'},
     strike:{job:(info.issuerName??'The issuer')+' will pay to see the '+enemy+' picket near '+work+' cleared off the lane.',success:'Destroy the marked '+enemy+' picket. Pays '+pay+'.',failure:'The picket survives, time runs out or you lose your ship. No payment.',risks:['armed-opposition','time-pressure'],recommend:'Combat-capable ship recommended'},
+    operation:{job:info.job,success:'Win all three fights. Pays '+pay+' and a piece of equipment. The fights you win still pay a part if you have to stop.',failure:'Time runs out in one of the fights, or you leave the operation. You keep only the pay for the parts you finished.',risks:['armed-opposition','time-pressure'],recommend:'Combat-capable ship recommended'},
     favour:{job:'One of the regulars wants a toll flight near '+work+' broken up. Good money, and something rare on top.',success:'Destroy the marked flight. Pays '+pay+' plus a piece of equipment.',failure:'The flight gets away, time runs out or you lose your ship. No payment.',risks:['armed-opposition','time-pressure'],recommend:'Combat-capable ship recommended'},
     convoy:{job:'A relief freighter needs cover for '+(info.jumps??1)+(info.jumps===1?' jump':' jumps')+' to '+(systemNames[info.destinationId]??'its rendezvous')+'. Stay with it. It waits at each gate and goes through when you jump.',success:(several?'Get at least one freighter':'Get the freighter')+' to the rendezvous. Pays '+pay+extra+'.',failure:several?'Every freighter is lost or time runs out. Expect raiders in every system after the first. The freighters won’t survive them without you. No payment.':'The freighter is lost or time runs out. Expect raiders in every system after the first. It won’t survive them without you. No payment.',risks:['armed-opposition','escort-at-risk','time-pressure'],recommend:'Combat-capable ship recommended'},
     recovery:{job:'Someone has stolen a civilian ship in '+here+'. Disable it, don’t destroy it, and see the recovery through to the station.',success:'Take the ship intact, keep the witness alive and file the recovery. Pays '+pay+'.',failure:'The ship is destroyed, the witness is lost or time runs out. No payment.',risks:['armed-opposition','escort-at-risk','time-pressure'],recommend:'Combat-capable ship recommended'},
     delivery:{job:'A workshop in '+(systemNames[carry?.systemId]??carry?.systemId)+' is down a pump. Carry the sealed replacement from '+here+' and dock to hand it over.',success:'Dock at the receiving berth with the '+(varied?'shipment':'pump')+'. Pays '+pay+'.',failure:'The '+(varied?'shipment':'pump')+' goes down with your ship, or it arrives late. No payment.',risks:['time-pressure']},
     supply:{job:info.reliefIncidentId?'An emergency shortage in '+here+' needs '+supply?.quantity+' units of '+goods+'. Buy them in another system and bring them here.':
-      'The berth in '+here+' needs '+supply?.quantity+' units of '+goods+'. '+(['ore','tungsten-concentrate'].includes(supply?.commodityId)?'Mine, buy or trade for them; nobody here minds which.':'Buy or trade for them; nobody here minds which.'),
-      success:'Deliver '+(varied?supply?.quantity+' units of '+goods:'the full order')+' from your own hold at the berth. Pays '+pay+'.',failure:'The order isn’t in within 30 minutes of flight time. No payment.',risks:['time-pressure']},
+      'The berth in '+here+' needs '+supply?.quantity+' units of '+goods+'. '+(supply?.commodityId==='ore'?'Mine it from asteroids or trade for it: no trading post sells it.':supply?.commodityId==='tungsten-concentrate'?'Mine, buy or trade for them; nobody here minds which.':'Buy or trade for them; nobody here minds which.'),
+      success:'Deliver '+(supply?orderText(supply.commodityId,supply.quantity):'the goods')+' from your own hold at the berth. Pays '+pay+'.',failure:'The order isn’t in within 30 minutes, time spent docked included. No payment, but the goods stay yours.',risks:['time-pressure']},
     observation:{job:'Survey wants a steady five-second look at an unknown contact near '+work+'.',success:'Complete the observation from standoff range.'+optionalPass+' Pays '+pay+'.',failure:'You leave the area or time runs out. No payment.',risks:['time-pressure']}
   }[base];
   if(!table)throw Error('No brief template for generated contract '+definition.id);
   return {...table,job:jobLine(info.job??table.job,info.site)};
 }
-const jobLine=(job,site)=>sentence(job+(site?' Site: '+site.name+'.':''));
 
 // ---- generation ---------------------------------------------------------------------------------------------------------
 // Mean war level and piracy over the systems a job touches, plus the main risk in words for the card.
@@ -175,9 +176,11 @@ function build(port,issuer,state,template,epoch,seed,year,flags={},qualification
   const near=(neighbors[systemId]??[]).filter(id=>tradeOpen(id,year)&&contractPorts.some(other=>other.systemId===id)),workSystem=!localSurvey&&['intercept','strike','observation','favour'].includes(template)&&near.length&&value%3===0?near[(value>>>3)%near.length]:systemId;
   const key=seed+':'+portId,job=key+':'+epoch+':'+template+(own?':own':'');
   const scene=template==='intercept'&&!own?(seedRoll(job+':scene')<.6?'shakedown':'lair'):undefined;
+  // What else can happen in the fight (contract-twists.mjs). The card says nothing about it.
+  const twist=scene?twistOf(job):null;
   const usesSite=['intercept','strike','favour','recovery','observation'].includes(template);
   // The raiders wait at the site; the ships they rob are a little way off, so the fight opens between them.
-  const offsets=template==='recovery'?{hijacker:[0,0,0],tender:[320,0,0],ambush:[600,40,150]}:scene==='shakedown'?{haulers:[0,60,900]}:{};
+  const offsets=template==='recovery'?{hijacker:[0,0,0],tender:[320,0,0],ambush:[600,40,150]}:{...(scene==='shakedown'&&{haulers:[0,60,900]}),...twistOffsets(twist)};
   const fixed=template==='recovery'?['off-lane','lane-shoulder']:null;
   const site=!usesSite?null:fixed?missionEncounter(workSystem,fixed,{seed:value,jitter:400,offsets})??missionEncounter(workSystem,fixed,{offsets})
     :contractSite(workSystem,scene??(template==='favour'||template==='intercept'?'lair':template),job,offsets);
@@ -185,7 +188,8 @@ function build(port,issuer,state,template,epoch,seed,year,flags={},qualification
   const from=portPoint(systemId,portId),metres=site?contractDistance(workSystem===systemId?[systemId]:[systemId,workSystem],from,site.position):0;
   const raiders=['intercept','convoy','favour'].includes(template);
   const gang=raiders?contractGang({key,epoch,systemId:workSystem,year,culture:systemProfiles[workSystem]?.culture}):null;
-  const captain=raiders?contractCaptain({key:key+':'+template,epoch}):null;
+  // Raiders who offer to give up are nobody's famous captain: a wanted one can't buy a way out.
+  const captain=raiders&&twist!=='surrender'?contractCaptain({key:key+':'+template,epoch}):null;
   // Text is picked last, when the facts it names are known.
   const facts={key,epoch,culture:issuer.culture,year,flags,here:systemId,work:workSystem,site:site?.id},siteName=site?site.name[0].toLowerCase()+site.name.slice(1):'';
   const values={here:systemNames[systemId]??systemId,work:systemNames[workSystem]??workSystem,...(site&&{site:siteName}),...(gang&&{gang:gang.name}),...(captain&&{captain:captain.name})};
@@ -196,7 +200,7 @@ function build(port,issuer,state,template,epoch,seed,year,flags={},qualification
   const war=state.war;
   let jumps=workSystem===systemId?0:1,riskSystems=[...new Set([systemId,workSystem])],convoy=null;
   const contact={name:issuer.name,role:'Contracts terminal',systemId,portId};
-  const common={version:template==='observation'?(site.id==='planet-far-side'?14:13):template==='convoy'?15:template==='recovery'?13:usesSite?12:11,kind:'contract',contact,requirements:{minYear:2258,maxYear:2262},
+  const common={version:template==='observation'?(site.id==='planet-far-side'?14:13):template==='convoy'?15:template==='supply'?15:template==='recovery'?13:template==='intercept'&&!own?16:usesSite?12:11,kind:'contract',contact,requirements:{minYear:2258,maxYear:2262},
     contract:{issuer:{id:issuer.id,name:issuer.name,standing:issuer.standing},port:portId,epoch,workSystemId:workSystem,war,relationshipChapter:year-2257,
       ...(site&&{site:{id:site.id,name:site.name}})}};
   const relief=template==='supply'?state.relief:undefined;
@@ -204,6 +208,7 @@ function build(port,issuer,state,template,epoch,seed,year,flags={},qualification
   // The opposition's CLASS, crew tier and count come from the pilot's combat rank at run start (combat-rank-scaling.mjs).
   const fight=(hullId,name,groupName,extra={})=>({type:'spawn',group:groupName,systemId:workSystem,position:site.position,ships:[{hullId,name,role:'attacker'}],formation:'screen',hostile:true,...extra});
   const ATTACK_DISTANCE=3000;// m from the pilot to the freighters
+  const portVoice=values.here+' control';
   const securityEffect={type:'security',systemId:workSystem,level:1};
   let definition;
   if(template==='intercept'||template==='strike'||template==='favour'){
@@ -225,7 +230,12 @@ function build(port,issuer,state,template,epoch,seed,year,flags={},qualification
           hail:{speaker:lead,speakerGroup:'haulers',text:contractLine('haulerCall',job,{ship:lead},{ships:haulers.map(ship=>ship.name)}),systemId:workSystem}}]}),
         objective:{type:'destroy',group:'toll-collectors'},timeout,onFailure:'failure',onSuccess:'success'}}};
     definition.contract.effect=favour?undefined:securityEffect;
-    if(scene)definition.contract.scene=scene;
+    if(scene){
+      definition.contract.scene=scene;definition.contract.variedPacks=true;
+      if(captain)definition.contract.rivals=true;
+      definition.closingHails={success:{speaker:portVoice,text:contractLine('siteThanks',job,{port:portVoice,work:values.work}),systemId:workSystem}};
+    }
+    if(twist)addTwist(definition,twist,{nodeId:'intercept',group:'toll-collectors',systemId:workSystem,points:site.points,job,gang,port:portVoice});
     if(haulers){
       definition.stakes='Destroy the marked ships. Losing a freighter does not fail the contract, but each one saved pays a bonus. Combat can destroy your ship.';
       definition.rewards.perSurvivor={group:'haulers',noun:'freighter',credits:SURVIVOR_CREDITS};
@@ -307,15 +317,16 @@ function build(port,issuer,state,template,epoch,seed,year,flags={},qualification
     const [goodsId,lots]=relief?[relief.commodityId,[relief.quantity]]:short??goods[(value>>>9)%goods.length];
     const units=lots[(value>>>13)%lots.length],goodsName=goodsText(goodsId);
     if(!relief){
-      text=words('supply',{goods:goodsName},{goods:goodsId,work:systemId});
+      text=words('supply',{goods:goodsName,order:orderText(goodsId,units)},{goods:goodsId,work:systemId});
       goodsCost=supplyCost(port,goodsId,units,{year,flags});
       const trips=2*goodsCost.jumps;// there and back
       Object.assign(work,{metres:goodsCost.jumps?2*flightDistance(systemId,from,gatePoint(systemId)):0,jumps:trips,fights:0,docks:goodsCost.jumps?2:1,mined:goodsId==='ore'?units:0});
     }
+    const order=orderText(goodsId,units);
     definition={...common,id,title:(relief?'Emergency supply of ':'A purchase order for ')+goodsName,
       premise:relief?'The local shortage has prompted an emergency purchase order.':'The purchasing desk here has an order it cannot fill from local stock and pays any pilot who brings the goods.',
-      stakes:'Deliver and consume '+units+' units of '+goodsName+' at this berth within 30 minutes of flight time. One pilot must carry the full amount in their own hold. '+(relief?'Buy the goods in another system.':'Mining, buying or trade are all acceptable.')+' No planned combat.',
-      start:'supply',rewards:{credits:0},nodes:{supply:{title:'Fill the purchase order',alert:'30 minutes of flight time to deliver the full order, or the contract fails.',text:'Bring the full order to the receiving berth and dock. Delivery consumes the goods.',
+      stakes:'Deliver and consume '+units+' units of '+goodsName+' at this berth within 30 minutes, time spent docked included. One pilot must carry the full amount in their own hold. '+(relief?'Buy the goods in another system.':goodsId==='ore'?'Mine the ore from asteroids or trade for it: no trading post sells it.':'Buying or trade are both acceptable.')+' No planned combat.',
+      start:'supply',rewards:{credits:0},nodes:{supply:{title:'Fill the purchase order',alert:'Bring '+order+' to '+port.name+' within 30 minutes. The clock runs while you’re docked.',text:'Bring '+order+' to '+port.name+' and dock. The goods are handed over when you dock.',
         objective:{type:'supply',commodityId:goodsId,quantity:units,systemId,portId},timeout:1800,onSuccess:'success',onFailure:'failure'}}};
     if(relief)definition.contract.reliefIncidentId=relief.incidentId;
     else if(goodsId!=='ore')definition.contract.effect={type:'price',systemId,commodityId:goodsId,commodityName:goodsName,multiplier:.85};
@@ -326,13 +337,13 @@ function build(port,issuer,state,template,epoch,seed,year,flags={},qualification
   definition.rewards.credits=contractPay(template,{minutes,jumps,war:risk.war,piracy:risk.piracy,frontier:state.frontier,goods:goodsCost,
     base:relief?definition.nodes.supply.objective.quantity*relief.unitPay:undefined});
   if(!relief)definition.contract.minutes=minutes;
-  if(gang)Object.assign(definition.contract,{gang,captain});
+  if(gang)Object.assign(definition.contract,{gang,...(captain&&{captain})});
   const topic=own&&!text?null:contractTopic(text?.topic,facts);
   if(topic)definition.contract.topic=topic;
   if(text){
     definition.title=text.title;definition.premise=text.premise;definition.contract.job=text.job;
     // The words for the levels at which the captain flies with the pack. An escort stays an escort: its card adds a warning.
-    const wanted=template==='intercept'&&words('bounty');
+    const wanted=template==='intercept'&&captain&&words('bounty');
     if(wanted)definition.contract.bounty={title:wanted.title,premise:wanted.premise,job:jobLine(wanted.job,definition.contract.site),...(wanted.topic&&{topic:contractTopic(wanted.topic,facts)})};
     else if(template==='convoy')definition.contract.bounty={title:text.title,premise:text.premise,job:jobLine(text.job+' A wanted captain hunts on this route.')};
   }
@@ -362,6 +373,9 @@ function build(port,issuer,state,template,epoch,seed,year,flags={},qualification
     definition.contract.navalQualification=level;
     definition.rewards.licenses=[{vendor:dealer.vendor,level}];
   }
+  return finish(definition,{qualification,relief,portId,systemId});
+}
+function finish(definition,{qualification,relief,portId,systemId}={}){
   const finished=applyGeneratedCoopPolicy(definition);
   finished.concurrencyKey=qualification?'naval:'+portId+':'+qualification.level:relief?'relief:'+systemId+':'+relief.commodityId:'work:'+finished.id;
   finished.brief=contractBrief(finished);
@@ -373,7 +387,47 @@ function build(port,issuer,state,template,epoch,seed,year,flags={},qualification
   return finished;
 }
 
-// All offers for one contract epoch: for every port with a market, 3-5 postings drawn from its system's live state, plus one favour
+// An operation: three fights in a row against one gang, in one or two systems (contract-twists.mjs operationPlan). It is drawn by its own roll and
+// comes after the port's other postings, so it moves none of them.
+export const OPERATION_CHANCE=.45,OPERATION_LEVEL=3;
+function buildOperation(port,issuer,state,epoch,seed,year,flags){
+  const systemId=port.systemId,portId=port.id,key=seed+':'+portId,job=key+':'+epoch+':operation';
+  if(seedRoll(job)>=OPERATION_CHANCE)return null;
+  const near=(neighbors[systemId]??[]).filter(id=>tradeOpen(id,year)&&contractPorts.some(other=>other.systemId===id));
+  const second=near.length&&seedRoll(job+':second')<.5?near[seedHash(job+':where')%near.length]:systemId,systems=[systemId,second,second];
+  const gang=contractGang({key:key+':operation',epoch,systemId:second,year,culture:systemProfiles[second]?.culture}),captain=contractCaptain({key:key+':operation',epoch});
+  const sites=[];
+  for(const [i,where] of systems.entries()){
+    const site=contractSite(where,i?'lair':'shakedown',job+':'+i,i===1?twistOffsets('caller'):{});
+    if(!site)return null;
+    sites.push(site);
+  }
+  const from=[portPoint(systemId,portId),...sites.map(site=>site.position)],total={metres:0,jumps:0};
+  const stages=systems.map((where,i)=>{
+    const before=i?systems[i-1]:systemId,path=before===where?[where]:[before,where],metres=contractDistance(path,from[i],sites[i].position),jumps=path.length-1;
+    total.metres+=metres;total.jumps+=jumps;
+    // Twice the way: there is time to go back to a berth for repairs between two fights.
+    const timeout=fairTimeout({metres:metres*(i?2:1),jumps:jumps*(i?2:1),task:300,least:600});
+    return {systemId:where,site:sites[i],timeout,time:minuteWords(timeout).toLowerCase()};
+  });
+  const here=systemNames[systemId]??systemId,work=systemNames[second]??second,voice=here+' control',facts={culture:issuer.culture,year,flags};
+  const text=contractText('operation',{key,epoch,...facts,here:systemId,work:second,values:{here,work,gang:gang.name,captain:captain.name}});
+  const riskSystems=[...new Set(systems)],risk=routeRisk(riskSystems,year,flags,issuer),minutes=expectedMinutes({...total,fights:3});
+  const credits=contractPay('operation',{minutes,jumps:total.jumps,war:risk.war,piracy:risk.piracy,frontier:state.frontier});
+  const fight=(stage,group,tierShift)=>({type:'spawn',group,systemId:stage.systemId,position:stage.site.position,ships:[{hullId:'salt-jackal',name:'Raider',role:'attacker',...(tierShift&&{tierShift})}],formation:'screen',hostile:true});
+  const plan=operationPlan({stages,fight,job,gang,captain,port:voice,work,credits}),topic=contractTopic(text.topic,facts);
+  const definition={id:'contract-operation-'+portId+'-'+epoch,version:1,kind:'contract',title:text.title,premise:text.premise,
+    stakes:'Three fights in a row: a patrol, a hideout and a captain. There is time to dock and repair between them. Combat can destroy your ship.',
+    contact:{name:issuer.name,role:'Contracts terminal',systemId,portId},requirements:{minYear:2258,maxYear:2262,contractLevel:OPERATION_LEVEL},start:'patrol',
+    rewards:{credits,bonuses:plan.bonuses},nodes:plan.nodes,closingHails:{success:plan.closing},
+    contract:{issuer:{id:issuer.id,name:issuer.name,standing:issuer.standing},port:portId,epoch,workSystemId:second,war:state.war,relationshipChapter:year-2257,job:text.job,...(topic&&{topic}),
+      effect:{type:'security',systemId:second,level:1},minutes,gang,captain,jumps:total.jumps,route:riskSystems,risk:risk.note,issuerName:issuer.name,
+      rankScaled:true,variedPacks:true,captainLed:true,sureGear:true,variant:'operation'}};
+  addTwist(definition,'caller',{nodeId:'hideout',group:'hideout-flight',systemId:second,points:sites[1].points,job,gang,port:voice,shift:-4,pays:false});
+  return finish(definition,{portId});
+}
+
+// All offers for one contract epoch: for every port with a market, 3-5 postings drawn from its system's live state, now and then an operation, plus one favour
 // contract that only a pilot with three completed contracts for that issuer can accept (offered by a named resident of the venue).
 export function generateMissionContracts(seed,year=2258,epoch=0,{flags={},graph}={}){
   const out=[];
@@ -386,6 +440,8 @@ export function generateMissionContracts(seed,year=2258,epoch=0,{flags={},graph}
       const definition=build(port,issuer,boardState,template,epoch,seed,year,flags);
       if(definition)out.push(definition);
     }
+    const operation=buildOperation(port,issuer,state,epoch,seed,year,flags);
+    if(operation)out.push(operation);
     const favour=build(port,issuer,state,'favour',epoch,seed,year,flags);
     if(favour)out.push(favour);
     const dealer=navalDealer(port.id);
@@ -408,6 +464,13 @@ export function generateMissionContracts(seed,year=2258,epoch=0,{flags={},graph}
       privateOffer.contact={...privateOffer.contact,name:program.giver,role:'Local contact'};
       privateOffer.offer={systemId:port.systemId,portId:port.id,by:program.giver,approach:'person'};
       Object.assign(privateOffer.contract,{favour:true,relationship:id,relationshipChapter:year-2257});
+      const node=privateOffer.nodes[privateOffer.start],own=program.words?.[node.objective.commodityId];
+      if(own){
+        privateOffer.premise=own.premise;node.title=program.work;node.text=own.text;
+        privateOffer.contract.job=own.job.replace('{n}',node.objective.quantity);
+        privateOffer.closingHails={success:{...own.thanks,systemId:port.systemId}};
+        privateOffer.brief=contractBrief(privateOffer);
+      }
       out.push(privateOffer);
     }
   }

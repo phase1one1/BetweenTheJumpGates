@@ -1,5 +1,6 @@
-import {neighbors} from '../../packages/sim/galaxy-sortie.mjs';
+import {neighbors,systemNames} from '../../packages/sim/galaxy-sortie.mjs';
 import {planLanes} from '../../packages/sim/lane-plan.mjs';
+import {privateRoads} from '../../packages/sim/mission-lanes.mjs';
 
 // Only the pilot's own snapshot includes the roads they are authorized to use.
 export function compactLinks(state) {
@@ -7,6 +8,11 @@ export function compactLinks(state) {
     const points=[facts.road.from,...facts.road.steps];
     return points.slice(1).map((point,i)=>({from:points[i].systemId,to:point.systemId,fromName:points[i].name,toName:point.name}));
   });
+}
+
+// The private roads this pilot keeps (mission-lanes.mjs). Only their own snapshot has an account.
+export function roadLinks(state) {
+  return privateRoads(state.pilots?.find(pilot=>pilot.account)?.account).map(([from,to])=>({from,to,fromName:systemNames[from],toName:systemNames[to]}));
 }
 
 export function compactMarks(state) {

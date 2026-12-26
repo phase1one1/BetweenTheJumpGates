@@ -1,3 +1,5 @@
+import {watchTargetCard} from './target-card-fit.mjs';
+import {audioWorldKey} from './audio-world-key.mjs';
 import {displayLoadout} from './display-loadout.mjs';
 import {incomingThreat,nearestIncomingMissile} from './combat-warning.mjs';
 import {createMissileLockWarning,lockBannerText} from './missile-lock-warning.mjs';
@@ -5,17 +7,20 @@ import {boardingReviewLabel} from './flight-interaction.mjs';
 import { systemNames } from '../../packages/sim/galaxy-sortie.mjs';
 import { BOARDING_RADIUS, BOARDING_SPEED } from '../../packages/sim/boarding.mjs';
 import {relativeMotionReadout} from './target-motion.mjs';
-import {placeCaption,placeEdgeCue} from './flight-cue-offset.mjs';
-import {visibleChampions,championRegistration,nextChampion} from './champion-contact.mjs';
+import {placeCaption,placeEdgeCue,crowded} from './flight-cue-offset.mjs';
+import {visibleChampions,championRegistration,nextChampion,hostileSide} from './champion-contact.mjs';
 import {crewBoardingOddsText,crewTierLabel,crewTierShort} from './crew-tier.mjs';
+import {optionalTargets} from './mission-objective-view.mjs';
 import {roleOf,roleTag,scanReadout,wardStateText,wardStateTag} from './mission-roles.mjs';
 import {projectWaypointCue,sameNavigationTarget} from './mission-navigation.mjs';
 import {friendIdsInFlight} from './friend-chips.mjs';
 import {createObserveTracker} from './mission-observe.mjs';
-import { boardingApproach, hatchSummary, openPrize, prizeStatus } from './space-law.js';
+import { boardingApproach, chargesText, hatchSummary, openPrize, prizeStatus } from './space-law.js';
 import {sightVisible} from './target-view.mjs';
 import {isOffscreen,selectOffscreenCues,offscreenCountText,secondaryRoleIds} from './offscreen-cap.mjs';
 import {selectableShips} from './lane-origin.mjs';
+import {nextPart,partLabels,partState} from './target-parts.mjs';
+import {PART_KINDS} from '../../packages/sim/capital-parts.mjs';
 
 const byId = id => document.getElementById(id);
 const range = meters => meters < 1000 ? `${Math.round(meters)} m` : `${(meters / 1000).toFixed(1)} km`;
@@ -111,6 +116,7 @@ export function createFlightContactHud(reviewBoarding,onSelection) {
   panelWatch.observe(document.body,{subtree:true,attributes:true,attributeFilter:['hidden']});
 
   const targetCard = byId('targetCard');
+  watchTargetCard(document);
   const championButton=document.createElement('button');championButton.type='button';championButton.id='championContact';championButton.hidden=true;
   byId('navigation').insertBefore(championButton,byId('moreFlight'));
   let champions=[];
@@ -129,22 +135,44 @@ export function createFlightContactHud(reviewBoarding,onSelection) {
     row.append(label,value,bar);byId('targetDefenses').append(row);
     return {key,max:'max'+label,bar,value};
   });
+  // Parts of a capital ship (sim capital-parts.mjs): three small states, and the one the pilot aims at.
+  const partPip=byId('partPip'),partsRow=byId('targetParts'),partCells=PART_KINDS.map(kind=>{
+    const cell=document.createElement('div'),value=document.createElement('b');
+    cell.dataset.part=kind;cell.append(partLabels[kind],value);partsRow.append(cell);
+    return {kind,cell,value};
+  });
+  const partKey=document.createElement('kbd');partKey.textContent="'";partKey.title='Next part';partsRow.append(partKey);
+  let chosenPart='';
+  function showParts(){
+    const parts=selected?.entity.disabled?undefined:selected?.entity.parts;
+    if(chosenPart&&!(parts?.[chosenPart]>0))chosenPart='';
+    partsRow.hidden=!parts;
+    if(!parts)return;
+    for(const {kind,cell,value} of partCells){
+      cell.hidden=parts[kind]===undefined;
+      if(cell.hidden)continue;
+      const {state,text}=partState(parts[kind]);
+      if(cell.dataset.state!==state)cell.dataset.state=state;
+      if(value.textContent!==text)value.textContent=text;
+      cell.toggleAttribute('data-chosen',kind===chosenPart);
+    }
+  }
   let sample,tick;
   review.onclick = () => { if (selected?.entity.disabled) reviewBoarding(selected.entity.id); };
   const status = byId('targetStatus');
   const combat = byId('combatNotice');
   const turrets=byId('turretStatus');
-  let lastImpact, lastCollision, noticeUntil = 0;
   let pilot, destination, missionTarget, selected, selection, missile, lastState;
+  let lastImpact, lastCollision, lastPart, partWorld, noticeUntil = 0, holdNotice = 0;
   let contacts = [];
 
   function showImpacts(state) {
     if (!pilot || pilot.docked || !state) {
       combat.textContent = '';
-      lastImpact = lastCollision = undefined;
+      lastImpact = lastCollision = lastPart = undefined;holdNotice = 0;
       return;
     }
-    const hit = state.impacts?.findLast(event => event.ownerId === pilot.id || event.targetId === pilot.id);
+    const hit = state.impacts?.findLast(event => event.layer !== 'part' && (event.ownerId === pilot.id || event.targetId === pilot.id));
     const collision = pilot.lastCollision;
     let message, incoming = false;
     if (hit && hit.id !== lastImpact) {
@@ -165,6 +193,15 @@ export function createFlightContactHud(reviewBoarding,onSelection) {
       incoming = true;
       message = 'Hull contact · ' + collision.name + ' · ' + Math.round(collision.closingSpeed) + ' m/s';
     }
+    // A destroyed part is announced once and stays readable: the hits that follow do not overwrite it.
+    // Impact ids count up per world, so a new world starts the count again.
+    const world=audioWorldKey(state);if(world!==partWorld){partWorld=world;lastPart=undefined;}
+    const part=state.impacts?.findLast(event=>event.layer==='part'&&event.id>(lastPart??0)&&(event.ownerId===pilot.id||event.targetId===selected?.entity.id));
+    if(part){
+      lastPart=part.id;holdNotice=noticeUntil=performance.now()+3000;
+      combat.dataset.incoming='false';combat.textContent=part.targetName+' · '+partLabels[part.part]+' out';
+    }
+    if(performance.now()<holdNotice&&!incoming)return;
     if (message) {
       combat.textContent = message;
       combat.dataset.incoming = String(incoming);
@@ -176,6 +213,7 @@ export function createFlightContactHud(reviewBoarding,onSelection) {
 
   function updateCard() {
     targetCard.hidden = !selected;
+    showParts();
     if (!selected){sample=undefined;intel.open=false;return;}
     const {entity, label, hostile} = selected;
     targetCard.dataset.disabled=String(Boolean(entity.disabled));
@@ -185,6 +223,7 @@ export function createFlightContactHud(reviewBoarding,onSelection) {
       entity.bountyContract?(entity.bountyTargetId===pilot?.id && !entity.withdrawal?'Bounty hunter · Self-defense authorized':'Bounty hunter'):
       entity.hostileNavy?'Hostile navy · Interception authorized':
       entity.navyShip?'Navy warship · Unprovoked fire is a crime':
+      hostileSide(entity)??
       ({civilian:'Protected vessel · Unprovoked fire is a crime',pirate:'Pirate · Interception authorized',smuggler:'Confirmed smuggler · Seizure authorized'})[entity.legalRole];
     const tier=crewTierLabel(entity),tierBadge=byId('targetTier'); // the tier shows once, as the badge beside the name
     tierBadge.hidden=!tier;tierBadge.textContent=crewTierShort(entity);tierBadge.dataset.tier=crewTierShort(entity);tierBadge.title=tier;
@@ -236,23 +275,27 @@ export function createFlightContactHud(reviewBoarding,onSelection) {
       const role = entity.cooperativeRecovery ? 'Cooperative mission handoff.' :
         sameNavigationTarget(missionTarget,entity,selected.group) ? 'Wing objective.' : 'Optional boarding for shared cargo.';
       const approach = boardingApproach(pilot,entity);
-      const guidance = entity.disabled && entity.boardingState === 'disabled'
-        ? approach.inRange ? 'In position. Cease fire and send a boarding team.'
+      const guidance = entity.disabled && entity.missionAction==='Destroy' ? 'Your orders are to destroy it.'
+        : entity.disabled && entity.boardingState === 'disabled'
+        ? approach.inRange ? 'In position. Cease fire and send a boarding team.' + (chargesText(entity) && ' ' + chargesText(entity) + '.')
           : 'Cease fire. Close to ' + BOARDING_RADIUS + ' m at ' + BOARDING_SPEED + ' m/s or less.'
-        : prizeStatus(entity);
+        + (chargesText(entity) && ' ' + chargesText(entity) + '.')
+        : prizeStatus(entity).replace(/[^.!?]$/,'$&.');
       boarding.textContent = entity.boardingState==='recovered' ? 'Cooperative handoff complete.' : role + ' ' + guidance + (canReview&&!entity.cooperativeRecovery ? ' ' + hatchSummary(entity,pilot) + '.' : '');
     }
   }
 
   function select(key) {
     const changed=key!==selection;
+    if(changed)chosenPart='';
     selection = key;
     selected = contacts.find(item => item.key === key);
     updateCard();
     if(changed)onSelection?.(selected?.entity);
   }
 
-  function place(element, point, label, width, height) {
+  // `short` is the marker-and-distance form a secondary label drops to when the full one would cover another label or a warning.
+  function place(element, point, label, width, height, short) {
     const edge = element.firstElementChild;
     const caption = element.lastElementChild;
     element.hidden = !point;
@@ -275,7 +318,8 @@ export function createFlightContactHud(reviewBoarding,onSelection) {
     element.style.translate = `${cueX}px ${cueY}px`;
     if(caption.hidden !== (label===null))caption.hidden=label===null;
     if(caption.hidden)return;
-    const text = behind ? `${label} · Behind` : label;
+    let text = behind ? `${label} · Behind` : label;
+    if(short!==undefined && crowded({x:cueX,y:cueY+captionGap},text,placedCaptions))text=short;
     if(caption.textContent!==text)caption.textContent=text;
     // Only the first appearance of a pooled caption needs a synchronous size.
     if(!captionMetrics.has(caption)){
@@ -418,6 +462,15 @@ export function createFlightContactHud(reviewBoarding,onSelection) {
       if (ship) select(ship.key);
     },
     selectedContact() {return selected?.key;},
+    /** Steps the aim through the working parts of the selected ship, then back to the whole ship. */
+    nextPart() {
+      const parts=selected?.entity.disabled?undefined:selected?.entity.parts;
+      status.textContent=parts?'':selected?'No separate parts on this ship':'Select a ship first';
+      if(!parts)return false;
+      chosenPart=nextPart(parts,chosenPart);showParts();
+      return true;
+    },
+    selectedPart() {return chosenPart;},
     // Mission beats: the ship contact for any of these entity ids (or undefined), and select a contact by key (undefined clears).
     contactKeyFor(ids) {return contacts.find(item => !item.entity.oreRock && item.group!=='chunks' && ids.includes(item.entity.id))?.key;},
     selectContact(key) {if(key===undefined){selection=undefined;selected=undefined;updateCard();return;}select(key);},
@@ -428,14 +481,20 @@ export function createFlightContactHud(reviewBoarding,onSelection) {
       if (openPrize(entity) && entity.disabled) return entity;
     },
     radarContacts() {
-      return {contacts,selectedKey:selection,selected,velocity:sample?.velocity};
+      return {contacts,selectedKey:selection,selected,velocity:sample?.velocity,part:chosenPart};
     },
-    frame(project, width, height, boresight, leadPoint, leadRadiusPx, targetViewTransition=false) {
+    frame(project, width, height, boresight, leadPoint, leadRadiusPx, targetViewTransition=false, partPoint) {
       reticle.hidden=!pilot || pilot.docked || pilot.trainingRecoverySeconds || !sightVisible(boresight,width,height,targetViewTransition);
       leadPip.hidden=reticle.hidden || !leadPoint || leadPoint.behind || leadPoint.x<0 || leadPoint.x>width || leadPoint.y<0 || leadPoint.y>height;
       if(!leadPip.hidden){
         leadPip.style.translate=leadPoint.x+'px '+leadPoint.y+'px';
         // Owner 2026-11-27: the marker is drawn at the white reticle's ring size (flight.css); the assist zone (aim-assist.mjs markerDeg) is unchanged.
+      }
+      partPip.hidden=reticle.hidden || !partPoint || isOffscreen(partPoint,width,height);
+      if(!partPip.hidden){
+        partPip.style.translate=partPoint.x+'px '+partPoint.y+'px';
+        const text=partLabels[chosenPart]??'';
+        if(partPip.lastElementChild.textContent!==text)partPip.lastElementChild.textContent=text;
       }
       if(!reticle.hidden) {
         reticle.style.translate=`${boresight.x}px ${boresight.y}px`;
@@ -444,7 +503,10 @@ export function createFlightContactHud(reviewBoarding,onSelection) {
       }
       const nav = pilot && !pilot.docked && destination;
       const marker=pilot && !pilot.docked && missionTarget;
-      placedCaptions=[...groupBounds,...panelBounds];
+      // Warnings win: the collision warning and the centre notice are obstacles before any caption is placed.
+      const warnings=[byId('collisionWarning'),combat.textContent?combat:null].filter(element=>element && !element.hidden)
+        .map(element=>element.getBoundingClientRect()).filter(box=>box.width>0);
+      placedCaptions=[...groupBounds,...panelBounds,...warnings.map(box=>({left:box.left,top:box.top,right:box.right,bottom:box.bottom}))];
       if(!reticle.hidden){
         const {x,y}=boresight;
         placedCaptions.push({left:x-25,right:x+25,top:y-25,bottom:y+25});
@@ -454,6 +516,7 @@ export function createFlightContactHud(reviewBoarding,onSelection) {
         }
       }
       if(!leadPip.hidden)placedCaptions.push({left:leadPoint.x-18,right:leadPoint.x+18,top:leadPoint.y-18,bottom:leadPoint.y+32});
+      if(!partPip.hidden)placedCaptions.push({left:partPoint.x-30,right:partPoint.x+30,top:partPoint.y-28,bottom:partPoint.y+13});
       const lockPoint=selected ? project(selected.entity,selected.group) : null;
       if(lockPoint&&!isOffscreen(lockPoint,width,height)){
         const {x,y}=lockPoint;
@@ -487,7 +550,7 @@ export function createFlightContactHud(reviewBoarding,onSelection) {
           shown.push({id:ship.id,ship,point,offscreen:isOffscreen(point,width,height),hostile:roleOf(ship)==='target',keep:roleOf(ship)==='protect',meters:distance(pilot,ship)});
         }
         const priority=[marker?.group==='traffic'?marker.id:undefined,selected?.group==='traffic'?selected.entity.id:undefined,
-          ...marks.map(mark=>mark.entity.id)].filter(id=>id!==undefined);
+          ...marks.map(mark=>mark.entity.id),...optionalTargets(lastState?.missionSystem?.active)].filter(id=>id!==undefined);
         const pick=selectOffscreenCues(shown,priority);
         hiddenCount=pick.hidden;
         // Keep every bracket. Repeated fleet ships share a name, so label the nearest of each group.
@@ -514,7 +577,8 @@ export function createFlightContactHud(reviewBoarding,onSelection) {
             Math.abs(item.point.x-leadPoint.x)<33 && Math.abs(item.point.y-leadPoint.y-6)<36;
           cue.classList.toggle('under-lead',!!nearLead);
           const name=secondary && !focused && !important ? tag : tag+' · '+item.ship.name+wardStateTag(item.ship);
-          place(cue,item.point,bracket?null:name+' · '+range(item.meters),width,height);
+          place(cue,item.point,bracket?null:name+' · '+range(item.meters),width,height,
+            priority.includes(item.id)?undefined:range(item.meters));
         }
       }
       for(let i=used;i<roleCues.length;i++)roleCues[i].hidden=true;
@@ -527,7 +591,7 @@ export function createFlightContactHud(reviewBoarding,onSelection) {
         if(selected?.group==='pilots' && ship.id===selected.entity.id)continue;
         const cue=friendCue(friendsUsed++),key='pilots:'+ship.id;
         if(cue.dataset.key!==key)cue.dataset.key=key;
-        place(cue,project(ship,'pilots'),ship.name+' · '+range(distance(pilot,ship)),width,height);
+        place(cue,project(ship,'pilots'),ship.name+' · '+range(distance(pilot,ship)),width,height,range(distance(pilot,ship)));
       }
       for(let i=friendsUsed;i<friendCues.length;i++)friendCues[i].hidden=true;
       let markN=0,lockN=0;

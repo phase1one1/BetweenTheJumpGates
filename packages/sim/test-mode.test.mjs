@@ -5,6 +5,8 @@ import {dealerOutfits,testHangar} from './ship-shop.mjs';
 import {testShipSales,flightLoadouts,describeLoadout,replacementPreview} from './flight-content.mjs';
 import {portById,serviceOrder} from './port-services.mjs';
 import {activateMageTool} from './mage-tools.mjs';
+import {eliteDesigns,eliteDesignOfItem} from './elite-uniques.mjs';
+import {getFittingOutfit} from './flight-content.mjs';
 
 test('test shops supply every flyable hull and catalog outfit at a restricted landing with zero credits',()=>{
   const world=createWorld();
@@ -104,7 +106,7 @@ test('each dealer hull can fly, fit and remove compatible test stock without spe
             assert.equal(pilot.ammo,pilot.maxAmmo,pair+' rearm');
             assert.equal(pilot.account.credits,0,pair+' free ammunition');
           }
-          if(item.category==='mage-utility'){
+          if(item.category==='mage-utility'&&item.rarity!=='Elite Unique'){// elite-utilities.test.mjs activates the Elite tools
             pilot.docked=false;
             pilot.hull=pilot.maxHull-1;
             assert.equal(activateMageTool(pilot),false,pair+' normal authorization');
@@ -131,4 +133,24 @@ test('each dealer hull can fly, fit and remove compatible test stock without spe
   assert.ok(weaponsEmptied>0);
   assert.deepEqual(store.filter(item=>!reachable.has(item.id)).map(item=>item.id),[]);
   t.diagnostic(JSON.stringify({hulls:testShipSales.length,outfits:store.length,...totals}));
+});
+
+test('test mode sells every Elite Unique as the real item, and no ordinary dealer does',()=>{
+  const world=createWorld();addPilot(world,'review','Review','meridian-courier');
+  const pilot=world.pilots.get('review'),port=[...portById.values()].find(p=>p.systemId==='epsilon'&&p.id!=='station');
+  Object.assign(pilot,{portId:port.id,docked:true});pilot.account.credits=0;world.testMode=true;
+  const hangar=testHangar(port.services).hangar;let id=500;
+  for(const design of eliteDesigns){
+    pilot.account.items=[];delete pilot.account.hardwareMounts;pilot.loadoutId='meridian-courier';
+    // A part built for one hull is listed only while that hull is flown.
+    const hullId=design.kind==='hardware'&&getFittingOutfit(design.id).factoryHull;
+    if(hullId){assert.ok(dealerOutfits({hullId},hangar,'epsilon').some(item=>item.id===design.id),design.id);continue;}
+    const item=dealerOutfits(pilot,hangar,'epsilon').find(row=>row.id===design.id);
+    assert.equal(item?.price,0,design.id);assert.equal(item.name,design.name);
+    serviceOrder(pilot,{action:'buyOutfit',id:++id,outfitId:design.id},world);
+    const bought=pilot.account.items.filter(row=>!row.factoryIssue);
+    if(!bought.length){assert.match(pilot.account.receipt,/mass/,design.id);continue;}
+    assert.equal(eliteDesignOfItem(bought[0])?.id,design.id,pilot.account.receipt);assert.equal(bought[0].testModePurchase,true);
+  }
+  assert.ok(!dealerOutfits(pilot,{...hangar,testMode:false},'epsilon').some(item=>item.rarity==='Elite Unique'));
 });

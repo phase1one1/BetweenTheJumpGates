@@ -4,8 +4,13 @@
 // offers and categories (story, side, contract) they give; an offer's `by` name wins over both.
 // `regular:true` marks the venue's one regular (counter or bar owner): always present, passes on rumours. A venue with a single
 // contact has that contact as its regular. Everyone else is shown only with a reason (packages/sim/venue-cast.mjs).
-export function contact({anchor,species,appearance,assignments,canon,regular}, name, role, greeting, ...exchanges) {
-  return {anchor,species,appearance,assignments,...(canon&&{canon}),...(regular&&{regular:true}),name,role,greeting,topics:exchanges.map(([question,answer])=>({question,answer}))};
+// `versions` (optional) lists how a contact's role, greeting and topics change with the story: {when, role, greeting, topics:[[question,answer]]}.
+// `when` is a story condition ({year, minYear, maxYear, requires, unless}, packages/sim/story-conditions.mjs). The first version that applies
+// replaces all three; none means the contact as written. Every version has as many topics as the contact, since heard topics are kept by number.
+const topicsOf=exchanges=>exchanges.map(([question,answer])=>({question,answer}));
+export function contact({anchor,species,appearance,assignments,canon,regular,versions}, name, role, greeting, ...exchanges) {
+  return {anchor,species,appearance,assignments,...(canon&&{canon}),...(regular&&{regular:true}),name,role,greeting,topics:topicsOf(exchanges),
+    ...(versions&&{versions:versions.map(version=>({...version,topics:topicsOf(version.topics)}))})};
 }
 
 export function venue(artId, description, artBrief, ...contacts) {
@@ -37,13 +42,21 @@ export const socialVenues = {
       assignments:{offerIds:['kilo-logger'],categories:['contract'],role:'He handles the Weather Station Kilo freight assignment and the routine freight contracts from his import stall.'}},
     'Daro Sek', 'Import stall runner', 'Not the blue trays. Those go back to the supplier whether I sell them or not.',
       ['What are you selling?', 'Tea. Boot seals. Three cases of plum concentrate somebody left with me, don’t ask. Sealed freight is the dock exchange. I sell by the cup, or by the pair.']),
-    // Canon resident (registry years 2258-2262): present only in those years. His role and look hold in every year: he is chief of security to 2260, then resigns and later works Alliance intelligence. Original dialogue, labelled in the venue.
-    contact({anchor:[0.1,0.62], canon:'garibaldi', species:"Human", appearance:"Bald, broad-shouldered man in a dark jacket, leaning on a stall post and watching the aisle."},
+    // Canon resident (registry years 2258-2262, and away while the registry says so). Chief of security until he resigns after the Shadow War
+    // (Epiphanies, S4), then nobody's officer for the rest of 2261, then Alliance intelligence in 2262. Original dialogue.
+    contact({anchor:[0.1,0.62], canon:'garibaldi', species:"Human", appearance:"Bald, broad-shouldered man in a dark jacket, leaning on a stall post and watching the aisle.",
+      versions:[
+        {when:{minYear:2262},role:'Alliance intelligence',greeting:'Pull up a stool, Captain. No, I’m not watching the crowd. They gave me a desk. I run intelligence for the Alliance now.',
+          topics:[['Anything I should watch for out here?','Plenty. You see something wrong out there, you write down where and when, and you bring it to me. Don’t go in for a closer look. Then I’d have to come and find you.']]},
+        {when:{year:2261,requires:'canon.earthLiberated'},role:'Former chief of security',greeting:'Sit down, Captain. I’m not security anymore. I came back to say sorry to some people.',
+          topics:[['Anything I should watch for out here?','Ask security. They’re good. I trained most of them.']]},
+        {when:{year:2261,requires:'canon.ancientsDeparted'},role:'Former chief of security',greeting:'Sit if you want. I’m not security anymore. I quit.',
+          topics:[['Anything I should watch for out here?','Ask security. That’s somebody else’s job now. Why are you asking me? Did somebody send you?']]}]},
     'Michael Garibaldi', 'Station security, off the clock', 'Grab a stool, Captain. Relax, I’m watching the crowd. Not you. Mostly.',
       ['Anything I should watch for out here?', 'Everything comes through here sooner or later, usually with its hand in somebody’s pocket. See something off, call my office. Don’t play hero. I hate the paperwork.']),
     // Chapter 1 (P5): the people who offer chapter 1 work here, and Morden at the bar while the registry has him on the station.
     contact({anchor:[0.4,0.55], species:"Human", appearance:"Mara is a compact woman in her forties in a Red Sector dock-office jacket, a datapad under one arm and grease on her cuffs.",
-      assignments:{offerIds:['ch1-firing-line','ch2-twilight','ch5-tragedy'],role:'She runs the Red Sector dock office and hands out chapter leads, Dr. Franklin’s clinic crates among them.'}},
+      assignments:{offerIds:['ch1-firing-line','ch2-twilight','ch5-cheap-seats','ch5-tragedy'],role:'She runs the Red Sector dock office and hands out chapter leads, Dr. Franklin’s clinic crates among them.'}},
     'Mara Venn', 'Red Sector dock coordinator', 'Sit if you want. I’ve got eleven minutes and half a sandwich.',
       ['How are the docks?', 'Short three loaders and a crane op. Honest, mostly. That “mostly” is why I eat lunch with a datapad.']),
     contact({anchor:[0.66,0.5], species:"Narn", appearance:"Ta’Ren is an elderly Narn with faded spots, a worn ochre robe and a carved walking staff, sitting very straight.",
@@ -73,9 +86,10 @@ export const socialVenues = {
     contact({anchor:[0.32,0.5], canon:'franklin', species:"Human", appearance:"A Black doctor in his thirties in a Medlab coat over a dark shirt, a tablet of bed counts in one hand, looking down the corridor toward the docks."},
     'Dr. Stephen Franklin', 'Babylon 5 chief medical officer', 'Make it fast, Captain. I’ve got patients in the corridor because the beds ran out.',
       ['How’s Medlab holding up?', 'Full. It’s always full. This year it’s full of people who weren’t sick last year, and nobody upstairs wants to say why.']),
-    // Chapter 4: Ivanova offers the Proxima side story from Command (registry to 2261); Tomas Rusk asks for his hearing records.
+    // Chapter 4: Ivanova offers the Proxima side story from Command (registry to 2261), and passes on Sheridan's work while he is missing;
+    // Tomas Rusk asks for his hearing records.
     contact({anchor:[0.72,0.4], canon:'ivanova', species:"Human", appearance:"A dark-haired woman in her thirties in an Earthforce commander’s uniform, arms folded, a headset still around her neck.",
-      assignments:{offerIds:['side-proxima','ch4-darkness-light'],role:'She runs C&C and sends civilian hulls where the fleet needs them.'}},
+      assignments:{offerIds:['ch4-apotheosis','side-proxima','ch4-darkness-light'],role:'She runs C&C and sends civilian hulls where the fleet needs them.'}},
     'Susan Ivanova', 'Babylon 5 executive officer', 'If this is about docking fees, the answer’s no. If it’s about anything else, the answer’s probably no.',
       ['How’s the station?', 'Still here. Every morning I check. It’s a good habit.']),
     contact({anchor:[0.42,0.55], species:"Human", appearance:"A tired man in a charcoal suit with no badge, an old customs case at his feet, sitting very straight at the end of a bench.",
@@ -98,7 +112,20 @@ export const socialVenues = {
       ['What’s the list for?', 'One night a year the dead visit. The list says who we’re expecting.']),
     contact({anchor:[0.6,0.45], canon:'sheridan', species:"Human", appearance:"A broad-shouldered man in his forties in an Earthforce captain’s uniform with the insignia of the station, sleeves pushed up, studying a tactical slate."},
     'John Sheridan', 'Babylon 5 command', 'Captain. I’ve got about a minute before somebody declares war on somebody. Make it a good minute.',
-      ['How’s the station holding up?', 'Better than anyone back on Earth expected. Frankly, that’s what worries me.'])),
+      ['How’s the station holding up?', 'Better than anyone back on Earth expected. Frankly, that’s what worries me.']),
+    contact({anchor:[0.38,0.45], canon:'vir', species:"Centauri", appearance:"A round-faced young Centauri with a short crest of dark hair and an embroidered coat buttoned one hole wrong, holding a slate against his chest with both arms.",
+      assignments:{role:'He speaks for the Centauri embassy, and asks for help himself when nobody else will.'}},
+    'Vir Cotto', 'Centauri embassy', 'Oh! Captain. Hello. I was, um, hoping it would be you. Is that all right?',
+      ['How are things at the embassy?', 'Quiet. I mean, nobody’s shouting. With us that isn’t the same thing.']),
+    // Chapter 5's side stories: Zack asks for No Answer, G’Kar for He Left on Tuesday.
+    contact({anchor:[0.28,0.6], canon:'zack_allan', species:"Human", appearance:"A lean man in his thirties in a grey station security uniform, link on the back of his hand, eating standing up and looking past everyone at the aisle.",
+      assignments:{role:'He runs station security, and asks a pilot when he has nobody left to send.'}},
+    'Zack Allan', 'Babylon 5 chief of security', 'Hey, Captain. Pull up a stool. I’m on a break, I think.',
+      ['How’s the job?', 'Short of people. I’ve got guys pulling doubles, and half of them still call me Zack in front of the prisoners. It’s hard to look tough when the drunk knows your first name.']),
+    contact({anchor:[0.8,0.6], canon:'gkar', species:"Narn", appearance:"A broad, spotted Narn with a deep ochre skull and a heavy leather tabard, writing in a thick book at a table meant for four.",
+      assignments:{role:'He speaks for the Narn on Babylon 5, and he remembers who carried what.'}},
+    'G’Kar', 'Narn of Babylon 5', 'Captain. Sit, if you can bear to be stared at. My people look at every ship, and at everyone who flies one.',
+      ['How are your people?', 'They endure. We are very good at it. I would like to see us be known for something else before I die.'])),
   surface: venue('surface',
     'Kilo’s mess shares a pressure door with the instrument room. Visiting pilots can warm up here between radio watches.',
     'Weather-beaten field station mess with a fogged panoramic slit window, ochre clouds, drying gauntlets and taped-down sample mugs. Narrow ceiling with heavy wind bracing.',
@@ -118,14 +145,15 @@ export const socialVenues = {
     'Iona Vale', 'Traveller bound for Tau Ceti', 'Don’t mind me. I’m just deciding the rest of my life over a cold tea.',
       ['Where are you headed?', 'Tau Ceti. If anyone will take me. Somewhere nobody’s… listening.']),
     contact({anchor:[0.78,0.47], species:"Human", appearance:"Edda is a broad woman in her forties in oil-stained overalls, wiping her hands on a rag, two children's drawings tucked into her chest pocket.",
-      assignments:{offerIds:['side-kindness'],role:'She keeps the letters the technomages left behind, and walks up to pilots who might answer one.'}},
+      assignments:{offerIds:['side-kindness'],role:'She keeps the messages the technomages left behind, and walks up to pilots who might answer one.'}},
     'Edda Pell', 'Pump mechanic', 'Sit if you want. I’m only here till the pump stops coughing.',
       ['What do you fix?', 'Water pumps. The kind somebody swore would last.']),
     // Chapter 3 (P5): Joss Harrow brings the pier's business to the counter.
     contact({anchor:[0.9,0.48], species:"Human", appearance:"Joss is a lean, weathered man in his sixties in a patched pier warden's coat, a ledger under his arm and grease ground into his knuckles.",
       assignments:{offerIds:['side-pier'],role:'He is the pier warden and walks up to pilots when the pier needs someone to stand with it.'}},
     'Joss Harrow', 'Pier warden', 'Take that stool. Mine’s under the lamp that buzzes.',
-      ['How’s the pier doing?', 'Still ours. Every year some office sends a man with a clipboard to count it.'])),
+      ['How’s the pier doing?', 'Still ours. Every year some office sends a man with a clipboard to count it.'],
+      ['What’s in the ledger?', 'Hours. How many worked, how long, what they’re owed. There’s no names in it. If somebody wants names, they can come down here at five in the morning and ask.'])),
   spur: venue('spur',
     'The shift canteen shakes when the ore skips pass the wall. A strip of clean tabletop is reserved for fittings.',
     'Low industrial canteen built around a yellow vibration baffle. Green work lamps, greasy steel thermos racks, huge red skip wheel visible beyond wired glass.',
@@ -165,10 +193,10 @@ export const socialVenues = {
     contact({anchor:[0.54,0.43], species:"Human", appearance:"A young Japanese woman with a blunt fringe and rust-orange shop coveralls, tying a replacement part in folded wrapping."}, 'Aya Shiro', 'Breaker and pressure tester', 'Cut where the next crew can read it. They’ll be working this hull long after you’ve gone.',
       ['What’s the problem with the drifting truss?', 'Nobody knows which tank still holds pressure. Mark the drift first. Then nobody finds out with a torch.'])),
   'farpoint_relay-port': venue('farpoint_relay-port',
-    'Packet handlers keep one table beside the old mechanical mail clock.',
-    'Tight octagonal mailroom cafe with turquoise pigeonholes, a brass master clock, bolted trays, and icy morning light from a slot behind the timing repeater.',
-    contact({anchor:[0.58,0.42], species:"Human", appearance:"A gaunt night-shift relay technician with hearing protection and an indigo shirt, leaning against a rack of equipment."}, 'Emil Dunn', 'Packet sorter', 'Clock loses a bit every shift. You can spot the locals. They’re the ones who show up early.',
-      ['When’s the replacement due?', 'Next mail boat, if the manifests agree. Till then the survey office needs a fresh repeater offset. And I need sleep.'])),
+    'Relay crews keep one table beside the old mechanical master clock.',
+    'Tight octagonal relay-room cafe with turquoise equipment racks, a brass master clock, bolted trays, and icy morning light from a slot behind the timing repeater.',
+    contact({anchor:[0.58,0.42], species:"Human", appearance:"A gaunt night-shift relay technician with hearing protection and an indigo shirt, leaning against a rack of equipment."}, 'Colm Ridley', 'Relay technician', 'Clock loses a bit every shift. You can spot the locals. They’re the ones who show up early.',
+      ['When’s the replacement due?', 'Next supply boat, if the manifests agree. Till then the survey office needs a fresh repeater offset. And I need sleep.'])),
   'centauri_prime-port': venue('centauri_prime-port',
     'Court passengers wait among house stewards beneath the overlooking gallery.',
     'Centauri civil salon with rose marble floor, dusky purple archways, gilt balustrade and two house pinnaces glimpsed beneath the balcony.',
@@ -306,9 +334,9 @@ export const socialVenues = {
   'copper_exchange-port': venue('copper_exchange-port',
     'Freeport crews copy the spare-parts tally on the same board they use to settle lunch.',
     'Patchwork freeport canteen with copper ducting, a hand-lettered slate above a communal till and repurposed ship ladder frames. Warm lanterns by a view of the tally pontoon.',
-    contact({regular:true, anchor:[0.52,0.45], species:"Human", appearance:"Mina, a stout human woman around seventy with white curly hair, thick bright spectacles and an old orange tool apron, counting spares by a communal till."}, 'Mina Vale', 'Common stores keeper', 'Lunch token goes under your cup. Coins in the flat dish are for pump seals, and I count them.',
+    contact({regular:true, anchor:[0.52,0.45], species:"Human", appearance:"Bridie, a stout human woman around seventy with white curly hair, thick bright spectacles and an old orange tool apron, counting spares by a communal till."}, 'Bridie Cobb', 'Common stores keeper', 'Lunch token goes under your cup. Coins in the flat dish are for pump seals, and I count them.',
       ['Whose parts are these?', 'Every crew’s that put something in. We count the pontoon before anybody draws from it. That’s what keeps sharing worth the bother.']),
-    // Chapter 4: Ha’Rin comes for the clinic’s crates (4.2) and Ves’Tara crews the Coriana transports (4.3).
+    // Chapter 4: Ha’Rin comes for the clinic’s crates (The Long Night) and Ves’Tara crews the Coriana transports (4.2).
     contact({anchor:[0.3,0.44], species:"Narn", appearance:"Ha’Rin, thoughtful relief worker; vivid dark spots across the domed ochre skull and neck, carmine eyes; a pale relief tabard under a travel coat, boots on two crates.",
       assignments:{offerIds:['ch4-long-night'],role:'She came off Narn for the clinic’s medicine.'}},
     'Ha’Rin', 'Clinic organiser', 'Mind the crates. Don’t sit on them. Don’t ask what’s in them.',

@@ -17,7 +17,8 @@ export function sheathWidth(style,diameter){
 
 // A world-space floor for distant shots. Use the nearer end's view depth:
 // a long shot from the cockpit must retain its authored width at the muzzle.
-// At 720p / .88 radians one pixel spans ~2.6 m at 2 km, ~7.8 m at 6 km.
+// At 720p / .88 radians one pixel spans ~2.6 m at 2 km, ~7.8 m at 6 km and
+// ~18 m at 14 km, where the ships of a battle first come into sight.
 // Cap the world width too, so low resolutions and deep space stay bounded.
 export function distantPixel(scene,start,end=start){
   const camera=scene.activeCamera;
@@ -30,7 +31,16 @@ export function distantPixel(scene,start,end=start){
   if(!(depth>650))return 0;
   const t=Math.min(1,(depth-650)/950);
   const height=scene.getEngine().getRenderHeight(true);
-  return height>0?t*t*(3-2*t)*Math.min(8,2*Math.tan(camera.fov*.5)*Math.min(6000,depth)/height):0;
+  return height>0?t*t*(3-2*t)*Math.min(8,2*Math.tan(camera.fov*.5)*Math.min(6000,depth)/height)*Math.max(1,Math.min(14000,depth)/6000):0;
+}
+
+// The world size of one pixel of a 720-line screen at a point in view, at any range: distant drive plumes
+// keep the same size against the sky on every screen. 0 behind the camera.
+export function viewPixel(scene,at){
+  const camera=scene.activeCamera;
+  if(!camera)return 0;
+  const m=camera.getViewMatrix().m,depth=at.x*m[2]+at.y*m[6]+at.z*m[10]+m[14];
+  return depth>0?2*Math.tan(camera.fov*.5)*depth/720:0;
 }
 
 // Cache each layer's scale per metre/pixel once when the pool builds a mesh.

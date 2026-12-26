@@ -63,6 +63,9 @@ const dealers=[
   ['drazi','zhabar-port','gimbalJets_r2','heavyLauncher_r3',['vernierJets_r3','lightLauncher_r3','ablativePlating_r3']],
   ['ranger','minbar-port','listeningArray_r2','escortScreen_r3',['gimbalJets_r3','fusionReactor_r3','vernierJets_r3']]
 ];
+// A supplier whose signature outfit is on open sale at Babylon 5 opens a Rare at Friendly instead. Its base outfit is not sold at that
+// port, so the daily random pool never draws it there and stays as it is.
+const friendlyRares=[['earth','sol-port','defenseMinigun_r2'],['drazi','zhabar-port','vernierJets_r2']];
 const honorStanding=100;
 export const factionHonors={
   earth:{name:'Alliance Service Citation',purpose:'For keeping supply lanes open and bringing crews home.',
@@ -80,11 +83,12 @@ export const factionHonors={
   civilian:{name:'Harbor Mutual Aid Citation',purpose:'For delivering relief and keeping civilian trade afloat.',
     choices:['pivotJets_u','courierScreen_u']}
 };
-const lines=dealers.flatMap(([faction,port,advanced,elite])=>[
+const homeLines=dealers.flatMap(([faction,port,advanced,elite])=>[
   {port,faction,item:advanced,required:thresholds.trusted},
   {port,faction,item:elite,required:thresholds.ally}
 ]);
-const reserved=new Set(lines.map(row=>row.item));
+const reserved=new Set(homeLines.map(row=>row.item));
+export const reservedLines=[...friendlyRares.map(([faction,port,item])=>({port,faction,item,required:thresholds.friendly})),...homeLines];
 const grades=new Map(hardwareGrades().filter(g=>g.rarity==='Rare'&&!g.permit).map(g=>[g.id,g]));
 const uniqueGrades=new Map(hardwareGrades().filter(g=>g.rarity==='Unique'&&g.qualityIndex===4&&!g.permit).map(g=>[g.id,g]));
 const bases=new Map(outfitStock.map(item=>[item.id,item]));
@@ -114,7 +118,7 @@ export function lockedOutfits(pilot,port){
     }
     return rows;
   }
-  for(const row of [...sponsoredStock,...lines]){
+  for(const row of [...sponsoredStock,...reservedLines]){
     if(row.port!==port.id)continue;
     const standing=standingOf(pilot.account,row.faction);
     if(standing>=row.required)continue;
@@ -143,7 +147,7 @@ function deliveries(port,day){
   const cached=manifests.get(port.id);
   if(cached?.day===day&&cached.stock===stock)return cached.lots;
   const lots=[];
-  for(const line of lines){
+  for(const line of reservedLines){
     if(line.port===port.id)lots.push({slot:port.id+':'+line.faction+':'+line.required,grade:grades.get(line.item),line});
   }
   // Draw both before filtering, so a higher standing or sale can't change the

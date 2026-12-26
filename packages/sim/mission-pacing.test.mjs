@@ -5,10 +5,13 @@
 //  - a wait is 10-90 s;
 //  - a timeout gives at least 1.5 times the expected ship's travel time (for an escort, the ward's own route as well);
 //  - a hostile spawn sits 1.5-3 km from its system's gate, near a registered encounter site, or within 3 km of the way of a ship this mission
-//    escorts (owner 2026-12-19: escorts fly 8 to 19 km at their own speed, with the attackers placed along it), and at least 800 m from staging;
+//    escorts, or has a firing post that close to the pilot, so it comes to them (owner 2026-12-19: escorts fly 8 to 19 km at their own speed, with the attackers placed along it), and at least 800 m from staging;
 //  - every objective position is inside the system boundary, and every berth exists.
 // Travel time: in-system distance at the ship's measured top speed, plus for each jump the real hyperspace transit time of that leg
 // (hyperspace.mjs transitSeconds at the ship's drive rating) and GATE_OVERHEAD seconds of gate approach and staging.
+import {caseUses} from './venue-word-core.mjs';
+import {moorings} from '../../content/missions/empty-cradles.mjs';
+import {raiderYard} from '../../content/missions/raider-yard.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {missionDefinitions} from '../../content/missions/index.mjs';
@@ -16,7 +19,8 @@ import {sanctuary} from '../../content/missions/chapter2.mjs';
 import {stagingLine,marsJam,earthGrid,proximaBlockade} from '../../content/missions/chapter4.mjs';
 import {corianaFront} from '../../content/missions/coriana.mjs';
 import {createRegion,tickRegion} from './regional.mjs';
-import {addPilot,setInput} from './flight.mjs';
+import {setInput} from './flight.mjs';
+import {addFittedPilot} from './benchmark-loadouts.mjs';
 import {neighbors} from './galaxy-sortie.mjs';
 import {legMilli,transitSeconds,hyperRatingOfFit} from './hyperspace.mjs';
 import {describeLoadout} from './flight-content.mjs';
@@ -27,16 +31,25 @@ import {SYSTEM_RADIUS} from './outer-asteroids.mjs';
 import {chapterShips} from './mission-combat-flight.mjs';
 import {encounterSegmentDistance,encounterSites,resolveEncounterSite} from './encounter-locations.mjs';
 import {zagrosRaid,fallOrbit} from '../../content/missions/chapter5.mjs';
+import {deltaGate} from '../../content/missions/no-answer.mjs';
 import {landmarkPoint} from './mission-routes.mjs';
 
 const region=createRegion();
 const GATE_OVERHEAD=10,MAX_JUMPS=2,MAX_LEG_SECONDS=360,WAIT=[10,90],TIMEOUT_FACTOR=1.5,HOSTILE_GATE=[1500,3000],HOSTILE_STAGING=800;
-const waitOutsidePacing=item=>item.type==='wait'&&!(item.until&&item.seconds===0)&&(item.seconds<WAIT[0]||item.seconds>WAIT[1]);
+// A wait of 0 s on a step with branches only sends the run one way or the other: nobody waits there.
+const routes=node=>!!node?.branches?.length&&node.objective.type==='wait'&&node.objective.seconds===0;
+// A fight against a clock the pilot can see, which ends sooner when it goes badly, is a stand and no wait: up to two minutes.
+const stand=(node,item)=>node.clock?.seconds===item.seconds&&!!node.failWhen&&item.seconds<=120;
+// Stopping at a place (a wait there with a speed limit) is an arrival: the seconds only show that the ship has stopped.
+const stopsThere=item=>item.type==='wait'&&!!item.position&&item.maxSpeed>0;
+const waitOutsidePacing=item=>item.type==='wait'&&!(item.until&&item.seconds===0)&&!(stopsThere(item)&&item.seconds<WAIT[0])&&(item.seconds<WAIT[0]||item.seconds>WAIT[1]);
+// A wait with an optional fight in it is flown, not waited out.
+const foughtWait=node=>['destroy','disable','down'].includes(node.optional?.objective.type);
 const chapters=missionDefinitions.filter(definition=>definition.chapter!==undefined);
 const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
 const site=(systemId,portId)=>{const s=region.get(systemId).sites.find(entry=>entry.id===portId);return s&&[s.x,s.y,s.z];};
 const gateOf=systemId=>{const g=region.get(systemId).gate;return [g.x,g.y,g.z];};
-const authoredSites=[sanctuary,corianaFront,stagingLine,marsJam,earthGrid,proximaBlockade,zagrosRaid,fallOrbit];
+const authoredSites=[sanctuary,corianaFront,stagingLine,marsJam,earthGrid,proximaBlockade,zagrosRaid,fallOrbit,deltaGate,moorings,raiderYard];
 function atEncounterSite(effect){
   // Authored sites can validate several widely separated offsets and their connecting routes as one formation.
   if(authoredSites.some(site=>site.systemId===effect.systemId&&Object.values(site.points).some(point=>distance(effect.position,point)<1)))return true;
@@ -48,7 +61,9 @@ function atEncounterSite(effect){
   }
   return false;
 }
-function route(from,to){
+// `lanes`: jumps a mission opens for the pilot on this step (mission-lanes.mjs).
+function route(from,to,lanes){
+  if(lanes?.some(([a,b])=>a===from&&b===to))return [from,to];
   const previous=new Map([[from,null]]),queue=[from];
   while(queue.length){const at=queue.shift();if(at===to)break;for(const next of neighbors[at]??[])if(!previous.has(next)){previous.set(next,at);queue.push(next);}}
   if(!previous.has(to))return null;
@@ -57,7 +72,7 @@ function route(from,to){
 // The ship's measured top speed: one real pilot under full thrust for two seconds of real flight.
 function topSpeed(loadout){
   const flying=createRegion(),world=flying.get('epsilon');world.traffic=[];world.ambientTraffic=[];
-  addPilot(world,'p','Pacing',loadout);const pilot=world.pilots.get('p');
+  addFittedPilot(world,'p','Pacing',loadout);const pilot=world.pilots.get('p');
   Object.assign(pilot,{docked:false,portId:null,x:500,y:300,z:-1500,yaw:0,pitch:0,vx:0,vy:0,vz:0,speed:0});
   for(let seq=1;seq<=60;seq++){setInput(world,'p',{seq,thrust:1});tickRegion(flying,1/30);}
   return pilot.speedLimit;
@@ -68,10 +83,10 @@ function ship(loadout){
   return ships.get(loadout);
 }
 // Seconds from one place {systemId, position} to another in a ship.
-function travelSeconds(from,to,loadout){
+function travelSeconds(from,to,loadout,lanes){
   const {cruise,rating}=ship(loadout);
   if(from.systemId===to.systemId)return distance(from.position,to.position)/cruise;
-  const path=route(from.systemId,to.systemId);
+  const path=route(from.systemId,to.systemId,lanes);
   let seconds=distance(from.position,gateOf(from.systemId))/cruise+distance(gateOf(to.systemId),to.position)/cruise;
   for(let i=1;i<path.length;i++)seconds+=transitSeconds(legMilli(path[i-1],path[i]),rating)+GATE_OVERHEAD;
   return seconds;
@@ -89,12 +104,18 @@ function wardWays(definition,systemId){
     return [wayOf(effect.type==='reroute'?spawn.route.destination:effect.position,route)];
   });
 }
+// A pilot who is the bait (a node's `lure`) meets the hunters far out, and others may stand between that ground and the gate.
+const huntingGround=(definition,effect,fromGate)=>Object.values(definition.nodes).some(node=>(node.enter??[]).some(item=>item.type==='spawn'&&item.systemId===effect.systemId&&node.lure?.groups.includes(item.group)&&distance(item.position,gateOf(item.systemId))>=fromGate));
 const alongWard=(definition,effect)=>wardWays(definition,effect.systemId).some(way=>way.slice(1).some((point,i)=>encounterSegmentDistance(effect.position,way[i],point)<=HOSTILE_GATE[1]));
+// A ship ordered to a firing post beside the pilot flies there itself: nobody has to go out and find it.
+const comesToPilot=(effect,staging)=>!!effect.post&&distance(effect.position,effect.post)<=HOSTILE_GATE[1]&&distance(effect.post,staging)<=HOSTILE_GATE[1];
+// A run under cover without a place of its own ends beside the ship that hides the pilot.
 // Where the pilot is after a node: its objective's place, its landing scene berth, or (a comms scene) where it already was.
 function placeAfter(definition,id,before){
   const node=definition.nodes[id],item=leafObjectives(node.objective)[0];
-  if(['dock','deliver','smuggle','supply'].includes(item.type))return {systemId:item.systemId,position:site(item.systemId,item.portId),berth:true};
-  if(item.type==='travel'||item.type==='defend')return {systemId:item.systemId,position:item.position};
+  if(['dock','deliver','smuggle','supply'].includes(item.type)&&item.portId)return {systemId:item.systemId,position:site(item.systemId,item.portId),berth:true};
+  if(item.type==='travel'||item.type==='smuggle'||item.type==='defend')return {systemId:item.systemId,position:item.position??spawnOf(definition,item.cover.group).position};
+  if(stopsThere(item))return {systemId:item.systemId??before.systemId,position:item.position};
   if(item.type==='escort')return {systemId:item.systemId,position:item.destination};
   if(item.type==='destroy'||item.type==='disable'||item.type==='board'){const spawn=spawnOf(definition,item.group);return spawn?{systemId:spawn.systemId,position:spawn.position}:before;}
   if(item.type==='scan'){const spawn=item.group&&spawnOf(definition,item.group);return spawn?{systemId:spawn.systemId,position:spawn.position}:item.position?{systemId:item.systemId,position:item.position}:before;}
@@ -116,8 +137,8 @@ function walk(definition){
   return visits;
 }
 const objectiveTarget=(definition,item)=>{
-  if(['dock','deliver','smuggle','supply'].includes(item.type))return {systemId:item.systemId,position:site(item.systemId,item.portId)};
-  if(item.type==='travel'||item.type==='defend')return {systemId:item.systemId,position:item.position};
+  if(['dock','deliver','smuggle','supply'].includes(item.type)&&item.portId)return {systemId:item.systemId,position:site(item.systemId,item.portId)};
+  if(item.type==='travel'||item.type==='smuggle'||item.type==='defend')return {systemId:item.systemId,position:item.position??spawnOf(definition,item.cover.group).position};
   if(item.type==='escort'){const spawn=spawnOf(definition,item.group);return {systemId:spawn?.systemId??item.systemId,position:spawn?.position??item.destination};}
   if(item.type==='destroy'||item.type==='disable'||item.type==='board'){const spawn=spawnOf(definition,item.group);return spawn&&{systemId:spawn.systemId,position:spawn.position};}
   if(item.type==='scan'){const spawn=item.group&&spawnOf(definition,item.group);return spawn?{systemId:spawn.systemId,position:spawn.position}:item.position&&{systemId:item.systemId,position:item.position};}
@@ -191,7 +212,7 @@ test('the reviewed Gorash pacing exceptions do not admit other waits, spawns or 
 
 test('both ancient fleets enter on opposite sides of the Coriana defence area',()=>{
   const {nodes}=chapters.find(entry=>entry.id==='ch4-into-the-fire');
-  const center=nodes.screen.objective.position;
+  const {'vorlon-killer':vorlon,'shadow-killer':shadow}=corianaFront.points,center=vorlon.map((x,i)=>(x+shadow[i])/2);
   const axis=corianaFront.points['vorlon-killer'].map((x,i)=>x-center[i]);
   const dot=position=>axis.reduce((n,x,i)=>n+x*(position[i]-center[i]),0);
   for(const enemy of nodes.convergence.enter.filter(effect=>effect.type==='spawn'&&effect.hostile)){
@@ -205,13 +226,19 @@ test('the pacing sweep covers every chapter definition that has landed',()=>{
   assert.ok(chapters.some(d=>d.chapter===1));
 });
 
+// 5.0 is fought on the hull of the berth it starts from: its ships come in through the gate and fly to the station, and the pilot meets them
+// there. cheap-seats.test.mjs flies every step of it.
+const onTheHull=definition=>definition.id==='ch5-cheap-seats';
+// A mission that a solved gossip case opens lies where the case says, and the pilot has just named the place: how far it is was part of the riddle.
+const solvedPlace=definition=>caseUses(definition.requirements?.when).length>0;
+
 for(const definition of chapters){
   test('pacing: '+definition.id,t=>{
     const loadout=expectedShip(definition),problems=[],legs=[];
     for(const {id,node,before} of walk(definition)){
       for(const item of leafObjectives(node.objective)){
-        // Waits.
-        if(waitOutsidePacing(item)&&!immediateGorashLaunch(definition,id,node,item))problems.push(id+': wait '+item.seconds+' s outside '+WAIT.join('-')+' s');
+        // Waits. One that runs beside a fight is the length of the fight, not idle time.
+        if(waitOutsidePacing(item)&&!item.until?.eventFired/* it ends on a cue, so it is no idle time */&&!routes(node)&&!node.battle&&!foughtWait(node)&&!stand(node,item)&&!immediateGorashLaunch(definition,id,node,item))problems.push(id+': wait '+item.seconds+' s outside '+WAIT.join('-')+' s');
         // Positions inside the system boundary.
         for(const point of [item.position,item.destination].filter(Boolean))if(Math.hypot(...point)>=SYSTEM_RADIUS)problems.push(id+': objective point outside the system boundary');
         // A landing scene is a leg too: the pilot must reach its berth for the scene to open.
@@ -219,29 +246,29 @@ for(const definition of chapters){
         const target=scene?.kind==='landing'?{systemId:scene.systemId,position:site(scene.systemId,scene.portId)}:objectiveTarget(definition,item);if(!target)continue;
         assert.ok(target.position,id+': objective berth exists');
         // Travel legs: jumps and time.
-        const path=route(before.systemId,target.systemId);
+        const path=route(before.systemId,target.systemId,node.lanes);
         if(!path){problems.push(id+': '+target.systemId+' is unreachable from '+before.systemId);continue;}
         const jumps=path.length-1,ward=item.type==='escort'?spawnOf(definition,item.group):null;
         const wardSeconds=ward?.route?wayLength(wayOf(ward.position,ward.route))/routePace(ward.route,ward.ships)+(ward.route.stop?.seconds??0):0;
-        const seconds=travelSeconds(before,target,loadout)+wardSeconds;
+        const seconds=travelSeconds(before,target,loadout,node.lanes)+wardSeconds;
         legs.push(id+' '+before.systemId+'>'+target.systemId+' '+jumps+' jump(s) '+seconds.toFixed(0)+' s');
         // debriefReturn (owner 2026-12-03): the ride back to the mission giver for an ending card is untimed, so jump and time limits do not apply.
         if(scene?.debrief)continue;
         const arrivalStaged=node.enterOnArrival===target.systemId;
-        if(jumps>MAX_JUMPS&&!arrivalStaged&&!quietTransit(node,item)&&!terminalReturn(definition,node)&&!gorashReturn(definition,id,node,item,before,target,path))problems.push(id+': leg '+before.systemId+' > '+target.systemId+' is '+jumps+' jumps');
+        if(jumps>MAX_JUMPS+(solvedPlace(definition)?1:0)&&!arrivalStaged&&!quietTransit(node,item)&&!terminalReturn(definition,node)&&!gorashReturn(definition,id,node,item,before,target,path))problems.push(id+': leg '+before.systemId+' > '+target.systemId+' is '+jumps+' jumps');
         if(seconds>MAX_LEG_SECONDS)problems.push(id+': leg takes '+seconds.toFixed(0)+' s in '+loadout);
         // Timeouts.
         const timedSeconds=arrivalStaged&&jumps>0?travelSeconds({systemId:target.systemId,position:gateOf(target.systemId)},target,loadout)+wardSeconds:seconds;
         if(node.timeout!==undefined&&node.timeout<TIMEOUT_FACTOR*timedSeconds)problems.push(id+': timeout '+node.timeout+' s is under '+TIMEOUT_FACTOR+' x the '+timedSeconds.toFixed(0)+' s travel time');
       }
       // Hostile spawns entered at this node, or brought in by one of its encounter events: distance from the gate and from the staging point.
-      for(const batch of [node.enter??[],...(node.events??[]).map(event=>event.effects??[])])for(const effect of batch)if(effect.type==='spawn'&&effect.hostile){
+      for(const batch of [node.enter??[],...(node.events??[]).map(event=>event.effects??[])])for(const effect of batch)if(effect.type==='spawn'&&effect.hostile&&!onTheHull(definition)){
         const fromGate=distance(effect.position,gateOf(effect.systemId));
         // A gate entrance stages its group at the aperture. A firing post is
         // a destination and can also be reached from an ordinary local spawn.
         const gateArrival=gateEntry(effect,batch);
-        if(gateArrival?fromGate>400:fromGate<HOSTILE_GATE[0] || (fromGate>HOSTILE_GATE[1]&&!atEncounterSite(effect)&&!alongWard(definition,effect)&&!gorashBattlecrab(definition,id,effect,fromGate)))problems.push(id+': hostile '+effect.group+' is '+fromGate.toFixed(0)+' m from the gate and outside its placement envelope');
         const staging=before.systemId===effect.systemId?before.position:gateOf(effect.systemId);
+        if(gateArrival?fromGate>400:fromGate<HOSTILE_GATE[0] || (fromGate>HOSTILE_GATE[1]&&!atEncounterSite(effect)&&!alongWard(definition,effect)&&!comesToPilot(effect,staging)&&!huntingGround(definition,effect,fromGate)&&!gorashBattlecrab(definition,id,effect,fromGate)))problems.push(id+': hostile '+effect.group+' is '+fromGate.toFixed(0)+' m from the gate and outside its placement envelope');
         const fromStaging=distance(effect.position,staging);
         if(fromStaging<HOSTILE_STAGING&&effect.arrival!=='gate')problems.push(id+': hostile '+effect.group+' is '+fromStaging.toFixed(0)+' m from the staging point');
         legs.push(id+' hostile '+effect.group+' '+fromGate.toFixed(0)+' m from gate, '+fromStaging.toFixed(0)+' m from staging');

@@ -4,7 +4,8 @@ import {portById} from './port-services.mjs';
 import {systemNames} from './galaxy-sortie.mjs';
 import {whereIs} from './venue-word-where.mjs';
 
-const place=name=>{
+/** Where a person sits: {name,systemId,portId,place:"port, system"}, or only {name}. The Journal's cases use it too. */
+export const place=name=>{
   const where=whereIs(name),port=where&&portById.get(where.portId);
   return where?{name,systemId:where.systemId,portId:where.portId,place:(port?.name??where.portId)+', '+(systemNames[where.systemId]??where.systemId)}:{name};
 };

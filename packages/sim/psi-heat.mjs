@@ -7,6 +7,7 @@
 // Naming rule (canon research 2026-11-25): no canon names. The principal is the original Psi Cop Halden Veyre, the wings are
 // original (Black Vigil Wing, Ember Wing).
 import {worldGraph,accountConsequences,peekAccountConsequences,psiTierOfHeat,psiPresence,envelopeRow,psiClearanceClosed,applyContactChanges,contactById} from './consequences.mjs';
+import {roadTrust,ROAD_BERTH} from './hidden-road.mjs';
 
 export const psiTierNames=Object.freeze(['Quiet','Watch','Notice','Pursuit','Elite']);
 export const psiTierEdges=Object.freeze([0,20,40,60,80]);
@@ -64,6 +65,7 @@ function normalise(rec){
   if(rec.hiding!==null&&!(plain(rec.hiding)&&typeof rec.hiding.systemId==='string'&&isInt(rec.hiding.untilYear)))rec.hiding=null;
   if(rec.sources!==undefined&&!plain(rec.sources))delete rec.sources;
   if(rec.hailed!==undefined&&!plain(rec.hailed))delete rec.hailed;
+  if(rec.berthYear!==undefined&&!isInt(rec.berthYear))delete rec.berthYear;
   return rec;
 }
 export function psiRecord(account){
@@ -83,6 +85,7 @@ export function validatePsiRecord(rec){
   if(!isInt(rec.tierSeen)||rec.tierSeen<0||rec.tierSeen>4)problems.push('tierSeen must be an integer 0..4');
   if(!plain(rec.cooled)||!isInt(rec.cooled.year)||!isInt(rec.cooled.count)||rec.cooled.count<0)problems.push('cooled must be {year,count}');
   if(rec.hiding!==null&&!(plain(rec.hiding)&&typeof rec.hiding.systemId==='string'&&isInt(rec.hiding.untilYear)&&rec.hiding.untilYear>=2258&&rec.hiding.untilYear<=2262))problems.push('hiding must be null or {systemId,untilYear}');
+  if(rec.berthYear!==undefined&&!isInt(rec.berthYear))problems.push('berthYear must be an integer year');
   if(rec.bribeDebt!==undefined&&typeof rec.bribeDebt!=='boolean')problems.push('bribeDebt must be a boolean');
   if(rec.sources!==undefined&&(!plain(rec.sources)||Object.keys(rec.sources).length>psiLimits.sourceLabels||Object.values(rec.sources).some(v=>typeof v!=='number'||!Number.isFinite(v)||v<0)))problems.push('sources must map up to '+psiLimits.sourceLabels+' labels to non-negative numbers');
   return problems;
@@ -162,11 +165,13 @@ export function coolPsiHeat(account,amount,ctx={}){
   return round1(before-rec.heat);
 }
 
-// ---------- the effect {type:'psiHeat', amount -30..30, scope, reason} ----------
+// ---------- the effect {type:'psiHeat', amount -30..30, scope, reason, flat?} ----------
+// `flat:true` (a raise only) counts the whole amount wherever the pilot settles: no presence factor, the year factor still applies.
 // Generated contracts reject the effect entirely (decision recorded in the P6 record): the contract generator emits no service
 // missions, and a negative-only exception would be unreachable. mission-graph.mjs keeps `psiHeat` in generatedForbidden.
 export function psiHeatEffectProblem(effect){
-  const {amount,scope,reason}=effect;
+  const {amount,scope,reason,flat}=effect;
+  if(flat!==undefined&&(flat!==true||!(amount>0)))return 'psiHeat flat may only be true, on a raise';
   if(!isInt(amount)||amount<-psiLimits.amountBound||amount>psiLimits.amountBound||amount===0)return 'psiHeat amount must be a non-zero integer -30..30';
   if(scope!==undefined&&!['actor','crew'].includes(scope))return 'psiHeat scope must be actor or crew';
   if(typeof reason!=='string'||reason.length<1||reason.length>80||reason!==reason.trim()||/\p{Cc}/u.test(reason))return 'psiHeat reason must be plain text of 1 to 80 characters';
@@ -175,7 +180,7 @@ export function psiHeatEffectProblem(effect){
 export function stagePsiHeatEffect(members,effect,actorKey,year){
   const targets=effect.scope==='crew'?members:members.filter(member=>member.id===actorKey);
   if(!targets.length)throw Error('Mission psi heat audience is unavailable.');
-  for(const member of targets)(member.consequences??=[]).push({kind:'psiHeat',amount:effect.amount,reason:effect.reason,year});
+  for(const member of targets)(member.consequences??=[]).push({kind:'psiHeat',amount:effect.amount,reason:effect.reason,year,...(effect.flat===true&&{flat:true})});
   return targets.length;
 }
 // Predicate {psiHeat:{min?,max?}} reads a run.personal snapshot or an account consequences record; absent means heat 0.
@@ -192,7 +197,7 @@ export function psiHeatTargetProblem(spec){
 }
 export function psiRequirementText(spec){
   const range=spec.min!==undefined&&spec.max!==undefined?'between '+spec.min+' and '+spec.max:spec.min!==undefined?'of '+spec.min+' or more':'of '+spec.max+' or less';
-  return 'Needs Psi Corps heat '+range+'.';
+  return 'Needs Psi Corps attention '+range+'.';
 }
 
 // ---------- settlement ----------
@@ -212,7 +217,7 @@ export function settlePsiMission(account,rows,ctx={}){
   for(const row of mine){
     if(row.amount>0){
       // Authored positive effects are story events: the local presence multiplier still applies, hiding does not freeze them.
-      const result=addPsiHeat(account,{key:'authored',label:row.reason,amount:row.amount,authored:true},{systemId,year,flags});
+      const result=addPsiHeat(account,{key:'authored',label:row.reason,amount:row.amount,authored:true,flat:row.flat===true},{systemId,year,flags});
       if(result.gain>0)gained=true;
     }else if(row.amount<0){
       coolPsiHeat(account,-row.amount,{systemId,year,flags});
@@ -246,6 +251,20 @@ export function updatePsiHiding(account,{systemId,docked=false,year=2258,flags={
     rec.hiding={systemId,untilYear:year};return true;
   }
   return false;
+}
+
+// The hidden road's safe berth: once a chapter year, a pilot it trusts (2 or more) who docks at a safe harbour while Watched, Noticed or Pursued
+// is kept off the port's books. Attention falls by a year's worth and hiding starts. `berthYear` on the record is the year it was last used.
+export const roadBerthOpen=(account,year)=>roadTrust(account)>=ROAD_BERTH&&readPsi(account).berthYear!==year;
+export function takeRoadBerth(account,ctx){
+  const {systemId,year=2258,flags={}}=ctx,tier=psiTierOf(account);
+  if(tier<1||tier>3||!psiSafeHarbour(systemId,flags)||!roadBerthOpen(account,year))return null;
+  syncPsiYear(account,ctx);
+  const rec=psiRecord(account),before=rec.heat;
+  passiveDecay(rec,psiLimits.yearDecay);
+  Object.assign(rec,{berthYear:year,hiding:{systemId,untilYear:year}});
+  settleTier(rec);
+  return {cooled:round1(before-rec.heat),tier:rec.tierSeen};
 }
 
 // ---------- docking denial, fines, fees ----------
@@ -455,6 +474,8 @@ export function psiView(account,{systemId=null,portId=null,docked=false,year=225
   return {tier,name:psiTierNames[tier],band:psiBandOf(rec.heat),sources,hiding:hidingActive(rec,year),
     denial:tier>=3&&rec.fineSettled!==true?{text:denialText(flags,tier<4?psiFine(rec.heat):0),harbours:safeHarbourList(flags),...(tier<4&&{fine:psiFine(rec.heat)}),here:!!denial.denied}:null,
     fee:mult>1&&portId?{portId,multiplier:mult}:null,
-    liaison:tier>=1&&held?portIds.map(id=>({portId:id})):[]};
+    liaison:tier>=1&&held?portIds.map(id=>({portId:id})):[],
+    // The hidden road's trust (hidden-road.mjs), and whether this year's safe berth is still to be had.
+    road:{trust:roadTrust(account),...(roadTrust(account)>=ROAD_BERTH&&{berth:roadBerthOpen(account,year)?'open':'used',harbours:safeHarbourList(flags)})}};
 }
 export const psiContactKnown=()=>!!contactById(psiLiaisonContactId);

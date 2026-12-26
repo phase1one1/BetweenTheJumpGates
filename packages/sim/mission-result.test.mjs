@@ -9,7 +9,8 @@ import {attachMissionRewardAdapter} from '../../apps/server/mission-reward-adapt
 import {attachRewardLedger} from '../../apps/server/reward-ledger.mjs';
 import {testBrief} from './test-brief.mjs';
 import {accountConsequences,applyContactChanges,contactAvailable,rememberRows,testRememberPredicate,peekAccountConsequences} from './consequences.mjs';
-import {choiceCardFacts,chosenChoices} from './mission-result.mjs';
+import {buildMissionResult,choiceCardFacts,chosenChoices} from './mission-result.mjs';
+import {resultDeeds,resultSections} from '../../apps/client/mission-result-ui.mjs';
 import {chapterFourMissions} from '../../content/missions/chapter4.mjs';
 import {pullHint,personalWithPull} from './pull.mjs';
 
@@ -175,4 +176,29 @@ test('E8 card facts: label, credits, pull marker and one remembered name; conseq
   assert.equal(pullHint('order',{'canon.vorlonsRevealed':true}),'Vorlon');assert.equal(pullHint('ambition',{'canon.shadowsRevealed':true}),'Shadow');
   assert.equal(pullHint('order',{'canon.shadowsRevealed':true}),'Who are you?','each marker waits for its own patron');
   assert.ok(contactAvailable('copper_foreman',2258));
+});
+
+test('a choice marked record:false is played but not listed, and never carries a pull', () => {
+  const d=fixture({id:'page'});d.nodes.n0.choices=[option('o','n1',{record:false}),option('a','failure')];
+  d.nodes.n1={title:'Next',text:'Choose.',objective:{type:'choice'},choices:[option('b','success'),option('c','failure')]};
+  const env=setup([d]),run=accept(env,d);choose(env,d,run,'o');choose(env,d,run,'b');
+  assert.equal(run.stage,'success');assert.deepEqual(chosenChoices(d,run.history).map(row=>row.label),['Option b']);
+  const bad=structuredClone(d);bad.nodes.n0.choices[0].pull='order';assert.throws(()=>validateMissionDefinitions([bad]),/choice record/);
+});
+
+test('standing that an answer moved is marked on a lost mission only', () => {
+  for(const [next,marked] of [['failure',true],['success',undefined]]){
+    const d=fixture({id:'answer'});Object.assign(d.nodes.n0.choices[0],{next,effects:[{type:'reputation',faction:'minbari',amount:2}]});d.nodes.n0.choices[1].next='success';
+    const env=setup([d]),run=accept(env,d);choose(env,d,run,'o');
+    const row=env.pilot.account.missionResult.reputation.find(r=>r.faction==='minbari');
+    assert.equal(row?.amount,2,next);assert.equal(row.answer,marked,next);
+  }
+});
+
+test('a result marks a one-button answer, so "What you did" lists real choices only',()=>{
+  const definition={nodes:{fork:{choices:[{id:'a',label:'A',consequence:'a'},{id:'b',label:'B',consequence:'b'}]},go:{choices:[{id:'go',label:'On my way',consequence:'g'}]}}};
+  const history=[{node:'fork'},{choice:'a'},{node:'go'},{choice:'go'},{node:'fork'},{choice:'b',offered:1}];
+  const {choices}=buildMissionResult({run:{id:'r',definitionId:'x',title:'X',stage:'success',history},definition,credits:0});
+  assert.deepEqual(choices.map(row=>!!row.only),[false,true,true]);
+  assert.deepEqual(resultDeeds(resultSections({outcome:'success',credits:0,choices}).sections).lines.map(row=>row.text),['A']);
 });

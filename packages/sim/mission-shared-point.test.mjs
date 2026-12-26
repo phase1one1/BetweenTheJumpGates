@@ -14,7 +14,8 @@ import {shipBoxes} from './ship-boxes.mjs';
 
 const definitionSnapshot=missionDefinitions.find(d=>d.id==='ch3-severed-dreams');
 const b5=definitionSnapshot.nodes.secede.enter.find(s=>s.group==='b5-wing');
-const army=missionDefinitions.find(d=>d.id==='ch3-shadow-dancing').nodes.field.enter.find(s=>s.group==='army-leaving');
+const army={type:'spawn',group:'army-leaving',systemId:'silent_spire',position:[1220,118,951],hostile:false,formation:'line',
+  ships:[{hullId:'white-star',name:'White Star',role:'support',count:2,invulnerable:true,faction:'minbari'},{hullId:'sharlin',name:'Minbari war cruiser',role:'support',invulnerable:true,faction:'minbari'}]};
 const point={type:'spawn',systemId:b5.systemId,position:[12000,8000,17000],hold:true,hostile:false};
 const lead={...point,group:'lead',arrival:'auto',ships:[{...army.ships[0],count:1}]};
 const wing={...point,group:'wing',arrival:'shared',sharedPoint:'lead',ships:b5.ships};
@@ -168,7 +169,8 @@ function chapterScene(id,node,systemId){
     finish:()=>{run.stage='success';retireMissionEntities(region,run);}};
 }
 test('the Writ fails its hunt on a physical gate crossing, never on approach',()=>{
-  const {run,group,tick}=chapterScene('ch5-movements','hunt','copper_exchange');
+  const {run,enter,group,tick}=chapterScene('ch5-movements','yard','zhabar');
+  enter('hunt');// she wakes
   const [writ]=group('writ'),failed=()=>testMissionPredicate(run.definitionSnapshot.nodes.hunt.failWhen,{},run);
   let entered=false;
   for(let i=0;i<1800&&!writ.missionDeparted;i++){

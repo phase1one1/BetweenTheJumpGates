@@ -59,7 +59,7 @@ export function createSkyBelt(B,scene,stars,{name,texture,direction,fragment,col
                   dFdy(coord)*(shift.y/max(.000001,dFdy(screen.y)));`:''}
         ${fragment}
       }`
-    },{attributes:['position','uv'],uniforms,samplers:['sky'],needAlphaBlending:true},!warp);
+    },{attributes:['position','uv'],uniforms,samplers:['sky'],needAlphaBlending:true},false); // each material keeps its own program: one stored on the mesh is thrown away at every swap, and the sky blanks
     material.backFaceCulling=false;
     material.disableDepthWrite=true;
     material.alphaMode=Constants.ALPHA_ADD;
@@ -68,7 +68,9 @@ export function createSkyBelt(B,scene,stars,{name,texture,direction,fragment,col
   }
   const plain=buildMaterial(false),warped=buildMaterial(true);
   bindDriveWarp(warped,null);
-  warped.isReady(belt);
+  // Compiled ahead of the first swap. The program is only requested once the image is in.
+  const warm=()=>warped.isReady(belt);
+  if(!warm())texture.onLoadObservable?.addOnce(warm);
   belt.material=plain;
   belt.onDisposeObservable.addOnce(()=>{
     plain.dispose();

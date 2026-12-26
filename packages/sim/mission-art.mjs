@@ -1,5 +1,5 @@
 // Mission art (docs/plans/mission-art-plan.md section 6). The manifest content/missions/mission-art.json maps a mission to its briefing
-// plate, its branch outcome plates and the failure kind of each failure ending. It lives outside the mission definitions, so adding art
+// plate, its branch outcome plates, the pictures of single docked scenes and the failure kind of each failure ending. It lives outside the mission definitions, so adding art
 // never changes a mission version, a mission hash or a save. Pure helpers: the manifest is always passed in.
 const MAX_ALIAS_DEPTH=4;
 const FAILURE_PREFIX='failure:';
@@ -19,7 +19,8 @@ export function contractArtFile(manifest,template){
   for(let depth=0;row&&typeof row==='object'&&depth<MAX_ALIAS_DEPTH;depth++)row=manifest.contracts[row.alias];
   return typeof row==='string'?row:'';
 }
-// The terminals of an outcome row: `terminal` is one '<node>/<choice>' or a list of them (several routes, one plate).
+// The terminals of an outcome row: `terminal` is one '<node>/<choice>' or a list of them (several routes, one plate). `formerTerminal` is an
+// ending of an older version, for runs that were already under way when the mission changed.
 export const outcomeTerminals=row=>[].concat(row?.terminal??[]);
 // The briefing plate path (relative to apps/client/mission-art/), or ''. `briefAlias` borrows another mission's plate.
 export function briefArtFile(manifest,missionId){
@@ -27,6 +28,8 @@ export function briefArtFile(manifest,missionId){
   if(entry?.briefAlias)return artEntry(manifest,entry.briefAlias)?.brief??'';
   return artEntry(manifest,missionId)?.brief??'';
 }
+// The picture of one docked scene (the manifest's `scenes`, by mission and node), or ''.
+export const sceneArtFile=(manifest,missionId,nodeId)=>manifest?.scenes?.[missionId]?.[nodeId]??'';
 // A run's choices as `<nodeId>/<choiceId>` pairs, oldest first. history holds {node} entries (entering a node) and {choice} entries
 // (a choice taken at the node entered last), so a choice's node is the last node entry before it.
 export function choicePairs(history){
@@ -54,7 +57,7 @@ export function missionArtOutcome(manifest,missionId,run){
     const kind=fired?match.kind:entry.failures?.[last];
     return kind?FAILURE_PREFIX+kind:null;
   }
-  const outcome=(entry.outcomes??[]).find(row=>outcomeTerminals(row).includes(last)&&(row.chose??[]).every(pair=>pairs.includes(pair))&&(!row.choseAny?.length||row.choseAny.some(pair=>pairs.includes(pair))));
+  const outcome=(entry.outcomes??[]).find(row=>(outcomeTerminals(row).includes(last)||row.formerTerminal===last)&&(row.chose??[]).every(pair=>pairs.includes(pair))&&(!row.choseAny?.length||row.choseAny.some(pair=>pairs.includes(pair))));
   return outcome?.id??null;
 }
 // The plate path for a stored `result.art` code, or ''. Failure codes use the chapter's failure plate catalog.

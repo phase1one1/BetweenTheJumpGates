@@ -3,6 +3,7 @@
 // vortex and the emergence at the far gate. Desktop first, then a 390 px phone.
 // Usage: node hyperspace-look-edge.mjs <url> <outDir> [port=9361] [--phone-only|--desktop-only] [--reduced]
 // The host must be a disposable one: node scripts/play.mjs --lan --port <free 2770-2799, not 2644> --temporary --build
+import {seedEdgeProfile} from './lib/edge-profile.mjs';
 import {spawn} from 'node:child_process';
 import {writeFileSync,mkdirSync} from 'node:fs';
 import {tmpdir} from 'node:os';
@@ -13,7 +14,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const results=[];const check=(name,ok,detail='')=>{results.push({name,ok:!!ok});console.log((ok?'PASS ':'FAIL ')+name+(detail?' · '+detail:''));};
 
 async function run(tag,width,height,mobile,port) {
-  const edge=spawn('C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',['--headless=new','--mute-audio','--remote-debugging-port='+port,'--user-data-dir='+tmpdir().replace(/\\/g,'/')+'/b5-look-edge-'+port,'--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-first-run','about:blank'],{stdio:'ignore'});
+  const edge=spawn('C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',['--headless=new','--mute-audio','--remote-debugging-port='+port,'--user-data-dir='+seedEdgeProfile(tmpdir().replace(/\\/g,'/')+'/b5-look-edge-'+port),'--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-first-run','about:blank'],{stdio:'ignore'});
   let targets;for(let i=0;i<120;i++){try{targets=await (await fetch('http://127.0.0.1:'+port+'/json')).json();if(targets.some(t=>t.type==='page'))break;}catch{}await sleep(250);}
   const ws=new WebSocket(targets.find(t=>t.type==='page').webSocketDebuggerUrl);await new Promise(r=>ws.onopen=r);
   let id=0;const pending=new Map(),errors=[];

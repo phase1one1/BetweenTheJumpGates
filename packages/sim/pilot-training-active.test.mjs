@@ -2,6 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {AIM_ASSIST,assistSteering} from './aim-assist.mjs';
 import {activateTechnique,cooldownRemaining,dogfightInputs,meditationTuning,restoreCooldowns,secondWindModifiers,stepTechnique} from './pilot-training-active.mjs';
+import {PILOT_TRAINING_ACTIVE_RULES} from './pilot-training.mjs';
 
 const base=()=>({duel:false,controlAvailable:true,assistEnabled:true,windChargeAvailable:true,input:{},
   pilot:{x:0,y:0,z:0,yaw:0,pitch:0,roll:0},target:{id:'f',hullId:'starfury',hull:100,x:400,y:0,z:800,yaw:0,pitch:0},
@@ -20,14 +21,15 @@ test('second wind ranks modify only speed and allocated drain; braking, expiry a
   const result=stepTechnique(state,{...c,input:{brake:true}},2);
   assert.equal(result.reason,'wind-controls');assert.deepEqual(secondWindModifiers(result.state),{speedMultiplier:1,drainMultiplier:1});
   state=restoreCooldowns(cooldownRemaining(result.state,2),100);
-  assert.equal(activateTechnique(state,'secondWind',5,c,132).reason,'cooldown');
-  assert.equal(activateTechnique(state,'secondWind',5,c,133).accepted,true);
+  const left=PILOT_TRAINING_ACTIVE_RULES.secondWind.cooldown-2;// two seconds already passed
+  assert.equal(activateTechnique(state,'secondWind',5,c,100+left-1).reason,'cooldown');
+  assert.equal(activateTechnique(state,'secondWind',5,c,100+left).accepted,true);
   assert.equal(stepTechnique(start('secondWind',c),c,6).reason,'timeout');
 });
 
 test('duels, missing control, disabled aim and overlap reject without spending cooldown',()=>{
   const c=base(),empty=restoreCooldowns({},0);
-  for(const patch of [{duel:true},{controlAvailable:false}])for(const slot of ['secondWind','dogfightAssist','focusedMeditation'])
+  for(const patch of [{duel:true},{controlAvailable:false}])for(const slot of ['secondWind','dogfightAssist','focusedMeditation','coldDrift','shieldTransfer'])
     assert.equal(activateTechnique(empty,slot,1,{...c,...patch},0).accepted,false);
   assert.equal(activateTechnique(empty,'focusedMeditation',1,{...c,assistEnabled:false},0).reason,'assist-disabled');
   const wind=start('secondWind',{...c,input:{overdrive:true,thrust:1}}),overlap=activateTechnique(wind,'dogfightAssist',5,c,1);

@@ -16,6 +16,9 @@ export const goodsText=id=>{
   return commodities.goods[id]?.properName?name:name.toLowerCase();
 };
 
+/** The whole order in running text: "2 units of Vree sensor glass". Every line that asks for the goods says the amount (owner 2026-12-25). */
+export const orderText=(id,units)=>units+' unit'+(units===1?'':'s')+' of '+goodsText(id);
+
 // One desk advertises each system's current need. Price the purchase order
 // above real nearby asks and keep the lot small enough for a starter hold.
 export function emergencySupplyOrders(graph){
@@ -59,6 +62,18 @@ export function supplyCandidates(port,year){
   const sold=goodsSoldAt(port);
   return [...supplyGoods,...specialtyGoods].filter(([id])=>!sold.has(id)&&(id==='ore'||sellersOf(port,id,year).length));
 }
+/** The nearest port selling the goods that this pilot has docked at (owner 2026-12-25: a place they have not been to stays unknown); none for ore, which is mined.
+    `elsewhere`: an emergency order takes only goods bought in another system. */
+export function knownSeller(account,port,id,year,{elsewhere=false}={}){
+  return id==='ore'?undefined:sellersOf(port,id,year).find(row=>Object.hasOwn(account?.portIntel??{},row.port.id)&&(!elsewhere||row.port.systemId!==port.systemId));
+}
+/** Where to get the goods, in one sentence for this pilot. Ore has none: its card already says to mine it. */
+export function sourceText(account,item,graph,systemNames,options){
+  if(item.commodityId==='ore')return '';
+  const row=knownSeller(account,contractPorts.find(port=>port.id===item.portId),item.commodityId,graph?.year,options);
+  return row?'Nearest seller you know: '+sellerText({name:row.port.name,systemId:row.port.systemId,jumps:row.jumps},systemNames)+'.':'You haven’t docked anywhere near here that sells it.';
+}
+const sellerText=(seller,systemNames)=>seller.name+(seller.jumps===0?', in this system':' in '+(systemNames[seller.systemId]??seller.systemId)+', '+seller.jumps+' jump'+(seller.jumps===1?'':'s')+' away');
 /** What an order costs its pilot: {jumps, cost at the nearest seller, dearest in reach}, at this year's war prices. Ore is mined, so it costs nothing. */
 export function supplyCost(port,id,units,graph){
   if(id==='ore')return {jumps:0,cost:0,dearest:0};

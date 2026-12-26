@@ -1,21 +1,25 @@
 # Chapter 4 · The Long Night
 
-Built in `content/missions/chapter4.mjs` (source version 12, 2026-12-13) from the design card in `docs/plans/chapters/ch4.md`. The card below is the design; **Build notes** say where the build differs and why.
+Built in `content/missions/chapter4.mjs` (source version 18, 2026-12-25) from the design card in `docs/plans/chapters/ch4.md`. The card below is the design; **Build notes** say where the build differs and why.
 
 ## Build notes
+
+- An arc between 4.1 and 4.2. Both ends of the run, `rising` and `seized`, set `canon.narnFreed`, so the occupation ends and the news comes here. A pilot who skips it gets the same from the end of 4.2.
 
 - A picket node per variant (`picket`, `picketFiled`, `picketWatched`, `picketWatchedFiled`), chosen by branches on `crates`: a third Sentri when the deserter was killed (no night-side marker), and an 800 m scan ring instead of 600 m when `ch2.lane` = `warLane` (the flag's real value; the card says `war`). Ships of one spawn share a position, so the third Sentri joins the screen formation rather than a separate night-side post.
 - The picket "goes home" by the engine's own release: once no later node names `picket`, its ships drop hostility and fly to the gate.
 - Pale Coin hails at 15, 35 and 60 seconds. A repelled boarding can be retried. A successful boarding opens `registry`, as does the 150-second timeout if the shuttle is still intact.
 - If Pale Coin is destroyed, including at the deadline, return to Ha’Rin at Mokafa for `clinicOnly`. The medicine arrived and Narn remains free. The 760-credit delivery fee stands. There is no registrar choice, registry flag, bonus or fork reputation. The result reuses the briefing plate of Ha’Rin and the crate.
-- The registry fork ends in `councilEnd` at Narn or `lineEnd` after the Centauri handoff.
+- Vir Cotto asks for Vasca’s life on a borrowed channel before Dar’Keth speaks, so the lucrative side also has a decent reason.
+- `council` is a landing on the planet: the pad at `narn-surface`, beside a square in the old city. `councilEnd` plays there, with its own picture. The clinic and the picket run stay at the anchorage.
+- The registry fork ends in `councilEnd` on Narn or `lineEnd` after the Centauri handoff.
 
 
 | Field | Value |
 |---|---|
 | id | `ch4-long-night` (new; absorbs the planned side *The clinic's back door*) |
 | chapter | 4 |
-| canon | event: Cartagia dies on Centauri Prime and Narn is freed; the occupation forces withdraw · episode: *The Long Night* · year: 2261 |
+| canon | event: Cartagia dies on Narn, where he came to see G'Kar executed, and Narn is freed; G'Kar refuses the throne; the occupation forces withdraw · episode: *The Long Night* · year: 2261 |
 | kind | Narn side arc |
 | offer | **Ha'Rin** (original, clinic organiser from 2.3), Mokafa bar (`copper_exchange/copper_exchange-port`), approach `bar`. Available in 2261 after `ch4-apotheosis` resolves and before Narn is freed or the ancients depart |
 | directors | Ha'Rin; Dar'Keth (the 2.2 deserter, original); Registrar Tullio Vasca (original, Centauri); Narn traffic. G'Kar and Londo are on Centauri Prime and never appear |
@@ -33,7 +37,7 @@ Built in `content/missions/chapter4.mjs` (source version 12, 2026-12-13) from th
 | 7 | `stranded` | board group `shuttle` | `narn` | `shuttle`: 1 × `cargo` "Centauri shuttle Pale Coin", disabled, boardable, 4 km from the port. Timeout 150 s |
 | 8 | `registry` | choice, **Fork** (comms, in flight) | `narn` | Boarded or still afloat at timeout. |
 | 8c | `clinicOnly` | file the receipt | `copper_exchange/copper_exchange-port` | Shuttle lost. The medicine pays in full. |
-| 9a | `council` | dock | `narn/narn-port` | — |
+| 9a | `council` | land | `narn/narn-surface` | — |
 | 9b | `lineRun` | travel to the Narn gate, radius 800 m | `narn` | settles in the field |
 
 Fight: none by design. The tension is the picket's scan rings (stealth), then a board with Narn Frazi circling who are not hostile but are not friendly either.
@@ -58,7 +62,7 @@ Fight: none by design. The tension is the picket's scan rings (stealth), then a 
 
 *clinic* (narn-port, a back room)
 > Ha'Rin counts the crates twice. Someone runs past the door shouting in Narn. Then someone else.
-> **Ha'Rin:** "What is that? What's—" She stops and listens. "Cartagia's dead. They're saying the Emperor's dead."
+> **Ha'Rin:** "What is that? What's—" She stops and listens. "Cartagia. They're saying the Emperor's dead. He came here to watch G'Kar die, and he's dead."
 > [Continue]
 
 *rising* (Narn orbit)
@@ -77,8 +81,8 @@ Fight: none by design. The tension is the picket's scan rings (stealth), then a 
 
 | Option | Card | Consequence |
 |---|---|---|
-| ◇ Hand him and his registry to the Narn council | 0 cr · ◇ · Ha'Rin remembers | The registry starts finding people. What happens to Vasca is Narn business |
-| ◆ Take his fee and fly him to the Centauri line | +300 cr · ◆ · Tullio Vasca remembers | Vasca lives. The registry goes to Centauri Prime with him |
+| ◇ Hand him and his registry to the Narn council | 0 cr · Narn +12, Centauri −5 · ◇ · Ha'Rin remembers | The registry starts finding people. Vir asked for Vasca’s life, but what happens to him is Narn business |
+| ◆ Take his fee and fly him to the Centauri line | +200 cr · Centauri +12, Narn −5 · ◆ · Tullio Vasca remembers | Vasca lives, as Vir asked. The registry goes to Centauri Prime with him |
 
 **Patron-camps entries:** `ch4-long-night/registry/council` serves `gkar` (vorlon: the freed Narn, G'Kar's people); `/registry/fee` serves `refa` (shadow: the occupation's officials and their records).
 
@@ -86,7 +90,7 @@ Fight: none by design. The tension is the picket's scan rings (stealth), then a 
 
 **Failure aftermath.** "The picket took the crates. Narn was free by morning anyway, and the clinic made do."
 
-**Rewards.** 760 cr (plus fork credits). ◇: Narn reputation +3. ◆: Narn reputation −2, Centauri reputation +1. The clinic-only ending pays 760 cr with neither fork.
+**Rewards.** 760 cr (plus fork credits). ◇: Narn +12, Centauri −5. ◆: Centauri +12, Narn −5. The clinic-only ending pays 760 cr with neither fork.
 
 **Flags.** On a registry choice, `ch4.longNight` = `council`|`fee` → 5.2 (Vasca on Centauri Prime), 5.3 ledger. `canon.narnFreed` (set at `rising`; news line). Closes the planned `side.backdoor` (not built).
 

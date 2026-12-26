@@ -1,9 +1,8 @@
-import {stateKey} from './state-key.js';import {portDeskParts} from './port-key.mjs';import {noteRedraw as watchRedraw} from './redraw-watch.js';import {lootDesk} from './loot-desk.js';
+import {stateKey} from './state-key.js';
+import {pressHeld} from './press-hold.mjs';import {portDeskParts} from './port-key.mjs';import {noteRedraw as watchRedraw} from './redraw-watch.js';import {lootDesk} from './loot-desk.js';
 import {occupiedHold} from '../../packages/sim/cargo.mjs';
 import {unionQuote} from '../../packages/sim/faction-benefits.mjs';
-import {supplierStanding} from './vendor-terms.mjs';
 import {portById,warrantFine} from '../../packages/sim/port-services.mjs';
-import {needsRepair,repairPrice} from '../../packages/sim/repair-price.mjs';
 import {shipShopDesk} from './ship-shop.js';
 import {outfitterWorkspace} from './outfitter.js';
 import {stocked,testHangar} from '../../packages/sim/ship-shop.mjs';
@@ -23,6 +22,8 @@ import {closeSocialVenue,renderSocialVenue} from './social-venue.js';
 import {venueOffers,venueCast} from './venue-offers.mjs';
 import {layoutVenue} from './venue-slots.mjs';
 import {createPortReceipt} from './port-receipt.mjs';
+import {createAmmoRun} from './ammo-order.mjs';
+import {fineButton} from './outfitter-service-row.js';
 import './port.css';
 const socialArt=import.meta.glob('./social/*.jpg',{eager:true,query:'?url',import:'default'});
 // v2 social art (docs/plans/social-art-plan.md): empty backgrounds and cut-out portraits, keyed by artId and portrait id.
@@ -69,6 +70,9 @@ export function createPortDesk(sendOrder,missionVenue,openBondedStorage,bondedSt
 
   },true);
   desk.addEventListener('click',()=>{pressedButton=undefined;});
+  // A form's own submit follows its button's click.
+  desk.addEventListener('submit',event=>{pressedButton=event.submitter??undefined;},true);
+  desk.addEventListener('submit',()=>{pressedButton=undefined;});
   function send(order){
     if(pressedButton)lastAction={id:order.id,port:currentPort.id,section:selected,label:pressedButton.textContent,slot:pressedButton.closest('[data-result-anchor]')?.dataset.resultAnchor};
     sendOrder(order);
@@ -78,6 +82,9 @@ export function createPortDesk(sendOrder,missionVenue,openBondedStorage,bondedSt
     send({id,...fields});
     return id;
   };
+  // The port's own answer to the last button, so the storage status does not say it again beside it.
+  let answered;
+  const ammoRun=createAmmoRun(submit),ammo={start:plan=>ammoRun.start(plan,pilot),waiting:()=>ammoRun.waiting(pilot),stuck:()=>ammoRun.stuck(pilot),answer:()=>answered?.text};
   function renderContainers(parent,warrantControl,options){
     const key=containerSelectionKey();
     if(!containerSelections.has(key))containerSelections.set(key,{});
@@ -92,6 +99,7 @@ export function createPortDesk(sendOrder,missionVenue,openBondedStorage,bondedSt
   psiFineButton.onclick=()=>submit({action:'settlePsiFine'});
   receipt.after(psiNotice,psiFineButton);
   function services(port) {
+    if (state.emptyPort)return [];// an abandoned port (apart-flight.mjs): only the scene that waits here
     const svc=port.services;
     const entries=[],news=['news','News feed','Port and regional wire'];
     if (state.tradeRestricted)return [...(state.testMode?[['shipyard','Shipyard','Test hulls'],['outfitter','Outfitter','Test equipment']]:[]),news];
@@ -142,7 +150,7 @@ export function createPortDesk(sendOrder,missionVenue,openBondedStorage,bondedSt
     drawTabs();
     const fresh=tabs.find(tab=>known.get(tab.id)!==tab.scene);
     if(fresh)select(fresh.id);
-    else if(isScene(selected)&&!tabs.some(tab=>tab.id===selected))select(tabs[0]?.id??'news');
+    else if(isScene(selected)&&!tabs.some(tab=>tab.id===selected))select(tabs[0]?.id??(state.emptyPort?'empty':'news'));
   }
   function line(tag,text,parent=desk) {
     const el=document.createElement(tag);el.textContent=text;parent.append(el);return el;
@@ -180,11 +188,13 @@ export function createPortDesk(sendOrder,missionVenue,openBondedStorage,bondedSt
     const inspector=activeElement?.closest('.eq-inspector');
     const retrofitFocus=activeElement?.closest('.outfitter-retrofit [data-action]');
     const serviceFocus=activeElement?.closest('.service-fits [data-action],.service-fits-toggle');
+    const rowFocus=activeElement?.closest('.service-row [data-action]'),slotFocus=activeElement?.closest('[data-mount-slot]');
     const liveFocus=tabFocus?{kind:'tab',panel:tabFocus.getAttribute('aria-controls')}:
       tileFocus?{kind:'tile',source:tileFocus.closest('[data-source]')?.dataset.source,itemId:tileFocus.dataset.itemId}:
       inspectorFocus?{kind:'inspector',source:inspector?.closest('[data-source]')?.dataset.source,itemId:inspector?.dataset.itemId,action:inspectorFocus.dataset.action}:
       retrofitFocus?{kind:'retrofit',action:retrofitFocus.dataset.action}:
-      serviceFocus?{kind:'service',action:serviceFocus.dataset.action,fitId:serviceFocus.dataset.fitId}:undefined;
+      serviceFocus?{kind:'service',action:serviceFocus.dataset.action,fitId:serviceFocus.dataset.fitId}:
+      rowFocus?{kind:'row',action:rowFocus.dataset.action}:slotFocus?{kind:'slot',slot:slotFocus.dataset.mountSlot}:undefined;
     const restoreFocus=liveFocus||(selected==='outfitter'?outfitterSelections.get(currentPort?.id)?.focused:undefined);
     for(const b of nav.children) {
       b.setAttribute('aria-pressed',String(b.dataset.service===selected));
@@ -197,6 +207,7 @@ export function createPortDesk(sendOrder,missionVenue,openBondedStorage,bondedSt
       portScreen.dataset.view='scene';desk.replaceChildren();receipt.textContent=visibleReceipt;
       return;
     }
+    if(state.emptyPort){portScreen.dataset.view='empty';desk.replaceChildren();receipt.textContent=visibleReceipt;return;}
     const svc=currentPort.services[selected] || currentPort.services.hangar, a=pilot.account;
     if (selected==='bar') {
       if (portScreen.dataset.view!==selected) {
@@ -234,7 +245,7 @@ export function createPortDesk(sendOrder,missionVenue,openBondedStorage,bondedSt
         }
         desk.append(card);
       }
-    } else if(selected!=='market')line('h3',selected==='shipyard'?'Shipyard':selected==='outfitter'?'Outfitter':svc.name);
+    } else if(selected!=='market'&&selected!=='outfitter')line('h3',selected==='shipyard'?'Shipyard':svc.name);
     if(selected==='missions') {
       missionVenue.renderDesk(desk);
     } else if(selected==='market') {
@@ -246,11 +257,13 @@ export function createPortDesk(sendOrder,missionVenue,openBondedStorage,bondedSt
       marketDesk(desk,currentPort,pilot,submit,state.marketStock,state.marketPrices,zoneCommodityQuotes(currentPort.id,usableZoneIds(access,currentPort.systemId)),warMarketLine(state.warEconomy?.[currentPort.systemId]),state,hooks);
     } else if(selected==='shipyard') {
       if(!shipyardSelections.has(currentPort.id))shipyardSelections.set(currentPort.id,{});
+      // An order waiting to be used comes before the ships for sale.
+      lootDesk(desk,pilot,svc,selected,(action,itemId,mountId,hullId)=>submit({action,itemId,...(mountId && {mountId}),...(hullId && {hullId})}),warrantControl);
       shipShopDesk(desk,pilot,svc,selected,submit,shipyardSelections.get(currentPort.id),warrantControl,state.commercialTerms,state.fleetDelivery);
-      lootDesk(desk,pilot,svc,selected,(action,itemId,mountId)=>submit({action,itemId,...(mountId && {mountId})}),warrantControl);
     } else if(selected==='outfitter') {
       if(!outfitterSelections.has(currentPort.id))outfitterSelections.set(currentPort.id,{});
-      outfitterWorkspace(desk,currentPort,pilot,submit,outfitterSelections.get(currentPort.id),warrantControl,state.testMode ? undefined : state.rareConsignments??state.rareConsignment,bondedStorage);
+      outfitterWorkspace(desk,currentPort,pilot,submit,outfitterSelections.get(currentPort.id),warrantControl,state.testMode ? undefined : state.rareConsignments??state.rareConsignment,bondedStorage,
+        {ammo,replay:!!state.campaignReplay?.active,terms:state.commercialTerms});
       renderContainers(desk,warrantControl,{regional:true,reserve:crewReserve(pilot,1).reserve});
       if(!containerSelections.has(containerSelectionKey()))containerSelections.set(containerSelectionKey(),{});
       equipmentSourceGuide(desk,containerSelections.get(containerSelectionKey()));
@@ -267,36 +280,20 @@ export function createPortDesk(sendOrder,missionVenue,openBondedStorage,bondedSt
     if(selected==='missions')panel.classList.add('mission-system-content');
     desk.classList.remove('mission-system-content');
     panel.append(...desk.childNodes);
-    if(selected==='outfitter' || selected==='shipyard'){
+    if(selected==='outfitter'){
+      // The ship and its services take the whole left column.
+      const sidebar=document.createElement('aside');sidebar.className='outfitter-services';
+      sidebar.append(panel.querySelector('.outfitter-fitted'));layout.classList.add('outfitter-layout');
+      layout.append(sidebar,panel);
+    }else if(selected==='shipyard'){
       const sidebar=document.createElement('aside');
       sidebar.className='outfitter-services';
       sidebar.append(scene);
       line('strong',a.credits.toLocaleString()+' cr available',sidebar).className='shop-balance';
       const actions=line('div','',sidebar);
       actions.className='hangar-service-actions';
-      if(openBondedStorage&&selected==='shipyard'){const bank=line('button','Bonded Storage · '+(a.bondedSummary?.count??0)+' outfits',actions);bank.type='button';bank.onclick=()=>openBondedStorage();}
-      if(selected==='outfitter' && Number.isFinite(svc.repair)){
-        const price=repairPrice(pilot,svc.repair),damaged=needsRepair(pilot);
-        const repair=line('button',damaged?'Repair ship · '+price+' cr':'Repair ship',actions);
-        if(svc.unionDiscount){
-          const supplier=state.commercialTerms?supplierStanding(state.commercialTerms):'Civilian standing';
-          line('small',supplier+' · '+Math.abs(svc.unionDiscount)+'% repair '+(svc.unionDiscount>0?'discount':'surcharge')+' included',sidebar);
-        }
-        repair.type='button';
-        repair.disabled=!damaged || a.credits<price;
-        repair.onclick=()=>submit({action:'repair',quoteTotal:price});
-        line('small',!damaged?'Hull, armor and shields are at full strength.':a.credits<price?'Insufficient credits for repairs.':'Restores hull, armor and shields to full strength.',sidebar);
-      }
-      const fine=warrantFine(a,currentPort.systemId);
-      if(fine){// test mode only lifts the warrant's purchase block; the fine can still be paid (owner 2026-11-28)
-        const pay=line('button','Pay local fine · '+fine+' cr',actions);
-        pay.type='button';pay.disabled=a.credits<fine;
-        pay.onclick=()=>submit({action:'settleWarrant'});
-        if(pay.disabled)line('small','You need '+(fine-a.credits).toLocaleString()+' cr more to clear the warrant.',sidebar);
-      }
-      // The ship view takes the sidebar column, under the art, balance and repair button.
-      const shipColumn=selected==='outfitter'&&panel.querySelector('.outfitter-fitted');
-      if(shipColumn){sidebar.append(shipColumn);layout.classList.add('outfitter-layout');}
+      if(openBondedStorage){const bank=line('button','Bonded Storage · '+(a.bondedSummary?.count??0)+' outfits',actions);bank.type='button';bank.onclick=()=>openBondedStorage();}
+      fineButton(actions,{account:a,systemId:currentPort.systemId,send:submit});
       layout.append(sidebar,panel);
     }else if(selected==='market')layout.append(panel);
     else layout.append(scene,panel);
@@ -310,23 +307,26 @@ export function createPortDesk(sendOrder,missionVenue,openBondedStorage,bondedSt
     const mayRestoreFocus=!containerFocus&&(!!liveFocus||desk.contains(activeElement)||activeElement===document.body)&&!document.querySelector('dialog:modal');
     if(restoreFocus&&selected==='outfitter'&&mayRestoreFocus){
       const target=restoreFocus.kind==='tab'?desk.querySelector('.outfitter-source-tabs [aria-controls="'+CSS.escape(restoreFocus.panel)+'"]'):
-        restoreFocus.kind==='tile'?desk.querySelector('[data-source="'+CSS.escape(restoreFocus.source)+'"] .eq-tile[data-item-id="'+CSS.escape(restoreFocus.itemId)+'"]'):
+        restoreFocus.kind==='slot'?desk.querySelector('[data-mount-slot="'+CSS.escape(restoreFocus.slot)+'"]'):
+        restoreFocus.kind==='row'?desk.querySelector('.service-row [data-action="'+CSS.escape(restoreFocus.action)+'"]:not(:disabled)')??desk.querySelector('.service-row button:not(:disabled)'):
+        // The slot list keeps the focus on its selected row, which may have changed with the part.
+        restoreFocus.kind==='tile'&&restoreFocus.source!=='slot'?desk.querySelector('[data-source="'+CSS.escape(restoreFocus.source)+'"] .eq-tile[data-item-id="'+CSS.escape(restoreFocus.itemId)+'"]'):
         restoreFocus.kind==='service'?desk.querySelector('.service-fits [data-action="'+CSS.escape(restoreFocus.action)+'"]'+(restoreFocus.fitId?'[data-fit-id="'+CSS.escape(restoreFocus.fitId)+'"]':''))||desk.querySelector('.service-fits-toggle'):
-        restoreFocus.kind==='inspector'?desk.querySelector('[data-source="'+CSS.escape(restoreFocus.source)+'"] .eq-inspector[data-item-id="'+CSS.escape(restoreFocus.itemId)+'"] [data-action="'+CSS.escape(restoreFocus.action)+'"]'):
-        desk.querySelector('.outfitter-retrofit [data-action="'+CSS.escape(restoreFocus.action)+'"]')||desk.querySelector('.outfitter-retrofit button');
-      (target||desk.querySelector('.outfitter-source-tabs [aria-selected="true"]'))?.focus({preventScroll:true});
+        restoreFocus.kind==='inspector'?desk.querySelector('[data-source="'+CSS.escape(restoreFocus.source)+'"] .eq-inspector[data-item-id="'+CSS.escape(restoreFocus.itemId)+'"] [data-action="'+CSS.escape(restoreFocus.action)+'"]:not(:disabled)'):
+        restoreFocus.kind==='retrofit'&&desk.querySelector('.outfitter-retrofit [data-action="'+CSS.escape(restoreFocus.action)+'"]')||restoreFocus.kind==='retrofit'&&desk.querySelector('.outfitter-retrofit button');
+      (target||desk.querySelector('[data-source="slot"] .eq-tile[aria-pressed="true"]')||desk.querySelector('.outfitter-source-tabs [aria-selected="true"]'))?.focus({preventScroll:true});
     }
     if(selected==='market'&&marketFocus)restoreMarketFocus(desk,marketFocus);
     let anchor;
     if(lastAction?.port===currentPort.id && lastAction.section===selected && lastAction.id===a.lastOrder){
-      anchor=Array.from(desk.querySelectorAll('button')).find(button=>button.textContent===lastAction.label);
-      // A trade changes the button's own label, so the panel keeps a slot for the result.
-      if(!anchor&&lastAction.slot)anchor=desk.querySelector('[data-result-slot="'+CSS.escape(lastAction.slot)+'"]');
+      // An order can change or remove its own button, so a panel may keep a slot for the result. data-result-first: always use the slot.
+      const slot=lastAction.slot?desk.querySelector('[data-result-slot="'+CSS.escape(lastAction.slot)+'"]'):undefined;
+      anchor=slot?.dataset.resultFirst!==undefined?slot:Array.from(desk.querySelectorAll('button')).find(button=>button.textContent===lastAction.label)??slot;
     }
     if(anchor && visibleReceipt){
       const result=document.createElement('p');
-      result.className='port-action-result';result.setAttribute('role','status');result.textContent=visibleReceipt;
-      if(anchor.matches('[data-result-slot]'))anchor.append(result);else anchor.after(result);
+      result.className='port-action-result';result.setAttribute('role','status');result.textContent=ammoRun.said(pilot)||visibleReceipt;result.title=result.textContent;
+      if(anchor.matches('[data-result-slot]')){anchor.querySelector('.port-action-result')?.remove();anchor.append(result);}else anchor.after(result);
     }
     receipt.textContent=anchor?'':visibleReceipt;
   }
@@ -342,16 +342,21 @@ export function createPortDesk(sendOrder,missionVenue,openBondedStorage,bondedSt
       containerOpening.observe(p,showing);
       visibleReceipt=containerOpening.banner(notice.observe(p));
     },
+    /** A port order from outside the desk (the mission result's prize); the desk counts the order ids. */
+    order:submit,
     get openingItemId(){return containerOpening.acquiredItemId;},
     resetReceipt() {
-      notice.reset();visibleReceipt='';receipt.textContent='';lastAction=undefined;
+      notice.reset();visibleReceipt='';receipt.textContent='';lastAction=answered=undefined;ammoRun.reset();
       containerOpening.reset();
       containerDialog.close();
       containerSelections.clear();
     },
     update(port,p,m,nextState) {
+      // A redraw between press and release would swallow the click. The next state message (15 a second) draws what was held back.
+      if(currentPort?.id===port.id&&pressHeld())return;
       state=nextState;
       pilot=p;mission=m;orderId=Math.max(orderId,p.account.lastOrder);
+      if(lastAction&&lastAction.id===p.account.lastOrder&&answered?.id!==lastAction.id)answered={id:lastAction.id,text:p.account.receipt};
       if(state.testMode)port={...port,services:testHangar(port.services)};
       // P6: Psi Corps tier 2 or more adds 25 percent to repair and rearming at Earth-held ports. The server charges the same price
       // and replicates it as pilotPsi.fee for the berth the pilot is docked at.
@@ -388,6 +393,7 @@ export function createPortDesk(sendOrder,missionVenue,openBondedStorage,bondedSt
       captionBar();
       const parts=portDeskParts({visibleReceipt,p,m,state,psi,zoneIds,selected});
       parts.push(contactOutfitIds,[containerOpening.failure?.text],p.account.missionStanding,state.commercialTerms,state.fleetDelivery);
+      if(selected==='outfitter')parts.push(ammoRun.stuck(p));
       if(selected==='market')parts.push(state.marketIntel?.recordVersion);
       const key=stateKey(parts);
       if (key!==lastKey) {

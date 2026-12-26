@@ -3,7 +3,7 @@
 // content-validation.mjs checks it.
 // Writing rules: `text`, `why` and `reply` are a person talking, with their own bias. `note` and `wants` are plain and neutral,
 // because the player decides from them. Canon characters follow docs/canon/voice-library.md, in original words.
-// Two people are called Oren and two Vale: player-visible lines say Pell, Pike, Iona or Mina.
+// Two people are called Oren: player-visible lines say Pell or Pike.
 
 // One file per chapter: content/systems/word/chN.mjs exports venueWord, threads {'missing-ships':row}, primers and reactions.
 import * as ch1 from './word/ch1.mjs';

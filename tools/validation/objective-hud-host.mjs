@@ -1,6 +1,7 @@
-// Staging host for objective-hud-edge.mjs (Linux Node in WSL). Stages 2.1 The Geometry of Shadows at its convoy node through the real orders
+// Staging host for objective-hud-edge.mjs (Linux Node in WSL). Stages 2.1, as runs begun before 2026-12-24 have it, at its convoy node through the real orders
 // (accept, take the letter), puts the pilot in Epsilon, and lets the real sim run. Commands only move the pilot or stage a result the sim
 // sweeps already prove: disable (the scout, as a fight would leave it) and clock (set the seconds left on the node's time limit).
+import stored from '../../packages/sim/fixtures/geometry-stored-definition.json' with {type: 'json'};
 import {serveStaging} from './lib/host.mjs';
 import {missionDefinitions} from '../../content/missions/index.mjs';
 import {missionOrder,initializeMissionSystem} from '../../packages/sim/mission-system.mjs';
@@ -18,7 +19,7 @@ await serveStaging({
       h.place(pilot, 'epsilon', [0, 0, 0], {portId: 'station'});
       const order = (extra) => { const current = state.runs.at(-1); if (!missionOrder(region, pilot, {runId: current?.id, runRevision: current?.revision, ...extra}, missionDefinitions)) throw Error(String(region.missionGraph.notice)); };
       order({action: 'accept', missionId: id, offerRevision: state.worldRevision});
-      const current = state.runs.at(-1); current.node = 'letter'; current.history = ['request', 'edda', 'letter'].map((node, at) => ({node, at}));
+      const current = state.runs.at(-1); Object.assign(current, {definitionSnapshot: structuredClone(stored), definitionVersion: stored.version}); current.node = 'letter'; current.history = ['request', 'edda', 'letter'].map((node, at) => ({node, at}));
       order({action: 'choose', choiceId: 'takeLetter'});
       h.place(pilot, 'epsilon', cmd.position ?? [-150, 100, -250], {yaw: cmd.yaw ?? 0.35});
       return current.node;

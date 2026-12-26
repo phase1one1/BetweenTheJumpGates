@@ -43,14 +43,16 @@ export function collectHits(region,run,definition){
   }
 }
 
-// Remember where each connected pilot is, so a pilot who was destroyed or jumped out in the last 60 s still counts as present.
+// Remember where each connected pilot is, so a pilot who was destroyed or jumped out in the last 60 s still counts as present. A step that lets
+// pilots leave (a dock objective with `orLeave`) keeps everyone it began with: going is allowed there, so it costs no pay.
+const freeToLeave=run=>{const objective=run.definitionSnapshot?.nodes?.[run.node]?.objective;return objective?leavesOf(objective).find(item=>item.orLeave)?.systemId:undefined;};
 export function trackPresence(region,run,clock){
   if(run.scoreRules!==SCORE_RULES_VERSION)return;
-  const seen=run.seen??={};
+  const seen=run.seen??={},open=freeToLeave(run);
   for(const pilot of livePilots(region)){
     const systemId=pilotSystemId(region,pilot);if(!systemId)continue;
     const row=seen[missionPilotKey(pilot)]??={};row[systemId]=clock;
-    for(const [id,at] of Object.entries(row))if(clock-at>PRESENCE_GRACE_SECONDS)delete row[id];
+    for(const [id,at] of Object.entries(row))if(clock-at>PRESENCE_GRACE_SECONDS&&id!==open)delete row[id];
   }
 }
 
@@ -63,7 +65,7 @@ function completerOf(region,run,item,helpers){
     case 'recover':return run.cargo?.[item.cargo.id]?.carrier??null;
     case 'deliver':case 'smuggle':return run.cargo?.[item.cargo]?.carrier??null;
     case 'supply':{const pilot=helpers.supplyCarrier?.(item);return pilot?missionPilotKey(pilot):null;}
-    case 'dock':return missionPilotKey(pilots.find(pilot=>pilot.docked&&pilot.portId===item.portId&&pilotSystemId(region,pilot)===item.systemId)??{})||null;
+    case 'dock':return item.orLeave?null:missionPilotKey(pilots.find(pilot=>pilot.docked&&pilot.portId===item.portId&&pilotSystemId(region,pilot)===item.systemId)??{})||null;
     case 'travel':return missionPilotKey(pilots.find(pilot=>flying(region,pilot)&&pilotSystemId(region,pilot)===item.systemId&&dist(pilot,item.position)<=item.radius)??{})||null;
     case 'scan':{
       const ship=item.group?findMissionEntities(region,run,item.group)[0]:null,position=item.position??(ship&&[ship.x,ship.y,ship.z]);
@@ -110,7 +112,7 @@ export function settleCoop(region,run,{keys,finish,clock=0}){
   let present=new Set(keys);
   if(systemId){
     present=new Set();
-    for(const key of keys){const at=run.seen?.[key]?.[systemId];if(at!==undefined&&clock-at<=PRESENCE_GRACE_SECONDS)present.add(key);}
+    for(const key of keys){const at=run.seen?.[key]?.[systemId];if(at!==undefined&&(clock-at<=PRESENCE_GRACE_SECONDS||systemId===freeToLeave(run)))present.add(key);}
     for(const pilot of livePilots(region))if(pilotSystemId(region,pilot)===systemId&&keys.includes(missionPilotKey(pilot)))present.add(missionPilotKey(pilot));
     if(!present.size)present=new Set(keys);// nobody was there (a timeout with the whole crew away): nobody is penalised
   }

@@ -2,11 +2,14 @@
 // - a beat starts the moment it arrives (if the pilot is in normal flight); a heard id never replays, also after a page reload (session storage);
 // - it lasts `seconds`, never past its server `expiresAt`; the pilot can skip it at once; a beat that cannot start (docked, jumping) waits only
 //   while it is still live; beats that arrive during another beat queue behind it (at most MAX_QUEUED, newest kept);
+// - a held beat (`hold`, a node's quiet view) lasts while the server keeps sending it and eases out slowly after the last packet. Flight keys
+//   leave it alone, Escape ends it, and it comes back after a page reload unless it was ended that way;
 // - the sim never pauses: this only describes what the client shows (bars, label fade, camera turn, canon line, look arrow).
 // view(now) is the whole presentation state for one frame: ease weight 0..1 for the bars and the camera, the focus, the line, and the look
 // window (the arrow and the look key stay available for LOOK_AFTER_MS after the beat ends).
 export const MAX_QUEUED=3;
 export const EASE_MS=900;
+export const HOLD_EASE_MS=2600;
 // Keep the shot (never an expired subtitle) across one late network packet.
 const REPLY_GRACE_MS=600;
 export const LOOK_AFTER_MS=6000;
@@ -15,7 +18,7 @@ const smooth=t=>{const x=Math.max(0,Math.min(1,t));return x*x*(3-2*x);};
 // The gate shot has a deliberate escape; other beats keep their existing flight-key shortcut.
 export function beatKeyAction({live,camera,code,repeat,flightKey,validFlight}){
   if(!live || repeat)return null;
-  if(camera==='gate-arrival'||camera==='impact')return code==='Escape' && validFlight?'skip-consume':null;
+  if(camera==='gate-arrival'||camera==='impact'||camera==='watch')return code==='Escape' && validFlight?'skip-consume':null;
   return code==='Escape' || flightKey?'skip':null;
 }
 
@@ -27,7 +30,7 @@ export function normalizeBeat(row,now){
   const line=row.line && typeof row.line.speaker==='string' && typeof row.line.text==='string'?{speaker:row.line.speaker.slice(0,60),text:row.line.text.slice(0,300)}:null;
   return {id:row.id,focus:{entityIds:Array.isArray(f.entityIds)?f.entityIds.filter(id=>typeof id==='string').slice(0,8):[],x:f.x,y:f.y,z:f.z},seconds,
     ...(typeof row.sequence==='string'&&row.sequence&&{sequence:row.sequence}),
-    cue:row.cue==='critical' || row.cue==='triumph'?row.cue:null,camera:row.camera==='gate-arrival'||row.camera==='impact'?row.camera:null,line,continues:row.continues===true,expiresAt:row.expiresAt};
+    cue:row.cue==='critical' || row.cue==='triumph'?row.cue:null,camera:['gate-arrival','impact','watch'].includes(row.camera)?row.camera:null,...(row.hold===true&&{hold:true}),line,continues:row.continues===true,expiresAt:row.expiresAt};
 }
 
 function sameShot(a,b){
@@ -57,7 +60,7 @@ export function createMissionBeatQueue({now=()=>Date.now(),storage}={}){
     if(beat.camera==='gate-arrival' && beat.cue==='critical')scoreWindow={id:beat.id,cue:beat.cue,endsAt:current.endsAt};
     else if(beat.cue)scoreWindow=undefined;
     if(beat.cue)scoreEnd=undefined;
-    look={beat,until:current.endsAt+LOOK_AFTER_MS};
+    look={beat,until:current.endsAt+(beat.hold?0:LOOK_AFTER_MS)};
   }
   function advance(canShow){
     const at=now();
@@ -67,6 +70,7 @@ export function createMissionBeatQueue({now=()=>Date.now(),storage}={}){
     const previous=current;
     if(current && at>=current.endsAt){
       if(canShow && !queued.length && current.beat.continues && at<current.endsAt+REPLY_GRACE_MS)return false;
+      if(current.beat.hold){heard.delete(current.beat.id);look=undefined;}// over because the server stopped: it may begin again
       current=undefined;
     }
     if(!current && canShow && queued.length){start(queued.shift(),previous);return true;}
@@ -89,10 +93,13 @@ export function createMissionBeatQueue({now=()=>Date.now(),storage}={}){
         if(heard.has(beat.id)){
           // A focus is a live projection. Its entities may appear after the first packet.
           const pending=current?.beat.id===beat.id?current.beat:queued.find(entry=>entry.id===beat.id);
-          if(pending){pending.focus=beat.focus;pending.continues=beat.continues;}
+          if(pending){pending.focus=beat.focus;pending.continues=beat.continues;if(beat.hold){pending.expiresAt=beat.expiresAt;if(pending===current?.beat){current.endsAt=Math.min(at+beat.seconds*1000,beat.expiresAt);if(look)look.until=current.endsAt;}}}
+          // Left with Escape: the arrow keeps pointing to the place for as long as there is something to watch.
+          else if(beat.hold && !current && look?.beat.id===beat.id)look={beat,until:Math.min(at+beat.seconds*1000,beat.expiresAt)};
           continue;
         }
-        remember(beat.id,beat.expiresAt);
+        // A held beat is only marked as heard for as long as it is here, so a reload finds it again.
+        if(beat.hold)heard.add(beat.id);else remember(beat.id,beat.expiresAt);
         queued.push(beat);
       }
       const before=current;
@@ -101,8 +108,10 @@ export function createMissionBeatQueue({now=()=>Date.now(),storage}={}){
       return {started:current && current!==before?current.beat:undefined};
     },
     // The presentation ends at once; the look arrow stays for its short window.
-    skip(){
+    // `forget`: something else took the view (a jump, a berth). A held beat may then return.
+    skip({forget=false}={}){
       if(!current)return;
+      if(current.beat.hold){if(forget)heard.delete(current.beat.id);else remember(current.beat.id,now()+600000);}
       // Suppress the remaining replies of this exchange only, including after a reload.
       const sequence=current.beat.sequence;
       if(sequence){remember(sequence,now()+120000);queued=queued.filter(beat=>beat.sequence!==sequence);}
@@ -119,13 +128,13 @@ export function createMissionBeatQueue({now=()=>Date.now(),storage}={}){
       const end=scoreEnd?{id:scoreEnd.id,reason:scoreEnd.reason,elapsed:scoreEnd.endedAt===undefined?0:Math.max(0,(at-scoreEnd.endedAt)/1000)}:undefined;
       if(!current && !look)return {live:false,weight:0,score,scoreEnd:end};
       if(!current)return {live:false,weight:0,score,scoreEnd:end,look:{focus:look.beat.focus,id:look.beat.id,remaining:look.until-at}};
-      const span=current.endsAt-current.startedAt,ease=Math.min(EASE_MS,span/2);
+      const span=current.endsAt-current.startedAt,ease=Math.min(current.beat.hold?HOLD_EASE_MS:EASE_MS,span/2);
       const entering=current.shotId===current.beat.id?smooth((at-current.startedAt)/ease):1;
       const ongoing=current.beat.continues || sameShot(current.beat,queued[0]);
       const weight=ongoing?entering:Math.min(entering,smooth((current.endsAt-at)/ease));
-      return {live:true,weight,id:current.beat.id,shotId:current.shotId,focus:current.beat.focus,dialogue:!!current.beat.line,
+      return {live:true,weight,id:current.beat.id,shotId:current.shotId,focus:current.beat.focus,dialogue:!!current.beat.line,...(current.beat.hold&&{quiet:true}),
         line:at<current.endsAt?current.beat.line:null,cue:at<current.endsAt?current.beat.cue:null,camera:current.beat.camera,score,scoreEnd:end,
-        look:{focus:current.beat.focus,id:current.beat.id,remaining:look.until-at}};
+        look:{focus:current.beat.focus,id:current.beat.id,remaining:(look?.until??at)-at}};
     },
   };
 }

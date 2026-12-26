@@ -1,4 +1,4 @@
-// The Ranger side arc (owner 2026-12-11): chapter 3, two escorts that bring the captain to a White Star commission before the 5.4 coda.
+// The Ranger side arc (owner 2026-12-11): chapter 3, two escorts that bring the captain to a White Star commission before the 5.6 coda.
 // Marcus Cole walks up to a pilot in the Zócalo once 3.1 Severed Dreams is resolved, if the pilot leans to order (or holds the Vorlon
 // compact) and never if the pilot holds the Shadow compact. Adrian Kell is an original Shadow agent (not Morden), polite and well informed.
 // Pull follows the canon camp (AGENTS.md principle 3): serving Kell is ambition; the Rangers and the Minbari are order. A successful 'The Long
@@ -6,10 +6,10 @@
 // Engine features only: escort, reroute (a ward's next leg), transit (the gate hop), travel to another system (a run for the gate),
 // destroy/down, release, jumpOut, hails and one beat per escape.
 import {missionEncounter,gateStop,gateArrival,gatePoint,landmarkPoint} from '../../packages/sim/mission-routes.mjs';
+import {favour,reputation,wronged} from './standing.mjs';
 
 const flag=(key,value)=>({type:'flag',key,value});
 const credits=amount=>({type:'credits',amount});
-const reputation=(faction,amount)=>({type:'reputation',faction,amount});
 const remember=(contactId,mark='+')=>({type:'contact',contactId,remember:mark});
 const at=(systemId,portId)=>({systemId,portId});
 const continueTo=(id,next,label,consequence,extra={})=>({id,label,consequence,next,...extra});
@@ -32,6 +32,8 @@ const lumShoulder=missionEncounter('luminous_reach',['lane-shoulder']).position;
 // The route that officially doesn't exist (storyboard review 2026-12-11): out to a point far from the lane and the Minbari patrol, then back in to the
 // gate. Both legs are real escorts (8.5 km and 9.6 km at the transport's own 160 m/s), and the raid comes while the transport is beyond the patrol's reach.
 const quietWaypoint=landmarkPoint('luminous_reach','gate',{across:-8030,up:70,along:-4345});
+// Where a pilot who takes Kell’s money waits: 2.5 km from the transport, in plain view of it. The black ship opens out of nothing beside her.
+const quietAside=offset(quietWaypoint,[1500,60,-2000]);
 const minbarPort=landmarkPoint('minbar','minbar-port'),minbarApproach=lerp(minbarPort,gateStop('minbar'),.15,40);
 const transport='quiet-transport';
 const sarenn='Sarenn, Tirrhan Ve';
@@ -41,7 +43,8 @@ const sarenn='Sarenn, Tirrhan Ve';
 // Draconis. Canon anchor: in Messages from Earth (2260) a White Star meets a Shadow vessel it cannot beat and has to run.
 // Psi Draconis is the system the Shadow recon flights cross (faction-fleet.mjs shadow-recon).
 const teshStop=gateStop('teshar_gate'),teshGate=gatePoint('teshar_gate');
-const teshOffLane=missionEncounter('teshar_gate',['off-lane']).position;
+// Half as far out again as the lane’s own meeting point, so the run back to the gate is long enough to be watched.
+const teshOffLane=lerp(teshGate,missionEncounter('teshar_gate',['off-lane']).position,1.5);
 const tiriel='Ranger Tiriel, White Star Arashan';
 // The rendezvous past the lane, away from the gate's watchers: Arashan charges her jump engine there.
 // Take station on the opposite side of the marker from Kell's yacht.
@@ -58,12 +61,15 @@ const gateCorsairs={type:'spawn',group:'kell-corsairs',systemId:'teshar_gate',po
 // One cinematic beat, at the milestone: the corsairs turning onto the pilot (owner 2026-12-06).
 const gateControl='Psi Draconis Control';
 const corsairBeat={id:'corsairs',after:0,trigger:{kind:'elapsed'},effects:[],beat:{focus:'kell-corsairs',seconds:5,cue:'critical',line:{speaker:gateControl,text:'Two armed ships on the gate approach, Captain. The gate is open to you. Go now.'}}};
+// The black ship as you pass it: it turns to look, and does nothing.
+const blackShipLooks=[{id:'black-ship-looks',after:6,trigger:{kind:'proximity',group:'shadow-vessel',distance:1600},effects:[],beat:{focus:'shadow-vessel',seconds:4}},
+  {id:'level-with-you',after:8,following:'black-ship-looks',trigger:{kind:'elapsed'},effects:[],hail:{speaker:gateControl,text:'It’s level with you, Captain. It isn’t shooting. I don’t know why it isn’t shooting. Keep going.',systemId:'teshar_gate'}}];
 // The escape: through the jumpgate and out at Sigma Draconis.
 const jumpedClear={type:'travel',systemId:'luminous_reach',position:gateArrival('luminous_reach'),radius:1500};
 
 export const rangerMissions=[
   {
-    id:'ranger-quiet-cargo',version:4,kind:'arc',chapter:3,sideHelp:'holds',
+    id:'ranger-quiet-cargo',version:10,kind:'arc',chapter:3,sideHelp:'holds',
     canon:{event:'Marcus Cole comes to Babylon 5 as a Ranger, and the Rangers train new recruits on Minbar as the Shadow war opens',episode:'Matters of Honor',year:2260},
     title:'Quiet Cargo',
     contact:marcusContact,
@@ -74,7 +80,8 @@ export const rangerMissions=[
     stakes:'Sigma Draconis to Minbar, one jump beside the transport. 800 cr from the Rangers on success, and Minbari regard.',
     requirements:{resolved:['ch3-severed-dreams'],minYear:2260,maxYear:2261,when:rangerGate},
     start:'marcus',
-    rewards:{credits:800,failureCredits:0},
+    rewards:{credits:800,failureCredits:0,poolFrom:'the Ranger stores',
+      pool:[{outfit:'listeningArray',grade:'Rare',odds:35},{outfit:'houseEmitter',grade:'Rare',odds:30},{outfit:'gimbalJets',grade:'Rare',odds:35}]},
     nodes:{
       marcus:{
         title:'A Ranger at the counter',at:at('epsilon','station'),
@@ -85,6 +92,7 @@ export const rangerMissions=[
       },
       rendezvous:{
         title:'To Sigma Draconis',
+        instruction:'Jump to Sigma Draconis and dock at the Optics Guild Transfer.',
         text:'Plot a course for Sigma Draconis and dock at the port. The transport is loading there.',
         objective:{type:'dock',systemId:'luminous_reach',portId:'luminous_reach-port'},
         onSuccess:'berth'
@@ -98,6 +106,7 @@ export const rangerMissions=[
       },
       outbound:{
         title:'The lane to the gate',
+        instruction:'Protect the transport Tirrhan Ve until it reaches the Sigma Draconis gate.',
         text:'Stay with Tirrhan Ve as it takes the Rangers’ own route to the Sigma Draconis gate: far out, away from the lane, and then back in.',
         alert:'If the transport is lost, the trainees are lost with it.',
         enter:[{type:'spawn',group:transport,systemId:'luminous_reach',position:transportStart,ships:[{hullId:'bulk-freighter',name:'Minbari transport Tirrhan Ve',role:'freighter',faction:'minbari'}],
@@ -112,29 +121,39 @@ export const rangerMissions=[
         text:'A private channel opens on a frequency your ship does not publish. The voice is pleasant, unhurried, and knows your name.\n\nAdrian Kell: “Captain. Forgive the intrusion. My name is Kell, and I represent people who take an interest in the Rangers. A friendly interest, mostly. I would like Tirrhan Ve to be somewhere other than Minbar for about an hour. You need do nothing at all. Peel off, admire the view, and there are four hundred credits in it for you. Nobody is hurt. Nobody even needs to know.”\n\nThe transport flies on toward the gate. It has heard none of this.',
         objective:{type:'choice'},
         choices:[
-          {id:'deal',label:'Take Kell’s credits and drift off the lane',pull:'ambition',consequence:'400 cr from Kell. Tirrhan Ve flies on alone, and arrives late.',
-            next:'drift',effects:[flag('rangers.quietCargo','sold'),credits(400)]},
+          {id:'deal',label:'Take Kell’s credits and drift off the lane',pull:'ambition',consequence:'400 cr from Kell. Tirrhan Ve flies on alone, and arrives late. The Rangers will ask where you were.',
+            next:'drift',effects:[flag('rangers.quietCargo','sold'),credits(400),...wronged('ranger','The Rangers know the transport flew on alone.')]},
           {id:'refuse',label:'Refuse and stay with the transport',pull:'order',consequence:'Kell will have to try something else. Stay with Tirrhan Ve.',
-            next:'raid',effects:[flag('rangers.quietCargo','held'),reputation('minbari',2)]}
+            next:'raid',effects:[flag('rangers.quietCargo','held'),...favour('ranger')]}
         ]
       },
       drift:{
         title:'Somewhere else',
-        text:'Turn off the lane and fly to the marked point. Tirrhan Ve goes on to the gate without you.',
-        enter:[{type:'release',groups:[transport],depart:true}],
-        hails:[{id:'kell-thanks',speaker:kell,text:'Thank you, Captain. The credits will be waiting when you land. I do so prefer it when people are sensible.',systemId:'luminous_reach',trigger:{kind:'presence'}},
-          {id:'sarenn-alone',speaker:sarenn,text:'Escort, you are off our lane. Escort? …Tirrhan Ve continuing alone.',systemId:'luminous_reach',trigger:{kind:'presence'}}],
-        objective:{type:'travel',systemId:'luminous_reach',position:lumShoulder,radius:400},
+        instruction:'Turn off the lane and fly to the marker.',
+        text:'Turn off the lane and fly to the marked point. The gate has told Tirrhan Ve to wait.',
+        hails:[{id:'kell-thanks',speaker:kell,text:'Thank you, Captain. The credits will be waiting when you land. I do so prefer it when people are sensible.',systemId:'luminous_reach',trigger:{kind:'presence'}}],
+        objective:{type:'travel',systemId:'luminous_reach',position:quietAside,radius:300},
         onSuccess:'hour'
       },
       hour:{
         title:'An hour',
-        text:'Hold here. Kell asked for an hour. It feels like longer.',
-        objective:{type:'wait',seconds:30},
+        instruction:'Wait here for 45 seconds, until the hour Kell asked for is up.',
+        text:'Hold here. Kell asked for an hour.',
+        // What the money bought (the ship is the one from The Long Watch). It reads the transport, and nobody is hurt.
+        events:[
+          {id:'sarenn-refused',after:0,trigger:{kind:'elapsed'},effects:[],hail:{speaker:sarenn,text:'The gate has refused us, and will not say why. Escort, where are you?',systemId:'luminous_reach'}},
+          {id:'black-ship',after:6,trigger:{kind:'elapsed'},effects:[{type:'spawn',group:'black-ship',systemId:'luminous_reach',position:offset(quietWaypoint,[-420,160,-260]),arrival:'vortex',ships:[{hullId:'shadow-vessel',name:'Unknown contact',role:'set-piece',invulnerable:true,faction:'shadow'}],hostile:false,formation:'loose'}],beat:{focus:'black-ship',seconds:6,cue:'critical'}},
+          {id:'sarenn-beside',after:14,trigger:{kind:'elapsed'},effects:[],hail:{speaker:sarenn,text:'Something is beside us. It has no lights. …The trainees have stopped talking.',systemId:'luminous_reach'}},
+          {id:'kell-reading',after:24,trigger:{kind:'elapsed'},effects:[],hail:{speaker:kell,text:'Do stay where you are, Captain. My friends only want to read the transport’s route. Nobody will be hurt. And you are being paid to be somewhere else.',systemId:'luminous_reach'}},
+          {id:'black-ship-gone',after:34,trigger:{kind:'elapsed'},effects:[{type:'jumpOut',group:'black-ship'},{type:'release',groups:[transport],depart:true}]},
+          {id:'sarenn-continuing',after:36,trigger:{kind:'elapsed'},effects:[],hail:{speaker:sarenn,text:'It is gone. The gate has opened. Tirrhan Ve, continuing. Alone.',systemId:'luminous_reach'}}
+        ],
+        objective:{type:'wait',seconds:45},
         onSuccess:'late'
       },
       late:{
         title:'On to Minbar',
+        instruction:'Jump to Minbar and dock at the Yedor Delegation Anchorage.',
         text:'The hour is up. Jump to Minbar and dock at the port.',
         objective:{type:'dock',systemId:'minbar',portId:'minbar-port'},
         onSuccess:'lateArrival'
@@ -148,6 +167,7 @@ export const rangerMissions=[
       },
       raid:{
         title:'Kell’s answer',
+        instruction:'Keep the corsairs off Tirrhan Ve until it reaches the gate, then jump to Minbar with it.',
         text:'Kell sighs, politely, and closes the channel. Two corsairs come off the lane shoulder on an attack run at Tirrhan Ve. Keep them off the transport until it reaches the gate, then jump to Minbar with it.',
         alert:'If Tirrhan Ve is lost, the trainees are lost with it.',
         // The way back goes round a second point: two corsairs need that long to stop a hull this size (escort-needs-pilot.test.mjs).
@@ -161,6 +181,7 @@ export const rangerMissions=[
       },
       crossing:{
         title:'Minbar',
+        instruction:'Protect Tirrhan Ve until it reaches the Minbar approach.',
         text:'Tirrhan Ve comes out of the vortex beside you. Bring it in to the Minbar approach.',
         enter:[{type:'transit',group:transport,systemId:'minbar',position:gateArrival('minbar'),route:{destination:minbarApproach}}],
         hails:[{id:'minbar-control',speaker:sarenn,text:'Minbar has us. Thank you, Captain. The trainees would like your name. I have told them it is a secret.',systemId:'minbar',trigger:{kind:'presence'}}],
@@ -169,16 +190,17 @@ export const rangerMissions=[
       },
       land:{
         title:'Dock at Minbar',
+        instruction:'Dock at the Yedor Delegation Anchorage at Minbar.',
         text:'Tirrhan Ve is home. Dock at the Minbar port. Marcus Cole is waiting on a channel from Babylon 5.',
         objective:{type:'dock',systemId:'minbar',portId:'minbar-port'},
         onSuccess:'arrived'
       },
       arrived:{
         title:'Every one of them',at:at('minbar','minbar-port'),
-        text:'On the Minbar dock, the trainees file off Tirrhan Ve in pairs, several of them looking back at your ship. Sarenn hands you a cup of something hot and a channel to Babylon 5.\n\nMarcus, by message: “Sarenn says you held them off without scratching her paint. I’ve read your sensor log twice. Two corsairs, hired, waiting at exactly the right place on a route nobody outside the Rangers should know.” He goes quiet for a moment. “The knights in the old stories always knew when they were being followed. I never understood how. I’m beginning to. Someone is watching us, Captain. Thank you. I may need you again.”',
+        text:'On the Minbar dock, the trainees file off Tirrhan Ve in pairs, several of them looking back at your ship. Sarenn hands you a cup of something hot and a channel to Babylon 5.\n\nMarcus, by message: “Sarenn says you held them off, and that every one of her trainees walked down the ramp. I’ve read your sensor log twice. Two corsairs, hired, waiting at exactly the right place on a route nobody outside the Rangers should know.” He goes quiet for a moment. “The knights in the old stories always knew when they were being followed. I never understood how. I’m beginning to. Someone is watching us, Captain. Thank you. I may need you again.”',
         objective:{type:'choice'},
         choices:[continueTo('close','success','Close the channel','The Rangers pay the fee.',{effects:[reputation('minbari',2)],
-          epilogue:'Tirrhan Ve reached Minbar with every trainee aboard. Somewhere, a man named Kell is reconsidering his approach.'})]
+          epilogue:'Tirrhan Ve reached Minbar with every trainee aboard. Kell, the man who sent the corsairs, got away.'})]
       },
       lost:{
         title:'Tirrhan Ve is gone',
@@ -189,7 +211,7 @@ export const rangerMissions=[
     }
   },
   {
-    id:'ranger-long-watch',version:6,kind:'arc',chapter:3,sideHelp:'holds',
+    id:'ranger-long-watch',version:12,kind:'arc',chapter:3,sideHelp:'holds',
     canon:{event:'A White Star meets a Shadow vessel it cannot fight, and has to run',episode:'Messages from Earth',year:2260},
     title:'The Long Watch',
     contact:marcusContact,
@@ -204,16 +226,19 @@ export const rangerMissions=[
     rewards:{credits:1200,failureCredits:0},
     nodes:{
       watch:{
-        title:'Two cups of tea',at:at('epsilon','station'),
+        title:'Marcus has a job for you',at:at('epsilon','station'),
         departLine:'Marcus lifts his cup in a small salute. “Psi Draconis, Captain. Tiriel will be the one pretending she isn’t nervous.”',
-        text:'Marcus Cole is waiting at the end of Sera Imani’s counter, cloak folded beside him, with two cups of tea. He has drunk neither.\n\nMarcus: “Captain. Since you flew those trainees to Minbar, Tuzanor has been writing down everything the Rangers have seen of the enemy this year: sightings, routes, dates. Very thorough. Very Minbari. Now it all has to reach the fleet, aboard a White Star out of Psi Draconis, with a second copy riding beside her in case. She’s new, her crew is newer, and the lane runs through a system where things have been seen that I’d rather not describe in a public bar. I’d like the second copy to be in your ship.”\n\nHe pushes one cup across. “It’s dreadful. I thought you should know before you commit.”',
-        voices:[{speaker:'Marcus Cole',text:'About Sigma Draconis. I’ve decided we shall both be terribly grown up and never mention it. You’ll notice I’m not mentioning it now.',when:{all:[{flag:'rangers.quietCargo',equals:'sold'},marcusAlive]}},
-          {speaker:'Marcus Cole',text:'The man who hired those corsairs has a name now: Kell. He’s been asking about you. I took that as a compliment on your behalf.',when:{all:[{flag:'rangers.quietCargo',equals:'held'},marcusAlive]}}],
+        text:'Marcus Cole is waiting at the end of Sera Imani’s counter, cloak folded beside him, with two cups of tea. He has drunk neither.\n\nMarcus: “Captain. Ever since those trainees reached Minbar, our people there have been writing down everything the Rangers have seen of the enemy this year: sightings, routes, dates. Very thorough. Very Minbari. Now it all has to reach the fleet, aboard a White Star out of Psi Draconis, with a second copy riding beside her in case. She’s new, her crew is newer, and the lane runs through a system where things have been seen that I’d rather not describe in a public bar. I’d like the second copy to be in your ship.”\n\nHe pushes one cup across. “It’s dreadful. I thought you should know before you commit.”',
+        voices:[{speaker:'Marcus Cole',text:'You left our trainees to fly on alone at Sigma Draconis, and somebody paid you for it. I did ask for another pilot. There isn’t one. So I shall trust you with this, Captain, and I’d be terribly grateful if you didn’t make me regret it.',when:{all:[{flag:'rangers.quietCargo',equals:'sold'},marcusAlive]}},
+          {speaker:'Marcus Cole',text:'The man who hired those corsairs has a name now: Kell. He’s been asking about you. I took that as a compliment on your behalf.',when:{all:[{flag:'rangers.quietCargo',equals:'held'},marcusAlive]}},
+          // Between 3.3 and 4.1 Sheridan is missing.
+          {speaker:'Marcus Cole',text:'Captain Sheridan is still missing, and the fleet is flying without him. These records are the next best thing we can give them.',when:{all:[{resolved:'ch3-shadow-dancing'},{not:{resolved:'ch4-apotheosis'}},marcusAlive]}}],
         objective:{type:'choice'},
         choices:[continueTo('wing','muster','Fly her wing','Meet the White Star at Psi Draconis.')]
       },
       muster:{
         title:'To Psi Draconis',
+        instruction:'Jump to Psi Draconis and dock at the Teshar Liaison Pier.',
         text:'Plot a course for Psi Draconis and dock at the port. The White Star is loading there.',
         objective:{type:'dock',systemId:'teshar_gate',portId:'teshar_gate-port'},
         onSuccess:'arashan'
@@ -227,6 +252,7 @@ export const rangerMissions=[
       },
       screen:{
         title:'Past the lane',
+        instruction:'Fly past the lane to the marker and join the White Star Arashan.',
         text:'Arashan has gone ahead to charge her jump engine out past the lane, away from the jumpgate. Fly to the rendezvous and take station on her wing.',
         enter:[{type:'spawn',group:'arashan',systemId:'teshar_gate',position:rendezvous,ships:[{hullId:'white-star',name:'White Star Arashan',role:'freighter',faction:'minbari'}],hostile:false,formation:'loose'}],
         hails:[{id:'charging',speaker:tiriel,text:'Arashan to escort. The engine is charging. It is not quick, and it is not quiet. Come and keep me company.',systemId:'teshar_gate',trigger:{kind:'presence'}}],
@@ -241,23 +267,25 @@ export const rangerMissions=[
         objective:{type:'choice'},
         choices:[
           {id:'hold',label:'Do as Tiriel said: run for the gate',pull:'order',consequence:'Kell gets away. Make the jumpgate before the black ship does.',
-            next:'hold',effects:[flag('rangers.longWatch','held'),reputation('minbari',2)]},
+            next:'hold',effects:[flag('rangers.longWatch','held'),...favour('ranger')]},
           {id:'hunt',label:'Run Kell down first',pull:'ambition',consequence:'A 500 cr price on Kell. The black ship keeps moving while you chase him.',
             next:'hunt',effects:[flag('rangers.longWatch','hunted')]}
         ]
       },
       hold:{
         title:'Run for the gate',
+        instruction:'Reach the jumpgate and jump to Sigma Draconis before the black ship gets there.',
         text:'The black ship is moving toward the jumpgate, and Kell’s corsairs are waiting on the gate approach. Get to the gate and jump to Sigma Draconis before it gets there.',
-        alert:'The black ship cannot be fought. Get past Kell’s corsairs and jump within four minutes.',
+        alert:'The black ship cannot be fought. Get past Kell’s corsairs and jump within six minutes.',
         enter:[gateCorsairs],
-        events:[corsairBeat],
+        events:[corsairBeat,...blackShipLooks],
         hails:[{id:'kell-gone',speaker:kell,text:'Running. Very sensible. Goodbye, Captain. We will speak again, I expect.',systemId:'teshar_gate',trigger:{kind:'presence'}}],
         objective:jumpedClear,
-        timeout:240,onSuccess:'jump',onFailure:'lost'
+        timeout:360,onSuccess:'jump',onFailure:'lost'
       },
       hunt:{
         title:'Run Kell down',
+        instruction:'Stop Kell’s yacht Courtesy before it reaches the outer marker.',
         text:'Kell’s yacht Courtesy is running for the outer marker. Bring it down, then run for the gate.',
         alert:'The black ship keeps moving toward the jumpgate while you chase Kell.',
         enter:[{type:'spawn',group:'kell-courtesy',systemId:'teshar_gate',position:offset(teshOffLane,[450,60,-550]),
@@ -268,18 +296,20 @@ export const rangerMissions=[
       },
       rejoin:{
         title:'Run for the gate',
+        instruction:'Get past the corsairs to the jumpgate and jump to Sigma Draconis.',
         text:'Kell’s yacht is dead in space, and his corsairs are still waiting on the gate approach. Get to the jumpgate and jump to Sigma Draconis.',
-        alert:'The black ship cannot be fought. Get past Kell’s corsairs and jump within three and a half minutes.',
+        alert:'The black ship cannot be fought. Get past Kell’s corsairs and jump within five and a quarter minutes.',
         enter:[credits(500),gateCorsairs],
-        events:[corsairBeat],
+        events:[corsairBeat,...blackShipLooks],
         objective:jumpedClear,
-        timeout:210,onSuccess:'jump',onFailure:'lost'
+        timeout:315,onSuccess:'jump',onFailure:'lost'
       },
       jump:{
         title:'A White Star with your name on it',at:at('epsilon','station'),requirePresence:true,
         speaker:{name:'Delenn',role:'Minbari ambassador, Babylon 5',channel:'local'},
-        text:'The vortex lets go of you at Sigma Draconis, the crystal still in its cradle and nothing black behind you. A Ranger relay takes the copy within the hour, and asks you to report to Babylon 5. There, Delenn is waiting by the Blue Sector window, with Marcus Cole a respectful step behind her.\n\nDelenn: “Ranger Tiriel has reached the fleet, a little scorched. Your copy reached it an hour later. Two roads, and both of them held. You have done this for us twice now, Captain. The Rangers have noticed. So have I.”\n\nMarcus: “What the Ambassador means is that there is a White Star at the Minbar Shipyard with your name on the commission. I argued for a smaller one. Apparently they don’t come smaller.”\n\nDelenn: “The Rangers are not a uniform, Captain. They are a promise, and you have kept it twice. Claim her at Minbar when you are ready. You fly with us now.”',
-        voices:[{speaker:'Delenn',text:'Ranger Tiriel told you to run, and you went hunting first. I will not pretend the order of those things does not matter. But you came through, and so did what you carried.',when:{flag:'rangers.longWatch',equals:'hunted'}},
+        text:'The vortex lets go of you at Sigma Draconis, the crystal still in its cradle and nothing black behind you. A Ranger relay takes the copy within the hour, and asks you to report to Babylon 5. There, Delenn is waiting by the Blue Sector window, with Marcus Cole a respectful step behind her.\n\nDelenn: “Ranger Tiriel has reached the fleet, a little scorched. Your copy reached it an hour later. Two roads, and both of them held. The Rangers have noticed, Captain. So have I.”\n\nMarcus: “What the Ambassador means is that there is a White Star at the Minbar Shipyard with your name on the commission. I argued for a smaller one. Apparently they don’t come smaller.”\n\nDelenn: “The Rangers are not a uniform, Captain. They are a promise, and today you kept it. Claim her at Minbar when you are ready. You fly with us now.”',
+        voices:[{speaker:'Delenn',text:'You were paid once to let our trainees fly on alone. I know the sum. I have not forgotten it, and neither have they. A promise that was broken may still be kept afterward, Captain. It is only harder.',when:{flag:'rangers.quietCargo',equals:'sold'}},
+          {speaker:'Delenn',text:'Ranger Tiriel told you to run, and you went hunting first. I will not pretend the order of those things does not matter. But you came through, and so did what you carried.',when:{flag:'rangers.longWatch',equals:'hunted'}},
           {speaker:'Delenn',text:'Ranger Tiriel told you to run, and you ran. There is no shame in it, Captain. Some days the whole of our duty is to live, and those are the hardest days.',when:{flag:'rangers.longWatch',equals:'held'}}],
         objective:{type:'choice'},
         choices:[continueTo('commission','success','Accept the commission','Claim your White Star at the Minbar Shipyard.',{effects:[reputation('minbari',3),remember('canon_delenn')],

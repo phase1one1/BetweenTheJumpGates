@@ -16,9 +16,8 @@ function bytes(percentile,pick,bonus=0){const b=Buffer.alloc(32);b.writeUInt32BE
 // Live sources: every authored mission with an equipment reward family (mission:<run id> draws use the same family and odds).
 const missionSources=currentEquipmentMissions.map(source=>({key:'mission:'+source.id,rewardFamily:source.family,odds:missionRewardOdds}));
 
-test('actual mission reward keys cover every non-boss auxiliary signature and every Regular/Rare auxiliary',()=>{
-  const auxiliarySources=missionSources.filter(source=>source.rewardFamily==='auxiliary');
-  assert.deepEqual(auxiliarySources.map(source=>source.key).sort(),['mission:ch5-movements']);
+test('the auxiliary family covers every non-boss signature and every Regular/Rare auxiliary (runs in progress from older versions still draw it)',()=>{
+  const auxiliarySources=[{key:'mission:older-run',rewardFamily:'auxiliary',odds:missionRewardOdds}];
   const obtainable=new Set(),bonuses=new Set();
   for(const source of auxiliarySources)for(const percentile of [0,missionRewardOdds.Regular+1,99])for(let pick=0;pick<120;pick++)for(const bonus of [0,.4,.8]){
     const item=drawItem(bytes(percentile,pick/120,bonus),source);

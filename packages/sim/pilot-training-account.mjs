@@ -1,7 +1,7 @@
 import {PILOT_TRAINING_SKILLS,pilotTrainingLevel,trainedHoldCapacity,validatePilotTrainingRanks} from './pilot-training.mjs';
 import {occupiedHold} from './cargo.mjs';
 import {describeLoadout,resolvePilotLoadout,trainingHull} from './flight-content.mjs';
-import {resetBalance} from './pilot-training-resets.mjs';
+import {FREE_RESET_LEVEL,freeReset,resetAllowed,resetBalance,trainingRefusal} from './pilot-training-resets.mjs';
 
 export function trainingView(account){
   const current=account?.training;
@@ -61,9 +61,8 @@ function checkCapacity(pilot,current,ranks){
 
 export function changeTrainingAllocation(pilot,request,{activeTechnique=false}={}){
   if(!pilot?.account)return {ok:false,reason:'Pilot training is unavailable.'};
-  if(pilot.jump||pilot.hyper)return {ok:false,reason:'Wait until the jump is complete to change training.'};
-  if(pilot.disabled||(Number.isFinite(pilot.hull)&&pilot.hull<=0)||pilot.trainingRecoverySeconds>0)return {ok:false,reason:'Recover your ship before changing training.'};
-  if(activeTechnique)return {ok:false,reason:'Wait for the active technique to end before changing training.'};
+  const refusal=trainingRefusal(pilot,activeTechnique);
+  if(refusal)return {ok:false,reason:refusal};
   const current=trainingView(pilot.account);
   if(request?.revision!==current.revision)return {ok:false,revision:current.revision,reason:'The training record changed. Review the latest allocation.'};
   if(current.revision===Number.MAX_SAFE_INTEGER)return {ok:false,reason:'The training record cannot be changed.'};
@@ -73,14 +72,14 @@ export function changeTrainingAllocation(pilot,request,{activeTechnique=false}={
     ranks={...current.ranks,[skillId]:(current.ranks[skillId]??0)+1};
     if(!validatePilotTrainingRanks(ranks,pilotTrainingLevel(current.xp)).ok)return {ok:false,reason:'This rank is unavailable.'};
   }else if(action==='reset'&&Object.keys(request).length===2){
-    if(!current.resets)return {ok:false,reason:'Complete a campaign chapter to earn a skill reset.'};
+    if(!resetAllowed(pilot))return {ok:false,reason:pilotTrainingLevel(current.xp)<FREE_RESET_LEVEL?'Dock at a port to reset your skills for free.':`No banked reset. Free resets end at level ${FREE_RESET_LEVEL}; you earn one after chapter 3 and one after the campaign.`};
     if(!Object.values(current.ranks).some(rank=>rank>0))return {ok:false,reason:'There are no spent points to reset.'};
     ranks={};
   }else return {ok:false,reason:'Choose a skill to train or reset all skills.'};
   const capacity=checkCapacity(pilot,current.ranks,ranks);
   if(capacity.reason)return {ok:false,reason:capacity.reason};
   const revision=current.revision+1;
-  pilot.account.training={...pilot.account.training,...current,revision,ranks,resets:current.resets-(action==='reset'?1:0)};
+  pilot.account.training={...pilot.account.training,...current,revision,ranks,resets:current.resets-(action==='reset'&&!freeReset(pilot)?1:0)};
   if(capacity.cargoCapacity!==undefined)pilot.cargoCapacity=capacity.cargoCapacity;
   return {ok:true,revision};
 }

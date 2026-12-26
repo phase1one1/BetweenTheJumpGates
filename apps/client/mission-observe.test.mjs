@@ -21,6 +21,7 @@ test('the observation readout says what to do, counts down, says why it stopped 
  const near=observeReadout({...scanRow,state:'near',distance:1800,speed:140,blocked:'range'});
  assert.equal(near.state,'obs-near');assert.match(near.text,/move within 1 km and slow to 100 m\/s/);assert.match(near.text,/1\.8 km away · 140 m\/s/);
  assert.match(observeReadout({...scanRow,state:'near',distance:600,speed:140,blocked:'speed'}).text,/^To scan the contact: slow to 100 m\/s/);
+ assert.match(observeReadout({...scanRow,optional:true,state:'near',distance:600,speed:140,blocked:'speed'}).text,/^Optional · to scan the contact: /);
  const going=observeReadout({...scanRow,state:'scanning',elapsed:2,mine:true});
  assert.equal(going.text,'Scanning the contact · 3 s left');assert.equal(going.state,'obs-scanning');assert.equal(going.progress,.4);
  assert.equal(observeReadout({...scanRow,state:'stopped',reason:'speed'}).text,'Scan stopped: too fast');
@@ -29,6 +30,10 @@ test('the observation readout says what to do, counts down, says why it stopped 
  assert.match(observeReadout({...scanRow,state:'near',distance:900,speed:50,blocked:null,optionalFirst:'Make a close pass'}).text,/Press 0 to scan now.*Make a close pass/);
  assert.match(observeReadout({kind:'hold',id:'0',subject:'position',duration:60,radius:300,elapsed:12,state:'scanning',mine:true}).text,/Holding position · 48 s left/);
  assert.equal(observeReadout(null),null);
+});
+test('the tracker says a held position was held, not scanned',()=>{
+ const track=createObserveTracker(),row={kind:'hold',id:'standoff',subject:'position',duration:6,radius:260,elapsed:5.5,state:'scanning',mine:true};
+ track('r',[row],0);assert.equal(track('r',[],100).text,'Position held');
 });
 test('the tracker shows Scan complete after the last scan ends the mission, but not after a failed one',()=>{
  const track=createObserveTracker(),row=elapsed=>({...scanRow,state:'scanning',elapsed,mine:true});

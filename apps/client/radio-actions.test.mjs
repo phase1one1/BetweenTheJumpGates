@@ -360,6 +360,18 @@ test('a dialogue, direct call and battle share one visible card and only sound w
   assert.deepEqual(played,[battle.id,choice.id,'pilot:wing:25000']);
 });
 
+test('a step that asks for silence keeps a relayed mayday off the screen until it is over, and its own line still shows',t=>{
+  t.mock.timers.enable({apis:['Date','setTimeout'],now:10000});
+  const {state,card,update,played}=cockpit(t);
+  state.missionSystem={active:{radio:'clear'}};
+  state.distress={id:'test',freighterId:'freighter',name:'MV Mallow Star',stage:'under-fire',line:'Help us.'};
+  update();assert.deepEqual(played,[]);assert.notEqual(card.dataset.channel,'distress');
+  state.missionHails=[{id:'close',speaker:'Lochley',text:'Close your door.',expiresAt:11000}];
+  update();assert.deepEqual(played,['close']);
+  delete state.missionSystem.active.radio;state.missionHails=[];t.mock.timers.tick(2000);
+  update();assert.equal(card.dataset.channel,'distress');
+});
+
 test('turning battle chatter off leaves mission, distress and directed replies available',t=>{
   t.mock.timers.enable({apis:['Date','setTimeout'],now:10000});
   const {radio,state,card,find,update,played}=cockpit(t,()=> 'off');

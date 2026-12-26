@@ -1,3 +1,4 @@
+import {isGoodNews} from './law-notice.mjs';
 import {duelPermission,endDuelOnDefeat} from './pilot-duels.mjs';
 export {boardPirate} from './boarding.mjs';
 import {destroyShip} from './ship-destruction.mjs';
@@ -47,7 +48,7 @@ export function settleRecovery(pilot) {
 }
 export function legalView(world,p) {
   return {safe:!!safeSpace(world,p),stake:0,nextStake:0,
-    notice:p.account.lawNotice || '',heat:p.account.localHeat?.[world.systemId] || 0,
+    notice:p.account.lawNotice || '',...(isGoodNews(p.account.lawNotice)&&{good:true}),heat:p.account.localHeat?.[world.systemId] || 0,
     relationships:[...world.pilots.values()].filter(t=>t!==p).map(t=>({id:t.id,name:t.name,
       outgoing:false,incoming:false,withdrawing:false,mode:duelPermission(p,t)?'duel':'safe'}))};
 }

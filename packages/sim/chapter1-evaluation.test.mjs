@@ -17,7 +17,7 @@ for(const timeout of [false,true]){
           c.place(c.region,c.pilot,objective.systemId,{position:[ward.x,ward.y+50,ward.z]});
           c.advance(.1);
           c.advance(4.1);
-          const enemies=findMissionEntities(c.region,c.run(),'lane-jackals');
+          const enemies=['lane-jackals','runner'].flatMap(group=>findMissionEntities(c.region,c.run(),group));
           assert.equal(enemies.length,2);
           assert.ok(enemies.every(ship=>ship.hull>0));
           if(timeout){
@@ -39,11 +39,11 @@ for(const timeout of [false,true]){
   });
 }
 
-for(const scanned of [false,true]){
-  test('Chrysalis: year turns at resolution after '+(scanned?'customs seizure':'safe delivery'),()=>{
+for(const [rusk,scanned] of [['hide',false],['hide',true],['turnover',false]]){
+  test('Chrysalis: year turns at resolution after '+(scanned?'customs seizure':'safe delivery')+', '+rusk,()=>{
     const result=evaluateMission({
       missionId:'ch1-chrysalis',
-      choices:{jammed:'go',rusk:'turnover',bar:'command',record:'whole',seized:'reportSeizure'},
+      choices:{jammed:'go',rusk,bar:'command',record:'whole',seized:'reportSeizure'},
       onStep(c,event){
         if(event.stage==='active')assert.equal(c.graph().year,2258,'year at '+event.node);
       },
@@ -53,8 +53,14 @@ for(const scanned of [false,true]){
         }else if(objective.type==='smuggle'&&scanned){
           const [cutter]=findMissionEntities(c.region,c.run(),objective.detectorGroup);
           c.place(c.region,c.pilot,objective.systemId,{position:[cutter.x+75,cutter.y,cutter.z]});
-        }else if(objective.type==='smuggle'||objective.type==='dock'){
+        }else if(['smuggle','deliver','dock'].includes(objective.type)){
           c.place(c.region,c.pilot,objective.systemId,{portId:objective.portId});
+        }else if(objective.type==='scan'){// drifts past the crates until the clock runs out
+          c.advance(c.run().definitionSnapshot.nodes.crates.timeout+1);
+        }else if(objective.type==='wait'){
+          c.advance(objective.seconds+1);
+        }else if(objective.type==='any'){// the two unmarked ships at Io
+          for(const ship of findMissionEntities(c.region,c.run(),'io-cleaners'))Object.assign(ship,{hull:0,destroyed:true});
         }else{
           assert.fail('unhandled Chrysalis objective: '+objective.type);
         }

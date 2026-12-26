@@ -7,7 +7,7 @@ function affectsRetrofit(pilot,order){
   if(retrofitActions.has(order?.action))return true;
   const account=pilot?.account,active=!!account?.activeRetrofit,parked=(account?.parkedShips??[]).some(ship=>!!ship.retrofit);
   if(order?.action==='switchHull')return active||parked;
-  if(['refit','tradeHull','purchaseHull','redeemCertificate'].includes(order?.action))return active;
+  if(['refit','tradeHull','purchaseHull'].includes(order?.action))return active;
   if(['buyOutfit','fitItem','storeItem','storeFactory','swapFactory'].includes(order?.action))return active||isRetrofitMountId(order.mountId)||
     Object.values(account?.hardwareMounts??{}).some(binding=>isRetrofitMountId(binding.mount)&&binding.itemId===order.itemId);
   if(order?.action==='rearm')return active;

@@ -14,28 +14,31 @@ import {testMissionPredicate} from './mission-graph.mjs';
 import {boardPirate,advanceBoarding} from './boarding.mjs';
 import {landWard,satisfyDefense} from './mission-autoplay-support.mjs';
 import {whereIs} from './venue-word-where.mjs';
+import {caseUses} from './venue-word-core.mjs';
 import {venueWord} from '../../content/systems/venue-word.mjs';
 const generated=[],privateWork=[];
 for(let epoch=0;epoch<2;epoch++)for(const def of generateMissionContracts('v2-walk',2260,epoch)){
- const rows=def.contract.relationship?privateWork:generated;if(!rows.some(row=>row.contract.variant===def.contract.variant))rows.push(def);
+ const rows=def.contract.relationship?privateWork:generated;if(!rows.some(row=>row.contract.variant===def.contract.variant&&row.contract.twist===def.contract.twist))rows.push(def);// every twist of an intercept as well
 }
 const missionDefinitions=[...authored,...generated];
 // Independently transcribed from the accepted collection-policy table; `space`
 // includes the contract's later field-outcome simplification.
 const sites={
  'ch1-firing-line':{'log':'epsilon/station'},'ch1-mind-war':{'ashore':'wayfarer/wayfarer-port'},'ch1-chrysalis':{'record':'epsilon/station'},'side-foundry':{'price':'epsilon/surface'},'side-elder':{'rite':'epsilon/station'},
- 'ch2-geometry':{'gift':'epsilon/station'},'ch2-coming-of-shadows':{'thanks':'wayfarer/wayfarer-port'},'ch2-twilight':{'fall':'epsilon/station'},
- 'side-missing':{'sera':'wayfarer/wayfarer-port','away':'copper_exchange/copper_exchange-port'},'side-body':{'settle':'epsilon/station'},'side-kindness':{'gift':'farpoint_relay/farpoint_relay-port'},
+ 'ch2-geometry':{'navlog':'epsilon/station'},'ch2-coming-of-shadows':{'thanks':'epsilon/station'},'ch2-twilight':{'fall':'epsilon/station'},
+ 'side-missing':{'sera':'wayfarer/wayfarer-port','away':'copper_exchange/copper_exchange-port'},'side-body':{'settle':'epsilon/station'},'side-kindness':{'gift':'farpoint_relay/farpoint_relay-port','giftShot':'farpoint_relay/farpoint_relay-port'},
  // 2026-12-04: a compact is one pilot's own scene at the broker's berth, so it settles at once (no empty claims for other seats).
  'compact-vorlon':{'offer':'space'},'compact-vorlon-break':{'reckoning':'space'},'compact-vorlon-quill':{'offer':'space'},'compact-vorlon-quill-break':{'reckoning':'space'},'compact-shadow':{'offer':'space'},'compact-shadow-break':{'reckoning':'space'},
- 'ch3-severed-dreams':{'deported':'epsilon/station'},'ch3-ship-of-tears':{'manifest':'epsilon/station',},'ch3-shadow-dancing':{'sorelDebrief':'epsilon/station','sorelRecoveryDebrief':'epsilon/station','civilianDebrief':'epsilon/station','vafter':'silent_spire/silent_spire-port','nafter':'silent_spire/silent_spire-port',},'side-pier':{'vote':'new_harbor/harbor',},
+ 'ch3-severed-dreams':{'deported':'epsilon/station'},'ch3-ship-of-tears':{'manifest':'epsilon/station',},'ch3-shadow-dancing':{'sorelDebrief':'epsilon/station','sorelRecoveryDebrief':'epsilon/station','civilianDebrief':'epsilon/station','vafter':'silent_spire/silent_spire-port','nafter':'silent_spire/silent_spire-port',},'side-pier':{'vote':'new_harbor/harbor',},'side-quiet-road':{'told':'farpoint_relay/farpoint_relay-port'},
  // The chapter 3 Ranger side arc (2026-12-11): both Quiet Cargo endings land at Minbar; The Long Watch ends with Delenn on Babylon 5.
  'ranger-quiet-cargo':{'arrived':'minbar/minbar-port','lateArrival':'minbar/minbar-port'},'ranger-long-watch':{'jump':'epsilon/station'},
  // Chapters 4 and 5 (2026-12-03): they replace the retired Giants, Witness, Peace, telepath-home and remembrance rows; same finishes as coop-policy.mjs.
- 'ch4-apotheosis':{'count':'epsilon/station'},'ch4-long-night':{'councilEnd':'narn/narn-port','lineEnd':'copper_exchange/copper_exchange-port'},'ch4-into-the-fire':{'quiet':'copper_exchange/copper_exchange-port'},
+ 'ch4-apotheosis':{'count':'epsilon/station'},'ch4-long-night':{'councilEnd':'narn/narn-surface','lineEnd':'copper_exchange/copper_exchange-port'},'ch4-into-the-fire':{'quiet':'copper_exchange/copper_exchange-port'},
+ 'sleeping-in-light':{'dark':'space'},// flown apart from the campaign; it ends where the pilot is
  'side-proxima':{'welcome':'proxima/proxima-port'},'side-endgame':{'testimony':'epsilon/station'},
- 'ch5-tragedy':{'caught':'epsilon/station','ashore':'wayfarer/wayfarer-port','handover':'epsilon/station'},'ch5-movements':{'registry':'centauri_prime/centauri_prime-port','settled':'epsilon/station'},
- 'ch5-objects-at-rest':{'frameLast':'epsilon/station'},'side-remembrance':{'list':'epsilon/station'},
+ 'ch5-cheap-seats':{'mess':'epsilon/station'},'ch5-tragedy':{'caught':'epsilon/station','ashore':'wayfarer/wayfarer-port','ward':'wayfarer/wayfarer-port','handover':'epsilon/station'},'ch5-movements':{'registry':'selari_crossing/selari_crossing-port','settled':'selari_crossing/selari_crossing-port'},
+ 'ch5-objects-at-rest':{'frameLast':'epsilon/station'},'side-remembrance':{'night':'epsilon/station'},
+ 'ch5-no-answer':{'report':'epsilon/station','family':'centauri_prime/centauri_prime-port'},'side-tuesday':{'crates':'epsilon/station'},'side-raider-yard':{'chair':'wayfarer/wayfarer-port'},'side-mars-air':{'board':'sol/sol-port'},'side-cradles':{'plates':'crestfall_estate/crestfall_estate-port'},
  'culture-house':{'acknowledge':'copper_exchange/copper_exchange-port'},// 2026-12-04: the acknowledge card is a debrief at the giver's berth, so it settles there
  'corps-stand-down':{'terms':'proxima/proxima-port'},
  'convoy-clinic-stock':{'receipt':'copper_exchange/copper_exchange-port'},'convoy-zagros':{'delivered':'copper_exchange/copper_exchange-port'},'convoy-valens-ledger':{'office':'valens_passage/valens_passage-port'},
@@ -51,8 +54,10 @@ function context(id,year,compact,noWord){
  if(target.requirements.debt)for(const p of pilots)accountConsequences(p.account).debts=[{id:'fixture',patron:target.requirements.debt.patron,kind:target.requirements.debt.patron==='psi'?'bribe':'favor',boon:'x',issuedYear:2258,brokerId:'gorash_supply_broker',due:{afterRuns:1},runsLeft:0,status:'called',callMission:id,runId:'fixture',renegotiated:0}];
  // P8: offers gated on access, contact trust or Psi Corps heat get a pilot who meets the gate exactly (every choice stays enabled).
  for(const p of pilots){
-  if(!noWord)p.account.word={held:Object.fromEntries(venueWord.map(piece=>[piece.id,{at:2258}]))};
+  if(!noWord)p.account.word={held:Object.fromEntries(venueWord.map(piece=>[piece.id,{at:2258}])),
+    cases:Object.fromEntries(caseUses(target.requirements.when).map(({id})=>[id,{tries:0,hints:[],solved:'right',at:2258}]))};// a mission that a case opens
   if(compact)(p.account.patrons??={}).compact=compact;
+  if(target.requirements.contractLevel)p.account.contractLevel=target.requirements.contractLevel;
   if(target.requirements.contractWork)(p.account.contractsDone??={})[target.requirements.contractWork.issuer]=target.requirements.contractWork.min;
   if(target.requirements.access)applyAccessChanges(p.account,[{kind:'access',...target.requirements.access,grant:true}]);
   if(target.requirements.contactTrust)applyContactChanges(p.account,[{contactId:target.requirements.contactTrust.id,trust:target.requirements.contactTrust.min}]);
@@ -124,7 +129,9 @@ function achieve(c,objective,path='0'){
   if(objective.type==='wait'){
     if(objective.position)c.run.holdSeconds=objective.seconds;
     c.run.elapsed=objective.seconds;
-    if(objective.until){
+    const counted=(objective.until?.any??[objective.until]).find(item=>item?.counter)?.counter;
+    if(counted){step(c);c.run.counters[counted.id].value=counted.atLeast;}// a count the pilot has worked up (mission-counter.mjs)
+    else if(objective.until){
       const triggers=objective.until.any??[objective.until],damage=triggers.find(item=>item.groupDamaged);
       assert.ok(damage,'v2 staged wait has a damage outcome');
       const [ship]=findMissionEntities(c.region,c.run,damage.groupDamaged);
@@ -139,10 +146,18 @@ const priorSuccessFlags={
   'mage-family-safe':true,'telepath-volunteers':'independent','volunteer-transport-safe':true,
   'side.elder':'passage'
 };
-const failGroups=test=>!test?[]:[test.groupDestroyed,test.groupDisabled,...(test.any??test.all??[]).flatMap(failGroups)].filter(Boolean);
+const failGroups=test=>!test?[]:[test.groupDestroyed,test.groupDisabled,test.groupDamaged,...(test.any??test.all??[]).flatMap(failGroups)].filter(Boolean);
+// The event a node's failWhen waits for: its ships are hurt past the mark.
+function turnFight(c,node){
+  const {trigger}=node.events.find(event=>event.id===node.failWhen.eventFired);assert.equal(trigger.kind,'hull');
+  for(const ship of findMissionEntities(c.region,c.run,trigger.group))Object.assign(ship,{hull:ship.maxHull*trigger.fraction*.8,armor:0,shield:0});
+}
+// A wait with no time limit is lost only that way.
+const onlyTurn=node=>node.objective.type==='wait'&&!node.timeout&&!!node.failWhen?.eventFired;
 function failObjective(c,node){
   const item=node.objective;
-  if(node.failWhen?.groupDestroyed&&item.type==='choice')for(const ship of findMissionEntities(c.region,c.run,node.failWhen.groupDestroyed)){ship.hull=0;ship.destroyed=true;}
+  if(onlyTurn(node))turnFight(c,node);
+  else if(node.failWhen?.groupDestroyed&&item.type==='choice')for(const ship of findMissionEntities(c.region,c.run,node.failWhen.groupDestroyed)){ship.hull=0;ship.destroyed=true;}
   else if(item.type==='all'&&item.objectives.some(child=>['deliver','smuggle'].includes(child.type)))delete c.pilots[0].account.missionCargo;
   else if(['deliver','smuggle'].includes(item.type)){const lot=c.run.cargo?.[item.cargo];const carrier=c.pilots.find(p=>p.legalId===lot?.carrier);if(carrier){
     if(c.target.id==='ch3-shadow-dancing'&&c.run.node==='sorel')move(c,carrier,'gorash',[0,0,500]);
@@ -153,7 +168,12 @@ function failObjective(c,node){
   }
   else if(node.timeout){c.run.elapsed=node.timeout;if(node.clockFrom)c.run.clockStart=0;}// a clock that starts on arrival is staged as started
   // failWhen on a ship group (pier-wayfarer's cutter, credential-vorlon's relay): destroy the watched group.
-  else if(failGroups(node.failWhen).length)for(const group of failGroups(node.failWhen))for(const ship of findMissionEntities(c.region,c.run,group)){ship.hull=0;ship.destroyed=true;}
+  else if(failGroups(node.failWhen).length)for(const group of failGroups(node.failWhen)){
+    const ships=findMissionEntities(c.region,c.run,group),record=c.run.groups[group];
+    for(const ship of ships){ship.hull=0;ship.destroyed=true;}
+    // Already gone to safety here (3.1's ward): stage the run in which it was lost on the way.
+    if(!ships.length)for(const id of record.ids)record.outcomes[id]={destroyed:true};
+  }
   else throw Error('No meaningful failure injection for '+c.target.id+'/'+c.run.node);
 }
 function replay(id,plan,flags,year,stageFlags,compact){
@@ -175,7 +195,10 @@ function replay(id,plan,flags,year,stageFlags,compact){
     const outcomes=['success',...(node.onFailure?['failure']:[]),...(node.onDisabled?['disabled']:[])];
     // Expiring an escort with its ward intact can open a different landing
     // scene from the usual destroyed-ward failure.
+    // A turn in the middle of a fight: hurt raiders offer to give up (the event the node's failWhen waits for).
+    if(node.failWhen?.eventFired&&!onlyTurn(node))outcomes.push('turn');
     if(node.objective.type==='escort'&&node.timeout&&node.failureBranches?.length)outcomes.push('timeout');
+    if(node.failureBranches?.some(branch=>branch.when?.groupArrived))outcomes.push('unescorted');// the ward gets there while its escort is somewhere else
     if(cursor===plan.length)return {frontier:outcomes.map(value=>({kind:'objective',node:c.run.node,outcome:value}))};
     const token=plan[cursor++];assert.equal(token.node,c.run.node);outcome=token.outcome;
    }
@@ -192,9 +215,23 @@ function replay(id,plan,flags,year,stageFlags,compact){
     step(c);assert.equal(c.run.node,'packageLost','a participant already docked cannot trigger the report');
    }
    if(outcome==='failure')failObjective(c,node);
+   else if(outcome==='turn'){
+    turnFight(c,node);
+    step(c);
+   }
    else if(outcome==='timeout'){
     c.run.elapsed=node.timeout;
     if(node.clockFrom)c.run.clockStart=0;
+   }
+   else if(outcome==='unescorted'){
+    const {systemId,destination:[x,y,z],group}=node.objective;
+    move(c,c.pilots[0],systemId,[x,y,z]);step(c);
+    const [ward]=findMissionEntities(c.region,c.run,group);
+    move(c,c.pilots[0],systemId,[ward.x,ward.y,ward.z]);step(c);assert.ok(ward.missionJoined,'it set out with its escort beside it');
+    for(const pilot of c.pilots)move(c,pilot,systemId,[x,y+9000,z]);
+    for(const ship of findMissionEntities(c.region,c.run,group))landWard(ship,node.objective.destination);
+    step(c);step(c);assert.ok(ward.missionArrived);assert.equal(c.run.node,nodeId,'an arrived ward still waits for its escort');
+    c.run.elapsed=node.timeout;
    }
    else if(outcome==='disabled'){
     const [ship]=findMissionEntities(c.region,c.run,node.objective.group);
@@ -220,14 +257,14 @@ function replay(id,plan,flags,year,stageFlags,compact){
  if(c.run.stage==='success'){
   const actual=expected.kind==='atCompletion'?'space':expected.systemId+'/'+expected.portId;
   const family='contract-'+id.split('-')[1];let allowed=sites[id]?.[last];
-  if(['contract-intercept','contract-strike','contract-favour','contract-convoy','contract-observation'].includes(family))allowed='space';
+  if(['contract-intercept','contract-strike','contract-favour','contract-convoy','contract-observation','contract-operation'].includes(family))allowed='space';
   if(family==='contract-recovery')allowed=c.target.contact.systemId+'/'+c.target.contact.portId;
   if(family==='contract-delivery'){const objective=c.target.nodes.carry.objective;allowed=objective.systemId+'/'+objective.portId;}
   if(family==='contract-supply'){const objective=c.target.nodes.supply.objective;allowed=objective.systemId+'/'+objective.portId;}
   assert.ok((Array.isArray(allowed)?allowed:[allowed]).includes(actual),id+'/'+last+' violates accepted destination, got '+actual);
  }
  assert.equal(Object.keys(claims).length,3,id+' audience');
- const recovered=last==='sorelRecoveryDebrief';
+ const recovered=last==='sorelRecoveryDebrief',took=c.run.history.some(entry=>entry.choice==='take'),fee=took?400:c.state.flags['ch3.mordenCase']==='refused'?50:0;// Morden pays a captain who took his favour, Garibaldi one who refused it
  if(recovered){
   assert.equal(c.run.stage,'success');
   assert.equal(c.run.cargo['sorel-recovered-case'].delivered,true);
@@ -236,7 +273,7 @@ function replay(id,plan,flags,year,stageFlags,compact){
  }
  for(let i=0;i<c.pilots.length;i++){
   const p=c.pilots[i],claim=claims[p.legalId];
-  if(recovered){assert.equal(claim.credits,1100);assert.equal(claim.absent,undefined);}
+  if(recovered){assert.equal(claim.credits,700+fee);assert.equal(claim.absent,undefined);}
   // Co-op presence (2026-11-28): a pilot away from the result system gets the result screen and its reason, nothing else.
   if(claim.absent){collectSharedRewards(c.region,c.run,p);assert.equal(claim.cashPaid,true,id+' absent claim settles');assert.equal(claim.credits,0);assert.match(p.account.missionResult.absent,/^You weren't in /);continue;}
   assert.equal(claim.worker,i<2||!['contract','compact'].includes(c.target.kind),id+' worker role (every connected pilot joins automatically, owner 2026-12-05)');
@@ -248,7 +285,7 @@ function replay(id,plan,flags,year,stageFlags,compact){
   assert.equal(Boolean(p.account.missionReceipts?.some(row=>row.runId===c.run.id)),i<2||!['contract','compact'].includes(c.target.kind),id+' worker receipt');
   if(recovered){
    collectSharedRewards(c.region,c.run,p);
-   assert.equal(p.account.credits,2100);
+   assert.equal(p.account.credits,1700+fee);
    assert.equal(p.account.sharedMissionReceipts.filter(row=>row.runId===c.run.id).length,1);
    assert.equal(p.account.missionReceipts?.filter(row=>row.runId===c.run.id).length??0,i<2||c.target.kind!=='contract'&&c.target.kind!=='compact'?1:0);
   }
@@ -266,7 +303,8 @@ test('v2 authored and generated branches freeze their disclosed completion and i
  assert.equal(privateWork.find(row=>row.contract.variant==='recovery')?.contract.relationship,'mara_venn');
  let terminals=0;const choices=new Set(),failures=new Set(),culture=new Set();
  // todo: the chapter 4 and 5 definitions (combat set pieces, scans, escorts) need failure injection this harness does not have yet; it replays chapters 1-3, sides and arcs.
- const replayed=missionDefinitions.filter(item=>!(item.chapter>=4));
+ // side-quiet-road is a flight under a moving ship until she turns, which a staged state can't stand in for: quiet-road.test.mjs flies every way through it.
+ const replayed=missionDefinitions.filter(item=>!(item.chapter>=4)&&item.id!=='side-quiet-road');
  for(const item of replayed)for(const scenario of [
   {flags:{}},{flags:priorSuccessFlags},
   ...(['side-foundry','side-elder'].includes(item.id)?[{flags:{},year:2259}]:[]),

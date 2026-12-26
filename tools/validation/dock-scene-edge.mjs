@@ -16,7 +16,7 @@ const FORK = {missionId: 'ch1-firing-line', node: 'report', title: 'Read it, the
 const SCENES = [
   ['03-longest', {missionId: 'ch2-twilight', node: 'sanctuaryDock', title: 'Sanctuary'}],
   ['04-opening', {missionId: 'ch1-firing-line', node: 'charter', title: 'A governor split down the middle'}],
-  ['05-no-portrait', {missionId: 'ch4-apotheosis', node: 'decideV', title: 'What the weighmaster isn’t told'}],
+  ['05-no-portrait', {missionId: 'ch4-apotheosis', node: 'decideV', title: 'Do you warn the colony?'}],
   ['06-message', {missionId: 'ch3-shadow-dancing', node: 'vafter', title: 'They are not a rumour any more', flags: {'ch3.patronRoute': 'formation'}}],
 ];
 const SIZES = [[1280, 720], [1600, 900], [1920, 1080], [2000, 990]];
@@ -69,7 +69,7 @@ try {
   }
   await open(FORK);
   await page.shot('01-choice');
-  check('the scene tab comes first, is selected on landing and names the speaker', await page.js(`(()=>{const b=document.querySelector('#portServices button');return b.matches(${q(TAB)})&&b.getAttribute('aria-pressed')==='true'&&/Jessa/.test(b.textContent);})()`), await page.js(`document.querySelector('#portServices').innerText`));
+  check('the scene tab comes first, is selected on landing and names the speaker', await page.js(`(()=>{const b=document.querySelector('#portServices button');return b.matches(${q(TAB)})&&b.getAttribute('aria-pressed')==='true'&&/Gwen/.test(b.textContent);})()`), await page.js(`document.querySelector('#portServices').innerText`));
   const undockQuiet = await page.js(`getComputedStyle(document.querySelector('#undock')).backgroundColor`);
   for (const [service, name] of [['news', '10-news'], ['bar', '11-bar'], ['outfitter', '12-outfitter'], ['market', '13-trading-post'], ['shipyard', '14-shipyard'], ['missions', '15-contracts']]) {
     const bar = () => page.js(`[document.querySelector('#portServices'),document.querySelector('#undock')].map(e=>{const r=e.getBoundingClientRect();return [r.top,r.bottom].map(Math.round)+''}).join('|')`);
@@ -143,7 +143,7 @@ try {
     // Leaving: the catch still asks, and the scene tab is gone in flight.
     await page.click('#undock');
     check('the departure catch still asks', await page.waitFor(`document.querySelector('#departureCatch')?.open`, 5000));
-    check('the catch shows the person who speaks its line', await page.js(`(()=>{const d=document.querySelector('#departureCatch');return /^Jessa/.test(d.querySelector('strong')?.innerText??'')&&d.querySelector('img')?.dataset.portrait==='jessa';})()`), await page.js(`document.querySelector('#departureCatch').innerText`));
+    check('the catch shows the person who speaks its line', await page.js(`(()=>{const d=document.querySelector('#departureCatch');return /^Gwen/.test(d.querySelector('strong')?.innerText??'')&&d.querySelector('img')?.dataset.portrait==='jessa';})()`), await page.js(`document.querySelector('#departureCatch').innerText`));
     await page.shot('09-departure-catch');
     await page.click('#departureCatch .departure-catch-open');
     check('the catch leads back to the scene', await present(CARD));

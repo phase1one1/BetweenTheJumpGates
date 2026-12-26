@@ -20,7 +20,7 @@ for(const choice of ['posted','shortage'])test('Foundry reserves the delivered o
   assert.equal(result.graph().flags['side.foundry'],choice);
   assert.equal(result.pilot.account.commodityCargo['tungsten-concentrate'],1);
   assert.equal(result.run().rewardCredits,70);
-  assert.equal(result.pilot.account.credits,choice==='shortage'?1150:1070);
+  assert.equal(result.pilot.account.credits,choice==='shortage'?1250:1070);
   assert.match(result.definition.nodes.price.text,/receiving bay, reserved/);
 });
 

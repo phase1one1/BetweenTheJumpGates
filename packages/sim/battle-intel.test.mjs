@@ -169,7 +169,7 @@ test('a plotted intercept flies through hyperspace and closes in before regular 
   assert.ok(travelTime>15);
   assert.equal(world.pilots.get(pilot.id),pilot);
   assert.ok(routeMusterActive(world));
-  assert.ok(separation(pilot,world.clash.center)<=4000);
+  assert.ok(separation(pilot,world.clash.center)<=14000,'the ships are there from the edge of sight');
   const waves=world.fleetWaves.filter(wave=>world.clash.waveIds.includes(wave.id));
   assert.ok(waves.flatMap(wave=>wave.members).every(ship=>separation(pilot,ship)>=3000));
   const contact=read().zagros;
@@ -178,14 +178,16 @@ test('a plotted intercept flies through hyperspace and closes in before regular 
   assert.ok(regionalState(region,pilot.id).pilots.find(ship=>ship.id===pilot.id).interceptStage);
   const ships=waves.flatMap(wave=>wave.members);
   const assemblyDuration=world.clash.duration;
-  assert.ok(ships.every(ship=>!ship.npcTarget),'formation waits outside close visual range');
-  flown(region,routeMusterSeconds,()=>ships.some(ship=>ship.npcTarget));
-  assert.ok(world.clash.elapsed<routeMusterSeconds,'combat starts before the assembly timeout');
+  const {elapsed:opening}=world.clash;
+  flown(region,120,()=>!routeMusterActive(world));
+  assert.ok(ships.some(ship=>ship.npcTarget),'the two sides are already fighting');
+  assert.ok(world.clash.elapsed-opening<routeMusterSeconds,'the battle waits for the pilot on the way');
+  assert.ok(ships.every(ship=>!ship.destroyed&&!ship.disabled),'and nobody was lost before he came');
   assert.ok(ships.some(ship=>separation(pilot,ship)<=routeVisualContactRange+10),'plotted approach brings the pilot into close visual range');
   assert.equal(routeMusterActive(world),false);
-  assert.ok(Math.abs(world.clash.duration-(assemblyDuration-routeMusterSeconds+world.clash.elapsed))<=dt,'actual assembly time preserves the ordinary combat window');
+  assert.ok(world.clash.duration<assemblyDuration&&world.clash.duration-world.clash.elapsed>=90,'an ordinary combat window is left');
   tickRegion(region,dt);
-  assert.equal(battleIntercept(pilot),undefined,'released helm does not turn back to the pending stand-off');
+  assert.ok(!battleIntercept(pilot)?.helm,'released helm does not turn back to the pending stand-off');
   t.diagnostic('Planned '+report.etaSeconds+' s. Reached contact in '+(gateTime+travelTime).toFixed(1)+' s and opened combat '+world.clash.elapsed.toFixed(1)+' s later.');
 });
 
@@ -227,7 +229,25 @@ test('a second pilot shares first contact and a stalled, cancelled or disconnect
   assert.deepEqual(world.clash.waveIds,waveIds);
 });
 
-test('manual steering releases a plotted local approach and its reservation',()=>{
+test('a battle opened by a pilot who then leaves still waits for the one coming through the gate',()=>{
+  const {region,world}=fixture();
+  const {home,pilot}=readyScout(region);
+  assert.equal(plotCourse(home,pilot.id,request),true);
+  addPilot(world,'wing','Wing');
+  const wing=world.pilots.get('wing'),{count}=world.clash;
+  Object.assign(wing,gatePoint(world.gate,0,0,-460),{docked:false,portId:undefined,yaw:gateYaw(world.gate,Math.PI)});
+  flown(region,5,()=>world.clash.phase==='live');
+  assert.ok(routeMusterActive(world));
+  removePilot(world,wing.id);
+  flown(region,40,()=>world.clash.phase==='abstract');
+  assert.equal(world.clash.count,count,'the same battle');
+  assert.ok(!world.fleetWaves.some(wave=>wave.clashId===count));
+  flown(region,190,()=>world.pilots.get(pilot.id)===pilot&&world.clash.phase==='live');
+  assert.equal(world.clash.count,count);
+  assert.equal(regionalState(region,pilot.id).battleIntel.zagros.state,'active');
+});
+
+test('manual steering ends the autopilot of a local approach and keeps its reservation',()=>{
   const {region,world}=fixture();
   region.measureFocus=true;
   addPilot(world,'wing','Wing');
@@ -244,7 +264,7 @@ test('manual steering releases a plotted local approach and its reservation',()=
   tickRegion(region,dt);
   const view=regionalState(region,wing.id);
   assert.equal(view.pilots.find(ship=>ship.id===wing.id).interceptStage,undefined);
-  assert.equal(view.battleIntel.zagros.reserved,undefined);
+  assert.equal(view.battleIntel.zagros.reserved,true);
 });
 
 test('local helm flies an outer Selari bearing from the gate approach',t=>{
@@ -274,7 +294,9 @@ test('local helm flies an outer Selari bearing from the gate approach',t=>{
     }
   }
   assert.equal(world.clash.phase,'live');
-  assert.ok(separation(pilot,world.clash.center)<=4000);
+  assert.ok(separation(pilot,world.clash.center)<=14000);
   assert.ok(routeMusterActive(world));
+  for(;seconds<200&&routeMusterActive(world);seconds+=dt)tickRegion(region,dt);
+  assert.ok(separation(pilot,world.clash.center)<=4000);
   t.diagnostic('Reached the contact from '+(initial/1000).toFixed(2)+' km in '+seconds.toFixed(1)+' s.');
 });

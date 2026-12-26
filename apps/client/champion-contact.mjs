@@ -1,3 +1,13 @@
+import {factionLabel} from './influence-chart.mjs';
+
+// A hostile mission ship is filed as 'pirate' for the law's purposes. When it flies for a government or a power, say whose it is.
+const POWERS=new Set(['earth','centauri','narn','minbari','drazi','ranger','shadow','vorlon']);
+export function hostileSide(entity){
+  if(entity.legalRole!=='pirate' || !POWERS.has(entity.faction))return undefined;
+  if(entity.shrouded)return 'Hostile';
+  return (entity.faction==='earth'?'Earthforce':factionLabel(entity.faction))+' · Hostile';
+}
+
 // Keep the contact finder local and bounded so distant traffic does not crowd flight controls.
 export const CHAMPION_NOTICE_RANGE=12000;
 export function visibleChampions(contacts,pilot){
@@ -10,6 +20,8 @@ export function visibleChampions(contacts,pilot){
 export function championRegistration(entity){
   if(entity.bountyContract)return 'Bounty hunter';
   if(entity.hostileNavy)return 'Hostile navy';
+  const side=hostileSide(entity);
+  if(side)return side;
   return ({civilian:'Protected',pirate:'Pirate',smuggler:'Smuggler'})[entity.legalRole] ?? (entity.championKey?'Pirate':'Unknown status');
 }
 export function nextChampion(contacts,selectedKey){

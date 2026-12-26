@@ -18,8 +18,8 @@ const routes={
 // The catalogue version each route was last checked against. A version bump switches the route off until it is reviewed here
 // (a test in save-migrations.test.mjs fails then). ch4-into-the-fire is left behind on purpose: migrateCorianaApproach below covers it.
 const reviewedVersions={
-  'ch2-coming-of-shadows':22,'side-missing':21,'ch3-ship-of-tears':29,'ch3-shadow-dancing':45,
-  'ch4-apotheosis':15,'ch4-long-night':13,'ch4-into-the-fire':24,'side-proxima':22,'ch5-movements':17
+  'ch2-coming-of-shadows':33,'side-missing':27,'ch3-ship-of-tears':44,'ch3-shadow-dancing':58,
+  'ch4-apotheosis':30,'ch4-long-night':23,'ch4-into-the-fire':24,'side-proxima':32,'side-endgame':14,'ch5-movements':38
 };
 export const waypointMissions=Object.keys(routes);
 export const waypointReviewed=(id,version)=>[routes[id].version+1,routes[id].latest,reviewedVersions[id]].includes(version);

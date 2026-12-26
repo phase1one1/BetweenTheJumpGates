@@ -1,12 +1,13 @@
 // P5 chapter 5 (2262 · The Wheel of Fire, re-planned on Season 5: docs/plans/chapters/ch5-season5.md), through the real entry points and
 // the real content (missionSystemView offers, missionOrder, advanceMissionSystem, shared-reward settlement): 5.1's year turn, both forks and
-// the run for the gate; 5.2 The Ragged Edge's gate and fork; 5.3's courier (disabled, broken up or departed), the pod and the registry;
-// 5.4's fork, the crowning, the coda (escort, ledger of lives, last fork, frames; read earlier flags with safe defaults) and the replay of a
+// the run for the gate; 5.3 The Ragged Edge's gate and fork; 5.5's chase (disabled, broken up or departed), its calls and both forks;
+// 5.6's fork, the crowning, the coda (escort, ledger of lives, last fork, frames; read earlier flags with safe defaults) and the replay of a
 // save that finished the campaign; the retired Objects at Rest; and the side story A place at the remembrance. The battles' engine
 // behaviour (shroud, withdrawal, ward, linked collapse) is in chapter5-battle-mechanics.test.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {missionDefinitions} from '../../content/missions/index.mjs';
+import {testMissionPredicate} from './mission-predicates.mjs';
 import {createRegion,locate,requestJump} from './regional.mjs';
 import {addPilot} from './flight.mjs';
 import {initializeMissionSystem,missionOrder,advanceMissionSystem,missionSystemView} from './mission-system.mjs';
@@ -36,9 +37,11 @@ test('chapter five encounter cues follow the battle, blockade and first real con
     const definitionSnapshot=def(id),node=definitionSnapshot.nodes[key];
     const event=node.events.find(e=>e.id===name);
     assert.equal(node.music,'battle');
-    assert.equal(node.events.find(e=>e.id===hint).unless,name);
+    // 5.6's hint is also what brings the ship out, so nobody can have unmasked it before.
+    const warning=node.events.find(e=>e.id===hint),brings=warning.effects?.find(e=>e.type==='spawn'&&e.group==='dark');
+    if(!brings)assert.equal(warning.unless,name);
     const region=createRegion(),run={id,stage:'active',node:key,members:[],groups:{},receipts:[],definitionSnapshot};
-    applyMissionEffect(region,{},run,node.enter.find(e=>e.group==='dark'),'controller');
+    applyMissionEffect(region,{},run,brings??node.enter.find(e=>e.group==='dark'),'controller');
     const [ship]=findMissionEntities(region,run,'dark');
     ship.hull*=.6;
     assert.equal(extraTriggerMet(region,run,event.trigger),false,'damage alone cannot identify the controller');
@@ -47,13 +50,14 @@ test('chapter five encounter cues follow the battle, blockade and first real con
     run.designations=[{id:ship.id}];
     assert.equal(extraTriggerMet(region,run,event.trigger),true,'a full-health marked contact is identified');
   }
-  const blockade=def('ch5-movements').nodes.blockade;
-  assert.equal(blockade.music,'tension');
-  assert.equal(blockade.enter.find(e=>e.type==='bodyStrike').systemId,'centauri_prime');
+  const landing=def('ch5-movements').nodes.landing;
+  assert.equal(landing.music,'silent','no music on the way down');
+  // Every shot at Centauri Prime is a ship's own: nothing falls out of an empty sky any more.
+  for(const node of Object.values(def('ch5-movements').nodes))assert.ok(!node.fallingFire&&![...node.enter??[],...(node.events??[]).flatMap(e=>e.effects)].some(e=>e.type==='bodyStrike'));
 });
 
 // Everything before chapter 5 is resolved: chapters 1-4 and whatever 5.1 names as its gate.
-const before=[...new Set([...missionDefinitions.filter(m=>m.kind==='campaign'&&m.chapter&&m.chapter<5).map(m=>m.id),...def('ch5-tragedy').requirements.resolved])];
+const before=[...new Set([...missionDefinitions.filter(m=>m.kind==='campaign'&&m.chapter&&m.chapter<5).map(m=>m.id),...def('ch5-tragedy').requirements.resolved,'ch5-cheap-seats'])];
 function world({year=2262,resolved=[...before,'ch5-tragedy','ch5-ragged-edge','ch5-movements'],flags={},pull,fit}={}){
   const region=createRegion();attachMissionRewardAdapter(region);attachRewardLedger(region,Buffer.alloc(32,5));region.missionOnline=new Set();
   const epsilon=region.get('epsilon');addPilot(epsilon,'p0','Pilot 0',fit);const p=epsilon.pilots.get('p0');p.legalId='seat-0';
@@ -70,12 +74,26 @@ const accept=(c,id)=>missionOrder(c.region,c.pilot,{action:'accept',missionId:id
 function achieve(c,run,objective){
   const pilot=c.pilot;
   if(objective.type==='travel')move(c,pilot,objective.systemId,{position:objective.position});
-  if(['dock','deliver'].includes(objective.type))move(c,pilot,objective.systemId,{portId:objective.portId});
+  if(['dock','deliver','smuggle'].includes(objective.type))move(c,pilot,objective.systemId,{portId:objective.portId});
   if(objective.type==='escort'){move(c,pilot,objective.systemId,{position:objective.destination});for(const ship of findMissionEntities(c.region,run,objective.group)){landWard(ship,objective.destination);if(ship.missionRoute?.gateDeparture)ship.missionGateDone=true;}}
   if(objective.type==='destroy')for(const ship of findMissionEntities(c.region,run,objective.group)){ship.hull=0;ship.destroyed=true;}
   if(objective.type==='disable')for(const ship of findMissionEntities(c.region,run,objective.group)){ship.disabled=true;ship.hull=Math.max(1,ship.maxHull*.08);ship.shield=0;}
-  if(objective.type==='wait')run.elapsed=Math.max(run.elapsed,objective.seconds);
+  // Under cover until a patrol has gone by: out of its sight till then, as a hidden pilot is.
+  if(objective.type==='smuggle'&&objective.until){const node=run.node;move(c,pilot,objective.systemId,{position:[0,600,1500]});for(let t=0;t<40&&run.node===node;t+=.5)advanceMissionSystem(c.region,.5,missionDefinitions);}
+  if(objective.type==='smuggle'&&objective.position)move(c,pilot,objective.systemId,{position:objective.position});
+  if(objective.type==='scan'){const [ship]=findMissionEntities(c.region,run,objective.group),node=run.node;
+    move(c,pilot,objective.systemId??locate(c.region,pilot.id)?.systemId,{position:[ship.x,ship.y-120,ship.z]});
+    for(let t=0;t<objective.duration+2&&run.node===node;t+=.5)advanceMissionSystem(c.region,.5,missionDefinitions);}
+  // Every family ship gets out (the fight for them is mission-burning-sky.test.mjs).
+  const {counter}=run.definitionSnapshot.nodes[run.node];
+  if(counter?.departures){advanceMissionSystem(c.region,.05,missionDefinitions);run.counters[counter.id].value=counter.total;run.eventTimes[run.node+':'+objective.until.all[0].eventFired]=c.state.clock??0;return;}
+  if(objective.type==='wait'&&objective.position&&!objective.noHold){move(c,pilot,objective.systemId,{position:objective.position});pilot.speed=0;run.holdSeconds=objective.seconds;}
+  if(objective.type==='wait')run.elapsed=Math.max(run.elapsed,objective.seconds,...(objective.noHold?run.definitionSnapshot.nodes[run.node].events.map(event=>event.after):[]));
+  // A standoff ends well: the event it waits for has fired (the flying is ch5-standoff.test.mjs).
+  for(const leg of objective.until?.any??[])if(leg.eventFired)run.eventTimes[run.node+':'+leg.eventFired]=c.state.clock??0;
   // A fleet battle's `down` legs: the test downs the listed groups outright (the battle itself is chapter5-battle-mechanics.test.mjs).
+  // The yard: the pilot is beside the last ship and the row has gone as far as it goes in this step (flown in mission-movements.test.mjs).
+  if(objective.type==='all')for(const leg of objective.objectives){if(leg.type==='travel')move(c,pilot,leg.systemId,{position:leg.position});if(leg.type==='wait'){run.elapsed=Math.max(run.elapsed,leg.seconds);if(leg.until?.eventFired)run.eventTimes[run.node+':'+leg.until.eventFired]=c.state.clock??0;}}
   if(objective.type==='all')for(const leg of objective.objectives)if(leg.type==='down')for(const ship of findMissionEntities(c.region,run,leg.group)){ship.hull=0;ship.destroyed=true;}
 }
 // Plays the accepted run to its end (node -> choice id, else the first enabled choice; `hooks[node]` runs instead of the objective).
@@ -87,6 +105,7 @@ function play(c,picks={},hooks={},until){
     if(run.node===until)return {run,visited,voices};
     if(node.objective.type==='choice'){
       if(node.at)move(c,c.pilot,node.at.systemId,{portId:node.at.portId});
+      if(node.page)advanceMissionSystem(c.region,.05,missionDefinitions);// the page reaches the Journal while the pilot reads it
       const view=missionSystemView(c.region,c.pilot,missionDefinitions).active;voices[run.node]=(view.voices??[]).map(v=>v.text);
       const options=view.actions.filter(a=>a.action==='choose'&&a.enabled);
       const pick=picks[run.node]?options.find(a=>a.choiceId===picks[run.node]):options[0];assert.ok(pick,run.definitionId+'/'+run.node+' has '+picks[run.node]);
@@ -102,6 +121,8 @@ function play(c,picks={},hooks={},until){
   collectSharedRewards(c.region,run,c.pilot);
   return {run,visited,voices};
 }
+// The entries of Delenn's slate that these flags show.
+const slate=state=>def('ch5-fall').nodes.slate.page.entries.filter(entry=>!entry.when||testMissionPredicate(entry.when,{resolved:[],completed:[],...state},{})).map(entry=>entry.id);
 const heat=c=>c.pilot.account.consequences?.psi?.heat??0;
 
 function stageTauCetiArrival(c){
@@ -134,7 +155,7 @@ test('5.1 A Tragedy of Telepaths: the dock desk passes it on after chapter 4; ta
   assert.ok(accept(c,'ch5-tragedy'),c.state.notice);
   assert.equal(c.state.year,2262);assert.equal(c.state.flags['canon.allianceFounded'],true);
   const {run,visited}=play(c,{byron:'terms',runaway:'handover'});
-  assert.equal(run.stage,'success');assert.deepEqual(visited,['terms','food','loaded','brown','byron','bay','runaway','handover']);
+  assert.equal(run.stage,'success');assert.deepEqual(visited,['terms','food','loaded','brown','byron','lockRun','lock','silence','lockHome','runaway','handover']);
   assert.equal(c.state.flags['ch5.byron'],'terms');assert.equal(c.state.flags['ch5.sera'],'corps');
   assert.ok(heat(c)<=0,'handing the runaway to the Corps does not raise psi heat');
   assert.deepEqual(run.pullChoices.map(row=>row.side),['ambition','ambition']);
@@ -157,16 +178,15 @@ test('5.1 Mokafa opens a landing scene only once the food is aboard, and the doc
   move(c,c.pilot,'copper_exchange',{portId:'copper_exchange-port'});step();
   assert.equal(run().node,'food');
   assert.equal(view(c.pilot).scene?.here,undefined,'a full hold does not show the arrival dialog');
-  assert.match(view(c.pilot).blockedReason,/^Free 1 hold unit to take Preserved food for Brown Sector/);
+  assert.match(view(c.pilot).blockedReason,/^Free 1 hold unit to take Food crate marked ONIONS/);
   assert.equal(c.pilot.account.missionCargo,undefined);
 
   move(c,wing,'copper_exchange',{portId:'copper_exchange-port'});step();step();
   assert.equal(run().node,'loaded');
   const loaded=view(wing);
-  assert.deepEqual(loaded.scene,{kind:'landing',systemId:'copper_exchange',portId:'copper_exchange-port',here:true});
-  assert.match(loaded.text,/food is aboard/);
-  assert.ok(loaded.voices.some(voice=>voice.speaker==='Nella Orr'&&voice.text.includes('extra packs')));
-  assert.ok(loaded.voices.some(voice=>voice.speaker.startsWith('Lochley')&&voice.text.includes('hunger strike')));
+  assert.deepEqual(loaded.scene,{kind:'landing',systemId:'copper_exchange',portId:'copper_exchange-port',node:'loaded',here:true});
+  assert.match(loaded.text,/marked ONIONS/);
+  assert.ok(loaded.voices.some(voice=>voice.speaker==='Nella Orr'&&voice.text.includes('weighs more')));
   assert.ok(loaded.actions.some(action=>action.choiceId==='depart'&&action.label==='Leave for Babylon 5'&&action.enabled));
   assert.equal(wing.account.missionCargo.quantity,1);
   assert.deepEqual(wing.account.missionCargo,run().cargo['brown-food']);
@@ -192,9 +212,9 @@ test('5.1 hiding the runaway raises psi heat and pays after the passenger goes a
   assert.equal(run.stage,'success');assert.ok(visited.includes('chase')&&visited.includes('ashore'));
   assert.equal(c.state.flags['ch5.sera'],'hidden');assert.equal(c.state.flags['ch5.byron'],'dossier');
   assert.ok(heat(c)>0,'dossier and runaway both raise psi heat (scaled by where the pilot settles)');
-  assert.ok(voices.byron.some(text=>/something like it already/.test(text)),'Byron knows you kept the 3.2 manifest');
-  assert.ok(voices.runaway.some(text=>/got me out once/.test(text)),'Sera remembers One missing person');
-  assert.ok(voices.runaway.some(text=>/Mr\. Byron/.test(text)),'Bester knows about the dossier');
+  assert.ok(voices.byron.some(text=>/list of telepaths/.test(text)),'Byron knows you kept the 3.2 manifest');
+  assert.ok(voices.runaway.some(text=>/running errands for Byron/.test(text)),'Bester knows about the crystal');
+  assert.ok(voices.ashore.some(text=>/had a song going/.test(text)),'Sera tells you about the song');
   assert.deepEqual(run.pullChoices.map(row=>row.side),['order','order']);
 });
 
@@ -228,7 +248,7 @@ test('5.1 a White Star can fly through the Black Omega pursuit to Cutter Anchora
   assert.equal(run.node,'chase');
   const hounds=findMissionEntities(c.region,run,'hounds');
   const [carrier]=findMissionEntities(c.region,run,'pursuit-carrier');
-  assert.equal(hounds.length,4);
+  assert.equal(hounds.length,3);assert.equal(findMissionEntities(c.region,run,'marsh').length,1,'four fighters, one of them Daniel Marsh');
   assert.ok(hounds.every(ship=>ship.hullId==='psi-starfury'&&ship.missionHostile));
   assert.equal(carrier.hullId,'hyperion');
   assert.ok(!carrier.inTransit&&!carrier.missionVortex,'the Hyperion is already on station');
@@ -267,7 +287,7 @@ test('5.1 a straight-line flight takes fire on the Cutter Anchorage approach',t=
   t.diagnostic('Straight approach ended at '+run.node+' after '+seconds.toFixed(1)+' s. Net damage: '+damage.toFixed(1)+' of '+initialHealth.toFixed(1)+' total HP.');
 });
 
-test('5.1 lingering under the Tau Ceti carrier’s guns leads to capture and ends the pursuit',t=>{
+test('5.1 lingering under the Tau Ceti carrier’s guns gets the pilot shot down, and that is not arriving',t=>{
   const c=world({year:2261,resolved:before,fit:'white-star-ranger'});seedSimRandom(c.region,7948);
   assert.ok(accept(c,'ch5-tragedy'));
   const {run}=play(c,{byron:'terms',runaway:'hide'},{},'run');
@@ -277,22 +297,21 @@ test('5.1 lingering under the Tau Ceti carrier’s guns leads to capture and end
   const [carrier]=findMissionEntities(c.region,run,'pursuit-carrier'),hounds=findMissionEntities(c.region,run,'hounds');
   assert.equal(run.node,'chase');
   const wayfarer=c.region.get('wayfarer'),initialHealth=c.pilot.hull+c.pilot.armor+c.pilot.shield;
-  let carrierFired=false, damaged=false;
+  const generation={...run.nodeShips};let carrierFired=false, damaged=false;
   for(let i=0;i<30*56&&run.node==='chase';i++){
     cFlight.step([[c.pilot,{brake:true,fire:false}]]);
     carrierFired||=wayfarer.shots.some(shot=>shot.ownerId===carrier.id);
     damaged||=c.pilot.hull+c.pilot.armor+c.pilot.shield<initialHealth;
   }
   assert.ok(carrierFired&&damaged,'pursuit carrier opens fire and the stationary pilot takes damage');
-  assert.equal(run.node,'caught');
-  t.diagnostic('Stationary pilot caught in '+cFlight.seconds.toFixed(1)+' s.');
+  assert.equal(run.node,'shotDown');assert.notEqual(c.pilot.account.shipGeneration??0,Object.values(generation)[0],'the pilot lost the ship');
+  t.diagnostic('Stationary pilot shot down in '+cFlight.seconds.toFixed(1)+' s.');
   assert.ok(hounds.every(ship=>ship.missionHoldFire&&!ship.aggressor));
   assert.ok(carrier.missionHoldFire&&!carrier.missionVortex);
-  assert.ok(hounds.every(ship=>ship.missionRecoverGroup===carrier.missionGroup));
   for(let i=0;i<5;i++)cFlight.step();
   assert.ok(hounds.every(ship=>ship.missionRetiring&&!ship.missionHostile&&!ship.aggressor));
-  const {run:finished}=play(c);
-  assert.equal(finished.stage,'success','the delivery still succeeds after capture');
+  const {run:finished,visited}=play(c);assert.ok(!visited.includes('drop'));assert.match(finished.epilogue,/shot you down/);
+  assert.equal(finished.stage,'success','the delivery still succeeds');
   assert.equal(c.state.flags['ch5.sera'],'corps');
 });
 
@@ -301,33 +320,40 @@ test('5.1 the runaway is the cadet when Sera went to the Corps; a slow run gets 
   const {run,visited}=play(c,{cadet:'hide'},{run:run=>{run.elapsed=181;}});
   assert.ok(visited.includes('cadet')&&!visited.includes('runaway'));assert.ok(visited.includes('stopped'));
   assert.equal(run.stage,'success','the food reached Brown Sector');assert.equal(c.state.flags['ch5.sera'],'corps');
+  // The chase has its own end when the time runs out with the pilot still flying.
+  const slow=world({year:2261,resolved:before});assert.ok(accept(slow,'ch5-tragedy'));
+  const chased=play(slow,{runaway:'hide'},{chase:run=>{run.elapsed=run.definitionSnapshot.nodes.chase.timeout+1;}});
+  assert.ok(chased.visited.includes('caught')&&!chased.visited.includes('shotDown'));assert.equal(slow.state.flags['ch5.sera'],'corps');
   const lost=world({year:2261,resolved:before});assert.ok(accept(lost,'ch5-tragedy'));
   const failed=play(lost,{},{brown:()=>{delete lost.pilot.account.missionCargo;}});
   assert.equal(failed.run.stage,'failure');assert.ok(failed.visited.includes('hungry'));assert.equal(lost.state.year,2262,'the year has turned anyway');
 });
 
-test('5.2 The Ragged Edge: Garibaldi offers it after 5.1 and never after 5.3; the convoy fight, the flask fork, Drazi regard',()=>{
-  const c=world({resolved:[...before,'ch5-tragedy']});
+// The wait off the pier runs on its own clock.
+const waited={signal:run=>{run.elapsed=Math.max(run.elapsed,91);}};
+test('5.3 The Ragged Edge: Garibaldi offers it after 5.2 and never after 5.5; the convoy fight, the flask fork, Drazi regard',()=>{
+  assert.notEqual(offer(world({resolved:[...before,'ch5-tragedy']}),'ch5-ragged-edge')?.eligible,true,'5.3 waits for 5.2');
+  const c=world({resolved:[...before,'ch5-tragedy','ch5-veil']});
   const row=offer(c,'ch5-ragged-edge');assert.ok(row.eligible,row.blockedReason);assert.equal(row.resident,'Michael Garibaldi');
-  assert.notEqual(offer(c,'ch5-movements')?.eligible,true,'5.3 waits for 5.2');
-  const late=world({resolved:[...before,'ch5-tragedy','ch5-movements']});assert.notEqual(offer(late,'ch5-ragged-edge')?.eligible,true,'a save past 5.3 never gets 5.2');
+  assert.notEqual(offer(c,'ch5-movements')?.eligible,true,'5.5 waits for the missions before it');
+  const late=world({resolved:[...before,'ch5-tragedy','ch5-veil','ch5-movements']});assert.notEqual(offer(late,'ch5-ragged-edge')?.eligible,true,'a save past 5.5 never gets 5.3');
   assert.ok(accept(c,'ch5-ragged-edge'),c.state.notice);
-  const {run,visited,voices}=play(c,{flask:'keep'});
-  assert.equal(run.stage,'success');assert.deepEqual(visited,['raids','zagros','witness','convoy','raid','flask','home','thanks']);
+  const {run,visited,voices}=play(c,{flask:'keep'},waited);
+  assert.equal(run.stage,'success');assert.deepEqual(visited,['raids','zagros','witness','signal','back','button','convoy','raid','home','flask','thanks']);
   assert.equal(c.state.flags['ch5.flask'],'kept');assert.equal(c.state.flags['ch5.convoy'],'clean');
-  assert.equal(run.groups.dark?.ids.length,1,'the dark ship was there');assert.ok(voices.thanks.some(text=>/your secret too/.test(text)));
+  assert.equal(run.groups.dark?.ids.length,1,'the dark ship was there');assert.ok(voices.thanks.some(text=>/I’m handling it/.test(text)));
   assert.deepEqual(run.pullChoices.map(row=>row.side),['ambition']);
-  const t2=world({resolved:[...before,'ch5-tragedy']});assert.ok(accept(t2,'ch5-ragged-edge'));
-  assert.equal(play(t2,{flask:'tell'}).run.stage,'success');assert.equal(t2.state.flags['ch5.flask'],'told');
+  const t2=world({resolved:[...before,'ch5-tragedy','ch5-veil']});assert.ok(accept(t2,'ch5-ragged-edge'));
+  assert.equal(play(t2,{flask:'tell'},waited).run.stage,'success');assert.equal(t2.state.flags['ch5.flask'],'told');
   // Losing Green Ninth fails the run.
-  const f=world({resolved:[...before,'ch5-tragedy']});assert.ok(accept(f,'ch5-ragged-edge'));
-  const lost=play(f,{},{raid:run=>{for(const ship of findMissionEntities(f.region,run,'freighter')){ship.hull=0;ship.destroyed=true;}}});
+  const f=world({resolved:[...before,'ch5-tragedy','ch5-veil']});assert.ok(accept(f,'ch5-ragged-edge'));
+  const lost=play(f,{},{...waited,raid:run=>{for(const ship of findMissionEntities(f.region,run,'freighter')){ship.hull=0;ship.destroyed=true;}}});
   assert.equal(lost.run.stage,'failure');assert.ok(lost.visited.includes('lost'));assert.equal(f.state.flags['ch5.flask'],undefined);
 });
 
-for(const reason of ['late','scattered'])test('5.2 '+reason+' leaves Green Ninth alive in the failure report',()=>{
-  const c=world({resolved:[...before,'ch5-tragedy']});assert.ok(accept(c,'ch5-ragged-edge'));
-  const {run,visited}=play(c,{},{raid:run=>{
+for(const reason of ['late','scattered'])test('5.3 '+reason+' leaves Green Ninth alive in the failure report',()=>{
+  const c=world({resolved:[...before,'ch5-tragedy','ch5-veil']});assert.ok(accept(c,'ch5-ragged-edge'));
+  const {run,visited}=play(c,{},{...waited,raid:run=>{
     if(reason==='late')run.elapsed=421;
     else for(const group of ['rangers','freighter'])for(const ship of findMissionEntities(c.region,run,group)){
       ship.shield=0;ship.hull=1;
@@ -338,41 +364,91 @@ for(const reason of ['late','scattered'])test('5.2 '+reason+' leaves Green Ninth
   assert.doesNotMatch(def('ch5-ragged-edge').nodes[reason].text,/forty|breaks up/);
 });
 
-test('5.3 Movements of Fire and Shadow: Garibaldi offers it after 5.2; the pod and the registry set their flags; Vir lands',()=>{
-  const c=world({resolved:[...before,'ch5-tragedy','ch5-ragged-edge']});
-  const row=offer(c,'ch5-movements');assert.ok(row.eligible,row.blockedReason);assert.equal(row.resident,'Michael Garibaldi');
+const before55=[...before,'ch5-tragedy','ch5-veil','ch5-ragged-edge','ch5-no-answer'];
+test('5.5 Movements of Fire and Shadow: Vir offers it after 5.4; both forks set their flags, and both answers fly out',()=>{
+  const c=world({resolved:before55,flags:{'ch5.flask':'kept'}});
+  const row=offer(c,'ch5-movements');assert.ok(row.eligible,row.blockedReason);assert.equal(row.resident,'Vir Cotto');
   assert.ok(accept(c,'ch5-movements'),c.state.notice);
-  const {run,visited}=play(c,{pod:'inquiry',fall:'registry'},{blockade:run=>{
-    const active=missionSystemView(c.region,c.pilot,missionDefinitions).active;
-    assert.equal(active.systemId,'centauri_prime');
-    assert.equal(active.music,'tension');
-    achieve(c,run,run.definitionSnapshot.nodes.blockade.objective);
-  }});
-  assert.equal(run.stage,'success');assert.deepEqual(visited,['raids','hunt','pod','approach','blockade','landing','fall','registry']);
+  const {run,visited}=play(c,{pod:'inquiry',fall:'registry'});
+  assert.equal(run.stage,'success',visited.join(' '));
+  assert.deepEqual(visited,['raids','passage','denied','yard','aboard','hunt','desk','carry','pod','approach','lift','landing','fall','liftoff','registry']);
   assert.equal(c.state.flags['ch5.pod'],'inquiry');assert.equal(c.state.flags['ch5.restitution'],'public');assert.equal(c.state.flags['ch5.remnant'],undefined);
-  assert.ok(findMissionEntities(c.region,run,'alliance').length===4,'the Narn and Drazi blockade holds orbit');
+  assert.equal(c.state.flags['ch5.palace'],'burning','the palace court burns');
   assert.equal(c.pilot.account.missionResult.items.length,1,'a Unique auxiliary component');
-  const b=world({resolved:[...before,'ch5-tragedy','ch5-ragged-edge'],flags:{'ch4.patronAnswer':'obeyed','ch3.patronRoute':'delivered','ch4.longNight':'fee'}});
+  const b=world({resolved:before55,flags:{'ch5.flask':'told','ch4.patronAnswer':'obeyed','ch3.patronRoute':'delivered','ch4.longNight':'fee'}});
   assert.ok(accept(b,'ch5-movements'));
   const family=play(b,{pod:'varo',fall:'family'});
-  assert.equal(family.run.stage,'success');assert.ok(family.visited.includes('liftoff')&&family.visited.includes('settled'));
-  assert.equal(b.state.flags['ch5.restitution'],'family');assert.equal(b.state.flags['ch5.pod'],'varo');assert.equal(b.state.flags['ch5.remnant'],true,'a former Shadow-sworn pilot is greeted at the port');
-  assert.ok(family.voices.fall.some(text=>/hooded figure/.test(text))&&family.voices.fall.some(text=>/flying out of here/.test(text)));
-  assert.ok(family.voices.settled.some(text=>/old toys/.test(text)),'Sorel lived and writes');
+  assert.equal(family.run.stage,'success');assert.ok(family.visited.includes('deskTold')&&!family.visited.includes('desk'),'somebody answers the desk');
+  assert.deepEqual(family.visited.slice(-3),['fall','liftoff','settled']);
+  assert.equal(b.state.flags['ch5.restitution'],'family');assert.equal(b.state.flags['ch5.pod'],'varo');assert.equal(b.state.flags['ch5.remnant'],true,'a former Shadow-sworn pilot is greeted at the court');
+  // One voice for the lieutenant, one for the family ships, one from the court: Vasca speaks before the hooded figure.
+  assert.ok(family.voices.fall.some(text=>/running from here/.test(text))&&!family.voices.fall.some(text=>/hooded figure/.test(text)));assert.equal(family.voices.fall.length,3);
+  assert.ok(family.voices.settled.some(text=>/still using their tools/.test(text)),'Sorel lived and writes');
   assert.ok(b.pilot.account.credits>c.pilot.account.credits,'the ambition forks pay');
 });
 
-test('5.3 the courier breaking up or jumping out fails the hunt',()=>{
-  const c=world({resolved:[...before,'ch5-tragedy','ch5-ragged-edge']});assert.ok(accept(c,'ch5-movements'));
-  const {run,visited}=play(c,{},{hunt:run=>{for(const ship of findMissionEntities(c.region,run,'writ')){ship.hull=0;ship.destroyed=true;}}});
-  assert.equal(run.stage,'failure');assert.ok(visited.includes('escaped'));assert.equal(c.state.flags['ch5.pod'],undefined);
-  // Left alone, the courier flies through the gate. Only a gate receipt proves that exit.
-  const d=world({resolved:[...before,'ch5-tragedy','ch5-ragged-edge']});assert.ok(accept(d,'ch5-movements'));
-  const left=play(d,{},{hunt:run=>{for(let t=0;t<400&&run.node==='hunt';t+=.5)advanceMissionSystem(d.region,.5,missionDefinitions);}});
-  assert.equal(left.run.stage,'failure');assert.ok(left.visited.includes('escaped'),'the courier departed');
+test('5.5 an unanswered call costs the Rangers\u2019 trust, an answered one brings a White Star, and without the 5.3 choice neither happens',()=>{
+  const outcome=flask=>{const c=world({resolved:before55,flags:flask?{'ch5.flask':flask}:{}});assert.ok(accept(c,'ch5-movements'));
+    const {run,visited}=play(c,{},{},'pod'),loss=(run.members[0].reputation??[]).filter(row=>row.faction==='ranger');
+    return {visited,loss:loss.reduce((sum,row)=>sum+row.amount,0),why:loss.map(row=>row.reason).join(' ')};};
+  const kept=outcome('kept'),told=outcome('told'),unset=outcome();
+  assert.ok(kept.loss<0);assert.ok(kept.visited.includes('desk'));
+  assert.equal(told.loss,0);assert.ok(told.visited.includes('deskTold')&&!told.visited.includes('desk'));
+  assert.equal(unset.loss,0);assert.ok(unset.visited.includes('desk')&&!unset.visited.includes('deskTold'));
+  const groups=id=>JSON.stringify(def('ch5-movements').nodes[id]);
+  assert.ok(groups('deskTold').includes('white-star')&&!groups('desk').includes('white-star'),'the White Star comes only when somebody answers');
+  assert.match(groups('desk'),/too drunk to answer a call/);
 });
 
-test('5.4 The Fall of Centauri Prime: Sheridan offers it after 5.3; the battle, the crowning, then the coda in order; no flags read safely',()=>{
+test('5.5 Garibaldi speaks to a pilot who was at the Delta Pavonis gate, by what they did in 5.4, and never more than three voices are heard',()=>{
+  const heard=flags=>{const c=world({resolved:before55,flags:{'ch5.convoy':'clean','ch1.raiderLog':'londo',...flags}});assert.ok(accept(c,'ch5-movements'));
+    return (missionSystemView(c.region,c.pilot,missionDefinitions).active.voices??[]).map(voice=>voice.speaker+': '+voice.text);};
+  const at=lines=>lines.filter(line=>line.startsWith('Garibaldi'));
+  for(const gate of ['medlab','home']){
+    const kept=heard({'ch5.gatePods':gate,'ch5.flask':'kept'}),told=heard({'ch5.gatePods':gate,'ch5.flask':'told'});
+    assert.equal(at(kept).length,1);assert.match(at(kept)[0],/Did you hear it ring/);
+    assert.equal(at(told).length,1);assert.match(at(told)[0],/Zack says you were at Delta Pavonis/);
+    assert.ok(kept.length<=3&&told.length<=3,'three voices at most');
+  }
+  for(const flask of ['kept','told',undefined]){const skipped=heard({'ch5.flask':flask});assert.equal(at(skipped).length,0,'No Answer skipped');assert.ok(skipped.length<=3);}
+  assert.equal(at(heard({'ch5.gatePods':'home'})).length,0,'no 5.4 choice');
+});
+
+test('5.5 the ship breaking up or leaving by the gate fails the hunt, each with its own end',()=>{
+  const c=world({resolved:before55});assert.ok(accept(c,'ch5-movements'));
+  const {run,visited}=play(c,{},{hunt:run=>{for(const ship of findMissionEntities(c.region,run,'writ')){ship.hull=0;ship.destroyed=true;}}});
+  assert.equal(run.stage,'failure');assert.ok(visited.includes('broken')&&!visited.includes('escaped'));assert.equal(c.state.flags['ch5.pod'],undefined);
+  assert.match(run.epilogue,/destroyed before anyone else/);
+  const d=world({resolved:before55});assert.ok(accept(d,'ch5-movements'));
+  const left=play(d,{},{hunt:run=>{for(let t=0;t<400&&run.node==='hunt';t+=.5)advanceMissionSystem(d.region,.5,missionDefinitions);}});
+  assert.equal(left.run.stage,'failure');assert.ok(left.visited.includes('escaped'),'without a shot fired at her she leaves by the gate');assert.match(left.run.epilogue,/ship got away/);
+});
+
+test('5.5 the fleets come sooner for a pilot who sold the column log, and the grid is off before the first shot',()=>{
+  const arrival=log=>{const c=world({resolved:before55,flags:log?{'ch5.columnLog':log}:{}});assert.ok(accept(c,'ch5-movements'));
+    const {run}=play(c,{},{},'lift');let came=null,first=null;
+    for(let t=0;t<60&&run.node==='lift';t+=.5){if(came===null&&findMissionEntities(c.region,run,'narn-1').length)came=t;
+      if(first===null&&Array.isArray(run.bombard)&&run.bombard.some(order=>order.aims))first=run.bombard.find(order=>order.group==='narn-1').aims[0];advanceMissionSystem(c.region,.5,missionDefinitions);}
+    assert.ok(Object.keys(run.eventTimes).some(key=>/grid$/.test(key)));assert.ok(first,'the cruisers fire on the ground');return {came,away:Math.hypot(...first)};};
+  const sold=arrival('nakesh'),kept=arrival(null);assert.ok(sold.came<kept.came);assert.ok(sold.away>kept.away+800,'and on the shipyards first');
+});
+test('every step that is flown says in one line what to do',()=>{
+  for(const id of ['ch5-movements','ch5-fall'])for(const [key,node] of Object.entries(def(id).nodes)){
+    if(node.objective.type==='choice')continue;
+    assert.ok(node.instruction,id+' '+key);
+  }
+});
+test('Movements follows No Answer, and no save is left without a way to it',()=>{
+  const at=resolved=>world({resolved:[...before,'ch5-tragedy',...resolved]});
+  const waiting=at(['ch5-ragged-edge']);assert.notEqual(offer(waiting,'ch5-movements')?.eligible,true);assert.equal(offer(waiting,'ch5-no-answer')?.eligible,true,'No Answer is open');
+  assert.equal(offer(at(['ch5-ragged-edge','ch5-no-answer']),'ch5-movements')?.eligible,true);
+  // The rule No Answer closes on is that Movements is over: nothing else may take it off the board first.
+  const {requirements}=def('ch5-no-answer');assert.deepEqual(requirements.resolved,['ch5-ragged-edge']);assert.deepEqual(requirements.when,{not:{resolved:'ch5-movements'}});
+  // A save that has Movements under way already keeps its run, and one that finished it goes on to the finale.
+  assert.equal(offer(at(['ch5-ragged-edge','ch5-movements']),'ch5-fall')?.eligible,true);
+});
+
+test('5.6 The Fall of Centauri Prime: Sheridan offers it after 5.5; the battle, the crowning, then the coda in order; no flags read safely',()=>{
   const c=world({resolved:[...before,'ch5-tragedy','ch5-ragged-edge','ch5-movements']});
   assert.notEqual(offer(c,'ch5-objects-at-rest')?.eligible,true,'Objects at Rest is retired');
   const row=offer(c,'ch5-fall');assert.ok(row.eligible,row.blockedReason);assert.equal(row.resident,'John Sheridan');
@@ -383,63 +459,39 @@ test('5.4 The Fall of Centauri Prime: Sheridan offers it after 5.3; the battle, 
     advanceMissionSystem(c.region,.05,missionDefinitions);
     assert.equal(run.node,'crowning','the descent still completes at the corridor');
     assert.ok(!flagship.missionDeparted,'the President’s ship does not have to jump before launching the shuttle');
-  },escort:run=>{
-    const [ship]=findMissionEntities(c.region,run,'whitestar');
-    const gate=c.region.get('epsilon').gate;
-    move(c,c.pilot,'epsilon',{position:[ship.x,ship.y,ship.z]});
-    const rangers=findMissionEntities(c.region,run,'rangers');
-    assert.equal(rangers.length,2);
-    // Coarse half-second steps can hop through a parked escort. Exercise real flight cadence.
-    for(let i=0;i<3000&&!ship.missionVortex;i++)advanceMissionSystem(c.region,1/30,missionDefinitions);
-    for(const ranger of rangers)assert.ok(Math.hypot(ranger.x-ship.x,ranger.y-ship.y,ranger.z-ship.z)<1000,'the Rangers stay with the President to the jump');
-    assert.equal(run.node,'escort','opening a jump point does not yet complete the escort');
-    assert.equal(run.groups['honour-wing'].config.returnPortId,'station');
-    assert.equal(ship.missionVortex?.kind,'depart');
-    assert.equal(ship.missionGateRun,undefined);
-    assert.ok(Math.abs(gateLocal(gate,ship).x)>1000,'the aperture opens clear of the gate lane');
-    assert.ok(run.eventTimes['escort:small']>=64,'the last farewell hail plays before the ship leaves');
-    const before=[ship.x,ship.y,ship.z];
-    advanceMissionSystem(c.region,2,missionDefinitions);
-    assert.notDeepEqual([ship.x,ship.y,ship.z],before);
-    assert.equal(run.node,'escort','the objective stays active while the President crosses');
-    advanceMissionSystem(c.region,1.1,missionDefinitions);
-    assert.equal(run.node,'return');
-    assert.ok(ship.missionDeparted&&ship.despawned,'crossing completes the escort');
   }});
   assert.equal(run.stage,'success');
-  assert.deepEqual(visited,['muster','conduct','approach','line','descent','crowning','months','departures','farewell','escort','return','pageStart','pageStartMore','pageWar','pageWarMore','pageRoad','pageRoadMore','pageAsked','pageAskedMore','pageYear','pageYearMore','pageDead','pageDeadMore','forward','frame2262','frameCoriana','frameStation','frameLast']);
-  for(const node of ['pageStart','pageStartMore','pageWar','pageWarMore','pageRoad','pageRoadMore','pageAsked','pageAskedMore','pageYear','pageDead','pageDeadMore','frameCoriana'])
-    assert.deepEqual(voices[node],[],node+' shows its page alone when nothing it reads was set');
+  assert.deepEqual(visited,['muster','conduct','approach','line','standoff','silence','descent','crowning','months','departures','farewell','escort','crossing','return','slate','forward','frame2262']);
+  assert.deepEqual(slate(c.state).sort(),['gkar-gone','marcus','you'],'only what everyone reads when nothing it asks about was set');
+  assert.ok(c.pilot.account.keptPages?.some(page=>page.id==='delenns-slate'),'the slate is kept in the Journal');
   assert.equal(c.state.flags['canon.londoEmperor'],true);assert.equal(c.state.flags['canon.centauriWithdrawn'],true);assert.equal(c.state.flags['ch5.conduct'],'rangers');
-  assert.ok(voices.pageYearMore.some(text=>/the Emperor/.test(text))&&voices.frame2262.some(text=>/border is closed/.test(text)),'the coda reads the crowning');
+  assert.ok(voices.frame2262.some(text=>/border is closed/.test(text)),'the coda reads the crowning');
   assert.equal(run.groups.wingmate?.ids.length,1,'Delenn’s wingmate flies with you');
   assert.deepEqual(run.pullChoices.map(row=>row.side),['order','order']);
-  assert.ok(voices.frameStation.some(text=>/White Star is in the line/.test(text)));assert.ok(voices.frameLast.some(text=>/both questions/.test(text)),'no lean: the mixed closing line');
   assert.equal(c.state.flags['ch5.forward'],'who');assert.equal(rangerQualified(c.pilot.account),true,'Delenn’s commission: the White Star');
   assert.equal(licenseLevel(c.pilot.account,'minbar'),4);
 });
 
-test('5.4 the coda reads the whole campaign; the court pays; "What I want" pays and licenses the Nial',()=>{
+test('5.6 the coda reads the whole campaign; the court pays; "What I want" is an order for a warship and licenses the Nial',()=>{
   const flags={'ch5.flask':'kept','ch4.darkness':'franklin','ch1.report':'company','ch1.ionaRegistered':false,'ch4.testimony':'full','ch4.coopSurvivors':'half','ch5.restitution':'family','ch4.longNight':'council',
     'side.kindness':'kept','side.foundry':'shortage','side.pier':'held','ch3.patronRoute':'delivered','ch5.sera':'hidden','ch5.remnant':true,'side.remembrance':'sold','ch5.byron':'dossier','ch3.lastLightLost':true,'ch4.coriana':'stood','side.body':'rite'};
   const c=world({flags,pull:{order:2,ambition:30}});const start=c.pilot.account.credits;
   assert.ok(accept(c,'ch5-fall'));
   const {run,voices}=play(c,{conduct:'court',forward:'want'});assert.equal(run.stage,'success');
   const has=(node,pattern)=>assert.ok(voices[node].some(text=>pattern.test(text)),node+' shows '+pattern);
-  has('farewell',/Entil’Zha/);has('pageStart',/never forgot whose name/);has('pageStartMore',/hard way/);has('pageStartMore',/own name/);
-  has('pageWar',/Not all of them/);has('pageWarMore',/paid quietly/);has('pageWarMore',/three days/);
-  has('pageRoad',/Kept the letter/);has('pageRoadMore',/shortage/);has('pageRoadMore',/cutter story/);
-  has('pageAsked',/Ordinary ones/);has('pageAsked',/unsigned/);has('pageAskedMore',/name they picked/);has('pageAskedMore',/hood/);
-  has('departures',/small ones/);has('crowning',/palace remembers/);has('pageYear',/chose Byron/);has('pageYearMore',/looked at you once/);has('pageYearMore',/palace still has your name/);
-  has('pageDead',/written it back in/);has('pageDead',/somewhere the Corps can’t reach/);has('pageDeadMore',/Gorash gate/);
-  has('frame2262',/company’s version/);has('frameCoriana',/somewhere else that day/);has('frameStation',/own hull/);has('frameLast',/what you want/);
+  const page=slate(c.state);
+  for(const id of ['jessa-none','iona-free','rusk-told','edda-kept','oren-shortage','joss-held','hadrik','last-light','mine-half','harin-council','spine-free','byron-crystal','runaway-hidden','vestara-quiet','varo','unsigned','palace','garibaldi-kept','list-missing','you'])assert.ok(page.includes(id),'the slate names '+id);
+  has('departures',/five hundred I paid you/);has('crowning',/palace remembers/);
+  has('frame2262',/company’s version/);
   assert.equal(c.state.flags['ch5.forward'],'want');assert.equal(rangerQualified(c.pilot.account),false);
-  assert.equal(licenseLevel(c.pilot.account,'minbar'),4,'the Nial licence');assert.ok(c.pilot.account.credits>=start+1500+500,'the purse and the court’s fee');
+  assert.equal(licenseLevel(c.pilot.account,'minbar'),4,'the Nial licence');assert.ok(c.pilot.account.credits>=start+1500+150,'the purse and the court’s fee');
   assert.equal(run.groups.wingmate?.ids.length??0,0,'no Ranger wingmate under the court’s conduct');
+  const order=[...(c.pilot.account.items??[]),...(c.pilot.account.locker?.items??[]),...Object.values(c.pilot.account.lockers??{}).flat(),...(c.pilot.account.rewardLedger?.pending??[]).map(row=>row.item)].find(item=>item?.choice?.change);
+  assert.equal(order?.choice.maxValueCr,7200,'the order is waiting for the pilot');
 });
 
-test('5.4 reads every 5.2 outcome: Green Ninth’s escort flies only for a clean convoy, and the flask line follows told or kept',()=>{
-  const cases=[[{'ch5.convoy':'clean','ch5.flask':'told'},1,/keep the lights on/],[{'ch5.convoy':'close','ch5.flask':'kept'},0,/mind the store/],
+test('5.6 reads every 5.3 outcome: Green Ninth’s escort flies only for a clean convoy, and the flask line follows told or kept',()=>{
+  const cases=[[{'ch5.convoy':'clean','ch5.flask':'told'},1,/you were right to/],[{'ch5.convoy':'close','ch5.flask':'kept'},0,/mind the store/],
     ...['lost','late','scattered'].map(result=>[{'ch5.convoy':result},0,null])];
   for(const [flags,ninth,line] of cases){
     const c=world({flags});assert.ok(accept(c,'ch5-fall'),c.state.notice);let escort=null;
@@ -447,11 +499,31 @@ test('5.4 reads every 5.2 outcome: Green Ninth’s escort flies only for a clean
     const label=JSON.stringify(flags);
     assert.equal(run.stage,'success',label);assert.equal(escort,ninth,label+': Green Ninth’s escort');
     if(line)assert.ok(voices.muster.some(text=>line.test(text)),label+': muster shows the flask line');
-    else assert.ok(!voices.muster.some(text=>/keep the lights on|mind the store/.test(text)),label+': no flask line without the fork');
+    else assert.ok(!voices.muster.some(text=>/you were right to|mind the store/.test(text)),label+': no flask line without the fork');
   }
 });
 
-test('5.4 a save that finished the campaign as Objects at Rest replays the battle and ends at the crowning, without the coda',()=>{
+test('5.6 reads the 5.5 pod: Varo’s crew flies with the pilot, or the inquiry shuts the first wing off once',()=>{
+  for(const pod of ['varo','inquiry',undefined]){
+    const c=world({flags:pod?{'ch5.pod':pod}:{}});assert.ok(accept(c,'ch5-fall'),c.state.notice);
+    let seen=false;
+    play(c,{conduct:'rangers',forward:'who'},{line:run=>{
+      seen=true;
+      assert.equal(findMissionEntities(c.region,run,'senn').length,pod==='varo'?1:0,pod);
+      const first=findMissionEntities(c.region,run,'drones'),later=findMissionEntities(c.region,run,'drones2');
+      assert.ok(first.length&&first.every(ship=>!ship.disabled));
+      run.elapsed=Math.max(run.elapsed,32);advanceMissionSystem(c.region,.05,missionDefinitions);
+      assert.equal(first.every(ship=>ship.disabled),pod==='inquiry',pod);
+      assert.ok(later.every(ship=>!ship.disabled),'the later wings keep flying');
+      const [lead]=findMissionEntities(c.region,run,'drone-lead');
+      assert.ok(lead.sectorGuard&&!lead.disabled,'the lead fighter is left for the pilots');
+      achieve(c,run,run.definitionSnapshot.nodes.line.objective);
+    }});
+    assert.ok(seen);
+  }
+});
+
+test('5.6 a save that finished the campaign as Objects at Rest replays the battle and ends at the crowning, without the coda',()=>{
   const c=world({resolved:[...before,'ch5-tragedy','ch5-movements','ch5-objects-at-rest'],flags:{'ch5.forward':'who'}});
   const row=offer(c,'ch5-fall');assert.ok(row.eligible,row.blockedReason);assert.ok(accept(c,'ch5-fall'));
   const {run,visited}=play(c);
@@ -460,7 +532,7 @@ test('5.4 a save that finished the campaign as Objects at Rest replays the battl
   const f=world();assert.ok(accept(f,'ch5-fall'));const purse=f.pilot.account.credits;
   const lost=play(f,{},{line:run=>{run.wardStrain={flagship:1e6};}});
   assert.equal(lost.run.stage,'success');assert.ok(lost.visited.includes('broken'));assert.ok(!lost.visited.includes('crowning'));
-  assert.equal(lost.visited.at(-1),'frameLast','the coda still ends the campaign');assert.ok(f.state.flags['ch5.forward'],'the last fork is still asked');
+  assert.equal(lost.visited.at(-1),'frame2262','the coda still ends the campaign');assert.ok(f.state.flags['ch5.forward'],'the last fork is still asked');
   assert.equal(f.state.flags['canon.londoEmperor'],true);assert.equal(f.state.flags['ch5.lineBroken'],true);
   assert.ok(f.pilot.account.credits<purse+1500,'a broken line pays less than the full purse');
 });
@@ -501,4 +573,33 @@ test('A place at the remembrance: Leth Oran offers it in 2262 only; the list kee
   const c=world({resolved:[...before,'ch5-tragedy']});assert.ok(accept(c,'side-remembrance'));
   const {run,visited}=play(c,{},{return:()=>{delete c.pilot.account.missionCargo;}});
   assert.equal(run.stage,'failure');assert.ok(visited.includes('lost'));
+});
+
+// What the live missions write, so a line that waits for a value nobody writes any more shows up.
+const flagsWritten=()=>{const out=new Map(),add=(k,v)=>(out.get(k)??out.set(k,new Set()).get(k)).add(v);
+  const walk=v=>{if(!v||typeof v!=='object')return;if(v.type==='flag')add(v.key,v.value);for(const x of Object.values(v))walk(x);};
+  for(const d of missionDefinitions)if(!d.retired)walk(d.nodes);return out;};
+test('5.6 every remembered line can still play in a new campaign, and a save with the older answers keeps its own',()=>{
+  const written=flagsWritten();
+  const possible=when=>!when||(when.any?when.any.some(possible):when.all?when.all.every(possible):when.not?true:
+    when.flag===undefined||when.equals===undefined||when.equals===false||!!written.get(when.flag)?.has(when.equals));
+  for(const id of ['ch5-fall','ch5-objects-at-rest'])for(const [name,node] of Object.entries(def(id).nodes))for(const voice of node.voices??[])
+    assert.ok(possible(voice.when),id+'/'+name+': '+voice.text);
+  for(const entry of def('ch5-fall').nodes.slate.page.entries)assert.ok(possible(entry.when),'slate: '+entry.id);
+  const [coriana]=def('sleeping-in-light').apart.pages;
+  const lines=(node,flags)=>node.voices.filter(v=>testMissionPredicate(v.when,{flags,resolved:[],completed:[]},{})).map(v=>v.speaker+': '+v.text);
+  for(const [flags,wanted] of [[{'ch1.ruskHidden':true},{'ch4.testimony':'full'}],[{'ch1.ruskHidden':false},{'ch4.testimony':'sanitized'}]]){
+    const rusk=flags=>slate({flags}).filter(id=>/rusk/.test(id)),now=rusk(flags),old=rusk(wanted);
+    assert.equal(now.length,1);assert.deepEqual(now,old);
+  }
+  // The testimony is the later answer, so it decides when a save has both.
+  assert.deepEqual(slate({flags:{'ch1.ruskHidden':false,'ch4.testimony':'full'}}),slate({flags:{'ch4.testimony':'full'}}));
+  for(const answer of ['close','center','vorlonFlank','shadowFlank','bounty','stayed','line','stood','wrecks'])assert.equal(lines(coriana,{'ch4.coriana':answer}).length,1,answer);
+});
+
+test('5.6 turning a page is not listed as something the pilot chose',()=>{
+  const c=world();assert.ok(accept(c,'ch5-fall'));play(c,{conduct:'rangers',forward:'who'});
+  const {choices}=c.pilot.account.missionResult;
+  assert.ok(choices.length>=2,'the real answers stay');
+  assert.ok(!choices.some(row=>/Turn the page|^Continue$/.test(row.label??row.text??row)),JSON.stringify(choices));
 });

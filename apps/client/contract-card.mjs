@@ -33,11 +33,11 @@ export function routeLine(steps=[]){
   return parts.join(' · ');
 }
 
-const KIND={convoy:'Escort',intercept:'Intercept',delivery:'Delivery',supply:'Supply',observation:'Survey',strike:'Strike',favour:'Favour',recovery:'Recovery'};
+const KIND={convoy:'Escort',intercept:'Intercept',delivery:'Delivery',supply:'Supply',observation:'Survey',strike:'Strike',favour:'Favour',recovery:'Recovery',operation:'Operation'};
 // "Escort · 1 jump · Level 14": the kind of work, the distance and the level; "No combat" only when nothing will shoot at you.
 export function contractMeta(contract,template=''){
-  const jumps=contract.jumps?contract.jumps+(contract.jumps===1?' jump':' jumps'):'No jump';
-  return [KIND[template]||'Contract',jumps,contract.threat?'Level '+contract.level:'No combat'].join(' · ');
+  const jumps=contract.jumps?contract.jumps+(contract.jumps===1?' jump':' jumps'):template==='supply'?'':'No jump';// a supply order's goods are somewhere else: "No jump" would mislead
+  return [KIND[template]||'Contract',jumps,contract.threat?'Level '+contract.level:quietTag(contract)].filter(Boolean).join(' · ');
 }
 // The generated default ("Light opposition") says nothing, so only a real route risk is shown.
 export const routeRisk=contract=>contract?.risk&&contract.risk!=='Light opposition'?contract.risk:'';
@@ -57,6 +57,10 @@ export function boardHead(info){
     +(info.done?' · '+info.done+' contract'+(info.done===1?'':'s')+' finished for this issuer':'');
 }
 
+// A job without a fight of its own. In a war zone the way there is not peaceful, so the tag doesn't promise that.
+export const quietTag=contract=>contract.war>0?'No fight in the job':'No combat';
+export const warLine=contract=>'War level '+contract.war+' in the area: '+(contract.threat?'the level, pay and opposition are raised.':
+  'the pay is raised. The job itself has no fight in it, but warships hunt on the way and may attack you.');
 export const payOf=row=>Number.isFinite(row.rewards?.credits)?row.rewards.credits.toLocaleString('en-US')+' cr':'';
 // The plate for a row's template ('' for none: the list shows a plain tile and the detail no banner).
 export const plateOf=row=>contractArtFile(missionArt,contractTemplateOf(row.id));
@@ -94,7 +98,7 @@ export function renderContractDetail(root,row,{actionButton,disclosure,reward,co
   note('Route risk',risk);
   if(risks.length)note('Risks',risks.join(' · '),'mission-risk');
   if(contract.effect)el(details,'p',contract.effect);
-  if(contract.war>0)el(details,'p','War level '+contract.war+' in the area: the level, pay and opposition are raised.');
+  if(contract.war>0)el(details,'p',warLine(contract));
   if(!brief&&row.stakes)el(details,'p',row.stakes,'mission-risk');
   collection(details);
   // The action bar never scrolls away.
@@ -103,7 +107,7 @@ export function renderContractDetail(root,row,{actionButton,disclosure,reward,co
   el(pay,'strong',payOf(row)||'Paid on completion','contract-card-pay');
   const gear=row.rewards?.possibleGear??contract.possibleGear;
   // The first tier only: every chance is in the reward line under More detail.
-  if(gear){const [first,...better]=String(gear).split(', ');const g=el(pay,'span','Possible gear: '+first+(better.length?' or better':''),'contract-card-gear');g.title='Possible gear: '+gear;}
+  if(gear){const [first,...better]=String(gear).split(', ');const label=contract.gearCertain?'Certain gear: ':'Possible gear: ',g=el(pay,'span',label+first+(better.length?' or better':''),'contract-card-gear');g.title=label+gear;}
   const controls=el(bar,'div',undefined,'contract-card-deal');
   // The level picker (owner 2026-12-05): any level from 1 to the pilot's own; only a contract flown at the current level moves the ladder.
   if(pickLevel&&contract.threat&&contract.max>contract.min){

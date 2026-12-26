@@ -263,3 +263,15 @@ test('Quiet Ash takes only its new local berth after transit, and prior gate evi
     assert.deepEqual(record.outcomes[ship.id].exit,home?{kind:'dock',target:'wayfarer-port'}:{kind:'gate'});
   }
 });
+
+test('a group listed in `stays` remains until that step is over; without it the group goes home at once',()=>{
+  for(const stays of [true,false]){
+    const {region,run,spawn,battle}=scene('ch3-shadow-dancing','coverCivilians');
+    const [ship]=spawn(battle.enter.find(effect=>effect.group==='civilian-screen'));
+    const definition={nodes:{fight:{objective:{type:'wait',seconds:1},onSuccess:'talk'},talk:{objective:{type:'wait',seconds:1},onSuccess:'home',...(stays&&{stays:['civilian-screen']})},home:{objective:{type:'wait',seconds:1}}}};
+    run.definitionSnapshot=definition;
+    for(const node of ['fight','talk']){run.node=node;releaseSpentMissionGroups(region,run,definition);if(stays)assert.ok(!ship.missionRetiring,'still there in '+node);}
+    run.node='home';releaseSpentMissionGroups(region,run,definition);
+    assert.ok(ship.missionRetiring);
+  }
+});

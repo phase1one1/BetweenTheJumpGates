@@ -8,6 +8,7 @@ import {fleetWeapons} from './fleet-roster.mjs';
 import {addPilot,createWorld,tick} from './flight.mjs';
 import {gatePoint} from './gate-frame.mjs';
 import {gateExitDistance} from './jump-timing.mjs';
+import {routeMusterActive} from './route-battle-state.mjs';
 import {routeClashPair,routeScene} from './route-clashes.mjs';
 import {seedSimRandom} from './sim-random.mjs';
 import {worldRegions} from './world-region.mjs';
@@ -134,6 +135,12 @@ test('all chapter scenes have distinct context for an escort hit heard by a near
     const {world,pilot,waves}=openBattle(scene);
     const attacker=waves.find(wave=>wave.faction===routeScene(scene.id).a).members[0];
     const escort=waves.find(wave=>wave.faction!==attacker.fleetFaction).members[0];
+    // Far off, the two sides only trade fire: combat radio starts once a pilot is close.
+    if(routeMusterActive(world)){
+      Object.assign(pilot,{x:escort.x,y:escort.y+400,z:escort.z});
+      tick(world,frame);
+      assert.equal(routeMusterActive(world),false,scene.id);
+    }
     const region=worldRegions.get(world);
     region.clock=()=>pilot.encounterHail.expiresAt-14000;
     assert.equal(missionHailsFor(region,pilot).length,1);

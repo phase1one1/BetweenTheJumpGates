@@ -5,6 +5,7 @@ import {stampWorldWar,opposingFactions} from './faction-war.mjs';
 import {advanceClashes} from './fleet-ops.mjs';
 import {npcShipCount} from './fleet-roster.mjs';
 import {addPilot,createWorld,interactionPoint,removePilot,setInput,tick} from './flight.mjs';
+import {callGapSeconds} from './call-variety.mjs';
 import {advanceFrontierEncounters,noteGateArrival,releaseFrontierEncounter} from './frontier-encounters.mjs';
 import {gatePoint} from './gate-frame.mjs';
 import {flyUntilClear,placeAtSlot} from './gate-test-support.mjs';
@@ -126,7 +127,8 @@ test('Epsilon launch admits a single optional event and fits its combat and civi
   for(let i=0;i<40;i++){
     const run=takeoff(i+1),{world}=run;
     clearApproach(run);
-    advance(world,()=>((i+.5)/40));
+    let draws=0;
+    advance(world,()=>draws++===0?(i+.5)/40:i*.37%1);
     if(['abstract','live'].includes(world.clash.phase)){
       fights++;
       rows.add(world.clash.row);
@@ -142,7 +144,7 @@ test('Epsilon launch admits a single optional event and fits its combat and civi
     advance(world,noRoll);
   }
   assert.ok(fights>=6&&fights<=8,String(fights));
-  assert.equal(fights+events,30);
+  assert.equal(fights+events,18);
   assert.deepEqual([...rows].sort(),['epsilon-beam-intercept','epsilon-freight-rescue','epsilon-runner-intercept']);
   assert.deepEqual([...noncombat].sort(),['escort','inspection','recovery','smuggling']);
   t.diagnostic(`${fights} security actions and ${events} civilian calls across 40 clear takeoffs`);
@@ -176,15 +178,18 @@ test('seeded Epsilon launches respect the passage bands, faction neutrality and 
     const view=distressView(world,pilot);
     if(view?.family){families.add(view.family);examples[view.family]??=seed;}
   }
-  for(const [band,target] of Object.entries({security:.15,assistance:.35,customs:.15,commerce:.10,quiet:.25}))
+  for(const [band,target] of Object.entries({security:.15,assistance:.175,customs:.075,commerce:.05,quiet:.55}))
     assert.ok(Math.abs(counts[band]/visits-target)<.04,JSON.stringify(counts));
   assert.equal(families.size,9);
   t.diagnostic(JSON.stringify({counts,examples}));
 });
 
-test('quiet streak relief and repeated Customs draws share one passage budget',()=>{
-  const run=takeoff(9,2258),{world,pilot}=run;
-  const next=(roll,sample=0.27)=>{
+test('quiet visits stay quiet, and a pilot hears a new story before an old one',()=>{
+  const run=takeoff(9,2258),{world,pilot,region}=run;
+  let now=0;
+  region.clock=()=>now;
+  const next=(roll,sample=0.27,wait=callGapSeconds)=>{
+    now+=wait*1000;
     clearApproach(run);
     noteGateArrival(world,pilot);
     let calls=0;
@@ -197,13 +202,16 @@ test('quiet streak relief and repeated Customs draws share one passage budget',(
     pilot.docked=false;
     return event;
   };
-  assert.equal(next(.99),undefined);
-  assert.equal(next(.99),undefined);
-  assert.equal(next(.99).type,'distress');
-  assert.equal(next(.55).theme.id,'suspicious-shipment');
-  assert.equal(next(.55).theme.id,'customs');
-  assert.equal(next(.55).theme.id,'suspicious-shipment');
-  assert.equal(next(.3,.68).theme.id,'sealed-research');
+  for(let i=0;i<4;i++)assert.equal(next(.99)??undefined,undefined);
+  const family=event=>event.theme.family??event.theme.id;
+  const first=next(.35);
+  assert.equal(family(first),'suspicious-shipment');
+  assert.equal(next(.35,.27,callGapSeconds-1)??undefined,undefined,'too soon after the last call');
+  // The same draw again and again walks through every other story first.
+  const told=[family(first)];
+  for(let i=0;i<8;i++)told.push(family(next(.35)));
+  assert.equal(new Set(told).size,9,told.join());
+  assert.equal(family(next(.35)),told[0],'then the one heard longest ago');
 });
 
 test('a genuine Epsilon departure offers a new opportunity during the passage cooldown',()=>{
@@ -351,7 +359,7 @@ test('rejoined escort seats split the fee once and a pilot who abandoned the con
 });
 
 test('diplomatic passage confirms both jumps before paying the escort',t=>{
-  const {region,world,ship,event,pilot,hail}=civilianFlight(.90,.69);
+  const {region,world,ship,event,pilot,hail}=civilianFlight(.90,.42);
   const job=event.escort;
   assert.equal(event.theme.id,'diplomatic-passage');
   assert.equal(job.kind,'gate');
@@ -402,7 +410,7 @@ test('a seeded diplomatic request can also open after arrival at the Epsilon gat
   noteGateArrival(world,pilot);
   clearApproach(run);
   let calls=0;
-  advance(world,()=>calls++===0?.69:.90);
+  advance(world,()=>calls++===0?.42:.90);
   assert.equal(world.frontierEncounter.theme.id,'diplomatic-passage');
   assert.equal(world.frontierEncounter.escort.kind,'gate');
   assert.equal(distressView(world,pilot).escort.recipientName,'Relief cutter Wayfarer');

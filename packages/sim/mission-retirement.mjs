@@ -3,7 +3,7 @@ import {holdForWing} from './mission-carriers.mjs';
 import {hasOwnJumpPoint} from './mission-transit.mjs';
 import {isCapitalHull} from './capital-hulls.mjs';
 import {gatePoint} from './gate-frame.mjs';
-import {inThroat,pilotOnApproach} from './gate-lane.mjs';
+import {approachDepth,holdingSpot,inThroat,pilotOnApproach} from './gate-lane.mjs';
 import {avoidanceGoal} from './gate-staging.mjs';
 import {hullBound,hullDistance} from './compound-sweep.mjs';
 import {withdrawalGateActivity} from './gate-withdrawal.mjs';
@@ -29,7 +29,7 @@ export function retireShip(world,ship,line,berth){
   const text=line?releaseLine(ship):'Operation ended · returning to the jumpgate';
   ship.missionHostile=false;ship.aggressor=null;ship.npcTarget=null;ship.alertSeconds=0;ship.missionRetiring=true;
   if(ship.missionInspectionTarget){delete ship.missionInspectionTarget;ship.missionRole='avoid';}
-  delete ship.missionCeased;delete ship.missionPost;delete ship.missionPostSpeed;delete ship.missionPostYaw;delete ship.missionDepart;ship.missionHold=false;ship.missionHoldFire=false;ship.missionAnchored=false;// a held, ceased or posted ship flies out again
+  delete ship.missionCeased;delete ship.missionPost;delete ship.missionPostSpeed;delete ship.missionPostYaw;delete ship.missionPostWithin;delete ship.missionPostBlind;delete ship.missionPostFacing;delete ship.missionPosted;delete ship.missionPresses;delete ship.missionDepart;ship.missionHold=false;ship.missionHoldFire=false;ship.missionAnchored=false;// a held, ceased or posted ship flies out again
   ship.status=text;
   if(ship.missionRecoverGroup)return;
   if(berth){
@@ -195,6 +195,12 @@ export function retireThroughGate(world,run,ship,dt){
   const {x,y}=ship.missionGateApproach;
   const rowPitch=fighter?400:525;
   const point=gatePoint(gate,x,y,-missionStageDistance(ship)-depth*rowPitch);
+  // A pilot flying to the gate goes first. A ship that waited in the lane would block the pilot's slot while it waits for the pilot.
+  if(pilotOnApproach(world)&&inThroat(world,point,approachDepth)){
+    ship.status='Giving way at the jumpgate';
+    steer(world,ship,holdingSpot(world,ship),dt);
+    return;
+  }
   steer(world,ship,point,dt);
   if(distance(ship,point)>stagingTolerance)return;
   ship.status='Waiting for the jumpgate';

@@ -297,7 +297,7 @@ test('optional objective freezes its completion or expiry separately from requir
   const config=mission({type:'wait',seconds:5});config.nodes.work.optional={id:'extra',label:'Reach the contact',objective:{type:'travel',systemId:'epsilon',position:[2000,0,2000],radius:150},timeout:3};
   const c=context([config]),run=accept(c);Object.assign(c.lead,{docked:false,x:complete?2000:4000,y:0,z:2000});step(c,3);
   assert.equal(run.optionalProgress.status,complete?'complete':'failed');step(c,2);assert.equal(run.stage,'success');
-  assert.equal(run.history[0].optional.status,complete?'complete':'failed');assert.match(c.lead.account.missionResult.effects[0],complete?/completed/:/not completed/);
+  assert.equal(run.history[0].optional.status,complete?'complete':'failed');assert.deepEqual(c.lead.account.missionResult.optional,[{label:'Reach the contact',done:complete}]);
  }
 });
 

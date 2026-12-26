@@ -145,7 +145,7 @@ test('one-gate shortage updates get space beside campaign news and expire in bot
   record('sol','farther-delay','Mars clinic shipment lost','12 lots remain outstanding.');
   const local=()=>landingNews(region,region.get(route.destination),{routes:[]});
   const wire=()=>landingNews(region,world,state);
-  assert.ok(wire().some(story=>story.headline==='Centauri and Narn at war'));
+  assert.ok(wire().some(story=>story.headline==='Centauri and Narn close to war'));
   assert.deepEqual(wire().find(story=>story.source===route.name),{
     source:route.name,headline:'Clinic shipment lost',body:'12 lots remain outstanding.',
   });

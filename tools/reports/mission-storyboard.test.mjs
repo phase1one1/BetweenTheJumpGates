@@ -9,7 +9,7 @@ import {geometryFacts,SENSOR_RANGE,hullWeapon} from './storyboard/geometry.mjs';
 import {runMission} from './storyboard/analysis.mjs';
 import {renderStoryboard,renderIndex} from './storyboard/render.mjs';
 import {definitions} from '../../packages/sim/mission-autoplay-support.mjs';
-import {playStoryboardRun,nodeKind,createRecorder} from './storyboard/run.mjs';
+import {circles,playStoryboardRun,nodeKind,createRecorder} from './storyboard/run.mjs';
 
 test('a staged fighter disabled on the release tick counts as a hostile',()=>{
   const ship={id:'wing',name:'Fighter',missionEntity:true,missionHostile:false,hull:10};
@@ -21,12 +21,24 @@ test('a staged fighter disabled on the release tick counts as a hostile',()=>{
   recorder.sample({},1,null,world);
   assert.equal(recorder.tally.disables.player,1);
 });
+test('a ship the script ends long after a stray shot is not laid at the shooter’s door; a fresh hit still is',()=>{
+  const end=(gap,extra={})=>{
+    const ship={id:'ward',name:'Night Scale',missionEntity:true,missionGroup:'ward',missionHostile:false,hull:90},world={traffic:[ship],impacts:[]},recorder=createRecorder(null,{id:'captain',hull:10},{});
+    recorder.sample({},0,null,world);
+    world.impacts.push({id:'shot',layer:'hull',targetId:ship.id,ownerId:'captain'});ship.hull=85;recorder.sample({},1,null,world);
+    Object.assign(ship,{hull:0,destroyed:true,...extra});recorder.sample({},1+gap,null,world);recorder.finish?.();
+    return recorder.tally.downed.ward;
+  };
+  assert.equal(end(30).player,0);assert.equal(end(30).unknown,1);
+  assert.equal(end(.1).player,1);assert.equal(end(30,{finisherId:'captain'}).player,1,'the engine’s own record of who finished a ship comes first');
+});
 import {externalReads,missionReads,seedLabel} from './storyboard/flags.mjs';
 import {parseThreadsBlock} from './storyboard/card.mjs';
 import {analyseThreads,renderThreads,readThreadCards} from './storyboard/threads.mjs';
 import {nodeMeasure,runWarnings,groupScore,agencyRows,variantRngSeed,BASE_RNG_SEED} from './storyboard/analysis.mjs';
 import {missionDefinitions as authored} from '../../content/missions/index.mjs';
 import {chapterFit,pilotRows,knownGapsOf} from './storyboard/pilots.mjs';
+import {MERIDIAN_REFIT} from '../../packages/sim/benchmark-loadouts.mjs';
 import {legacyMissionIds,isStrict} from './storyboard/card.mjs';
 import {arcProfile,compareProfiles,escalation} from './storyboard/arcs.mjs';
 import {forkRows,threadsFlagRead} from './storyboard/forks.mjs';
@@ -38,7 +50,6 @@ test('the independent Zagros arc exposes its experience and story threads alongs
   const card=readCard(root,arc);
   assert.equal(card.block.missionId,arc.id);
   assert.deepEqual(Object.keys(card.block.nodes).sort(),Object.keys(arc.nodes).sort());
-  assert.equal(card.block.nodes.escort.maxSeconds,arc.nodes.escort.timeout);
   assert.equal(readCard(root,chapter).block.missionId,chapter.id);
   assert.equal(readThreadCards(root,[arc])[0].threads.memorableMoment,card.threads.memorableMoment);
 });
@@ -59,13 +70,13 @@ test('expectations: PASS, FAIL and SKIP per node and field',()=>{
   const good={trader:{solo:[measure()],nofire:[measure({outcome:'failure'})]}};
   const rows=evaluateExperience(block,good,'ch1-firing-line');
   const level=(nodeId,field)=>rows.find(row=>row.nodeId===nodeId&&row.field===field).level;
-  for(const field of ['withoutPlayer','withPlayer','firstContactSeconds','maxDeadAirSeconds','maxSeconds','threatOwner'])assert.equal(level('trader',field),'PASS',field);
+  for(const field of ['withoutPlayer','withPlayer','firstContactSeconds','threatOwner'])assert.equal(level('trader',field),'PASS',field);
   assert.equal(level('elsewhere','withPlayer'),'SKIP','a node no run reached is skipped, not failed');
   assert.match(cardSummary(rows),/pass/);
   // Each field fails when the measure breaks it.
   const bad={trader:{solo:[measure({outcome:'failure',firstContactSeconds:90,deadAirSeconds:45,seconds:500,kills:{player:0,friendly:3,hostile:0,unknown:0}})],nofire:[measure({outcome:'success'})]}};
   const failed=evaluateExperience(block,bad,'ch1-firing-line');
-  for(const field of ['withoutPlayer','withPlayer','firstContactSeconds','maxDeadAirSeconds','maxSeconds','threatOwner'])assert.equal(failed.find(row=>row.nodeId==='trader'&&row.field===field).level,'FAIL',field);
+  for(const field of ['withoutPlayer','withPlayer','firstContactSeconds','threatOwner'])assert.equal(failed.find(row=>row.nodeId==='trader'&&row.field===field).level,'FAIL',field);
   // null window means no contact expected; any contact fails it.
   const none=evaluateExperience({nodes:{n:{firstContactSeconds:null}}},{n:{solo:[measure({firstContactSeconds:12})],nofire:[]}});
   assert.equal(none[0].level,'FAIL');
@@ -110,7 +121,7 @@ test('real mission: geometry facts agree with the content and the flags follow t
   const wave=geometryFacts({nodeId:'trader',flown:false,groups:[entry.kettle,...arrivals]});
   const groups=Object.fromEntries(wave.groups.map(group=>[group.group,group]));
   assert.ok(groups['lane-jackals'].hostile&&groups['garibaldi-fury'].invulnerable);
-  assert.equal(wave.pairs.length,3);
+  assert.equal(wave.pairs.length,6);
   const d=(a,b)=>Math.hypot(...a.position.map((v,i)=>v-b.position[i]));
   const hostileToFriend=d(groups['lane-jackals'],groups['garibaldi-fury']);
   assert.equal(wave.flags.some(text=>/garibaldi-fury starts inside sensor range/.test(text)),hostileToFriend<=SENSOR_RANGE);
@@ -245,17 +256,18 @@ test('node kinds: a set-piece spawn on a travel leg is a flight leg; stealth and
   assert.equal(nodeKind({enter:[setPiece],objective:{type:'dock',systemId:'wayfarer',portId:'wayfarer-port'}}),'leg');
   assert.equal(nodeKind({enter:[setPiece],objective:{type:'travel',systemId:'epsilon',position:[0,0,0]}}),'leg');
   assert.equal(nodeKind({objective:{type:'smuggle',cargo:'c',systemId:'epsilon',portId:'station',mustAvoidDetection:true}}),'stealth');
+  assert.equal(nodeKind({objective:{type:'smuggle',cargo:'c',systemId:'epsilon',position:[0,0,0],radius:300,mustAvoidDetection:true}}),'leg','a run that ends in open space is flown');
   assert.equal(nodeKind({enter:[{...setPiece,hostile:true}],objective:{type:'destroy',group:'liner',systemId:'epsilon'}}),'fight');
   assert.equal(nodeKind({objective:{type:'wait',seconds:5}}),'plain');
   assert.equal(nodeKind(chrysalis.nodes.fetch),'leg','1.3 fetch is a leg');
 });
 
 test('a wait node of any length holds until it advances, and a node whose success and failure lead to the same place passes through',()=>{
-  // 5.2's blockade is a 35 s hold; with legs teleported for speed it used to stop the run there.
-  const movements=structuredClone(authored.find(item=>item.id==='ch5-movements'));movements.start='pod';// skip the courier fight
-  const held=playStoryboardRun(movements,{definitions:[...definitions.filter(item=>item.id!==movements.id),movements],maxFlownSeconds:1,seed:{'flag:ch3.patronRoute':'formation'}});
-  assert.ok(!/blockade did not complete/.test(held.error??''),held.error);
-  assert.ok(held.nodes.some(rec=>rec.nodeId==='landing'),'the run gets past the hold to the landing');
+  // The pier's standoff is a 60 s hold; with legs teleported for speed a long hold used to stop the run there.
+  const pier=structuredClone(authored.find(item=>item.id==='side-pier'));pier.start='standoff';
+  const held=playStoryboardRun(pier,{definitions:[...definitions.filter(item=>item.id!==pier.id),pier],maxFlownSeconds:1});
+  assert.ok(pier.nodes.standoff.objective.seconds>30);assert.ok(!/standoff did not complete/.test(held.error??''),held.error);
+  assert.ok(held.nodes.some(rec=>rec.nodeId==='vote'),'the run gets past the hold to the vote');
   // 5.4's descent escort (it replaced Objects at Rest's escort) with onFailure equal to onSuccess: a completed escort is a success, not a failure.
   const rest=structuredClone(authored.find(item=>item.id==='ch5-fall'));rest.start='descent';rest.nodes.descent.onFailure=rest.nodes.descent.onSuccess;rest.nodes.descent.enter=[rest.nodes.approach.enter.find(e=>e.group==='flagship'),...rest.nodes.descent.enter];// the flagship spawns in 'approach': bring it to the escort
   const through=playStoryboardRun(rest,{definitions:[...definitions.filter(item=>item.id!==rest.id),rest],maxFlownSeconds:300});
@@ -298,14 +310,14 @@ test('variants: a fight lost in every seed variant is unwinnable, a mixed result
   assert.ok(warned.markdown.includes('Seed variants, node `fight` (path P1): won 1 of 2; ward lowest health 0-35%'),warned.markdown.slice(-600));
 });
 test('variants: a card limit missed on the base seed is a WARN when a variant meets it, a FAIL when none does',()=>{
-  const block={nodes:{fight:{maxDeadAirSeconds:30}}};
-  const run=(deadAirSeconds)=>fightMeasure('success',{deadAirSeconds});
-  const rows=variantRuns=>evaluateExperience(block,{fight:{solo:[run(30.2)],nofire:[],variants:[{pathId:'P1',runs:variantRuns.map(run)}]}},undefined);
-  const [warn]=rows([12,31]);
+  const block={nodes:{fight:{wardFloor:.3}}};
+  const run=wardFinal=>fightMeasure('success',{wardFinal});
+  const rows=variantRuns=>evaluateExperience(block,{fight:{solo:[run(29)],nofire:[],variants:[{pathId:'P1',runs:variantRuns.map(run)}]}},undefined);
+  const [warn]=rows([60,20]);
   assert.equal(warn.level,'WARN');assert.match(warn.text,/1 of 2 seed variants/);
-  assert.equal(rows([31,40])[0].level,'FAIL');
-  assert.equal(evaluateExperience(block,{fight:{solo:[run(30.2)],nofire:[]}},undefined)[0].level,'FAIL');
-  assert.equal(evaluateExperience(block,{fight:{solo:[run(10)],nofire:[],variants:[]}},undefined)[0].level,'PASS');
+  assert.equal(rows([10,20])[0].level,'FAIL');
+  assert.equal(evaluateExperience(block,{fight:{solo:[run(29)],nofire:[]}},undefined)[0].level,'FAIL');
+  assert.equal(evaluateExperience(block,{fight:{solo:[run(50)],nofire:[],variants:[]}},undefined)[0].level,'PASS');
 });
 test('variants: seeds are deterministic and differ from the base seed',()=>{
   const seeds=[1,2,3,4,5].map(variantRngSeed);
@@ -327,7 +339,7 @@ test('agency: a card that expects success without firing (an outrun job) drops t
 test('chapter fit: chapters 1 to 3 fly the chapter\'s first realistic ship, 4 and 5 the White Star, no chapter the Meridian',()=>{
   assert.deepEqual(chapterFit(1),{loadout:null,rank:0},'chapter 1 is the starter Meridian');
   assert.deepEqual(chapterFit(3),{loadout:'frazi-retrofit',rank:0});
-  assert.equal(chapterFit(2).loadout,'kestrel-interceptor');
+  assert.deepEqual(chapterFit(2),{loadout:MERIDIAN_REFIT,rank:0});
   assert.deepEqual(chapterFit(5),{loadout:'white-star-ranger',rank:3});
   assert.deepEqual(chapterFit(undefined),{loadout:null,rank:0});
 });
@@ -340,7 +352,7 @@ const pilotSummary=(soloOutcome,staging,gate)=>{
     human:{loadout:'meridian-courier',rank:0,seeds:3,aimer:'two',errors:[],wallMs:0,nodes:{trader:{staging,gate}}}};
 };
 const firingCard=nodes=>({path:'fixture',block:{missionId:'ch1-firing-line',nodes}});
-test('bots disagree: solo wins but the human model wins under 30% from a start, or the reverse; strict FAILs, legacy WARNs, a known gap is a note',()=>{
+test('bots disagree: solo wins but the human model wins under 30% from a start, or the reverse; a WARN and never a reason to stop a merge, a known gap is a note',()=>{
   const low=pilotSummary('success',humanRow(1),humanRow(0));
   const [row]=pilotRows(firing,low.measures,low.human);
   assert.match(row.flag,/^bots disagree at trader: the solo bot won 1 of 1 runs, the human model won 0% from the gate/);
@@ -350,7 +362,7 @@ test('bots disagree: solo wins but the human model wins under 30% from a start, 
   assert.equal(pilotRows(firing,low.measures,{...low.human,nodes:{trader:{staging:{...humanRow(0),fought:false}}}})[0].flag,null,'a node with no live hostile is no fight');
   const card=firingCard({trader:{withPlayer:'success'}});
   const strict=renderStoryboard(low,card,{strict:true}),legacy=renderStoryboard(low,card,{strict:false});
-  assert.equal(strict.status,'FAIL');assert.ok(strict.reasons.some(text=>/^bots disagree at trader/.test(text)));
+  assert.equal(strict.status,'WARN');assert.ok(strict.reasons.some(text=>/^bots disagree at trader/.test(text)));
   assert.equal(legacy.status,'WARN');
   assert.match(strict.markdown,/## 3c\. Second pilot \(human model\)/);
   assert.match(strict.markdown,/\| trader \| won 1 run\(s\) \| 100% \(3 of 3\) \| 0% \(0 of 3\) \|/);
@@ -375,10 +387,9 @@ test('strict rules: the legacy list names authored missions; a missing card is a
   assert.equal(renderStoryboard(plain,firingCard({trader:{withPlayer:'success'}}),{strict:true}).status,'PASS','a card and agreeing pilots pass');
 });
 
-test('card fields: minSeconds, wardFloor at node success and objectiveDownedBy player',()=>{
+test('card fields: a time limit in a card counts for nothing; wardFloor at node success and objectiveDownedBy player',()=>{
   const at=(field,value,over)=>evaluateExperience({nodes:{n:{[field]:value}}},{n:{solo:[measure(over)],nofire:[]}})[0];
-  assert.equal(at('minSeconds',20,{seconds:30}).level,'PASS');
-  assert.equal(at('minSeconds',40,{seconds:17}).level,'FAIL');
+  for(const field of ['minSeconds','maxSeconds','maxDeadAirSeconds'])assert.equal(at(field,1),undefined);
   assert.equal(at('wardFloor',.5,{wardFinal:62}).level,'PASS');
   assert.equal(at('wardFloor',.5,{wardFinal:35}).level,'FAIL');
   assert.equal(at('wardFloor',.5,{wardFinal:10,outcome:'failure'}).level,'SKIP','a failed node is withPlayer\'s business');
@@ -447,6 +458,12 @@ test('real mission: the human model measures 1.1\'s escort from the staging poin
   assert.ok(Number.isFinite(solo.wardFinal),'the escorted ward has a final health');
   assert.ok(arcProfile(firingHuman).fights>=1);
   const rendered=renderStoryboard(firingHuman,readCard(root,firing),{strict:false});
-  for(const heading of ['## 3c. Second pilot','## 7. Escalation','## 8. Forks','## Reviewer rubric'])assert.ok(rendered.markdown.includes(heading),heading);
+  for(const heading of ['## 3c. Second pilot','## 7. Escalation','## 8. Forks','## What this decides'])assert.ok(rendered.markdown.includes(heading),heading);
   assert.match(rendered.markdown,/Not an arc sequel/);
+});
+
+test('the pilot brakes out of a circle round the marker, and never while it hides beneath a ship',()=>{
+  const fly=hiding=>{const rec={};return Array.from({length:60},(_,i)=>circles(rec,{goal:'here',gap:1000,facing:1.5,t:i*.25,hiding})).some(Boolean);};
+  assert.equal(fly(false),true);assert.equal(fly(true),false);
+  const rec={};assert.ok(!Array.from({length:60},(_,i)=>circles(rec,{goal:'here',gap:5000-i*30,facing:1.5,t:i*.25})).some(Boolean),'a pilot who gains on it');
 });

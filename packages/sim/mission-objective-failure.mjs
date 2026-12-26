@@ -1,5 +1,8 @@
 import {testMissionPredicate} from './mission-predicates.mjs';
 
+// The routing rule that applies to this failure, if any (mission-objective-progress.mjs failureTarget).
+export const failureBranch=(node,state,run,cause)=>node.failureBranches?.find(entry=>(!entry.cause||entry.cause===cause)&&(!entry.when||testMissionPredicate(entry.when,state,run)));
+
 // Resolve while the failed node still owns its groups, before withdrawal and
 // cleanup can change a predicate or remove the ship that explains the loss.
 function subject(run,group,fallback='The target'){
@@ -44,6 +47,7 @@ function objectiveReason(item,inspect,state,run,timeout){
     return;
   }
   if(item.grid)return item.grid.label+' failed.';
+  if(item.sameShip)return 'Your ship was lost on the way.';
   if(item.type==='escort')return subject(run,item.group,'The convoy')+' could no longer complete the escort.';
   if(item.type==='deliver'||item.type==='smuggle')return inspect(item).detection??'The shipment was lost.';
   if(item.type==='recover')return 'Could not recover '+item.cargo.name+' from '+subject(run,item.group,'the carrier')+'.';
@@ -55,6 +59,7 @@ function objectiveReason(item,inspect,state,run,timeout){
 }
 
 export function failureRecord(node,state,run,cause,inspect){
+  if(failureBranch(node,state,run,cause)?.turn)return {outcome:'success'};
   const detail=cause==='condition'?conditionReason(node.failWhen,state,run):objectiveReason(node.objective,inspect,state,run,cause==='timeout');
   const reason=detail||((cause==='timeout'?'Time expired':'Objective failed')+' · '+node.title);
   return {outcome:'failure',cause,reason:reason.slice(0,160)};

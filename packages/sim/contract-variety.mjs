@@ -6,7 +6,7 @@ import {storyRowApplies} from './story-conditions.mjs';
 import {seedHash,seedRoll,seedShuffle} from './seed-roll.mjs';
 
 export const varietyContent=content;
-export const contractFamilies=['shakedown','lair','bounty','strike','convoy','delivery','observation','supply','favour'];
+export const contractFamilies=['shakedown','lair','bounty','strike','convoy','delivery','observation','supply','favour','operation','rival'];
 // Keep a step ahead that shares no factor with the list, so every row comes up before any repeats.
 const gcd=(a,b)=>b?gcd(b,a%b):a;
 function stride(length){
@@ -29,9 +29,11 @@ export function pickRow(rows,key,epoch,{open=()=>true,now=()=>true,weight=()=>1}
 }
 /** Text with its {placeholders} filled. An unknown one is a content fault. */
 export function fillText(text,values){
-  return text.replace(/\{(\w+)\}/g,(whole,name)=>{
-    if(typeof values[name]!=='string')throw Error('Contract text has no value for '+whole);
-    return values[name];
+  return text.replace(/\{(\w+)\}/g,(whole,name,at)=>{
+    const value=values[name];
+    if(typeof value!=='string')throw Error('Contract text has no value for '+whole);
+    // "the Latchknife crew" at the start of a sentence.
+    return at===0||/[.!?] $/.test(text.slice(0,at))?value[0].toUpperCase()+value.slice(1):value;
   });
 }
 /** The row of a list for this posting. Facts: culture, year, flags, site, goods and the system ids here, work, dest. */
@@ -56,9 +58,13 @@ export function contractGang({key,epoch,systemId,...facts}){
 }
 /** The captain who may lead the pack (combat-rank-scaling.mjs decides at which levels). */
 export function contractCaptain({key,epoch}){
-  const {name,ship,hook,taunt}=pickRow(content.captains,key+':captain',epoch);
-  return {name,ship,hook,taunt};
+  return captainCard(pickRow(content.captains,key+':captain',epoch));
 }
+const captainCard=({name,ship,hook,taunt})=>({name,ship,hook,taunt});
+/** Another captain for this posting, none of `taken` (names), or null. */
+export const otherCaptain=(key,taken)=>{const open=content.captains.filter(row=>!taken.includes(row.name));return open.length?captainCard(open[seedHash(key+':other')%open.length]):null;};
+/** What a captain says to a pilot met before (`last`: the system). */
+export const captainAgain=(name,last)=>{const row=content.captains.find(entry=>entry.name===name);return row?.again&&fillText(row.again,{last});};
 // A freighter name may say whose ship it is, a line who may speak it. One without a limit suits everyone.
 const nameOf=entry=>typeof entry==='string'?entry:entry.name;
 const cultureOfName=new Map(Object.values(content.haulers).flat().filter(entry=>entry.culture).map(entry=>[entry.name,entry.culture]));

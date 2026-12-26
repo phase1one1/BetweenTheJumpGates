@@ -1,5 +1,7 @@
 import {systemProfiles} from './galaxy-sortie.mjs';
 import {kiloGroundFrame,kiloCollisionBoxes} from './kilo-site.mjs';
+import {palaceCollisionBoxes} from './palace-site.mjs';
+import {stationDesignFor} from './station-designs.mjs';
 import {gateMouthScale,gateRailStretch,gateTilt,gateScale} from './jump-timing.mjs';
 import {diplomaticBlades,hasPromenade,promenade} from './station-structures.mjs';
 import {designBoxes,orientBoxes} from './station-envelopes.mjs';
@@ -119,7 +121,7 @@ for (let i=0;i<4;i++) {
     gate.push(box((radius+6*gateScale)*Math.cos(a),(radius+6*gateScale)*Math.sin(a),z,22.42*gateMouthScale,3.54*gateMouthScale,5*gateRailStretch,0,0,roll));
   }
 }
-const kilo=kiloCollisionBoxes();
+const kilo=kiloCollisionBoxes(),groundForms={palace:palaceCollisionBoxes()};// a landing site's buildings by its design form
 const portBase=[box(0,0,0,35,24,75),box(0,0,0,12,42,95)];
 for (const z of [-30,30]) {
   portBase.push(box(0,0,z,74,4,4));
@@ -213,8 +215,8 @@ export function stationBodies(world,{layout=false}={}) {
     if(site.kind==='gate'){boxes=gate;if(site.yaw)pose={yaw:site.yaw};}
     else if(epsilon && site.id==='station') { boxes=fullBabylon; pose=babylonPose; }
     else if(site.surface) {
-      // Every planet landing site is the Epsilon III weather station, set on the planet below the marker.
-      bodies.push({id:site.id,name:site.name,...kiloGroundFrame(site),boxes:kilo});
+      // A planet landing site is the Epsilon III weather station, or the buildings its design form names, set on the planet below the marker.
+      bodies.push({id:site.id,name:site.name,...kiloGroundFrame(site),boxes:groundForms[stationDesignFor(site.id)?.form]??kilo});
       continue;
     }
     else if(!epsilon && site.kind==='port') boxes=(!layout&&designPortBoxes(site))||regional(world.systemId,world.profile?.culture??systemProfiles[world.systemId]?.culture??'neutral');

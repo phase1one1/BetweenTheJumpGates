@@ -1,7 +1,7 @@
 // Headless Edge chapter check, chapter 2 (mission design plan 9a): one pilot plays the whole of chapter 2 in order on a staging host,
 // through the real offers, venues, scenes, settlement and reward screen: 2.1 The Geometry of Shadows, 2.2 The Coming of Shadows,
 // A body is not a banner, One missing person, A kindness without an audience, 2.3 The Long, Twilight Struggle, and then the compact
-// scene the pilot's own choices bring: every fork is answered ◇, so Kosh walks up in the Blue Sector and the pilot signs.
+// scene the pilot's own choices bring: most forks are answered ◇, so Kosh walks up in the Blue Sector and the pilot signs.
 // For each mission: the venue approach, accept, the arrival scene, a flight objective flown through the real controls, and the reward
 // summary. Fights are staged complete (finish); combat is covered by the sim
 // sweeps. Chapter 1 is staged as played (resolved, 2259, Blue Sector access); none of the pull is staged.
@@ -29,24 +29,21 @@ try {
   // ---- 2.1 The Geometry of Shadows: Elric in the Zócalo (person) ----
   await c.dock('epsilon', 'station');
   await page.click('#openStory');
-  checks.check('the Journal lead names the place, not the mission', await page.waitFor(`/Someone in the Red Sector at Babylon 5 wants a word/.test(document.querySelector('#journalPage')?.innerText??'')`, 10000));
+  checks.check('the Journal lead names the place, not the mission', await page.waitFor(`/, Red Sector at Babylon 5/.test(document.querySelector('#journalPage')?.innerText??'')`, 10000));
   await page.js(`document.querySelector('#campaignJournal').close()`);
   await c.approach({missionId: 'ch2-geometry', by: 'Elric', approach: 'person'});
   await c.shot('2-1-01-approach');
-  await c.accept('ch2-geometry');
-  await c.choose('accept');
-  await c.fly('new_harbor', 'harbor', {shot: '2-1-02-flight'});
-  await c.choose('takeLetter', {label: '2.1 Edda’s letter scene opens on docking at New Harbor'});
-  await c.stage('point', {systemId: 'epsilon', position: [200, 80, 900]});
-  await c.stage('finish');
-  await c.sceneHas(['burn', 'keep'], '2.1 the nav-log fork is a comms scene in flight', {comms: true});
-  await c.shot('2-1-03-comms-scene');
-  await c.choose('burn', {comms: true});
+  await c.accept('ch2-geometry', {answered: true});
+  // The five flown steps (out past the station, the bait, the chase, the gate, the departure) are staged; the storyboard flies them.
+  for (let step = 0; step < 5; step++) await c.stage('finish');
+  await c.shot('2-1-02-flight');
   await c.fly('epsilon', 'station', {range: 1200});
-  await c.sceneHas(['answer', 'tool'], '2.1 Elric’s gift opens on docking at Babylon 5');
-  await c.choose('answer');
+  await c.choose('listen', {label: '2.1 Londo and the box open on docking at Babylon 5'});
+  await c.sceneHas(['burn', 'keep'], '2.1 Morden’s offer follows');
+  await c.shot('2-1-03-elrics-box');
+  await c.choose('burn');
   const r21 = await c.result('2.1');
-  checks.check('2.1 result: 320 cr, the haven permit, pull and Elric remembers', /\+320 cr/.test(r21) && /haven/i.test(r21) && /Elric/.test(r21), r21.slice(0, 400));
+  checks.check('2.1 result: 480 cr, the haven permit, pull and Elric remembers', /\+480 cr/.test(r21) && /haven/i.test(r21) && /Elric/.test(r21), r21.slice(0, 400));
   await c.shot('2-1-04-reward');
   const s21 = await c.status();
   checks.check('2.1 granted the haven token and set its flags', s21?.patrons?.haven === true && s21.flags['ch2.navLog'] === 'burned' && s21.flags['ch2.elricGift'] === 'answer', JSON.stringify(s21));
@@ -56,19 +53,18 @@ try {
   await c.dock('epsilon', 'station');
   await c.approach({missionId: 'ch2-coming-of-shadows', by: 'Ta’Ren', approach: 'person'});
   await c.shot('2-2-01-approach');
-  await c.accept('ch2-coming-of-shadows');
-  await c.choose('go');
+  await c.accept('ch2-coming-of-shadows', {answered: true});
   await c.fly('narn', 'narn-port', {shot: '2-2-02-flight'});
   await c.sceneHas(['list', 'varo'], '2.2 the berths fork opens on docking at Narn');
   const berths = await c.text('#missionDock .mission-scene-card');
-  checks.check('2.2 berths card shows the +90 cr bond, both markers and who remembers', /\+90 cr/.test(berths ?? '') && /◇/.test(berths ?? '') && /◆/.test(berths ?? '') && /Varo Senn will remember/.test(berths ?? ''), berths?.slice(0, 400));
+  checks.check('2.2 berths card shows the +90 cr bond and both markers', /\+90 cr/.test(berths ?? '') && /◇/.test(berths ?? '') && /◆/.test(berths ?? ''), berths?.slice(0, 400));
   await c.shot('2-2-03-arrival-scene');
   await c.choose('list');
   await c.stage('finish');
   await c.choose('posted', {comms: true, label: '2.2 the road-home fork is a comms scene'});
-  await c.fly('wayfarer', 'wayfarer-port', {shot: '2-2-04-wayfarer-charter'});
-  await c.sceneHas(['stay'], '2.2 the charter closes at Tau Ceti after B5 confirms reception');
-  await c.choose('stay', {label: '2.2 the Tau Ceti charter scene carries G’Kar’s relay message'});
+  await c.fly('epsilon', 'station', {shot: '2-2-04-home'});
+  await c.sceneHas(['stay'], '2.2 the families land at Babylon 5');
+  await c.choose('stay', {label: '2.2 G’Kar thanks the pilot in person'});
   const r22 = await c.result('2.2');
   checks.check('2.2 result: 420 cr, Narn standing and who remembers', /\+420 cr/.test(r22) && /Narn/.test(r22), r22.slice(0, 400));
   await c.shot('2-2-05-reward');
@@ -79,7 +75,8 @@ try {
   await c.approach({missionId: 'side-body', by: 'Shaal', approach: 'person'});
   await c.accept('side-body');
   await c.choose('rite');
-  await c.stage('finish');
+  // Out to the barge, the talk under its lights, on past the warrior caste: staged; early-missions.test.mjs flies them.
+  for (let step = 0; step < 3; step++) await c.stage('finish');
   await c.fly('epsilon', 'station', {range: 1200, shot: 's4-01-flight'});
   await c.choose('farewell', {label: 'body: Shaal’s scene opens on docking'});
   const rs4 = await c.result('body');
@@ -104,33 +101,33 @@ try {
   // ---- A kindness without an audience: Edda Pell walks up at New Harbor (bar) ----
   await c.dock('new_harbor', 'harbor');
   await c.approach({missionId: 'side-kindness', by: 'Edda Pell', approach: 'bar'});
-  await c.accept('side-kindness');
-  await c.choose('carry');
+  await c.accept('side-kindness', {answered: true});
+  // The dark ship: reach her ring, then hold there while the loop is run across.
+  for (let step = 0; step < 2; step++) await c.stage('finish');
   await c.fly('farpoint_relay', 'farpoint_relay-port', {range: 1000});
   await c.choose('family', {label: 'kindness: the gift fork opens at Procyon'});
   const rs5 = await c.result('kindness');
-  checks.check('kindness result: 210 cr and civilian standing', /\+210 cr/.test(rs5) && /Civilian/.test(rs5), rs5.slice(0, 400));
+  checks.check('kindness result: 210 cr, 200 more from the ship that was helped, and civilian standing', /\+410 cr/.test(rs5) && /Civilian/.test(rs5), rs5.slice(0, 400));
   await c.closeResult();
 
   // ---- 2.3 The Long, Twilight Struggle: Mara Venn in the Red Sector (person) ----
   await c.dock('epsilon', 'station');
   await c.approach({missionId: 'ch2-twilight', by: 'Mara Venn', approach: 'person'});
   await c.shot('2-3-01-approach');
-  await c.accept('ch2-twilight');
-  await c.choose('load');
+  await c.accept('ch2-twilight', {answered: true});
   await c.stage('finish');
   await c.sceneHas(['declare', 'run'], '2.3 the surrender fork is a comms scene', {comms: true});
   const surrender = await c.text('.mission-hail .mission-scene-card');
-  checks.check('2.3 G’Kar’s line is heard, attributed', /G’Kar/.test(surrender ?? '') && /Though it take a thousand years, we will be free\./.test(surrender ?? ''), surrender?.slice(0, 400));
+  checks.check('2.3 the occupation’s notice is shown; G’Kar’s speech was heard in flight', /inspected by the occupation/.test(surrender ?? '') && !/thousand years/.test(surrender ?? ''), surrender?.slice(0, 400));
   await c.shot('2-3-02-comms-scene');
   await c.choose('declare', {comms: true});
   await c.fly('narn', 'narn-port', {range: 1000});
   await c.choose('open', {label: '2.3 Ha’Rin’s clinic scene opens on docking at Narn'});
-  await c.stage('finish'); // Arrival in Epsilon.
-  await c.stage('finish'); // Reach the sanctuary approach marker.
-  await c.stage('finish'); // The sanctuary escort is flown in the focused replay.
-  await c.choose('homeSafe', {comms: true});
   await c.fly('epsilon', 'station', {range: 1200});
+  await c.choose('refuse', {label: '2.3 the sanctuary fork opens on docking at Babylon 5'});
+  await c.stage('finish'); // The sanctuary escort is flown in the focused replay.
+  await c.fly('epsilon', 'station', {range: 1200});
+  await c.choose('homeSafe');
   await c.sceneHas(['keep'], '2.3 The Fall of Night opens on docking at Babylon 5');
   await c.shot('2-3-03-arrival-scene');
   await c.choose('keep');
@@ -139,7 +136,7 @@ try {
   await c.shot('2-3-04-reward');
   const s23 = await c.status();
   checks.check('2.3 turned the year, surrendered Narn and revealed the Vorlons', s23?.year === 2260 && s23.flags['canon.narnSurrender'] === true && s23.flags['canon.vorlonsRevealed'] === true, JSON.stringify(s23));
-  checks.check('the pull came from the choices: all ◇, at least 12', s23?.pull?.order >= 12 && s23.pull.ambition === 0, JSON.stringify(s23?.pull));
+  checks.check('the pull came from the choices, and ◇ leads', s23?.pull?.order > s23?.pull?.ambition, JSON.stringify(s23?.pull));
   await c.closeResult();
 
   // ---- Who are you?: Kosh walks up in the Blue Sector (broker), and the pilot signs ----

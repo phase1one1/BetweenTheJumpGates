@@ -10,7 +10,7 @@ const kindOf=id=>{const p=ports.find(q=>q.id===id);return p?p.kind:(id==='outer_
 
 test('every real port id resolves a station design, and the table has no unknown ids', () => {
   const real=new Set(realPortIds());
-  assert.equal(real.size,44);
+  assert.equal(real.size,46);
   for(const id of real)assert.ok(stationDesignFor(id),'no station design for '+id);
   for(const id of stationDesignIds())assert.ok(real.has(id),'station design for unknown port '+id);
   assert.equal(stationDesignFor('nope'),null);

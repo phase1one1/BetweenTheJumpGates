@@ -223,7 +223,7 @@ export function stepRecoil(state,dt){
 // Hit feedback. `weapon` is the weapon definition of the hit, or undefined. Returns what the crosshair and HUD should show.
 //   kind: 'kill' (the target was destroyed), 'hit' (own shot landed), 'incoming' (the pilot was hit), 'none'.
 //   strength 0..1: shield hits read lighter than hull hits, a missile or slug heavier than a pulse.
-const marksNothing=new Set(['mineral','fracture','unarmed','blast']);
+const marksNothing=new Set(['mineral','fracture','unarmed','blast','part']);
 export function classifyHit(hit,localId,weapon){
   if(!hit || marksNothing.has(hit.layer))return {kind:'none',strength:0};
   const mass=weapon?weaponMass(weapon):.3;

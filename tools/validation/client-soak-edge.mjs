@@ -136,7 +136,7 @@ async function outfitterVisit() {
   await sleep(1200);
   await page.js(`(()=>{const s=document.querySelector('.ship-slot[data-mount-slot]');s?.click();})()`);
   for (const tab of ['Dealer', 'Ship locker', 'Bonded Storage', 'Dealer']) {
-    await page.js(`[...document.querySelectorAll('.outfitter-source-tabs [role=tab]')].find(x=>x.textContent.trim()==='${tab}')?.click()`); await sleep(700);
+    await page.js(`[...document.querySelectorAll('.outfitter-source-tabs [role=tab]')].find(x=>x.textContent.trim().startsWith('${tab}'))?.click()`); await sleep(700);
     for (const frac of [1, .5, 0]) { await page.js(`(()=>{const g=[...document.querySelectorAll('.eq-grid')].find(g=>g.offsetParent);if(g)g.scrollTop=(g.scrollHeight-g.clientHeight)*${frac};})()`); await sleep(250); }
   }
   await page.js(`document.querySelector('#portServices [data-service="hangar"]')?.click()`); await sleep(500);

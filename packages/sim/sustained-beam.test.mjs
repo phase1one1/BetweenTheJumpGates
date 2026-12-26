@@ -197,7 +197,7 @@ test('the neutron projector card shows beam duration and damage per second',()=>
   assert.equal(stats['Beam duration'],undefined,'a held beam has no fixed duration');
   assert.equal(stats['Capacitor per second while held'],'40');
   assert.match(stats['Beam behaviour'],/trigger is held/);
-  assert.match(stats['Damage per second while firing'],/^76\./);
+  assert.equal(stats['Damage per second'],String(Math.round(weapons.rangerNeutron.damage/weapons.rangerNeutron.beamSeconds)),'a held beam burns without a pause');
   const burst=Object.fromEntries(describeCatalogItem('precisionEmitter').stats.map(s=>[s.label,s.value]));
   assert.equal(burst['Shots per burst'],'3');
   assert.equal(burst['Capacitor per burst'],'40');

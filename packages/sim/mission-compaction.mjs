@@ -25,7 +25,7 @@ function claimsSettled(run){
   if(!frozen)return false;
   const permits=run.definitionSnapshot?.rewards?.permits??[];
   for(const claim of Object.values(frozen.claims??{})){
-    if(!claim.cashPaid||claim.itemStatus==='pending')return false;
+    if(!claim.cashPaid||claim.itemStatus==='pending'||claim.pool==='due')return false;
     if(claim.absent)continue;
     if(claim.worker&&!claim.personalDone)return false;
     if(claim.worker&&run.stage==='success'&&permits.some(permit=>!claim.permitsDone?.includes(permit)))return false;

@@ -31,8 +31,8 @@ export const ENGAGEMENT_SCENARIOS=Object.freeze({
   'gorash-sorel-solo-intervention':{missionId:'ch3-shadow-dancing',branch:'sorel',policy:'intercept',crew:1,fit:'aurora-standard',seed:1103,dt:1/30,checkpoint:'Gorash anchorage berth; earlier story staged'},
   'gorash-sorel-starter-intervention':{missionId:'ch3-shadow-dancing',branch:'sorel',policy:'intercept',crew:1,fit:'meridian-courier',seed:1103,dt:1/30,checkpoint:'Gorash civilian anchorage berth; earlier story staged'},
   'gorash-sorel-coop-cover-intercept':{missionId:'ch3-shadow-dancing',branch:'sorel',policy:'cover-intercept',crew:2,fit:'aurora-standard',wingFit:'frazi-retrofit',seed:1103,dt:1/30,checkpoint:'Gorash anchorage berth; earlier story staged'},
-  'chrysalis-direct':{missionId:'ch1-chrysalis',policy:'careless-direct',fit:'meridian-courier',seed:3107,dt:1/30,checkpoint:'Epsilon gate checkpoint [0,0,2500]'},
-  'chrysalis-wide':{missionId:'ch1-chrysalis',policy:'wide-route',fit:'meridian-courier',seed:3107,dt:1/30,checkpoint:'Epsilon gate checkpoint [0,0,2500]'}
+  'chrysalis-direct':{missionId:'ch1-chrysalis',policy:'careless-direct',fit:'meridian-courier',seed:3107,dt:1/30,checkpoint:'Epsilon gate'},
+  'chrysalis-wide':{missionId:'ch1-chrysalis',policy:'wide-route',fit:'meridian-courier',seed:3107,dt:1/30,checkpoint:'Epsilon gate'}
 });
 
 const DT=1/30,dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z),health=s=>s.hull+s.armor+s.shield;
@@ -95,6 +95,7 @@ function stagedGorash(definition,config,override){
   advanceMissionSystem(ctx.region,config.dt,ctx.definitions);
   assert.equal(ctx.run.node,'shadowBrief');choose('agree');
   assert.equal(ctx.run.node,'morden');choose('listen');
+  advanceMissionSystem(ctx.region,config.dt,ctx.definitions);// the step where the two answers part takes no time
   assert.equal(ctx.run.node,'mordenTake');choose('take');
   assert.equal(ctx.run.node,'sorel');
   for(const pilot of ctx.pilots)place(ctx.region,pilot,'gorash',{portId:'gorash-port'});
@@ -238,20 +239,21 @@ function runChrysalis(config,override){
   // Reproduce the staged story choices without teleporting during the measured segment.
   const choose=choiceId=>ctx.order(ctx.lead,{action:'choose',choiceId});
   assert.equal(ctx.run.node,'opening');advanceMissionSystem(ctx.region,config.dt,ctx.definitions);assert.equal(ctx.run.node,'jammed');choose('go');
-  place(ctx.region,ctx.lead,'wayfarer',{portId:'wayfarer-port'});advanceMissionSystem(ctx.region,config.dt,ctx.definitions);assert.equal(ctx.run.node,'rusk');choose('turnover');assert.equal(ctx.run.node,'blackout');
-  place(ctx.region,ctx.lead,'epsilon',{position:[0,0,2500]});
+  place(ctx.region,ctx.lead,'wayfarer',{portId:'wayfarer-port'});advanceMissionSystem(ctx.region,config.dt,ctx.definitions);assert.equal(ctx.run.node,'rusk');choose('hide');assert.equal(ctx.run.node,'io');// hidden, so customs scans the approach
+  // The hour at Io is staged: past the crates, the loss and the unmarked ship.
+  place(ctx.region,ctx.lead,'sol',{position:definition.nodes.io.objective.position});
+  for(let i=0;i<30*200&&ctx.run.node!=='clear';i++)advanceMissionSystem(ctx.region,config.dt,ctx.definitions);
+  for(const ship of findMissionEntities(ctx.region,ctx.run,'io-cleaners'))ship.disabled=true;
+  advanceMissionSystem(ctx.region,config.dt,ctx.definitions);
+  const gate=ctx.region.get('epsilon').gate;place(ctx.region,ctx.lead,'epsilon',{position:[gate.x,gate.y,gate.z-60]});
   const pilot=ctx.lead,world=locate(ctx.region,pilot.id),driver=createFlightDriver(ctx.region,ctx.definitions,[pilot],{dt:config.dt});
   const report={scenario:config.name,missionId:definition.id,version:definition.version,seed:config.seed,dt:config.dt,loadout:{lead:pilot.loadoutId},policy:config.policy,checkpoint:config.checkpoint,override:tuning,events:[],terminal:null,assertions:[]};
-  const station=world.sites.find(s=>s.id==='station'),berth=interactionPoint(station),cutter=()=>findMissionEntities(ctx.region,ctx.run,'customs-cutter')[0],seenHails=new Set(),seenNav=new Map(),approachBot=createBot({tracking:false});
+  const station=world.sites.find(s=>s.id==='station'),berth=interactionPoint(station),cutter=()=>findMissionEntities(ctx.region,ctx.run,'customs-cutter')[0],seenHails=new Set(),seenNav=new Map();
   const detour={x:2000,y:80,z:-1800};
   pushEvent(report,0,'checkpoint',{position:[pilot.x,pilot.y,pilot.z],station:[station.x,station.y,station.z],staging:'record acquired and return route staged; pilot starts at the Epsilon gate checkpoint'});
-  for(let i=0;i<30*120&&ctx.run.node==='blackout';i++){
-    const [x,y,z]=missionSystemView(ctx.region,pilot,ctx.definitions,{run:ctx.run,raw:true}).active.position,goal={x,y,z};// the marked beacon, wherever the mission puts it
-    driver.step([[pilot,approachBot.step(pilot,{goal,dt:config.dt})]]);observe(report,ctx,driver.seconds,seenHails,seenNav);
-  }
-  assert.equal(ctx.run.node,'home','the pilot must fly from the Epsilon gate to the backup beacon');
+  assert.equal(ctx.run.node,'home','the pilot is on the way home from Io');
   const start=driver.seconds,scanner=cutter();
-  pushEvent(report,start,'measurement-start',{position:[pilot.x,pilot.y,pilot.z],speed:pilot.speed,scanner:[scanner.x,scanner.y,scanner.z],checkpoint:'customs cutter enters as the pilot reaches the backup-beacon objective'});
+  pushEvent(report,start,'measurement-start',{position:[pilot.x,pilot.y,pilot.z],speed:pilot.speed,scanner:[scanner.x,scanner.y,scanner.z],checkpoint:'the pilot comes home through the Epsilon gate; the customs cutter is on the approach'});
   let lastNode=ctx.run.node,lastDetection=null,dock=false,scanComplete=false,firstScan=null,warningSeen=false,detoured=false;
   const maxTicks=30*180;
   for(let tick=0;tick<maxTicks&&ctx.run.stage==='active';tick++){
@@ -281,7 +283,7 @@ function runChrysalis(config,override){
   const detection=missionSystemView(ctx.region,pilot,ctx.definitions,{run:ctx.run,raw:true}).active?.detection;
   const outcome=scanComplete?'scanned':dock?'docked':ctx.run.node==='seized'?'failed':'timeout-or-stall';
   report.terminal={node:ctx.run.node,outcome,elapsed:+(driver.seconds-start).toFixed(2),cause:scanComplete?'completed customs scan seized record':dock?'landed at authored destination berth':ctx.run.node==='seized'?(deathReportView(pilot)?.entries?.[0]?.attacker??'pilot disabled/destroyed; mission closed without a completed scan'):'no scan or docking terminal observed',scanComplete,docked:dock,portId:pilot.portId,pilotHull:pilot.hull,deathReport:deathReportView(pilot),warningProjected:warningSeen,wideRouteDetoured:detoured,finalDetection:detection,scanSeconds:scanComplete?+(firstScan-start).toFixed(2):null};
-  report.assertions=['checkpoint is the Epsilon backup-beacon arrival; preceding travel is staged','direct case must end in completed scan; wide route must dock with record'];
+  report.assertions=['checkpoint is the arrival at the Epsilon gate; preceding travel is staged','direct case must end in completed scan; wide route must dock with record'];
   if(config.policy==='careless-direct')requireOutcome(report,outcome==='scanned'&&scanComplete,'careless direct approach must observe scan completion, not timeout or landing failure');
   if(config.policy==='wide-route'){requireOutcome(report,outcome==='docked'&&pilot.portId==='station','wide route must actually dock');requireOutcome(report,warningSeen,'wide route must project the customs warning hail');}
   return report;

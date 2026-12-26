@@ -1,12 +1,21 @@
 import {chapterOneMissions} from './chapter1.mjs';
+import {geometryOfShadows} from './geometry.mjs';
 import {chapterTwoMissions,compactScenes} from './chapter2.mjs';
 import {chapterThreeMissions} from './chapter3.mjs';
 import {rangerMissions} from './rangers.mjs';
 import {chapterFourMissions} from './chapter4.mjs';
 import {chapterFiveMissions} from './chapter5.mjs';
+import {noAnswerMissions} from './no-answer.mjs';
+import {tuesdayMissions} from './left-on-tuesday.mjs';
+import {veilMissions} from './veil.mjs';
 import {cultureMissions} from './cultures.mjs';
 import {consequenceArcMissions} from './consequences-arcs.mjs';
+import {lastLightMissions} from './last-light.mjs';
+import {raiderYardMission} from './raider-yard.mjs';
+import {quietRoadMission} from './quiet-road.mjs';
+import {marsAirMissions} from './side-mars-air.mjs';
+import {emptyCradlesMission} from './empty-cradles.mjs';
 import {applyCoopPolicy} from './coop-policy.mjs';
 // Chapter definitions (P5) first, then the pre-plan definitions that later chapters will replace.
-export const legacyMissionDefinitions = [...chapterOneMissions,...chapterTwoMissions,...compactScenes,...chapterThreeMissions,...rangerMissions,...chapterFourMissions,...chapterFiveMissions,...cultureMissions,...consequenceArcMissions];
+export const legacyMissionDefinitions = [...chapterOneMissions,geometryOfShadows,...chapterTwoMissions,...compactScenes,...chapterThreeMissions,...rangerMissions,...chapterFourMissions,...chapterFiveMissions,...noAnswerMissions,...tuesdayMissions,...veilMissions,...cultureMissions,...consequenceArcMissions,...lastLightMissions,...marsAirMissions,raiderYardMission,quietRoadMission,emptyCradlesMission];
 export const missionDefinitions = legacyMissionDefinitions.map(applyCoopPolicy);

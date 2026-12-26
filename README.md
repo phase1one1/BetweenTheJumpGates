@@ -1,6 +1,6 @@
 # Babylon 5: Between Jumpgates
 
-A fan-made 3D space game that runs in your browser. You captain your own ship in the Babylon 5 universe from 2258: fly missions, trade, fight, explore and change who trusts you. Play alone or with friends on your home network.
+A fan-made 3D space game that runs in your browser. You captain your own ship in the Babylon 5 universe from 2258: fly missions, trade, fight, explore and change who trusts you. The story follows the five seasons of the series, one chapter each. Play alone or with friends on your home network.
 
 ![The launch screen: Babylon 5 and passing ships above a planet, beside the form for creating a pilot](assets/readme/launch-screen.webp)
 
@@ -95,7 +95,7 @@ Run these in the game's folder, in PowerShell on Windows or a terminal on Linux 
 node scripts/play.mjs --build
 ```
 
-Wait for the line that starts with `Open http://` and open that address. Press Ctrl+C in the same window to stop the game. You only need `--build` the first time and after updating the game.
+Wait for the line that starts with `Open http://` and open that address. Choose **Connect to server**, then create your pilot. Press Ctrl+C in the same window to stop the game. You only need `--build` the first time and after updating the game.
 
 **Keep your progress.** Start Docker, then:
 
@@ -114,6 +114,16 @@ node scripts/play.mjs --lan --save my-campaign --build
 ```
 
 Send your friends the full link the game prints after `Open`. They only need a browser. Keep the `Private host controls` link to yourself. The invite changes each time you start the game. If Windows asks about the firewall, allow private networks only. This server isn't built to be open to the internet.
+
+## Update to the newest version
+
+Stop the game, then run this in the game's folder:
+
+```
+git pull
+```
+
+Start the game once with `--build`, as above. Your saved campaigns carry over. If it then says something is missing, run the install step for your computer again.
 
 ## First controls
 

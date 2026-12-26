@@ -1,4 +1,12 @@
-import {standingOf} from './faction-standing.mjs';
+import {standingOf,thresholds} from './faction-standing.mjs';
+
+// A story mission's losses stop at the bottom of Neutral: no patrol, port or price turns on a pilot because of a story choice,
+// though hired hunters may come from −10 down (standing-hunters.mjs).
+// Contracts (a failure, a strike) and attacks have no floor.
+export const STORY_FLOOR=thresholds.suspicious+1;
+const isStory=run=>Boolean(run?.definitionSnapshot)&&run.definitionSnapshot.kind!=='contract'&&!run.definitionSnapshot.contract;
+// Below the floor already: a story loss changes nothing, and never raises the standing.
+const moved=(before,amount,story)=>Math.max(story&&amount<0?Math.min(before,STORY_FLOOR):-100,Math.min(100,before+amount));
 
 // The public board stays the same for everyone. Each participating pilot can
 // repair one relationship through a local survey under Babylon 5's protection.
@@ -25,6 +33,8 @@ function rivalCost(info){
     return {faction:info.enemy,amount:-3};
 }
 export const standingLabel=faction=>labels[faction]??faction;
+// The short name a choice shows beside its number.
+export const standingShortLabel=faction=>faction==='earth'?'Earth':standingLabel(faction);
 /** The standing a success moves on top of the issuer's own: {faction, amount}, or nothing. */
 export const contractExtraStanding=(info,account)=>rivalCost(info)??reconciliation(info,account);
 export function contractStandingNote(info,account){
@@ -39,12 +49,21 @@ export function contractStandingNote(info,account){
 export function settleStanding(account,run,staged=[]){
   const info=run.definitionSnapshot?.contract;
   const extra=run.stage==='success'&&contractExtraStanding(info,account);
-  const totals=new Map();
+  const totals=new Map(),story=isStory(run);
   for(const {faction,amount} of extra?[...staged,extra]:staged){
-    const before=standingOf(account,faction),after=Math.max(-100,Math.min(100,before+amount));
+    const before=standingOf(account,faction),after=moved(before,amount,story);
     (account.missionStanding??={})[faction]=after;
     const first=totals.get(faction)?.before??before;
     totals.set(faction,{faction,amount:after-first,before:first,after});
   }
   return [...totals.values()].filter(row=>row.amount!==0);
+}
+
+// What an answer moves for this pilot: its reputation effects put through settlement itself, after the rows the run has already staged.
+export function standingPreview(account,definition,staged,effects){
+  const rows=(effects??[]).filter(effect=>effect.type==='reputation');
+  if(!rows.length)return [];
+  const run={definitionSnapshot:definition},copy={missionStanding:{...account?.missionStanding}};
+  settleStanding(copy,run,staged??[]);
+  return settleStanding(copy,run,rows).map(({faction,amount})=>({faction,amount}));
 }

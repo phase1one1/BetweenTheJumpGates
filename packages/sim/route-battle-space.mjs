@@ -6,6 +6,22 @@ import {simRandom} from './sim-random.mjs';
 import {stationOrigin} from './station-bodies.mjs';
 
 export const routeContactRange=4000;
+// The ships of a report exist from here in. A drive is seen as a point of light
+// to 14 km (apps/client/scene.js DRIVE_SEEN), so they come up out of the dark.
+export const routeSightRange=14000;
+// Closer than this, or longer than about 1/90 of the distance, a ship would be
+// seen to appear in front of a pilot looking its way.
+const unseenRange=13500,unseenSize=.0055,viewHalfAngle=Math.PI/3;
+
+export function routeArrivalSeen(pilots,center,radius){
+  return pilots.some(pilot=>{
+    const distance=range(pilot,center);
+    if(distance>=unseenRange && radius/distance<unseenSize)return false;
+    const flat=Math.cos(pilot.pitch??0);
+    const ahead=(center.x-pilot.x)*Math.sin(pilot.yaw)*flat+(center.y-pilot.y)*Math.sin(pilot.pitch??0)+(center.z-pilot.z)*Math.cos(pilot.yaw)*flat;
+    return ahead>=distance*Math.cos(viewHalfAngle);
+  });
+}
 export const routeBattleRadius=point=>Math.hypot(point.x,point.y,point.z);
 const range=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
 const TAU=Math.PI*2;

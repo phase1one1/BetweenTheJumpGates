@@ -11,6 +11,7 @@ const rooms={
   shipyard:{hum:42,trim:1.31,air:.075,activity:['hoist','clamp','port','hoist','clamp','transit']},
   outfitter:{hum:63,trim:1.15,air:.03,activity:['tools','clamp','tools','keys']},
   market:{hum:67,trim:.92,air:.055,murmur:.12,activity:['voices','port','clamp','voices','radio','port']},
+  empty:{hum:46,trim:1.2,air:.05,activity:['port','clamp','port']},// a port nobody works in any more: no voices, no radio
   bar:{hum:54,trim:.98,air:.04,murmur:.14,activity:['voices','glass','port','voices','glass','voices']},
 };
 const atmospheres={

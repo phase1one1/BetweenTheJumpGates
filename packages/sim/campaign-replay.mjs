@@ -6,6 +6,7 @@ import {chosenChoices} from './mission-result.mjs';
 import {missionArtOutcome} from './mission-art.mjs';
 import missionArt from '../../content/missions/mission-art.json' with {type:'json'};
 import {applyAccessChanges} from './consequences.mjs';
+import {testMissionPredicate} from './mission-predicates.mjs';
 import {addPilot,interactionPoint} from './flight.mjs';
 import {combatSystems} from './flight-combat.mjs';
 import {resolvePilotLoadoutSafe,describeLoadout,defaultLoadoutId} from './flight-content.mjs';
@@ -19,13 +20,13 @@ const worker=(run,key)=>member(run,key)&&(!run.rewardV2?.frozen||run.rewardV2.fr
 const storyFlags={
   'ch1-firing-line':['ch1.report','ch1.reportCasting','ch1.raiderLog','ch1.bondReceipt'],
   'ch1-mind-war':['ch1.ionaRegistered','ch1.ionaFate'],
-  'ch1-chrysalis':['ch1.mordenAnswer','ch1.mordenAsked','ch1.ruskHidden','ch1.ruskRecord','ch1.ruskShift'],
+  'ch1-chrysalis':['ch1.mordenAnswer','ch1.mordenWant','ch1.mordenAsked','ch1.ruskHidden','ch1.ioScan','ch1.ruskRecord','ch1.ruskShift'],
   'ch2-geometry':['ch2.navLog','ch2.elricGift'],
   'ch2-coming-of-shadows':['ch2.berths','ch2.berthsShared','ch2.lane','ch2.reliefSurvived'],
   'ch2-twilight':['ch2.clinicCargo','ch2.clinicOpen','ch2.sanctuaryTender','ch2.sanctuaryBounty','ch2.sanctuaryDecoy','ch2.sanctuaryCruiser','ch2.narnWounded'],
   'ch3-severed-dreams':['ch3.cutter','ch3.lane'],
   'ch3-ship-of-tears':['ch3.manifest','ch3.manifestCut'],
-  'ch3-shadow-dancing':['ch3.patronRoute']
+  'ch3-shadow-dancing':['ch3.patronRoute','ch3.neshara','ch3.lirenn','ch3.mordenCase']
 };
 const chapterRuns=(state,definitions)=>state.runs.filter(run=>(run.definitionSnapshot??definitions.find(d=>d.id===run.definitionId))?.kind==='campaign');
 
@@ -72,6 +73,16 @@ export function replayLibrary(region,pilot,definitions){
   });
 }
 
+// Every mission that only opens after this one, directly or through others. A pilot who flew this mission again has them earlier in the list of
+// runs, and their facts would close the mission: 4.1 is offered only while the Vorlons and the Shadows are here, and 4.2 sends them away.
+function missionsAfter(id,definitions,runs){
+  const known=[...definitions,...runs.map(run=>run.definitionSnapshot).filter(Boolean)],after=new Set();
+  for(let size=-1;size!==after.size;){
+    size=after.size;
+    for(const row of known)if(row.id!==id&&[...(row.requirements?.resolved??[]),...(row.requirements?.completed??[])].some(before=>before===id||after.has(before)))after.add(row.id);
+  }
+  return after;
+}
 // Recover historical world flags from the actual archived path, never from the current era.
 function flagsBefore(runs,overrides){
   const flags={};
@@ -103,7 +114,7 @@ export function replayStartReason(region,livePilot,runId,definitions){
 }
 // One replay pilot, built from a live pilot's real ship and an account copy. Only mission state is rewound: the live account is never
 // touched while the copy flies, and replayCarryBack() returns the real changes (damage, ammunition, credits spent) on the way out.
-function buildReplayPilot(world,site,offer,definition,livePilot,key,id){
+export function buildReplayPilot(world,site,offer,definition,livePilot,key,id){
   addPilot(world,id,livePilot.name);
   const pilot=world.pilots.get(id),fit=resolvePilotLoadoutSafe(livePilot)??describeLoadout(defaultLoadoutId);
   Object.assign(pilot,combatSystems(fit,livePilot.account));pilot.account=copy(livePilot.account);pilot.legalId=key;
@@ -149,7 +160,7 @@ export function replayCarryBack(livePilot,replayPilot){
 // A pilot who follows the starter into the same replay (co-op, owner 2026-12-05). They need not have flown the original run: they get a
 // practice copy of their own account in the replay region, and the live world never hears about them.
 export function addReplayFollower(replay,livePilot,definitions,{sessionId}={}){
-  const region=replay?.region,key=livePilot&&missionPilotKey(livePilot),definition=definitions.find(d=>d.id===replay?.checkpoint?.missionId&&chapter(d));
+  const region=replay?.region,key=livePilot&&missionPilotKey(livePilot),definition=definitions.find(d=>d.id===replay?.checkpoint?.missionId&&(chapter(d)||d.apart));
   if(!region||!key||!definition||!sessionId)return {ok:false,reason:'The replay is unavailable.'};
   const offer=offerOf(definition),world=region.get(offer.systemId),site=world?.sites.find(s=>s.id===offer.portId);
   if(!site)return {ok:false,reason:'The mission berth is unavailable.'};
@@ -178,11 +189,15 @@ export function prepareCampaignReplay(liveRegion,livePilot,runId,definitions,{se
   region.missionOnline=new Set([key]);
   // Inert isolated adapter makes the standard mission engine usable without generating rewards.
   region.missionRewardAdapter={seed:()=> 'replay',nonce:()=> 'replay',draw:()=>null};
-  const replayState=initializeMissionSystem(region,definitions),before=state.runs.slice(0,state.runs.indexOf(original));
-  replayState.year=definition.requirements?.minYear??(2257+definition.chapter);
+  const replayState=initializeMissionSystem(region,definitions),later=missionsAfter(definition.id,definitions,state.runs),
+    before=state.runs.slice(0,state.runs.indexOf(original)).filter(run=>!later.has(run.definitionId));
   replayState.resolved=[...(definition.requirements?.resolved??[])];
   replayState.completed=[...(definition.requirements?.completed??[])];
   replayState.flags=flagsBefore(before,state.replayOutcomes);
+  // The first year in which the mission is offered: 5.1 opens in 2262, or in 2261 to a pilot who has flown 5.0.
+  const {minYear,maxYear,when}=definition.requirements??{};
+  replayState.year=minYear??(2257+definition.chapter);
+  while(when&&replayState.year<(maxYear??0)&&!testMissionPredicate(when,replayState))replayState.year++;
   // The old run's branch is evidence of its compact even if the account later changed.
   if(definition.id==='ch3-shadow-dancing'){
     const nodes=new Set((original.history??[]).map(event=>event.node));

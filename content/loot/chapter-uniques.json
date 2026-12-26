@@ -1,0 +1,30 @@
+{
+  "onRecord": [5],
+  "chapters": {
+    "1": [
+      {"outfit": "escortScreen", "grade": "Unique", "story": "Off the escort that carried the news home from Io."},
+      {"outfit": "coilgun", "grade": "Unique", "story": "Garibaldi signed it out of evidence and forgot to sign it back in."},
+      {"outfit": "courierDrive", "grade": "Unique", "story": "The dock crew fitted it the night the President died. Nobody billed you."}
+    ],
+    "2": [
+      {"outfit": "regimePlating", "grade": "Unique", "story": "Cut from the hull of a Narn cruiser that did not come home."},
+      {"outfit": "railgun", "grade": "Unique", "story": "A Narn gunner’s. He asked that it be used."},
+      {"outfit": "heavyLauncher", "grade": "Unique", "story": "From the last ship out of the Narn homeworld."}
+    ],
+    "3": [
+      {"outfit": "focus", "grade": "Unique", "story": "Fleet stores, Sector 83. The tag is still on it."},
+      {"outfit": "latticeShield", "grade": "Unique", "story": "Taken from a Minbari cruiser’s bulkhead before she went."},
+      {"outfit": "gimbalJets", "grade": "Unique", "story": "A Drazi wing mechanic’s own. He had no ship left to put it in."}
+    ],
+    "4": [
+      {"outfit": "houseReactor", "grade": "Unique", "story": "The Mars resistance ran a hospital on this one."},
+      {"outfit": "defenseLaser", "grade": "Unique", "story": "From the line that held over Earth."},
+      {"outfit": "houseDrive", "grade": "Unique", "story": "A Centauri envoy’s, left at the dock with the engine still warm."}
+    ],
+    "5": [
+      {"outfit": "portMarines", "grade": "Elite Unique", "story": "Franklin’s people. They asked for you by name."},
+      {"outfit": "navBeaconLauncher", "grade": "Elite Unique", "story": "So the next one out here can find the way home."},
+      {"outfit": "lumenTurret", "grade": "Elite Unique", "story": "Named by a Centauri gunner, for the hour before the lamps."}
+    ]
+  }
+}

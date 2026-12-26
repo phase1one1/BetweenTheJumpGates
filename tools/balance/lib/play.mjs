@@ -4,7 +4,8 @@
 // hostiles that come within ENGAGE_RANGE and otherwise keeps flying to the marker. Jump gates are crossed by placing the pilot 300 m inside
 // the next gate. Non-combat objectives are satisfied by position only (as in autoplay). Everything that hurts is the real combat model.
 import {tickRegion,locate} from '../../../packages/sim/regional.mjs';
-import {addPilot,setInput} from '../../../packages/sim/flight.mjs';
+import {setInput} from '../../../packages/sim/flight.mjs';
+import {addFittedPilot} from '../../../packages/sim/benchmark-loadouts.mjs';
 import {missionOrder,advanceMissionSystem,missionSystemView} from '../../../packages/sim/mission-system.mjs';
 import {missionNavigationObjective} from '../../../apps/client/mission-navigation.mjs';
 import {findMissionEntities,missionPilotKey} from '../../../packages/sim/mission-scenarios.mjs';
@@ -16,6 +17,7 @@ import {rng} from '../../../packages/sim/aim-assist-eval.mjs';
 import {definitions as sweepDefinitions,place,prepare,reaches,order,dockAtPickup,newRegion} from '../../../packages/sim/mission-autoplay-support.mjs';
 import {createExperienceTracker} from '../../../packages/sim/mission-experience.mjs';
 import {playFlown} from '../../../packages/sim/mission-combat-flight.mjs';
+import {openEndPosition} from '../../../packages/sim/cover-pilot.mjs';
 import {watchRegion} from './hook.mjs';
 import {createController,isModelKind} from './controller.mjs';
 import {createProbe} from './probe.mjs';
@@ -111,7 +113,7 @@ export function playMission(definition,{loadout,rank=0,level,kind='human',seed=1
   Math.random=seeded;
   try{
     const region=newRegion(),{contact}=definition,world=region.get(contact.systemId);
-    addPilot(world,'ace','Ace',loadout);
+    addFittedPilot(world,'ace','Ace',loadout);
     const pilot=world.pilots.get('ace');pilot.legalId='seat:ace';pilot.account.credits=100000;
     if(rank>0)(pilot.account.combatRecord??={}).kills=combatRanks[rank].kills;
     if(level!==undefined)pilot.account.contractLevel=level;
@@ -216,6 +218,7 @@ function satisfyPlain(region,pilot,run,objective){
       return {systemId:objective.systemId,x:objective.position[0],y:objective.position[1],z:objective.position[2],radius:objective.radius};
     case 'dock':case 'deliver':case 'smuggle':{
       if(objective.type!=='dock'){const lot=run.cargo[objective.cargo];if(!(lot&&lot.carrier===missionPilotKey(pilot)))return null;}
+      if(!objective.portId){const [x,y,z]=openEndPosition(region,run,objective,pilot);place(region,pilot,objective.systemId,{position:[x,y,z]});return {systemId:objective.systemId,x,y,z,radius:objective.radius};}
       place(region,pilot,objective.systemId,{portId:objective.portId});
       const site=region.get(objective.systemId).sites.find(entry=>entry.id===objective.portId);
       return {systemId:objective.systemId,portId:objective.portId,x:site.x,y:site.y,z:site.z,radius:0,docked:true};

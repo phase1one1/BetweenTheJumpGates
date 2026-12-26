@@ -46,12 +46,12 @@ export function finishEliteBoarding(target) {
   approaches.delete(target);
 }
 
-export function eliteBoardingRescue(world,pilot,target) {
+// `open`: the ship can still be boarded (the first failure); boarding.mjs sets the ship's state.
+export function eliteBoardingRescue(world,pilot,target,open=false) {
   const mount=eliteUtilityMount(pilot,salvage);
   if (!mount || !(target.hull>0) || !surveyed(target)) return false;
   if (!startEliteCooldown(world,pilot,salvage,mount)) return false;
-  target.boardable=false;
-  target.boardingState='disabled';
-  pilot.account.lawNotice=pilot.account.receipt='Boarding failed. The rescue team returned and isolated the wreck’s reactor.';
+  pilot.account.lawNotice=pilot.account.receipt='Boarding failed. The rescue team returned and isolated the wreck’s reactor.'+
+    (open?' Nothing is lost: send another team.':'');
   return true;
 }

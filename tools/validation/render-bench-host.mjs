@@ -6,6 +6,7 @@
 //   view    {dist}  move the pilot back along the line so the far ring is further/nearer (unused by default)
 import {serveStaging} from './lib/host.mjs';
 import {fleetFits} from '../../packages/sim/faction-fleet.mjs';
+import {destroyShip} from '../../packages/sim/ship-destruction.mjs';
 
 import {writeFileSync} from 'node:fs';
 const crash = (e) => { try { writeFileSync(process.argv[5] + '/crash.txt', String(e?.stack ?? e)); } catch { /* ignore */ } };
@@ -62,6 +63,12 @@ await serveStaging({
         Object.defineProperties(k,{x:{get:()=>x+(i%2?1:-1)*180*Math.sin((performance.now()-start)/3000)},z:{get:()=>z+40*Math.sin((performance.now()-start)/3000)}});
       }
       return w.traffic.length;
+    },
+    // {hullId, n, fraction}: the first n staged ships of a hull lose hull; {kill: true} destroys them through the real path.
+    batter(cmd, h) {
+      const world = h.worldOf(h.pilotOf()), hit = world.traffic.filter((s) => s.hullId === cmd.hullId && !s.destroyed).slice(0, cmd.n);
+      for (const s of hit) { if (cmd.kill) destroyShip(world, s, null); else Object.assign(s, {hull: s.maxHull * cmd.fraction, armor: 0, shield: 0}); }
+      return hit.length;
     },
     fight(cmd, h) {
       const pilot = h.pilotOf();

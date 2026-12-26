@@ -391,3 +391,31 @@ test('a gate can take over a scheduled change without leaving another bed soundi
   engine.play('critical',{align:'bar'});engine.play('critical',{align:'arrival'});
   assert.equal(engine.stats.changes,changes,'an already audible critical score keeps playing');
 });
+
+test('a scored cue plays once on the clock of its node, for both soundtracks, for a late joiner, and when a recording fails',async t=>{
+  const {recordedScores}=await import('./music/recorded-score.mjs');
+  for(const [soundtrack,fails] of [['original',false],['cinematic',false],['cinematic',true]])for(const joined of [0,.13,31]){
+    const context=fakeContext(),starts=[],make=context.createBufferSource;context.currentTime=100;
+    context.createBufferSource=()=>{const node=make();node.start=(at,offset)=>{if(offset<0)throw RangeError('negative offset');starts.push({at,offset,buffer:node.buffer});};return node;};
+    context.decodeAudioData=async bytes=>({duration:36.18,bytes});
+    t.mock.method(globalThis,'fetch',async()=>{if(fails)throw Error('gone');return {ok:true,arrayBuffer:async()=>new ArrayBuffer(8)};});
+    const scored=[],player=createMusicPlayer(context,{}, {now:()=>context.currentTime,kitFiles:null,soundtrack,
+      
+      engineFactory:(ctx,opts)=>{const engine=createScoreEngine(ctx,{...opts,timers:false}),play=engine.scored;engine.scored=(id,at)=>{scored.push({id,at});return play(id,at);};return engine;}});
+
+    const state=age=>({systemId:'sol',systemProfile:{culture:'earth'},pilots:[{id:'p1',x:0,y:0,z:0,shield:40,hull:120}],
+      missionSystem:{active:{runId:'r',joined:true,status:'active',systemId:'sol',music:{id:'r:dark',cue:'farewell',age,peak:40.6}}}});
+    for(let i=0;i<8;i++){player.update(state(joined+i*.25),'p1');await new Promise(resolve=>setImmediate(resolve));context.currentTime+=.25;}
+    const due=100+40.6-joined,label=soundtrack+(fails?' failing':'')+' joined at '+joined;
+    if(soundtrack==='original'||fails){
+      assert.equal(scored.length,1,label);assert.equal(scored[0].id,'score.farewell');
+      const cue=cues['score.farewell'];assert.ok(Math.abs(scored[0].at+cue.peakBeat*60/cue.tempo-due)<.25,label);
+    }else{
+      const parts=recordedScores.farewell.parts,last=starts.at(-1),part=parts.at(-1);
+      assert.equal(scored.length,0,label);assert.equal(starts.length,joined>20?1:2,label+': a part already over is not started');
+      assert.ok(Math.abs(last.at-last.offset+(recordedScores.farewell.peak-part.at)-due)<.25,label);
+    }
+    assert.ok(Math.abs(player.diagnostics().scene.drift)<.25,label);
+    player.dispose();
+  }
+});

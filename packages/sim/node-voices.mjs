@@ -10,4 +10,13 @@ export function formatVoice(voice){
   const canon=voice.speaker.endsWith(suffix),name=canon?voice.speaker.slice(0,-suffix.length):voice.speaker;
   return {name,label:null,text:voice.text,header:name};
 }
+/** The voices to show: those whose `when` passes, and of the variants that share a `slot` only the first. */
+export function chooseVoices(voices,passes){
+  const told=new Set();
+  return (voices??[]).filter(voice=>{
+    if(voice.slot!==undefined&&told.has(voice.slot)||voice.when&&!passes(voice.when))return false;
+    if(voice.slot!==undefined)told.add(voice.slot);
+    return true;
+  }).map(({speaker,text})=>({speaker,text}));
+}
 export const formatVoices=voices=>(Array.isArray(voices)?voices:[]).slice(0,3).map(formatVoice).filter(Boolean);

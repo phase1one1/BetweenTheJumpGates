@@ -1,9 +1,11 @@
 import {missionTransaction} from '../../packages/sim/mission-scenarios.mjs';
 import {validateMissionDefinitions} from '../../packages/sim/mission-graph.mjs';
+import {keptPagesView} from '../../packages/sim/kept-pages.mjs';
 import {applyCampaignZones} from '../../packages/sim/campaign-era.mjs';
 import {advanceMissionSystem,initializeMissionSystem,missionOrder,missionSystemView,autoJoinMissions} from '../../packages/sim/mission-system.mjs';
 import {emergencySupplyOrders,generateMissionContracts} from '../../packages/sim/mission-contracts.mjs';
 import {locate} from '../../packages/sim/regional.mjs';
+import {canStore} from '../../packages/sim/outfit-storage.mjs';
 import {influenceView,pilotContactsView,contactTrustGates,pilotAccessView} from '../../packages/sim/consequences.mjs';
 import {contactOutfitIds,contactRelationshipView} from '../../packages/sim/contact-relationships.mjs';
 import {psiView} from '../../packages/sim/psi-heat.mjs';
@@ -15,6 +17,7 @@ import {systemStanceFor} from './chart-reports.mjs';
 export {systemStanceFor};
 import {missionPilotKey} from '../../packages/sim/mission-scenarios.mjs';
 import {missionHailsFor} from '../../packages/sim/mission-hails.mjs';
+import {missionParts,withoutSent} from '../../packages/sim/sent-on-change.mjs';
 import {battleCueFor} from '../../packages/sim/clash-aid.mjs';
 import {missionBeatsFor} from '../../packages/sim/mission-beats.mjs';
 import {createCommsLog} from '../../packages/sim/comms-log.mjs';
@@ -108,10 +111,15 @@ export function attachMissionEngine(room,authored,checkpoint){
     if(!pilot)return;
     missionOrder(region,pilot,order,definitions,checkpoint);
   });
-  const influenceSent=new WeakMap(),contactsSent=new WeakMap(),accessSent=new WeakMap(),warSent=new WeakMap(),psiSent=new WeakMap(),stanceSent=new WeakMap(),offersSent=new WeakMap();
+  const influenceSent=new WeakMap(),contactsSent=new WeakMap(),accessSent=new WeakMap(),warSent=new WeakMap(),psiSent=new WeakMap(),stanceSent=new WeakMap(),missionSent=new WeakMap(),pagesSent=new WeakMap();
+  /** Forget what this pilot's client has, so the next snapshot carries every part again: after a join or reconnect, or when a send failed. */
+  const resend=pilot=>{
+    commsSent.delete(pilot);influenceSent.delete(pilot);contactsSent.delete(pilot);accessSent.delete(pilot);warSent.delete(pilot);psiSent.delete(pilot);stanceSent.delete(pilot);missionSent.delete(pilot);pagesSent.delete(pilot);
+  };
   return {
+    resend,
     admit(pilot){
-      commsSent.delete(pilot);influenceSent.delete(pilot);contactsSent.delete(pilot);accessSent.delete(pilot);warSent.delete(pilot);psiSent.delete(pilot);stanceSent.delete(pilot);offersSent.delete(pilot);
+      resend(pilot);
       try{autoJoinMissions(region,[pilot],checkpoint);}catch(error){if(error?.storageFatal||region.storageFatal)throw error;try{region.onError?.(error,{missionAutoJoin:true});}catch{}}
       const key=missionPilotKey(pilot),runs=region.missionGraph.runs;
       const needs=runs.some(run=>run.policyVersion===2&&run.stage==='active'&&!Object.hasOwn(run.rewardV2?.slots??{},key));
@@ -126,6 +134,8 @@ export function attachMissionEngine(room,authored,checkpoint){
       this.collect(pilot);
     },
     collect(pilot){
+      // A sealed item that found no room comes aboard as soon as there is some, without leaving the berth and landing again.
+      if(pilot.docked&&pilot.account.rewardLedger?.pending?.some(claim=>claim.destination===pilot.portId&&canStore(pilot,claim.item)))locate(region,pilot.id)?.claimLoot?.(pilot);
       for(const run of region.missionGraph.runs){
         if(run.policyVersion!==2||run.stage==='active'||!sharedClaimCollectible(region,run,pilot))continue;
         missionTransaction(region,()=>collectSharedRewards(region,run,pilot),checkpoint);
@@ -150,14 +160,17 @@ export function attachMissionEngine(room,authored,checkpoint){
       snapshot.missionBeats=missionBeatsFor(region,pilot);// cinematic finale cues (packages/sim/mission-beats.mjs)
       const view=missionSystemView(region,pilot,definitions);
       // The offer list (every story mission with its brief and steps, about 67 KB) rarely changes but went out with every packet,
-      // 15 times a second. It is sent on change only; the client retains the last list (owner report 2026-11-28, lag and reconnects).
+      // 15 times a second. It is sent on change only, like the contracts, history and claims; the client retains the last of each
+      // (sent-on-change.mjs; owner report 2026-11-28, lag and reconnects).
       // A generated favour contract (SRV-8) is listed for every port in the world, about 1.6 KB each, but the client reads an offer row only
       // while the pilot is docked at its venue (venue-offers.mjs keeps rows with `here`), so the other ports' favours stay off the wire.
       // Docking flips `here`, which changes the key and sends the list again.
       view.offers=view.offers.filter(row=>!row.contract||row.here);
-      const offersKey=JSON.stringify(view.offers);
-      if(offersSent.get(pilot)===offersKey){snapshot.missionSystem={...view};delete snapshot.missionSystem.offers;}
-      else{offersSent.set(pilot,offersKey);snapshot.missionSystem=view;}
+      if(!missionSent.has(pilot))missionSent.set(pilot,new Map());
+      snapshot.missionSystem=withoutSent(view,missionParts,missionSent.get(pilot));
+      // Pages a mission left with this pilot (kept-pages.mjs): sent on change only, and the client keeps the last list.
+      const pages=pilot.account.keptPages;
+      if(pages!==undefined&&pagesSent.get(pilot)!==pages){pagesSent.set(pilot,pages);snapshot.keptPages=keptPagesView(pilot.account);}
       // P5: marketPrices is the effective multiplier map (mission * war, clamped 0.5..2). With no war it is exactly the old
       // missionPrices. missionStock gains the intensity-3 military flags the same way.
       snapshot.marketPrices=effectivePrices(region.get(snapshot.systemId));
@@ -203,7 +216,7 @@ export function attachMissionEngine(room,authored,checkpoint){
       }
       for(const hail of hails)commsLog.record(logKey,{id:'hail:'+hail.id,systemId:snapshot.systemId,speaker:hail.speaker,text:hail.text,kind:'hail'});
       if(!pilot.docked&&!pilot.jump)for(const ship of snapshot.traffic??[])if(ship.bountyHail&&ship.bountyTargetId===pilot.id&&ship.aggressor===pilot.id&&!ship.disabled&&!ship.destroyed&&!ship.withdrawal)
-        commsLog.record(logKey,{id:'warrant:'+ship.id+':'+(ship.bountyContract??''),systemId:snapshot.systemId,speaker:ship.name,text:ship.bountyHail,kind:'hail'});
+        commsLog.record(logKey,{id:'warrant:'+(ship.bountyContract??ship.id),systemId:snapshot.systemId,speaker:ship.name,text:ship.bountyHail,kind:'hail'});
       if(view.active?.voices)view.active.voices.forEach((voice,index)=>commsLog.record(logKey,{id:'voice:'+view.active.runId+':'+view.active.nodeTitle+':'+index+':'+voice.speaker,systemId:snapshot.systemId,speaker:voice.speaker,text:voice.text,kind:'voice'}));
       const seq=commsLog.seq(logKey);
       if(commsSent.get(pilot)!==seq){commsSent.set(pilot,seq);snapshot.commsLog=commsLog.view(logKey);}

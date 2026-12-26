@@ -32,7 +32,7 @@ import {testMissionPredicate} from './mission-graph.mjs';
 import {eventClock,extraTriggerMet,EXTRA_TRIGGERS} from './event-triggers.mjs';
 
 export const CONTACT_RANGE=3000;
-export const OUTCOME_TRIGGERS=Object.freeze(['destroyed','disabled','departed','damaged','hull','range','formationReady','fleetClear','pressure']);
+export const OUTCOME_TRIGGERS=Object.freeze(['destroyed','disabled','departed','damaged','hull','range','formationReady','fleetClear','pressure','partOut']);
 const STILL_SPEED=1;// m/s: a ward slower than this is not moving
 // Use the authored hold to decide if a marker is required. A missing position
 // in the HUD projection would otherwise make it look like a passive wait.

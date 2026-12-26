@@ -6,6 +6,7 @@
 // People run out: a canon speaker whose topics are all heard, with no offer, is not here next visit. Everyone else in the room is
 // painted background, never clickable. Heard topics live on the account as `venueHeard` (additive, capped). Pure functions over the live state; the projection (mission-system.mjs) calls them.
 import {venueResidents} from './mission-venue.mjs';
+import {storyRowApplies} from './story-conditions.mjs';
 import {venueRumours} from '../../content/systems/venue-rumours.mjs';
 
 export const MAX_OTHERS=3;
@@ -44,7 +45,9 @@ export function venueCastFor(venue,{year,flags,account,offerRows=[],compactBroke
   if(compactBroker&&!reasons.has(compactBroker))reasons.set(compactBroker,'wants a word');
   const rumours=rumoursFor({year,flags,heard});
   const members=[];
-  const add=(contact,reason)=>members.push({name:contact.name,...(reason&&{reason}),heard:heardTopics(contact)});
+  // `as`: which of the contact's `versions` holds now, by number; the client has the texts and picks that one.
+  const versionOf=contact=>contact.versions?.findIndex(version=>storyRowApplies(version.when,{year,flags}))??-1;
+  const add=(contact,reason)=>{const as=versionOf(contact);members.push({name:contact.name,...(as>=0&&{as}),...(reason&&{reason}),heard:heardTopics(contact)});};
   if(regular)add(regular,reasons.get(regular.name)??wordReasons[regular.name]??(rumours.some(rumour=>!rumour.heard)||unheard(regular)?'rumours':undefined));
   const others=residents.filter(contact=>contact!==regular);
   const givers=others.filter(contact=>reasons.has(contact.name));

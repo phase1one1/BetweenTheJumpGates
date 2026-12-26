@@ -82,11 +82,14 @@ test('a boardingRetry target repels a failed roll and can be boarded on a later 
   assert.equal(ship.boardingState,'plundered');
   assert.equal(ship.plundered,true);
 });
-test('without boardingRetry a failed roll still scuttles the target',async()=>{
+test('without boardingRetry a second failed roll scuttles the target',async()=>{
   const {world,pilot,ship}=await ledgerNine(false);
   world.randomPrize=()=>.999;
   boardPirate(world,pilot,{action:'plunder',targetId:ship.id,attempt:1},1000);
   advanceBoarding(world,undefined,11000);
+  assert.equal(ship.boardingState,'repelled');
+  boardPirate(world,pilot,{action:'plunder',targetId:ship.id,attempt:2},18000);
+  advanceBoarding(world,undefined,28000);
   assert.equal(ship.boardingState,'scuttled');
   assert.equal(ship.destroyed,true);
 });

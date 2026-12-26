@@ -30,13 +30,18 @@ import {cargoFreighterScale} from '../../packages/sim/caravan.mjs';
 import {capitalScale} from '../../packages/sim/capital-hulls.mjs';
 import {scaleHullGeometry} from './hull-scale.mjs';
 import {battlecrabLimb} from './battlecrab-limb.js';
-import {battlecrabCore,battlecrabLimbs,battlecrabMuzzle} from '../../packages/sim/shadow-vessel.mjs';
+import {battlecrabCore,battlecrabLimbs,battlecrabMuzzle,shadowWreckBreaks,shadowWreckCore,shadowWreckLimbs} from '../../packages/sim/shadow-vessel.mjs';
 import {createShadowPlanetKiller} from './shadow-planet-killer.js';
 import {createShadowScout} from './shadow-scout.js';
 import {createDarkShip} from './dark-ship.js';
 import {createShadowFighter} from './shadow-fighter.js';
 import {createThunderbolt} from './thunderbolt.js';
 import {createSaltJackal} from './salt-jackal.js';
+import {createCargoCrate} from './cargo-crate.js';
+import {createEarthforceOne} from './earthforce-one.js';
+import {createGalleryScout} from './gallery-scout.js';
+import {createGalleryBreacher} from './gallery-breacher.js';
+import {createGalleryCarrier} from './gallery-carrier.js';
 
 // Working cross sections are scaled into the combat simulation's meter envelope.
 const designs={
@@ -62,14 +67,15 @@ const designs={
   // Torotha has its own builder (torotha.js); its envelope here is informational.
   torotha:['minbari',24,12,74],
   // Shadow scout has its own builder (shadow-scout.js); its envelope here is informational.
-  'shadow-scout':['shadow',43,31,52],'dark-ship':['shadow',36,19,74],'shadow-vessel':['shadow',256,26,128],'salt-jackal':['jackal',16,8,24],
+  'shadow-scout':['shadow',43,31,52],'dark-ship':['shadow',36,19,74],'shadow-vessel':['shadow',256,26,128],'shadow-wreck':['shadow',62,26,60],'salt-jackal':['jackal',16,8,24],
   // The bulk freighter has its own builder (bulk-freighter.js, canon Achilles type); its envelope here is informational.
   cargo:['cargo',34,24,66],'bulk-freighter':['cargo',50,24,139],
   // Own model builders (technomage-ship.js, sun-hawk.js); the envelope here is informational.
   technomage:['technomage',50,19,37],'sun-hawk':['drazi',78,33,96],
 };
 const ancientBuilders={'vorlon-fighter':createVorlonFighter,'vorlon-transport':createVorlonTransport,
-  'vorlon-planet-killer':createVorlonPlanetKiller,'shadow-planet-killer':createShadowPlanetKiller};
+  'vorlon-planet-killer':createVorlonPlanetKiller,'shadow-planet-killer':createShadowPlanetKiller,'earthforce-one':createEarthforceOne,'cargo-crate':createCargoCrate,
+  'gallery-scout':createGalleryScout,'gallery-breacher':createGalleryBreacher,'gallery-carrier':createGalleryCarrier};
 export const isFleetHull=id=>Object.hasOwn(designs,id)||Object.hasOwn(ancientBuilders,id);
 const freightLoads=new WeakMap();
 
@@ -192,6 +198,15 @@ function buildFleetHull(scene,id,name){
         [24,8,7,5,side*13],[31,7,6,5,side*12],[37,3,3,3,side*10]],'membrane','z',1,24);
     }
     pod('axial slicer iris',...battlecrabMuzzle,2.3,1.7,1.2,'slicer');
+  }else if(id==='shadow-wreck'){
+    // The same living hull, torn: violet light at every break and in the seams that are closing over.
+    skin('torn carapace',shadowWreckCore,'membrane','z',1,20);
+    for(const stations of shadowWreckLimbs)part(battlecrabLimb(scene,stations,1),'membrane');
+    for(const [x,w,h,y,z] of shadowWreckBreaks)pod('broken limb',x,y,z,w*1.5,h*1.5,w*1.1,'slicer');
+    for(const [a,lift] of [[.35,1.01],[1.2,1.01],[2.1,1.01],[2.8,1.01],[4.3,1.01],[5.4,1.01]])skin('closing seam',shadowWreckCore.slice(1,-1).map(([z,w,h,y,x],i)=>{
+      const turn=a+(i%2?.16:-.16);return [z,.55,.45,y+Math.sin(turn)*h*lift,x+Math.cos(turn)*w*lift];
+    }),'slicer','z',1,6);
+    const [z,w,h,y,x]=shadowWreckCore[0];pod('open wound',x,y,z-.2,w*1.7,h*1.7,1.4,'slicer');
   }
   // Seat each maneuver housing on the nearest stationary triangle. The nominal
   // bank positions choose a region without assuming a rectangular hull there.
@@ -233,7 +248,7 @@ function buildFleetHull(scene,id,name){
   }
   const center=min.add(max).scale(.5), span=max.subtract(min);
   const scale=new Vector3(width/span.x,height/span.y,length/span.z);
-  if(id==='shadow-vessel'){center.set(0,0,0);scale.set(1,1,1);}
+  if(id==='shadow-vessel'||id==='shadow-wreck'){center.set(0,0,0);scale.set(1,1,1);}
   const sizes=[scale.x,scale.y,scale.z];
   const normalizeSocket=([x,y,z,d])=>[(x-center.x)*scale.x,(y-center.y)*scale.y,(z-center.z)*scale.z,d*Math.min(...sizes)];
   const carrier=new TransformNode(name+' dimensions',scene);carrier.parent=root;

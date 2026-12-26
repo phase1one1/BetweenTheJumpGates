@@ -17,6 +17,8 @@ import {rangerQualified} from './white-star.mjs';
 export const permitNames=Object.freeze({vorlon:'Vorlon compact',shadow:'Shadow compact',haven:'Technomage haven authorization'});
 const patronNames={vorlon:'the Vorlons',shadow:'Mr Morden’s associates',haven:'the technomages'};
 const brokers={vorlon:'Kosh',shadow:'Morden'};
+// Who speaks for the patron now: after Kosh's death Neris Quill does (the same gate as her scenes, content/missions/chapter2.mjs).
+const brokerOf=(permit,{year=2258,flags={}})=>permit==='vorlon'&&(flags['canon.koshDead']===true||year>=2261)?'Neris Quill':brokers[permit]??null;
 const fitIds={vorlon:'vorlon-service-fit',shadow:'shadow-service-fit',haven:'mage-service-fit'};
 const cap=text=>text.charAt(0).toUpperCase()+text.slice(1).replace(/-/g,' ');
 
@@ -65,8 +67,8 @@ export function compactChoiceNote(choice,account){
 }
 // Everything a permit gives, whoever holds it. `definitions` is the mission catalogue (content/missions); `resolved` the finished mission ids;
 // `departed` is true once the ancients have left (location-access.mjs patronsDeparted): the Vorlon and Shadow roads are then closed.
-export function permitFacts(permit,{definitions=[],resolved=[],departed=false}={}){
-  const road=routeOfPermit(permit);
+export function permitFacts(permit,{definitions=[],resolved=[],departed=false,year,flags}={}){
+  const road=routeOfPermit(permit),broker=brokerOf(permit,{year,flags});
   if(!road.length)return null;
   const portNames=new Map(['vorlon','shadow','haven'].flatMap(id=>routeOfPermit(id)).map(step=>[step.portId,step.portName]));
   const destination=road.at(-1),origin=road[0];
@@ -78,10 +80,10 @@ export function permitFacts(permit,{definitions=[],resolved=[],departed=false}={
   const fits=flightLoadouts.filter(loadout=>loadout.requiredEarned===fitIds[permit]).map(loadout=>({id:loadout.id,name:loadout.name,hull:cap(loadout.hullId)}));
   const uniques=catalogItems.filter(item=>item.tier==='Unique'&&item.permit===permit).map(item=>item.name);
   const missions=permit==='haven'?[]:patronMissions(definitions,permit).map(row=>({...row,done:resolved.includes(row.id)}));
-  return {permit,name:permitNames[permit],patron:patronNames[permit],broker:brokers[permit]??null,
+  return {permit,name:permitNames[permit],patron:patronNames[permit],broker,
     road:{...(permit!=='haven'&&{closes:true,closed:departed===true}),from:{systemId:origin.from,name:systemNames[origin.from]??origin.from},steps:road.map(step=>({systemId:step.systemId,name:step.name})),destination:{systemId:destination.systemId,name:destination.name,portId:destination.portId,portName:destination.portName}},
     gear,ships,fits,fitSource:serviceFitSource(fitIds[permit])?.where??null,uniques,missions,canBreak:permit!=='haven',
-    breakCost:permit==='haven'?null:['Withdraws its permit equipment, fitted or stored.','Closes the road to '+destination.name+'.',(brokers[permit]??'The patron')+' will remember.','A compact can be broken only once, and a broken compact is not offered again.']};
+    breakCost:permit==='haven'?null:['Withdraws its permit equipment, fitted or stored.','Closes the road to '+destination.name+'.',(broker??'The patron')+' will remember.','A compact can be broken only once, and a broken compact is not offered again.']};
 }
 
 const fitText=fits=>fits.length<=2?fits.map(fit=>fit.name+' (needs a '+fit.hull+' hull)').join(', ')+'.':fits.length+' whole-ship fits for the '+[...new Set(fits.map(fit=>fit.hull))].join(', ')+' hulls.';
@@ -92,7 +94,7 @@ export function factRows(facts){
   const rows=[];
   const route='From '+facts.road.from.name+': '+facts.road.steps.map(step=>step.name).join(' → ')+'.';
   rows.push({id:'road',label:'The road',text:facts.road.closed?route+' Closed: '+facts.patron+' have gone beyond the Rim. Your permit equipment and ships stay yours.'
-    :route+' Open only to you.'+(facts.road.closes?' It closes for good when the patrons leave, at the end of Into the Fire (4.1).':'')});
+    :route+' Open only to you.'+(facts.road.closes?' It may not stay open for good.':'')});
   const gear=[...facts.gear.map(item=>item.name+' · '+price(item.price)+' · '+item.ports.map(port=>port.name).join(', ')),...facts.ships.map(ship=>ship.name+' · '+price(ship.price)+' · '+ship.portName)];
   if(gear.length)rows.push({id:'gear',label:'Permit equipment',text:gear.join('; ')+'.'});
   if(facts.fits.length)rows.push({id:'fit',label:'Service fit',text:fitText(facts.fits)+' Done at any Outfitter that offers refits.'});
@@ -109,11 +111,12 @@ export function compactSummary(account,options={}){
 }
 
 // The consequence card of the signing or breaking scene. action: 'signed' | 'broken'.
+// `broker` (options): who heard the pilot break it, when that is not the patron's first broker (the scene's own contact).
 export function compactCard(permit,action,options={}){
-  const facts=permitFacts(permit,options);
+  const facts=permitFacts(permit,options),witness=options.broker??facts?.broker;
   if(!facts)return null;
   if(action==='broken')return {action,permit,title:'Compact broken',lead:'You broke the '+facts.name+'. Lost:',
     rows:[{id:'gear',label:'Permit equipment',text:'Every piece of '+facts.name+' equipment is gone from your hold and storage.'},{id:'road',label:'The road',text:'The road to '+facts.road.destination.name+' is closed to you.'},
-      {id:'fit',label:'Service fit',text:'Its whole-ship fit ('+facts.fits.map(fit=>fit.name).join(', ')+') is closed.'},...(facts.broker?[{id:'remember',label:'Remembered',text:facts.broker+' will remember.'}]:[])]};
+      {id:'fit',label:'Service fit',text:'Its whole-ship fit ('+facts.fits.map(fit=>fit.name).join(', ')+') is closed.'},...(witness?[{id:'remember',label:'Remembered',text:witness+' will remember.'}]:[])]};
   return {action,permit,title:'Compact signed',lead:'You signed the '+facts.name+'. You now have:',rows:factRows(facts)};
 }

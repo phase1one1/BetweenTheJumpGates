@@ -8,6 +8,8 @@ import {shippingContainers,containerPool,rewardFamilyPool,rewardOdds,rewardFamil
 import {attachRewardLedger,drawContainer,drawItem} from './reward-ledger.mjs';
 import {openSortieSave,saveSeatKey} from './sortie-save.mjs';
 import {createExchange} from './exchange.mjs';
+import {bondedStorageOrder} from '../../packages/sim/bonded-storage.mjs';
+import {bondedStorageConfig,validBondedStorage} from '../../packages/sim/bonded-storage-state.mjs';
 import {gradeIdOf} from '../../packages/sim/item-affixes.mjs';
 
 function bytes(percentile,design=0,bonus=0){const b=Buffer.alloc(32);b.writeUInt32BE(Math.min(2**32-1,Math.ceil(percentile*2**32/100)),0);b.writeUInt32BE(Math.floor(design*2**32),4);b.writeUInt32BE(Math.floor(bonus*2**32),8);return b;}
@@ -98,6 +100,51 @@ test('a revealed container item moves once through the ordinary two-pilot trade 
   assert.deepEqual(buyer.account.lastContainer.item,item);
   assert.equal(exchange.hail('buyer','pilots','friend').ok,true);send('friend','accept-invite');
   send('buyer','revise',{give:{itemIds:[item.id]}});assert.deepEqual(exchange.view('buyer').give.items,[]);
+});
+
+test('a container item that does not fit the ship locker goes to Bonded Storage, charged once, and behaves as stored gear',()=>{
+  const region=createRegion();let shouldFail=false;
+  attachRewardLedger(region,Buffer.alloc(32,5),()=>{if(shouldFail)throw Error('storage unavailable');});
+  joinRegion(region,'small','small');
+  const world=region.get('epsilon'),p=world.pilots.get('small');
+  Object.assign(p,{docked:true,portId:'station'});
+  const ballast={id:'ballast',massKg:100000,category:'outfit'};
+  p.account.items=[ballast];p.account.credits=5000;
+  shouldFail=true;const before=structuredClone(p.account);order(p,world,1);
+  assert.equal(p.account.credits,5000);assert.deepEqual(p.account.items,[ballast]);
+  assert.equal(p.account.bondedStorage,undefined);assert.equal(p.account.containerSequence,before.containerSequence);
+  assert.match(p.account.receipt,/No credits were charged/);
+  shouldFail=false;order(p,world,2);
+  const item=p.account.lastContainer.item;
+  assert.equal(p.account.credits,5000-shippingContainers[0].price,'no custody fee');
+  assert.equal(p.account.lastContainer.storage,'bonded');
+  assert.match(p.account.receipt,/Bonded Storage because it did not fit in your ship locker/);
+  assert.deepEqual(p.account.items,[ballast]);
+  assert.deepEqual(p.account.bondedStorage.items,[item]);
+  assert.ok(validBondedStorage(p.account.bondedStorage));assert.equal(p.account.bondedStorage.revision,1);
+  order(p,world,3,'bonded',0);
+  assert.equal(p.account.credits,5000-shippingContainers[0].price);assert.equal(p.account.bondedStorage.items.length,1);
+  assert.match(p.account.receipt,/already resolved/);
+  const storage=(seq,action)=>bondedStorageOrder(world,p,{seq,action,revision:p.account.bondedStorage.revision,itemIds:[item.id],...(action==='sell'&&{source:'bonded'})});
+  const sold=structuredClone(p.account);
+  const gone=storage(1,'sell');assert.equal(gone.ok,true,gone.reason);assert.equal(p.account.bondedStorage.items.length,0);assert.ok(p.account.credits>sold.credits);
+  p.account=sold;p.account.items=[];
+  const back=storage(1,'withdraw');assert.equal(back.ok,true,back.reason);
+  assert.deepEqual(p.account.items.map(entry=>entry.id),[item.id]);assert.equal(p.account.bondedStorage.items.length,0);
+});
+
+test('a container is refused with no charge when the ship locker and Bonded Storage are both full',()=>{
+  const region=createRegion();attachRewardLedger(region,Buffer.alloc(32,5));
+  joinRegion(region,'small','small');
+  const world=region.get('epsilon'),p=world.pilots.get('small');
+  Object.assign(p,{docked:true,portId:'station'});
+  p.account.items=[{id:'ballast',massKg:100000,category:'outfit'}];p.account.credits=5000;
+  p.account.bondedStorage={version:1,revision:3,lastSeq:0,items:Array.from({length:bondedStorageConfig.maxItems},(_,i)=>({id:'kept-'+i}))};
+  const items=structuredClone(p.account.items),stored=structuredClone(p.account.bondedStorage);
+  order(p,world,1);
+  assert.equal(p.account.credits,5000);assert.equal(p.account.containerSequence??0,0);assert.equal(p.account.lastContainer,undefined);
+  assert.deepEqual(p.account.items,items);assert.deepEqual(p.account.bondedStorage,stored);
+  assert.match(p.account.receipt,/Bonded Storage is full too.*No credits were charged/);
 });
 
 // Keep this last: it registers so many boosted designs that it reaches registrationLimit (affixed-outfits.mjs). A purchase after that can get

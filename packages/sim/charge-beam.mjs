@@ -4,7 +4,9 @@
 // measured from the charge's start on the node clock (`clockElapsed`). The pilot's own snapshot carries one row per charge in their system
 // (`chargeBeams`) with the position of every living ship of the group, so the client needs no lookup. Ships that are destroyed drop out of the
 // row; the row goes with the last one, and with the node.
+// The ship that is calling in a standoff (mission-standoff.mjs `glow`) is a row too. It aims at a ship and not at the planet: `aim`, one point per ship, with a short `reach`.
 import {clockElapsed} from './mission-objective-lines.mjs';
+import {standoffGlow} from './standoff-ships.mjs';
 
 export const MAX_CHARGES=4;
 export const MAX_CHARGE_SHIPS=8;
@@ -25,9 +27,11 @@ export function chargeBeamView(region,world,pilot){
   if(!graph)return null;
   const key=keyOf(pilot),rows=[];
   for(const run of graph.runs??[]){
-    if(run.stage!=='active'||!run.chargeBeams?.length||!run.members?.some(member=>member.id===key))continue;
+    if(run.stage!=='active'||!run.chargeBeams?.length&&!run.standoff||!run.members?.some(member=>member.id===key))continue;
+    const glow=standoffGlow(region,run,world.systemId);
+    if(glow)rows.push(glow);
     const node=run.definitionSnapshot?.nodes?.[run.node];
-    for(const charge of run.chargeBeams){
+    for(const charge of run.chargeBeams??[]){
       const record=run.groups?.[charge.group];
       if(!node||charge.node!==run.node||record?.systemId!==world.systemId)continue;
       // A scripted reserve leaves a stored charge until the final impact, even with the emitter's crew disabled.

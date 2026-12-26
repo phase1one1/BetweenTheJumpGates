@@ -4,6 +4,7 @@ import {vortexPalettes,createVortexSpirals} from './vortex-art.js';
 import {createFunnel} from './vortex-funnel.js';
 import {vortexPlane} from './transit-plane.mjs';
 import {registerTransitHull} from './gate-crossing.js';
+import {fadesAway} from './shadow-fade.js';
 import {VORTEX_HOLD_SECONDS,VORTEX_TAIL_SECONDS} from '../../packages/sim/jump-fx.mjs';
 
 const OPEN_SECONDS=.7,CLOSE_SECONDS=.8;
@@ -83,7 +84,7 @@ export function createVortexFx(B,scene){
       const now=seconds,seen=new Map();
       for(const row of state.traffic??[]){
         const fx=row.vortex;
-        if(!fx||![fx.age,fx.radius,fx.x,fx.y,fx.z].every(Number.isFinite))continue;
+        if(!fx||fadesAway(row)||![fx.age,fx.radius,fx.x,fx.y,fx.z].every(Number.isFinite))continue;
         const id=fx.shared??row.id,hull=roots?.get(row.id);
         if(!seen.has(id))seen.set(id,{row,fx,hulls:new Set()});
         if(hull)seen.get(id).hulls.add(hull);

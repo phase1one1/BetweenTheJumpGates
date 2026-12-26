@@ -7,7 +7,7 @@
 // and a collapsed About with the supplier, origin, description and the full data.
 import catalog from '../../packages/sim/outfit-catalog.json' with {type:'json'};
 import {damageTypes,describePilotFit,getFittingOutfit,replacementPreview,weapons,ammunition} from '../../packages/sim/flight-content.mjs';
-import {empBlastSummary,inventoryDisplayName} from '../../packages/sim/catalog-presentation.mjs';
+import {empBlastSummary,inventoryDisplayName,weaponShotDamage} from '../../packages/sim/catalog-presentation.mjs';
 import {mageToolProfileForOutfit} from '../../packages/sim/mage-tools.mjs';
 import {driveRatingOf,hyperLaneOfFit,noTraits,qualityMultOf} from '../../packages/sim/hyperspace.mjs';
 import {shipSpeedScale} from '../../packages/sim/ship-speed.mjs';
@@ -16,7 +16,7 @@ import {holdConversionGain} from '../../packages/sim/hold-conversion.mjs';
 import {mountLabel} from './mount-labels.mjs';
 import {beaconProfile} from '../../packages/sim/hyperspace-beacons.mjs';
 import {detailGroups,fmt,identityLine} from './outfit-card-details.mjs';
-import {buildComparison,deltaText} from './outfit-card-compare.mjs';
+import {buildComparison,capacitorLasts,damagePerSecond,deltaText,shown,trainedWeapon} from './outfit-card-compare.mjs';
 import {pilotTrainingPreview} from './pilot-training-preview.mjs';
 import {ELITE_RARITY,eliteDesignFor} from './elite-item-presentation.mjs';
 import {auxiliaryReactorBonusW,auxiliaryReactorSlot} from '../../packages/sim/systems-stock.mjs';
@@ -57,7 +57,6 @@ export function cardSubject(item){
 
 // ---- core stats --------------------------------------------------------------------------------------------------
 
-function weaponCycle(w){return (w.pointDefense?(w.shipCooldown??w.cooldown):w.cooldown)+(w.chargeSeconds||0)+(w.lockSeconds||0);}
 function hullDrive(fit){return fit?.hull?.drive??{};}
 function driveFigures(outfit,fit){
   const speedMultiplier=outfit.speedMultiplier??1;
@@ -71,18 +70,16 @@ function driveFigures(outfit,fit){
   };
 }
 // [{key,label,value,unit,decimals,low}] in display order; at most three, four for point defense. low: smaller is better.
-export function coreStats(subject,fit,mountId){
+// `weapon` is the profile to describe, when it is not the one the outfit fires as fitted (the pilot's trained one).
+export function coreStats(subject,fit,mountId,weapon){
   const {kind,outfit}=subject;
   const stat=(key,label,value,unit='',decimals=0,low=false)=>Number.isFinite(value)?{key,label,value,unit,decimals,low}:undefined;
   let rows=[];
   if(kind==='weapon'){
-    const w=weapons[outfit.weapon];
-    // Point defense shows four numbers; a missile waits on its lock and an accelerator on its charge, so that replaces the fire rate.
-    if(w?.pointDefense)rows=[stat('intercept','Intercept range',w.range,' m'),stat('hit','Hit chance',Math.round((w.interceptChance??0)*100),' %'),stat('damage','Ship damage',w.shipDamage??w.damage,'',1),stat('shiprange','Ship range',w.shipRange??w.range,' m')];
-    else if(w){
-      const third=w.primitive==='guided_projectile'&&w.lockSeconds>0?stat('lock','Lock time',w.lockSeconds,' s',1,true):w.primitive==='charged_projectile'&&w.chargeSeconds>0?stat('charge','Charge time',w.chargeSeconds,' s',1,true):stat('rate','Fire rate',1/weaponCycle(w),' /s',2);
-      rows=[stat('damage',w.burstShots>1?'Damage per burst':'Damage',w.damage*(w.burstShots>1?w.burstShots:1),'',1),stat('range','Range',w.range,' m'),third];
-    }
+    const w=weapon??weapons[outfit.weapon],dps=w&&stat('dps','Damage per second',damagePerSecond(w));
+    // Point defense shows four numbers. Its range against ships compares with any other weapon's range.
+    if(w?.pointDefense)rows=[stat('intercept','Intercept range',w.range,' m'),stat('hit','Hit chance',Math.round((w.interceptChance??0)*100),' %'),dps,stat('range','Ship range',w.shipRange??w.range,' m')];
+    else if(w)rows=[dps,stat('range','Range',w.range,' m'),stat('damage',w.burstShots>1?'Damage per burst':'Damage per shot',weaponShotDamage(w),'',1)];
   }else if(kind==='drive'){
     const f=driveFigures(outfit,fit);
     rows=[stat('hyper','Hyper rating',f.hyper,'',2),stat('lock','Lock range',f.lock,' m'),stat('speed','Speed',f.speed,' m/s')];
@@ -138,14 +135,15 @@ export function installedCounterpart(subject,fit,mountId){
   const outfit=held&&getFittingOutfit(held.id);
   return outfit&&outfit.id!==subject.outfit.id?{...held,outfit}:undefined;
 }
+// The change of each headline figure: the difference between the two numbers on screen, or "same" when they are equal.
 export function deltas(stats,counterStats){
   const out={};
   for(const row of stats){
     const other=counterStats.find(entry=>entry.key===row.key);
-    if(!other)continue;
-    const diff=Number((row.value-other.value).toFixed(row.decimals+1));
-    // direction is better (green) or worse (red), not the sign: a shorter lock time is better.
-    if(diff&&Number(diff.toFixed(row.decimals)))out[row.key]={direction:(diff>0)!==Boolean(row.low)?'up':'down',text:deltaText(diff,row.decimals,row.unit)};
+    if(!other||row.key==='effect'&&other.label!==row.label)continue; // two auxiliaries that boost different things
+    const diff=Number((shown(row.value,row.decimals)-shown(other.value,row.decimals)).toFixed(row.decimals));
+    // direction is better (green) or worse (red), not the sign: a shorter launch cycle is better.
+    out[row.key]=diff?{direction:(diff>0)!==Boolean(row.low)?'up':'down',text:deltaText(diff,row.decimals,row.unit)}:{direction:'same',text:'same'};
   }
   return out;
 }
@@ -218,7 +216,7 @@ export function properties(subject,fit){
 export function slotLabel(subject,fit,mountId){
   if(subject.kind==='weapon'){
     const mount=mountId&&fit?.hull.mounts.find(m=>m.id===mountId);
-    return (mount?mountLabel(mount):'')+(mount?' · ':'')+'Weapon mount';
+    return mount?mountLabel(mount)+' mount':'Weapon mount';
   }
   if(subject.kind==='shield')return 'Shield';
   if(subject.kind==='reactor'&&mountId===auxiliaryReactorSlot)return mountLabel(mountId);
@@ -237,7 +235,7 @@ export function requirements(subject,{fit,pilot,mountId,testMode=false,installed
   if(preview.installed)return [];
   for(const reason of preview.limits??[]){
     if(/^Mass exceeds/.test(reason)||/^Every weapon mount is in use/.test(reason))continue; // the comparison leads with these
-    if(/requires|Requires|slot|mount|hull/i.test(reason))out.push({text:slotLabel(subject,fit,mountId)+' slot',met:false,reason});
+    if(/requires|Requires|slot|mount|hull/i.test(reason))out.push({text:slotLabel(subject,fit,mountId)+(subject.kind==='weapon'?'':' slot'),met:false,reason});
     else out.push({text:reason,met:false});
   }
   return out;
@@ -273,8 +271,11 @@ export function cardModel(item,{fit,pilot,mountId,testMode=false,installed=false
   const rows=stats.map(row=>({...row,num:fmt(row.value,row.decimals),text:fmt(row.value,row.decimals)+row.unit,delta:changes[row.key]}));
   const training=pilotTrainingPreview(subject,{fit,pilot,mountId,installed});
   const trainingCounter=counter&&pilotTrainingPreview({...subject,outfit:counter.outfit,item:counter.outfit},{fit,pilot,mountId,installed:true});
-  const trainedStats=stats.map(row=>{const effect=training?.rows.find(entry=>entry.coreKey===row.key);return effect?{...row,value:effect.effective}:row;});
-  const trainedCounter=counterStats.map(row=>{const effect=trainingCounter?.rows.find(entry=>entry.coreKey===row.key);return effect?{...row,value:effect.effective}:row;});
+  // A weapon's trained figures all come from one trained profile, so damage per second always agrees with range and damage.
+  const trainedRows=(rows,preview,of)=>of.kind==='weapon'&&pilot?coreStats(of,fit,mountId,trainedWeapon(weapons[of.outfit.weapon],pilot)):
+    rows.map(row=>{const effect=preview?.rows.find(entry=>entry.coreKey===row.key);return effect?{...row,value:effect.effective}:row;});
+  const trainedStats=trainedRows(stats,training,subject);
+  const trainedCounter=counter?trainedRows(counterStats,trainingCounter,{...subject,outfit:counter.outfit,item:counter.outfit}):counterStats;
   const skillChanges=trainedCounter.length?deltas(trainedStats,trainedCounter):{};
   const skillRows=trainedStats.map(row=>({...row,num:fmt(row.value,row.decimals),text:fmt(row.value,row.decimals)+row.unit,delta:skillChanges[row.key]}));
   const all=properties(subject,fit),strong=all.find(line=>/^Strong against/.test(line));
@@ -282,11 +283,13 @@ export function cardModel(item,{fit,pilot,mountId,testMode=false,installed=false
     grade==='unique'?signatureLine(signatureOf(subject.outfit?.baseOutfitId??subject.item.baseOutfitId??(subject.kind==='auxiliary'?subject.item.template:subject.outfit?.id))):undefined;
   return {
     id:subject.item.id,name:subject.name,grade,gradeLabel:GRADES[grade],installed,
-    type:(grade==='regular'?'':GRADES[grade]+' ')+(typeNames[subject.kind]??'Outfit').toLowerCase().replace(/^./,c=>grade==='regular'?c.toUpperCase():c),
+    weapon:subject.kind==='weapon',type:(grade==='regular'?'':GRADES[grade]+' ')+(typeNames[subject.kind]??'Outfit').toLowerCase().replace(/^./,c=>grade==='regular'?c.toUpperCase():c),
     slot,massKg:subject.massKg,massText:subject.outfit?.factory?'built in':fmt(subject.massKg,1)+' kg',
     boostLabel:grade==='rare'&&boostCount>1?boostCount+' boosts':'',boostCount:grade==='regular'?0:boostCount,
     ident:auxiliaryReactor?'Adds 50% of the upgrade’s bonus output.':elite&&subject.kind==='mage-utility'?undefined:identityLine(subject,strong),
     stats:rows,skillStats:skillRows,training,counterName,
+    // How long the capacitor feeds this weapon. A card with a comparison says it there, when it changes.
+    capacitor:installed&&subject.kind==='weapon'&&fit?{fitted:capacitorLasts(weapons[subject.outfit.weapon],fit).text,trained:capacitorLasts(trainedWeapon(weapons[subject.outfit.weapon],pilot),fit,pilot).text}:undefined,
     boosts,
     tradeoff:auxiliaryReactor?undefined:elite?.tradeoff,
     skillInteraction:auxiliaryReactor?undefined:elite?.skills,
@@ -304,12 +307,16 @@ export function cardModel(item,{fit,pilot,mountId,testMode=false,installed=false
 }
 
 // The one-line label a list tile shows under the grade-coloured name, for example "Drive · +0.06 top speed".
-export function tileModel(item){
+// `figure` is the first core stat with its label; for a weapon that is its damage per second, as fitted and with the pilot's skills.
+export function tileModel(item,{pilot,fit}={}){
   const subject=cardSubject(item);
   if(!subject)return {gradeLabel:'Common',grade:'regular',name:item?.name??''};
   const count=subject.elite?boostLines(subject).length:subject.item.affixes?.length??subject.outfit?.affixes?.length??1;
   // A Rare with extra boosts reads "Twin-grid pulse cannon · 3 boosts" under its name; otherwise the main boost, for example "+3 damage".
   const roll=subject.elite?.boost??(subject.grade==='rare'&&count>1&&subject.outfit?.baseName?subject.outfit.baseName+' · '+count+' boosts':rollLine(subject.item,subject.outfit??subject.def)[0]);
+  const weapon=subject.kind==='weapon',lead=profile=>coreStats(subject,fit,undefined,profile).find(row=>!weapon||row.key==='dps');
+  const first=lead(),trained=weapon&&pilot?lead(trainedWeapon(weapons[subject.outfit.weapon],pilot)):first;
+  const figure=first&&{key:first.key,label:first.label,unit:first.unit,num:fmt(first.value,first.decimals),skillNum:fmt(trained.value,trained.decimals),value:first.value,skillValue:trained.value};
   return {grade:subject.grade,gradeLabel:GRADES[subject.grade],name:subject.name,boosts:count,
-    title:subject.name+(subject.grade==='regular'?'':' · '+GRADES[subject.grade]),type:typeNames[subject.kind]??'Outfit',roll};
+    weapon,figure,title:subject.name+(subject.grade==='regular'?'':' · '+GRADES[subject.grade]),type:typeNames[subject.kind]??'Outfit',roll};
 }

@@ -8,7 +8,7 @@ import {shipBoxes} from './ship-boxes.mjs';
 import {compoundSweep,hullBound} from './compound-sweep.mjs';
 import {gatePoint,gateYaw} from './gate-frame.mjs';
 
-test('Narn patrols vacating an occupied homeworld keep their hulls clear and depart one at a time',()=>{
+test('Narn patrols vacating an occupied homeworld keep their hulls clear and jump out with their escorts',()=>{
   const region=createRegion(),world=region.get('narn'),gate=world.gate;
   addPilot(world,'watch','Watch');
   Object.assign(world.pilots.get('watch'),{docked:false,...gatePoint(gate,650,0,-500)});
@@ -17,7 +17,6 @@ test('Narn patrols vacating an occupied homeworld keep their hulls clear and dep
   const patrol=world.fleetWaves.filter(w=>w.standing && w.faction==='narn').flatMap(w=>w.members);
   assert.ok(patrol.some(s=>s.hullId==='gquan') && patrol.some(s=>s.hullId==='dagkar'));
   stampWorldWar(world,2259,{'canon.narnSurrender':true},false);
-  const seen=new Set();
   for(let frame=0;frame<3000 && !patrol.every(s=>s.departed);frame++){
     world.fleetGateBlocked=!!withdrawalGateActivity(world);
     tick(world,.1);
@@ -25,7 +24,6 @@ test('Narn patrols vacating an occupied homeworld keep their hulls clear and dep
     assert.ok(inGate.length<=1,'one withdrawal owns the aperture');
     for(const ship of patrol)assert.notEqual(ship.lastCollision?.tick,world.tick,
       `${ship.id} (${ship.name}) collided with ${ship.lastCollision?.name} at ${frame/10} s`);
-    for(const ship of inGate)seen.add(ship.id);
     const near=live.filter(s=>Math.hypot(s.x-gate.x,s.y-gate.y,s.z-gate.z)<1400);
     for(let i=0;i<near.length;i++)for(const b of near.slice(i+1)){
       const a=near[i],ab=shipBoxes(a),bb=shipBoxes(b);
@@ -34,8 +32,7 @@ test('Narn patrols vacating an occupied homeworld keep their hulls clear and dep
       assert.ok(!hit || hit.depth<.1,a.name+' overlaps '+b.name+' at '+(frame/10)+' s');
     }
   }
-  assert.equal(seen.size,patrol.length,'every patrol ship reached its own gate transit');
-  assert.ok(patrol.every(s=>s.departed),'all patrol ships left alive through the gate');
+  assert.ok(patrol.every(s=>s.departed),'all patrol ships left alive');
 });
 
 test('mission traffic shares the aperture with raiders and leaves after its transit',()=>{

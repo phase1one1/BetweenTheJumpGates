@@ -71,29 +71,30 @@ export function createSoundtrackStore(storage=globalThis.localStorage){
 }
 export const soundtrackStore=createSoundtrackStore();
 
-// Insert the Settings sliders after the mute toggle (once). Safe to call before audio exists.
+// Insert the Settings sliders and the soundtrack choice after the mute row (once). Safe to call before audio exists.
 export function mountVolumeSettings(doc=globalThis.document,store=volumeStore,soundtrack=soundtrackStore){
-  const mute=doc?.getElementById?.('mute')?.closest('label');
+  const mute=doc?.getElementById?.('mute')?.closest('.setting');
   if(!mute || doc.getElementById('volumeSettings'))return false;
   const box=doc.createElement('fieldset');box.id='volumeSettings';
   const legend=doc.createElement('legend');legend.textContent='Volume';box.append(legend);
   for(const [id,label] of [['master','Master'],...volumeGroups.map(g=>[g.id,g.label])]){
-    const row=doc.createElement('label');row.style.cssText='display:flex;gap:.5rem;align-items:center';
+    const row=doc.createElement('label'),name=doc.createElement('span');name.textContent=label;
     const slider=doc.createElement('input');slider.type='range';slider.min=0;slider.max=100;slider.step=1;slider.value=store.get()[id];
     slider.setAttribute('aria-label',label+' volume');
     const value=doc.createElement('output');value.textContent=slider.value+'%';
     slider.oninput=()=>store.set(id,slider.value);
     store.subscribe(v=>{slider.value=v[id];value.textContent=v[id]+'%';});
-    row.append(label+' ',slider,value);box.append(row);
+    row.append(name,slider,value);box.append(row);
   }
-  const label=doc.createElement('label'),select=doc.createElement('select');
-  select.id='soundtrack';
+  const row=doc.createElement('div'),label=doc.createElement('label'),select=doc.createElement('select');
+  row.className='setting';label.textContent='Soundtrack';
+  label.htmlFor=select.id='soundtrack';
   for(const name of ['Cinematic','Original']){
     const option=doc.createElement('option');
     option.value=name.toLowerCase();option.textContent=name;select.append(option);
   }
   select.value=soundtrack.get();
   select.onchange=()=>soundtrack.set(select.value);
-  label.append('Soundtrack',select);
-  mute.after(box,label);return true;
+  row.append(label,select);
+  mute.after(box,row);return true;
 }

@@ -55,7 +55,7 @@ test('a waiting scene blocks departure only for the pilot and berth it belongs t
 });
 
 test('the Journal and HUD name the waiting scene and route to its berth',()=>{
-  const away={...row({speaker,scene:{kind:'landing',systemId:'epsilon',portId:'station',here:false}}),runId:'r1',title:'What an elder owes'};
+  const away={...row({speaker,scene:{kind:'landing',systemId:'epsilon',portId:'station',here:false}}),runId:'r1',title:'A plant for the Narn holy day'};
   const text=sceneWaitingText(away);
   assert.match(text,/^Ta’Ren is waiting for your answer at /);
   assert.ok(text.includes(portById.get('station')?.name??'Epsilon'));

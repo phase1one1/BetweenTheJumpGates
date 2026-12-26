@@ -18,6 +18,7 @@ import {endDockVisit,refuseStandingDock} from './dock-clearance.mjs';
 import {protectOrbit,keepOutOfPlanet} from './planet-flight.mjs';
 import {systemBodies,systemGate} from './system-bodies.mjs';
 import {limpFactor} from './drive-limp.mjs';
+import {PART_KINDS} from './capital-parts.mjs';
 import {constrainSystemFlight} from './system-boundary.mjs';
 import {driveCapability} from './outfit-performance.mjs';
 import {idleManeuver,lateralMotion} from './maneuver-motion.mjs';
@@ -50,8 +51,9 @@ import { tickPilotSides,notePilotFire } from './npc-engagement.mjs';
 import {stepGateLane} from './gate-lane.mjs';
 import {applyTraitMods,stepUniqueTraits} from './unique-traits.mjs';
 import {overdriveProfile,stepOverdrive} from './overdrive.mjs';
-import {secondWindInput} from './pilot-training-active.mjs';
-import {cancelPilotTechnique,observeTrainingInput,pilotWindModifiers,stepPilotTechniqueForWorld,trainingManualInput} from './pilot-training-runtime.mjs';
+import {startPowerSurge,stepPowerSurge,surgeFactor} from './power-surge.mjs';
+import {coldDriftInput,secondWindInput} from './pilot-training-active.mjs';
+import {cancelPilotTechnique,observeTrainingInput,pilotWindModifiers,stepPilotTechniqueForWorld,stepShieldTransfer,trainingManualInput} from './pilot-training-runtime.mjs';
 import {rechargeWeapons} from './player-fire.mjs';
 export {rechargeWeapons};
 import {derivePilotTrainingEffects} from './pilot-training.mjs';
@@ -108,7 +110,6 @@ const departureLanes = [0,-1,1,-2,2,-3,3].map(lane=>lane*departureLaneSpacing);
 export function createWorld(systemId='epsilon',local) {
   const epsilon = systemId==='epsilon';
   const localSites = local?.sites ?? (epsilon ? sites : ports.filter(port=>port.systemId===systemId).map(portApproach));
-  if (systemId==='meridian_spur') localSites.push({id:'spur-vein',kind:'asteroid',name:'Vega asteroid vein',x:320,y:50,z:720,radius:100});
   // Place the station on the mouth's axis so every ship can use the same
   // station-facing approach, including traffic following the axial gate lane.
   const station=localSites.find(site=>site.kind==='port' && !site.surface);
@@ -228,10 +229,12 @@ export function setInput(world, id, input) {
     return false;
   }
   const preset = typeof input.power === 'string' && Object.hasOwn(power, input.power) ? input.power : '';
-  if (preset) {pilot.power=preset;if (pilot.autoPower) pilot.autoPower.manual=true;}
   const channel=input.powerStep;
+  const flying=!pilot.docked && (!pilot.jump || pilot.jump.phase==='hyperspace');
+  // A preset already held, or one that favours no channel, starts no surge.
+  if (preset) {if(flying && preset!==pilot.power)startPowerSurge(pilot,preset);pilot.power=preset;if (pilot.autoPower) pilot.autoPower.manual=true;}
   // The energy mix works on a hyperspace lane like in normal space (owner 2026-12-03); other transit phases are computer control.
-  if (!pilot.docked && (!pilot.jump || pilot.jump.phase==='hyperspace') && ['engines','defenses','weapons'].includes(channel)) {
+  if (flying && ['engines','defenses','weapons'].includes(channel)) {
     if (pilot.autoPower) pilot.autoPower.manual=true;
     const target={...(power[pilot.power] ?? pilot.manualPower ?? pilot.allocation)};
     const donors=Object.keys(target).filter(key=>key!==channel).sort((a,b)=>target[a]-target[b]);
@@ -243,6 +246,7 @@ export function setInput(world, id, input) {
     target[channel]=1-target[small]-target[large];
     pilot.manualPower=target;
     pilot.power='manual';
+    startPowerSurge(pilot,channel);
   }
   if (input.cycleSecondary === true && !pilot.docked) {
     const fit=resolvePilotLoadout(pilot);
@@ -257,6 +261,7 @@ export function setInput(world, id, input) {
     turn: axis(input.turn), look: axis(input.look), roll: axis(input.roll),
     fire: input.fire === true, kinetic: input.kinetic === true, interact: input.interact === true,
     pdTarget:typeof input.pdTarget==='string' && input.pdTarget.length<=160 && /^(targets|traffic|pilots):[^\s]+$/.test(input.pdTarget) ? input.pdTarget : '',
+    targetPart:PART_KINDS.includes(input.targetPart) ? input.targetPart : '',
     power: '', drift: input.drift === true, overdrive: input.overdrive === true };
   observeTrainingInput(pilot,pilot.input);
   latchInput(pilot, pilot.input);
@@ -486,6 +491,9 @@ export function stepPilotMotion(pilot, dt, laneBoost, systemId) {
   rampAllocation(pilot, dt);
   const drive = eliteSystemDrive(pilot,resolvePilotLoadout(pilot).drive);
   Object.assign(pilot, driveCapability(pilot.allocation,drive));
+  const surge=surgeFactor(pilot,'engines');
+  pilot.speedLimit *= surge;pilot.ratedAcceleration *= surge;
+  stepPowerSurge(pilot,dt);
   pilot.speedLimit *= 1+lootStat(pilot,'drive-speed');
   applyTraitMods(pilot); // unique-traits hook
   // A drive damaged by an emergency exit from hyperspace, or a hull under a quarter, runs at half speed (drive-limp.mjs).
@@ -640,11 +648,14 @@ function advanceObjective(world, pilot) {
 }
 
 // Owner 2026-11-28: one collision never takes more than 15% of a pilot's total health (shield + armour + hull maximum).
+// `spent` is what the same lasting contact has already taken (flight-collisions.mjs).
 export const COLLISION_CAP_FRACTION=.15;
-export function cappedCollisionStrength(ship,strength) {
+export function cappedCollisionStrength(ship,strength,spent=0) {
   if(!ship.account)return strength;
-  const cap=COLLISION_CAP_FRACTION*((ship.maxShield||0)+(ship.maxArmor||0)+(ship.maxHull||0));
-  if(!(cap>0))return strength;
+  const total=(ship.maxShield||0)+(ship.maxArmor||0)+(ship.maxHull||0);
+  if(!(total>0))return strength;
+  const cap=COLLISION_CAP_FRACTION*total-spent;
+  if(cap<=0)return 0;
   const lost=amount=>{ // health the impact would remove from the layers as they stand now
     let left=amount,total=0;
     for(const layer of ['shield','armor','hull']){
@@ -660,10 +671,11 @@ export function cappedCollisionStrength(ship,strength) {
   return low;
 }
 
-function applyCollisionDamage(world,ship,strength,other,hostility,rammed) {
+function applyCollisionDamage(world,ship,strength,other,hostility,rammed,spent) {
   // A derelict a mission spawned for the pilot to scan or board is a drifting hulk with a few hull points: bumping it must not end the objective.
   if (ship.missionDerelict && ship.disabled && !ship.account) return 0;
-  strength=cappedCollisionStrength(ship,strength);
+  strength=cappedCollisionStrength(ship,strength,spent);
+  if (!(strength>0)) return 0;
   const hullBefore=ship.hull,downBefore=!!ship.disabled || hullBefore<=0;
   const before=ship.shield+ship.armor+ship.hull;
   applyHit(ship,{damage:strength,damageType:'impact',fullRange:0,range:1,endDamage:1},0,other,
@@ -743,6 +755,8 @@ export function tick(world, dt) {
     const secondWind=trainingStep?.state.active?.slot==='secondWind';
     pilot.input=secondWindInput(pilot,manualInput,secondWind||trainingStep?.reason==='wind-controls');
     if(trainingStep?.helm)pilot.input={...pilot.input,...trainingStep.helm};
+    if(trainingStep?.state.active?.slot==='coldDrift'){pilot.input=coldDriftInput(pilot.input);pilot.overdrive=false;pilot.overdriveHold=0;}
+    if(trainingStep)stepShieldTransfer(pilot,dt);
     // Gate staging autopilot (set by tickRegion) flies on the ship's ordinary controls; weapons stay manual.
     if(pilot.tradeHelm || pilot.gateHelm)pilot.input={...idleInput,...(pilot.tradeHelm ?? pilot.gateHelm)};
     if(pilot.tradeHelm || pilot.gateHelm){pilot.overdrive=false;pilot.overdriveHold=0;}else stepOverdrive(world,pilot,dt);
@@ -817,7 +831,7 @@ export function snapshot(world) {
     tick: world.tick,
     beltTickOffset:world.beltTickOffset ?? 0,
     pilots: Array.from(world.pilots.values(), ({
-      overdrive,overdriveHold,overdriveHoldUsed,overdriveSpool,overdriveFloor,traitFx,traitCue,traitMods,autoPower,account,portId,lastCollision,driveDamaged,jump,gateStage,orbitHold,fullMomentum,spin,rollVelocity,yawCommand,pitchCommand,hullScars,mountAmmo,weaponControls,pointDefenseStatus,traitStatus,secondaryChoice,
+      overdrive,overdriveHold,overdriveHoldUsed,overdriveSpool,overdriveFloor,traitFx,traitCue,traitMods,autoPower,account,portId,lastCollision,driveDamaged,jump,gateStage,orbitHold,fullMomentum,spin,rollVelocity,yawCommand,pitchCommand,hullScars,mountAmmo,weaponControls,pointDefenseStatus,traitStatus,secondaryChoice,powerSurge,
       id, name, x, y, z, yaw, pitch, roll, vx, vy, vz, speed, speedLimit, power, ammo, throttle, brake, capacitor, maxCapacitor, flightAssist,thrustLimit,input,
       enginePower, weaponPower, allocation, manualPower, engineDrawJ, longitudinalThrust, drivePlume, maneuver, ratedAcceleration, docked, disabled, seq,
       loadoutId,hullId,cockpitId,shield,maxShield,armor,maxArmor,hull,maxHull,maxAmmo,cargoCapacity,trainingRecoverySeconds,lockTarget,lockProgress,chargeProgress,chargeTripped,
@@ -836,7 +850,7 @@ export function snapshot(world) {
       ...(hullScars?.length && {hullScars}),secondaryChoice:{...secondaryChoice},mountAmmo:{...mountAmmo},weaponControls:Object.fromEntries(Object.entries(weaponControls ?? {}).map(([key,state])=>[key,{...state}])),
       pointDefenseStatus:(pointDefenseStatus ?? []).map(status=>({...status})),
       ...(traitStatus?.length && {traitStatus:traitStatus.map(entry=>({...entry}))}),
-      ...(traitFx && {traitFx}),...(traitCue && {traitCue}),...(traitMods && {traitMods}),
+      ...(powerSurge && {powerSurge}),...(traitFx && {traitFx}),...(traitCue && {traitCue}),...(traitMods && {traitMods}),
       ...(world.pilots.get(id).eliteUtilityFx && {eliteUtilityFx:world.pilots.get(id).eliteUtilityFx}),
       ...(world.pilots.get(id).eliteSystemFx && {eliteSystemFx:world.pilots.get(id).eliteSystemFx}),
       ...(eliteMageMotion(world.pilots.get(id)) && {eliteMageFx:eliteMageMotion(world.pilots.get(id))}),

@@ -25,6 +25,7 @@ test('the cover node shape validates; a bad cripple, ward or predicate is refuse
   bad({enter:[flagshipSpawn(),hybridSpawn(),{type:'cripple',group:'nobody'}]},/unknown group/);
   bad({enter:[flagshipSpawn(),hybridSpawn(),{type:'cripple',group:'flagship',by:'flagship'}]},/another spawned group/);
   bad({enter:[flagshipSpawn(),hybridSpawn(),{type:'cripple',group:'flagship',hullShown:0}]},/hullShown/);
+  bad({enter:[flagshipSpawn(),hybridSpawn(),{type:'cripple',group:'flagship',underway:true,fatal:true}]},/underway/);
   bad({ward:{group:'flagship',strain:0}},/strain/);
   bad({ward:{group:'nobody',strain:10}},/unknown group/);
   bad({ward:undefined},/needs a ward field/);

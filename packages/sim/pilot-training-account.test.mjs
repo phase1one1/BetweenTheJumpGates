@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {awardTrainingXp,changeTrainingAllocation,trainingView} from './pilot-training-account.mjs';
+import {pilotTrainingXpForLevel} from './pilot-training.mjs';
 import {addPilot,createWorld} from './flight.mjs';
 import {describeLoadout,resolvePilotLoadout} from './flight-content.mjs';
 import {serviceOrder} from './port-services.mjs';
@@ -20,7 +21,7 @@ function trainingBerth(){
 function trainToMax(pilot,skillId){
   for(let revision=0;revision<5;revision++)assert.ok(changeTrainingAllocation(pilot,{revision,action:'train',skillId}).ok);
   assert.equal(changeTrainingAllocation(pilot,{revision:5,action:'train',skillId}).ok,false);
-  assert.ok(grantChapterReset(pilot.account,1));
+  assert.ok(grantChapterReset(pilot.account,3));
 }
 
 test('single ranks refresh cargo immediately and protect freight and reservations on reset',()=>{
@@ -88,8 +89,8 @@ test('training in flight spends only one earned point and rejects stale or forge
   assert.equal(changeTrainingAllocation(pilot,{revision:1,action:'reset'}).ok,false);
   assert.equal(changeTrainingAllocation(pilot,{revision:1,ranks:{}}).ok,false);
   assert.deepEqual(trainingView(pilot.account).ranks,{'beam-1':1});
-  grantChapterReset(pilot.account,1);
-  grantChapterReset(pilot.account,2);
+  grantChapterReset(pilot.account,3);
+  grantChapterReset(pilot.account,5);
   awardTrainingXp(pilot.account,1);
   assert.equal(trainingView(pilot.account).resets,2);
   const reset={revision:1,action:'reset'};
@@ -101,13 +102,32 @@ test('training in flight spends only one earned point and rejects stale or forge
   assert.equal(trainingView(pilot.account).xp,76);
   assert.deepEqual(trainingView(pilot.account).ranks,{});
   assert.ok(changeTrainingAllocation(pilot,{...request,revision:2,skillId:'gun-1'}).ok);
-  assert.deepEqual(pilot.account.training.resetChapters,[1,2]);
+  assert.deepEqual(pilot.account.training.resetChapters,[3,5]);
+});
+test('below the level limit any port resets skills for free, as often as asked, and leaves banked resets alone',()=>{
+  const {pilot}=trainingBerth();
+  pilot.account.training.xp=pilotTrainingXpForLevel(5);
+  grantChapterReset(pilot.account,3);
+  for(let revision=0;revision<4;revision+=2){
+    assert.ok(changeTrainingAllocation(pilot,{revision,action:'train',skillId:'beam-1'}).ok);
+    assert.equal(changeTrainingAllocation(pilot,{revision:revision+1,action:'reset'},{activeTechnique:true}).ok,false);
+    assert.ok(changeTrainingAllocation(pilot,{revision:revision+1,action:'reset'}).ok);
+    assert.deepEqual(trainingView(pilot.account).ranks,{});
+    assert.equal(trainingView(pilot.account).resets,1);
+  }
+  assert.ok(changeTrainingAllocation(pilot,{revision:4,action:'train',skillId:'beam-1'}).ok);
+  pilot.account.training.resets=0;pilot.docked=false;
+  assert.match(changeTrainingAllocation(pilot,{revision:5,action:'reset'}).reason,/Dock/);
 });
 test('flight retraining preserves cooldowns and blocks unsafe states',()=>{
   const pilot={docked:false,hull:100,account:{training:{xp:3510,revision:0,ranks:{'active-1':1},cooldowns:{secondWind:24}}}};
-  grantChapterReset(pilot.account,1);
+  grantChapterReset(pilot.account,3);
   const request={revision:0,action:'reset'};
-  for(const condition of [{jump:{}},{hyper:{}},{disabled:true},{hull:0},{trainingRecoverySeconds:1}]){
+  for(const condition of [{jump:{phase:'charging'}},{jump:{phase:'hyperspace'},hyper:{}}]){
+    const copy=structuredClone(pilot);
+    assert.equal(changeTrainingAllocation({...copy,...condition},request).ok,true,'a jump is no bar');
+  }
+  for(const condition of [{disabled:true},{hull:0},{trainingRecoverySeconds:1}]){
     assert.equal(changeTrainingAllocation({...pilot,...condition},request).ok,false);
     assert.equal(pilot.account.training.revision,0);
   }

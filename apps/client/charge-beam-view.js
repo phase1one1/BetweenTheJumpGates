@@ -1,5 +1,7 @@
 // The countdown's charging weapon (packages/sim/charge-beam.mjs, chapter 4.4). One input from the pilot's own snapshot:
 //   state.chargeBeams  [{id, seconds, age, ships:[[x,y,z],...], ids:[shipId,...]}]   one row per charge in this system; the living platforms
+//   A row with `aim` ([[x,y,z],...], one per ship) points its lines there and not at the planet.
+//   With `reach` (metres) a line is only a short, faint, pulsing stretch that shows where the guns point: nothing has been fired.
 // Optional hook: `modelFor(shipId)` returns a ship's client model; when it has `setCharge(f)` (0..1 nozzle glow) the view calls it every sync
 // with the charge, and with 0 for a ship that dropped out of the row.
 // Each platform gets a glow and an aim line. A hull with a weapon focus instead gathers light at that emitter.
@@ -102,13 +104,21 @@ export function createChargeBeamView(B,scene,{body,modelFor}){
           if(used>=MAX_SHIPS)break;
           const slot=slots[used++];
           point.set(ship[0],ship[1],ship[2]);
-          const toward=point.subtract(centre),length=toward.length();
-          if(!(length>radius)){slot.glow.setEnabled(false);slot.line.setEnabled(false);continue;}
-          surface.copyFrom(centre).addInPlace(toward.scale(radius*1.002/length));
+          if(row.aim?.[i]){
+            surface.set(...row.aim[i]);
+            const full=B.Vector3.Distance(point,surface);
+            if(row.reach<full)surface.subtractInPlace(point).scaleInPlace(row.reach/full).addInPlace(point);
+          }
+          else{
+            const toward=point.subtract(centre),length=toward.length();
+            if(!(length>radius)){slot.glow.setEnabled(false);slot.line.setEnabled(false);continue;}
+            surface.copyFrom(centre).addInPlace(toward.scale(radius*1.002/length));
+          }
           slot.glow.position.copyFrom(point);slot.glow.scaling.setAll(6+34*charge*charge);slot.glow.visibility=.15+.85*charge;slot.glow.setEnabled(true);
           const span=B.Vector3.Distance(point,surface);
           slot.line.position.copyFrom(point.add(surface).scale(.5));slot.line.scaling.set(.5+2.5*charge,.5+2.5*charge,span);slot.line.lookAt(surface);
-          slot.line.visibility=.12+.6*charge;slot.line.setEnabled(span>1);
+          if(row.reach){const thin=.4+.5*charge;slot.line.scaling.set(thin,thin,span);}
+          slot.line.visibility=row.reach?(.06+.16*charge)*(.6+.4*Math.sin(seconds*4)):.12+.6*charge;slot.line.setEnabled(span>1);
         }
       }
       for(let i=used;i<MAX_SHIPS;i++)if(slots[i]){slots[i].glow.setEnabled(false);slots[i].line.setEnabled(false);}

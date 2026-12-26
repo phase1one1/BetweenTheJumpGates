@@ -13,10 +13,22 @@ test('generated champions speak according to their registration',()=>{
   }
 });
 
+test('a warship speaks for its navy, and only a freighter speaks of its load',()=>{
+  const ship=(id,more)=>({id,captain:'Rennel',captainTier:'champion',legalRole:'civilian',...more}),hails=more=>new Set(Array.from({length:40},(_,i)=>championGreeting(ship('s'+i,more))?.hail));
+  const load=/load|crossings/;
+  assert.ok([...hails({kind:'freighter',faction:'civilian'})].some(text=>load.test(text)));
+  for(const faction of ['earth','narn','centauri','minbari','drazi'])for(const text of hails({kind:'patrol',faction,navyShip:true}))assert.doesNotMatch(text,/load|crossings|slot|cargo/,faction);
+  assert.notDeepEqual(hails({kind:'patrol',faction:'narn',navyShip:true}),hails({kind:'patrol',faction:'centauri',navyShip:true}));
+  // A hostile mission warship is filed as a pirate for the law. It still doesn't talk like one, and a Shadow ship doesn't talk.
+  for(const text of hails({legalRole:'pirate',faction:'earth',kind:'raider'}))assert.match(text,/EarthForce/);
+  assert.deepEqual([...hails({legalRole:'pirate',faction:'shadow',kind:'raider'})],[undefined]);
+});
+
 test('an active authored champion retains their own introduction',()=>{
   const ship={championKey:'salt-jackal-prize',hp:100,boardingState:'active'};
   assert.equal(championGreeting(ship),prizeChampions[ship.championKey]);
   assert.equal(championGreeting({...ship,hp:0}),undefined);
+  assert.equal(championGreeting({...ship,captain:'Tavi Rusk'}).captain,'Tavi Rusk','a ship stored under the old name keeps it');
 });
 
 test('simultaneous champions remain eligible until each introduction is actually played',()=>{

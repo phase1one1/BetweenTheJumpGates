@@ -2,6 +2,7 @@ import {gateFunnelDepth,gateMouthScale,gateRailStretch,gateTilt,gateChargeSweep,
 import {vortexPalettes,createVortexSpirals} from './vortex-art.js';
 import {PointLight} from '@babylonjs/core/Lights/pointLight.js';
 import {Color3} from '@babylonjs/core/Maths/math.color.js';
+import {switchLight} from './light-switch.js';
 const railEnd = 57;
 
 const palettes = vortexPalettes;
@@ -289,7 +290,7 @@ export function createJumpgateFactory(B, scene, mat) {
         }
         const collapsing = collapse && collapseT >= 0 && collapseT < 1;
         const energized = charging || isOpen || collapsing;
-        spill.setEnabled(energized || priming);
+        switchLight(spill,!!(energized || priming));
         spill.range = 170 * root.scaling.x;
         spill.intensity = priming ? .25 + 1.4 * extra.prime :
           charging ? 1.8 + 1.8 * clamp(activity.elapsed / gateChargeSweep) :

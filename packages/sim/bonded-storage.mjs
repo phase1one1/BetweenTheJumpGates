@@ -6,7 +6,7 @@ import {isCoreSlot} from './factory-parts.mjs';
 import {buybackBasis} from './item-affixes.mjs';
 import {storageItemReason,canTradeStoredItem} from './property-protection.mjs';
 import {storageStatus,storageChangeAllowed,canStore,itemMass} from './outfit-storage.mjs';
-import {readBondedStorage,validBondedStorage,bondedStorageConfig as config} from './bonded-storage-state.mjs';
+import {emptyBondedStorage,readBondedStorage,validBondedStorage,bondedStorageConfig as config} from './bonded-storage-state.mjs';
 import {portById} from './port-services.mjs';
 import {authorizedLocation} from './location-access.mjs';
 import {shipShopOrder,stocked,testHangar,coreSlotRefusal,previewFactoryItem} from './ship-shop.mjs';
@@ -148,6 +148,15 @@ function assertUnique(account){
   const ids=[...(account.items??[]),...readBondedStorage(account).items].map(item=>item.id);
   if(ids.some(id=>typeof id!=='string'||!id)||new Set(ids).size!==ids.length)throw Error('Inventory identity conflict; the transfer was not applied.');
 }
+// The one way outfits enter Bonded Storage (a deposit, or a delivery that did not fit the ship locker): the saved state, capacity and
+// unique identity are checked, and the revision moves. It throws on a refusal, so the caller keeps a copy of the account to restore.
+export function addBondedItems(account,items){
+  const storage=account.bondedStorage??=emptyBondedStorage();
+  if(!validBondedStorage(storage))throw Error('This saved Bonded Storage version needs a compatible host; its items have been preserved.');
+  if(storage.items.length+items.length>config.maxItems)throw Error('Bonded Storage is full ('+config.maxItems+' outfits).');
+  storage.items.push(...items);storage.revision++;
+  assertUnique(account);
+}
 const restore=(pilot,before)=>{for(const key of Object.keys(pilot))if(!Object.hasOwn(before,key))delete pilot[key];Object.assign(pilot,before);};
 export function bondedStorageOrder(world,pilot,order,{commit,isReserved}={}){
   const unavailable=bondedAccessReason(world,pilot);if(unavailable)return {ok:false,reason:unavailable};
@@ -239,7 +248,7 @@ export function bondedStorageOrder(world,pilot,order,{commit,isReserved}={}){
       for(const item of items){const reason=storageItemReason(pilot,item,'ship',isReserved?.(item?.id)===true);if(reason)throw Error(reason);}
       if(storage.items.length+items.length>config.maxItems)throw Error('The complete deposit exceeds Bonded Storage capacity ('+config.maxItems+' outfits).');
       feeCr=items.length*config.custodyFeeCr;if(!Number.isSafeInteger(a.credits)||a.credits<feeCr)throw Error('You need '+feeCr+' cr for this complete deposit. No items were moved.');
-      const removed=new Set(newly);a.items=(a.items??[]).filter(item=>!removed.has(item.id));storage.items.push(...items);a.credits-=feeCr;changed=items.length>0;
+      const removed=new Set(newly);a.items=(a.items??[]).filter(item=>!removed.has(item.id));if(items.length)addBondedItems(a,items);a.credits-=feeCr;changed=items.length>0;
       receipt=items.length?(unfitName?'Unfitted '+unfitName+'. Deposited ':'Deposited ')+items.length+' outfit'+(items.length===1?'':'s')+' in Bonded Storage · '+feeCr+' cr custody.':'These outfits are already in Bonded Storage; no custody fee charged.';
     }else{
       const source=action==='sell'?(unfitName?'ship':order.source??'ship'):'bonded',list=ids.map(id=>find(a,id,source)),item=list[0];
@@ -271,7 +280,8 @@ export function bondedStorageOrder(world,pilot,order,{commit,isReserved}={}){
     }
     if(unfitName&&!storageChangeAllowed(before,pilot.account,resolvePilotLoadout(pilot)))throw Error('The ship locker is full. Free space before unfitting '+unfitName+'.');
     assertUnique(pilot.account);
-    const next=pilot.account.bondedStorage;if(changed)next.revision++;next.lastSeq=order.seq;next.lastResult={seq:order.seq,action:order.action,ok:true,feeCr,receipt};pilot.account.receipt=receipt;
+    // One order moves the revision once, also when it already moved in addBondedItems.
+    const next=pilot.account.bondedStorage;if(changed&&next.revision===prior.revision)next.revision++;next.lastSeq=order.seq;next.lastResult={seq:order.seq,action:order.action,ok:true,feeCr,receipt};pilot.account.receipt=receipt;
     commit?.();return {ok:true,changed,feeCr,receipt};
   }catch(error){restore(pilot,before);if(error?.storageFatal)throw error;return {ok:false,reason:error.message};}
 }

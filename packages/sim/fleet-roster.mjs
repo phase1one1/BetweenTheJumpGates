@@ -1,6 +1,7 @@
 // Fleet weapon and hull tables, rosters, gate slots and contact counts shared by faction-fleet.mjs and fleet-ops.mjs (split from faction-fleet.mjs, code moved unchanged).
 import {scoutMouth} from './shadow-scout.mjs';
 import {darkShipMuzzle} from './dark-ship.mjs';
+import {galleryGuns} from './gallery-ships.mjs';
 import {vortexSeconds} from './jump-timing.mjs';
 import {rateAccelerator} from './accelerator-rating.mjs';
 import {shipBoxes} from './ship-boxes.mjs';
@@ -205,6 +206,19 @@ const baseFits={
   // NPC-only story hull (never sold); story copies spawn invulnerable. Canon defences: short-range beams at the control junction.
   'shadow-planet-killer':fit('Shadow planet-killer','shadowRay',6000,3000,0,
     planetKillerEmitters.map((offset,i)=>({id:'control-beam-'+(i+1),offset}))),
+  // The Earth President's ship (earthforce-one.mjs): NPC-only and unarmed; story copies spawn invulnerable and only a scripted loss ends one.
+  // A free-floating freight crate: no drive and no crew. A mission anchors it and may have a pilot scan it.
+  'cargo-crate':fit('Cargo crate',null,60,20,0),
+  // A drifting piece of a battlecrab (shadow-vessel.mjs): no drive, no crew, no guns. A mission has a pilot scan it.
+  'shadow-wreck':fit('Shadow ship wreckage',null,600,400,0),
+  'earthforce-one':fit('Earthforce One',null,2600,1100,700),
+  // The unnamed raiders of "A View from the Gallery" (gallery-ships.mjs). Story spawns only: never sold, taken as a prize or met in traffic.
+  // Scout: hull and armour between a Nial and a Starfury, a slightly better shield than either; one light gun in two pods.
+  'gallery-scout':fit('Unidentified scout','sentriParticle',54,16,24,galleryGuns.scout.map((offset,i)=>({id:'shoe-gun-'+(i+1),offset}))),
+  // Breacher: between a Salt Jackal and a Thentus, most of it armour, because it has to arrive; one twin gun.
+  'gallery-breacher':fit('Unidentified boarding craft','corsairGun',150,95,15,galleryGuns.breacher.map((offset,i)=>({id:'brow-gun-'+(i+1),offset}))),
+  // Carrier: between a T'Loth and a G'Quan. The eye and the two shoe guns of the first hoop fire in turn; its turrets are in npc-loadouts.json.
+  'gallery-carrier':Object.freeze({...fit('Unidentified warship','omegaLaser',580,300,160,galleryGuns.carrier.map((offset,i)=>({id:['eye','starboard-shoe','port-shoe'][i],offset}))),ownJumpPoint:true}),
   'salt-jackal':fit('Salt Jackal corsair','corsairGun',110,65,0,axial('chin',0,0,12)),
   // Vorlon hulls (vorlon-ships.mjs). Story set-piece copies are spawned invulnerable; the planet-killer's weapon is scripted.
   'vorlon-fighter':fit('Vorlon fighter','vorlonFighterBeam',150,95,150,axial('lance',...vorlonFighterMuzzles.lance)),

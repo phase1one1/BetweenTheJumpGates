@@ -6,7 +6,7 @@
 | Year, place | 2260-2261; Babylon 5, Psi Draconis, Sigma Draconis |
 | Contact | Marcus Cole (`epsilon/station`, Sera Imani's counter, approach `bar`) after `ranger-quiet-cargo` is completed; same gate as Quiet Cargo |
 | Directors | Marcus Cole (in person); Ranger Tiriel (original, White Star Arashan); Adrian Kell (original Shadow agent, private channel); Psi Draconis Control (original); Delenn (closing scene at Babylon 5) |
-| Kind, version | arc, `version: 5`, `sideHelp: 'holds'`, chapter 3 side arc. Success on either fork qualifies for the Ranger commission (`packages/sim/white-star.mjs` `rangerChoices`, keyed on the choice ids `hold` and `hunt`) |
+| Kind, version | arc, `version: 11`, `sideHelp: 'holds'`, chapter 3 side arc. Success on either fork qualifies for the Ranger commission (`packages/sim/white-star.mjs` `rangerChoices`, keyed on the choice ids `hold` and `hunt`) |
 
 ## Player fantasy
 You are the second road. A new White Star and your ship each carry a copy of the Rangers' records, and when something black comes out of hyperspace that nobody can fight, she opens her own jump point and you have to make the gate alone, with the man who tried to buy you offering a price on his own head.
@@ -15,14 +15,14 @@ You are the second road. A new White Star and your ship each carry a copy of the
 
 | Node | Player does | Sees and hears | Feeling | Threat, owner | Can fail by | Duration |
 |---|---|---|---|---|---|---|
-| `watch` | Accept | Marcus, two cups of tea; his voice about Sigma Draconis (`rangers.quietCargo`) | trust | none | — | 30 s |
+| `watch` | Accept | Marcus, two cups of tea; his voice about Sigma Draconis (`rangers.quietCargo`; a pilot who took Kell’s money hears why he asks anyway); between 3.3 and 4.1 he says that Sheridan is missing | trust | none | — | 30 s |
 | `muster` | Fly to Psi Draconis, dock | — | — | none | — | about 70 s |
 | `arashan` | Launch | Tiriel gives you the second copy; her jump engine is slow and she will open her point past the lane | weight | none | — | 30 s |
 | `screen` | Fly out to the rendezvous past the lane (3.3 km) | Arashan waiting, charging. Tiriel says "It is not quick, and it is not quiet." | quiet before | none | — | about 30 s |
 | `kell` | **Fork**: run for the gate, or run Kell down first | The black ship tears out of hyperspace between you and the gate; Tiriel jumps out ("One of us must get through"); Kell's offer | dread, then the real choice | the unknown contact (invulnerable set piece, never fires) | — | 30-60 s |
-| `hold` | Get past Kell's two corsairs waiting on the gate approach (1.6 km short of the gate) and jump through the Psi Draconis jumpgate to Sigma Draconis (4.4 km from the rendezvous) | Psi Draconis Control's beat on the corsairs, Kell's goodbye, the black ship drifting toward the gate | flight | 2 green Salt Jackals on the pilot, **player** | 4 min (the black ship reaches the gate) | 1-3 min |
-| `hunt` → `rejoin` | Down Kell's yacht (green Salt Jackal) past the outer marker, then the same run for the gate | Kell: "I am flattered, Captain. Truly."; the beat at `rejoin` | greed, then flight | yacht on the pilot, then 2 corsairs on the pilot; **player** | 3 min, then 3.5 min | 2-4 min |
-| `jump` | Return six jumps to Babylon 5 and land to accept the commission (`requirePresence`) | Sigma Draconis, then Babylon 5. Delenn and Marcus meet you by the Blue Sector window. Delenn recalls your choice. | earned | none | — | untimed return, then 60 s |
+| `hold` | Get past Kell's two corsairs waiting on the gate approach (2.3 km short of the gate) and jump through the Psi Draconis jumpgate to Sigma Draconis (6.7 km from the rendezvous) | Psi Draconis Control's beat on the corsairs, Kell's goodbye, the black ship drifting toward the gate; as you pass, the view turns to it and Control says it is level with you and not shooting | flight | 2 green Salt Jackals on the pilot, **player** | 6 min (the black ship reaches the gate) | 1-3 min |
+| `hunt` → `rejoin` | Down Kell's yacht (green Salt Jackal) past the outer marker, then the same run for the gate | Kell: "I am flattered, Captain. Truly."; the beat at `rejoin` | greed, then flight | yacht on the pilot, then 2 corsairs on the pilot; **player** | 3 min, then 5 min 15 s | 2-4 min |
+| `jump` | Return six jumps to Babylon 5 and land to accept the commission (`requirePresence`) | Sigma Draconis, then Babylon 5. Delenn and Marcus meet you by the Blue Sector window. Delenn recalls your choice, and the trainees if you took Kell's money for them (`rangers.quietCargo='sold'`). | earned | none | — | untimed return, then 60 s |
 | `lost` | Tell Marcus | The black ship sat across the gate; the copy went stale | — | none | — | 30 s |
 
 A pilot destroyed during a run recovers at the Psi Draconis port (the engine's rule for every mission) with the clock still running: in practice, losing the ship loses the race to the gate.
@@ -31,14 +31,14 @@ A pilot destroyed during a run recovers at the Psi Draconis port (the engine's r
 
 | Node | Option | Mark | Why | Sets | Status |
 |---|---|---|---|---|---|
-| `kell` | `hold` Do as Tiriel said: run for the gate | ◇ | the Ranger's order (Rangers and Minbari, Vorlon camp) | `rangers.longWatch='held'`; Minbari +2 | correct |
+| `kell` | `hold` Do as Tiriel said: run for the gate | ◇ | the Ranger's order (Rangers and Minbari, Vorlon camp) | `rangers.longWatch='held'`; Rangers +8 | correct |
 | | `hunt` Run Kell down first | ◆ | the price on a Shadow agent: own gain over the Ranger's order, at the cost of time and hull | `rangers.longWatch='hunted'`; +500 cr at `rejoin` | correct |
 
 ## Rewards
 
 | Outcome | Credits | Other |
 |---|---|---|
-| Success | 1200 (+500 on `hunt`) | Minbari +2 (`hold`) +3 (commission); Delenn remembers; the White Star commission at Minbar |
+| Success | 1200 (+500 on `hunt`) | Rangers +8 (`hold`), Minbari +3 (commission); Delenn remembers; the White Star commission at Minbar |
 | Failure | 0 | — |
 
 ## Experience
@@ -52,9 +52,9 @@ A pilot destroyed during a run recovers at the Psi Draconis port (the engine's r
     "arashan": {"playerJob": "dialogue", "maxSeconds": 60},
     "screen": {"playerJob": "travel", "firstContactSeconds": null, "maxSeconds": 90, "threatOwner": "none"},
     "kell": {"playerJob": "choice", "maxSeconds": 60},
-    "hold": {"playerJob": "travel", "withoutPlayer": "failure", "withPlayer": "success", "firstContactSeconds": [0, 30], "maxDeadAirSeconds": 30, "maxSeconds": 240, "threatOwner": "player"},
+    "hold": {"playerJob": "travel", "withoutPlayer": "failure", "withPlayer": "success", "firstContactSeconds": [0, 30], "maxDeadAirSeconds": 30, "maxSeconds": 360, "threatOwner": "player"},
     "hunt": {"playerJob": "destroy", "withoutPlayer": "failure", "withPlayer": "success", "firstContactSeconds": [0, 30], "maxDeadAirSeconds": 30, "maxSeconds": 180, "threatOwner": "player"},
-    "rejoin": {"playerJob": "travel", "withoutPlayer": "failure", "withPlayer": "success", "firstContactSeconds": [0, 30], "maxDeadAirSeconds": 30, "maxSeconds": 210, "threatOwner": "player"},
+    "rejoin": {"playerJob": "travel", "withoutPlayer": "failure", "withPlayer": "success", "firstContactSeconds": [0, 30], "maxDeadAirSeconds": 30, "maxSeconds": 315, "threatOwner": "player"},
     "jump": {"playerJob": "dialogue", "maxSeconds": 300},
     "lost": {"playerJob": "dialogue", "maxSeconds": 60}
   }

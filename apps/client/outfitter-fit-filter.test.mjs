@@ -74,23 +74,24 @@ test('with the owner\u2019s retrofit setup the Dealer lists every drive for the 
   assert.ok(!stock.some(entry=>/^kestrelFactory/.test(entry.id)),'no other hull\u2019s factory parts');
 });
 
-test('choosing a slot opens the Dealer for an empty slot and drops a leftover category',()=>{
+test('choosing a slot opens its list and drops a leftover category; choosing it again keeps it open',()=>{
   const selection={mountFilter:undefined,category:'primary',source:'ship'};
-  assert.deepEqual(slotChoiceView(selection,'scanner',{kind:'empty'}),{mountFilter:'scanner',category:'all',source:'dealer'});
-  assert.deepEqual(slotChoiceView(selection,'drive',{kind:'core',enabled:false}),{mountFilter:'drive',category:'all',source:'fitted'});
-  assert.deepEqual(slotChoiceView({...selection,mountFilter:'drive'},'drive',{kind:'core'}),{mountFilter:undefined,category:'all',source:'ship'},'choosing it again clears the filter');
+  for(let click=0;click<2;click++){
+    Object.assign(selection,slotChoiceView('drive'));
+    assert.deepEqual(selection,{mountFilter:'drive',category:'all',source:'ship'});
+  }
+  Object.assign(selection,slotChoiceView(undefined));
+  assert.deepEqual(selection,{mountFilter:undefined,category:'all',source:'ship'},'"All equipment" brings back the tab the pilot came from');
 });
 
-test('an ammo mount opens only its own rounds, including The Long Night, while energy opens Fitted',()=>{
+test('a mount knows its own rounds, including The Long Night; an energy weapon has none',()=>{
   for(const id of ['heavyLauncher','heavyLauncher_u','railgun','lightLauncher']){
     const ship=replacementFit(describeLoadout('kestrel-interceptor'),id);
     const gun=ship.secondary,slot=gun.mountId;
     assert.ok(gun.ammo);
     if(id==='heavyLauncher_u')assert.equal(gun.ammo,'heavyMissile');
-    assert.deepEqual(slotChoiceView({source:'ship',category:'drive'},slot,{kind:'item'},ship),{mountFilter:slot,category:'ammunition',source:'dealer'});
     assert.deepEqual(Object.values(ammunition).filter(round=>compatibleWithOutfitterSlot(ship,pilot,round,slot)).map(round=>round.id),[gun.ammo]);
     assert.equal(slotAmmo(ship,ship.primary.mountId),undefined);
-    assert.equal(slotChoiceView({},ship.primary.mountId,{kind:'factory'},ship).source,'fitted');
   }
 });
 

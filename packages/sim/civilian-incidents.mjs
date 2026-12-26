@@ -73,44 +73,32 @@ const seasonalFamilies={
   'coriana-refugees':'displaced-families','telepath-asylum':'displaced-families',
   'shipping-attacks':'salvage-claim'
 };
-const passageHistory=new WeakMap();
-const historyFor=world=>{
-  let history=passageHistory.get(world);
-  if(!history){history={recent:[],quiet:0};passageHistory.set(world,history);}
-  return history;
-};
+// Shares of an Epsilon passage, after the local security share. The rest is quiet.
+const passageShares=[['assistance',.175],['customs',.075],['commerce',.05]];
 
-export function epsilonPassageBand(world,roll,security){
+export function epsilonPassageBand(roll,security){
   if(roll<security)return 'security';
-  const assistance=security+.35,customs=assistance+.15,commerce=customs+.10;
-  if(roll<assistance || roll>=commerce && historyFor(world).quiet>=2)return 'assistance';
-  if(roll<customs)return 'customs';
-  if(roll<commerce)return 'commerce';
-  return 'quiet';
+  let edge=security;
+  return passageShares.find(([,share])=>roll<(edge+=share))?.[0]??'quiet';
 }
 
 export function civilianTheme(world,band,sample){
-  const candidates=incidents.filter(row=>row.band===band);
-  const {recent}=historyFor(world);
-  const fresh=candidates.filter(row=>!recent.includes(row.id));
-  const notLast=candidates.filter(row=>row.id!==recent[0]);
-  const pool=fresh.length?fresh:notLast.length?notLast:candidates;
-  const row=pool[Math.floor(sample*pool.length)];
+  const pool=incidents.filter(row=>row.band===band),place=sample*pool.length;
+  return localTheme(world,pool[Math.floor(place)],place%1<.5);
+}
+
+// Every civilian story this system can tell. A customs warrant is a job, not a story.
+export function civilianThemes(world,random){
+  return incidents.filter(row=>row.kind&&(world.systemId==='epsilon'||row.band==='assistance')).map(row=>localTheme(world,row,random()<.5));
+}
+
+function localTheme(world,row,preferSeason){
   const {id,title,brief,kind}=row;
   if(world.systemId==='epsilon'){
     const seasonal=eligibleSeasonIncidents(world).find(incident=>seasonalFamilies[incident.id]===id);
-    if(seasonal && sample*pool.length%1<.5){
+    if(seasonal && preferSeason){
       return {id:seasonal.id,title:seasonal.title,brief:seasonal.brief,kind:seasonal.kind,faction:seasonal.faction,family:id};
     }
   }
   return {id,title,brief,kind,faction:'civilian'};
-}
-
-export function recordCivilianPassage(world,{band,theme,admitted}){
-  const history=historyFor(world);
-  if(admitted){
-    history.quiet=0;
-    const id=civilianIncident(theme)?.id;
-    if(id)history.recent=[id,...history.recent].slice(0,2);
-  }else if(band==='quiet')history.quiet=Math.min(2,history.quiet+1);
 }
