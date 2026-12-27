@@ -258,7 +258,7 @@ test('Io: a pilot who dies before the loss still sees it, unharmed, hears the vo
     c.driver.step([[c.pilot,still]]);
     if(missionBeatsFor(c.region,c.pilot).some(beat=>beat.camera==='impact')&&c.run.elapsed-c.run.eventTimes['midnight:loss']<7){
       shot=true;const before=c.pilot.hull+c.pilot.armor+c.pilot.shield;
-      applyHit(c.pilot,{damage:500,damageType:'kinetic',fullRange:900,range:1000,endDamage:1},10,null,{world:c.region.get('sol'),attackerId:'patrol'});
+      applyHit(c.pilot,{damage:500,damageType:'particle',fullRange:900,range:1000,endDamage:1},10,null,{world:c.region.get('sol'),attackerId:'patrol'});
       hurt+=before-(c.pilot.hull+c.pilot.armor+c.pilot.shield);
     }
   }

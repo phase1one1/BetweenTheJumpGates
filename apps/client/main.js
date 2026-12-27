@@ -571,7 +571,7 @@ window.addEventListener('keydown',event => {
   const beatView=missionBeats.view();
   const beatAction=beatKeyAction({live:beatView.live,camera:beatView.camera,code:event.code,repeat:event.repeat,flightKey:keys.has(event.code),
     validFlight:active && normalBeatFlight() && !flightInputBlocked() && !['INPUT','SELECT','TEXTAREA'].includes(event.target.tagName)});
-  if(beatAction){missionBeats.skip();if(beatAction==='skip-consume'){gateEscapeHeld=true;event.preventDefault();return;}}
+  if(beatAction){missionBeats.skip();if(beatAction==='skip-consume'){gateEscapeHeld=event.code==='Escape';event.preventDefault();return;}}
   if(event.code===LOOK_KEY && missionBeats.lookAvailable() && !flightInputBlocked() && !['INPUT','SELECT','TEXTAREA'].includes(event.target.tagName)){event.preventDefault();missionBeats.setLookHeld(true);return;}
   if(event.code===LOOK_KEY && active && normalBeatFlight() && battleCue.lookAvailable() &&
     !event.altKey && !event.ctrlKey && !event.metaKey && !['INPUT','SELECT','TEXTAREA'].includes(event.target.tagName)){

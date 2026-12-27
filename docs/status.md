@@ -1,4 +1,20 @@
-﻿### 2026-12-26: 5.4 camera on the Valerian, and the test pilot stays on a marked line
+﻿### 2026-12-27: Story shots look from the pilot’s own ship and zoom in
+
+- **Why (owner):** “Can we change the view so it’s not just zoomed in on the subject but is more from our own ships perspective but zoomed in?”
+- **Now.** A framed shot starts at the pilot’s ship at the normal width of view, turned to the subject, and zooms in over 1.3 s. When that cannot show the whole subject (too near, ships on both sides, a planet or station in the way, too far for the lens), the camera stands on the pilot’s side of it, a little above the line through their ship, which is drawn when it is in front. If the subject outgrows the view during the shot, the camera glides there.
+- **Unchanged.** The 25 shots with a direction chosen by hand and the one with `withPilot` (5.6). `from` words are now only the second choice.
+- **Found on film and fixed before merging.** 3.1: looking from inside a wreck when only the ships had to fit. 2.1: the picture froze when a ship flew too wide. 5.6: a ship far away stayed tiny on black.
+- **Checked.** `fast`: 6,505 passed, 0 failed, 10 skipped (218 of 901 files kept from earlier runs). `frame-shot.test.mjs` 14 of 14; films of 2.1, 3.1, 4.5 and 5.6. Not filmed: the other missions’ shots.
+- **Public copy.** Updated on GitHub before this change. `publish-public.mjs` now leaves out `tools/calibrate/split.json`, which lists when the owner played.
+
+### 2026-12-27: Story shots say how to leave them, and nothing hurts the pilot meanwhile
+
+- **Why (owner, playing 3.1):** “Was looking at this cinematic getting shot, it wasn’t obvious I had to hit C to exit the view”.
+- **Exit.** While a shot with a camera of its own has the view, the lower bar says “C  Back to your ship”. C and Escape both end every such shot, and C does nothing else then (it also switched to Target view). One press holds for the rest of an exchange in the same picture: in 3.1 each of eight lines took the view again.
+- **Protection.** Every shot with a camera now shelters the mission’s pilots in its system until 1.5 s after it. Before, only one of the 103 did (`shelter: true`, now without meaning, still accepted in stored missions). It runs on the mission’s own clock.
+- **Checked.** New tests for the key, the exchange, the hint and the damage; 13 test files pass. Seen in a film of the 3.1 battle: the hint stands in every shot and is gone after it. A test in `chrysalis-finale.test.mjs` used a damage type that does not exist and is corrected.
+
+### 2026-12-26: 5.4 camera on the Valerian, and the test pilot stays on a marked line
 
 - **5.4.** The framed shot of the *Valerian* follows the ship from the side. Before, it was aimed at the place she started from, so she was small and half behind the radio box. Seen in a film of that step.
 - **Test pilot.** An order that says "Stay on the marked line" now counts as holding a place. The pilot used to break off with one battlecrab still fighting and lost 3.3 that way. With the change it won 3.3 on the order road in 375 s (one flight).

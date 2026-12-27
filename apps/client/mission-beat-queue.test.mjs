@@ -188,10 +188,10 @@ test('skipping the gate shot retains its encounter cue until its authored end; a
   next.clock.t+=4000;assert.equal(normal.update(musicView(snap,'p',next.q.view()),5).cue,'quiet.earth');
 });
 
-test('gate skips require a fresh Escape in valid flight; ordinary beats retain their shortcuts',()=>{
+test('every shot with a camera of its own ends with a fresh C or Escape in valid flight; ordinary beats retain their shortcuts',()=>{
   const input={live:true,camera:'gate-arrival',validFlight:true,repeat:false};
   assert.equal(beatKeyAction({...input,code:'KeyW',flightKey:true}),null);
-  assert.equal(beatKeyAction({...input,code:'Escape'}),'skip-consume');
+  for(const camera of ['gate-arrival','impact','watch','frame'])for(const code of ['Escape','KeyC'])assert.equal(beatKeyAction({...input,camera,code}),'skip-consume',camera+' '+code);
   assert.equal(beatKeyAction({...input,code:'Escape',repeat:true}),null);
   assert.equal(beatKeyAction({...input,code:'Escape',validFlight:false}),null);
   assert.equal(beatKeyAction({...input,camera:null,code:'KeyW',flightKey:true}),'skip');
@@ -290,10 +290,24 @@ test('a framed shot carries its picture, and Escape or C takes the view back, no
   assert.deepEqual(view.frame,{from:'above',place:{x:1,y:2,z:3},radius:400});assert.equal(view.camera,'frame');assert.deepEqual(view.label,['s0']);
   assert.equal(view.focus.entityIds.length,24,'a whole fleet, but bounded');
   const press=(code,more)=>beatKeyAction({live:true,camera:'frame',code,flightKey:false,validFlight:true,...more});
-  assert.equal(press('KeyW',{flightKey:true}),null);assert.equal(press('KeyC'),'skip');assert.equal(press('Escape'),'skip-consume');assert.equal(press('KeyC',{validFlight:false}),null);assert.equal(press('KeyH'),null);
+  assert.equal(press('KeyW',{flightKey:true}),null);assert.equal(press('KeyC'),'skip-consume','and C does nothing else then: it would switch the view as well');assert.equal(press('Escape'),'skip-consume');assert.equal(press('KeyC',{validFlight:false}),null);assert.equal(press('KeyH'),null);
   queue.skip();
   assert.equal(queue.live(),false);assert.deepEqual(queue.view().line,{speaker:'A',text:'Look.'});assert.deepEqual(queue.view().label,['s0'],'the name stays as long as the words');
   for(const frame of [undefined,{from:7,place:['x'],radius:'big'}]){
     const row=normalizeBeat({id:'g',camera:'frame',frame,focus:{x:0,y:0,z:0},expiresAt:9000},time);assert.deepEqual(row.frame,{});
   }
+});
+
+test('one press gives the view back for the whole of an exchange in one picture, and the words go on; a new picture may take it again',()=>{
+  let time=1000;const queue=createMissionBeatQueue({now:()=>time,storage:null});
+  const row=(id,more)=>({id,camera:'frame',frame:{from:'front',place:[0,0,0],radius:750},focus:{entityIds:['fleet'],x:0,y:0,z:0},seconds:4,line:{speaker:'Delenn',text:id},expiresAt:time+5500,...more});
+  queue.update([row('one',{continues:true})]);time=2000;assert.equal(queue.live(),true);
+  queue.skip();assert.equal(queue.live(),false);
+  for(const id of ['two','three']){
+    time+=3000+(id==='three'?1000:0);queue.update([row(id,{continues:true})]);
+    assert.equal(queue.view().line?.text,id,'he hears it');assert.equal(queue.live(),false,'and keeps his view: '+id);
+  }
+  time+=9000;queue.update([]);
+  queue.update([row('later')]);assert.equal(queue.live(),true,'a shot of its own, some time later');
+  queue.skip();time+=4000;queue.update([row('elsewhere',{frame:{from:'side',place:[9,9,9],radius:100}})]);assert.equal(queue.live(),true,'another picture');
 });

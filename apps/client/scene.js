@@ -957,14 +957,14 @@ export async function createFlightScene(canvas, onFrame, readRadarContacts, diag
       // A framed shot is a cut, while the bars are half way in or out: the camera may stand kilometres away.
       const framed=beatShot.camera==='frame',place=framed && beatShot.frame?.place;
       const shot=watch?null:framed?beatShot.weight<.5?null:frameShot.frame({id:beatShot.id,ships:[...beatShot.focus.entityIds,...beatShot.frame?.company??[]].map(framedShip).filter(Boolean),
-        place:place && {...place,r:beatShot.frame.radius},focus:beatShot.focus,from:beatShot.frame?.from,talk:beatShot.talk,pilot:local.position,bodies:[planetBody,...systemSky.extraBodies()],
+        place:place && {...place,r:beatShot.frame.radius},focus:beatShot.focus,from:beatShot.frame?.from,talk:beatShot.talk,pilot:beatShot.frame?.withPilot?undefined:local.position,bodies:[planetBody,...systemSky.extraBodies()],stations:current.sites?.filter(site=>site.kind==='port'),
         fov:baseFov,aspect:engine.getAspectRatio(camera),dt}):beatShot.camera==='impact'?impactShot(current.scriptedStrikes,beatShot.focus.entityIds,beatCamera.focusPoint(),
         {planet:planetBody,fov:baseFov,aspect:engine.getAspectRatio(camera)}):
         gateArrivalShot(current.sites?.find(site=>site.kind==='gate'),beatCamera.focusPoint());
       if(shot){
         arrivalCamera.set(shot.eye.x,shot.eye.y,shot.eye.z);arrivalAim.set(shot.aim.x,shot.aim.y,shot.aim.z);
-        const weight=framed?1:Math.min(1,beatShot.weight);
-        if(framed && !beatShot.frame?.withPilot)local.setEnabled(false);// shown again with the next frame's ships
+        const weight=framed?1:Math.min(1,beatShot.weight);if(shot.fov)flightFov=shot.fov;
+        if(framed && !beatShot.frame?.withPilot && !shot.withPilot)local.setEnabled(false);// shown again with the next frame's ships
         B.Vector3.LerpToRef(cameraGoal,arrivalCamera,weight,cameraGoal);B.Vector3.LerpToRef(targetGoal,arrivalAim,weight,targetGoal);
         B.Vector3.LerpToRef(up,worldUp,weight,up);
         if(up.lengthSquared()<1e-6)up.copyFrom(worldUp);else up.normalize();
@@ -1401,4 +1401,3 @@ export async function createFlightScene(canvas, onFrame, readRadarContacts, diag
   };
   return sceneApi;
 }
-

@@ -14,6 +14,8 @@ import {missionHailsFor} from './mission-hails.mjs';
 import {gateLocal,gatePoint} from './gate-frame.mjs';
 import {trainingResponse} from './flight-combat.mjs';
 import {trafficSnapshot} from './flight-traffic.mjs';
+import {rig as fixture,definition as fixtureDefinition,spawn as fixtureSpawn,at as fixtureAt} from './fleet-battle-fixture.mjs';
+import {applyHit} from './combat-strike.mjs';
 import {attachMissionEngine} from '../../apps/server/mission-engine.mjs';
 import {attachMissionRewardAdapter} from '../../apps/server/mission-reward-adapter.mjs';
 import {attachRewardLedger} from '../../apps/server/reward-ledger.mjs';
@@ -292,3 +294,20 @@ test('a beat is audience-scoped and expires; a leaving pilot receives nothing; t
 
 // The battle flythroughs in sanctuary-set-piece.test cover the route and the warship's destruction from undock.
 // The first volley is synchronized to the hails even if the player is far from the gate.
+
+test('nothing hurts a pilot while a story shot has the camera; an ordinary beat, where he still sees his ship, does not protect him',()=>{
+  const flown=camera=>{
+    const beat={focus:'raider',seconds:4,cue:null,line:null,...(camera&&{camera})};
+    const c=fixture(5,fixtureDefinition({title:'Shot',text:'Look.',instruction:'Hold here.',enter:[fixtureSpawn('raider',fixtureAt(0,0,2500),[{hullId:'starfury',name:'Raider'}],{hostile:true,hold:true})],
+      events:[{id:'look',after:2,trigger:{kind:'elapsed'},effects:[],beat}],objective:{type:'wait',seconds:60},onSuccess:'success',onFailure:'failure'}));
+    const pool=()=>c.p.hull+c.p.armor+c.p.shield,hurt=[];
+    for(let i=0;i<30*10;i++){
+      c.driver.step([[c.p,{}]]);const before=pool();
+      applyHit(c.p,{damage:5,damageType:'particle',fullRange:900,range:1000,endDamage:1},10,null,{world:c.sol,attackerId:'raider'});
+      if(pool()<before)hurt.push(c.run.elapsed-(c.run.eventTimes?.['line:look']??Infinity));
+    }
+    assert.ok(hurt.some(at=>at===-Infinity),'he can be hit before it');assert.ok(hurt.some(at=>at>6),'and after it');
+    return hurt.filter(at=>at>.1&&at<4).length;
+  };
+  assert.equal(flown('frame'),0);assert.ok(flown()>0);
+});

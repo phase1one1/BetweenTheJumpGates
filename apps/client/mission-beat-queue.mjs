@@ -4,8 +4,9 @@
 //   rest of the exchange goes on over the radio while the pilot flies; a beat that cannot start (docked, jumping) waits only
 //   while it is still live; beats that arrive during another beat queue behind it (at most MAX_QUEUED, newest kept);
 // - a held beat (`hold`, a node's quiet view) lasts while the server keeps sending it and eases out slowly after the last packet. Flight keys
-//   leave it alone, Escape ends it, and it comes back after a page reload unless it was ended that way;
-// - a framed shot (`camera:'frame'`) ends with Escape or C, not with a flight key: a pilot who is steering when it starts would never see it;
+//   leave it alone, C or Escape ends it, and it comes back after a page reload unless it was ended that way;
+// - a shot with a camera of its own ends with C or Escape, not with a flight key: a pilot who is steering when it starts would never see it. The rest
+//   of an exchange in the same picture then goes on over the radio too: the next line does not take the view again;
 // - the sim never pauses: this only describes what the client shows (bars, label fade, camera turn, canon line, look arrow).
 // view(now) is the whole presentation state for one frame: ease weight 0..1 for the bars and the camera, the focus, the line, and the look
 // window (the arrow and the look key stay available for LOOK_AFTER_MS after the beat ends).
@@ -17,11 +18,10 @@ const REPLY_GRACE_MS=600;
 export const LOOK_AFTER_MS=6000;
 const smooth=t=>{const x=Math.max(0,Math.min(1,t));return x*x*(3-2*x);};
 
-// The big shots have a deliberate escape; ordinary beats keep their existing flight-key shortcut.
+// A shot with a camera of its own has its two keys, which do nothing else then; ordinary beats keep their flight-key shortcut.
 export function beatKeyAction({live,camera,code,repeat,flightKey,validFlight}){
   if(!live || repeat)return null;
-  if(camera==='gate-arrival'||camera==='impact'||camera==='watch')return code==='Escape' && validFlight?'skip-consume':null;
-  if(camera==='frame')return !validFlight?null:code==='Escape'?'skip-consume':code==='KeyC'?'skip':null;
+  if(camera)return validFlight && (code==='Escape'||code==='KeyC')?'skip-consume':null;
   return code==='Escape' || flightKey?'skip':null;
 }
 
@@ -68,8 +68,7 @@ export function createMissionBeatQueue({now=()=>Date.now(),storage}={}){
   }
   const voiced=sequence=>!!sequence&&heard.has('voice:'+sequence);
   function start(beat,previous){
-    const at=now(),voice=voiced(beat.sequence);
-    const continuous=previous && at<=previous.endsAt+REPLY_GRACE_MS && sameShot(previous.beat,beat);
+    const at=now(),continuous=previous && at<=previous.endsAt+REPLY_GRACE_MS && sameShot(previous.beat,beat),voice=voiced(beat.sequence)||!!(continuous&&previous.voice);
     current={beat,...(voice&&{voice}),shotId:continuous?previous.shotId:beat.id,startedAt:at,endsAt:Math.min(at+beat.seconds*1000,beat.expiresAt)};
     // The encounter continues on its authored clock even if its camera is skipped.
     if(beat.camera==='gate-arrival' && beat.cue==='critical')scoreWindow={id:beat.id,cue:beat.cue,endsAt:current.endsAt};

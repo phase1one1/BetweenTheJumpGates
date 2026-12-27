@@ -278,7 +278,7 @@ export const chapterOneMissions=[
     }
   },
   {
-    id:'ch1-chrysalis',version:32,kind:'campaign',chapter:1,side:'none',resolutionYear:2259,
+    id:'ch1-chrysalis',version:33,kind:'campaign',chapter:1,side:'none',resolutionYear:2259,
     canon:{event:'Morden asks his question; on the night President Santiago dies, comms are jammed by devices hidden in cargo, Earthforce One is lost at the Io transfer point, Garibaldi is shot in the back, Delenn enters the chrysalis, and Kosh speaks to Sinclair',episode:'Signs and Portents; Chrysalis',year:2258},
     title:'1.3 · Chrysalis',
     contact:{name:'Michael Garibaldi',role:'Babylon 5 chief of security',systemId:'epsilon',portId:'station'},

@@ -78,7 +78,7 @@ export const ioNodes={
       // She is lost with the pilot on the way to her: once he is 1.1 km out, or after 16 seconds if nobody comes. The shot hides the radio, so
       // the news has its time before it. Neither she nor the voices after her play to an empty cockpit: a pilot who has lost his ship here is waited
       // for, and nothing touches him while he watches.
-      {id:'loss',after:11,trigger:{kind:'elapsed'},stage:{group:'earthforce-one',distance:1100,patience:5,since:'flight'},effects:[{type:'scriptedStrike',group:'earthforce-one',kind:'internal',seconds:2}],beat:{focus:'earthforce-one',camera:'impact',seconds:8,cue:null,line:null,shelter:true}},
+      {id:'loss',after:11,trigger:{kind:'elapsed'},stage:{group:'earthforce-one',distance:1100,patience:5,since:'flight'},effects:[{type:'scriptedStrike',group:'earthforce-one',kind:'internal',seconds:2}],beat:{focus:'earthforce-one',camera:'impact',seconds:8,cue:null,line:null}},
       {id:'voices',following:'loss',afterBeat:true,after:0,trigger:{kind:'elapsed'},stage:{group:'earthforce-one',patience:1,since:'flight'},effects:[{type:'hailBurst',systemId:SOL,spacing:2.5,lines:[
         {speaker:'Escort Two',text:'She’s gone. She’s gone, she just—'},
         {speaker:'Escort Three',text:'Who fired? Did anybody see who fired?'},

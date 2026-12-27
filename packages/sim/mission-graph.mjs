@@ -804,6 +804,7 @@ export function validateMissionDefinitions(definitions){
             if(frameFault)fail(frameFault);
             if(event.beat.systemId!==undefined)requireSystem(event.beat.systemId);
             if(event.beat.label!==undefined&&(event.beat.label!==true||event.beat.focus===undefined))fail('invalid beat label');
+            // `shelter` has no meaning any more (every shot with a camera shelters its pilots); stored missions still carry it.
             if(event.beat.shelter!==undefined&&(event.beat.shelter!==true||!event.beat.camera))fail('beat shelter must be true, on a beat with a camera');
             if(event.beat.sequence!==undefined&&!readable(event.beat.sequence,64))fail('invalid beat sequence');
             if(event.beat.position!==undefined&&(!point(event.beat.position)||event.beat.camera&&!framed))fail('invalid beat position');

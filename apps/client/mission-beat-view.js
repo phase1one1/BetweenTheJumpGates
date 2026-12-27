@@ -9,6 +9,7 @@
 // While a shot has the camera the HUD and the gate's sign are gone (body.beat-shot): only the radio line and the names of its ships are left.
 // A framed shot (`frame`, frame-shot.mjs) cuts to its picture and back and never touches the pilot's target. A beat with `label` writes the names of
 // its ships beside them, also while its words go on after the shot.
+// The lower bar says which key gives the view back, for as long as the mission has the camera.
 // DOM is built once; per frame only styles change, text is set when the beat changes. dispose() removes everything.
 import {createMissionBeatQueue,cameraWeight,pointerFor} from './mission-beat-queue.mjs';
 import {createBeatTargetView} from './beat-target-view.mjs';
@@ -22,12 +23,14 @@ export function createMissionBeatView({renderer,motionAllowed=()=>true,onDialogu
   const queue=createMissionBeatQueue({now,storage});
   // Target view on the beat's focus ship (beat-target-view.mjs); present only when the renderer offers the hooks, else the chase turn alone.
   const targetView=renderer?.targetViewOps?createBeatTargetView(renderer.targetViewOps):null;let canShowNow=true;
-  let root,top,bottom,names=[],pointer,arrow,hint,frameId=0,lookHeld=false,dialogueKey='',disposed=false,letGo=null;
+  let root,top,bottom,exit,names=[],pointer,arrow,hint,frameId=0,lookHeld=false,dialogueKey='',disposed=false,letGo=null;
 
   function build(){
     if(root || !doc)return;
     root=doc.createElement('div');root.id='beatLayer';root.setAttribute('aria-hidden','true');
     top=doc.createElement('div');top.className='beat-bar top';bottom=doc.createElement('div');bottom.className='beat-bar bottom';
+    exit=doc.createElement('p');exit.className='beat-exit';exit.hidden=true;
+    const key=doc.createElement('kbd');key.textContent='C';const words=doc.createElement('span');words.textContent='Back to your ship';exit.append(key,words);bottom.append(exit);
     pointer=doc.createElement('div');pointer.id='beatPointer';pointer.hidden=true;
     arrow=doc.createElement('i');hint=doc.createElement('span');pointer.append(arrow,hint);
     names=Array.from({length:4},()=>{const tag=doc.createElement('b');tag.className='beat-name';tag.hidden=true;return tag;});
@@ -49,7 +52,7 @@ export function createMissionBeatView({renderer,motionAllowed=()=>true,onDialogu
   function clear(){
     showNames();
     doc?.body.classList.remove('beat-live','beat-speaking','beat-cinematic','beat-shot','beat-quiet');doc?.body.style.removeProperty('--beat');
-    if(root){top.style.transform=bottom.style.transform='';pointer.hidden=true;}
+    if(root){top.style.transform=bottom.style.transform='';pointer.hidden=true;exit.hidden=true;}
     if(dialogueKey){dialogueKey='';onDialogue?.();}
     renderer?.setBeatCamera(null);
     targetView?.tick(null,canShowNow);
@@ -76,6 +79,7 @@ export function createMissionBeatView({renderer,motionAllowed=()=>true,onDialogu
     const shot=(allowed||cut) && view.live && !released?view.camera:null;
     const clean=allowed && view.live && !released,cinematic=clean && !!(shot==='impact'||shot==='frame'||view.dialogue);
     doc.body.classList.toggle('beat-cinematic',cinematic);doc.body.classList.toggle('beat-shot',clean && !view.quiet);doc.body.classList.toggle('beat-quiet',view.live && !!view.quiet);
+    const taken=!!shot && canShowNow;if(exit.hidden===taken)exit.hidden=!taken;
     renderer?.setBeatCamera(view.look?{weight:turn,focus:view.look.focus,camera:shot,cinematic:clean,...(shot==='frame'&&{id:view.shotId,frame:view.frame,talk:!!view.dialogue})}:null);
     showNames(view.label);
     // Pointer and look hint: during the beat and the short window after it.

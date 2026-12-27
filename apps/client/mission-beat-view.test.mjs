@@ -11,7 +11,7 @@ function element(){
 
 function rig(){
   const state={now:1000,selected:undefined,view:false,ready:false,motion:true,spec:null,switches:[]};
-  let nextFrame;const body=element(),made=[];state.shown=()=>made.find(node=>node.id==='beatPointer')?.hidden===false;state.classes=body.classes;
+  let nextFrame;const body=element(),made=[];state.shown=()=>made.find(node=>node.id==='beatPointer')?.hidden===false;state.exit=()=>made.find(node=>node.className==='beat-exit')?.hidden===false;state.classes=body.classes;
   const view=createMissionBeatView({
     doc:{body,createElement:()=>{const node=element();made.push(node);return node;}},
     now:()=>state.now,
@@ -197,4 +197,16 @@ test('the look pointer shows where a ship is that the pilot is not looking at, a
   view.update([gate],false);
   if(view.view().look)assert.equal(see(3000,360),false,'docked');
   assert.equal(view.lookAvailable(),false);
+});
+
+test('the lower bar says how to leave for as long as a shot has the camera, and only then',()=>{
+  for(const camera of ['frame','gate-arrival']){
+    const {state,view,frame}=rig();state.ready=true;
+    view.update([{...gate,camera}],true);state.now=2500;frame();assert.equal(state.exit(),true,camera);
+    view.skip();frame();assert.equal(state.exit(),false,camera+' left');
+  }
+  const plain=rig();plain.state.ready=true;plain.view.update([{...gate,camera:undefined}],true);plain.state.now=2500;plain.frame();
+  assert.equal(plain.state.exit(),false,'any flight key ends an ordinary beat');
+  const off=rig();off.state.ready=true;off.state.motion=false;off.view.update([{...gate,camera:'frame'}],true);off.state.now=2500;off.frame();
+  assert.equal(off.state.exit(),false,'story shots off: nothing took the view');
 });
