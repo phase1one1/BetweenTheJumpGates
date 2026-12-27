@@ -31,7 +31,7 @@ export function validateCanonSpeakers(data){
   if(data.version!==1||!Array.isArray(data.speakers)||!data.speakers.length)fail('speaker registry needs version 1 and entries');
   const ids=new Set(),aliases=new Map();
   for(const entry of data.speakers){
-    exact(entry,['id','name','aliases','role','years','location','untilFlag','status','cite',...('away' in entry?['away']:[]),...('later' in entry?['later']:[])],'speaker');
+    exact(entry,['id','name','aliases','role','years','location','untilFlag','status','cite',...('away' in entry?['away']:[]),...('later' in entry?['later']:[]),...('back' in entry?['back']:[])],'speaker');
     // away: times the speaker is elsewhere and comes back: from the canon flag `requires` until the canon flag `unless`. For who is in a venue (mission-venue.mjs).
     if('away' in entry&&(!Array.isArray(entry.away)||!entry.away.length))fail('speaker '+entry.id+' away must list at least one absence');
     for(const row of entry.away??[]){exact(row,['requires','unless'],'absence');if([row.requires,row.unless].some(key=>typeof key!=='string'||!/^canon\.[A-Za-z0-9]+$/.test(key)))fail('speaker '+entry.id+' has an absence without two canon flags');}
@@ -39,6 +39,8 @@ export function validateCanonSpeakers(data){
     for(const row of entry.later??[]){exact(row,['year','role','place','cite'],'later year');if(!laterYear(row.year)||!text(row.role,80)||!text(row.place,120)||!text(row.cite,600))fail('speaker '+entry.id+' has an invalid later year');}
     // untilFlag: a canon milestone flag that ends this role early within its last year (G'Kar stops being ambassador at the surrender).
     if(entry.untilFlag!==null&&!(typeof entry.untilFlag==='string'&&/^canon\.[A-Za-z0-9]+$/.test(entry.untilFlag)))fail('speaker '+entry.id+' untilFlag must be null or a canon flag');
+    // back: he is there again for a while after `untilFlag`, in another role: once the flag `requires` is set and none of the flags `unlessAny` is. For who is in a venue.
+    if('back' in entry){exact(entry.back,['requires','unlessAny'],'return');if(!entry.untilFlag||[entry.back.requires,...(Array.isArray(entry.back.unlessAny)&&entry.back.unlessAny.length?entry.back.unlessAny:[null])].some(key=>typeof key!=='string'||!/^[a-z0-9]+\.[A-Za-z0-9]+$/.test(key)))fail('speaker '+entry.id+' has an invalid return');}
     if(!/^[a-z][a-z_]{1,31}$/.test(entry.id)||ids.has(entry.id))fail('invalid or duplicate speaker id '+entry.id);ids.add(entry.id);
     if(!text(entry.name,64)||!text(entry.role,80)||!text(entry.status,400))fail('speaker '+entry.id+' needs a name, role and status');
     if(!text(entry.cite,600)||entry.cite.length<20)fail('speaker '+entry.id+' needs a research citation');
@@ -130,7 +132,8 @@ export function canonVoiceProblems(mission){
       for(const named of canonSpeakersIn(voice.text))if(!speakers.includes(named)&&window[0]<named.years.from)problems.push(where+': '+named.id+' is registered for '+named.years.from+'-'+named.years.to+' and named in '+window[0]);
       for(const speaker of speakers){
         if(!canonSpeakerAvailable(speaker.id,window[0],window[1]))problems.push(where+': '+speaker.id+' is registered for '+speaker.years.from+'-'+speaker.years.to+' but this voice can show in '+window[0]+'-'+window[1]);
-        if(speaker.untilFlag&&!gatedOnFlag(voice.when,speaker.untilFlag))problems.push(where+': '+speaker.id+' must be gated on '+speaker.untilFlag);
+        // A mission whose own offer is gated on that flag cannot start once the role has ended.
+        if(speaker.untilFlag&&!gatedOnFlag(voice.when,speaker.untilFlag)&&!gatedOnFlag(mission.requirements?.when,speaker.untilFlag))problems.push(where+': '+speaker.id+' must be gated on '+speaker.untilFlag);
       }
       countPhrases(voice.text,voice.speaker,window,where);
     });

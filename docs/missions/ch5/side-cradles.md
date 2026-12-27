@@ -1,6 +1,6 @@
 # Between 5.2 and 5.3 · Nineteen Empty Cradles (`side-cradles`)
 
-Built 2026-12-25, version 1, from `docs/plans/scripts/case-5.md` section 8. Content: `content/missions/empty-cradles.mjs`.
+Built 2026-12-25, version 5, from `docs/plans/scripts/case-5.md` section 8. Content: `content/missions/empty-cradles.mjs`.
 
 | Field | Value |
 |---|---|
@@ -18,8 +18,8 @@ You worked out whose hands had touched the raiders. Now you meet them: twelve fa
 | Node | Player does | Sees and hears | Feeling | Threat | Can fail by | Time |
 |---|---|---|---|---|---|---|
 | `lamp` | takes the job | Jora in his coat, with a lamp that is still warm | shame | none | no | 1 min |
-| `marks` | flies behind the planet and holds still for 12 s | six warships without a light; a polite young man who asks whether you are the crates | unease | none yet | no: after 300 s the boat leaves without the marks | 1-2 min |
-| `home` | keeps two fighters, then two more, off the boat | fighters that never answer; a warship that lights up and leaves with nobody aboard | dread, hurry | four crewless fighters, the player's to stop; two Drazi hunters as well after a wrong answer that got about | the boat is destroyed | 105 s |
+| `marks` | flies to the dark side of the planet and holds still for 12 s | six warships without a light; a polite young man who asks whether you are the crates | unease | none yet | no: after 300 s the boat leaves without the marks | 1-2 min |
+| `home` | keeps two fighters, then two more, off the boat | first a warship that lights up and leaves with nobody aboard (a shot of 4 s, before any fighter stirs); then fighters that never answer and cannot be boarded | dread, hurry | four crewless fighters, the player's to stop; two Drazi hunters as well after a wrong answer that got about | the boat is destroyed | 105 s |
 | `berth` | docks | the pier | relief | none | no | 30 s |
 | `plates` | leaves them to their supper | twelve men with burnt fingers; *sick* beside twelve names | tenderness | none | no | 1 min |
 | `taken` | heads back | the office says there were no such men | cold | none | no | 30 s |

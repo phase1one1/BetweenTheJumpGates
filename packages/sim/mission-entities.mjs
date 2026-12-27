@@ -65,6 +65,37 @@ export function landCargo(region,run,id){
   for(const pilot of missionPilots(region,run))if(pilot.account.missionCargo?.id===id&&pilot.account.missionCargo.runId===run.id)delete pilot.account.missionCargo;
   if(run.cargo[id])run.cargo[id].delivered=true;
 }
+const undelivered=(region,run)=>Object.values(run.cargo??{}).filter(lot=>!lot.delivered)
+  .map(lot=>({lot,carrier:missionPilots(region,run).find(pilot=>missionPilotKey(pilot)===lot.carrier)})).filter(row=>row.carrier);
+const holds=(run,lot,held)=>held?.id===lot.id&&held.runId===run.id;
+// Mission cargo goes down with its carrier's ship. Notes that on the lot (the predicate `cargoLost`), once a tick. In a step with `keepsCargo` the
+// carrier gets out with it instead, and it is aboard the next ship: he is told so once he has one (`saved`).
+export function trackCargo(region,run,node){
+  for(const {lot,carrier} of undelivered(region,run)){
+    const held=carrier.account.missionCargo,generation=carrier.account.shipGeneration??0;
+    if(holds(run,lot,held)&&held.detected)lot.detectedIn??=run.node;
+    if(holds(run,lot,held)&&held.saved&&!carrier.trainingRecoverySeconds){
+      delete held.saved;carrier.account.lawNotice='You got out of your ship with your mission cargo: '+lot.name+'.';
+    }
+    if(lot.lost||holds(run,lot,held)&&generation===lot.generation)continue;
+    if(node?.keepsCargo&&holds(run,lot,held)){
+      held.generation=lot.generation=generation;held.saved=true;
+    }else lot.lost=true;
+  }
+}
+// A step that is tried again (`undone`: that step and the one it failed into) starts with the cargo it had: aboard, and not scanned since.
+export function restoreCargo(region,run,undone){
+  for(const {lot,carrier} of undelivered(region,run)){
+    const held=carrier.account.missionCargo;
+    if(held&&!holds(run,lot,held))continue;
+    lot.generation=carrier.account.shipGeneration??0;lot.registered=!!(held?.registered??lot.registered);
+    const note=undone.includes(lot.detectedIn)?undefined:held?.detectionNote;
+    if(undone.includes(lot.detectedIn)){lot.detected=false;delete lot.detectedIn;}
+    else lot.detected=!!(held?.detected??lot.detected);
+    delete lot.lost;
+    carrier.account.missionCargo={...lot,...(note&&{detectionNote:note})};
+  }
+}
 export function cargoPickupPilot(region,run,effect,releasedCargo=[]){
   const location=cargoPickupLocation(run),world=region.get(location?.systemId);
   const local=missionPilots(region,run).filter(pilot=>locate(region,pilot.id)===world&&pilot.docked&&pilot.portId===location.portId&&!pilot.jump&&!pilot.disabled&&!pilot.trainingRecoverySeconds);

@@ -14,7 +14,7 @@ const clinicWords=Object.freeze({
 });
 // Private progression lives alongside existing authored contact marks.
 export const contactPrograms=Object.freeze({
-  ha_rin:Object.freeze({issuer:'narn',systemId:'narn',portId:'narn-port',role:'relief',family:'supply',giver:'Mar’Tesh',work:'Ha’Rin’s clinic relief',words:clinicWords,endorsement:Object.freeze({id:'narn-frazi-license',kind:'license',label:'Narn Frazi license',faction:'narn',factionLabel:'Narn',minStanding:10,systemId:'narn',portId:'narn-port',issuerAuthority:'narn',vendor:'narn',level:2,hullId:'frazi'})}),
+  ha_rin:Object.freeze({issuer:'narn',systemId:'narn',portId:'narn-port',role:'relief',family:'supply',giver:'Mar’Tesh',work:'Ha’Rin’s clinic relief',words:clinicWords,endorsement:Object.freeze({id:'narn-frazi-license',kind:'license',label:'Narn Frazi licence',faction:'narn',factionLabel:'Narn',minStanding:10,systemId:'narn',portId:'narn-port',issuerAuthority:'narn',vendor:'narn',level:2,hullId:'frazi'})}),
   vestara:Object.freeze({issuer:'league',systemId:'copper_exchange',portId:'copper_exchange-port',role:'freight',family:'delivery',giver:'Ves’Tara',work:'Ves’Tara’s private freight',endorsement:Object.freeze({id:'narn-regime-plating',kind:'outfit',label:'Regime laminated armor',faction:'narn',factionLabel:'Narn',minStanding:10,systemId:'copper_exchange',portId:'copper_exchange-port',outfitId:'regimePlating'})}),
   mara_venn:Object.freeze({issuer:'b5-security',systemId:'epsilon',portId:'station',role:'salvage',family:'recovery',giver:'Mara Venn',work:'Mara Venn’s dock recovery'})
 });

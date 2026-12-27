@@ -134,8 +134,9 @@ test('charted flank guides both pilots then returns navigation to the actual ber
   for(const p of [pilot,wingmate]){
     const projected=view(p);
     assert.deepEqual(projected.position,flank);
-    assert.equal(projected.navigationLabel,'Fly the left flank');
-    assert.equal(missionNavigationObjective(projected).step,'Fly the left flank');
+    assert.equal(projected.navigationLabel,'Go wide of the customs ship');
+    assert.equal(missionNavigationObjective(projected).step,'Go wide of the customs ship');
+    assert.ok(!projected.objectives.some(row=>row.id.includes(':optional:')),'a waypoint, not a goal on the checklist');
     assert.equal(projected.siteId,undefined);
   }
   Object.assign(pilot,{x:flank[0],y:flank[1],z:flank[2]});advanceMissionSystem(region,.05,missionDefinitions);

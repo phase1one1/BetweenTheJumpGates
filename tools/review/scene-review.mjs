@@ -6,14 +6,15 @@ import {join,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {missionDefinitions} from '../../content/missions/index.mjs';
 import {harnessHash} from '../playtest/version.mjs';
+import {clearOld} from './frozen.mjs';
 import {CHARACTERS} from '../playtest/past.mjs';
 import {isFlown} from '../playtest/mechanics.mjs';
 import {sayGiven,wayTo} from '../playtest/scene.mjs';
 import {readCard} from '../reports/storyboard/card.mjs';
 import {ownerFlights} from './owner-log.mjs';
-import {crashesOf,linesOf,pastSave,pool,read} from './flights.mjs';
+import {chosen,crashesOf,headline,linesOf,linesOfFlights,pastSave,flyAll,read} from './flights.mjs';
 import {root} from './places.mjs';
-import {RULES} from './rules.mjs';
+import {applyRules} from './ledger.mjs';
 import limits from './limits.json' with {type:'json'};
 import waivers from './waivers.json' with {type:'json'};
 
@@ -38,6 +39,7 @@ async function main(){
   const way=definition.nodes[step]&&wayTo(definition,step);
   if(!way){console.error(`${mission} has no step “${step}”${definition.nodes[step]?' that can be reached':''}. Its steps: ${Object.entries(definition.nodes).map(([id,node])=>`${id} (${node.title})`).join(', ')}.`);process.exit(2);}
   const here=join(folder,mission,'scenes',step),out=join(here,'flights'),pasts=join(folder,mission,'scenes/.past');mkdirSync(out,{recursive:true});mkdirSync(pasts,{recursive:true});
+  clearOld(folder);
   const saves=new Map(),saveOf=async character=>{
     if(saves.has(character))return saves.get(character);
     // The whole review of this version has made the same save already.
@@ -45,7 +47,7 @@ async function main(){
     const found=await pastSave(save,{character,to:mission,label})?save:null;saves.set(character,found);return found;};
   const name=row=>[row.past,row.player,row.seed,row.scene.from?'put':'',count>1?count+'-steps':'','json'].filter(Boolean).join('.');
   const jobOf=async({past,seed,from},player)=>{const save=await saveOf(past);if(!save)return null;const job={mission,past,player,seed,label,name:past,save,scene:{step,count,...(from&&{from})}};return {...job,out:join(out,name(job))};};
-  const fly=async rows=>{const wanted=rows.filter(job=>read(job.out)?.label!==label);await pool(wanted.map(job=>['tools/playtest/mission-run.mjs',job]),jobs);return rows.map(job=>read(job.out)).filter(run=>run?.label===label);};
+  const fly=async rows=>{const wanted=rows.filter(job=>read(job.out)?.label!==label);await flyAll(wanted.map(job=>['tools/playtest/mission-run.mjs',job]),jobs);return rows.map(job=>read(job.out)).filter(run=>run?.label===label);};
   // The first pilot who gets there. Each has another past, so another way may be open to him. At last without flying at all.
   const starts=[{past:'order',seed:1},{past:'order',seed:2},{past:'ambition',seed:1},{past:'mixed',seed:1},...['order','ambition','mixed'].map(past=>({past,seed:1,from:step}))],failed=[];let start=null,first=null;
   for(const row of starts){const job=await jobOf(row,'fighter');if(!job){failed.push(`${row.past}: never offered this mission`);continue;}
@@ -54,11 +56,11 @@ async function main(){
   if(!start){const text=[NO_REVIEW,title+': NOT REACHED',...(way.given.length?['  Set for it: '+way.given.map(sayGiven).join('; ')+'.']:[]),...failed.map(row=>'  '+row)].join('\n')+'\n';console.log(text);writeFileSync(join(here,'scene.txt'),text);process.exit(1);}
   // A pilot who lost the step gets a second try with another hand; then those who do not play as they should.
   const others=[...(first.status==='scene lost'?[await jobOf({...start,seed:start.seed+10},'fighter')]:[]),...(isFlown(definition.nodes[step])||count>1?await Promise.all(['pauser','follower','idle'].map(player=>jobOf(start,player))):[])];
-  const runs=[first,...await fly(others)].filter(run=>run.steps),steps=[...new Set(runs.flatMap(run=>run.steps.map(row=>row.node)))];
+  const flown=[first,...await fly(others)].filter(run=>run.steps),choice=chosen(flown),runs=choice.used,steps=[...new Set(runs.flatMap(run=>run.steps.map(row=>row.node)))];
   const log=ownerFlights(definition),given={definition,definitions:missionDefinitions,runs,log:log.rows,limits,waivers,cardOf:id=>readCard(root,missionDefinitions.find(row=>row.id===id))?.block??null};
-  const rules=onlySteps(RULES.map(rule=>rule(given)),steps,definition),crashed=crashesOf(runs),blocks=rules.reduce((sum,rule)=>sum+rule.blocks.length,0)+crashed.length;
-  const lines=[NO_REVIEW,`${title}: ${blocks?blocks+' BLOCK'+(blocks>1?'S':''):'nothing found'}`,...sayHow(first.scene,first,definition),...failed.map(row=>'  Before that, not reached: '+row),
-    `  Flown: ${runs.map(run=>`${run.name} ${run.player} ${run.status} ${run.seconds} s`).join('; ')}. Steps: ${steps.join(', ')}.`,...linesOf(rules,crashed)];
+  const rules=onlySteps(applyRules(given),steps,definition),crashed=crashesOf(flown),blocks=rules.reduce((sum,rule)=>sum+rule.blocks.length,0)+crashed.length;
+  const lines=[NO_REVIEW,`${title}: ${headline(rules,crashed)}`,...sayHow(first.scene,first,definition),...failed.map(row=>'  Before that, not reached: '+row),
+    `  Flown: ${flown.map(run=>`${run.name} ${run.player} ${run.status} ${run.seconds} s`).join('; ')}. Steps: ${steps.join(', ')}.`,...linesOfFlights(choice),...linesOf(rules,crashed)];
   console.log(lines.join('\n')+'\n');writeFileSync(join(here,'scene.txt'),lines.join('\n')+'\n');
   writeFileSync(join(here,'scene.json'),JSON.stringify({mission,scene:step,count,version:definition.version,label,passesTheGate:false,blocks,reached:first.scene,flights:runs.map(run=>({name:run.name,player:run.player,status:run.status,seconds:run.seconds,done:run.done})),rules}));
   process.exit(blocks?1:0);

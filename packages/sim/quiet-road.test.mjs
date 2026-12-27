@@ -2,6 +2,7 @@
 // real catalogue, orders, berth and controls: the proof on the real chart, every answer, and the flight hidden, in the open and with a wrong answer behind it.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readSeconds} from './hail-turns.mjs';
 import quietRoad from '../../content/systems/word/cases/quiet-road.mjs';
 import {keelRoad} from '../../content/missions/quiet-road.mjs';
 import {neighbors,systemNames} from './galaxy-sortie.mjs';
@@ -118,4 +119,22 @@ test('after a wrong answer two more are waiting, however well the pilot hid: idl
     if(fights){assert.ok(c.said.has('one-down'));assert.equal(c.said.has('scan-complete'),false);
       assert.match(c.deliver().epilogue,/doesn’t know where/);assert.ok(psiHeatOf(c.pilot.account)>before);}
   }
+});
+
+test('a straight dash past the Corps ship is seen, in the first ship and in a White Star, and Isa says nothing that is not so',()=>{
+  for(const fit of [undefined,'white-star-ranger']){
+    const c=quietRoadWorld({fit}).solve();c.sail();
+    c.fly(c.pilots.dash,{seconds:60});assert.equal(c.run().cargo['nine-passengers']?.detected,true,fit);
+    if(c.run().node==='under')c.fly(c.pilots.dash,{seconds:60});
+    assert.equal(c.said.has('coffee'),false,'nobody is bored after he has read the hold');assert.equal(c.said.has('dinner'),false);
+  }
+});
+
+test('the dinner line is for a pilot under the boat; the panel sends the pilot on when she turns; Sherann is heard out',()=>{
+  const c=quietRoadWorld().solve();c.sail();let covered=0;
+  c.fly(c.pilots.hide,{seconds:200,each:()=>{if(c.said.has('dinner')&&!covered)covered=c.view().active.detection?.cover?.covered?1:-1;}});
+  assert.equal(covered,1);assert.equal(c.run().node,'door');
+  const {under}=c.run().definitionSnapshot.nodes;assert.deepEqual(under.instructions.map(row=>row.when),[{eventFired:'turn'}]);
+  let from;const seconds=c.fly(c.pilots.meet,{seconds:90,each:at=>{if(from===undefined&&c.said.has('no-names'))from=at;}});
+  assert.equal(c.run().node,'aboard');assert.ok(seconds-from>=readSeconds(c.said.get('no-names').text),'read for '+(seconds-from));
 });

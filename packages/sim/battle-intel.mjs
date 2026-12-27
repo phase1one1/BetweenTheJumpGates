@@ -8,6 +8,7 @@ import {simNow} from './sim-random.mjs';
 import {reportedClashSeconds} from './fleet-ops.mjs';
 import {battleHeldBy,routeMusterActive} from './route-battle-state.mjs';
 import {routeClashScale} from './route-battle-fleet.mjs';
+import {bulletinsHeld} from './story-quiet.mjs';
 
 const names={...factionNames,outlaw:'Raiders'};
 const summary=(row,a,b)=>routeScene(row)?.title??[names[a],names[b]].filter(Boolean).join(' / ');
@@ -22,6 +23,8 @@ export function battleIntel(region,pilot,home,routes,hyper,intercept){
     if(world.tradeRestricted||world.dockingClosed||world.storyClash||world.clash?.authored||
       !travelAuthorized(region.missionGraph,pilot.account,world.permit))continue;
     const clash=world.clash;
+    // News of another battle where the pilot's mission is at work waits until they are done there.
+    if(world===home&&!battleHeldBy(pilot,world)&&bulletinsHeld(world,pilot))continue;
     const inProgress=clash?.phase==='abstract'||clash?.phase==='live';
     const recent=recentBattle(world,now);
     const outlook=battleOutlook(world);

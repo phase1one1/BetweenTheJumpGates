@@ -60,7 +60,7 @@ export function drawBattleBar(root,battle){
 // The covered ward's strain bar (sim mission-cripple.mjs): snapshot `ward:{group,name,strain}`, strain 0..1 of what the node allows. Shown instead of a hull bar.
 export function wardBarView(ward){
   if(Number.isFinite(ward?.hull))return {strain:ward.hull,text:ward.name+' · '+ward.hull+'% hull'+
-    (ward.critical?' · critical at '+ward.critical+'%':''),warning:ward.hull<=50};
+    (ward.critical?' · critical at '+ward.critical+'%':'')+(ward.hit?' · under fire':''),warning:ward.hull<=50||!!ward.hit};
   if(!ward||!Number.isFinite(ward.strain))return null;
   const strain=Math.round(clamp(ward.strain)*100);
   return {strain,text:(typeof ward.name==='string'&&ward.name?ward.name:'Ward')+' · '+strain+'% strain',warning:strain>=50};

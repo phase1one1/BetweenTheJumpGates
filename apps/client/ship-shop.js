@@ -100,7 +100,7 @@ export function shipShopDesk(desk,pilot,svc,section,send,selection={},warrantCon
     if(sale.minPilotLevel && pilotTrainingLevel(account.training?.xp??0)<sale.minPilotLevel)return 'Requires pilot level '+sale.minPilotLevel+'.';
     if(sale.permit==='haven')return 'Requires the technomage haven authorization.';
     if(sale.permit)return 'Requires the '+sale.permit+' compact.';
-    return 'Requires '+(sale.level>=4?'an advanced':'a basic')+' hull license from this faction. Earn it through the story and arc rewards listed in Missions.';
+    return 'Requires '+(sale.level>=4?'an advanced':'a basic')+' hull licence from this faction. Earn it through the story and arc rewards listed in Missions.';
   }
   const sales=(svc.testMode ? testShipSales.map(sale=>({...sale,price:0})) : [...yardShipSales,...factionShips].filter(sale=>!sale.commissionOnly && (!sale.vendor || sale.naval || pilot.portId===sale.vendor+'-port') && (!sale.ports || sale.ports.includes(pilot.portId)) && stocked(svc,section,sale.hullId)))
     .sort((a,b)=>a.price-b.price || a.name.localeCompare(b.name));
@@ -205,7 +205,7 @@ export function shipShopDesk(desk,pilot,svc,section,send,selection={},warrantCon
       }
       showModel(preview,sale.hullId,sale.name,true);
       if(fit.description&&!sale.variantId)element(preview,'p',fit.description);
-      if(sale.vendor && !sale.naval && !svc.testMode)element(preview,'p',(sale.level>=4?'Advanced':'Basic')+' faction hull license · '+(licenseLevel(account,sale.vendor)>=sale.level?'Held':'Not yet earned')+'. Purchases also require this dealer and the displayed credits.','shipyard-constraint');
+      if(sale.vendor && !sale.naval && !svc.testMode)element(preview,'p',(sale.level>=4?'Advanced':'Basic')+' faction hull licence · '+(licenseLevel(account,sale.vendor)>=sale.level?'Held':'Not yet earned')+'. Purchases also require this dealer and the displayed credits.','shipyard-constraint');
       if(sale.minPilotLevel && !svc.testMode)element(preview,'p','Pilot level '+sale.minPilotLevel+' · '+(pilotTrainingLevel(account.training?.xp??0)>=sale.minPilotLevel?'Met':'Not yet reached')+'.','shipyard-constraint');
       const specs=element(details,'div',undefined,'shipyard-specification');
       element(specs,'h5','Ready-to-fly fit');

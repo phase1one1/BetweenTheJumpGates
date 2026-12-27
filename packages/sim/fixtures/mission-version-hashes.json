@@ -1,91 +1,91 @@
 {
  "ch1-chrysalis": {
-  "version": 30,
-  "hash": "b2192ba49d142a86"
+  "version": 32,
+  "hash": "402b079718bd3a56"
  },
  "ch1-firing-line": {
-  "version": 20,
-  "hash": "bcb45a77a7da4a57"
+  "version": 23,
+  "hash": "449a819405abe93a"
  },
  "ch1-mind-war": {
-  "version": 27,
-  "hash": "2ea3d1c07ebbc422"
+  "version": 29,
+  "hash": "3920b63d8baa35f4"
  },
  "ch2-coming-of-shadows": {
-  "version": 32,
-  "hash": "95f49b9a8f48e166"
+  "version": 35,
+  "hash": "9c0a2092a8837cb7"
  },
  "ch2-geometry": {
-  "version": 29,
-  "hash": "6164d1bb8276c0a4"
+  "version": 31,
+  "hash": "0c66bb2710631b19"
  },
  "ch2-twilight": {
-  "version": 65,
-  "hash": "85f9fa8bfe8655bf"
+  "version": 67,
+  "hash": "27609cb94586ae82"
  },
  "ch3-severed-dreams": {
-  "version": 45,
-  "hash": "7b4f0e14d06caafc"
+  "version": 47,
+  "hash": "acf17769cc53a0dc"
  },
  "ch3-shadow-dancing": {
-  "version": 57,
-  "hash": "4f710c2ab3f5ad10"
+  "version": 60,
+  "hash": "7b3f6f0dcff65aa0"
  },
  "ch3-ship-of-tears": {
-  "version": 43,
-  "hash": "cc95f3b114c7d60f"
+  "version": 45,
+  "hash": "e26067a22f6521d2"
  },
  "ch4-apotheosis": {
-  "version": 29,
-  "hash": "235efa99a882098a"
+  "version": 32,
+  "hash": "2bf5fe30fd490f10"
  },
  "ch4-darkness-light": {
-  "version": 20,
-  "hash": "ed4ca1f8baeb67bc"
+  "version": 23,
+  "hash": "b7a2de99951015fa"
  },
  "ch4-endgame": {
-  "version": 28,
-  "hash": "56405392bb58b7ea"
+  "version": 31,
+  "hash": "a3ea1d4a6eaffa34"
  },
  "ch4-into-the-fire": {
-  "version": 42,
-  "hash": "c38466b8bc80f525"
+  "version": 44,
+  "hash": "810b58fb0a076d9d"
  },
  "ch4-long-night": {
-  "version": 22,
-  "hash": "d293cbffeb7fff6f"
+  "version": 26,
+  "hash": "c8c66c9fae028b44"
  },
  "ch5-cheap-seats": {
-  "version": 9,
-  "hash": "65b3bcc0cf96c84f"
+  "version": 11,
+  "hash": "506522674cd0e4fd"
  },
  "ch5-fall": {
-  "version": 31,
-  "hash": "a30b6ab9fae1f76b"
+  "version": 33,
+  "hash": "406a90becb548a0d"
  },
  "ch5-movements": {
-  "version": 37,
-  "hash": "f5eb2f0dc0196959"
+  "version": 40,
+  "hash": "4757b9cb1a1af4be"
  },
  "ch5-no-answer": {
-  "version": 8,
-  "hash": "9f3e4a0dffcb1264"
+  "version": 13,
+  "hash": "f9c473135f102957"
  },
  "ch5-objects-at-rest": {
   "version": 14,
   "hash": "855c096b8263ad1e"
  },
  "ch5-ragged-edge": {
-  "version": 18,
-  "hash": "8280e89350d1eb35"
+  "version": 21,
+  "hash": "6230633d2c801c83"
  },
  "ch5-tragedy": {
-  "version": 29,
-  "hash": "c45939ecf67c4472"
+  "version": 31,
+  "hash": "a2e82474ed165136"
  },
  "ch5-veil": {
-  "version": 11,
-  "hash": "1edb9b1606e1fe57"
+  "version": 13,
+  "hash": "3f63759d03f0475b"
  },
  "compact-shadow": {
   "version": 11,
@@ -112,91 +112,91 @@
   "hash": "c6b6fd6bf2691157"
  },
  "convoy-clinic-stock": {
-  "version": 15,
-  "hash": "23ddd9c0e388846a"
+  "version": 17,
+  "hash": "bab645fb6c8bedde"
  },
  "convoy-valens-ledger": {
-  "version": 18,
-  "hash": "c661e2940500be8f"
+  "version": 20,
+  "hash": "98407b1e1c372127"
  },
  "convoy-zagros": {
-  "version": 17,
-  "hash": "515a141cec5b2836"
+  "version": 19,
+  "hash": "f1f9422ae5e27808"
  },
  "corps-stand-down": {
-  "version": 13,
-  "hash": "9443d1cbae9dd00d"
+  "version": 15,
+  "hash": "e9bb35c7dbe8e155"
  },
  "culture-house": {
-  "version": 19,
-  "hash": "4cb6b331e67206b8"
+  "version": 21,
+  "hash": "1c17aa5ae9821a00"
  },
  "ranger-long-watch": {
-  "version": 12,
-  "hash": "dd2f85dd581a966f"
+  "version": 15,
+  "hash": "2a99b37905c7f969"
  },
  "ranger-quiet-cargo": {
-  "version": 10,
-  "hash": "7e654505e7f74bb6"
+  "version": 12,
+  "hash": "89a04bd00768d098"
  },
  "side-body": {
-  "version": 22,
-  "hash": "d3dd64b1d6f27baf"
+  "version": 24,
+  "hash": "8ea2e02b8dc40bbc"
  },
  "side-cradles": {
-  "version": 4,
-  "hash": "bdff287a0a48a886"
+  "version": 7,
+  "hash": "e5699f61e5a67c00"
  },
  "side-elder": {
-  "version": 15,
-  "hash": "bfb3e10de7fb3e97"
+  "version": 17,
+  "hash": "e3d35c33bc5b2635"
  },
  "side-endgame": {
   "version": 13,
   "hash": "8473fe3810ee844e"
  },
  "side-foundry": {
-  "version": 16,
-  "hash": "0e9c8cfc83f2850c"
+  "version": 18,
+  "hash": "2e32d0c6e72fa77b"
  },
  "side-kindness": {
-  "version": 16,
-  "hash": "7cf59ea6e9140a87"
+  "version": 19,
+  "hash": "d2f81a39c971a732"
  },
  "side-mars-air": {
-  "version": 4,
-  "hash": "2826a5b290bbe682"
+  "version": 7,
+  "hash": "1d2c9792aeca92fa"
  },
  "side-missing": {
-  "version": 26,
-  "hash": "7ab438d06cd972a7"
+  "version": 29,
+  "hash": "9065f014a32dd265"
  },
  "side-pier": {
-  "version": 16,
-  "hash": "2235049295f1b825"
+  "version": 18,
+  "hash": "baa7586e112a7064"
  },
  "side-proxima": {
-  "version": 31,
-  "hash": "ef0de8def707d6d3"
+  "version": 33,
+  "hash": "fd29f5373a17bd5a"
  },
  "side-quiet-road": {
-  "version": 4,
-  "hash": "2d7cb1e50ba9fd37"
+  "version": 6,
+  "hash": "39b15850425c099f"
  },
  "side-raider-yard": {
-  "version": 4,
-  "hash": "1b61d1cf82d6a152"
+  "version": 8,
+  "hash": "19d7a4944f4a09f9"
  },
  "side-remembrance": {
-  "version": 11,
-  "hash": "078eae35ec6e1bee"
+  "version": 14,
+  "hash": "ad94f576db4355be"
  },
  "side-tuesday": {
-  "version": 3,
-  "hash": "b3f7f9599824d967"
+  "version": 5,
+  "hash": "ff4627fdba25e767"
  },
  "sleeping-in-light": {
-  "version": 5,
-  "hash": "ccef8613f2221161"
+  "version": 8,
+  "hash": "24c104e91b3bcac7"
  }
 }

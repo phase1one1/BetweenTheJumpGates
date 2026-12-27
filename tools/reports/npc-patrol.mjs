@@ -12,7 +12,7 @@ function battle(seed,chapter){
   const def=structuredClone(real('ch4-darkness-light'));
   const at=def.nodes.leg.objective.position;
   def.requirements={};def.start='line';bareMission(def);
-  delete def.nodes.muster;delete def.nodes.leg;
+  delete def.nodes.taken;delete def.nodes.muster;delete def.nodes.leg;
   return rig5(seed,def,{systemId:'sol',at});
 }
 

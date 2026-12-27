@@ -14,7 +14,7 @@ const clamp=value=>Math.max(0,Math.min(1,value));
 
 export function createCrippleView(B,scene,{modelFor}){
   const materials=[],textures=[],meshes=[];
-  const dimmed=new Map();// material -> {color, intensity}
+  const dimmed=new Map();// material -> {color, intensity, texture, diffuse?}
   const decorated=new Map();// ship id -> {root}
   const clouds=new Map();
   const shadowCloud=createShadowCloudView(B,scene,modelFor);
@@ -51,6 +51,9 @@ export function createCrippleView(B,scene,{modelFor}){
       const mat=mesh.material;
       if(!mat||mat.disableDepthWrite||dimmed.has(mat))continue;
       const entry={color:mat.emissiveColor?.clone?.()??null,intensity:mat.emissiveIntensity,texture:mat.emissiveTexture??null};
+      // A window or lamp that is out is dark glass, not a pale tile in the sun.
+      const peak=color=>color?Math.max(color.r,color.g,color.b):0;
+      if(mat.diffuseColor&&peak(mat.emissiveColor)>.3&&peak(mat.emissiveColor)>.7*peak(mat.diffuseColor)){entry.diffuse=mat.diffuseColor.clone();mat.diffuseColor=mat.diffuseColor.scale(.1);}
       dimmed.set(mat,entry);
       if(mat.emissiveColor)mat.emissiveColor=B.Color3.Black();
       if('emissiveTexture' in mat&&mat.emissiveTexture)mat.emissiveTexture=null;
@@ -63,6 +66,7 @@ export function createCrippleView(B,scene,{modelFor}){
       if(!entry)continue;
       const mat=mesh.material;
       if(entry.color)mat.emissiveColor=entry.color;
+      if(entry.diffuse)mat.diffuseColor=entry.diffuse;
       if(entry.texture)mat.emissiveTexture=entry.texture;
       if(typeof entry.intensity==='number')mat.emissiveIntensity=entry.intensity;
       dimmed.delete(mat);

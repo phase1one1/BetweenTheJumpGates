@@ -58,10 +58,10 @@ export function mechanicsOf(node){
 export const COMMON=new Set(['fly to','land','destroy','buy and bring','recover','escort','scan','wait for a clock','watch until it is over']);
 export const signatureOf=node=>mechanicsOf(node).filter(tag=>!COMMON.has(tag)).sort().join(' + ');
 
-/** The nodes a step can go on to: {done:[…], failed:[…]}. A node that is in both counts as done. */
+/** The nodes a step can go on to: {done:[…], failed:[…]}. A node that is in both counts as done. A ward that is crippled (`onDisabled`) did not get through. */
 export function exitsOf(node){
   const next=rows=>(rows??[]).map(row=>row.next).filter(Boolean),done=[node.onSuccess,...next(node.branches),...next(node.choices)].filter(Boolean);
-  return {done,failed:[node.onFailure,...next(node.failureBranches)].filter(to=>to&&!done.includes(to))};
+  return {done,failed:[node.onFailure,node.onDisabled,...next(node.failureBranches)].filter(to=>to&&!done.includes(to))};
 }
 /** Did the step end by its own way on ('done') or by a way for when it went wrong ('failed')? 'other': by neither. */
 export function exitOf(definition,id,later){

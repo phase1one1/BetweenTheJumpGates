@@ -93,7 +93,7 @@ test('every passive wait says what the pilot waits for',()=>{
   let waits=0;
   for(const definition of missionDefinitions)for(const node of Object.values(definition.nodes??{}))for(const item of leafObjectives(node.objective))if(item.type==='wait'){
     waits++;const line=objectiveLine(definition,item);
-    assert.match(line,/^(Hold|Wait|Stand by)/,definition.id);assert.doesNotMatch(line,/confirmation|operation update/);
+    if(item.label)assert.equal(line,item.noHold?item.label:item.label+' · '+item.seconds+' s');else assert.match(line,/^(Hold|Wait|Stand by)/,definition.id);assert.doesNotMatch(line,/confirmation|operation update/);
     if(item.until)assert.notEqual(line,'Stand by',definition.id);
   }
   assert.ok(waits>15);

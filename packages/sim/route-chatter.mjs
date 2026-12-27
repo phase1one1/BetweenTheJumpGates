@@ -4,6 +4,7 @@ import {factionNames} from './fleet-roster.mjs';
 import {radioLines} from './radio-lines.mjs';
 import {routeClashScale} from './route-battle-fleet.mjs';
 import {routeScene} from './route-clashes.mjs';
+import {bulletinsHeld} from './story-quiet.mjs';
 import {createSeededRandom,simNow} from './sim-random.mjs';
 import {worldRegions} from './world-region.mjs';
 
@@ -247,7 +248,7 @@ export function closeRouteChatter(world,clash,flying,waves,decided){
 
 export function routeChatterFor(world,pilot,now,priority=false){
   const row=inbox.get(pilot),clash=world.clash;
-  if(!row||row.call.systemId!==world.systemId)return;
+  if(!row||row.call.systemId!==world.systemId||bulletinsHeld(world,pilot,clash))return;
   if(priority&&row.call.channel!=='distress'||row.call.expiresAt<=now||!routeRadioEligible(world,pilot)||
     !routeRadioFree(pilot,row.key,now)||!available(row.candidate)||
     !row.candidate.final&&(clash?.phase!=='live'||clash.endedAt!=null||row.key!==routeRadioKey(world,clash))){

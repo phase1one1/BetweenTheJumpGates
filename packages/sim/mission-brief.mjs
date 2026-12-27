@@ -77,7 +77,8 @@ export function buildMissionSteps(definition,{limit=8}={}){
       case 'smuggle':{const text=!item.portId?'Bring '+cargoName(item.cargo)+' to '+place(item.systemId)+(item.mustAvoidDetection?' without being detected':''):'Deliver '+cargoName(item.cargo)+' to '+berth(item.systemId,item.portId)+(item.mustAvoidDetection?' without being detected':'');here=item.systemId??here;return [text];}
       case 'supply':{const text='Bring '+item.quantity+' '+(item.commodityId==='ore'?'bulk ore':commodities.goods[item.commodityId]?.name??'supplies')+' to '+berth(item.systemId,item.portId);here=item.systemId??here;return [text];}
       case 'escort':{const names=groups.get(item.group)?.ships??[],saved=definition.rewards?.perSurvivor,extra=saved?.group===item.group?names.length-1:0;// each ship counts, so the line names them all
-        const ship=(names[0]??'your charge')+(extra>0?' and '+(extra===1?'one more ':extra+' more ')+(saved.noun??'ship')+(extra===1?'':'s'):''),text='Keep '+ship+' safe until it reaches '+place(item.systemId);here=item.systemId??here;return [text];}
+        const spare=!extra&&names.length>item.minSurvivors&&names.length<4;// more of them than have to get there
+        const ship=spare?'at least '+(item.minSurvivors===1?'one':item.minSurvivors)+' of '+names.slice(0,-1).join(', ')+' and '+names.at(-1):(names[0]??'your charge')+(extra>0?' and '+(extra===1?'one more ':extra+' more ')+(saved.noun??'ship')+(extra===1?'':'s'):''),text='Keep '+ship+' safe until it reaches '+place(item.systemId);here=item.systemId??here;return [text];}
       case 'recover':return ['Recover the shipment from the disabled carrier'];
       case 'destroy':case 'disable':case 'down':case 'board':return ['Deal with the threat at '+systemName(groups.get(item.group)?.systemId??here)];
       case 'scan':{const systemId=item.systemId??groups.get(item.group)?.systemId;return ['Observe the contact at '+systemName(systemId??here)];}
@@ -150,7 +151,7 @@ export function rewardLine(rewards={}){
     parts.push(rewards.gear==='depends'?(listed?'or equipment'+(rewards.rewardFamily==='mixed'?'':' ('+family+')')+' of another kind instead':'maybe equipment ('+family+')')+', depending on what you do':family+(chance?' (chance of '+chance+')':''));
   }
   for(const permit of rewards.permits??[])parts.push(permitNames[permit]??permit);
-  for(const license of rewards.licenses??[])parts.push(navalLicenceLabel(license)||((licenseVendors[license.vendor]??license.vendor)+' '+(license.level>=4?'advanced':'basic')+' hull license'));
+  for(const license of rewards.licenses??[])parts.push(navalLicenceLabel(license)||((licenseVendors[license.vendor]??license.vendor)+' '+(license.level>=4?'advanced':'basic')+' hull licence'));
   return parts.join(' + ').replace(' + or equipment',', or equipment')||(rewards.credits===0?'No credit payment':'Reward set by the issuer');
 }
 

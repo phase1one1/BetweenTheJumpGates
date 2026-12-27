@@ -9,10 +9,11 @@ import {portById} from '../../packages/sim/port-services.mjs';
 import {favour,reputation,smallFavour,wronged} from './standing.mjs';
 import {arrivalLines,battleEnds,battleNodes,distantBattle,lirenn,nesharaBurning,route,spirePort} from './shadow-dancing.mjs';
 
-const pierMouth=landmarkPoint('new_harbor','gate',{along:-1858.2});
+// The dockers' tugs lie across the mouth, between the pilot's ring and the cutter.
+const pierMouth=landmarkPoint('new_harbor','gate',{along:-1858.2}),pierTugs=landmarkPoint('new_harbor','gate',{up:30,along:-1660});
 // Barge Nine waits 900 m to the side of the lane at Tau Ceti; Plain Count draws up just short of her.
 const bargeNine=landmarkPoint('wayfarer','gate',{across:900,up:40,along:-1500}),besideBarge=landmarkPoint('wayfarer','gate',{across:780,up:40,along:-1500});
-// The pickup is as far as Ledger Nine flies in the seven minutes the briefing and the timer give.
+// The pickup is as far as Ledger Nine flies in the time that the briefing and the clock give.
 const ledgerIntercept=missionEncounter('riftwatch',['off-lane'],{offsets:{courier:[0,0,0],escort:[100,40,150],second:[-60,90,220],security:[-650,120,500],wing:[-450,60,650],pickup:[14600,0,3650]}});
 const gorashEvac=missionEncounter('gorash',['off-lane'],{offsets:{screen:[-650,0,0],shadow:[-7600,80,0],sorel:[-2225,0,3700],sorelExit:[-2225,160,13200],pursuers:[-2525,150,8300],ferry:[9800,0,400],fighters:[-300,130,-350]},routes:[['sorel','sorelExit']]});
 const gorashBerth=portById.get('gorash-port').approach;
@@ -46,6 +47,9 @@ const blackShipStopped={id:'black-ship-stopped',after:0,trigger:{kind:'disabled'
   hail:{speaker:'Resolute',text:'It’s dead in space. That thing is dead in space. Somebody tell me what we just did.',systemId:'gorash'}};
 const cargo=(id,name,extra={})=>({type:'cargo',id,name,quantity:1,...extra});
 const flag=(key,value)=>({type:'flag',key,value});
+// Interludes and Examinations: Kosh is killed between Ship of Tears (3.2) and Shadow Dancing. Every ending of 3.2 sets it, so he is gone from
+// the station before 3.3 is offered.
+const koshDies=flag('canon.koshDead',true);
 const remember=(contactId,mark='+')=>({type:'contact',contactId,remember:mark});
 const credits=amount=>({type:'credits',amount});
 const psi=(amount,reason)=>({type:'psiHeat',amount,reason});
@@ -60,7 +64,10 @@ const spireMuster=[-200,60,2200];
 const mordenFee=next=>[{when:{not:{visited:'mordenRefusal'}},next,effects:[credits(400)]}];
 // Whoever comes back to the platform reports to her, never to Sheridan: the news there is that he is missing.
 const spireKeeper={name:'Sector 83 watch keeper',role:'Minbari watch platform',channel:'local'};
-const spireBattle={allies:['army','army-wing'],enemies:['shadow-line']};
+// "We lost two ships for every one of theirs": the pilot sees one of them go.
+const sunHawkLost={id:'league-lost',after:3,trigger:{kind:'elapsed',since:'flight'},when:{not:{groupDown:'league'}},effects:[{type:'cripple',group:'league',by:'shadow-line',fatal:true}],
+  beat:{camera:'frame',focus:'league',from:'side',seconds:4,label:true,cue:'critical',line:null}};
+const spireBattle={allies:['army','army-wing','league'],enemies:['shadow-line']};
 const yearTurns='The year turns: 2261.';
 // Every ending says that Sheridan and Garibaldi are both missing: chapter 4 opens on it. At the platform the relay tells it and the epilogue only
 // names them; a Gorash pilot has no relay, so the epilogue tells it.
@@ -93,7 +100,7 @@ const sdSiege=(group,post,tier)=>{
 };
 // A siege destroyer with its turrets shot out cannot screen itself: Babylon 5 turns its whole grid on that ship, while it has one.
 const gridUp={not:{gridDown:true}};
-const sdExposed=(group,speaker,text,extra={})=>({id:group+'-exposed',after:0,trigger:{kind:'partOut',group,part:'turrets'},unless:'jump-points',when:gridUp,
+const sdExposed=(group,speaker,text,extra={})=>({id:group+'-exposed',after:0,trigger:{kind:'partOut',group,part:'turrets'},unless:'relief-near',when:gridUp,
   effects:[{type:'stationFire',systemId:'epsilon',portId:'station',group}],...sdHail(speaker,text,true),...extra});
 const sdFuries=(group,carrierGroup,tiers,extra={})=>({type:'spawn',group,carrierGroup,systemId:'epsilon',position:sdGate,
   ships:tiers.map(tier=>({hullId:'starfury',name:'Earthforce Starfury',role:'attacker',canDisable:false,faction:'earth',tier})),
@@ -134,7 +141,9 @@ const vigilOrders=()=>({
     sdTimed('vigil-hesitate',10,[{type:'release',groups:['vigil-cutter']}],{when:pierHeld,trigger:{kind:'elapsed',since:'flight'}})
   ]
 });
-const sdExchange=(id,following,seconds,speaker,text)=>sdTimed(id,0,[],{following,afterBeat:true,beat:{focus:'minbari-fleet',seconds,line:{speaker,text}}});
+// Babylon 5 with the Minbari round her, for the whole exchange. The guns are silent by then.
+const sdFleetShot={camera:'frame',focus:'minbari-fleet',position:sdBerth,radius:750,from:'front'};
+const sdExchange=(id,following,seconds,speaker,text)=>sdTimed(id,0,[],{following,afterBeat:true,beat:{...sdFleetShot,seconds,line:{speaker,text}}});
 const sdHail=(speaker,text,urgent=false)=>({hail:{speaker,text,systemId:'epsilon',...(urgent&&{urgent:true})}});
 const sdEngage=(group,attackGroup)=>({type:'retarget',group,attackGroup});
 const sdIvanova='Commander Susan Ivanova, Alpha Leader';
@@ -150,7 +159,7 @@ const sdShot=(sequence,focus,seconds,speaker,text,options={})=>({
   hail:{speaker,text,systemId:'epsilon',urgent:true,logOnly:true}
 });
 const sdReply=(id,following,shot)=>sdTimed(id,0,[],{following,afterBeat:true,...shot});
-const sdStation=(seconds,speaker,text)=>sdShot('ultimatum','b5-wing',seconds,speaker,text,{position:sdBerth});
+const sdStation=(seconds,speaker,text)=>sdShot('ultimatum','b5-wing',seconds,speaker,text,{camera:'frame',position:sdBerth,radius:600});
 const sdBattle=(id,after,effects,extra)=>sdTimed(id,after,effects,{following:'grid-opens',...extra});
 // An Earth destroyer that sides with the station. She holds beside the pilots' line and ends by ramming the Roanoke, which must be at its post by then.
 const sdChurchill='EAS Churchill';
@@ -162,7 +171,7 @@ const sdAfloat={not:{groupDown:'churchill'}},sdRoanokeUp={not:{groupDown:'ef-pai
 
 export const chapterThreeMissions=[
   {
-    id:'ch3-severed-dreams',version:45,kind:'campaign',chapter:3,
+    id:'ch3-severed-dreams',version:47,kind:'campaign',chapter:3,
     canon:{event:'Clark’s martial law and Nightwatch’s attempt to seize the station; Babylon 5 secedes from the Earth Alliance, Earth destroyers attack, Ivanova leads the station’s Starfuries until she has to eject, and Delenn arrives with the White Star and Minbari war cruisers',episode:'Point of No Return; Severed Dreams',year:2260},
     title:'3.1 · Severed Dreams',
     contact:{name:'Dr. Stephen Franklin',role:'Babylon 5 chief medical officer',systemId:'epsilon',portId:'station'},
@@ -188,7 +197,7 @@ export const chapterThreeMissions=[
       },
       cutter:{
         title:'The cutter at the clinic lane',
-        text:'You are barely clear of the docking bay when a Nightwatch cutter swings across the transfer lane, where the last clinic shuttle is carrying patients out to Open Hand.\n\nCutter Vigil, on the open band: “Clinic shuttle, you are moving persons of interest without authorisation. Hold for boarding. Your cooperation will be noted.”\n\nIvanova, on a channel she should not be using: “Civilian, that cutter stopped taking my orders this morning. You didn’t hear this from me. Deal with it, and fast.”',
+        text:'Before you can launch, a Nightwatch cutter swings across the transfer lane outside, where the last clinic shuttle is carrying patients out to Open Hand.\n\nCutter Vigil, on the open band: “Clinic shuttle, you are moving persons of interest without authorisation. Hold for boarding. Your cooperation will be noted.”\n\nIvanova, on a channel she should not be using: “Civilian, that cutter stopped taking my orders this morning. You didn’t hear this from me. Deal with it, and fast.”',
         voices:[{speaker:'Tomas Rusk, by message',text:'Captain, it’s Tomas Rusk, from Tau Ceti customs. That cutter’s orders have my stamp on them, and I never signed one. Somebody’s using my name. Her files will show who. Please don’t blow her up. I need somebody to see them.',when:{flag:'ch1.ruskHidden',equals:false}},
           {speaker:'Tomas Rusk, by message',text:'Captain, it’s Tomas Rusk. You hid me from Earthforce the night the President died. That cutter’s orders have my customs stamp on them, and I never signed one. Her files will show who did. If you can stop her without blowing her up, I can prove it wasn’t me.',when:{flag:'ch1.ruskHidden',equals:true}},
           {speaker:'Cutter Vigil',text:'…That’s the pilot who blocked the pier at New Harbor with the dockers. Hold your fire, all of you. Give them ten seconds to leave.',when:pierHeld},
@@ -200,7 +209,7 @@ export const chapterThreeMissions=[
           // with no ward orbits the pilot itself, and a Starfury pair out-shoots a starter Meridian before it can be hit. Open Hand itself
           // spawns once, in `secede`.
           {type:'spawn',group:'clinic-shuttle',systemId:'epsilon',position:landmarkPoint('epsilon','station',{across:250,up:60,along:810}),ships:[{hullId:'cargo',name:'Clinic shuttle',role:'freighter'}],formation:'loose',hostile:false},
-          {type:'spawn',group:'vigil-cutter',systemId:'epsilon',position:landmarkPoint('epsilon','gate',{across:900,up:120,along:-1312.7}),post:sdNearStation(800,180,1170),ships:[{hullId:'salt-jackal',name:'Nightwatch cutter Vigil',role:'attacker',tier:'green'}],hostile:true,hold:true,formation:'loose'}
+          {type:'spawn',group:'vigil-cutter',systemId:'epsilon',position:landmarkPoint('epsilon','gate',{across:900,up:120,along:-1312.7}),post:sdNearStation(800,180,1170),ships:[{hullId:'salt-jackal',name:'Nightwatch cutter Vigil',role:'attacker',faction:'earth',tier:'green'}],hostile:true,hold:true,formation:'loose'}
         ],
         objective:{type:'choice'},
         choices:[
@@ -219,7 +228,7 @@ export const chapterThreeMissions=[
         alert:'If the cutter breaks up, its archive goes with it.',
         objective:{type:'disable',group:'vigil-cutter'},
         failWhen:{groupDestroyed:'vigil-cutter'},
-        onSuccess:'secede',onFailure:'burned'
+        onSuccess:'secession',onFailure:'burned'
       },
       destroy:{
         title:'Destroy the Nightwatch cutter',
@@ -228,22 +237,31 @@ export const chapterThreeMissions=[
         hails:[{id:'isn',speaker:'ISN',text:'…live from ISN. Earthforce troops have entered the building. They are ordering us off the air. We will stay on as long as we—',systemId:'epsilon',trigger:{kind:'presence'}}],
         text:'Destroy Cutter Vigil. Its strongbox will drift free when it breaks up.',
         objective:{type:'destroy',group:'vigil-cutter'},
-        onSuccess:'secede'
+        onSuccess:'secession'
       },
       burned:{
         title:'The archive is ash',
         text:'Cutter Vigil came apart before its drive went dark. None of the crew got out. Whatever its archive said, nobody will read it now.',
         objective:{type:'choice'},
-        choices:[continueTo('onward','secede','Back to Open Hand','The cutter is gone, with its crew and its archive.',{effects:[flag('ch3.cutter','destroyed')]})]
+        choices:[continueTo('onward','secession','Back to Open Hand','The cutter is gone, with its crew and its archive.',{effects:[flag('ch3.cutter','destroyed')]})]
+      },
+      // The Agrippa waits until Ivanova has said that the cutter is stopped and Sheridan's call has been read: her shot takes the radio.
+      secession:{
+        title:'Babylon 5 leaves Earth',instruction:'Stay close to Babylon 5 and wait for Captain Sheridan’s order.',
+        text:'Captain Sheridan is calling every ship that can fight to Babylon 5’s side. Stay close to the station.',
+        hails:[{id:'nice-shooting',speaker:sdIvanova,text:'Vigil’s dead in space, and her crew’s still breathing. Security will pick them up. Nice shooting, Civilian. I was never on this channel.',systemId:'epsilon',when:{flag:'ch3.cutter',equals:'disabled'},trigger:{kind:'presence'},inTurn:true},
+          {id:'all-ships',speaker:sdSheridan,text:'This is Captain Sheridan, Babylon 5, to all available ships. As of this moment, Babylon 5 is seceding from the Earth Alliance. Form a defense line around the station. Hold your fire until my order.',systemId:'epsilon',trigger:{kind:'presence'},inTurn:true}],
+        objective:{type:'wait',seconds:1,until:{heardOut:true}},onSuccess:'secede'
       },
       secede:{
         title:'Defend Babylon 5',
         instruction:'Keep Babylon 5’s defense grid online: stop the Earthforce ships or draw their fire.',
+        instructions:[{when:{not:{eventFired:'grid-opens'}},text:'Take your place off the station and hold your fire until the order comes.'},
+          {when:{eventFired:'jump-points'},text:'Hold your fire and stay with the station while the ships withdraw.'}],
         text:'Sheridan’s voice carries across every channel: “As of this moment, Babylon 5 is seceding from the Earth Alliance.” Earthforce ships are coming through the gate, so Open Hand can’t leave that way. She runs for cover behind Epsilon III, the planet below. Babylon 5 calls every ship that can fight to the defense line. Draw fire away from the station or stop the attackers before they knock out the defense grid.\n\nThe siege destroyers do the most harm. Shoot out a siege destroyer’s turrets and Babylon 5 turns its whole grid on that ship. With a destroyer targeted, the apostrophe key steps through its parts.',
-        alert:'Stop the destroyers firing on Babylon 5. Shoot out a siege destroyer’s turrets to turn the grid on it. If the grid goes down before help comes, you lose the fee. Hit attackers for the bonus.',
-        clockFrom:'grid-opens',
-        hails:[{id:'all-ships',speaker:sdSheridan,text:'Babylon 5 to all available ships. Form a defense line. Hold your fire until my order.',systemId:'epsilon',urgent:true,trigger:{kind:'presence'}},
-          // The grid can go before relief comes. One of them says so at once: Ivanova while she is still flying, C&C after she is hit.
+        alert:'If Babylon 5’s defense grid goes down before help comes, you lose the fee. Hits on the attackers earn the bonus. Shoot out a siege destroyer’s turrets to turn the grid on it.',
+        clockFrom:'grid-opens',nameTags:['churchill'],
+        hails:[// The grid can go before relief comes. One of them says so at once: Ivanova while she is still flying, C&C after she is hit.
           {id:'grid-gone',slot:'grid-gone',speaker:sdIvanova,text:'We’ve lost the defense grid. The one thing we were out here to protect. Every shot lands on people now, so nobody goes home. Stay on those destroyers.',systemId:'epsilon',urgent:true,trigger:{kind:'presence'},
             when:{all:[{gridDown:true},{not:{eventFired:'ivanova-hit'}}]}},
           {id:'grid-gone-late',slot:'grid-gone',speaker:sdCorwin,text:'C&C to all ships. The defense grid is down, and I can’t bring it back. They’re hitting the hull now, and there are people behind it. Please stay with us.',systemId:'epsilon',urgent:true,trigger:{kind:'presence'},
@@ -260,7 +278,7 @@ export const chapterThreeMissions=[
           {id:'destroyer',after:0,trigger:{kind:'gateArrival',group:'ef-destroyer'},effects:[],
             ...sdShot('ultimatum','ef-destroyer',7,sdSmith,'Babylon 5, Captain Dexter Smith of the Agrippa. By order of President Clark, surrender your command and prepare to be boarded.',{camera:'gate-arrival',cue:'critical'})},
           sdReply('illegal-orders','destroyer',sdStation(6,sdSheridan,'Captain Smith, those orders are illegal. Think about what you’re doing. Those are your own people down here.')),
-          sdReply('stand-down','illegal-orders',sdShot('ultimatum','ef-destroyer',3,sdSmith,'You have my orders, Captain. Stand down your defense grid.')),
+          sdReply('stand-down','illegal-orders',sdShot('ultimatum','ef-destroyer',3,sdSmith,'You have my orders, Captain. Stand down your defense grid.',{camera:'frame',from:'front'})),
           sdReply('refusal','stand-down',sdStation(3,sdSheridan,'No. Mr. Corwin, bring the defense grid online.')),
           sdReply('weapons-free','refusal',sdStation(3,sdIvanova,'Alpha Leader to all squadrons. Weapons free.')),
           {id:'grid-opens',after:0,following:'weapons-free',afterBeat:true,trigger:{kind:'gateArrival',group:'ef-destroyer',phase:'emerged'},
@@ -275,14 +293,19 @@ export const chapterThreeMissions=[
             sdFuries('ef-second-b','ef-pair-b',['green','green'])
           ]),
           {id:'second-wave',after:0,trigger:{kind:'gateArrival',group:'ef-pair'},unless:'third-wave',effects:[],
-            ...sdShot('reinforcements','ef-pair',3,'Earthforce reinforcement commander','We’ll take the grid. Keep those fighters off us.',{cue:'critical'})},
-          sdReply('siege-warning','second-wave',sdShot('reinforcements','ef-pair',5,sdIvanova,'Two more. That siege destroyer’s lining up on the grid. Shoot out his turrets, and the station will do the rest.')),
+            ...sdShot('reinforcements','ef-pair',3,'Earthforce reinforcement commander','We’ll take the grid. Keep those fighters off us.',{camera:'frame',from:'front',cue:'critical'})},
+          // Said on the radio: the pilot is under fire and needs the view back.
+          sdReply('siege-warning','second-wave',sdHail(sdIvanova,'Two more. That siege destroyer’s lining up on the grid. Shoot out his turrets, and the station will do the rest.',true)),
           // Ivanova calls the grid's targets until she is hit. After that C&C does.
           sdExposed('ef-pair',sdIvanova,'His turrets are dark. Babylon 5, all batteries on the siege destroyer. Let’s see how he likes it.',{when:{all:[gridUp,{not:{eventFired:'ivanova-hit'}}]}}),
           sdExposed('ef-pair',sdCorwin,'C&C to all ships. The siege destroyer’s turrets are out, and every battery we have is going to him. Please don’t fly in front of them.',
             {id:'ef-pair-exposed-late',when:{all:[gridUp,{eventFired:'ivanova-hit'},{not:{eventFired:'ef-pair-exposed'}}]}}),
           sdExposed('earth-destroyers',sdCorwin,'Turrets are down on a siege destroyer, sir. One of the new ones. I’m giving him the whole grid. What’s left of it.'),
           sdExposed('ef-line-b',sdCorwin,'C&C. Turrets out on a siege destroyer. All batteries, new target. Whoever did that, thank you. Please do it again.'),
+          // Too late for a line that could be read before the relief takes the radio: the station turns its guns without a word.
+          sdBattle('relief-near',101),
+          ...['ef-pair','earth-destroyers','ef-line-b'].map(group=>({id:group+'-exposed-silent',after:0,trigger:{kind:'partOut',group,part:'turrets'},unless:'jump-points',
+            when:{all:[gridUp,{eventFired:'relief-near'},{not:{eventFired:group+'-exposed'}},...(group==='ef-pair'?[{not:{eventFired:'ef-pair-exposed-late'}}]:[])]},effects:[{type:'stationFire',systemId:'epsilon',portId:'station',group}]})),
           sdBattle('screen-second',45,[sdEngage('b5-wing','ef-second-b'),sdEngage('ef-second','b5-wing')]),
           {id:'grid-answers',after:53,following:'grid-opens',trigger:{kind:'gateArrival',group:'ef-pair',phase:'emerged'},unless:'jump-points',when:{all:[gridUp,{not:{eventFired:'ef-pair-exposed'}}]},
             effects:[{type:'stationFire',systemId:'epsilon',portId:'station',group:'ef-pair-b'}],
@@ -290,13 +313,19 @@ export const chapterThreeMissions=[
           sdBattle('churchill-hit',56,[{type:'cripple',group:'churchill',by:'ef-pair-b',underway:true},{type:'ceaseFire',groups:['churchill']}],
             {when:sdAfloat,...sdHail(sdChurchill,'Churchill. Forward guns are gone. We’re open to space on six decks. Engines still answer.',true)}),
           sdBattle('churchill-ordered',60,[],{when:sdAfloat,...sdHail(sdSheridan,'Churchill, get out of there. You’ve done enough.',true)}),
-          sdBattle('churchill-stays',63,[{type:'maneuver',group:'churchill',destination:sdRoanokePost,speed:sdRamSpeed}],{when:sdAfloat,...sdHail(sdChurchill,'No, sir. Not yet.',true)}),
-          sdBattle('churchill-runs',66,[],{when:{all:[sdAfloat,sdRoanokeUp]},unless:'jump-points',beat:{focus:'churchill',seconds:6,cue:'critical',line:null}}),
-          {id:'churchill-rams',after:0,following:'churchill-runs',trigger:{kind:'range',group:'churchill',of:'ef-pair-b',distance:285},effects:[{type:'scriptedCollision'}]},
+          // Her end waits for a pilot who has been shot down and is on the way back out, but it is over before the relief comes.
+          // The Roanoke has to be near: a crowded gate can keep her. From 94 s it is too late for the run to be over before the relief.
+          sdBattle('roanoke-near',45,[],{trigger:{kind:'range',group:'ef-pair-b',of:'churchill',distance:900},unless:'roanoke-late'}),
+          sdBattle('roanoke-late',94,[],{unless:'roanoke-near'}),
+          sdBattle('churchill-watched',63,[],{when:{any:[{eventFired:'roanoke-near'},{groupDown:'ef-pair-b'}]},stage:{group:'churchill',patience:30}}),
+          sdTimed('churchill-stays',0,[{type:'maneuver',group:'churchill',destination:sdRoanokePost,speed:sdRamSpeed}],{following:'churchill-watched',when:sdAfloat,...sdHail(sdChurchill,'No, sir. Not yet.',true)}),
+          // Both ships in the picture for the last of her run, the blow and the fire after it.
+          sdTimed('churchill-runs',3,[],{following:'churchill-stays',when:{all:[sdAfloat,sdRoanokeUp]},unless:'jump-points',beat:{camera:'frame',focus:'churchill',with:['ef-pair-b'],from:'side',seconds:5,label:true,cue:'critical',line:null}}),
+          {id:'churchill-rams',after:0,following:'churchill-runs',trigger:{kind:'range',group:'churchill',of:'ef-pair-b',distance:305},effects:[{type:'scriptedCollision'}]},
           // Somebody sank the Roanoke first, or the Churchill lost her engines: she is lost where she stands.
-          sdBattle('churchill-lost',66,[{type:'cripple',group:'churchill',fatal:true}],{unless:'churchill-rams',when:{any:[{groupDown:'churchill'},{groupDown:'ef-pair-b'}]}}),
-          sdBattle('churchill-gone',73,[],{when:{eventFired:'churchill-rams'},...sdHail(sdCorwin,'Churchill is off my board. So is the Roanoke. …All ships, please close the gap.',true)}),
-          sdBattle('churchill-gone-alone',73,[],{when:{eventFired:'churchill-lost'},...sdHail(sdCorwin,'Churchill is off my board. …All ships, please close the gap.',true)}),
+          sdBattle('churchill-lost',66,[{type:'cripple',group:'churchill',fatal:true}],{unless:'churchill-rams',when:{any:[{groupDown:'churchill'},{eventFired:'roanoke-late'},{all:[{groupDown:'ef-pair-b'},{eventFired:'churchill-watched'}]}]}}),
+          sdTimed('churchill-gone',1,[],{following:'churchill-rams',...sdHail(sdCorwin,'Churchill is off my board. She, uh, she rammed the Roanoke, sir. They’re both gone. …All ships, please close the gap.',true)}),
+          sdTimed('churchill-gone-alone',1,[],{following:'churchill-lost',...sdHail(sdCorwin,'Churchill is off my board. …All ships, please close the gap.',true)}),
           sdBattle('third-wave',75,[
             ...sdSiege('earth-destroyers',sdNearStation(-175,-480,1470)),
             ...sdSiege('ef-line-b',sdNearStation(190,-480,1470)),
@@ -305,19 +334,20 @@ export const chapterThreeMissions=[
             sdFuries('ef-third-b','ef-line-b',['green']),
             sdFuries('ef-third-c','ef-line-c',['green'])
           ]),
-          {id:'third-arrival',after:0,trigger:{kind:'gateArrival',group:'earth-destroyers'},unless:'jump-points',effects:[],
-            ...sdShot('task-force','earth-destroyers',3,'Earthforce task force commander','Concentrate fire on Babylon 5. We’re taking that station.',{cue:'critical'})},
-          sdReply('three-more','third-arrival',sdShot('task-force','earth-destroyers',6,sdCorwin,'Three more destroyers at the gate, Captain. And we, uh … we’re not going to be able to do that again, sir.')),
+          // Three seconds after they come: Corwin is still speaking of the Churchill.
+          {id:'third-arrival',after:78,following:'grid-opens',trigger:{kind:'gateArrival',group:'earth-destroyers'},unless:'jump-points',effects:[],
+            ...sdShot('task-force','earth-destroyers',3,'Earthforce task force commander','Concentrate fire on Babylon 5. We’re taking that station.',{camera:'frame',from:'front',cue:'critical'})},
+          sdReply('three-more','third-arrival',sdHail(sdCorwin,'Three more destroyers at the gate, Captain. And we, uh … we’re not going to be able to do that again, sir.',true)),
           sdBattle('screen-third',75,[sdEngage('b5-wing','ef-third'),sdEngage('ef-third','b5-wing')]),
           // Between Corwin's count and Sheridan's call: no shot holds the camera while she is hit.
-          sdBattle('ivanova-hit',87,[],sdHail(sdIvanova,'Alpha Leader. I’m hit, I’m spinning, and I’ve got no thrusters. There’s a destroyer in the way.',true)),
-          sdBattle('ivanova-ejects',90,[],sdHail(sdSheridan,'Ivanova, get out of there! Eject! That’s an order! … All right. We see her pod. Somebody pick her up.',true)),
+          sdBattle('ivanova-hit',88,[],sdHail(sdIvanova,'Alpha Leader. I’m hit, I’m spinning, and I’ve got no thrusters. There’s a destroyer in the way.',true)),
+          sdBattle('ivanova-ejects',91,[],sdHail(sdSheridan,'Ivanova, get out of there! Eject! That’s an order! … All right. We see her pod. Somebody pick her up.',true)),
           sdBattle('we-hold',98,[],sdHail(sdSheridan,'All ships, stay with us. A quarter of a million people live here. We’re all that stands between them and Clark.',true)),
           sdBattle('wings-hold',110,[{type:'ceaseFire',groups:[...sdFighterGroups,'b5-wing']}]),
           sdBattle('jump-points',110,[
             ...sdRelief,
             {type:'ceaseFire',groups:sdCapitalGroups}
-          ],{beat:{focus:'minbari-fleet',seconds:4,cue:'triumph',line:{speaker:sdCorwin,text:'Captain, I’m reading seven new jump points. Right on top of us.'}}}),
+          ],{beat:{...sdFleetShot,seconds:4,cue:'triumph',line:{speaker:sdCorwin,text:'Captain, I’m reading seven new jump points. Right on top of us.'}}}),
           sdExchange('more-earthforce','jump-points',3,sdSheridan,'More Earthforce?'),
           sdExchange('minbari','more-earthforce',3,sdCorwin,'Negative. Minbari.'),
           sdExchange('delenn','minbari',4,sdDelenn,'Babylon 5 is under Minbari protection. Turn back.'),
@@ -326,11 +356,11 @@ export const chapterThreeMissions=[
           sdExchange('somewhere-else','black-star',6,sdDelenn,'He is behind me. You are in front of me. If you value your lives, be somewhere else.'),
           sdTimed('withdraw',0,[{type:'release',groups:[...sdCapitalGroups,...sdFighterGroups],depart:true}],
             {following:'somewhere-else',afterBeat:true,...sdHail(sdEarthCaptain,'All Earthforce ships, cease fire. Make for the gate.')}),
-          sdTimed('minbari-withdraw',19,[{type:'release',groups:sdMinbariGroups,depart:true}],
-            {following:'withdraw',beat:{focus:'minbari-fleet',seconds:4,line:{speaker:sdSheridan,text:'White Star, this is Babylon 5. They’re pulling out. Delenn, thank you.'}}}),
+          sdTimed('minbari-withdraw',8,[{type:'release',groups:sdMinbariGroups,depart:true}],
+            {following:'withdraw',beat:{...sdFleetShot,seconds:4,line:{speaker:sdSheridan,text:'White Star, this is Babylon 5. They’re pulling out. Delenn, thank you.'}}}),
           {id:'minbari-clear',after:0,following:'minbari-withdraw',afterBeat:true,trigger:{kind:'fleetClear',group:'minbari-fleet'},effects:[]}
         ],
-        objective:{type:'defend',groups:[...sdCapitalGroups,...sdFighterGroups],systemId:'epsilon',position:sdNearStation(-147,120,1292),radius:2450,minDamage:60,drawFireCredit:2,protectGroup:'open-hand',grid:{portId:'station',label:'B5 Defense Grid',capacity:844,unopposed:1.35,drawFireCap:30,until:'jump-points',bonusCredits:150},seconds:166,until:{eventFired:'minbari-clear'}},
+        objective:{type:'defend',groups:[...sdCapitalGroups,...sdFighterGroups],systemId:'epsilon',position:sdNearStation(-147,120,1292),radius:2450,minDamage:60,drawFireCredit:2,protectGroup:'open-hand',grid:{portId:'station',label:'B5 Defense Grid',capacity:844,unopposed:1.35,drawFireCap:30,until:'jump-points',bonusCredits:150},seconds:152,until:{eventFired:'minbari-clear'}},
         optional:{id:'prize',label:'Scan the abandoned Starfury for salvage (100 cr)',objective:{type:'scan',group:'prize',systemId:'epsilon',radius:300,duration:8},timeout:110},
         branches:[
           {when:{optionalComplete:true},next:'after',effects:[flag('ch3.lane','boarded'),credits(100)]},
@@ -374,7 +404,7 @@ export const chapterThreeMissions=[
         // The docker's line comes first: a scene shows at most three voices.
         voices:[{speaker:'A docker at the ramp',text:'Nightwatch had a box of lists in their office. I found the one from New Harbor, with four mechanics on it and you. Somebody’s put a line through it and written ‘withdrawn’ on the top. So they weren’t looking for any of you. I thought you’d want to know.',when:namesQuiet},
           {speaker:'A docker at the ramp',text:'They had a box of lists in their office. You’re in it, last name on the page. I’ve put it in the furnace with the rest.',when:namesKnown},
-          {speaker:'Garibaldi',text:'Those files you saved off the cutter are on my desk. They’ve got every order she flew on, and a payroll. That’s everybody Nightwatch was paying. I’m going to go see them, one at a time.',when:{flag:'ch3.cutter',equals:'disabled'}},
+          {speaker:'Garibaldi',text:'Those files you saved off the cutter are on my desk. Rusk’s stamp is on every order, and it’s a fake. I’ll tell him myself. There’s a payroll, too. I’m going to go see those people, one at a time.',when:{flag:'ch3.cutter',equals:'disabled'}},
           {speaker:'Ada, by message',text:'I heard you found something in that old Starfury. I hope it comes in handy next time somebody tries to close our docks.',when:{flag:'ch3.lane',equals:'boarded'}},
           {speaker:'A Narn guard at the ramp',text:'You flew cover when a Narn ship ran for Babylon 5. I knew people aboard. Tonight we stand on your docks. Call it even.',when:{all:[{flag:'ch2.sanctuaryCruiser',equals:'escaped'},{not:{flag:'ch2.sanctuaryBounty',equals:'taken'}}]}}],
         objective:{type:'choice'},
@@ -392,7 +422,7 @@ export const chapterThreeMissions=[
     }
   },
   {
-    id:'ch3-ship-of-tears',version:43,kind:'campaign',chapter:3,
+    id:'ch3-ship-of-tears',version:45,kind:'campaign',chapter:3,
     canon:{event:'Bester asks Babylon 5 to stop a transport bound for the Shadows; the White Star seizes it in hyperspace and finds telepaths in cryogenic sleep, kept on Babylon 5; G’Kar asks to join the fight',episode:'Ship of Tears',year:2260},
     title:'3.2 · Ship of Tears',
     contact:{name:'Michael Garibaldi',role:'Babylon 5 chief of security',systemId:'epsilon',portId:'station'},
@@ -404,7 +434,8 @@ export const chapterThreeMissions=[
     stakes:'The gate course to Sector 14, a fight and a report to Garibaldi. Each eligible pilot earns 650 cr for the manifest or 325 cr for reporting a failed intercept. Success also earns Narn regard.',
     requirements:{resolved:['ch3-severed-dreams'],minYear:2260,maxYear:2260},
     start:'bester',
-    rewards:{credits:650,failureCredits:0,poolFrom:'Garibaldi, off the books',
+    // The recorded transponder is worth the same to Garibaldi whether or not the courier was boarded.
+    rewards:{credits:650,failureCredits:0,bonuses:[undefined,'failure'].map(on=>({when:{optionalComplete:'ledger-signal'},credits:100,text:'Garibaldi can use the transponder you recorded.',...(on&&{on})})),poolFrom:'Garibaldi, off the books',
       pool:[{outfit:'railgun',grade:'Rare',odds:15},{outfit:'gimbalJets',grade:'Rare',odds:30},{outfit:'focus',grade:'Rare',odds:25},{outfit:'defenseLaser',grade:'Unique',odds:20},{hull:'thunderbolt',odds:10}]},
     nodes:{
       bester:{
@@ -420,17 +451,17 @@ export const chapterThreeMissions=[
       intercept:{
         title:'Run down Ledger Nine',
         instruction:'Jump to Sector 14, disable the courier Ledger Nine and board her for the manifest.',
+        instructions:[{when:{eventFired:'ledger-stopped'},text:'Stay beside Ledger Nine and send your team (Shift+B). The clock has started afresh.'}],
         enterOnArrival:'riftwatch',
         hails:[{id:'raider-log-garibaldi',speaker:'Garibaldi, by message',text:'Two years ago Londo offered you money for a flight recorder, and you gave it to me. So I’m trusting you again. Bester wants that manifest, and he won’t tell me why. Copy it for me before he gets near it.',systemId:'epsilon',when:{flag:'ch1.raiderLog',equals:'garibaldi'},trigger:{kind:'presence'}},
           {id:'raider-log-londo',speaker:'Garibaldi, by message',text:'Back in ’58 I needed that raider log, and you sold it to Londo Mollari. So I’m telling you now: when you get this list, I want to know who you give it to.',systemId:'epsilon',when:{flag:'ch1.raiderLog',equals:'londo'},trigger:{kind:'presence'}},
           {id:'archive-payroll',speaker:'Garibaldi, by message',text:'Remember the Nightwatch cutter you stopped? Her files list everybody they were paying. One of them is flying escort for Ledger Nine today. I’ve sent a Starfury to deal with him. You go after the courier.',systemId:'epsilon',when:{flag:'ch3.cutter',equals:'disabled'},trigger:{kind:'presence'}},
-          {id:'narn-ahead',speaker:'Narn security wing, by relay',text:'Captain, Ledger Nine was sighted at Sector 14. We’re going ahead. It’ll run when it sees us. Do not be slow.',systemId:'epsilon',trigger:{kind:'presence'}},
           {id:'narn',speaker:'Narn security wing',text:'We’ll draw one escort. Watch the other. Citizen G’Kar wants that courier whole.',systemId:'riftwatch',trigger:{kind:'presence'}},
           {id:'security-here',speaker:'Babylon 5 security Starfury',text:'Security flight to inbound. Mr. Garibaldi’s compliments. The second escort is mine. You take the courier.',systemId:'riftwatch',when:{flag:'ch3.cutter',equals:'disabled'},trigger:{kind:'presence'}}],
-        text:'Take the gate course to Sector 14. Ledger Nine is running for a pickup beyond the shipping lane, with two hired escorts. The Narn wing will draw one. Watch for the other. You have seven minutes to disable the courier before it reaches the pickup and board for the manifest. If you can, record Ledger Nine’s transponder signal before boarding.',
-        alert:'If the courier is destroyed or reaches its pickup, the manifest is lost. Report at Cutter Anchorage for partial pay.',
+        text:'Take the gate course to Sector 14. Ledger Nine is running for a pickup beyond the shipping lane, with two hired escorts. The Narn wing will draw one. Watch for the other. You have two minutes and twenty seconds to stop the courier before it reaches the pickup. Then board it for the manifest. If you can, record Ledger Nine’s transponder signal before boarding.',
+        alert:'If the courier is destroyed or reaches its pickup, the manifest is lost.',
         enter:[
-          {type:'spawn',group:'ledger-nine',systemId:'riftwatch',position:ledgerIntercept.points.courier,ships:[{hullId:'sentri',name:'Courier Ledger Nine',role:'attacker',tier:'green',boardingRetry:true}],route:{destination:ledgerIntercept.points.pickup,speed:28,independent:true,departs:true},hostile:true,formation:'loose'},
+          {type:'spawn',group:'ledger-nine',systemId:'riftwatch',position:ledgerIntercept.points.courier,ships:[{hullId:'sentri',name:'Courier Ledger Nine',role:'attacker',tier:'green',boardingRetry:true}],route:{destination:ledgerIntercept.points.pickup,speed:85,independent:true,departs:true},hostile:true,formation:'loose'},
           {type:'spawn',group:'narn-wing',systemId:'riftwatch',position:ledgerIntercept.points.wing,ships:[{hullId:'frazi',name:'Narn security wing',role:'support',faction:'narn'}],hostile:false,afterTargets:'circle',formation:'loose'},
           {type:'spawn',group:'hired-guns',systemId:'riftwatch',position:ledgerIntercept.points.escort,ships:[{hullId:'sentri',name:'Hired escort',role:'attacker',tier:'green'}],hostile:true,attackGroup:'narn-wing',formation:'loose'},
           // The second escort hunts the pilot. How Vigil ended in 3.1 decides who deals with it: Garibaldi’s Starfury, or its own nerves.
@@ -441,26 +472,37 @@ export const chapterThreeMissions=[
         ],
         objective:{type:'board',group:'ledger-nine'},
         optional:{id:'ledger-signal',label:'Record Ledger Nine’s transponder signal',objective:{type:'scan',group:'ledger-nine',systemId:'riftwatch',radius:800,duration:4,maxSpeed:320}},
-        events:[{id:'second-runs',after:0,trigger:{kind:'proximity',group:'hired-second',distance:3000},when:{flag:'ch3.cutter',equals:'destroyed'},effects:[{type:'release',groups:['hired-second'],depart:true}],
+        events:[{id:'narn-ahead',after:14,trigger:{kind:'elapsed'},unless:'ledger-stopped',effects:[],hail:{speaker:'Narn security wing, by relay',text:'Captain, Ledger Nine was sighted at Sector 14. We’re going ahead. It’ll run when it sees us. Do not be slow.',systemId:'epsilon'}},
+          {id:'second-runs',after:0,trigger:{kind:'proximity',group:'hired-second',distance:3000},when:{flag:'ch3.cutter',equals:'destroyed'},effects:[{type:'release',groups:['hired-second'],depart:true}],
             hail:{speaker:'Hired escort, on the open band',text:'I know that ship. That’s the one that blew Vigil apart with her crew aboard. Nobody’s paying me enough. Ledger Nine, you’re on your own.',systemId:'riftwatch'}},
           {id:'ledger-yields',after:0,trigger:{kind:'hull',group:'ledger-nine',fraction:.55},effects:[{type:'cripple',group:'ledger-nine',hullShown:.55}]},
-          {id:'ledger-disabled',after:0,trigger:{kind:'disabled',group:'ledger-nine'},when:{not:{groupDestroyed:'ledger-nine'}},effects:[],hail:{speaker:'Narn security wing',text:'Ledger Nine is dead in space. Board it, and the manifest is yours. If you want its transponder too, record that first: hold within 800 metres for four seconds.',systemId:'riftwatch'}},
-          {id:'security-done',after:0,trigger:{kind:'down',group:'hired-second'},when:{flag:'ch3.cutter',equals:'disabled'},effects:[],hail:{speaker:'Babylon 5 security Starfury',text:'Security flight. That’s my man, and he’s not going anywhere. I’ll stay with him. The courier is yours. Get aboard it and take the manifest.',systemId:'riftwatch'}},
-          {id:'ledger-boarding',after:40,following:'ledger-disabled',trigger:{kind:'elapsed'},effects:[],hail:{speaker:'Sector 14 traffic',text:'Captain, Ledger Nine is drifting. Match its speed and hold alongside for boarding. You can take the manifest without the transponder recording.',systemId:'riftwatch'}}],
-        timeout:420,onSuccess:'seized',onFailure:'wreckHome'
+          {id:'ledger-stopped',after:0,trigger:{kind:'disabled',group:'ledger-nine'},effects:[]},
+          {id:'ledger-disabled-recorded',after:4,following:'ledger-stopped',unless:'ledger-disabled',trigger:{kind:'elapsed'},when:{all:[{not:{groupDestroyed:'ledger-nine'}},{optionalComplete:true}]},effects:[],hail:{speaker:'Narn security wing',text:'Ledger Nine is dead in space. Board it, and the manifest is yours.',systemId:'riftwatch'}},
+          {id:'ledger-disabled',after:4,following:'ledger-stopped',unless:'ledger-disabled-recorded',trigger:{kind:'elapsed'},when:{not:{groupDestroyed:'ledger-nine'}},effects:[],hail:{speaker:'Narn security wing',text:'Ledger Nine is dead in space. Board it, and the manifest is yours. If you want its transponder too, record that first: hold within 800 metres for four seconds.',systemId:'riftwatch'}},
+          // While the team is crossing: her friends from the pickup come to look for her.
+          {id:'late-escorts',after:10,following:'ledger-stopped',trigger:{kind:'elapsed'},effects:[
+            {type:'spawn',group:'hired-late',systemId:'riftwatch',position:ledgerIntercept.points.pickup,near:{group:'ledger-nine',offset:[4200,350,1050]},ships:[{hullId:'sentri',name:'Hired escort',role:'attacker',count:2,tier:'green'}],hostile:true,awake:true,formation:'loose'}],
+            hail:{speaker:'Narn security wing',text:'Two more hired ships, coming from the pickup. We will take one. The other is yours, Captain. Do not let it near your boarding team.',systemId:'riftwatch',urgent:true}},
+          {id:'narn-turn',after:1,following:'late-escorts',trigger:{kind:'elapsed'},effects:[{type:'retarget',group:'narn-wing',attackGroup:'hired-late'}]},
+          // Not before his first call has been read: he can be done within seconds.
+          {id:'security-done',after:13,trigger:{kind:'down',group:'hired-second'},when:{flag:'ch3.cutter',equals:'disabled'},effects:[],hail:{speaker:'Babylon 5 security Starfury',text:'Security flight. I’ve got the one who was on Nightwatch’s payroll, and he’s not going anywhere. I’ll stay with him. The courier is yours. Get aboard it and take the manifest.',systemId:'riftwatch'}},
+          {id:'ledger-boarding',after:40,following:'ledger-disabled',when:{not:{optionalComplete:true}},trigger:{kind:'elapsed'},effects:[],hail:{speaker:'Sector 14 traffic',text:'Captain, Ledger Nine is drifting. Match its speed and hold alongside for boarding. You can take the manifest without the transponder recording.',systemId:'riftwatch'}}],
+        // Once she is stopped the clock starts again: nobody loses the manifest to it while their team is crossing.
+        clockFrom:'ledger-stopped',timeout:140,onSuccess:'seized',onFailure:'wreckHome'
       },
       // Storyboard C4 (v14): no retry from here (Ledger Nine is gone), so the escorts are released at the node change and withdraw.
       wreckHome:{
         title:'Report the loss',instruction:'Dock at Cutter Anchorage in Tau Ceti and report to Garibaldi.',noRetry:true,
         text:'The intercept is over. You have no manifest. Dock at Cutter Anchorage in Tau Ceti and report to Garibaldi over the secure relay.',
+        hails:[{id:'no-manifest',speaker:'Garibaldi, by message',text:'So there’s no manifest. Okay. Dock at Cutter Anchorage and call me on the secure relay.',systemId:'riftwatch',trigger:{kind:'presence'}}],
         objective:{type:'dock',systemId:'wayfarer',portId:'wayfarer-port'},onSuccess:'wreckReport'
       },
       wreckReport:{
         title:'The manifest is lost',at:at('wayfarer','wayfarer-port'),
-        text:'Garibaldi hears you out over the secure relay, rubs his eyes and authorises half the fee for the intercept.\n\nGaribaldi: “Not your fault. Bester’s going to say it is. Here’s what it was about. White Star took the transport, and the hold was full of telepaths, frozen. Somebody in the Corps sold them to the Shadows. That’s an old race with black ships, and they wire people like that into them, alive, to run them. Whoever did the selling was on your list.”',
+        text:'Garibaldi hears you out over the secure relay, rubs his eyes and authorises half the fee for the intercept.\n\nGaribaldi: “Bester’s going to say it’s your fault. Here’s what it was about. White Star took the transport, and the hold was full of telepaths, frozen. Somebody in the Corps sold them to the Shadows. That’s an old race with black ships, and they wire people like that into them, alive, to run them. Whoever did the selling was on your list.”',
         objective:{type:'choice',systemId:'wayfarer'},
         choices:[continueTo('report','failure','Report to Garibaldi','325 cr for each eligible pilot.',{
-          effects:[credits(325)],epilogue:'Garibaldi records the failed intercept. Bester gets no manifest.'})]
+          effects:[credits(325),koshDies],epilogue:'Garibaldi records the failed intercept. Bester gets no manifest.'})]
       },
       seized:{
         title:'People in the hold',
@@ -472,9 +514,11 @@ export const chapterThreeMissions=[
         title:'Home to Babylon 5',
         instruction:'Jump to Epsilon and dock at Babylon 5 with the manifest.',
         text:'Take the gate course to Epsilon. Dock at Babylon 5 with the manifest.',
-        hails:[{id:'cold-room',speaker:'Garibaldi, by message',text:'Franklin’s been in the cold room all night. Those people were sold to the Shadows. That’s an old race with black ships, and they wire telepaths into them, alive, to run them. Somebody in the Corps did the selling.',systemId:'epsilon',trigger:{kind:'presence'}},
-          {id:'the-original',speaker:'Garibaldi, by message',text:'I’ve read your copy of the list. The original’s yours till you decide who gets it. With the seal on, it’s evidence. Without the seal, it’s just a list, and the Corps will say I typed it.',systemId:'epsilon',trigger:{kind:'presence'}},
+        hails:[{id:'the-original',speaker:'Garibaldi, by message',text:'I’ve read your copy of the list. The original’s yours till you decide who gets it. With the seal on, it’s evidence. Without the seal, it’s just a list, and the Corps will say I typed it.',systemId:'epsilon',trigger:{kind:'presence'}},
           {id:'berth',speaker:'Babylon 5 control',text:'Inbound, Babylon 5 control. Be advised, Psi Corps is waiting at your berth. She asked us to say she’s patient.',systemId:'epsilon',trigger:{kind:'presence'}}],
+        // What was found in the hold is read first, then the call about the cold room, then this one.
+        events:[{id:'cold-room',after:30,trigger:{kind:'elapsed'},effects:[],hail:{speaker:'Garibaldi, by message',text:'Franklin’s still in the cold room. Those people were sold to the Shadows. That’s an old race with black ships, and they wire telepaths into them, alive, to run them. Somebody in the Corps did the selling.',systemId:'riftwatch',anywhere:true}},
+          {id:'transponder-used',after:46,trigger:{kind:'elapsed'},when:{optionalComplete:'ledger-signal'},effects:[],hail:{speaker:'Garibaldi, by message',text:'That transponder you recorded? Ledger Nine’s had four names this year. I’m going to go ruin somebody’s lunch.',systemId:'riftwatch',anywhere:true}}],
         objective:{type:'dock',systemId:'epsilon',portId:'station'},
         onSuccess:'manifest'
       },
@@ -489,29 +533,29 @@ export const chapterThreeMissions=[
         objective:{type:'choice'},
         choices:[
           {id:'bester',label:'Give Bester the sealed manifest',pull:'ambition',consequence:'The Corps learns every sleeper’s name and can claim them when they wake. Garibaldi still has a copy to read, but Nella loses the only proof with a seal on it. You get 150 cr, and the Corps watches you less closely.',
-            next:'success',effects:[flag('ch3.manifest','bester'),credits(150),remember('canon_bester'),psi(-3,'You handed the sleeper manifest to the Corps')],
+            next:'success',effects:[koshDies,flag('ch3.manifest','bester'),credits(150),remember('canon_bester'),psi(-3,'You handed the sleeper manifest to the Corps')],
             epilogue:'The sleepers are in Medlab’s cold room on Babylon 5. Bester has the sealed list: their names, and who sold them.'},
           {id:'kept',label:'Keep it out of the Corps’ hands',pull:'order',consequence:'Bester gets nothing. The sealed original goes to Nella, who will hide it from the Corps. Garibaldi still has a copy to read, and the Corps starts watching you closer.',
-            next:'success',effects:[flag('ch3.manifest','kept'),remember('nella_orr'),{...psi(13,'You kept the sleeper manifest from the Corps'),flat:true}],
-            epilogue:'The sleepers are on Babylon 5, in Medlab’s cold room. The list of who sold them is hidden on the freeport docks, with its seal still on, and Nella Orr knows where.'},
+            next:'success',effects:[koshDies,flag('ch3.manifest','kept'),remember('nella_orr'),{...psi(13,'You kept the sleeper manifest from the Corps'),flat:true}],
+            epilogue:'Tamsin Roke: “Then I shall write ‘declined’, Captain. Mr Bester reads that column himself.”\n\nThe sleepers are on Babylon 5, in Medlab’s cold room. The list of who sold them is hidden on the freeport docks, with its seal still on, and Nella Orr knows where.'},
           // Word of mouth: `ch3.manifest` keeps the value later chapters read (the names stayed out of the Corps' hands); `ch3.manifestCut` is new.
           {id:'cut',label:'Give Roke a legal copy, with the sleepers’ names cut out',pull:'order',
             when:{word:'seal-count-sender'},requirement:'The relay technician at Procyon Packet Station knows what a manifest must show to be legal, and what it need not. You can leave and come back.',
             consequence:'Bester learns who sold the sleepers, and how many there were. He does not learn who they are. Nella gets the original, and the Corps notices the holes in its copy.',
-            next:'success',effects:[flag('ch3.manifest','kept'),flag('ch3.manifestCut',true),remember('nella_orr'),{...psi(13,'You cut the sleepers’ names out of the Corps’ copy of the manifest'),flat:true}],
+            next:'success',effects:[koshDies,flag('ch3.manifest','kept'),flag('ch3.manifestCut',true),remember('nella_orr'),{...psi(13,'You cut the sleepers’ names out of the Corps’ copy of the manifest'),flat:true}],
             epilogue:'The sleepers are on Babylon 5, in Medlab’s cold room. Tamsin Roke held your copy up to the light and counted the holes. The seal was good, the number was right, and she had to sign for it.'}
         ]
       }
     }
   },
   {
-    id:'ch3-shadow-dancing',version:57,kind:'campaign',chapter:3,side:'minbari',resolutionYear:2261,
+    id:'ch3-shadow-dancing',version:60,kind:'campaign',chapter:3,side:'minbari',resolutionYear:2261,
     canon:{event:'The Army of Light’s first open battle with the Shadows; then Sheridan goes to Z’ha’dum, and a White Star dives into the planet',episode:'Shadow Dancing; Z’ha’dum',year:2260},
     title:'3.3 · Shadow Dancing',
     contact:{name:'John Sheridan',role:'Babylon 5 commanding officer',systemId:'epsilon',portId:'station'},
     offer:{systemId:'epsilon',portId:'station',zone:'blue',by:'John Sheridan',approach:'person'},
     premise:'The war is about to come out into the open. Everyone with a stake in it has a job for a captain like you, and the call you get depends on who you have promised yourself to.',
-    brief:{job:'Answer the call you were given and fly where it sends you.',success:'You secure the route and bring back the people or cargo you went for.',failure:'You lose them or fail to clear the route.',
+    brief:{job:'The fleet is going out to meet the Shadows. Somebody will ask you to be there.',success:'You do what you were asked to do, and you come back.',failure:'You fail to hold your place, or you lose the ship you were sent to look after.',
       risks:['armed-opposition','escort-at-risk','war-lane','lasting-choices'],recommend:'Combat-capable ship recommended'},
     stakes:'Four jumps out, in legs, and a fight or a delivery at the far end. 700 cr for each eligible pilot on success. When the mission ends, the year becomes 2261.',
     requirements:{resolved:['ch3-ship-of-tears'],minYear:2260,maxYear:2260},
@@ -523,9 +567,7 @@ export const chapterThreeMissions=[
         title:'Answer the call',
         instruction:'Dock at Babylon 5. The call will find you there.',
         text:'Be at Babylon 5. The call will find you there.',
-        // Interludes and Examinations: Kosh is killed between Ship of Tears (3.2) and Shadow Dancing.
-        enter:[flag('canon.koshDead',true)],
-        voices:[{speaker:'Garibaldi, by message',text:'Off the record: Kosh is dead. Sheridan hasn’t said it out loud yet, and he hasn’t slept. Whatever he asks of you today, he means it.'}],
+        enter:[koshDies],// for a world whose 3.2 ended before its endings set it
         objective:{type:'dock',systemId:'epsilon',portId:'station'},
         branches:[{when:{compact:'vorlon'},next:'quill'},{when:{compact:'shadow'},next:'shadowBrief'}],
         onSuccess:'sheridan'
@@ -544,24 +586,36 @@ export const chapterThreeMissions=[
         enter:[
           // The cruisers hold the line while the White Stars fly interception.
           {type:'spawn',group:'army',systemId:'silent_spire',position:landmarkPoint('silent_spire','gate',{across:375,up:118,along:-1699.808}),ships:[{hullId:'sharlin',name:'Minbari war cruiser',role:'support',invulnerable:true,faction:'minbari'},{hullId:'sharlin',name:'Minbari cruiser Alavar',role:'support',invulnerable:true,faction:'minbari'}],hostile:false,attackGroup:'shadow-line',anchored:true,formation:'line'},
-          {type:'spawn',group:'shadow-line',systemId:'silent_spire',position:landmarkPoint('silent_spire','gate',{across:-1440,up:341,along:-2258}),ships:[{hullId:'shadow-vessel',name:'Shadow battlecrab',role:'attacker',count:2,jumpOutAt:.34,faction:'shadow',tier:'green'}],hostile:true,attackGroup:'army',formation:'line'},
+          {type:'spawn',group:'shadow-line',systemId:'silent_spire',position:landmarkPoint('silent_spire','gate',{across:-1440,up:341,along:-2258}),ships:[{hullId:'shadow-vessel',name:'Shadow battlecrab',role:'attacker',jumpOutAt:.34,faction:'shadow',tier:'green'}],hostile:true,attackGroup:'army',formation:'line'},
+          // A telepath holds the second where it is, as Delenn says.
+          {type:'spawn',group:'shadow-line',join:true,systemId:'silent_spire',position:landmarkPoint('silent_spire','gate',{across:-900,up:341,along:-2258}),ships:[{hullId:'shadow-vessel',name:'Shadow battlecrab',role:'attacker',jumpOutAt:.34,faction:'shadow',tier:'green'}],hostile:true,attackGroup:'army',anchored:true,formation:'line'},
           {type:'spawn',group:'army-wing',systemId:'silent_spire',position:landmarkPoint('silent_spire','gate',{across:175,up:118,along:-1899.808}),ships:[{hullId:'white-star',name:'White Star (Ivanova)',role:'support',invulnerable:true,faction:'minbari'},{hullId:'white-star',name:'White Star',role:'support',count:2,invulnerable:true,faction:'minbari'}],hostile:false,attackGroup:'shadow-line',formation:'line'},
+          // One of the four that the Drazi captain sent. She fights ahead of the marked place and is lost there, whatever the pilot decides there.
+          {type:'spawn',group:'league',systemId:'silent_spire',position:landmarkPoint('silent_spire','gate',{across:-1823.1,up:200,along:-2084.8}),ships:[{hullId:'sun-hawk',name:'Drazi Sun-Hawk',role:'support',faction:'drazi',canDisable:false,friendGuard:true,scriptedHullFloor:.3}],hostile:false,attackGroup:'shadow-line',formation:'line'},
           ...nesharaBurning
         ],
         // The rest of Quill's message plays on the way out, not in the scene before it.
         hails:[{id:'quill-under-way',speaker:'Neris Quill',text:'You’re on your way. Good. The Vorlons won’t fight this battle themselves, Captain. But they’re watching, and they want to see who keeps a promise. You’ll be given a place in the line. Whatever happens, stay in it.',systemId:'epsilon',trigger:{kind:'presence'}},
           {id:'kosh-dead',speaker:sdSheridan,text:'Captain, it’s Sheridan. You signed with the Vorlons, so you should hear this from me. Ambassador Kosh is dead. I asked him to help us, and the Shadows killed him for it. I’m sorry.',systemId:'epsilon',trigger:{kind:'presence'}},
-          ...arrivalLines.map(([speaker,text],i)=>({id:'arrival-'+(i+1),speaker,text,systemId:'silent_spire',trigger:{kind:'presence'}})),
+          {id:'arrival-1',speaker:arrivalLines[0][0],text:arrivalLines[0][1],systemId:'silent_spire',trigger:{kind:'presence'}},
           glimpse('silent_spire',sameShape)],
         // Cinematic beat: the Shadow line comes into view as the pilot closes on the muster.
-        events:[{id:'shadow-line-seen',after:0,trigger:{kind:'proximity',group:'shadow-line',distance:4000},effects:[],beat:{focus:'shadow-line',seconds:6,cue:'critical',line:null}}],
+        // The gate is 1.8 km from the muster, so this comes as soon as Delenn's words can have been read.
+        events:[{id:'neshara-burns',after:10,trigger:{kind:'elapsed',since:'flight'},effects:[],hail:{speaker:arrivalLines[0][0],text:'The cruiser burning on your scope is the Neshara. She’s finished. Her boats aren’t, and a White Star has them. Get to your place.',systemId:'silent_spire'}},
+          // One call, whichever ally it was.
+          ...['army','army-wing','league'].map((group,i,all)=>({id:'own-side-'+group,after:0,trigger:{kind:'friendlyFire',group,fraction:.05},when:{not:{any:all.filter(other=>other!==group).map(other=>({eventFired:'own-side-'+other}))}},effects:[],
+            hail:{speaker:arrivalLines[0][0],text:'Civilian, that’s one of ours. The ones you want are black and have too many legs.',systemId:'silent_spire'}})),
+          {id:'shadow-line-seen',after:0,trigger:{kind:'proximity',group:'shadow-line',distance:4000},effects:[],beat:{camera:'frame',focus:'shadow-line',from:'front',seconds:5,cue:'critical',line:null}}],
         objective:{type:'travel',systemId:'silent_spire',position:spireMuster,radius:400},
         onSuccess:'line'
       },
       line:{
         title:'The line holds or the line breaks',distantBattle,
-        text:'Fire crosses the line. A League hospital ship, Third Mercy, starts to burn off your flank.\n\nIvanova: “All ships, hold the line. Civilian, that includes you. Nobody breaks formation unless I say so, and I am not saying so.”\n\nDelenn: “Captain, your ship covers those behind you. Third Mercy cannot reach the watch platform alone. If you go to her, I do not know who will fill your place.”',
-        enter:[flag('canon.shadowsRevealed',true)],
+        text:'A League hospital ship, Third Mercy, starts to burn off your flank.\n\nIvanova: “All ships, hold the line. Civilian, that includes you. Nobody breaks formation unless I say so, and I am not saying so.”\n\nDelenn: “Captain, your ship covers those behind you. Third Mercy cannot reach the platform alone. I cannot tell you which of them to leave.”',
+        enter:[flag('canon.shadowsRevealed',true),
+          // She lies there while the pilot decides, and waits for whoever comes.
+          {type:'spawn',group:'third-mercy',systemId:'silent_spire',position:landmarkPoint('silent_spire','gate',{across:-1810,up:28,along:820}),ships:[{hullId:'bulk-freighter',name:'League hospital ship Third Mercy',role:'freighter',friendGuard:true,stock:0,credits:0,battleDamage:.6}],hold:true,route:{destination:spirePort,speed:48},formation:'loose',hostile:false}],// 60 m/s: damaged, on thrusters only
+        events:[{id:'mercy-burns',after:0,trigger:{kind:'elapsed'},effects:[],beat:{camera:'frame',focus:'third-mercy',from:'side',seconds:5,label:true,cue:'critical',line:null}}],
         objective:{type:'choice'},
         choices:[
           {id:'formation',label:'Hold the line, as Ivanova orders',pull:'order',consequence:'Keep the ships behind you covered. Third Mercy has to find another way out. Her crew will know nobody came.',
@@ -574,9 +628,10 @@ export const chapterThreeMissions=[
         title:'Hold the place you were given',instruction:'Stay on the marked line and fire on the two battlecrabs until both are stopped.',distantBattle,
         text:'Fight from the marked line. Keep hitting the two Shadow battlecrabs, or make them shoot at you and not at the ships behind you. Whoever does the fighting must still be on the line when both have stopped.',
         alert:'The line breaks if nobody in your wing fights from it, or if the battlecrabs are still fighting when time runs out.',
-        enter:[{type:'spawn',group:'third-mercy-burning',systemId:'silent_spire',position:landmarkPoint('silent_spire','gate',{across:-625,up:8,along:-1599.808}),ships:[{hullId:'bulk-freighter',name:'League hospital ship Third Mercy',role:'freighter',disabled:true}],hostile:false,formation:'loose'}],
-        events:[{id:'mercy-call',after:12,trigger:{kind:'proximity',group:'third-mercy-burning',distance:8000},stage:{group:'third-mercy-burning',distance:3000,patience:30},effects:[],hail:{speaker:'Third Mercy',text:'This is the hospital ship Third Mercy. We have no engines and two hundred wounded. Anyone who can hear this. Anyone at all.',systemId:'silent_spire'},
-          beat:{focus:'third-mercy-burning',seconds:5,cue:'critical',line:null}}],
+        enter:[{type:'cripple',group:'third-mercy'}],
+        events:[sunHawkLost,{id:'mercy-call',after:12,trigger:{kind:'elapsed'},stage:{group:'third-mercy',distance:4800,patience:30},effects:[],hail:{speaker:'Third Mercy',text:'This is the hospital ship Third Mercy. We have no engines and two hundred wounded. Anyone who can hear this. Anyone at all.',systemId:'silent_spire'}},
+          // At the muster the choice would come over it after a second. Here the pilot has the held battlecrab in front of him.
+          {id:'telepaths',after:24,trigger:{kind:'elapsed'},effects:[],hail:{speaker:arrivalLines[1][0],text:arrivalLines[1][1],systemId:'silent_spire'}}],
         battle:spireBattle,
         objective:{type:'defend',group:'shadow-line',systemId:'silent_spire',position:spireMuster,radius:2300,minDamage:60,drawFireCredit:2,seconds:20},
         timeout:90,onSuccess:'quiet',onFailure:'lineLost'
@@ -585,13 +640,13 @@ export const chapterThreeMissions=[
         title:'Bring Third Mercy out',instruction:'Protect the hospital ship Third Mercy until she reaches the Sector 83 watch platform.',distantBattle,
         text:'Fly with Third Mercy out of the battle to the Sector 83 watch platform. Her main engines are gone, so she has to make it on her docking thrusters. Stay with her until she arrives.',
         alert:'If Third Mercy is lost, or does not reach the platform within six minutes, the rescue fails.',
-        enter:[{type:'spawn',group:'third-mercy',systemId:'silent_spire',position:landmarkPoint('silent_spire','gate',{across:-1810,up:28,along:820}),ships:[{hullId:'bulk-freighter',name:'League hospital ship Third Mercy',role:'freighter'}],route:{destination:spirePort,speed:48},formation:'loose',hostile:false},// 60 m/s: damaged, on thrusters only
+        enter:[{type:'release',groups:['third-mercy']},
           // The scouts come in ahead of Third Mercy, between it and the platform, so the run is a fight and not a sprint.
           {type:'spawn',group:'mercy-hunters',systemId:'silent_spire',position:landmarkPoint('silent_spire','silent_spire-port',{across:-1425,up:118,along:504}),ships:[{hullId:'shadow-scout',name:'Shadow scout',role:'attacker',count:2,faction:'shadow',tier:'green'}],hostile:true,attackGroup:'third-mercy',escortGraceSeconds:4,formation:'loose'}],
         hails:[{id:'thrusters',speaker:'Third Mercy',text:'Third Mercy to the ship beside us. Thank you for coming. Our main engines are gone. We are moving on the small thrusters we use for docking, and this is as fast as they will push us.',systemId:'silent_spire',trigger:{kind:'presence'}},
           {id:'hunters',speaker:'Third Mercy',text:'Two small ones broke off the Shadow line. They’re coming for us. Stay close, please stay close.',systemId:'silent_spire',urgent:true,trigger:{kind:'proximity',group:'mercy-hunters',distance:3000}}],
         // A scout left to itself stands off at 2.8 km and hardly hits her. These close in, and a second pair comes from ahead.
-        events:[{id:'scouts-close',after:0,trigger:{kind:'elapsed'},effects:[{type:'retarget',group:'mercy-hunters',attackGroup:'third-mercy',combatStandoff:500,escortGraceSeconds:4}]},
+        events:[sunHawkLost,{id:'scouts-close',after:0,trigger:{kind:'elapsed'},effects:[{type:'retarget',group:'mercy-hunters',attackGroup:'third-mercy',combatStandoff:500,escortGraceSeconds:4}]},
           {id:'second-pair',after:14,trigger:{kind:'proximity',group:'third-mercy',distance:2500},effects:[
             {type:'spawn',group:'mercy-hunters-2',systemId:'silent_spire',position:landmarkPoint('silent_spire','gate',{across:-2175,up:228,along:-890}),ships:[{hullId:'shadow-scout',name:'Shadow scout',role:'attacker',count:2,faction:'shadow',tier:'green'}],hostile:true,attackGroup:'third-mercy',formation:'loose'}],
             hail:{speaker:'Third Mercy',text:'There are two more, ahead of us. We can’t turn fast enough to go round them.',systemId:'silent_spire'}},
@@ -700,7 +755,7 @@ export const chapterThreeMissions=[
         hails:[gorashHails[1],glimpse('gorash',sameShape),{id:'target-black-glass',speaker:'Resolute',text:'Raiders, two of them, going for Black Glass. Captain, stay with the courier!',systemId:'gorash',trigger:{kind:'proximity',group:'sorel-interceptors',distance:3000}}],
         objective:{type:'escort',group:'sorel-courier',systemId:'gorash',destination:gorashEvac.points.sorelExit,radius:250,minSurvivors:1},timeout:360,onSuccess:'sorelEscaped',onDisabled:'recoverSorelCase',onFailure:'sorelLost'
       },
-      recoverSorelCase:{title:'Recover the case',instruction:'Come alongside Black Glass, slow down and hold there while Sorel hands over the case.',text:'Black Glass is disabled. Approach the courier, slow to boarding speed and hold position while Sorel hands over the sealed case. The boarding pilot needs one free hold unit and an empty mission-cargo slot.',
+      recoverSorelCase:{title:'Recover the case',instruction:'Select Black Glass. Within 150 m, at 12 m/s or less, press Recover shipment (Shift+B).',text:'Black Glass is disabled. Select the courier, come within 150 m at 12 m/s or less and press Recover shipment (Shift+B). Sorel hands over the sealed case. The boarding pilot needs one free hold unit and an empty mission-cargo slot.',
         alert:'Recover the case before Black Glass is destroyed.',
         hails:[{id:'recover-case',speaker:'Resolute',text:'Black Glass is disabled. Captain, get alongside. Sorel can hand the case across at the hatch.',systemId:'gorash',trigger:{kind:'presence'}}],
         objective:{type:'recover',group:'sorel-courier',cargo:{id:'sorel-recovered-case',name:'Sorel’s sealed case and codes',quantity:1}},onSuccess:'deliverSorelCase',onFailure:'sorelLost'},
@@ -779,7 +834,7 @@ export const chapterThreeMissions=[
     }
   },
   {
-    id:'side-pier',version:16,kind:'arc',chapter:3,
+    id:'side-pier',version:18,kind:'arc',chapter:3,
     canon:{event:'Clark’s martial law, and the Nightwatch taking over station and port security',episode:'Point of No Return',year:2260},
     title:'Holding the Pier',
     contact:{name:'Joss Harrow',role:'Pier warden',systemId:'new_harbor',portId:'harbor'},
@@ -798,7 +853,7 @@ export const chapterThreeMissions=[
       annex:{
         title:'Nightwatch wants every name',at:at('new_harbor','harbor'),
         departLine:'Joss Harrow’s lamp buzzes louder as you get up. “Nightwatch is counting while we talk, pilot. Sit back down and help me decide what they find.”',
-        text:'Joss Harrow keeps his bench at the pier head, under a lamp that has buzzed for as long as anyone remembers.\n\nHarrow: “It’s Nightwatch, Earth’s loyalty police. They want a name for every hand on this pier. Miss one and they freeze the lease. Then it’s their people on the gates and ours on the dole. Way I see it, we file an objection at Tau Ceti, all proper. Or we take the tugs out and sit on the pier mouth till they blink. Either way, the leaseholders vote on it after: sign Nightwatch’s paper, or don’t.”',
+        text:'Joss Harrow keeps his bench at the pier head, under a lamp that has buzzed for as long as anyone remembers.\n\nHarrow: “It’s Nightwatch, Earth’s loyalty police. They want a name for every hand on this pier. Miss one and they freeze the lease. Then it’s their people on the gates and ours on the dole. Way I see it, we file an objection at Tau Ceti, all proper. Every hand here has signed it, so mind Nightwatch doesn’t read it first. Or we take the tugs out and sit on the pier mouth till they blink. Either way, the leaseholders vote on it after: sign Nightwatch’s paper, or don’t.”',
         voices:[{speaker:'Joss Harrow',text:'The dockers remember Mara’s report had your name on it. They’ll stand with you.',when:{flag:'ch1.report',equals:true}},
           {speaker:'Joss Harrow',text:'The dockers remember whose name was on the company form. They’ll stand. Not next to you.',when:{flag:'ch1.report',equals:'company'}},
           {speaker:'Joss Harrow',text:'Last year somebody here was selling our names to Nightwatch, at thirty credits each. You found out who, and it stopped. So this time they’ve had to come and ask us for the list. That’s your doing, that is.',when:namesSolved},
@@ -831,7 +886,7 @@ export const chapterThreeMissions=[
           {id:'reading-hold',speaker:'Plain Count',text:'Reading your hold now. Hold still.',systemId:'wayfarer',trigger:{kind:'scanWarning',group:'names-cutter'}},
           {id:'berth-two',speaker:'Teodora Marsh, Cutter Anchorage',text:'I can see you, Captain. Berth two. Bring it straight up, and don’t stop to be polite.',systemId:'wayfarer',trigger:{kind:'port',portId:'wayfarer-port',distance:1100,clearOf:'names-cutter'}}],
         events:[{id:'drawn-off',after:2,trigger:{kind:'elapsed'},when:namesQuiet,effects:[{type:'maneuver',group:'names-cutter',destination:besideBarge,speed:120}]},
-          {id:'go-round',after:12,trigger:{kind:'elapsed'},effects:[],hail:{speaker:'Joss Harrow, by relay',text:'They’ve no right to stop you out there, pilot, and they know it. All they can do is scan you. Go round them.',systemId:'wayfarer'}}],
+          {id:'go-round',after:4,trigger:{kind:'elapsed'},effects:[],hail:{speaker:'Joss Harrow, by relay',text:'They’ve no right to stop you out there, pilot, and they know it. All they can do is scan you. Go round them.',systemId:'wayfarer'}}],
         objective:{type:'smuggle',cargo:'pier-petition',systemId:'wayfarer',portId:'wayfarer-port',mustAvoidDetection:true,detectorGroup:'names-cutter',detectionRadius:420,pursuitStartFactor:2,scannerLabel:'Nightwatch cutter'},
         onSuccess:'cosign',onFailure:'lost'
       },
@@ -846,11 +901,12 @@ export const chapterThreeMissions=[
         title:'Out to the pier mouth',
         instruction:'Undock and fly into the marked ring at the pier mouth.',
         text:'Undock and take station at the pier mouth, inside the marked ring, with the dockers’ tugs.',
+        enter:[{type:'spawn',group:'pier-tugs',systemId:'new_harbor',position:pierTugs,ships:['First Shift','Low Tide','Paid Friday'].map(name=>({hullId:'cargo',name:'Dock tug '+name,role:'set-piece',faction:'civilian',invulnerable:true})),hostile:false,formation:'loose'}],
         objective:{type:'travel',systemId:'new_harbor',position:pierMouth,radius:300},
         onSuccess:'standoff'
       },
       standoff:{
-        title:'A long minute',
+        title:'A long minute',stays:['pier-tugs'],
         instruction:'Stay inside the marked ring at the pier mouth for 60 seconds.',
         text:'A Nightwatch cutter comes in from the gate and holds station across the pier mouth, guns cold. Hold your place for a minute and see who blinks.',
         enter:[{type:'spawn',group:'plain-count',systemId:'new_harbor',position:landmarkPoint('new_harbor','gate',{across:200,up:60,along:-1258.2}),ships:[{hullId:'artemis',name:'Nightwatch cutter Plain Count',role:'inspector',faction:'earth'}],hostile:false,formation:'loose'}],
@@ -867,16 +923,16 @@ export const chapterThreeMissions=[
         onSuccess:'vote'
       },
       vote:{
-        title:'The pier is still the pier’s',at:at('new_harbor','harbor'),
+        title:'The count at the pier',at:at('new_harbor','harbor'),
         departLine:'Harrow waves you back to the pier steps. “They’re reading the count, pilot. You were part of it. Stand here and hear it.”',
-        text:'The leaseholders have voted: sign Nightwatch’s paper, or keep the leases as they are. They read the count from the pier steps. Nobody voted to sign.',
+        text:'The leaseholders have voted: sign Nightwatch’s paper, or keep the leases as they are. Now they are about to read the count from the pier steps.',
         voices:[{speaker:'Joss Harrow',text:'Every tug we own was sitting in front of that cutter. They wanted the leases, they’d have had to shoot through our crews. They didn’t.',when:{flag:'side.pier',equals:'held'}},
           {speaker:'Joss Harrow',text:'Tau Ceti filed it. While the board chews it over, our crews stay on the leases. Could take them years. I hope it does.',when:{all:[{flag:'side.pier',equals:'petition'},{not:{flag:'side.pierList',equals:true}}]}},
           {speaker:'Joss Harrow',text:'Nine thousand names, all filed and stamped. Nightwatch has had to send to Earth for ten more clerks. We’ve offered them bunks. We’re charging.',when:{flag:'side.pierList',equals:true}},
           {speaker:'Pia Costa',text:'I had the tug on the left, right at the front. Joss said I didn’t have to. But I’m the one who sold them our names last year, Captain. You know that. I wanted to be the first thing they’d have to shoot at.',when:{all:[namesSolved,{flag:'side.pier',equals:'held'}]}},
           {speaker:'Len Tarrow',text:'Good evening, Captain. There’s soup, if you’d like some. You told Joss that I’d sold those names to Nightwatch, and I was questioned for a day. I hadn’t done it. So I hope you’ll understand if I don’t sit with you.',when:{remembers:{id:'len_tarrow',remember:'-'}}}],
         objective:{type:'choice'},
-        choices:[continueTo('done','success','Stay for the count','The pier keeps its leases.',{effects:[reputation('civilian',2)],epilogue:'Nobody signed Nightwatch’s paper, and the dockers keep their leases. Harrow’s bench is full tonight.'})]
+        choices:[continueTo('done','success','Stay for the count','Joss Harrow has kept you a place on the steps.',{effects:[reputation('civilian',2)],epilogue:'Nobody voted to sign Nightwatch’s paper, and the dockers keep their leases. Harrow’s bench is full tonight.'})]
       },
       lost:{
         title:'The petition was lost',

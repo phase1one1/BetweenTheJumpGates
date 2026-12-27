@@ -92,7 +92,8 @@ function protecting(world,run,item,target){
 }
 
 // A timed defense starts collecting with its battle. A single-group defense
-// can collect damage on the approach. Supplemental credit is phase-local.
+// can collect damage on the approach, half the share at most: the rest is fought in the step itself, and its attackers stay for that
+// (`heldForWing`). On the approach it counts from anywhere: the place to hold is given with the step. Supplemental credit is phase-local.
 function contribute(world,target,pilot,damage,drawingFire){
   if(!pilot||!target.missionHostile||target.missionRetiring)return;
   const region=worldRegions.get(world);
@@ -101,7 +102,7 @@ function contribute(world,target,pilot,damage,drawingFire){
   const regular=defenseFor(run?.definitionSnapshot,target.missionGroup);
   const extra=active?.type==='defend'&&(active.creditGroups?.includes(target.missionGroup)||protecting(world,run,active,target));
   const item=extra?active:regular;
-  if(!item||world.systemId!==item.systemId||!onDefenseLine(pilot,item))return;
+  if(!item||world.systemId!==item.systemId||(active===item||item.groups)&&!onDefenseLine(pilot,item))return;
   if((drawingFire||item!==regular)&&(target.missionCeased||target.missionHold||target.missionHoldFire||target.inTransit))return;
   if((item.groups||drawingFire)&&active!==item)return;
   if(drawingFire)damage=item.drawFireCredit;
@@ -133,7 +134,8 @@ function contribute(world,target,pilot,damage,drawingFire){
     damage=Math.min(damage,remaining);
     drawn[key]=(drawn[key]??0)+damage;
   }
-  damageBy[key]=Math.min(item.minDamage,(damageBy[key]??0)+damage);
+  const had=damageBy[key]??0;
+  damageBy[key]=Math.max(had,Math.min(active===item?item.minDamage:item.minDamage/2,had+damage));
 }
 
 export function noteDefenseDamage(world,target,attackerId,damage){
@@ -146,6 +148,16 @@ export function noteDefenseFire(world,craft,pilot,weapon){
   if(!craft.missionHostile||weapon.pointDefense||craft.aggressor!==pilot.id||world.pilots.get(pilot.id)!==pilot||
      craft.destroyed||craft.disabled||craft.hull<=0||craft.missionFleeing||craft.withdrawal||craft.retreating)return;
   contribute(world,craft,pilot,0,true);
+}
+
+// A ship that would leave by its own jump point (`jumpOutAt`) stays while a defense still asks a pilot for a share of the fight against its
+// group: otherwise the fleet beside them drives it off before they arrive, and the step cannot be done any more. Nothing holds it once a pilot
+// has done that much, nor against an explicit `jumpOut` effect.
+export function heldForWing(world,ship){
+  if(!(ship.jumpOutAt>0)||!ship.missionRun)return false;
+  const run=worldRegions.get(world)?.missionGraph?.runs.find(entry=>entry.stage==='active'&&entry.id===ship.missionRun);
+  const item=defenseFor(run?.definitionSnapshot,ship.missionGroup);
+  return !!item&&!item.groups&&item.minDamage>0&&Math.max(0,...Object.values(run.defenseDamage?.[item.group]??{}))<item.minDamage;
 }
 
 export function defenseResult(run,item,local,group){
@@ -173,14 +185,16 @@ export function defenseResult(run,item,local,group){
   const damage=run.defenseDamage?.[item.group]??{};
   const present=local.filter(pilot=>onDefenseLine(pilot,item));
   const best=Math.max(0,...present.map(pilot=>damage[pilotKey(pilot)]??0));
-  const defending=best>=item.minDamage;
   const dispatched=group.filter(ship=>ship.destroyed||ship.disabled||ship.hull<=0||ship.missionDeparted||ship.departed).length;
   const record=run.groups[item.group];
   const clear=record?.ids.length>0&&!record.pendingLaunch?.length&&dispatched===record.ids.length&&!run.waves?.some(wave=>wave.group===item.group);
+  // A wing that stopped them all on the approach has nobody left to earn the other half from.
+  const spent=clear&&!item.creditGroups&&!item.protectGroup,defending=best>=(spent?item.minDamage/2:item.minDamage);
   return {
     done:clear&&defending&&run.elapsed>=item.seconds,needsContribution:!defending,
-    ...((item.creditGroups||item.protectGroup||item.drawFireCredit)&&{showProgressOnHud:true}),
-    progress:dispatched+' / '+(record?.ids.length??0)+' threats stopped · '+(
+    // Away from the battle, and before its ships are out, there is nothing to count: the step's own words say where to go.
+    ...((item.creditGroups||item.protectGroup||item.drawFireCredit)&&local.length&&record?.ids.length&&{showProgressOnHud:true}),
+    progress:!record?.ids.length?'Hold the marked area':dispatched+' / '+(record?.ids.length??0)+' threats stopped · '+(
       !present.length?'Return to the marked area':
       !defending?Math.floor(100*best/item.minDamage)+'% combat contribution':
       clear&&run.elapsed<item.seconds?'Defend the area for '+Math.ceil(item.seconds-run.elapsed)+' s':

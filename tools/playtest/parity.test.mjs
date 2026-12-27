@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createSenses} from './senses.mjs';
-import {createListener,ordersIn} from './orders.mjs';
+import {holdsFire,isPartOf,partIn} from './orders.mjs';
 import {area,distance} from './parity/distance.mjs';
 import {loggedFights} from './parity/fights.mjs';
 import {mkdtempSync,rmSync,writeFileSync} from 'node:fs';
@@ -56,24 +56,15 @@ test('somebody behind matters only once the ship is hit',()=>{
   me.see(view({radar:behind}),0);assert.equal(!!me.stalked,false);
   me.see(view({radar:behind,shield:60}),3);assert.equal(!!me.stalked,true);
 });
-test('orders to this pilot are understood, and orders to others are left to them',()=>{
-  const kinds=text=>ordersIn(text).map(row=>row.kind);
-  assert.deepEqual(kinds('Hold your fire, Captain.'),['hold fire']);
-  assert.deepEqual(kinds('Shoot out his turrets, and the station will do the rest.'),['parts']);
-  assert.deepEqual(ordersIn('Shoot out a siege destroyer’s turrets to turn the grid on it.').map(({kind,about,part})=>[kind,about,part]),[['parts','a siege destroyer','turrets']]);
-  assert.deepEqual(kinds('Captain, stay with the ferry!'),['stay with']);
-  assert.deepEqual(kinds('Alpha Wing, stay with the cruiser.'),[]);
-  assert.deepEqual(kinds('Take your time.'),[]);
-  assert.deepEqual(kinds('Alpha Leader, C&C. Jumpgate active. Clear the lane.'),[]);
-  assert.deepEqual(kinds('Keep the gate approach clear for the Narn.'),[]);
-  assert.deepEqual(kinds('Furies is holding her fire. Give her plenty of room.'),[]);
-  assert.deepEqual(kinds('The Neshara is breaking up. Get clear of her.'),['get clear']);
-  assert.equal(ordersIn('Disable the small dark one. Do not destroy it.')[0].about,'the small dark one');
+test('the panel names the part to shoot at, and the ship it belongs to',()=>{
+  const wanted=partIn('Shoot out a siege destroyer’s turrets to turn the grid on it.');
+  assert.deepEqual(wanted,{about:'a siege destroyer',part:'turrets'});
+  assert.equal(isPartOf({label:'Target · Siege destroyer Juno · 900 m'},wanted),true);assert.equal(isPartOf({label:'Target · Fighter · 900 m'},wanted),false);
+  assert.equal(partIn('Take out her drive.').part,'engines');assert.equal(partIn('Protect the transports.'),null);
 });
-test('most orders in the hails of the game are read',()=>{
-  let read=0;const visit=(value,path)=>{if(!value||typeof value!=='object')return;if(typeof value.text==='string'&&typeof value.speaker==='string'&&/hail/i.test(path))read+=ordersIn(value.text).length;for(const [key,row] of Object.entries(value))visit(row,path+'/'+key);};
-  for(const mission of missionDefinitions)visit(mission.nodes,'');
-  assert.ok(read>60,`${read} orders read`);
+test('the panel says when to hold fire',()=>{
+  for(const line of ['4.2 · Into the Fire · Fly to the marker beside White Star 2. Hold fire until Sheridan gives the order.','Hold your place in the fleet and hold your fire.','5.4 · No Answer · Hold your fire. All three freighters are through.'])assert.equal(holdsFire(line),true,line);
+  for(const line of ['Its weapon is on you. You can fire, or hold your fire and stay close.','Protect the transports.'])assert.equal(holdsFire(line),false,line);
 });
 test('people are no further from themselves than the floor, and another crowd is',()=>{
   const random=randomFrom(3),crowd=(middle,size)=>Array.from({length:size},()=>({x:middle+random()*10,y:random()<.3?1:0}));
@@ -130,10 +121,4 @@ test('rebuilt mission fights: runs apart, a loss leaves no health, company from 
   const [step]=match([row(1),row(2)],[[row(1)],[row(1),row(2,{died:true})]]);
   assert.equal(step.values['health left'].person,.5);assert.deepEqual(step.values['health left'].pilot,[.5,0]);assert.equal(step.values['share of the kills'].person,.5);assert.equal(step.values['damage dealt a minute'].person,360);
   assert.equal(summary([step],'damage taken').within,1);
-});
-
-test('a pilot who is being hunted does not stop because the hunter asks',()=>{
-  const said='Lieutenant Drusil, Palace Guard Open channel Captain, please. Cut your engines and give me one name.';
-  const free=createListener();free.hear(said,1);assert.ok(free.order('hold still',5));
-  const hunted=createListener();hunted.hear(said,1,[],['Avoid · Palace Guard cutter · 900 m']);assert.equal(hunted.order('hold still',5),null);
 });

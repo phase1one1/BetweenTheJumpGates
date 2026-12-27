@@ -7,7 +7,7 @@ const tierRank=tier=>{const index=TIERS.indexOf(tier);return index<0?1:index;};/
 
 /**
  * What the solo runs of one mission measured, at its hardest path: {hostiles (hostile ships met over the path's fights), strength (their
- * total hull, armour and shield from the geometry facts), tier (mean tier rank of the hostile ships spawned at those fights: 0 green,
+ * total hull, armour and shield as they came in), tier (mean tier rank of the hostile ships spawned at those fights: 0 green,
  * 1 standard, 2 veteran), fights (fight nodes on the path), healthLeft (the lowest pilot or ward health, %, in any solo fight; lower is
  * harder)}. Each measure is the maximum over paths (healthLeft the minimum). Null when no path met a fight.
  */

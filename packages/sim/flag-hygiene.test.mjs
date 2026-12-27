@@ -14,6 +14,7 @@ import envelope from '../../content/consequences/envelope.json' with {type:'json
 import {venueWord,primers,reactions,wordThreads} from '../../content/systems/venue-word.mjs';
 import {cases} from '../../content/systems/word/cases/index.mjs';
 import groundLooks from '../../content/systems/ground-looks.json' with {type:'json'};
+import speakers from '../../content/consequences/canon-speakers.json' with {type:'json'};
 import access from '../../content/consequences/access.json' with {type:'json'};
 
 const root=fileURLToPath(new URL('../../',import.meta.url));
@@ -40,6 +41,8 @@ function predicateReads(){
   for(const definition of definitions)walk({when:[definition.requirements?.when,definition.rewards?.gearWhen]});
   // Word of mouth: what a venue regular says, and who wants to hear it, depends on what the player did.
   walk([venueWord,primers,reactions,wordThreads,cases]);
+  // When a canon character is back in his bar (canon-speakers.json, `back`).
+  for(const {back} of speakers.speakers??speakers)for(const key of [back?.requires,back?.unlessAny].flat())if(typeof key==='string')keys.add(key);
   walk(groundLooks);// a landing ground that looks different once a flag is set
   return keys;
 }

@@ -6,7 +6,7 @@
 | Year, place | 2258; Babylon 5 (Epsilon) and New Harbor |
 | Contact | Mara Venn, Red Sector dock coordinator (`epsilon/station`, zone red, approach `person`) |
 | Directors | Ivanova (C&C), Garibaldi (flies with you, invulnerable), Londo Mollari in person |
-| Kind, version | campaign, `version: 19` |
+| Kind, version | campaign, `version: 21` |
 
 ## Player fantasy
 You are the one honest pilot in Red Sector that people start to notice. The moment to remember: you jump home and find Garibaldi's Starfury already turning in on two raiders, and he tells you which one is yours.
@@ -27,7 +27,7 @@ You are the one honest pilot in Red Sector that people start to notice. The mome
 | Fork | Option | Mark | Why | Sets | Pays off |
 |---|---|---|---|---|---|
 | A `report` | `truth` File the true report | ◇ | the honest record; no canon camp | `ch1.report=true`; civilian +4; Mara +, Marek Ostrand + | `log` voice; *Holding the Pier* (dockers); 3.1 (Gwen at the clinic); 5.3 ledger |
-| | `company` Sign for 150 cr | ◆ | own interest | `ch1.report='company'`; +150 cr; civilian −3; Gwen − | same readers |
+| | `company` Sign for 200 cr | ◆ | own interest | `ch1.report='company'`; +200 cr; civilian −3; Gwen − | same readers |
 | | `casting` Blame the casting, not the crew (needs the word `casting-fault`, Dina Holt at Vega) | ◇ | still the honest record; the detour buys both the claim and the bonus | `ch1.report=true`, `ch1.reportCasting=true`; +60 cr; civilian +4; Mara +, Marek Ostrand + | as `truth`; Pike and Dina Holt greet the pilot with it |
 | B `log` | `garibaldi` Give Garibaldi the log | ◇ | Sinclair's investigation (Vorlon camp, Garibaldi 2258-2260) | `ch1.raiderLog='garibaldi'`; Earth +8, Centauri −3 (Londo watches you do it); Garibaldi + | *Elder* (no G'Kar jab); 5.3 |
 | | `londo` Sell it to Londo for 120 cr | ◆ | Centauri expansion (Londo, Shadow camp 2258-2260) | `ch1.raiderLog='londo'`; +120 cr; Centauri +8, Narn −3 (G’Kar hears); Londo + | *Elder* G'Kar voice; 5.3 |
@@ -39,8 +39,8 @@ Both forks pass the canon-camp rule and the audit's proposed camp lists. The cap
 
 | Outcome | Credits | Other |
 |---|---|---|
-| Success | 150 + 60 (A ◆) + 120 (B ◆) | Blue Sector access; standing per fork; pull +2 per fork to the chosen side; remembers per fork |
-| Failure (governor lost or trader lost) | 0 (+60 if Fork A ◆ was taken before the trader was lost) | Blue Sector access still opens; Fork A pull +1 to each side |
+| Success | 150 + 200 (A ◆) + 120 (B ◆) | Blue Sector access; standing per fork; pull +2 per fork to the chosen side; remembers per fork |
+| Failure (governor lost or trader lost) | 0 (+200 if Fork A ◆ was taken before the trader was lost) | Blue Sector access still opens; Fork A pull +1 to each side |
 
 ## Experience
 
@@ -81,7 +81,7 @@ Storyboard of v6 (2026-12-02, 4 paths): no-fire loses Kettle Lamp (disabled at a
   "plants": [
     {
       "flag": "ch1.report",
-      "meaning": "true: you filed the honest report on the loader governor; company: you signed the company version for 150 cr",
+      "meaning": "true: you filed the honest report on the loader governor; company: you signed the company version for 200 cr",
       "payoff": "in-mission trader undock hail and log voice (Mara); ch3-severed-dreams and side-pier voices"
     },
     {

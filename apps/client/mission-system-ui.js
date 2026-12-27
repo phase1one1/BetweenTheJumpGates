@@ -1,6 +1,7 @@
 import {noticeOver,runStage} from './mission-notice-lifetime.mjs';
 import {stateKey} from './state-key.js';import {missionUiParts} from './port-key.mjs';import {noteRedraw} from './redraw-watch.js';import {renderKeptPages} from './kept-page-ui.js';import {renderWordJournal} from './word-journal-ui.js';import {createCasebook} from './casebook-ui.js';import {systemNames} from '../../packages/sim/galaxy-sortie.mjs';
 import {pressHeld} from './press-hold.mjs';
+import {privateFlightWords} from './private-flight-words.mjs';
 import {rewardFamilies,missionRewardOdds} from '../../packages/sim/loot-sources.mjs';
 import {rangerQualified,rangerCommissionPort} from '../../packages/sim/white-star.mjs';
 import {choiceFlightHandoff} from './mission-choice-handoff.mjs';
@@ -31,7 +32,7 @@ import {choiceFactParts,listedFacts} from './choice-facts.js';
 import {createDockScene} from './dock-scene.js';
 import {flightObservation} from './mission-observe.mjs';
 import {hasTerminalCampaignReplay} from './campaign-replay-ui.mjs';
-import {alertView,clockView,checklistView,drawDefenseGrid,defenseGridView} from './mission-objective-view.mjs';
+import {alertView,areaView,clockView,checklistView,drawDefenseGrid,defenseGridView} from './mission-objective-view.mjs';
 import {navigateLabel,responseStage,stepHeading,stepReason,stepText} from './mission-step-text.mjs';
 import {drawBattleBar,drawWardBar,orderMeters} from './battle-view.mjs';
 
@@ -71,13 +72,16 @@ function drawObjectives(row,state){
       li.dataset.done=String(item.done);
       if(item.failed)li.dataset.failed='true';
       if(item.lost)li.dataset.lost='true';
+      if(item.note)li.dataset.note='true';
       li.textContent=item.text;
-      li.setAttribute('aria-label',(item.failed?'Failed: ':item.lost?'Lost: ':item.done?'Done: ':'To do: ')+item.text);
+      li.setAttribute('aria-label',(item.note?'':item.failed?'Failed: ':item.lost?'Lost: ':item.done?'Done: ':'To do: ')+item.text);
       return li;
     }));
   }
   listEl.hidden=!list.length;
   clockEl.hidden=!clock;
+  const areaEl=byId('missionArea'),area=active?areaView(row):null;
+  if(areaEl){areaEl.hidden=!area;if(area){setText(areaEl,area.text);areaEl.dataset.warning=String(area.warning);}}
   if(clock){setText(clockEl,clock.text);clockEl.dataset.warning=String(clock.warning);}
   const grid=byId('chargingPlatforms');
   if(grid){
@@ -110,7 +114,7 @@ function rewardText(reward,detailed=false,shared=false){
   for(const license of reward?.licenses || []){
     const naval=navalLicenceLabel(license);
     parts.push(naval?naval+' on success for the pilot accepting this assignment':
-      (licensedFactions[license.vendor] || license.vendor)+' '+(license.level>=4?'advanced':'basic')+' hull license on success'+(shared?' for qualifying helpers':''));
+      (licensedFactions[license.vendor] || license.vendor)+' '+(license.level>=4?'advanced':'basic')+' hull licence on success'+(shared?' for qualifying helpers':''));
   }
   return parts.filter(Boolean).join(' · ') || 'Rewards shown by the issuer.';
 }
@@ -124,7 +128,7 @@ function prizeList(root,reward){
   line(root,'p','You never get something you already have, or a part no better than the one you are flying: the other odds go up instead. If nothing is left, you are paid the list’s value.');
 }
 
-export function createMissionSystemUi({send,pause,resume,plot,accepted,replay,stationAlert,sceneTabs,portOrder,prizeCue}){
+export function createMissionSystemUi({send,pause,resume,plot,accepted,replay,stationAlert,sceneTabs,portOrder,prizeCue,felt}){
   const dialog=byId('campaignJournal'),page=byId('journalPage'),openButton=byId('openStory');
   const tabButtons=[...dialog.querySelectorAll('[data-journal-tab]')];
   let journalTab='operations';
@@ -168,7 +172,7 @@ export function createMissionSystemUi({send,pause,resume,plot,accepted,replay,st
     if(resultDialog.open&&resultDialog.dataset.runId===result.runId)return;
     if(!resultWorthShowing(result))return;
     prizes.clear();resultDialog.replaceChildren();resultDialog.dataset.runId=result.runId;
-    renderMissionResult(resultDialog,result,{pullHints:model?.pullHints,items:pilot?.account?.items,pendingLoot:pilot?.account?.pendingLoot,onContinue:()=>resultDialog.close(),banner:addArtBanner,prize:prizes.mount,training:pilot?.training,leads:model?.leads});
+    renderMissionResult(resultDialog,result,{pullHints:model?.pullHints,items:pilot?.account?.items,pendingLoot:pilot?.account?.pendingLoot,onContinue:()=>resultDialog.close(),banner:addArtBanner,prize:prizes.mount,training:pilot?.training,leads:model?.leads,felt:state?.playLog?felt:undefined});
     if(resultDialog.open){return;}
     resumeAfterResult=!pilot?.docked&&document.body.classList.contains('flying-pointer');
     pause();resultDialog.showModal();resultDialog.scrollTop=0;resultDialog.querySelector('.mission-result-continue')?.focus({preventScroll:true});
@@ -354,7 +358,7 @@ export function createMissionSystemUi({send,pause,resume,plot,accepted,replay,st
     }
     line(card,compact?'strong':'h3',row.title);
     const replayFlight=compact&&state?.campaignReplay?.active&&Number.isInteger(row.chapter);
-    if(replayFlight)line(card,'p','Replay in progress','campaign-replay-active').setAttribute('role','status');
+    if(replayFlight)line(card,'p',privateFlightWords(state).now,'campaign-replay-active').setAttribute('role','status');
     const contact=typeof row.contact==='string'?row.contact:row.contact?.name;
     if(contact&&!compact)line(card,'small',contact+(row.contact?.role?' · '+row.contact.role:''));
 
@@ -384,6 +388,7 @@ export function createMissionSystemUi({send,pause,resume,plot,accepted,replay,st
       if(row.objectives?.length && row.objectiveType!=='choice'){
         const objectives=line(card,'ul',undefined,'mission-objectives');
         for(const objective of row.objectives){
+          if(objective.unlisted)continue;
           const label=objective.text || objective.title;
           line(objectives,'li',[objective.status==='complete'?'Done':objective.status==='failed'?'Not completed':null,label,
             typeof objective.progress==='string'?objective.progress:null].filter(Boolean).join(' · '));
@@ -402,7 +407,7 @@ export function createMissionSystemUi({send,pause,resume,plot,accepted,replay,st
     if(courses.length){
       for(const objective of courses)navigateButton(controls,{...objective,runId:row.runId,controlId:objective.id},objective.siteId?navigateLabel(objective):'Navigate · '+(objective.line || objective.text || objective.title || 'objective'));
     }else if(!composite)navigateButton(controls,row,navigateLabel(row));
-    if(replayFlight){const cancel=line(controls,'button','Leave replay');cancel.type='button';cancel.dataset.missionControl='replay:cancel';cancel.onclick=()=>replay?.cancel?.();}
+    if(replayFlight){const cancel=line(controls,'button',privateFlightWords(state).leave);cancel.type='button';cancel.dataset.missionControl='replay:cancel';cancel.onclick=()=>replay?.cancel?.();}
     for(const action of row.actions || []){
       if(row.departureChoice&&action.action==='choose')continue;
       if(row.objectiveType==='choice' && action.action==='choose' && !(row.scene?.kind==='landing'&&row.scene.here))continue;
@@ -750,7 +755,7 @@ export function createMissionSystemUi({send,pause,resume,plot,accepted,replay,st
       // Compact scenes are conversations (owner 2026-11-29): talking to the broker opens the scene (the order is the implicit accept),
       // the scene and its closing line are drawn inline under the person, and closing the conversation closes the scene without a trace.
       // A heard venue topic is kept on the account, so the person is gone once everything they had to say has been heard.
-      wordOrder:order=>send(order),employs:name=>(model?.policyVersion===2?model.activeRuns??[]:[model?.active]).some(row=>row?.joined&&row.contact?.name===name),plot:row=>plot(row),
+      wordOrder:order=>send(order),employs:name=>(model?.policyVersion===2?model.activeRuns??[]:[model?.active]).some(row=>row?.joined&&row.employer===name),plot:row=>plot(row),
       hearTopic:(contact,topic)=>send(topic.rumour?{action:'venueTopic',contact:contact.name,rumour:topic.rumour}:{action:'venueTopic',contact:contact.name,topic:topic.index}),
       converse,closeConversation,renderConversation,aboutCompact,openConversation:()=>{compactBaseline=rawModel?.compactLast?.runId??null;},
       // The port's Contracts terminal: generated contracts posted by the faction or authority that owns the berth (plan 4b).
@@ -800,9 +805,9 @@ export function createMissionSystemUi({send,pause,resume,plot,accepted,replay,st
       if(!model){rawModel=undefined;setText(byId('dispatchStep'),'');drawObjectives(null);placeAlert();prepareFlightHail();dockScene.clear();pendingChoice=pendingAfter=undefined;signature=undefined;findWork.hidden=true;flightObserve.hidden=true;flightObserve.replaceChildren();delete byId('dispatch').closest('#assignment')?.dataset.missionSystem;return;}
       settleAnswer(!state.campaignReplay?.active&&settleNotices());
       if(!aftermath.hidden&&noticeOver(noticeAbout,{model,docked:pilot?.docked}))aftermath.hidden=true;
-      leaveReplay.hidden=!state.campaignReplay?.active;
+      leaveReplay.hidden=!state.campaignReplay?.active;setText(leaveReplay,privateFlightWords(state).leave);
       followNotice.hidden=!state.campaignReplay?.following;
-      if(state.campaignReplay?.following)setText(followNotice,'Following '+state.campaignReplay.following+' into a replay of '+(model.active?.title||'this mission')+'. Leave any time.');
+      if(state.campaignReplay?.following)setText(followNotice,privateFlightWords(state).following(state.campaignReplay.following,model.active?.title||'this mission'));
       const handoff=choiceFlightHandoff(pendingChoice,model,{open:dialog.open,docked:pilot?.docked});
       if(handoff==='flight'||handoff==='port'){
         resumeOnClose=handoff==='flight';

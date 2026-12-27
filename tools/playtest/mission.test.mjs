@@ -1,13 +1,16 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import {readFileSync} from 'node:fs';
+import {dirname,relative,resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
 import {openSeat} from './seat.mjs';
-import {createMissionPlayer,namedByJob} from './mission-player.mjs';
+import {createMissionPlayer,heldPlace,namedByJob} from './mission-player.mjs';
 import {FOR_MISSIONS} from './senses.mjs';
 import {planRoutes,forkAnswers} from './mission-routes.mjs';
 import {aftermath,differs,payoffs,payoffSeen,planForks,planPayoffs} from './forks.mjs';
 import {goodsWords,nextShop} from './errands.mjs';
 import {around,lightGun,wantedAlive} from './hands.mjs';
-import {harnessHash,labelsOf} from './version.mjs';
+import {harnessHash,hashedFiles,labelsOf} from './version.mjs';
 import {compareTimes} from './log-times.mjs';
 import {board,kindOf,missionById,missions,readyFor} from './mission-start.mjs';
 import {playSession,randomFrom} from './session.mjs';
@@ -38,6 +41,11 @@ test('hands: a way past a ring keeps its distance, and only a light gun is gentl
 });
 test('results carry the version that made them, and two versions are told apart',()=>{
   assert.match(harnessHash(),/^[0-9a-f]{6}$/);assert.equal(harnessHash(),harnessHash());
+  // Whatever a flight imports of the tools is in the hash, or an old flight would be used again after an edit to it.
+  const here=fileURLToPath(new URL('.',import.meta.url)),tools=resolve(here,'..'),hashed=new Set(hashedFiles().map(name=>resolve(here,name))),seen=new Set();
+  const walk=file=>{if(seen.has(file)||!file.startsWith(tools))return;seen.add(file);assert.ok(hashed.has(file),relative(tools,file)+' is read by a flight and not in its hash');
+    if(file.endsWith('.mjs'))for(const [,to] of readFileSync(file,'utf8').matchAll(/(?:from|import)\s*\(?\s*'(\.\.?\/[^']+\.(?:mjs|json))'/g))walk(resolve(dirname(file),to));};
+  for(const start of ['mission-run.mjs','past-run.mjs','run-session.mjs'])walk(resolve(here,start));assert.ok(seen.size>30);
   assert.deepEqual(labelsOf([{label:'a'},{label:'a'},{}]),[{label:'a',runs:2},{label:'no label',runs:1}]);
 });
 test('times are compared over the steps both flew',()=>{
@@ -97,4 +105,12 @@ test('the ship the job names is known by its mark and by the checklist; a ship w
 test('a whole mission is flown with the mission skills, a logged fight without them',()=>{
   const heard=onlyFight=>{const player=createMissionPlayer('fighter',randomFrom(1),{title:'',underWay:true,onlyFight});return player.skills;};
   for(const skill of FOR_MISSIONS){assert.ok(heard(false).includes(skill),skill);assert.ok(!heard(true).includes(skill),skill);}
+});
+
+test('in a place he has to hold he looks at the ship whose name is on the screen, and follows the marker again once it is back',()=>{
+  const far={label:'Neroon’s warship · 392 m · Behind',role:'named',edge:true},near={label:'Unknown ship · 180 m',role:'named'},raider={label:'Target · Raider · 90 m',role:'target'};
+  const screen=(line,ships=[],mission=null)=>({marks:{mission},ships,line:id=>id==='scanReadout'?line:''}),holding='Holding position · 28 s left · 250 m to the edge';
+  assert.equal(heldPlace(screen(holding,[raider,far,near])).look,near);assert.equal(heldPlace(screen(holding,[raider])).look,undefined,'no name on the screen: he only stops');
+  assert.equal(heldPlace(screen(holding,[near],{label:'Mission · In front of the dark ship · 510 m'})),null,'a mark is there to fly to');
+  assert.equal(heldPlace(screen('Move into the marked area · 40 m to go',[near])),null);assert.equal(heldPlace(screen('')),null);
 });

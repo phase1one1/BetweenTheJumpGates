@@ -49,9 +49,9 @@ test('every manifest outcome and failure resolves from a history built out of th
       const route=[...(outcome.chose??[]),...(outcome.choseAny?.length?[outcome.choseAny.at(-1)]:[])].map(pair=>pair.split('/'));
       for(const terminal of outcomeTerminals(outcome)){
         const run=shaped('success',...route,terminal.split('/'));
-        assert.equal(missionArtOutcome(manifest,id,run),outcome.id,id+' '+outcome.id+' via '+terminal);
+        assert.equal(missionArtOutcome(manifest,id,run),outcome.file===null?null:outcome.id,id+' '+outcome.id+' via '+terminal);
       }
-      assert.equal(resultArtFile(manifest,id,outcome.id),outcome.file);
+      assert.equal(resultArtFile(manifest,id,outcome.id),outcome.file??'');
     }
     for(const [pair,kind] of Object.entries(entry.failures??{})){
       if(kind===null){
@@ -148,7 +148,7 @@ test('coverage is required and every live mission is covered',()=>{
   for(const d of live){
     const entry=artEntry(manifest,d.id);
     assert.ok(entry,d.id+' has an entry');
-    assert.ok(briefArtFile(manifest,d.id),d.id+' has a briefing plate');
+    assert.ok(briefArtFile(manifest,d.id)||manifest.missions[d.id]?.brief===null,d.id+' has a briefing plate');
   }
   assert.equal(manifest.missions['side-endgame'],undefined,'the retired side-endgame has no entry');
 });
@@ -166,8 +166,8 @@ test('coverage errors name the missing piece',()=>{
 // One route outcome per chapter 2-5, from the real graph's pairs.
 test('route outcomes resolve in chapters 2 to 5',()=>{
   assert.equal(missionArtOutcome(manifest,'ch2-geometry',shaped('success',['navlog','keep'])),'tool');
-  assert.equal(missionArtOutcome(manifest,'side-missing',shaped('success',['sera','fled'],['away','tellNella'])),'chose');
-  assert.equal(missionArtOutcome(manifest,'side-missing',shaped('success',['away','tellNella'])),null);
+  assert.equal(missionArtOutcome(manifest,'side-missing',shaped('success',['sera','fled'],['answer','signOff'])),'chose');
+  assert.equal(missionArtOutcome(manifest,'side-missing',shaped('success',['answer','signOff'])),null);
   assert.equal(missionArtOutcome(manifest,'ch3-shadow-dancing',shaped('success',['sorelRecoveryDebrief','send'])),'morden');
   assert.equal(missionArtOutcome(manifest,'ch3-shadow-dancing',shaped('success',['nafter','nend'])),'line');
   assert.equal(missionArtOutcome(manifest,'ch3-shadow-dancing',shaped('success',['choose','turn'],['civilianDebrief','tend'])),'garibaldi');

@@ -1,4 +1,75 @@
-﻿### 2026-12-26: A mission flown again can be replayed
+﻿### 2026-12-26: 5.4 camera on the Valerian, and the test pilot stays on a marked line
+
+- **5.4.** The framed shot of the *Valerian* follows the ship from the side. Before, it was aimed at the place she started from, so she was small and half behind the radio box. Seen in a film of that step.
+- **Test pilot.** An order that says "Stay on the marked line" now counts as holding a place. The pilot used to break off with one battlecrab still fighting and lost 3.3 that way. With the change it won 3.3 on the order road in 375 s (one flight).
+- **Test pilot, protected ships.** It drops a target when the panel says "Unprovoked fire is a crime", unless the job names that ship. In 5.5 it had shot at a passing Centauri fighter for 20 s and lost four of the six family ships. With the change it won 5.5 from start to finish in 614 s (one flight).
+- **Checked.** Four mission test files 110/110, all eleven test pilot files 82/82, content check accepted. The film worktree is removed.
+- **Open.** "Bring Third Mercy out" in 3.3: the test pilot, started at that step, loses her in 50 s. Her start, speed and attackers are the same as before the campaign recommendations. Whether it is too hard is for the owner to say.
+
+### 2026-12-26: 3.3 could be lost by fighting well
+
+- **Cause:** since that evening, damage done before the step “Hold the place you were given” counted for half at most. A pilot who had already stopped both battlecrabs on the way in stood at “2 / 2 threats stopped · 50% combat contribution” with nobody left to fight, and lost after 90 seconds. All three test pilots who fought there lost it that way.
+- **Fixed (`mission-defense.mjs`, for every defend step):** that half is enough when every listed enemy is already stopped and no other can earn contribution; damage on the approach counts from any distance. The pilot still holds the line for its 20 seconds. Spec 11.4.
+- **Checked:** a new test in `chapter3.test.mjs` fails on the old rule and passes on the new one (47/47). The other six files that test defend steps passed (110 of 110). Not flown again by the test pilots yet.
+- **Films of 5.3 and 5.4:** the new shots of the lamp and the container are right.
+
+### 2026-12-26: The campaign recommendations built
+
+- **Why (owner: "Yes to all four, build them, then address all detailed recommendations in your plan"):** the evaluation of 2026-12-26 left 242 numbered recommendations. Each mission was changed, tested, flown and filmed; a fresh reader told the story from the pictures, and an evaluator checked the list against film and files. What each found was mended and the plan is `docs/plans/campaign-recommendations-build.md`.
+- **The four:** story shots for the seven moments nobody saw; 1.3's two waits at Io rebuilt round three pairs of crates and a search for lifepods; a reason for the man with the bomb in Air for Mars; Quiet Cargo's rare prize only for those who refuse the bribe.
+- **The test pilot follows the panel, the marker and the labels; the radio is story (owner: "Shouldn't the mission status / objectives description be the source of truth?").** Orders that only a voice gave are now on the panel, for example the tow in 4.1.
+- **New general fields:** framed shots (`camera:'frame'` with `focus`, `with`, `from`, `withPilot`), `lure`, `near` on a spawn, `faces`, `keepsCargo`, `instructions` that change with the step, `label` on a wait and on a `down` task, `back` on a canon speaker, triggers `gateDeparture` and `posted`, predicate `cargoLost`. They are in the spec, 11.5 to 11.7.
+- **Rules that changed for every mission:** a bump is no attack; firing where a mission leaves the choice is no crime; strangers are quiet during a fight and after a fork; ships passing through wait while a mission's ship is waiting at a gate; a stopped ship whose people were fetched says so, and no longer speaks of loot; a mission’s stopped ship takes no damage from bumps.
+- **Pictures:** sixteen from Codex (the last three: Byron’s portrait and the nine passengers of Under the Keel), wreck pieces of torn Earth hulls, work lights on six ports.
+- **Lines:** every new or changed line, old next to new, is in `docs/reviews/campaign-evaluation-20261226/changed-lines-build.md`.
+- **Checked:** `fast` on `1d104d3c`: 6,495 of 6,505 passed, 0 failed, 10 skipped. After it came only the three pictures (portrait tests 21/21). Every mission was filmed and read at least once; 18 were filmed again after their fixes and the coordinator looked at the mended moments.
+- **Open at the merge (owner: "Lets merge now and send fixes afterwards"):** the new camera angles in 5.3, 5.4 and 5.5 are computed, not yet seen in pictures; 3.3's test pilot lost the battle line, cause not known yet; the turning column in 5.2 has not been filmed, because the test pilot is caught before it.
+- **For the owner to fly:** 5.5's family ships, 5.1 round the carrier, 5.4's pace, 3.2's two extra fighters during the boarding, 4.4's withdrawal, Long Watch. Difficulty was not tuned from the pilots.
+
+### 2026-12-26: `main` could not start for about an hour
+
+- **Cause:** Zack’s rewritten line in 5.4 had 321 characters; a spoken line may have 300, and the server refuses the whole content at its start. Wording changes go without tests, and nothing else checked it.
+- **Fixed:** the line is 5.4 version 11, shorter. `tools/reports/check-content.mjs` makes the server’s own checks in a second or two and now follows every content edit (AGENTS.md).
+- **Checked:** content accepted; `mission-beats`, `canon-speakers`, `consequences-content`, `quest-guide` 56/56.
+
+### 2026-12-26: Nineteen lines that name the thing
+
+- **Why (owner, on three of the changed lines):** “Mr. Garibaldi’s door”, “people who come close get looked at” and “the dead visit” hinted where they should say it. The owner asked to apply the lesson more broadly.
+- **Changed:** 20 lines in ten missions and Leth Oran’s answer in the bar: scan instead of “looked at”, Garibaldi’s quarters, the Shadow ship, the destroyer that hit Ivanova, the bomb in the crate, Ventari and who destroyed it, and whose faith the Day of the Dead is. Old next to new: rows 10 to 110 in `docs/reviews/campaign-evaluation-20261226/changed-lines.md`. The rule stands in `docs/canon/voice-library.md`.
+- **Checked:** versions, hashes, spec tables and quest guide regenerated. No tests, as the owner asked for wording. Merged to `main` (owner: "Merge them").
+
+### 2026-12-26: The whole campaign evaluated, 216 faults listed, the broken things fixed
+
+- **What was done:** 23 story missions and 19 side jobs were flown by test pilots, filmed, read by a fresh reader and checked against the files by an evaluator. The report is `docs/reviews/campaign-evaluation-20261226.md`; the notes for each mission and the changed lines stand beside it. Judged without a film: `corps-stand-down` and `convoy-clinic-stock`.
+- **Fixed (owner: "If you find straight up broken things in missions that are not subjective, then I want you to fix them"):** markers on the ship or place they name; radio calls that take turns; clocks that count from launch; one name per place; choices that fit in the radio box; the missing moments of 4.3, 4.4, 5.3 and 5.6; the Corps' liaison at Mokafa; night sides that are dark; supply offers that name every seller the pilot knows and the price. Difficulty, rewards and style were left alone.
+- **New general fields:** `clockFrom:'launch'`, `alone`, `place`, `label`, `alertWhen`, `instructions`, hail `speakerGroup`, `anywhere` and `inTurn`, predicates `hailed` and `heardOut`, spawn `onward`, `reopens`. They are in the spec, 11.5 to 11.7.
+- **Story shots (owner: "Default to showing the animations?"):** the game followed Windows' animation setting, so story shots never played on a PC where that is off. The new setting “Story shots and jump effects” is on by default, whatever Windows says. Weapon camera shake keeps its own setting and still follows Windows until the pilot chooses. A pilot who had turned the old switch off sees story shots again until they turn the new one off. Checked in Edge with reduced motion reported: on by default, and the choice is kept.
+- **Checked:** focused tests after each merge: 709, 464, 627 and 510 tests; the one failure (a test of a line that was then changed again) is mended. The full `fast` run on `bb4dd27e`: 6,364 tests in 888 files, 6,340 passed, 10 skipped, 14 failed in 10 files. Most were pinned words and counts. Two were real: a bump counted as an attack (`groupDamaged` now ignores what a bump takes off shield or armor), and the last scene of Varo’s house did not name who waits in it. All ten files pass now. 5.6’s battle waits for those who greet the pilot.
+- **Merged to `main`** at the owner’s request, for testing; 318 tests in 6 files (saves, module borders, snapshot size) passed just before.
+- **Not checked:** Flown and filmed again: Sleeping in Light, 5.6, Empty Cradles, 4.3, 4.4 and 3.3. Nothing blocks the first five; in 3.3 the test pilot recovered Black Glass, and the other roads were not flown again. Not seen on a screen since the repair: Black Glass in 3.3, the fighters in 4.4, the Heracles in 4.3, the lamp in 5.3, night over Mars, Roke at Mokafa. No mission was flown by hand. The words that changed are with the owner for review. AGENTS.md has the new mission review rules (owner: yes).
+
+### 2026-12-26: The mission test harness, seven changes
+
+- **Compared with real play** (`docs/reviews/harness-calibration-20261226.md`): the pilots' range holds a person's time in a flown step in 72 % of held-out steps (guess 49 %) and the longest wait in 72 % (guess 37 %). Damage is no better than a guess, so difficulty is never judged from pilots.
+- **The pilot** says whether a failure was its own, flies again when it was, and boards, tows, hides and recovers. **Rules** keep a record in `tools/review/ledger.json`; one that is often wrong only leaves notes. **`mission-exam`** plants faults and checks the rules: 11 of 29 caught, 16 noted, 2 missed, one false alarm in 21 sound steps, measured before the last fixes. **`mission-hard`** shows margins, **`mission-tune`** tries one number at a time and writes a proposal, **`mission-pair`** compares two versions blind.
+- **Removed:** win-rate bands, the storyboard's fight verdicts and second pilot, difficulty expectations on cards.
+- **An independent review** found 14 faults in it; all are fixed. A step that several trying pilots reach and none finishes now blocks a mission. Old copies of the game under `/tmp` are cleared when a run starts.
+- **Checked:** 228 of 228 harness tests. **Not checked:** the full exam on the final version; health, wards and enemy numbers in the tuning loop.
+- **Known:** `pilot-human-slow` still finishes 1.1 in only a quarter of its flights, as before.
+- **Worktrees:** `worktree-setup.mjs --unlink` used to leave a link that `git worktree remove` followed; it deleted part of the shared Linux Node, which was restored from its archive. The script now removes every link and says so.
+
+### 2026-12-26: "How was it?" on the result screen
+
+- The screen that opens when a mission ends has one optional row: Too easy, About right, Too hard, and Dull, Confusing. Each press writes a `felt` line to the play log; the last one for a run counts. No row when the host keeps no log. Nothing in saves changed.
+- **Checked:** 47 focused tests in 11 files, through the real room; one staged result looked at in Edge at 1280×720. **Not checked:** a really flown mission in the browser, and closing with Enter while the row is there (the key handling is unchanged).
+
+### 2026-12-26: Public GitHub copy updated
+
+- **Published (owner approved):** `main` at `8509dd0b` as public commit `eadaef8`, written by `scripts/publish-public.mjs`. The README now says how to update and mentions the connect screen.
+- **Checked:** no private details found by the script. A fresh clone installed under Ubuntu, built, started and put a new pilot in flight in Edge; the replay fix and one README sentence came after that check. Not checked: updating an old public clone with `git pull`, macOS.
+- **Full tests:** `fast` on `61ddb63d`: 6,173 tests in 871 files, 6,160 passed, 9 skipped, 4 failed in 3 files, 2,977 s with 2 workers. The 4 compare mission files with their recorded versions, and 3.1 was merged during the run. Those 3 files and 2 related ones pass on `8509dd0b` (81 of 81).
+
+### 2026-12-26: A mission flown again can be replayed
 
 - **Fault (owner's server log):** replaying 4.1 was refused with "The archived mission could not be prepared." A replay takes its story facts from every run listed before the chosen one. In a save where 4.2 stands before the latest 4.1, those facts say that the Vorlons and the Shadows have left, and 4.1 is only offered while they are here.
 - **Fix:** `campaign-replay.mjs` ignores runs of missions that only open after the replayed one. Saves are not changed.

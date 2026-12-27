@@ -104,11 +104,11 @@ for(const {key,row,year} of scenes){
   if(art.kind==='message')remote.push(key);
 }
 test('the narration rules add exactly the people who speak there, and never change who the radio shows',()=>{
-  assert.deepEqual(added.sort(),['ch1-chrysalis/wish Morden','ch1-firing-line/charter Mara Venn','ch1-firing-line/report Gwen',
+  assert.deepEqual(added.sort(),['ch1-chrysalis/wish Morden','ch1-firing-line/charter Mara Venn',
     'ch5-tragedy/handover Alfred Bester','side-elder/passage Kessa Dorn','side-foundry/bin Oren Pell','side-missing/roke Tamsin Roke','side-raider-yard/lost Kessa Dorn','side-tuesday/crates Zack Allan']);
   assert.equal(missionScenePortrait({text:'Gwen pushes a form at you. “You’ve seen it.”'},2258,portraits),undefined);
 });
 test('the people heard only by message, recording or relay stand in the comms frame',()=>{
-  assert.deepEqual(remote.sort(),['ch2-geometry/box','ch2-twilight/crates','ch4-endgame/marcus',
-    'ch5-movements/registry','ch5-movements/settled','ch5-no-answer/family','ch5-ragged-edge/thanks','ch5-tragedy/terms','side-endgame/testimony']);
+  assert.deepEqual(remote.sort(),['ch2-geometry/box','ch2-twilight/crates','ch4-endgame/marcus','ch5-fall/crowning',
+    'ch5-movements/registry','ch5-movements/settled','ch5-no-answer/family','ch5-tragedy/terms','side-endgame/testimony','side-missing/answer']);
 });

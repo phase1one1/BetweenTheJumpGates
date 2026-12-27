@@ -11,7 +11,7 @@ Built 2026-12-24, version 1, from `docs/reviews/season5-plan-draft.md` section 3
 
 ## What the pilot does
 
-G'Kar asks at his café table. Lyta arrives in handcuffs. Then one flight, which starts when the captain launches: a Psi Corps ship beside the gate reads the survey ship's engines unless the pilot keeps between them (`standoff`, `guard: target`).
+G'Kar asks at his café table. Lyta arrives in handcuffs. Then one flight, which starts when the captain launches: a Psi Corps ship beside the gate reads the survey ship's engines unless the pilot keeps between them (`standoff`, `guard: target`). The Corps ship carries a name tag, and a shot of 4 s shows it, with its name, when it first speaks.
 
 - **Trusted by the telepaths** (`besideFriends`): four small ships drift in one after another and say nothing, until the Corps ship moves aside.
 - **Not trusted** (`besideAlone`): the captain flies alone, the whole way. Lyta knows why.

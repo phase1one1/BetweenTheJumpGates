@@ -11,7 +11,7 @@ const channel=(speaker,text)=>({speaker,text,systemId});
 const ivanova=text=>channel('Ivanova, fleet channel',text);
 const sheridan=text=>channel('Sheridan, White Star 2',text);
 const cue=(focus,seconds,cue='critical')=>({focus,seconds,cue,line:null});
-const chargeWarning=ivanova('The Vorlon planet-killer’s charging. All wings, clear that line!');
+const chargeWarning=ivanova('Cease fire, all wings. The Vorlon planet-killer’s charging. Clear that line!');
 const elapsed=(id,after,effects,hail,extra={})=>({id,after,trigger:{kind:'elapsed'},effects,...(hail&&{hail}),...extra});
 const orders=(group,[attackGroup,...otherTargets])=>({type:'retarget',group,attackGroup,otherTargets});
 const advance=(group,destination,speed)=>({type:'maneuver',group,destination,speed});
@@ -49,7 +49,7 @@ const coalition=[...allies,'drazi','interceptor'];
 // The fleet holds station until the pilot signs off (a group a later step still names is not sent home), so it doesn't queue at the gate
 // ahead of the pilot.
 const standDown={type:'ceaseFire',groups:coalition};
-const ancientGroups=[...enemies,'shadow-killer','vorlon-killer'];
+const shadowGroups=[...shadows,'shadow-lead','shadow-killer'],vorlonGroups=[...vorlons,'vorlon-lead','vorlon-killer'],ancientGroups=[...shadowGroups,...vorlonGroups];
 // Two fighters that ignore the cease-fire and go for the ship that means to take the Cloud's missile. Only the pilots can stop them in time.
 const holdouts='shadow-holdouts',draziGone={all:[down('drazi'),down('sunhawks')]};
 const holdoutsArrive={type:'spawn',group:holdouts,systemId,position:bearings[holdouts],hold:true,formation:'loose',hostile:true,hostileOnRelease:true,attackGroup:'drazi',
@@ -88,7 +88,6 @@ const army=[
     defendGroup:'white-two',ships:[makeShip('frazi','Ta’Ren’s tug escort',1,'narn','support')],when:{flag:'ch2.reliefSurvived',equals:true}}
 ];
 const deployment=[
-  ...army,
   ancient('shadow-killer','shadow-planet-killer','Shadow Death Cloud',1),
   ancient('vorlon-killer','vorlon-planet-killer','Vorlon planet-killer',1),
   ancient('shadow-fleet','shadow-vessel','Shadow battlecrab',5),
@@ -109,14 +108,17 @@ const deployment=[
   advance('sunhawks',point(-900,-600,-500),180),advance('frazi',point(-700,-100,200),180),
   advance('nials',point(700,-100,-400),180)
 ];
-const closeCover=group=>orders(group,['shadow-strike','vorlon-strike','shadow-fighters','vorlon-fighters']);
+const strikes=['shadow-strike','vorlon-strike','shadow-fighters','vorlon-fighters'];
+const closeCover=group=>orders(group,strikes);
 const engage=[
   release(allies),release(enemies),
   // Each leader and its wingman go for the flagship. A wingman that a pilot hits turns on that pilot.
   ...[...leaders,'shadow-strike','vorlon-strike'].map(group=>({type:'retarget',group,attackGroup:'white-two'})),
   ...['shadow-fleet','shadow-fighters','shadow-vanguard'].map(group=>orders(group,[...screen,...vorlons])),
   ...['vorlon-fleet','vorlon-fighters','vorlon-vanguard'].map(group=>orders(group,[...screen,...shadows])),
-  ...['white-two','fleet','frazi'].map(closeCover),
+  ...['fleet','frazi'].map(closeCover),
+  // White Star 2 fires on the two leaders as well. Only the pilots' shots can hurt those (sectorGuard).
+  orders('white-two',[...strikes,...leaders]),
   ...['minbari','narn','sunhawks','nials'].map(group=>orders(group,fleets))
 ];
 const besideHer={instruction:'Fly to the marker beside White Star 2. Hold fire until Sheridan gives the order.',text:'Join White Star 2 at the marked position. Hold fire until Sheridan gives the order.'};
@@ -126,11 +128,21 @@ const onFlank=side=>({instruction:'Fly to the marker two kilometres from White S
 const slot=(title,across,words=besideHer)=>({title,...words,
   hails:[{id:'tavenn',...channel('Tavenn, Minbari Nial','I am Tavenn. I was in one of Neshara’s boats. They have given me a ship, Captain. I would like to fly it near yours.'),when:broughtBoats,trigger:{kind:'presence'}},
     {id:'hard-skin',...channel('Drazi Sun-Hawk, Hard Skin','You scanned a piece of a Shadow ship for us at Sector 83. Now we know where their hulls are soft. Fly beside us, and we will show you where to shoot.'),when:readWreck,trigger:{kind:'presence'}}],
-  objective:{type:'travel',systemId,position:point(across,-2300,150),radius:650},onSuccess:'convergence'});
+  // Short of her, as a pilot comes from the gate: she stands ahead of whoever stops here, and draws away ahead of them when the fleet moves up.
+  objective:{type:'travel',systemId,position:point(across,-3000,150),radius:650},onSuccess:'convergence'});
 const detonation=(rock,radius)=>({type:'asteroidBlast',group:'shadow-vanguard',rocks:[rock],radius,damage:10000});
 const firstBlast=detonation(point(-3150,0,-150),850);
 const secondBlast=detonation(point(-2450,0,150),1050);
 const impact=(group,seconds,hail)=>({hail:{...hail,logOnly:true},beat:{...cue(group,seconds),camera:'impact',line:{speaker:hail.speaker,text:hail.text}}});
+// Black ships over a black sky: each of these is taken with Coriana VI behind them.
+// Wide, and from higher up, so the charges go off among the rocks and don't fill the picture.
+const bombShot={camera:'frame',focus:'shadow-vanguard',position:point(-2800),radius:1700,from:[-.35,.75,-.6],seconds:8,cue:'critical',line:null};
+const deathCloud={camera:'frame',focus:'shadow-killer',from:[-.6,.3,.8],seconds:4,cue:'critical',line:null};
+const planetKiller={camera:'frame',focus:'vorlon-killer',from:[.5,.3,-.8],seconds:5,cue:'critical'};
+const flagship={camera:'frame',focus:'white-two',from:[.3,.4,-.8],seconds:5,cue:'critical',line:null};
+// The lit side of the planet behind it, as for the Vorlons.
+const shadowsGo={camera:'frame',focus:'shadow-killer',from:[.1,.55,-.8],label:true,seconds:6.5,cue:'triumph',line:null};
+const vorlonsGo=focus=>({camera:'frame',focus,from:[0,.6,-.8],label:true,seconds:7,line:null});
 const volley=(group)=>({type:'scriptedStrike',group,by:'shadow-killer',kind:'missile',aimGroup:'white-two',seconds:4});
 const depart=group=>({type:'jumpOut',group});
 const intercept=(id,after,group,backup,hail)=>[
@@ -142,7 +154,7 @@ const intercept=(id,after,group,backup,hail)=>[
 const wayHome={id:'gone',speaker:'Vega traffic',text:'Everybody through here asks me the same thing. Yes, it’s true. The Vorlons and the Shadows are gone, both of them. You’re cleared straight through.',systemId:'meridian_spur',trigger:{kind:'presence'}};
 
 export const intoTheFire={
-  id:'ch4-into-the-fire',version:42,kind:'campaign',chapter:4,
+  id:'ch4-into-the-fire',version:44,kind:'campaign',chapter:4,quietReturn:true,
   canon:{event:'Sheridan brings the Army of Light between the Shadows and Vorlons at Coriana VI. The First Ones destroy the Vorlon planet-killer. Sheridan and Delenn confront the ancients, who leave with Lorien.',episode:'Into the Fire',year:2261},
   title:'4.2 · Into the Fire',
   contact:{name:'Ves’Tara',role:'Relief convoy organiser',systemId:'copper_exchange',portId:'copper_exchange-port'},
@@ -166,20 +178,21 @@ export const intoTheFire={
     },
     lift:{
       title:'The Army of Light',instruction:'Jump to Coriana VI and fly to the marked rendezvous with the fleet.',text:'Take the gate course to Coriana VI. Report to the fleet at the marked rendezvous.',
+      enterOnArrival:systemId,enter:army,// the fleet is there to be found; on arrival, so an old run that is moved to this step finds it as well
       objective:{type:'travel',systemId,position:point(0,-4300),radius:1000},
       branches:[{when:{compact:'vorlon'},next:'lastOrderV'},{when:{compact:'shadow'},next:'lastOrderS'}],onSuccess:'lastOrderN'
     },
     lastOrderV:{
       title:'The Vorlon flank',text:'Neris Quill: “One last order, Captain. Take the flank nearest our ships. Keep the Shadows off that side and the crystal is yours.”',
       objective:{type:'choice'},choices:[
-        {id:'stand',label:'Cover the Vorlon flank for Quill',pull:'order',consequence:'You start two kilometres out from White Star 2, on the Vorlon side, and still have to protect her. Quill pays 200 cr now, and the Harmonic crystal core on success.',next:'joinV',effects:[flag('ch4.coriana','vorlonFlank'),flag('ch4.patronAnswer','obeyed'),credits(200),remember('valens_relief_intermediary')]},
+        {id:'stand',label:'Cover the Vorlon flank for Quill',pull:'order',consequence:'You start two kilometres out from White Star 2, on the Vorlon side, and still have to protect her. Quill pays 200 cr, and the Harmonic crystal core on success.',next:'joinV',effects:[flag('ch4.coriana','vorlonFlank'),flag('ch4.patronAnswer','obeyed'),credits(200),remember('valens_relief_intermediary')]},
         {id:'stay',label:'Take the close escort contract',pull:'ambition',consequence:'You start beside White Star 2, close to the ship you must protect. Give up the crystal for one item from Ves’Tara’s list on success. Gain Minbari standing.',next:'join',effects:[flag('ch4.coriana','close'),flag('ch4.patronAnswer','defied'),remember('vestara'),...favour('minbari')]}
       ]
     },
     lastOrderS:{
       title:'The Shadow flank',text:'Hadrik Sorel’s relay: “The Shadows are coming up on your flank. Keep the Vorlons off that side of Sheridan’s line. One last favour. One last payment.”',
       objective:{type:'choice'},choices:[
-        {id:'stand',label:'Cover the Shadow flank for Sorel',pull:'ambition',consequence:'You start two kilometres out from White Star 2, on the Shadow side, and still have to protect her. Sorel pays 200 cr now, and the Veil phase drive on success.',next:'joinS',effects:[flag('ch4.coriana','shadowFlank'),flag('ch4.patronAnswer','obeyed'),credits(200),remember('gorash_supply_broker')]},
+        {id:'stand',label:'Cover the Shadow flank for Sorel',pull:'ambition',consequence:'You start two kilometres out from White Star 2, on the Shadow side, and still have to protect her. Sorel pays 200 cr, and the Veil phase drive on success.',next:'joinS',effects:[flag('ch4.coriana','shadowFlank'),flag('ch4.patronAnswer','obeyed'),credits(200),remember('gorash_supply_broker')]},
         {id:'stay',label:'Stay with Ivanova’s close escort',pull:'order',consequence:'You start beside White Star 2, close to the ship you must protect. Give up the drive for one item from Ves’Tara’s list on success. Gain Minbari standing.',next:'join',effects:[flag('ch4.coriana','close'),flag('ch4.patronAnswer','defied'),remember('canon_ivanova'),...favour('minbari')]}
       ]
     },
@@ -195,8 +208,11 @@ export const intoTheFire={
       title:'Between two fires',instruction:'Hold your place in the fleet and hold your fire.',music:'tension',text:'Hold your place. Both fleets are firing across the asteroids. Hold fire.',
       enter:deployment,
       events:[
-        elapsed('arrival',1,[],ivanova('All wings, hold fire. They’re shooting at each other. For once I approve.'),{beat:cue('shadow-killer',4)}),
-        elapsed('mines',7,[],sheridan('See those asteroids? We tucked a few nuclear devices inside. Let the first ships get right in among them.')),
+        elapsed('arrival',4,[],ivanova('All wings, hold fire. They’re shooting at each other. For once I approve.'),{beat:deathCloud}),
+        elapsed('mines',8,[],sheridan('See those asteroids? We tucked a few nuclear devices inside. Let the first ships get right in among them.')),
+        // The view is on the rocks about two seconds before the first charge, and stays for the second.
+        {id:'rocks-in-view',after:6,unless:'fallback',trigger:{kind:'range',group:'shadow-vanguard',of:'white-two',distance:3900},effects:[],beat:bombShot},
+        elapsed('rocks-in-view-late',28,[],null,{unless:'rocks-in-view',beat:bombShot}),
         {id:'detonate',after:8,unless:'fallback',trigger:{kind:'range',group:'shadow-vanguard',of:'white-two',distance:3000},effects:[firstBlast],hail:sheridan('They’re over the first rock. Set it off!')},
         elapsed('fallback',30,[firstBlast],sheridan('Set off the first charge. Let’s get their attention.'),{unless:'detonate'}),
         elapsed('second-blast',4,[secondBlast],null,{following:'detonate'}),
@@ -214,6 +230,8 @@ export const intoTheFire={
         elapsed('turn',0,[],ivanova('Now we have their attention. Both sides. Escort, two flight leaders are on White Star Two. They’re yours.')),
         {id:'one-leader',after:0,trigger:{kind:'down',group:'shadow-lead'},when:{not:down('vorlon-lead')},effects:[],hail:ivanova('Shadow leader’s gone. The Vorlon one is still on Sheridan. Turn around, Civilian.')},
         {id:'other-leader',after:0,trigger:{kind:'down',group:'vorlon-lead'},when:{not:down('shadow-lead')},effects:[],hail:ivanova('That’s the Vorlon leader. The Shadow one hasn’t taken the hint. Get him off her.')},
+        {id:'vorlon-leader-falls',after:0,trigger:{kind:'down',group:'vorlon-lead'},when:{flag:'ch4.coriana',equals:'vorlonFlank'},effects:[]},
+        elapsed('quill-flank',6,[],channel('Neris Quill','You were asked to stop the Shadows, Captain. That one was ours.'),{following:'vorlon-leader-falls'}),
         elapsed('defend',32,[],sheridan('Keep that screen tight. If we run, they’ll go right back to killing planets.')),
         {id:'cover-me',after:5,trigger:{...pursuit,atLeast:1},when:{groupDamaged:'white-two'},effects:[],hail:{...sheridan('Captain, I’ve got company on my six. Get them off my back. I need to keep this channel open.'),urgent:true}},
         reserve('shadow-fighters','vorlon-fighters'),
@@ -221,50 +239,62 @@ export const intoTheFire={
         elapsed('warn',55,[],ivanova('Ninety-five seconds. Stay on those leaders. I am not authorizing any sightseeing.')),
         elapsed('half',75,[],channel('Delenn, White Star 2','There are other races as old as the Vorlons, Captain. We call them the First Ones. Lorien, who is the oldest of all, has gone to ask for their help. I do not know if they will come. Every ship that is here came by choice.')),
         elapsed('last-minute',90,[],ivanova('One minute. Check your six. Then check Sheridan’s.')),
+        // With both leaders still flying, the Vorlon vanguard follows them in. White Star 2 can’t outlast that, so a pilot who never fires loses her
+        // before the clock runs out. The transports go back to the fleet as soon as one leader falls.
+        elapsed('transports-turn',110,[{type:'retarget',group:'vorlon-vanguard',attackGroup:'white-two',otherTargets:[]}],ivanova('Three Vorlon transports just turned on White Star Two. They’re following those leaders in. Escort, now would be good.'),{when:{not:{any:leaders.map(down)}}}),
+        ...leaders.map(group=>({id:'transports-back-'+group,after:0,trigger:{kind:'down',group},when:{eventFired:'transports-turn'},effects:[orders('vorlon-vanguard',[...screen,...shadows])]})),
         elapsed('last-pass',122,[],sheridan('Just a little longer. They’ve spent a thousand years telling us how to live. It’s our turn to talk.')),
         elapsed('ten',140,[],ivanova('Ten seconds. All wings, close up!'),{when:{all:leaders.map(down)}}),
         elapsed('overtime',150,[],ivanova('Sheridan can’t talk with a flight leader on his tail. Fifty seconds, Civilian. Finish it.'),{when:{not:{all:leaders.map(down)}}}),
         {id:'flagship-hit',after:0,trigger:{kind:'hull',group:'white-two',fraction:.45},effects:[],hail:ivanova('White Star Two is taking hits. Escort, get those fighters off her!')}
       ],
-      objective:{type:'all',objectives:[...leaders.map(group=>({type:'down',group})),{type:'wait',seconds:150}]},
+      objective:{type:'all',objectives:[...leaders.map(group=>({type:'down',group})),{type:'wait',seconds:150,label:'Keep White Star 2 flying'}]},
       // The clock Ivanova reads out: the 150 seconds, then the fifty she allows for a leader who is still flying.
       failWhen:down('white-two'),clock:{seconds:150,label:'Hold for'},clockLabel:'Stop the leaders in',timeout:200,onFailure:'challenge',
       branches:[{when:{not:{battleBelow:{side:'allies',fraction:.2}}},effects:[outcome('held'),credits(200)],next:'challenge'},
         {when:{battleBelow:{side:'allies',fraction:.2}},effects:[outcome('held')],next:'challenge'}],onSuccess:'challenge'
     },
     challenge:{
-      title:'Both of you',instruction:'Stay with the fleet while Sheridan and Delenn talk to both sides.',music:'critical',noRetry:true,
+      title:'Both of you',instruction:'Stay at the marker beside White Star 2 while Sheridan and Delenn talk to both sides.',music:'critical',noRetry:true,
       text:'The fleets break off. Sheridan and Delenn open a channel to both sides. Two Shadow fighters have not stood down.',
-      optional:{id:'sunhawk-path',label:'Clear the way for the Drazi ship',objective:{type:'destroy',group:holdouts},timeout:52},
+      optional:{id:'sunhawk-path',label:'Clear the way for the Drazi ship',after:'holdouts-loose',objective:{type:'destroy',group:holdouts},timeout:52},
       enter:[holdoutsArrive,{type:'ceaseFire',groups:coalition},{type:'ceaseFire',groups:ancientGroups}],
       events:[
         elapsed('rescue',0,[outcome('relieved')],ivanova('White Star Two’s disabled. Rescue wing, take over the screen. Get a tow on her! Civilian, your escort’s over. Stay with the fleet.'),{when:down('white-two')}),
         elapsed('leader-left',0,[],ivanova('Time’s up, Civilian, and there’s still a flight leader on Sheridan. The fleet’s taking over your post. Stay with us.'),{when:{all:[result('absent'),{not:down('white-two')}]}}),
         elapsed('killer-charge',3,[{type:'chargeBeam',group:'vorlon-killer',seconds:5}],{...chargeWarning,logOnly:true},
-          {beat:{...cue('vorlon-killer',5),line:{speaker:chargeWarning.speaker,text:chargeWarning.text}}}),
+          {when:result('held'),beat:{...planetKiller,line:{speaker:chargeWarning.speaker,text:chargeWarning.text}}}),
+        // After a lost screen Ivanova has just said why: no story shot over it.
+        elapsed('killer-charge-quiet',3,[{type:'chargeBeam',group:'vorlon-killer',seconds:5}],chargeWarning,{when:{not:result('held')}}),
         elapsed('killer-strike',8,[{type:'scriptedStrike',group:'vorlon-killer',from:point(23000,2500,3800),kind:'beam',ancient:true,windupSeconds:2,seconds:2}],null,impact('vorlon-killer',12,sheridan('Look, where the stars are bending! It’s the First Ones. Lorien asked them to come, and they came!'))),
         elapsed('death-cloud-warning',21,[release([holdouts])],ivanova('The Shadows’ planet-killer, the Death Cloud, has a missile lock on White Star Two. She can’t outrun it.')),
         elapsed('holdouts-turn',21,[orders(holdouts,['sunhawks'])],null,{when:{all:[down('drazi'),{not:down('sunhawks')}]}}),// the one that volunteers is then from the main force
-        elapsed('drazi-volunteer',25,[],channel('Drazi Sun-Hawk, fleet channel','White Star, keep your course. Drazi ship takes this one.'),{when:{not:draziGone}}),
+        elapsed('drazi-volunteer',25,[],{...channel('Drazi Sun-Hawk, fleet channel','White Star, keep your course. Drazi ship takes this one.'),speakerGroup:'drazi'},{when:{not:draziGone}}),
         elapsed('holdouts-loose',29,[],ivanova('Two of them don’t care for the cease-fire. They’re on the Sun-Hawk. Civilian, get her there.'),{when:{not:{any:[draziGone,down(holdouts)]}}}),
-        {id:'road-clear',after:29,unless:'road-burning',trigger:{kind:'down',group:holdouts},when:{not:draziGone},effects:[flag('ch4.sunhawkCleared',true)],hail:channel('Drazi Sun-Hawk, fleet channel','The fighters are gone. Thank you, human. Now we can get between that missile and Sheridan.')},
+        {id:'road-clear',after:29,unless:'road-burning',trigger:{kind:'down',group:holdouts},when:{not:draziGone},effects:[flag('ch4.sunhawkCleared',true)],hail:{...channel('Drazi Sun-Hawk, fleet channel','The fighters are gone. Thank you, human. Now we can get between that missile and Sheridan.'),speakerGroup:'drazi'}},
         // The argument itself, heard on the open channel before the missile is launched.
         elapsed('taking-sides',36,[],channel('Sheridan, open channel','Vorlons, Shadows, listen to me. You were supposed to look after the younger races. Instead you made us pick a side, and you killed whoever picked the other one.')),
         elapsed('neither',44,[],channel('Delenn, open channel','One of you demands that we obey. The other demands that we fight. You have forgotten what either was for. We choose neither of you.')),
-        elapsed('road-burning',52,[],channel('Drazi Sun-Hawk, fleet channel','Our engine is burning. We are going anyway.'),{unless:'road-clear',when:{not:draziGone}}),
+        elapsed('road-burning',52,[],{...channel('Drazi Sun-Hawk, fleet channel','Our engine is burning. We are going anyway.'),speakerGroup:'drazi'},{unless:'road-clear',when:{any:[{all:[{groupDamaged:'drazi'},{not:down('drazi')}]},{all:[down('drazi'),{groupDamaged:'sunhawks'},{not:down('sunhawks')}]}]}}),
         ...intercept('death-cloud',54,'drazi','sunhawks',ivanova('Missile away! The Drazi crew are putting their ship in front of it. They’re taking it for Sheridan.')),
         elapsed('holdouts-spent',54,[{type:'ceaseFire',groups:[holdouts]}]),
         // They are still on her when the missile lands, and it takes them too.
         elapsed('holdouts-caught',58,[{type:'cripple',group:holdouts,fatal:true}],null,{when:{not:down(holdouts)}}),
-        elapsed('minbari-volunteer',67,[],channel('Minbari Sharlin, fleet channel','The Cloud prepares another launch. White Star Two, we will stand between you and the missile.'),{when:{not:{all:[down('interceptor'),down('minbari')]}}}),
+        elapsed('minbari-volunteer',67,[],{...channel('Minbari Sharlin, fleet channel','The Cloud prepares another launch. White Star Two, we will stand between you and the missile.'),speakerGroup:'interceptor'},{when:{not:{all:[down('interceptor'),down('minbari')]}}}),
         ...intercept('second-missile',72,'interceptor','minbari',ivanova('Second missile. The Minbari cruiser is crossing the line. Hold your fire!')),
         elapsed('witness',85,[],channel('Delenn, open channel','The Drazi. The Minbari. Each gave a life for a stranger. Which of you ordered them to do that?')),
         elapsed('questions',91,[],channel('Sheridan, open channel','The Vorlons keep asking us who we are. The Shadows keep asking us what we want. Well, look at all these ships! We’re the people who live here, and we want you to leave us alone.')),
-        elapsed('sheridan-pivot',97,[],channel('Sheridan, open channel','Now get the hell out of our galaxy! Both of you!'),{beat:cue('white-two',5)}),
+        elapsed('sheridan-pivot',97,[],channel('Sheridan, open channel','Now get the hell out of our galaxy! Both of you!'),{beat:flagship}),
         elapsed('lorien',103,[],channel('Lorien, open channel','You are afraid to leave, because you think that you must go alone. You do not have to. I was the first of us all, and I will go with you.')),
-        elapsed('ancients-leave',110,ancientGroups.map(depart),null,{beat:cue('shadow-killer',6,'triumph')})
+        // First the Death Cloud fades out, then the Vorlons go through their jump points. A ship is gone about four seconds after its order: each shot holds past that.
+        elapsed('shadows-seen',110,[],null,{beat:shadowsGo}),
+        elapsed('shadows-leave',111.5,shadowGroups.map(depart),null),
+        // The planet-killer is large enough to be seen leaving; its fleet goes round it.
+        elapsed('vorlons-seen',116.5,[],null,{beat:vorlonsGo('vorlon-killer')}),
+        elapsed('ancients-leave',118,vorlonGroups.map(depart),null)
       ],
-      objective:{type:'wait',seconds:110,until:{all:ancientGroups.map(group=>({any:[down(group),{groupDeparted:group}]}))}},
+      // A place to be while they talk. It asks for nothing: the step ends when the ancients have gone.
+      objective:{type:'wait',seconds:0,noHold:true,systemId,position:point(250,-850,100),radius:600,place:'Beside White Star 2',label:'Stand by with White Star 2',until:{all:ancientGroups.map(group=>({any:[down(group),{groupDeparted:group}]}))}},
       branches:[{when:result('held'),next:'quiet'}],onSuccess:'relieved'
     },
     quiet:{

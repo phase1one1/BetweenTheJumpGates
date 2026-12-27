@@ -1,6 +1,7 @@
 // The players. Each looks at the screen five times a second, wants one thing at a time, and uses the seat's hands.
 // They read only readScreen(); nothing here may touch seat.truth.
 import {alert,createHands,markRange} from './hands.mjs';
+import {inTransit} from './screen.mjs';
 
 // Habits. `fidget`: chance a minute of dropping what one is doing. `wrong`: chance that a choice is the plausible wrong one.
 // `patience`: seconds of nothing new before trying something else. `wander` and `lag`: see hands.mjs.
@@ -46,7 +47,7 @@ export function createPlayer(kind,random){
   function travel(seat,screen,time){
     if(screen.marks.battle&&!me.goal.marked){me.goal.marked=time;if(chance(habit.takesHelm)){want(time,{kind:'follow',mark:'battle'},'takes the helm');return;}}
     if(/You have the helm/.test(screen.line('routeStripText')))return want(time,{kind:'follow',mark:'battle'},'the screen says the helm is mine');
-    if(!screen.line('routeStripText')&&!screen.line('transitNotice')&&time-goalAt>8)return want(time,null,'the course is gone');
+    if(!screen.line('routeStripText')&&!inTransit(screen)&&time-goalAt>8)return want(time,null,'the course is gone');
     if(time-goalAt>600)want(time,null,'gave up travelling');
     const battle=screen.marks.battle;me.following=battle?{mark:'battle',label:battle.label,range:markRange(battle)}:null;
     seat.hold();

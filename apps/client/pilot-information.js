@@ -132,7 +132,7 @@ function duty(state,pilot,parent,selection){
     ['−30 · Hostile','Expect interception and larger hunting flights. Local crews refuse new assignments.'],
     ['−60 · Enemy','Longer pursuit. The faction sends a cruiser and fighters after you. Hail the port from anywhere in its system for a one-use clearance.'],
     ['−90 · Public enemy','The faction sends a fleet after you, and you can’t buy it off. Hunters never come to Babylon 5.'],
-    ['Shipyards','Alien hull prices change by 0.5% per point, up to 10%. Licenses still apply.'],
+    ['Shipyards','Alien hull prices change by 0.5% per point, up to 10%. Licences still apply.'],
     ['Civilian repairs','Babylon 5, New Harbor and Vega Drillworks offer union rates.'],
     ...(standings.some(([,value])=>value<0)?[['Recovery','Complete a local survey or relief convoy for Babylon 5 Security to restore up to 10 points with your lowest eligible faction.']]:[])
   ]);
@@ -140,7 +140,7 @@ function duty(state,pilot,parent,selection){
     lines(parent,'Faction honors',Object.keys(a.factionHonors).map(id=>[relationships[id]??id,'Unique claimed']));
   if(state.missionSystem){
     const permits=Object.entries(factionVendors).map(([vendor,entry])=>[entry.faction,licenseLevel(a,vendor)]).filter(([,level])=>level>=2);
-    lines(parent,'Hull licenses',permits.length?permits.map(([name,level])=>[name,level>=4?'Advanced license · includes basic hulls':'Basic license']):[['No licenses yet','Story and faction arc rewards, or +40 standing, can grant hull access.']]);
+    lines(parent,'Hull licences',permits.length?permits.map(([name,level])=>[name,level>=4?'Advanced licence · includes basic hulls':'Basic licence']):[['No licences yet','Story and faction arc rewards, or +40 standing, can grant hull access.']]);
   }
 }
 function ship(state,pilot,parent,selection){

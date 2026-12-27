@@ -89,7 +89,7 @@ for(const reason of ['mission','late','no room','stand down','incident']){
     assert.equal(world.traffic.length,size);
     assert.equal(world.clash.log.length,1);
     assert.equal(world.clash.log[0].reason,reason);
-    assert.match(pilot.encounterHail.text,/broken contact/);
+    assert.match(pilot.encounterHail.text,reason==='stand down'?/closed the report of fighting between Centauri and Narn/:/broken contact/,'a side whose war is over has not just turned away');
     assert.equal(pilot.account.encounterHistory,undefined);
   });
 }

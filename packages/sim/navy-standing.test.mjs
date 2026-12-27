@@ -11,6 +11,8 @@ import {acquirePilotTarget,hostilityReason,STAND_DOWN_SECONDS,systemStance,tickP
 import {creditRaiderDefeat,recordNpcDestruction,RAIDER_STANDING_DAILY_CAP,STANDING_DAY_SECONDS} from './pilot-record.mjs';
 import {settleTransientSides} from '../../apps/server/sortie-save.mjs';
 import {TICK_HZ} from './tick-rate.mjs';
+import {detonateShip} from './flight-combat.mjs';
+import {enqueueShipBlast} from './ship-blast.mjs';
 
 const systemsOf=culture=>Object.keys(systemProfiles).filter(id=>systemProfiles[id].culture===culture);
 const earthSystem=systemsOf('earth').find(id=>ports.some(port=>port.systemId===id));
@@ -162,4 +164,20 @@ test('a mission ship of the navy that owns the system earns no commendation from
     assert.equal(account.missionStanding?.earth??0,thanked?1:0,victimFaction+' standing');
     assert.equal(/commendation/.test(JSON.stringify(account.lawNotice??'')),thanked,victimFaction+' notice');
   }
+});
+
+test('a bystander caught in another ship’s explosion is an accident: hurt, but no attack, no report and no grudge',()=>{
+  const {world,pilot,account}=arena(),omega=earthShip(world);
+  Object.assign(pilot,{x:18000,y:0,z:20000});
+  const wreck={id:'loyal',name:'Loyalist destroyer',x:omega.x+260,y:omega.y,z:omega.z,hullId:'omega',kind:'raider'},pool=()=>omega.hull+omega.armor+omega.shield,before=pool(),record=JSON.stringify([account.attackedFactions,account.legalStatus,account.missionStanding]);
+  detonateShip(world,enqueueShipBlast(world,wreck,'p'));
+  assert.ok(pool()<before,'the blast reaches her');
+  assert.equal(JSON.stringify([account.attackedFactions,account.legalStatus,account.missionStanding]),record);
+  assert.notEqual(omega.aggressor,'p');assert.doesNotMatch(account.lawNotice??'',/report/i);
+});
+
+test('a warship of a power that a mission sets against you is not called a raider when it dies',()=>{
+  const {world,account}=arena(systemsOf('frontier')[0]);
+  recordNpcDestruction(world,account,{id:'roanoke',name:'Earthforce destroyer Roanoke',kind:'raider',legalRole:'pirate',missionEntity:true,faction:'earth',hull:0,maxHull:100},50,'p');
+  assert.match(account.lawNotice,/^[^A-Za-z]*Hostile ship destroyed/);assert.doesNotMatch(account.lawNotice,/Raider/);
 });

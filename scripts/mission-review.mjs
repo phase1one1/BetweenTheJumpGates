@@ -3,7 +3,7 @@
 //     --no-packet   only the rules (minutes)        --packet   only the packet (plays the mission in the real client, in real time)
 //   node scripts/mission-review.mjs <id,id,…> --no-packet    several missions, or `all`; add --brief for two flights each instead of six
 //   node scripts/mission-review.mjs --chapter N              the order sheet of a chapter, for a reader to judge
-//   --jobs 1|2   how many flights at once (default 2)
+//   --jobs N     how many flights at once: 1 to 8 (default 2)
 // One scene, for working on it (minutes instead of a quarter of an hour). It is no review and never passes the gate:
 //   node scripts/mission-review.mjs <missionId> --scene <step> [--scenes N] [--no-packet|--packet] [--port N]
 //     The flight begins at that step of the mission and ends when it is over, or after N steps. The steps up to the last berth before it are
@@ -19,11 +19,11 @@ import {mkdirSync} from 'node:fs';
 import {dirname,join,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {freeze,removeCopy} from '../tools/review/frozen.mjs';
+import {linuxNode,wslPath} from '../tools/validation/lib/host.mjs';
 
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..'),args=process.argv.slice(2),windows=process.platform==='win32';
 const option=(name,fallback)=>{const at=args.indexOf('--'+name);return at<0?fallback:args[at+1];},has=name=>args.includes('--'+name);
 const taken=new Set(['--port','--chapter','--jobs','--scene','--scenes'].map(name=>args.indexOf(name)+1).filter(Boolean)),wanted=args.find((arg,i)=>!arg.startsWith('--')&&!taken.has(i));
-const wsl=path=>windows?'/mnt/'+path[0].toLowerCase()+path.slice(2).replaceAll('\\','/'):path;
 const refuse=text=>{console.error(text);process.exit(2);};
 const scene=has('scene')?option('scene')??'':undefined,scenes=+option('scenes',1),packet=!has('no-packet')&&!has('chapter');
 if(!has('chapter')&&(!wanted||!/^[a-z0-9,-]+$/i.test(wanted)))refuse('Name a mission, or --chapter N. See the top of scripts/mission-review.mjs.');
@@ -38,14 +38,14 @@ for(const stream of [process.stdout,process.stderr])stream.on('error',()=>{});
  * here, because wsl.exe breaks a pipe of Git Bash that it is given (`| cut` saw nothing after the first program). */
 const run=(program,words)=>stopped?130:new Promise(done=>{child=spawn(program,words,{cwd:copy.folder,stdio:['ignore','pipe','pipe']});child.stdout.on('data',data=>process.stdout.write(data));child.stderr.on('data',data=>process.stderr.write(data));child.on('error',error=>{console.error(error.message);done(1);});child.on('close',code=>{child=null;done(stopped?130:code??1);});});
 /** The game's packages are installed for Linux, as in scripts/test.mjs. */
-const linux=(...words)=>windows?run('wsl.exe',['--cd',wsl(copy.folder),'-e',wsl(copy.folder)+'/.toolchain/node-v24.14.0-linux-x64/bin/node',...words]):run(process.execPath,words);
+const linux=(...words)=>windows?run('wsl.exe',['--cd',wslPath(copy.folder),'-e',linuxNode(),...words]):run(process.execPath,words);
 const folder=join(root,'.tmp/mission-review');mkdirSync(folder,{recursive:true});
 
 async function review(){
-  if(has('chapter'))return linux('tools/review/sheet.mjs',String(+option('chapter')),wsl(folder));
+  if(has('chapter'))return linux('tools/review/sheet.mjs',String(+option('chapter')),wslPath(folder));
   let code=0;
   if(!has('packet')){
-    const more={jobs:+option('jobs',2),folder:wsl(folder),label:copy.label};
+    const more={jobs:+option('jobs',2),folder:wslPath(folder),label:copy.label};
     code=await(scene!==undefined?linux('tools/review/scene-review.mjs',JSON.stringify({...more,mission:wanted,scene,count:scenes})):linux('tools/review/review.mjs',JSON.stringify({...more,missions:wanted==='all'?null:wanted.split(','),brief:has('brief')})));
     if(code>1)return code;
   }

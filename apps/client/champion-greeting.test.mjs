@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {championGreeting,nextChampionGreeting} from './champion-greeting.js';
+import {championRegistration} from './champion-contact.mjs';
 import {prizeChampions} from '../../packages/sim/prize-champions.mjs';
 
 test('generated champions speak according to their registration',()=>{
@@ -36,4 +37,11 @@ test('simultaneous champions remain eligible until each introduction is actually
  const first=nextChampionGreeting([[a,b]],heard);assert.equal(first.ship.id,'a');heard.add(first.ship.id);
  const second=nextChampionGreeting([[a,b]],heard);assert.equal(second.ship.id,'b');heard.add(second.ship.id);
  assert.equal(nextChampionGreeting([[a,b]],heard),undefined);
+});
+
+test('a captain of the navy whose mission the pilot flies is no enemy: no sneer, and not called hostile',()=>{
+  const ship={id:'narn',championKey:'c',championGreeting:'Turn back.',faction:'narn',hostileNavy:true,hostile:true},heard=new Set();
+  assert.equal(nextChampionGreeting([[ship]],heard,{missionSide:{faction:'narn'}}),undefined);
+  assert.equal(championRegistration(ship,{missionSide:{faction:'narn'}}),'Navy warship');
+  assert.equal(championRegistration(ship,{}),'Hostile navy');assert.equal(championRegistration(ship,{missionSide:{faction:'earth'}}),'Hostile navy');
 });

@@ -1,6 +1,6 @@
 # 4.1 Falling Toward Apotheosis (patron route)
 
-Built in `content/missions/chapter4.mjs` (version 25, 2026-12-25) from the design card in `docs/plans/chapters/ch4.md`. The card below is the design; **Build notes** say where the build differs and why.
+Built in `content/missions/chapter4.mjs` (version 31, 2026-12-26) from the design card in `docs/plans/chapters/ch4.md`. The card below is the design; **Build notes** say where the build differs and why.
 
 ## Build notes
 
@@ -8,7 +8,7 @@ Built in `content/missions/chapter4.mjs` (version 25, 2026-12-25) from the desig
 - `gate` and `burn` show one clock, “Time to get clear”, which runs 140 seconds across both.
 
 - One offer per definition: 4.1 is offered by Sheridan in Command (approach `person`). The start node `call` (dock at Babylon 5, already docked) branches by compact, as 3.3 does: `orderV` is Neris Quill's message and `orderS` Hadrik Sorel's recording (or the Gorash relay), both played at the Babylon 5 berth; `order` is Sheridan. The Valens Passage and Gorash venues therefore do not offer it.
-- Morden's 2261 lines are hails on `leg` (Tau Ceti), not scene voices: his speaker entry ends in 2260 and his Zócalo presence keys on it, so extending the years would seat him in the Zócalo in 2261. The +100 cr for `secret.ch3.blackShipStopped` rides on the `call` branch into `orderS`.
+- Morden's 2261 lines are hails on `belt` (Babylon 5), not scene voices: his speaker entry ends in 2260 and his Zócalo presence keys on it, so extending the years would seat him in the Zócalo in 2261. The +100 cr for `secret.ch3.blackShipStopped` rides on the `call` branch into `orderS`.
 - The three transports are three single-ship groups (`coop-long-tare`, `coop-second-shift`, `coop-night-scale`) so their departures stagger (their own 200 m/s, 10.1, 13.9 and 15.5 km from the gate stop; measured with the looters beaten, the first two are gone at 74 and 93 s, the gate lane and the jump included) and each loss is its own event. `gate` fails when all three are destroyed or disabled. The looters hand off to the next transport when theirs jumps, dies or loses power (`departed` and `down` events with `retarget`; until 2026-12-19 they kept shooting a disabled ship, so an idle pilot still saved two). Any lost transport sets `ch4.coopSurvivors` to `half`.
 - `looters2` is a hostile spawn, which may not carry `when`; it rides on a timed event 15 s into `burn` (45 s into the climb) whose `when` is the noisy options (warned, relayed, listed).
 - A node takes at most 8 encounter events, so the card's `gate` is two nodes: `gate` (0-30 s: contacts, the hand-offs and losses) and `burn` (30-120 s: the planet-killer, the second looters, the strike); waits stay within 10-90 s. Each has a timeout past its wait (60 s, 120 s), so a node whose transports are all lost resolves. Group triggers read state, so `burn` repeats the hand-off and loss events without their hails. “Long Tare’s through.” is a hail of its own, because the hand-off event never fires once the looters are down. `burn` carries the card's `gate` expectations, with first contact from 0 s (the looters are already on the lane).
@@ -18,7 +18,7 @@ Built in `content/missions/chapter4.mjs` (version 25, 2026-12-25) from the desig
 - The planet-killer arrives by `arrival:'vortex'` as `burn` begins (30 s into the climb) and crosses slowly (32 m/s) to its firing station. `bodyStrike` (shatter, `by:'pk'`, charge 14 s, flag `canon.karDeshDestroyed`) fires 50 s into `burn` (80 s); the planet-killer leaves through the general `jumpOut` effect when `strike` begins. Kel'Rosh's count line comes 6 s into `strike`, so his line as *Night Scale* jumps is read first.
 - Geometry: the sim systems are small (gate about 3.1 km from the port, planet body of radius 3.8 km at the same place in every system), so the lift-lane marker is 7.5 km from the gate, not 9 km above the planet, and the probe sits 8 km out in the belt. The first looters wait 5.0 km down the lane from Long Tare; the second pair appears on the lane ahead of Night Scale. The card’s 10-45 s first-contact window is corrected to 0-45 s: the looters are on the scope as the climb starts, and a pilot who goes out to meet them makes contact within seconds.
 - Rewards: 720 cr; Narn standing +8 on the options that fill every bunk, −3 on the others. Final landing scene `count` at Babylon 5 carries the after-action text; `lost` is a comms scene.
-- The flight home stops at Tau Ceti (`relief`, a travel node where Kessa Dorn's cutters meet the transports), so no leg is more than two jumps.
+- The flight home (`home`) goes straight to Babylon 5. The word from Kessa Dorn's cutters at Tau Ceti comes on the way, as a radio message.
 
 
 | Field | Value |

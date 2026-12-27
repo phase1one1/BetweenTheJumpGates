@@ -96,8 +96,8 @@ export function createFlightScene(canvas,onFrame,radar,diag,battle){
   return page.scene;
 }
 const silent=()=>new Proxy({},{get:(_,key)=>key==='then'?undefined:()=>undefined});
-/** What the harness shares with the stand-ins. `connect(options)` is set by the seat. */
-export const page={connect:null,scene:null};
+/** What the harness shares with the stand-ins. `connect(options)` and `join(room)`, for a private flight, are set by the seat. */
+export const page={connect:null,join:null,scene:null};
 globalThis.b5Playtest={page,createFlightScene,silent};
 
 const root=new URL('../../',import.meta.url).href,client=root+'apps/client/';
@@ -115,7 +115,7 @@ function installLoader(){
     },
     load(url,context,next){
       const plain=source=>({format:'module',source,shortCircuit:true});
-      if(url==='playtest:link')return plain('export class Client{joinOrCreate(name,options){return b5Playtest.page.connect(options);}joinById(){throw Error("no replays in the harness");}}');
+      if(url==='playtest:link')return plain('export class Client{joinOrCreate(name,options){return b5Playtest.page.connect(options);}async joinById(room){return b5Playtest.page.join(room);}}');
       if(url.startsWith('playtest:asset/'))return plain('export default '+JSON.stringify(url.slice(15)));
       if(stand[url])return plain(stand[url]);
       if(url.startsWith(client)&&url.endsWith('.json'))return plain('export default '+readFileSync(new URL(url),'utf8'));

@@ -1,13 +1,14 @@
 // "Nobody fires" (5.6, ch5-fall.mjs): the Centauri fleet comes home to a burning city, and two lines of warships face each other over the wreckage.
 // The flying is one rule, `standoff` (packages/sim/mission-standoff.mjs): ships about to fire wait while a pilot is in front of them.
-// Nobody but the pilot can shoot here: every group holds its fire, and the ships that speak cannot be hurt. If the peace breaks, the exchange is staged.
+// Nobody but the pilot can shoot here: every group holds its fire, and the ships that speak cannot be hurt. The pilot has to park against their guns,
+// so they are `silent`: a bump costs them no stock line between their own. If the peace breaks, the exchange is staged.
 import {landmarkPoint} from '../../packages/sim/mission-routes.mjs';
 import {flag,is,timed} from './ch5-shared.mjs';
 
 const prime='centauri_prime',place=(across,up,along)=>landmarkPoint(prime,'gate',{across,up,along});
 const say=(id,after,speaker,text,extra={})=>({...timed(id,after,prime,speaker,text),...extra});
 export const gap=place(-200,350,4600);
-const warship=(group,position,hullId,name,faction,extra={})=>({type:'spawn',group,systemId:prime,position,ships:[{hullId,name,role:'support',faction,invulnerable:true}],hostile:false,hold:true,formation:'loose',...extra});
+const warship=(group,position,hullId,name,faction,extra={})=>({type:'spawn',group,systemId:prime,position,ships:[{hullId,name,role:'support',faction,invulnerable:true,silent:true}],hostile:false,hold:true,formation:'loose',...extra});
 const nakesh='Warleader Na’Kesh, Narn heavy cruiser G’Sorra',ghorvat='Warleader Ghorvat, Drazi Sun-Hawk',vorro='Captain Vorro, Centauri fleet',sheridan='Sheridan, fleet channel',londo='Londo Mollari, on every channel';
 const homecoming=['vorro','home2','home3','home4'];
 // A friend who lowers their guns first.
@@ -24,17 +25,17 @@ export const standoffNodes=(allies,next,clear=[])=>({
     text:'Every Centauri hull in orbit is dead. Now jump points are opening on the far side of the planet. It is the real Centauri fleet, with real crews, and it has come home to a burning city. Hold between the fleets and don’t fire. When a ship’s guns light, fly in front of them.',
     alert:'One shot starts the war again. If you fire, or the peace runs out, somebody will.',
     enter:[...clear,{type:'ceaseFire',groups:allies},
-      warship('gsorra',place(-950,330,3650),'gquan','Narn heavy cruiser G’Sorra','narn'),warship('ghorvat',place(650,330,3700),'sun-hawk','Drazi Sun-Hawk, Ghorvat','drazi'),
-      warship('seven',place(-150,430,3500),'white-star','White Star Seven','minbari'),
-      warship('vorro',place(0,360,5700),'octurion','Centauri battleship, Captain Vorro','centauri',{arrival:'vortex'}),warship('home2',place(-620,320,5750),'vorchan','Centauri warship','centauri',{arrival:'vortex'}),
-      warship('home3',place(560,400,5800),'vorchan','Centauri warship','centauri',{arrival:'vortex'}),warship('home4',place(-150,520,6200),'octurion','Centauri battleship','centauri',{arrival:'vortex'})],
+      warship('gsorra',place(-950,330,3650),'gquan','Narn heavy cruiser G’Sorra','narn',{faces:gap}),warship('ghorvat',place(650,330,3700),'sun-hawk','Drazi Sun-Hawk, Ghorvat','drazi',{faces:gap}),
+      warship('seven',place(-150,430,3500),'white-star','White Star Seven','minbari',{faces:gap}),
+      warship('vorro',place(0,360,5700),'octurion','Centauri battleship, Captain Vorro','centauri',{arrival:'vortex',faces:gap}),warship('home2',place(-620,320,5750),'vorchan','Centauri warship','centauri',{arrival:'vortex',faces:gap}),
+      warship('home3',place(560,400,5800),'vorchan','Centauri warship','centauri',{arrival:'vortex',faces:gap}),warship('home4',place(-150,520,6200),'octurion','Centauri battleship','centauri',{arrival:'vortex',faces:gap})],
     // Three captains, in this order. A pilot who only waits in the gap keeps it quiet between them, and loses it at about 80 s; one who does nothing loses it at 60.
     standoff:{label:'Peace over the city',build:60,settle:6,ease:20,rest:20,stand:230,radius:260,fireJump:60,glow:12,hold:{position:gap,radius:800,falls:1},calls:[
       {group:'gsorra',target:'vorro',hail:{speaker:nakesh,text:'Move your ship, Captain.'}},
       {group:'ghorvat',target:'home3',hail:{speaker:ghorvat,text:'They fired on our freighters first. All this year, they have fired first! I will not sit here and permit them to fire last!'}},
       {group:'vorro',target:'gsorra',hail:{speaker:vorro,text:'My wife is under that smoke. Get out of my way.'}}]},
     events:[
-      say('who-did-it',2,vorro,'This is Captain Vorro. I was sent to the border, and there was nothing at the border. I have come back to my own city, and it is on fire. Who did it?',{beat:{focus:'vorro',seconds:5,line:null}}),
+      say('who-did-it',2,vorro,'This is Captain Vorro. I was sent to the border, and there was nothing at the border. I have come back to my own city, and it is on fire. Who did it?',{beat:{camera:'frame',focus:'vorro',with:['home2','home3','home4'],from:'front',seconds:5,line:null}}),
       say('hold',9,sheridan,'Everybody hold. Nobody fires. Captain, get between the Narn and the Centauri. They know your ship, and they won’t shoot through you. Keep your guns off.'),
       say('both-sides',17,nakesh,'Sheridan. When those crews have seen their city, they will not ask which of us burned it. Stand with us and live, or stand there and be shot by both sides.'),
       say('nineteen',0,nakesh,'… My gunner is nineteen. He asks me whether you are mad. I have told him to wait.',{when:{standoff:{calmed:1}}}),
@@ -59,10 +60,11 @@ export const standoffNodes=(allies,next,clear=[])=>({
     // One ship at a time, from the back, the Centauri fleet puts its lights out. Vorro's is the last,
     // beside the pilot, and White Star Seven comes over to her with her guns shut.
     enter:[flag('ch5.standoff','held'),{type:'ceaseFire',groups:homecoming.concat('gsorra','ghorvat','seven')},{type:'maneuver',group:'seven',destination:place(-90,440,5420),speed:220}],
+    // The shot begins on Vorro's order, so that every one of them is seen to go out.
     events:[say('surrender',1,londo,surrender),
-      say('hands',7,vorro,standDown),
-      {id:'dark-1',after:8.5,trigger:{kind:'elapsed'},effects:[dark('home4')],beat:{focus:'home4',seconds:4,line:null}},
-      ...['home3','home2','vorro'].map((group,index)=>({id:'dark-'+(index+2),after:9.5+1.5*index,trigger:{kind:'elapsed'},effects:[dark(group)]})),
+      say('hands',7,vorro,standDown,{beat:{camera:'frame',focus:'vorro',with:['home2','home3','home4'],from:'front',seconds:6,line:null}}),
+      {id:'dark-1',after:8.5,trigger:{kind:'elapsed'},effects:[dark('home4')]},
+      ...['home3','home2','vorro'].map((group,index)=>({id:'dark-'+(index+2),after:9.5+1.25*index,trigger:{kind:'elapsed'},effects:[dark(group)]})),
       say('parking',13,sheridan,'All ships, stand down. It’s over. … Captain, that was the damnedest piece of parking I ever saw. Thank you.')],
     objective:{type:'wait',seconds:17},onSuccess:next
   },

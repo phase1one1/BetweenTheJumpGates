@@ -168,3 +168,22 @@ test('contact names are unique across venues and a rumour never names a venue', 
   assert.ok(venueRumours.length<=20);
   for(const rumour of venueRumours)assert.ok(!/["“”]/.test(rumour.text),rumour.id+' quotes nobody');
 });
+
+test('a giver whose job is under way is still in the room, without the tag, and so is one whose job waits for another to end', () => {
+  const env=setup('surface');env.region.missionGraph.resolved.push('ch1-firing-line');const heard=new Set();
+  assert.equal(venueCast(socialVenues.surface,env.view(),heard)[1].reason,'has work');
+  assert.ok(missionOrder(env.region,env.pilot,{action:'accept',missionId:'side-foundry',offerRevision:env.region.missionGraph.worldRevision},defs),env.region.missionGraph.notice);
+  const member=env.view().venue.cast.find(entry=>entry.name==='Oren Pell');assert.ok(member,'he does not walk out');assert.notEqual(member.reason,'has work');
+  assert.notEqual(venueCast(socialVenues.surface,env.view(),heard).find(entry=>entry.name==='Oren Pell')?.reason,'has work','nor does the client keep the tag for the visit');
+});
+
+test('G’Kar leaves the bar at the surrender, is back once Londo is Emperor to ask for company, and is gone after he has flown', () => {
+  const tuesday=missionDefinitions.find(row=>row.id==='side-tuesday'),venue=venueOf('station'),lost={'canon.narnSurrender':true},crowned={...lost,'canon.londoEmperor':true};
+  const there=(year,flags)=>venueResidents(venue,{year,flags}).some(contact=>contact.name==='G’Kar');
+  assert.ok(there(2258,{}));assert.ok(!there(2260,lost));assert.ok(there(2262,crowned));
+  assert.equal(offerResident(venue,tuesday,{year:2262,flags:crowned}).name,'G’Kar','he asks himself, not somebody else in the bar');
+  for(const node of ['clear','back']){
+    const flags=Object.fromEntries(tuesday.nodes[node].enter.filter(effect=>effect.type==='flag').map(effect=>[effect.key,effect.value]));
+    assert.ok(!there(2262,{...crowned,...flags}),node);
+  }
+});

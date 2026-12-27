@@ -60,10 +60,20 @@ test('a place to be between calls: the meter falls there, climbs away from it, a
   s.tick(4);assert.equal(s.run.standoff.call,0);
 });
 test('a shot of a mission pilot makes it jump, once a second; other people’s shots and wrecks do not',()=>{
-  const s=stage({fireJump:40});s.tick(.5);s.world.shots=[{id:1,ownerId:'red-1'}];s.pilot.z=0;s.tick(.5);s.cover();const meter=s.run.standoff.meter;
+  const s=stage({fireJump:40});s.tick(3);s.world.shots=[{id:1,ownerId:'red-1'}];s.pilot.z=0;s.tick(.5);s.cover();const meter=s.run.standoff.meter;
   s.world.shots.push({id:2,ownerId:'p'});s.tick(.5);assert.equal(s.run.standoff.meter,meter+40);
   s.world.shots.push({id:3,ownerId:'p'});s.tick(.5);assert.equal(s.run.standoff.meter,meter+40,'a burst counts once');
   s.tick(.5);s.world.shots.push({id:4,ownerId:'p'});s.tick(1);assert.ok(s.run.standoff.meter>=meter+50);
+});
+test('shots from before the step, and in its first seconds, cost nothing',()=>{
+  const s=stage({fireJump:60});s.world.shots=[{id:900,ownerId:'p'}];s.tick(1);
+  s.world.shots.push({id:901,ownerId:'p'});s.tick(1);assert.ok(s.run.standoff.meter<15,'a trigger still held from the fight');
+  s.tick(2);assert.ok(s.run.standoff.meter<25);const meter=s.run.standoff.meter;
+  s.world.shots.push({id:902,ownerId:'p'});s.tick(.5);assert.ok(s.run.standoff.meter>=meter+60,'after that a shot is a shot');
+});
+test('between calls the marker stays on the ship that was calmed last',()=>{
+  const s=stage({rest:10});s.tick(1);s.cover();const {x}=s.pilot;s.tick(5);
+  const view=standoffView(s.region,s.run,s.pilot);assert.equal(view.line,'Wait for the next call');assert.ok(Math.abs(view.position[0]-x)<1);
 });
 test('an effect moves the meter, and calmed callers are counted',()=>{
   const s=stage();s.tick(10);const meter=s.run.standoff.meter;

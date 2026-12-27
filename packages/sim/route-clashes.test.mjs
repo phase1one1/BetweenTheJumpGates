@@ -60,7 +60,11 @@ test('a mission blocking the border crossing can clear before the pilot leaves',
   assert.equal(world.clash.row,'evacuation-flight');
   assert.ok(waves(world).length>0);
   assert.equal(world.frontierEncounter??null,null);
-  assert.ok(pilot.encounterHail);
+  // The fight may start, but its report waits while the pilot's mission is still at work here (spec 17.12).
+  assert.equal(pilot.encounterHail,undefined);
+  worldRegions.get(world).missionGraph.runs[0].stage='success';
+  step(world);
+  assert.ok(pilot.encounterHail,'an unheard opening comes once the work here is done');
 });
 
 test('a gate arrival sees moving combatants ahead without spawning ships on the pilot or shipping lane',()=>{

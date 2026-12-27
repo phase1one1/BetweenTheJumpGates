@@ -18,7 +18,7 @@ export function routeStatusText(course,pilot,jumping) {
   // Every hop is automatic once a course is set: nothing to confirm.
   const assist=autopilotAssistNote(pilot);
   if(stage.staged)return 'Staged · jumping'+(assist?' · '+assist:'');
-  return 'Flying to the gate to jump · steer to take the helm'+(assist?' · '+assist:'');
+  return (stage.waiting?'Waiting for traffic at the gate':'Flying to the gate to jump')+' · steer to take the helm'+(assist?' · '+assist:'');
 }
 
 // The helm flies assisted while the autopilot holds it, even when the pilot is in drift mode; the pilot's own

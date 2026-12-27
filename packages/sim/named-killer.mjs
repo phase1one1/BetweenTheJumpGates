@@ -31,6 +31,9 @@ export const takeAliveGuard=(ship,world)=>{
   const since=(world?.tick??NaN)-(ship.takeAliveTick??NaN);// a tick clock that starts again after a restart never holds the guard
   return ship.takeAlive===true&&since>=0&&since<TAKE_ALIVE_TICKS;
 };
+// Spawn flag `markGuard`: the fleet's fire counts only while a pilot's mark is on the target (target-designation.mjs). A fleet can't win the battle alone,
+// so the ships that help a mission waste no fire on it until then.
+export const pilotsOnly=ship=>ship.markGuard===true&&!(ship.designatedSeconds>0);
 // Spawn flag `friendGuard`: a ward that the pilot's side cannot hurt. Shots from a player or from a non-hostile mission ship (the wing, the station) pass as deflected,
 // so fire aimed at the fighters on its stern never wears the ward down. Hostile ships still hurt it.
 export const friendlyFire=(ship,world,attackerId)=>{
@@ -40,7 +43,6 @@ export const friendlyFire=(ship,world,attackerId)=>{
   const allied=shooter?.missionEntity===true&&shooter.missionHostile===false;
   // Assigned fire keeps simultaneous fleet actions in their own lanes. Combining the guards reserves a target for scripted resolution.
   if(ship.sectorGuard&&!pilot&&!(allied&&shooter.missionRun===ship.missionRun&&shooter.missionAttackGroup===ship.missionGroup))return true;
-  // Spawn flag `markGuard`: the fleet's fire counts only while a pilot's mark is on the target (target-designation.mjs). A fleet can't win the battle alone.
-  if(ship.markGuard&&!pilot&&!(ship.designatedSeconds>0))return true;
+  if(pilotsOnly(ship)&&!pilot)return true;
   return !!ship.friendGuard&&!!(pilot||allied);
 };

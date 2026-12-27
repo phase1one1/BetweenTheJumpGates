@@ -26,6 +26,8 @@ The "by season" notes, the peoples' speech and the entries for Neroon, Corwin an
 
 ---
 
+- **Name the thing (owner 2026-12-26).** A pilot hears a line once, in a fight, perhaps weeks after the scene it refers to. Say "scan", not "looked at"; "his quarters", not "his door"; "the Shadow ship", not "nothing black"; the ship, place or person by name, not "that one" or "her". A custom or a faith comes with whose it is and what it means. Hint only at what the speaker wants to hide.
+
 ## Ivanova (`ivanova`, 2258-2261)
 
 Voice:

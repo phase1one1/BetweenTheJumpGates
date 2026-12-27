@@ -16,6 +16,8 @@ import {stationEffectView,MAX_LIT_SHIPS} from './station-breakup.mjs';
 import {chargeSchedule,chargesProblem,SILENCE} from './station-charges.mjs';
 import {nodeMusicView} from './node-presentation.mjs';
 import {missionBeatsFor} from './mission-beats.mjs';
+import {readSeconds} from './hail-turns.mjs';
+import {privateFlightWords} from '../../apps/client/private-flight-words.mjs';
 
 const ID='sleeping-in-light',definition=missionDefinitions.find(row=>row.id===ID);
 const everyFriend={'ch1.ionaFate':'free','ch1.ruskHidden':true,'ch2.clinicOpen':true,'ch4.colony':'warned','ch5.convoy':'clean'};
@@ -33,9 +35,32 @@ function undock(replay,position){Object.assign(replay.pilot,{docked:false,portId
 function flyToRow(c){
   const replay=prepareApartFlight(c.region,c.pilot,ID,missionDefinitions);assert.ok(replay.ok,replay.reason);
   assert.ok(choose(replay,'come'));assert.ok(choose(replay,'there'));assert.equal(current(replay).node,'row');
-  undock(replay,rowPlaces.own);run(replay,5,()=>current(replay).node==='shuttle');assert.equal(current(replay).node,'shuttle');
+  undock(replay,rowPlaces.own);run(replay,150,()=>current(replay).node==='shuttle');assert.equal(current(replay).node,'shuttle');
   return replay;
 }
+
+test('the friends in the line speak one after the other, each when the one before has been read, and nobody is cut',()=>{
+  const c=live({flags:everyFriend}),replay=prepareApartFlight(c.region,c.pilot,ID,missionDefinitions),heard=[];
+  choose(replay,'come');choose(replay,'there');undock(replay,rowPlaces.own);
+  for(let t=0;t<150&&current(replay).node!=='shuttle';t+=.25){
+    run(replay,.25);
+    for(const {id,text} of current(replay).hailEvents??[])if(!heard.some(line=>line.id===id))heard.push({id,text,at:t});
+    if(t===1)Object.assign(replay.pilot,{x:replay.pilot.x+1500});// drifting on loses nobody
+  }
+  assert.equal(current(replay).node,'shuttle');assert.deepEqual(heard.map(line=>line.id).filter(id=>/survey/.test(id)),[],'the survey boat says nothing');assert.equal(heard.length,5);
+  for(const [i,line] of heard.entries())if(i)assert.ok(line.at-heard[i-1].at>=readSeconds(heard[i-1].text)-.26,line.id+' came over '+heard[i-1].id);
+  assert.ok(150>heard.at(-1).at+readSeconds(heard.at(-1).text));
+});
+
+test('Kel’Rosh comes when he and his people were saved, by a warning or by Sheridan’s list, and says which',()=>{
+  for(const [colony,line] of [['warned',/You warned us/],['relayed',/You warned us/],['drill',/You warned us/],['listed',/found a bunk/],['silent',null],['jammed',null],['paying',null]]){
+    const c=live({flags:{...everyFriend,'ch4.colony':colony}}),replay=prepareApartFlight(c.region,c.pilot,ID,missionDefinitions),lines=new Set();
+    choose(replay,'come');choose(replay,'there');undock(replay,rowPlaces.own);
+    run(replay,150,()=>{for(const hail of current(replay).hailEvents??[])if(hail.speaker==='Kel’Rosh')lines.add(hail.text);return current(replay).node==='shuttle';});
+    assert.equal(findMissionEntities(replay.region,current(replay),'mine').length,line?1:0,colony);
+    assert.equal(lines.size,line?1:0,colony);if(line)assert.match([...lines][0],line,colony);
+  }
+});
 
 test('it is offered only once the campaign is over, from the Journal and never in a venue',()=>{
   const before=live({resolved:[]});
@@ -63,12 +88,15 @@ test('the campaign record tells what came after: marked as seen for a pilot who 
 
 test('the whole flight plays to its end and leaves the live campaign alone',()=>{
   const c=live({flags:everyFriend}),before=JSON.stringify(c.state),credits=c.pilot.account.credits,replay=flyToRow(c);
-  Object.assign(replay.pilot,{x:replay.pilot.x+2500});// drifting off never holds the scene up
+  const place=()=>missionSystemView(replay.region,replay.pilot,missionDefinitions).active.area;assert.ok(place().inside>0);assert.equal(place().label,'Your place in the line');
+  Object.assign(replay.pilot,{x:replay.pilot.x+2500});assert.ok(place().inside<-2000,'the panel says so');// drifting off never holds the scene up
   run(replay,60,()=>current(replay).node==='lamp');assert.equal(current(replay).node,'lamp');
   run(replay,20);assert.equal(current(replay).node,'lamp','the lights wait for the pilot');
   assert.ok(choose(replay,'lights'));assert.equal(current(replay).node,'answer');
   assert.ok([...replay.region.get('epsilon').traffic.values()].every(ship=>ship.missionGroup),'only the mission’s own ships are there');
-  assert.equal(missionSystemView(replay.region,replay.pilot,missionDefinitions).shownYear,2281);
+  const view2281=missionSystemView(replay.region,replay.pilot,missionDefinitions);assert.equal(view2281.shownYear,2281);
+  assert.equal(privateFlightWords({missionSystem:view2281}).leave,'Leave flight','it is flown for the first time, not replayed');
+  assert.equal(privateFlightWords({missionSystem:missionSystemView(c.region,c.pilot,missionDefinitions)}).leave,'Leave replay');
   const world=replay.region.get('epsilon'),view=()=>stationEffectView(replay.region,world,replay.pilot);
   assert.deepEqual(view().runningLights.map(row=>row.id),[replay.pilot.id],'the pilot lights up first');
   run(replay,13);assert.equal(view().runningLights.length,12,'then all eleven ships of the line');

@@ -9,6 +9,7 @@
 // `shroudLock`, default 1.5, 1 to 5). The ship is unmasked while `designatedSeconds>0`, so the existing hold (`holdSeconds`) is the only
 // timer: no run or ship state is added, and the saved `designatedSeconds` is already finite and capped by the designation validator. A lock
 // from any co-op pilot sets that ship state, so it unmasks for everyone. When the hold lapses it is masked again.
+// The effect `{type:'unmask',group}` ends the shroud for good, for a story that shows the ship whether or not a pilot found it.
 // Fleet pull: on a node with a `battle` field, an unmasked shrouded ship of a battle enemy group joins the threats of every friendly mission
 // ship in its system whose group is a battle ally and that already fights (has an attackGroup or defendGroup); it is preferred because it is
 // designated (mission-scenarios.mjs). Nothing changes for ships that are not shrouded.
@@ -33,6 +34,17 @@ export const shroudLockProblem=value=>value===undefined||Number.isFinite(value)&
 export function shroudRow(craft,row){
   if(!shroudMasked(craft))return row;
   return {...row,name:SHROUD_LABEL,status:'Unresolved',shrouded:1,armed:false,weaponName:undefined,motivation:undefined,hullScars:undefined,battleDamage:undefined,aggressor:null};
+}
+
+// The scanner offers a masked ship to the pilot, so the checklist names it: "Optional: uncover the unresolved contact", ticked once a pilot has
+// (`shroudSeen` on the ship, set by the first mark). Null when no such ship is there, or when the step's own objective is about it already
+// (`named`, the groups its objectives act on).
+export function shroudTask(run,world,named){
+  // A step whose own side goal is to resolve that contact says it already.
+  const node=run?.definitionSnapshot?.nodes?.[run.node],goal=node?.optional?.objective.until?.eventFired,told=goal&&node.events?.find(event=>event.id===goal)?.trigger;
+  const groups=node?.designation?.groups?.filter(group=>!named.has(group)&&!(told?.kind==='designated'&&told.group===group)&&run.groups?.[group]?.systemId===world?.systemId);
+  const ship=groups?.length&&world.traffic.find(item=>item.shrouded&&item.missionRun===run.id&&groups.includes(item.missionGroup)&&!item.destroyed&&!item.disabled&&!item.missionDeparted&&!item.inTransit&&item.hull>0);
+  return ship?{id:ship.id,done:!!ship.shroudSeen||!shroudMasked(ship)}:null;
 }
 
 // Unmasked shrouded enemies that a friendly battle ally should turn on (see the header). `ship` is the friendly mission ship.

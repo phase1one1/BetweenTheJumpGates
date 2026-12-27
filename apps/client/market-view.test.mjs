@@ -12,7 +12,7 @@ import {effectivePrices} from '../../packages/sim/war-economy.mjs';
 import {dutyRate,DUTY_SECONDS} from '../../packages/sim/hired-crew.mjs';
 import {marketPlan} from '../../packages/sim/market-plan.mjs';
 import {publicStorageAccount} from '../../packages/sim/bonded-storage-state.mjs';
-import {cargoRows,chooseDestination,holdSummary,loadRows,loadTotals,parseQuantity,rankDestinations,reserveFor,sellEverything,sellRow,spendNote,topCards} from './market-view.mjs';
+import {cargoRows,chooseDestination,holdSummary,loadRows,neededGoods,loadTotals,parseQuantity,rankDestinations,reserveFor,sellEverything,sellRow,spendNote,topCards} from './market-view.mjs';
 import {marketPlanner} from './market-planner.js';
 
 function setup(){
@@ -210,4 +210,14 @@ test('a destination with no room for even one unit says so and the load panel st
   const panel=node('div');
   marketPlanner(panel,{port,pilot,send(){},rows:live,selection:{buyQty:new Map()},ranked:[full],chosen:full,reserve:reserveFor(pilot,full),redraw(){}});
   assert.ok(texts(panel).includes('No room'));
+});
+
+test('goods a running mission asks for stand first, even when they lose money, and only once',()=>{
+  const {pilot,rows,port,intel,routes}=setup(),live=rows('station'),[best]=rankDestinations({pilot,rows:live,port,intel,routes,memo:{}});
+  const plain=loadRows({pilot,rows:live,chosen:best,typed:new Map()});
+  assert.equal(plain.needed.length,0);assert.ok(plain.loses.length,'something loses money there');
+  const id=plain.loses[0].row.id,needed=neededGoods({active:{joined:true,objectives:[{commodityId:id,status:'active'},{commodityId:'other',status:'complete'}]}});
+  assert.deepEqual([...needed],[id]);
+  const list=loadRows({pilot,rows:live,chosen:best,typed:new Map(),needed});
+  assert.deepEqual(list.needed.map(row=>row.row.id),[id]);assert.ok(![...list.pays,...list.loses].some(row=>row.row.id===id));
 });

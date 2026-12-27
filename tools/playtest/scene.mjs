@@ -67,12 +67,19 @@ export function walkUpTo({region,pilotId,definition,way,to}){
     delete run.hailEvents;delete run.beatEvents;return {seen};}
   return {seen,error:error??`the walk went ${seen.join(' → ')} and never came to ${to}`};
 }
+/** Takes a flight that stands apart from the campaign, in the Journal, with the player's hands. Says why when that failed. */
+export async function openApart({seat,definition,random}){
+  const over=Symbol(),pilot=createMissionPlayer('fighter',random,{title:definition.title,apart:true,skims:true});
+  try{await playSession({seat,player:pilot,checks:[],seconds:90,onLook:({truth})=>{if(runOf(truth.region,definition)||pilot.done)throw over;}});}catch(thrown){if(thrown!==over)throw thrown;}
+  return runOf(seat.truth.region,definition)?null:pilot.done??'the Journal did not open that flight';
+}
 const MOST=1500; // seconds of flight from the last berth to the step
 /** Brings the pilot of an open seat to the beginning of `step`. {how, seconds} when it is there, {error} when it could not get there. */
 export async function reachScene({seat,definition,way,step,from=berthBefore(definition,way),random,by,walked=()=>{}}){
+  if(definition.apart){const why=await openApart({seat,definition,random});if(why)return {error:why};}
   const {region,pilotId}=seat.truth,went=walkUpTo({region,pilotId,definition,way,to:from});if(went.error)return {error:went.error};
   walked();
-  const docked=!!locate(region,pilotId).pilots.get(pilotId).docked,pilot=from===step?{step(){}}:Object.assign(createMissionPlayer('fighter',random,{title:definition.title,by,prefer:way.labels}),{accepted:true,launched:!docked});
+  const docked=!!locate(region,pilotId).pilots.get(pilotId).docked,pilot=from===step?{step(){}}:Object.assign(createMissionPlayer('fighter',random,{title:definition.title,by,prefer:way.labels,skims:true}),{accepted:true,launched:!docked});
   const began=seat.time,over=Symbol(),path=[],hopeful=leadingTo(definition,step);let error=null,seen=false,heard='';
   const onLook=({truth,screen})=>{
     const run=runOf(region,definition),node=run?.node;pilot.at=node;pilot.letFail=way.letFail.filter(id=>id!==step);

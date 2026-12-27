@@ -51,6 +51,16 @@ export function choiceCardFacts(choice,standing=[],missionId,account){
   else if(!standing.length&&contactById(choice.remembers))facts.remembers={contactId:choice.remembers,name:contactById(choice.remembers).name,remember:'+'};
   return facts;
 }
+// Who remembers is said evenly within one scene: a person named on one answer is named on every other answer that marks them, also beside a
+// standing change. Otherwise it reads as if only the one answer were remembered.
+export function shareRemembered(actions,choices){
+  const named=new Set(actions.map(action=>action.remembers?.contactId).filter(Boolean));
+  for(const action of actions){
+    if(action.action!=='choose'||action.remembers)continue;
+    const effect=choices.find(choice=>choice.id===action.choiceId)?.effects?.find(row=>row.type==='contact'&&named.has(row.contactId)&&rememberOf(row));
+    if(effect)action.remembers={contactId:effect.contactId,name:contactById(effect.contactId).name,remember:rememberOf(effect)};
+  }
+}
 
 const aggregate=rows=>{
   const totals=new Map();
@@ -132,7 +142,7 @@ export function buildMissionResult({run,definition,credits,items=[],licenses=[],
   if(recordPrize)result.recordPrize=true;// the chapter's unique is handed over on the campaign record
   if(contractLevel&&contractLevel.from!==contractLevel.to)result.contractLevel={from:contractLevel.from,to:contractLevel.to};
   // Contract ships that broke off and reached the jumpgate (npc-engagement.mjs): shown on the result screen like any other effect line.
-  const escapedLine=run.escaped?(run.escapedLeader?'The marked leader escaped. ':'')+run.escaped+(run.escaped===1?' marked ship escaped.':' marked ships escaped.'):'';
+  const escapedLine=run.escaped===1?(run.escapedLeader?'Their leader escaped.':'1 marked ship escaped.'):run.escaped?run.escaped+' marked ships escaped'+(run.escapedLeader?', their leader among them.':'.'):'';
   // Side goals have their own block. A result stored before kept them as effect lines, which the result screen still reads.
   const optional=(run.history??[]).filter(row=>row.optional).map(row=>({label:row.optional.label,done:row.optional.status==='complete'}));
   if(optional.length)result.optional=optional;

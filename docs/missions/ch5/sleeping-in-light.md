@@ -25,7 +25,7 @@ Somebody kept a place for you. You go, you take it, and you do one small thing a
 | `summons` | A Ranger hands over a card from Ivanova | None |
 | `dock` | Zack meets them in an empty bay, and asks one favour | None |
 | `row` | Undocks and flies between two rows of ships to the open place. Each guest speaks once, as the pilot passes | None |
-| `shuttle` | Holds position while the last shuttle goes by. Zack explains the spaces; Ivanova gives one order | None. 32 s |
+| `shuttle` | Holds position while the last shuttle goes by. Zack explains the spaces; Ivanova gives one order, and a shot of 7 s shows her shuttle between the rows with the station behind it | None. 32 s. From here to the end a marker stands on the pilot’s place, and the panel says when they drift off it; nothing depends on it |
 | `lamp` | Presses one button: running lights on. It waits for the pilot | None |
 | `answer` | The row answers, ship by ship, nearest first | None. 14 s |
 | `dark` | The windows go out along the station and it stops turning. After a moment of silence, charges run round each cut and along the hull, and the sections part one by one; one heavy charge ends it. In the quiet Delenn says thank you, and the rows turn for home, a few at a time. The pilot has nothing to do: the HUD is gone and the view holds the station | None. 77 s |
@@ -37,7 +37,7 @@ Somebody kept a place for you. You go, you take it, and you do one small thing a
 | Quiet Ash, Iona Vale | `ch1.ionaFate` is `free` | an empty place |
 | Tomas Rusk's tug | `ch1.ruskHidden` is true | an empty place |
 | Clinic ship | `ch2.clinicOpen` is true | an empty place |
-| Kel'Rosh's ore barge | `ch4.colony` is `warned`, `relayed` or `drill` | an empty place |
+| Kel'Rosh's ore barge | `ch4.colony` is `warned`, `relayed`, `drill` or `listed` (then he speaks of the bunks, not of a warning) | an empty place |
 | Green Ninth | `ch5.convoy` is `clean` or `close` | an empty place |
 | Survey boat Second Reading, the Ranger's White Star, an Earth destroyer, a Narn cruiser, a Drazi Sun-hawk, a Centauri warship | always | |
 

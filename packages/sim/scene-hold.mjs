@@ -5,7 +5,9 @@
 //     (trainingResponse). That covers faction war, fleet ops, patrols, ambushes and bounty hunters without a hook in each.
 // The one exception is the mission side's deliberate help (assistMissionSide): a navy ship whose npcTarget is its assistTarget keeps it.
 // The held set is derived every tick by mission-scene-hold.mjs and kept off the save (a WeakMap per world). This module imports nothing.
-const holds=new WeakMap();// world -> {pilots:Set<pilotId>, ships:Set<shipId>}
+// A story shot marked `shelter` holds the pilots who watch it as well, and nothing hurts them until it ends: `sheltered` (combat-strike.mjs applyHit).
+const holds=new WeakMap();// world -> {pilots:Set<pilotId>, ships:Set<shipId>, sheltered:Set<pilotId>}
+export const pilotSheltered=(world,pilot)=>Boolean(world && pilot?.account && holds.get(world)?.sheltered?.has(pilot.id));
 export const setSceneHold=(world,hold)=>{if(hold)holds.set(world,hold);else holds.delete(world);};
 export const sceneHold=world=>holds.get(world);
 export const pilotHeld=(world,pilot)=>Boolean(pilot && holds.get(world)?.pilots.has(pilot.id));

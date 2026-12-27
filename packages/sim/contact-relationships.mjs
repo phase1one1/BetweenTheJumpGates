@@ -96,9 +96,9 @@ export function contactEndorsement(account,id,graph={}){
   const {id:offerId,kind,label,systemId,portId,faction,factionLabel,minStanding,issuerAuthority,vendor,level}=program.endorsement;
   const row={id:offerId,kind,label,contactId,systemId,portId};
   const withState=(state,reason)=>({...row,state,reason});
-  if(kind==='license'&&(account.missionLicenses?.[vendor]??0)>=level)return withState('owned','You already hold this license.');
+  if(kind==='license'&&(account.missionLicenses?.[vendor]??0)>=level)return withState('owned','You already hold this licence.');
   if(graph.year!==undefined&&!contactAvailable(contactId,graph.year))return withState('unavailable','This contact is unavailable in the current year.');
-  if(issuerAuthority&&resolveSystemAuthority(systemId,graph).authorityFaction!==issuerAuthority)return withState('unavailable','The local dealer cannot issue this license under the current authority.');
+  if(issuerAuthority&&resolveSystemAuthority(systemId,graph).authorityFaction!==issuerAuthority)return withState('unavailable','The local dealer cannot issue this licence under the current authority.');
   if((account.localHeat?.[systemId]??0)>=2)return withState('unavailable','Local warrant: dealer services suspended.');
   if(confidenceOf(account,contactId)<45)return withState('requirements','Reach Trusted with '+contactById(contactId).name+'.');
   if((account.missionStanding?.[faction]??0)<minStanding)return withState('requirements',`Reach ${factionLabel} standing ${minStanding}.`);

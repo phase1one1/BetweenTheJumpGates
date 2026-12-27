@@ -15,7 +15,7 @@ export function clockView(row,charges,traffic){
   if(!row||!Number.isFinite(row.timeLeft)||!['active',undefined].includes(row.status))return null;
   if(row.timerHeld)return {text:'Time limit '+clockText(row.timeLeft)+' · starts when you '+(row.timerStarts==='flight'?'lift off':'arrive'),warning:false};
   const platforms=chargingPlatforms(row.runId,charges,traffic);
-  if(platforms.length)return {text:'Grid fires in '+clockText(row.timeLeft),warning:row.timeLeft<=CLOCK_WARNING_SECONDS,platforms};
+  if(platforms.length)return {text:(row.clockLabel??'Grid fires in')+' '+clockText(row.timeLeft),warning:row.timeLeft<=CLOCK_WARNING_SECONDS,platforms};
   return {text:(row.clockLabel??'Time left')+' '+clockText(row.timeLeft),warning:row.timeLeft<=CLOCK_WARNING_SECONDS};
 }
 
@@ -72,15 +72,25 @@ const optionalRows=row=>row?.objectiveType==='choice'||row?.joined===false?[]:(r
 // The ships an open optional objective is about: the HUD always names their markers in full, on screen and at its edge.
 export const optionalTargets=row=>optionalRows(row).filter(item=>item.status==='active'&&item.targetId).map(item=>item.targetId);
 
+// Where the pilot is in the area a step keeps it in (missionSystem.active.area, packages/sim/mission-area.mjs).
+export function areaView(row){
+  const inside=row?.area?.inside;
+  if(!Number.isFinite(inside)||!['active',undefined].includes(row.status))return null;
+  const place=row.area.label??'the area',away=Math.abs(inside)<1000?Math.abs(inside)+' m':(Math.abs(inside)/1000).toFixed(1)+' km';
+  return inside<0?{text:'Outside '+place+' by '+away+' · go back',warning:true}:{text:'Inside '+place+' by '+away,warning:false};
+}
+
 // One grid gets the dedicated meter. Other objectives and older runs keep their text.
 const gridObjective=rows=>rows.find(item=>item.showProgressOnHud && Number.isFinite(item.grid?.percent) && typeof item.grid.label==='string' && item.grid.label.trim());
 
 export function checklistView(row){
   const rows=hudObjectives(row),meter=gridObjective(rows);
-  const list=rows.filter(item=>item!==meter && (rows.length>1||item.showProgressOnHud||item.showLineOnHud))
+  const list=rows.filter(item=>item!==meter && !item.unlisted && (rows.length>1||item.showProgressOnHud||item.showLineOnHud))
     .map(item=>({done:item.status==='complete',text:item.showProgressOnHud?item.progress:[item.line||item.text,item.showLineOnHud&&item.note].filter(Boolean).join(' · ')}));
   // An optional objective is listed from the moment it opens, with its pay, and stays ticked or struck out until the step ends.
   for(const item of optionalRows(row))list.push({done:item.status==='complete',...(item.status==='failed'&&{lost:true}),text:item.text+(item.credits?' · '+item.credits+' cr':'')});
+  // At the moment of defeat the panel says that there is a second try, and where (the button itself stays in the Journal).
+  if(row?.actions?.some(action=>action.action==='retryStep'&&action.enabled!==false))list.unshift({done:false,note:true,text:'You can try again from the Journal (N)'});
   if(row?.failureReason)list.unshift({failed:true,done:false,text:row.failureReason});
   return list;
 }

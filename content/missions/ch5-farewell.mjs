@@ -12,9 +12,9 @@ const not=test=>({not:test}),both=(...tests)=>({all:tests}),either=(...tests)=>(
 const station=at('epsilon','station');
 
 // ---- The flown farewell -------------------------------------------------------------------------------------------------------------
-// The White Star is an ordinary ward, so she waits for a pilot who falls behind, and everyone with her does too. 7.5 km at 75 m/s: every line is
-// heard before she jumps. Each friend waits beside the lane and falls in as she comes level, to a place of their own. A place nobody comes to stays empty.
-const start=landmarkPoint('epsilon','station',{up:40,along:260}),rendezvous=landmarkPoint('epsilon','gate',{across:7154,up:300,along:-962}),speed=60,realSpeed=75;
+// The White Star is an ordinary ward, so she waits for a pilot who falls behind, and everyone with her does too. 5 km at 75 m/s: every line is
+// heard before she jumps, and no more than two are on the screen together. Each friend waits beside the lane and falls in as she comes level, to a place of their own. A place nobody comes to stays empty.
+const start=landmarkPoint('epsilon','station',{up:40,along:260}),far=landmarkPoint('epsilon','gate',{across:7154,up:300,along:-962}),rendezvous=start.map((v,i)=>Math.round(v+(far[i]-v)*2/3)),speed=60,realSpeed=75;
 const length=Math.hypot(...rendezvous.map((v,i)=>v-start[i])),ahead=rendezvous.map((v,i)=>(v-start[i])/length),flat=Math.hypot(ahead[0],ahead[2]),side=[ahead[2]/flat,0,-ahead[0]/flat];
 const beside=(from,{along=0,across=0,up=0})=>from.map((v,i)=>Math.round(v+ahead[i]*along+side[i]*across+(i===1?up:0)));
 const PULL_AWAY=6;// she needs a few seconds to get up to speed
@@ -26,28 +26,30 @@ const friend=(group,after,place,ship,when,{out=260}={})=>({group,after,when,spaw
 const sawThemOff=either(is('side.tuesday','clear'),is('side.tuesday','read'));
 const convoyHome=not(is('ch5.convoy','lost')),mine=answer=>is('ch4.coopSurvivors',answer);
 const marshFree=both(is('ch5.byron','dossier'),either(is('ch5.quarantine',true),is('ch5.sera','corps')));
-// Most of them fly level with her or ahead, where a pilot who follows her sees them. The near place on the starboard side, behind her, is the pilot's.
+// They fly ahead of her, not far to either side, where a pilot who follows her has them all in view. The near place on the starboard side, behind her, is the pilot's.
 const friends=[
-  friend('mara',12,{along:220,across:-190,up:-20},{hullId:'cargo',name:'Dock tug, Mara Venn',faction:'civilian'}),
-  friend('barge',22,{along:90,across:360,up:-30},{hullId:'bulk-freighter',name:'Ore barge, Kel’Rosh',faction:'narn'},either(mine('full'),mine('half'))),
-  friend('ninth-home',32,{along:70,across:-400,up:-10},{hullId:'bulk-freighter',name:'Green Ninth',faction:'drazi'},convoyHome),
-  friend('ninth-guard',32,{along:70,across:-560,up:-10},{hullId:'sun-hawk',name:'Drazi escort, beside an empty place',faction:'drazi'},is('ch5.convoy','lost')),
-  friend('windows',42,{along:-70,across:560,up:10},{hullId:'bulk-freighter',name:'Common Ground',faction:'narn'},is('ch5.restitution','public')),
-  friend('cousin',42,{along:-70,across:560,up:10},{hullId:'bulk-freighter',name:'Liner Quiet Cousin',faction:'centauri'},is('ch5.restitution','family')),
-  friend('noname',52,{along:-40,across:-240,up:40},{hullId:'cargo',name:'A ship with no name',faction:'civilian'},is('ch5.sera','hidden')),
-  friend('courier',52,{along:-40,across:-240,up:40},{hullId:'psi-starfury',name:'Psi Corps courier',faction:'earth'},is('ch5.sera','corps')),
-  friend('marsh',57,{along:60,across:210,up:50},{hullId:'starfury',name:'Starfury, Daniel Marsh',faction:'civilian'},marshFree),
-  friend('clinic',62,{along:-160,across:-560,up:20},{hullId:'cargo',name:'Clinic ship, Ha’Rin',faction:'narn'},is('ch4.longNight','council')),
-  friend('seven-home',70,{along:-260,across:0,up:90},{hullId:'white-star',name:'White Star Seven',faction:'minbari'},not(is('ch5.standoff','fired')),{out:420})];
+  friend('mara',6,{along:260,across:-150,up:-20},{hullId:'cargo',name:'Dock tug, Mara Venn',faction:'civilian'}),
+  friend('barge',11,{along:230,across:270,up:-40},{hullId:'bulk-freighter',name:'Ore barge, Kel’Rosh',faction:'narn'},either(mine('full'),mine('half'))),
+  friend('ninth-home',18,{along:320,across:-310,up:10},{hullId:'bulk-freighter',name:'Green Ninth',faction:'drazi'},convoyHome),
+  friend('ninth-guard',18,{along:320,across:-430,up:10},{hullId:'sun-hawk',name:'Drazi escort, beside an empty place',faction:'drazi'},is('ch5.convoy','lost')),
+  friend('windows',23,{along:330,across:450,up:20},{hullId:'bulk-freighter',name:'Common Ground',faction:'narn'},is('ch5.restitution','public')),
+  friend('cousin',23,{along:330,across:450,up:20},{hullId:'bulk-freighter',name:'Liner Quiet Cousin',faction:'centauri'},is('ch5.restitution','family')),
+  friend('noname',28,{along:110,across:-180,up:50},{hullId:'cargo',name:'A ship with no name',faction:'civilian'},is('ch5.sera','hidden')),
+  friend('courier',28,{along:110,across:-180,up:50},{hullId:'psi-starfury',name:'Psi Corps courier',faction:'earth'},is('ch5.sera','corps')),
+  friend('marsh',34,{along:120,across:150,up:60},{hullId:'starfury',name:'Starfury, Daniel Marsh',faction:'civilian'},marshFree),
+  friend('clinic',39,{along:170,across:-450,up:30},{hullId:'cargo',name:'Clinic ship, Ha’Rin',faction:'narn'},is('ch4.longNight','council')),
+  friend('seven-home',44,{along:200,across:0,up:130},{hullId:'white-star',name:'White Star Seven',faction:'minbari'},not(is('ch5.standoff','fired')),{out:420})];
 const spawnOf=group=>friends.find(row=>row.group===group);
 // A line a friend says as their ship leaves the side of the lane.
 const joins=(group,speaker,text,extra={})=>{
   const {after,when}=spawnOf(group);
   return {...timed(extra.id??group,after,'epsilon',speaker,text,[{type:'release',groups:[group]}]),trigger:{kind:'elapsed',since:'flight'},...((extra.when??when)&&{when:extra.when??when})};
 };
-const says=(id,after,speaker,text)=>({...timed(id,after,'epsilon',speaker,text),trigger:{kind:'elapsed',since:'flight'}});
+const says=(id,after,speaker,text,extra={})=>({...timed(id,after,'epsilon',speaker,text),...extra,trigger:{kind:'elapsed',since:'flight'}});
+// Everyone at once, on Sheridan's word: from ahead, with the station behind them. The four groups named span the whole company, whoever came.
+const company={beat:{camera:'frame',focus:'whitestar',with:['ninth-home','ninth-guard','windows','cousin'],from:'front',withPilot:true,seconds:7,line:null}};
 const farewellLines=[
-  says('cleared',2,'Captain Lochley, Babylon 5 command','White Star, you are cleared. All other traffic will hold. If you were planning to cross that lane today, plan something else.'),
+  says('cleared',1,'Captain Lochley, Babylon 5 command','White Star, you are cleared. All other traffic will hold. If you were planning to cross that lane today, plan something else.'),
   joins('mara','Mara Venn, dock tug','Five years on that dock and I’ve never been outside. Don’t make a thing of it, Captain.'),
   joins('barge','Kel’Rosh, ore barge','You got every one of us away from Ventari, Captain, and all of us are here. We are heavy and slow. Do not wait for us. We will arrive.',{id:'barge-full',when:mine('full')}),
   joins('barge','Kel’Rosh, ore barge','Not all of us got away from Ventari, Captain. We have brought the names of the others. They would have wished to see this.',{id:'barge-half',when:mine('half')}),
@@ -60,9 +62,9 @@ const farewellLines=[
   joins('marsh','A plain Starfury','Daniel Marsh. The Corps called me Black Omega Three. My real name was on that crystal you carried for Byron. I called my mother.'),
   joins('clinic','Ha’Rin, clinic ship','You gave our council the list of everyone in the labour camps. Eleven of them were ours. We found them, and they are aboard. They asked to be.'),
   joins('seven-home','White Star Seven','White Star Seven. All hands present.'),
-  says('job',78,'Sheridan, White Star channel','I spent four years thinking my job was to win wars. Look at all those ships, Captain. They came out here just to say goodbye. This is what we did it for.'),
-  says('found',86,'Delenn, White Star channel','You will expect a word from me, Captain, and Minbari has none for this. We say only where we may be found. I shall be on Minbar.'),
-  says('forming',94,'Lennier, White Star bridge','The jump point is forming. This ship has no captain, so the President commands her. We will take him the rest of the way. … Safely. Please stand clear.')];
+  says('job',48,'Sheridan, White Star channel','I spent four years thinking my job was to win wars. Look at all those ships, Captain. They came out here just to say goodbye. This is what we did it for.',company),
+  says('found',55,'Delenn, White Star channel','You will expect a word from me, Captain, and Minbari has none for this. We say only where we may be found. I shall be on Minbar.'),
+  says('forming',61,'Lennier, White Star bridge','The jump point is forming. This ship has no captain, so the President commands her. We will take him the rest of the way. … Safely. Please stand clear.')];
 
 // ---- Delenn's slate -----------------------------------------------------------------------------------------------------------------
 // One page, in one order. What it says about a person who is lost must agree with the campaign record (packages/sim/campaign-record.mjs).
@@ -122,8 +124,9 @@ export const slatePage={id:'delenns-slate',title:'Delenn’s slate',header:'In a
 // Four pilots read this card: one Delenn can still give a White Star, one who has a White Star already, one she has closed it to (closed on the
 // first card, by its `requirement`), and any of them can take the order instead. The choice ids and the flag are the same on both cards.
 export const cruiserOrder={type:'grant',order:{hulls:cruiserHulls,maxValueCr:7200,change:true}};
-// Three Uniques that go where any ship has room for them, 1,074 cr together, and the rest of the order's 7,200 cr in money.
-export const rangerFittings={type:'grant',outfits:['listeningArray','gimbalJets','regimePlating'].map(outfit=>({outfit,grade:'Unique'}))};
+// Three Uniques that go where any ship has room for them, 1,074 cr together, and the rest of the order's 7,200 cr in money. A pilot who already
+// owns one of them gets one they lack.
+export const rangerFittings={type:'grant',outfits:['listeningArray','gimbalJets','regimePlating'].map(outfit=>({outfit,grade:'Unique',ifOwned:['focus','capacitor','regulator']}))};
 const rangerUpkeep={type:'credits',amount:6100};
 const papers='Mara Venn: “Two sets of papers came for you. One’s sealed, Minbari wax. The other’s an order for a warship, already paid, and I’ve read it twice to be sure it’s yours.” She doesn’t push either one. “I’ve been at this desk since before your first report. Pick one. I’ve got a queue.”';
 const want={id:'want',label:'“What I want.” An order for 7,200 cr',pull:'ambition',consequence:'One cruiser at any navy’s yard, up to 7,200 cr. You keep the change. Nobody will ask for you.',
@@ -134,10 +137,10 @@ const forward={title:'Two sets of papers',at:station,departLine:old.forward.depa
 export const coda={
   departures:{...old.departures,
     // G’Kar leaves in He Left on Tuesday, which stays open until 5.6 is resolved: he is at his table unless the pilot has seen him off.
-    text:rewrite(rewrite(rewrite(old.departures.text,'G’Kar’s table at the café has a book on it and nobody at it. He left on Tuesday, with Lyta. On the screen above it the Declaration recording loops,','On the café screen the Declaration recording loops,'),'The station is emptying of people you know.','Since Centauri Prime, the station is emptying of people you know.'),
+    text:rewrite(rewrite(rewrite(old.departures.text,'G’Kar’s table at the café has a book on it and nobody at it. He left on Tuesday, with Lyta. On the screen above it the Declaration recording loops,','On the café screen the Declaration recording loops,'),'The station is emptying of people you know.','Months after Centauri Prime, the station is emptying of people you know.'),
       '“Earth’s offered me xenobiology. A whole department. Me, behind a desk.” He shakes his head. “I said yes before I could talk myself out of it.”',
       '“Earth’s offered me xenobiology. Dr. Hobbes has Medlab now. I showed her where everything is. She showed me where I’d left everything.”'),
-    voices:[{speaker:'G’Kar, at his table',text:'Captain. Before you go up. I am leaving the station too, and I would like to ask you something.',when:not(sawThemOff)},
+    voices:[{speaker:'G’Kar, at his table',text:'Captain. Before you go up. I am leaving the station too, and I would like to ask you something. I shall be at my table in the Zócalo until the President has gone. After that, I am afraid, it will only be a table.',when:not(either(sawThemOff,is('side.tuesday','asked')))},
       {speaker:'The café',text:'G’Kar’s table has a book on it and nobody at it. He left on Tuesday, with Lyta. You saw them as far as the gate.',when:sawThemOff},...old.departures.voices,
       {speaker:'Garibaldi',text:'You told Sheridan I was drinking. I hated you for about a month. … Thanks.',when:is('ch5.flask','told')},
       {speaker:'Garibaldi',text:'Lise says no more secrets. So I told her about the drinking, and the five hundred I paid you to keep quiet. That was a long night.',when:is('ch5.flask','kept')}]},
@@ -156,6 +159,7 @@ export const coda={
       // Nobody came out of the mine: their place stays empty, and a lamp hangs where they would have waited.
       {type:'spawn',group:'lamp',systemId:'epsilon',position:spawnOf('barge').spawn.position,ships:[{hullId:'cargo-crate',name:'A lamp, for Kel’Rosh’s people',role:'set-piece',invulnerable:true,faction:'narn'}],hostile:false,hold:true,formation:'loose',when:mine('none')}],
     events:farewellLines,
+    nameTags:friends.map(row=>row.group),
     objective:{type:'escort',group:'whitestar',systemId:'epsilon',destination:rendezvous,radius:200,minSurvivors:1},
     onSuccess:'crossing'
   },

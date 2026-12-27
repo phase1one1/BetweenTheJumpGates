@@ -28,12 +28,15 @@ function prizeBulletin(world) {
   return {source,headline:'Prize sighted · '+ship.name,body:'Freighters report a raider carrying sealed cargo. After departure, open Flight law & boarding and plot the intercept. Damaging its hull may knock out the drive.'};
 }
 
+// A battle over Babylon 5: a live mission's hostile ships are in its space. Flight control does not call the approach routine then.
+const contested=world=>!!world?.traffic?.some(ship=>ship.missionRun&&ship.hostile&&!ship.destroyed&&!ship.disabled&&ship.hull>0&&!ship.missionDeparted);
+
 // Build a docked pilot's edition from routes already admitted for this seat.
 export function landingNews(region,world,state) {
   const items=[];
   const event=region.get('epsilon')?.objective;
   const report=copy.wire[event?.stage==='complete'?event.choice:'open'] || copy.wire.open;
-  items.push({source:'Epsilon flight control',...report});
+  if(report!==copy.wire.open||!contested(region.get('epsilon')))items.push({source:'Epsilon flight control',...report});
   const local=copy.local[world.systemId];
   const current=currentCampaignDispatch(region,world.systemId);
   if(current)items.push({source:current.speaker,headline:current.headline,body:current.text});

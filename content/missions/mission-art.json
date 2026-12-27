@@ -45,10 +45,18 @@
     }
   },
   "scenes": {
+    "ch2-twilight": {"fall": "ch2-twilight/outcome-fall.webp", "fallAfter": "ch2-twilight/outcome-fall.webp", "fallLost": "ch2-twilight/outcome-fall.webp"},
+    "ch1-mind-war": {"ramp": "ch1-mind-war/scene-ramp.webp"},
     "ch4-long-night": {"councilEnd": "ch4-long-night/scene-councilend.webp"},
+    "ch5-fall": {"crowning": "ch5-fall/scene-crowning.webp"},
     "ch5-movements": {"fall": "ch5-movements/scene-fall.webp"},
+    "ch5-ragged-edge": {"button": "ch5-ragged-edge/scene-hand.webp"},
+    "ch5-tragedy": {"runaway": "ch5-tragedy/scene-ramp.webp", "cadet": "ch5-tragedy/scene-ramp.webp"},
     "ch5-veil": {"ramp": "ch5-veil/scene-ramp.webp", "stair": "ch5-veil/scene-ramp.webp"},
-    "side-foundry": {"price": "side-foundry/scene-price.webp"}
+    "side-foundry": {"price": "side-foundry/scene-price.webp"},
+    "side-raider-yard": {"chair": "side-raider-yard/scene-chair.webp"},
+    "side-kindness": {"gift": "side-kindness/outcome-family.webp", "giftShot": "side-kindness/outcome-family.webp"},
+    "side-remembrance": {"night": "side-remembrance/scene-night.webp"}
   },
   "missions": {
     "ch1-firing-line": {
@@ -209,7 +217,7 @@
         },
         {
           "id": "chose",
-          "terminal": "away/tellNella",
+          "terminal": "answer/signOff",
           "chose": [
             "sera/fled"
           ],
@@ -226,7 +234,7 @@
       "outcomes": [
         {
           "id": "farewell",
-          "terminal": "settle/farewell",
+          "terminal": ["settle/farewell", "claimed/farewell"],
           "file": "side-body/outcome-farewell.webp"
         }
       ],
@@ -577,7 +585,7 @@
     },
     "side-mars-air": {
       "chapter": 4,
-      "brief": "side-proxima/brief.webp",
+      "brief": "side-mars-air/brief.webp",
       "outcomes": [
         {
           "id": "air",
@@ -674,12 +682,12 @@
     },
     "side-quiet-road": {
       "chapter": 3,
-      "brief": "ranger-quiet-cargo/brief.webp",
+      "brief": "side-quiet-road/brief.webp",
       "outcomes": [
         {
           "id": "away",
           "terminal": "told/done",
-          "file": "ch1-mind-war/outcome-free.webp"
+          "file": "side-quiet-road/outcome-away.webp"
         }
       ],
       "failures": {
@@ -688,12 +696,12 @@
     },
     "side-raider-yard": {
       "chapter": 1,
-      "brief": "ch1-firing-line/brief.webp",
+      "brief": null,
       "outcomes": [
         {
           "id": "home",
           "terminal": ["chair/patrol", "chair/sold"],
-          "file": "side-foundry/outcome-posted.webp"
+          "file": "side-raider-yard/scene-chair.webp"
         }
       ],
       "failures": {
@@ -849,7 +857,7 @@
           "chose": [
             "list/rite"
           ],
-          "file": "side-remembrance/outcome-rite.webp"
+          "file": "side-remembrance/scene-night.webp"
         },
         {
           "id": "sold",
@@ -929,7 +937,7 @@
       "outcomes": [
         {
           "id": "office",
-          "terminal": "office/leave",
+          "terminal": ["answer/name","answer/keep"],
           "file": "convoy-valens-ledger/outcome-office.webp"
         }
       ],

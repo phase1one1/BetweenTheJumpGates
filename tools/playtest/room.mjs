@@ -1,6 +1,7 @@
 // The real server room (apps/server/main.mjs) in this process: no sockets, no save, no clock of its own.
 // A pilot is only ever moved by what its client sends. The harness never writes to the world.
 import crypto from 'node:crypto';
+import {existsSync} from 'node:fs';
 import {syncBuiltinESMExports} from 'node:module';
 import {randomFrom} from './session.mjs';
 
@@ -31,19 +32,30 @@ export async function openRoom({seed=1,clock,save}){
   let stored=typeof save==='string'?save:null;
   const saves=save?await import('../../apps/server/sortie-save.mjs'):undefined;
   const campaign=save?saves.openStorageCampaign('playtest',{saved:stored?JSON.parse(stored):undefined,write:text=>{stored=text;}}):undefined;
-  const Room=createFlightRoom(null,null,campaign,saves,createArrivalPasses(),'playtest-'+seed,undefined,undefined,env);
-  const room=Object.create(Room.prototype),handlers=new Map(),errors=[];
-  let step,frame=0;
-  // Colyseus keeps these behind getters that need a live server.
-  for(const name of ['patchRate','roomId','clients','clock'])Object.defineProperty(room,name,{value:undefined,writable:true,configurable:true});
-  Object.assign(room,{clients:[],onMessage:(type,run)=>handlers.set(type,run),setFixedTimestep:run=>{step=run;},broadcast(type,message){for(const client of this.clients)client.send(type,message);}});
-  room.setup();
-  const {region}=room;
-  let stream=seed*7919;
-  seedSimRandom(region,stream);
-  for(const world of region.values())seedSimRandom(world,++stream);
-  region.measureFocus=true; // systems nobody is near run once a second below, not thirty times
-  return {region,errors,
+  const errors=[],arrivals=createArrivalPasses();let frame=0,stream=seed*7919,away=null,flown=null;
+  /** One room: {room, handlers, step}. */
+  const made=Room=>{
+    const room=Object.create(Room.prototype),handlers=new Map(),row={room,handlers,step:null};
+    // Colyseus keeps these behind getters that need a live server.
+    for(const name of ['patchRate','roomId','clients','clock'])Object.defineProperty(room,name,{value:undefined,writable:true,configurable:true});
+    Object.assign(room,{clients:[],onMessage:(type,run)=>handlers.set(type,run),setFixedTimestep:run=>{row.step=run;},broadcast(type,message){for(const client of this.clients)client.send(type,message);}});
+    return row;
+  };
+  const seeded=region=>{
+    seedSimRandom(region,stream);
+    for(const world of region.values())seedSimRandom(world,++stream);
+    region.measureFocus=true; // systems nobody is near run once a second below, not thirty times
+  };
+  // A flight that stands apart from the campaign has a room of its own. The campaign stands still until its pilot is home. An older game has none.
+  const {createFlightDesk}=existsSync(new URL('../../packages/sim/apart-flight.mjs',import.meta.url))?await import('./private-flight.mjs'):{};
+  const desk=createFlightDesk?.({
+    opened(context){away=made(createFlightRoom(null,null,undefined,saves,arrivals,'playtest-'+seed,undefined,undefined,env,desk,true));Object.assign(away.room,{roomId:'apart',replayKey:context.key,replayContexts:new Map()});return 'apart';},
+    closed(row){away=null;flown=row;}});
+  const main=made(createFlightRoom(null,null,campaign,saves,arrivals,'playtest-'+seed,undefined,undefined,env,desk)),{room,handlers}=main,here=()=>away?.room.region?away:main;
+  room.setup();seeded(room.region);
+  return {get region(){return here().room.region;},errors,
+    /** The last private flight that came home: {missionId, status}. */
+    get flown(){return flown;},
     /** The save as it was last stored. A pilot who has left is in it. */
     saved:()=>stored,
     get frame(){return frame;},
@@ -52,11 +64,18 @@ export async function openRoom({seed=1,clock,save}){
       room.clients.push(client);room.onJoin(client,{name,loadoutId});
       return {sessionId:client.sessionId,send:(type,message)=>handlers.get(type)?.(client,message),leave:()=>{room.clients=room.clients.filter(row=>row!==client);room.onLeave?.(client);}};
     },
+    /** Into the room of a private flight, with the word the campaign's room gave for it. The pilot has the same name in both. */
+    join(link,receive){
+      const into=away;if(!into)throw Error('There is no such room.');
+      const client={sessionId:link.sessionId,auth:{key:'apart'},send:receive};
+      into.room.clients.push(client);into.room.onJoin(client);stream+=1000;seeded(into.room.region);
+      return {sessionId:client.sessionId,send:(type,message)=>into.handlers.get(type)?.(client,message),leave:()=>{into.room.clients=[];into.room.onLeave(client);}};
+    },
     /** One server step (1/30 s). `look` asks for a snapshot; the room sends one on even step numbers only. */
     tick(look){
       if(look!==((frame+1)%2===0))frame++;
       frame++;clock.advance(1000/30);
-      step({dt:1/30,tick:frame});
+      const {region}=this;here().step({dt:1/30,tick:frame});
       if(++this.steps%30===0){
         const near=focusSystems(region);
         for(const world of region.values())if(!near.has(world.systemId)){world.tick--;try{tick(world,1);}catch(error){errors.push(error);}}

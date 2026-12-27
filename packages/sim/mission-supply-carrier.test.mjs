@@ -56,6 +56,17 @@ function buy(region,pilot,quantity){
   assert.equal(held(pilot),before+quantity,pilot.account.receipt);
 }
 const model=(region,pilot)=>missionSystemView(region,pilot,authored);
+test('the marker leads to the seller the pilot knows until somebody has the goods, then to the berth that wants them',()=>{
+  const {region,owner,wing}=setup({stock:0}),target=pilot=>{const {systemId,siteId}=model(region,pilot).active;return [systemId,siteId];};
+  owner.account.portIntel={};wing.account.portIntel={};
+  assert.deepEqual(target(owner),['narn','narn-port'],'with no seller known, the berth');
+  owner.account.portIntel={'copper_exchange-port':{}};
+  assert.deepEqual(target(owner),['copper_exchange','copper_exchange-port']);
+  owner.account.commodityCargo={[goods]:3};
+  assert.deepEqual(target(owner),['copper_exchange','copper_exchange-port'],'three of four is not enough');
+  wing.account.commodityCargo={[goods]:4};
+  assert.deepEqual(target(owner),['narn','narn-port'],'the wingmate has them all');
+});
 const count=(region,pilot)=>checklistView(model(region,pilot).active).map(item=>item.text).join();
 test('every step of the clinic run names the next one: buy, load, deliver, go back, collect',()=>{
   const {region,owner,run}=setup({stock:0});
@@ -77,15 +88,15 @@ test('every step of the clinic run names the next one: buy, load, deliver, go ba
   tick();row=model(region,owner).active;
   assert.equal(run.node,'receipt');assert.equal(held(owner),0);
   assert.equal(row.pastFirstStep,true,'the offer’s job sentence stops once the delivery is done');
-  assert.match(row.next,/Delivered: collect 260 cr from Renske Vahl/);assert.match(row.text,/260 cr .* at Mokafa Station/);
+  assert.match(row.next,/Delivered: collect 340 cr from Renske Vahl/);assert.match(row.text,/340 cr .* at Mokafa Station/);
   assert.equal(sceneWaitingText(row),'Report to Renske Vahl at Mokafa Station.');
-  assert.match(docked().text,/Delivered: collect 260 cr from Renske Vahl\. Report to Renske Vahl at Mokafa Station\./);
+  assert.match(docked().text,/Delivered: collect 340 cr from Renske Vahl\. Report to Renske Vahl at Mokafa Station\./);
   assert.equal(docked().clock,null);assert.equal(clockView(row),null,'no limit on the way back');
   assert.equal(owner.account.credits,credits,'nothing is paid at Narn');
   place(region,owner,'copper_exchange','copper_exchange-port');tick();
   assert.equal(model(region,owner).active.scene.here,true);assert.equal(owner.account.credits,credits,'docking alone does not pay: Vahl’s scene does');
   assert.ok(missionOrder(region,owner,{action:'choose',runId:run.id,choiceId:'send',runRevision:run.revision},authored));
-  assert.equal(run.stage,'success');assert.equal(owner.account.credits,credits+260);
+  assert.equal(run.stage,'success');assert.equal(owner.account.credits,credits+340);
 });
 test('a late clinic run says the goods are the pilot’s to sell, and they are',()=>{
   const {region,owner,run}=setup({stock:0});

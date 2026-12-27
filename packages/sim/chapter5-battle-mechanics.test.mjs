@@ -200,7 +200,7 @@ test('tick cost: the real 5.6 line costs at most 1.5x the real 4.3 line per tick
     return median(times);
   };
   const four=real('ch4-darkness-light'),def=structuredClone(four);def.requirements={};def.start='line';bareMission(def);
-  delete def.nodes.muster;delete def.nodes.leg;
+  delete def.nodes.taken;delete def.nodes.muster;delete def.nodes.leg;
   const old=rig(1,def),at=four.nodes.leg.objective.position;Object.assign(old.p,{x:at[0],y:at[1],z:at[2]});
   const oldCost=measure(old),newCost=measure(rigScene('line',1));
   console.log('tick cost, median ms: 4.3 line '+oldCost.toFixed(3)+', 5.6 line '+newCost.toFixed(3)+', ratio '+(newCost/oldCost).toFixed(2));
@@ -209,7 +209,7 @@ test('tick cost: the real 5.6 line costs at most 1.5x the real 4.3 line per tick
 
 test('5.6: the President waits for a pilot who fell behind, and goes down once he has seen her to the corridor',()=>{
   const def=fallDefinition();def.start='descent';
-  def.nodes.descent.enter=[...real('ch5-fall').nodes.approach.enter,...def.nodes.descent.enter.filter(effect=>effect.group!=='dark'&&effect.type!=='ceaseFire')];def.nodes.descent.onFailure='broken';for(const id of ['line','standoff','silence','exchange'])delete def.nodes[id];
+  def.nodes.descent.enter=[...real('ch5-fall').nodes.approach.enter,...def.nodes.descent.enter.filter(effect=>effect.group!=='dark'&&effect.type!=='ceaseFire')];def.nodes.descent.onFailure='broken';for(const id of ['line','sender','standoff','silence','exchange'])delete def.nodes[id];
   const goal=def.nodes.descent.objective.destination,c=rig5(1,def,{systemId:'centauri_prime',at:[goal[0]+9000,goal[1]+2000,goal[2]+9000]});
   const flagship=()=>findMissionEntities(c.region,c.run,'flagship')[0];
   for(let i=0;i<30*90;i++)c.driver.step([[c.p,{}]]);
@@ -217,7 +217,21 @@ test('5.6: the President waits for a pilot who fell behind, and goes down once h
   assert.ok(flagship()&&!flagship().departed,'she is still there');
   // He catches up and flies beside her.
   for(let i=0;i<30*90&&c.run.node==='descent';i++){Object.assign(c.p,{x:flagship().x+300,y:flagship().y+200,z:flagship().z+300});c.driver.step([[c.p,{}]]);}
-  assert.equal(c.run.node,'crowning');
+  assert.equal(c.run.node,'landing');
   for(let i=0;i<30*20;i++)c.driver.step([[c.p,{}]]);
   assert.ok(!flagship()||flagship().departed,'she goes down to the planet');
+  assert.equal(testMissionPredicate({groupExited:{group:'flagship',kind:'dock'}},c.state,c.run),true,'and lands there: she does not jump');
+});
+
+test('5.6: whoever breaks the line before the ship behind it is driven off still sees it, and the peace starts whole',()=>{
+  const r=rigScene('line',4),heard=()=>Object.keys(r.run.eventTimes).map(key=>key.split(':').at(-1));
+  step(r,2);
+  for(let i=0;i<30*120&&r.run.node==='line';i++){for(const ship of ['crewless','raiders','drones','drone-lead','drones2','drones3'].flatMap(group=>ships(r.region,r.run,group)))if(!ship.destroyed)Object.assign(ship,{hull:0,destroyed:true});r.driver.step([[r.p,{}]]);}
+  assert.equal(r.run.node,'sender');assert.ok(!heard().includes('unmasked'));
+  step(r,3);const [ship]=ships(r.region,r.run,'dark');
+  assert.ok(ship&&!shroudMasked(ship)&&alive(ship),'it is there to be seen');assert.ok(heard().includes('shown'),'and Sheridan says what it is');
+  assert.equal(ship.faction,'unknown');
+  let seconds=0;while(r.run.node==='sender'&&seconds++<50)step(r,1);
+  assert.equal(r.run.node,'standoff');assert.ok(seconds<35,'short: '+seconds+' s');assert.ok(ship.missionDeparted,'it got away');
+  step(r,1);assert.ok((r.run.standoff?.meter??0)<50,'the peace starts whole: '+JSON.stringify(r.run.standoff));
 });

@@ -4,6 +4,7 @@ import {crewShip} from './npc-pilots.mjs';
 import {simRandom} from './sim-random.mjs';
 import {MAX_SECURITY} from './local-effects.mjs';
 import {liveMissionTraffic} from './encounter-locations.mjs';
+import {chanceQuiet} from './story-quiet.mjs';
 import {battleTheatre} from './battle-theatres.mjs';
 import {npcShipCount} from './fleet-roster.mjs';
 import {shipBudgetFor} from './traffic-profile.mjs';
@@ -81,7 +82,7 @@ export function advanceRaiders(world, dt, move, random = simRandom(world)) {
   for (const pilot of world.pilots.values()) {
     const centerDistance=Math.hypot(pilot.x,pilot.y,pilot.z);
     if (centerDistance>frontierPatrolRadius) continue;
-    if (pilot.docked || pilot.jump || pilot.trainingRecoverySeconds || Math.abs(pilot.speed)<10) continue;
+    if (pilot.docked || pilot.jump || pilot.trainingRecoverySeconds || Math.abs(pilot.speed)<10 || chanceQuiet(world,pilot)) continue;
     if (world.raiders.some(ship => ship.aggressor === pilot.id)) continue;
     if (world.sites.some(site => ['port','gate'].includes(site.kind)
       && Math.hypot(site.x-pilot.x,site.y-pilot.y,site.z-pilot.z)<site.radius+350)) continue;

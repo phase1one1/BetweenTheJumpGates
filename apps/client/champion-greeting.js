@@ -1,6 +1,6 @@
 import {prizeChampions} from '../../packages/sim/prize-champions.mjs';
 import {trafficSeed} from '../../packages/sim/npc-pilots.mjs';
-import {hostileSide} from './champion-contact.mjs';
+import {flyingFor,hostileSide} from './champion-contact.mjs';
 
 const lines={
   pirate:[
@@ -51,9 +51,10 @@ export function championGreeting(ship){
 
 // Only the displayed captain is acknowledged; other arrivals remain eligible
 // when higher-priority radio traffic and the current greeting have cleared.
-export function nextChampionGreeting(groups,heard){
+// A captain of the navy whose mission this pilot flies keeps the lines for strangers to themselves.
+export function nextChampionGreeting(groups,heard,account){
   for(const contacts of groups)for(const ship of contacts??[]){
-    if(heard.has(ship.id))continue;
+    if(heard.has(ship.id)||flyingFor(account,ship))continue;
     const greeting=championGreeting(ship);
     if(greeting)return {ship,greeting};
   }

@@ -2,7 +2,7 @@
 
 | Field | Design |
 |---|---|
-| Mission | `culture-house`, independent arc, source version 19 |
+| Mission | `culture-house`, independent arc, source version 20 |
 | Setting | From 2261, after `side-body` resolves. Mokafa Station and the receiving office on Babylon 5. |
 | Contact | Varo Senn, Centauri house broker at Mokafa |
 | Direction | The house's cook asks whether a creditor gets her children's contracts too. Varo wants to keep the title. Vir Cotto offers by message to witness each person's copy, if the pilot gave Garibaldi the raider log in 1.1. |
@@ -17,7 +17,8 @@ You decide whose terms the papers carry. A minor house wants its title saved, an
 |---|---|---|
 | `deeds` | Nothing: this step picks the version of the scene with or without Vir. | Passes at once. |
 | `deedsDefault`, `deedsWitness` | At Mokafa, free the workers or set an end date for the debt. | Read at the pilot's pace. |
-| `filing` | Carry the deeds to Babylon 5 and dock. The creditor's agent calls at Mokafa: he has another copy, and a clerk ready to file it. | No attackers and no clock. Losing the deeds leads to `lost`. |
+| `filing` | Carry the deeds to Babylon 5 and dock. | No attackers and no clock. Losing the deeds leads to `lost`. |
+| `filed` | In the receiving office at Babylon 5 the clerk stamps the deeds, and the cook's eldest boy asks whether he can tell his mother. | Read at the pilot's pace. |
 | `acknowledge` | Back at Mokafa, Varo reads the receipt twice. | Read at the pilot's pace. |
 | `lost` | Tell the dependents and the offices that nothing was filed. | Acknowledge at the pilot's pace. |
 
@@ -41,6 +42,7 @@ Both also earn the basic Centauri Prime purchase licence. The options carry no p
     "deedsDefault": {"playerJob": "choice"},
     "deedsWitness": {"playerJob": "choice"},
     "filing": {"playerJob": "deliver", "withPlayer": "success", "maxSeconds": 360, "threatOwner": "none"},
+    "filed": {"playerJob": "dialogue"},
     "acknowledge": {"playerJob": "dialogue"},
     "lost": {"playerJob": "dialogue"}
   }

@@ -6,7 +6,7 @@
 | Year, place | 2260, Epsilon |
 | Contact | Dr. Stephen Franklin (`epsilon/station`, Red Sector, approached in person) |
 | Directors | Franklin, Ivanova (leading the Starfuries), Sheridan, Lt. Corwin (in C&C), Delenn and Ada, the ward nurse |
-| Kind, version | Campaign, version 43 (*Open Hand* reaches the shelter at her own 160 m/s in about 15 s, before weapons free. There she counts as departed, so the battle cannot lose her) |
+| Kind, version | Campaign, version 46 (*Open Hand* reaches the shelter at her own 160 m/s in about 15 s, before weapons free. There she counts as departed, so the battle cannot lose her) |
 
 ## Player fantasy
 
@@ -49,6 +49,7 @@ The defense pays 600 credits on success, plus 150 per eligible pilot if the wing
     "transfer": {"playerJob": "dialogue", "maxSeconds": 60},
     "cutter": {"playerJob": "choice", "maxSeconds": 60},
     "disable": {"playerJob": "disable", "withoutPlayer": "failure", "withPlayer": "success", "firstContactSeconds": [0, 20], "maxDeadAirSeconds": 20, "maxSeconds": 120, "threatOwner": "player"},
+    "secession": {"playerJob": "other", "withoutPlayer": "success", "withPlayer": "success", "maxSeconds": 26},
     "destroy": {"playerJob": "destroy", "withoutPlayer": "failure", "withPlayer": "success", "firstContactSeconds": [0, 20], "maxDeadAirSeconds": 20, "maxSeconds": 120, "threatOwner": "player"},
     "burned": {"playerJob": "dialogue", "maxSeconds": 45},
     "secede": {"playerJob": "intercept", "withoutPlayer": "failure", "withPlayer": "success", "firstContactSeconds": [0, 60], "maxDeadAirSeconds": 30, "maxSeconds": 240, "threatOwner": "shared", "knownGap": "In the December 13 v28 balance trial the skilled Frazi pilot won 1 of 4 node runs, with two pilot deaths and one grid loss. With the extended ranges, the pilot survived both additional runs but lost the grid twice, dealing zero damage to siege ships. The model concentrated on interceptors. In two staged checks with a shield-boosted pilot, destroying the first siege ship at 84 s left 40% grid integrity at relief. These checks isolate targeting. They do not demonstrate a flown win."},
@@ -85,7 +86,7 @@ When the grid falls before relief comes, Ivanova says so, or Corwin once she has
 
 Three Babylon 5 fighters and the defense grid share the battle. Their hits do not count toward the wing’s contribution. A pilot who sits out the fight sees the rescue and fails the defense assignment. Losing a ship costs time while the battle continues.
 
-Earthforce sends one, two and then three destroyers. Gate admission starts each wave’s camera shot. The lead holds fire with its fighters aboard until Sheridan refuses surrender and Ivanova clears the squadrons. Each Omega launches fighters from its bays after clearing the gate, for two, four and three fighters respectively. The lead destroyer bombards Babylon 5 when it has no pilot to engage. All six are standard crews. One of their ships and two in the last wave are labeled Earthforce siege destroyer. The other second-wave ship is the *Roanoke*. They keep firing at the station while the other ships intercept pilots. The grid has 675 integrity.
+Earthforce sends one, two and then three destroyers. Gate admission starts each wave’s camera shot. The lead holds fire with its fighters aboard until Sheridan refuses surrender and Ivanova clears the squadrons. Each Omega launches fighters from its bays after clearing the gate, for two, four and three fighters respectively. The lead destroyer bombards Babylon 5 when it has no pilot to engage. All six are standard crews. One of their ships and two in the last wave are labeled Earthforce siege destroyer. The other second-wave ship is the *Roanoke*. They keep firing at the station while the other ships intercept pilots. The grid has 844 integrity.
 
 **What the pilot does shows (v32).** Omegas have parts that can be shot out (spec 7.1). When the turrets of any of the three siege destroyers go out before relief, an event orders Babylon 5’s batteries onto that ship and Ivanova or Corwin says so. Without it, the grid fires on the lead ship, then on the *Roanoke* from 53 s until the *Churchill* takes her, and never on the last wave. Delenn still arrives at 110 s and ends the battle either way. The node text and Ivanova’s second-wave call state the task; the text names the part key once.
 

@@ -149,7 +149,7 @@ test('2.3 a ship lost on the way home still reaches the sanctuary briefing, with
 test('2.3 a run without the wounded flag (an older save given the new battle) hears exactly the original Na’Kal lines',()=>{
   const battle=chapter.nodes.sanctuaryBattle,eligible=(rows,ids,flags)=>rows.filter(row=>ids.includes(row.id)&&(!row.when||testMissionPredicate(row.when,{flags},{}))).map(row=>row.id);
   for(const [flags,hail,exit] of [[{},'jador','jump-out'],[{'ch2.narnWounded':'aboard'},'jador','jump-out'],[{'ch2.narnWounded':'medlab'},'jador-carried','jump-out-carried']]){
-    assert.deepEqual(eligible(battle.hails,['jador','jador-carried'],flags),[hail]);
+    assert.deepEqual(eligible(battle.events,['jador','jador-carried'],flags),[hail]);
     assert.deepEqual(eligible(battle.events,['jump-out','jump-out-carried'],flags),[exit]);
   }
 });

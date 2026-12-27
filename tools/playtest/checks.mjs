@@ -2,6 +2,7 @@
 // A finding says what the player saw, and carries the last ten screen changes before it.
 import {instructionIn,panelText} from './instruction.mjs';
 import {markRange} from './hands.mjs';
+import {inTransit} from './screen.mjs';
 import {systemNames} from '../../packages/sim/galaxy-sortie.mjs';
 import {portById} from '../../packages/sim/port-services.mjs';
 
@@ -28,7 +29,7 @@ export const markStays=()=>check('mark-stays','A mark you follow stays until you
     look(look){
       const {screen,player,truth,time}=look,following=player.following;
       // A jump under way explains itself.
-      if(screen.view!=='flight'||screen.line('transitNotice')){held=null;return;}
+      if(screen.view!=='flight'||inTransit(screen)){held=null;return;}
       for(const mark of ['battle','mission']){
         const at=screen.marks[mark];
         if(at&&following?.mark===mark){
@@ -99,14 +100,15 @@ export const stepClear=()=>check('step-clear','Each mission step shows what to d
   let since=null;const done=new Set();
   return {look(look){
     const {screen,truth,time}=look,run=truth.state.missionSystem?.active;
-    if(screen.view!=='flight'||!run||['success','failure'].includes(run.status)||screen.line('transitNotice')){since=null;return;}
+    if(screen.view!=='flight'||!run||['success','failure'].includes(run.status)||inTransit(screen)){since=null;return;}
     const key=run.runId+'|'+(run.nodeTitle??run.next);
     if(since?.key!==key){since={key,time};return;}
     if(time-since.time<5||done.has(key))return;
     done.add(key);row.chances++;
     const all=screen.all,job=screen.line('dispatch'),missing=[];
     const waits=['wait','choice'].includes(run.objectiveType),away=run.systemId&&run.systemId!==truth.state.systemId;
-    if(!instructionIn(panelText(screen,[run.title,run.nodeTitle]))&&!instructionIn(run.nodeTitle))missing.push('what to do');
+    // A question is answered with the buttons under it.
+    if(run.objectiveType!=='choice'&&!instructionIn(panelText(screen,[run.title,run.nodeTitle]))&&!instructionIn(run.nodeTitle))missing.push('what to do');
     const names=[systemNames[run.systemId],portById.get(run.siteId)?.name].filter(Boolean);
     if(!waits&&!marked(screen)&&!names.some(name=>all.includes(name)))missing.push('where it is');
     else if(!waits&&!marked(screen)&&(away||run.targetId||run.siteId||run.position))missing.push('a marker for the place it names');
@@ -139,7 +141,7 @@ export const wayBack=()=>check('way-back','After a wrong turn the screen leads b
   return {look(look){
     const {screen,truth,player,time}=look,run=truth.state.missionSystem?.active,strays=player.strays??[];
     if(strays.length>known){known=strays.length;const stray=strays.at(-1);if(run)open={...stray,run:run.runId,title:run.title,until:time+100,flown:0};}
-    if(!open||screen.view!=='flight'||screen.line('transitNotice'))return;
+    if(!open||screen.view!=='flight'||inTransit(screen))return;
     if(run?.runId!==open.run||['success','failure'].includes(run?.status)){open=null;return;} // the job's end has its own words
     const place=[systemNames[run.systemId],portById.get(run.siteId)?.name].filter(Boolean);
     if(marked(screen)||place.some(name=>screen.all.includes(name))||['wait','choice'].includes(run.objectiveType)){open.flown=0;if(time>open.until){row.chances++;open=null;}return;}

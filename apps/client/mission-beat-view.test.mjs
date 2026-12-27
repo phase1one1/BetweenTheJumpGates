@@ -4,20 +4,21 @@ import {createMissionBeatView} from './mission-beat-view.js';
 import {chapterThreeMissions} from '../../content/missions/chapter3.mjs';
 
 function element(){
-  return {append(){},setAttribute(){},remove(){},style:{setProperty(){},removeProperty(){}},
-    classList:{toggle(){},remove(){}}};
+  const classes=new Set();
+  return {append(){},setAttribute(){},remove(){},style:{setProperty(){},removeProperty(){}},classes,
+    classList:{toggle(name,on){on?classes.add(name):classes.delete(name);},remove(...names){for(const name of names)classes.delete(name);}}};
 }
 
 function rig(){
   const state={now:1000,selected:undefined,view:false,ready:false,motion:true,spec:null,switches:[]};
-  let nextFrame;
+  let nextFrame;const body=element(),made=[];state.shown=()=>made.find(node=>node.id==='beatPointer')?.hidden===false;state.classes=body.classes;
   const view=createMissionBeatView({
-    doc:{body:element(),createElement:element},
+    doc:{body,createElement:()=>{const node=element();made.push(node);return node;}},
     now:()=>state.now,
     motionAllowed:()=>state.motion,
     raf:callback=>{nextFrame=callback;return 1;},
     renderer:{
-      setBeatCamera:spec=>{state.spec=spec;},
+      setBeatCamera:spec=>{state.spec=spec;},beatFocusScreen:()=>state.focus,
       targetViewOps:{
         find:ids=>state.ready && ids.includes('capital')?'traffic:capital':undefined,
         selectedKey:()=>state.selected,
@@ -56,8 +57,10 @@ test('adjacent subtitles hold a single shot across a late reply without extendin
   assert.equal(state.spec.weight,1);
   assert.deepEqual(state.switches,[true]);
   view.skip();frame();
-  assert.equal(!!view.view().dialogue,false);
+  assert.equal(view.live(),false);assert.deepEqual(view.view().line,lines[1],'the line is finished while the pilot flies');
   assert.deepEqual(state.switches,[true,false]);
+  view.update([],false);
+  assert.equal(!!view.view().dialogue,false,'a berth or a jump ends the words too');
 });
 
 test('a manual camera release persists across a queued reply on the same subject',()=>{
@@ -148,4 +151,50 @@ test('without camera motion a quiet view is one cut to the watch framing and one
       assert.equal(again.view.live(),false);assert.equal(again.view.lookAvailable(),true);assert.equal(again.state.spec.camera,null);assert.equal(again.state.spec.weight,0);}
     again.state.now+=5100;again.view.update([],true);assert.equal(again.view.lookAvailable(),false);
   }
+});
+
+test('without camera motion the loss of a ship is still shown, as one cut that C gives back',()=>{
+  const {state,view,frame}=rig();state.motion=false;
+  const loss={id:'loss',focus,seconds:8,expiresAt:20000,camera:'impact'};
+  view.update([loss],true);const weights=[];
+  for(let i=0;i<30;i++){frame();weights.push(state.spec.weight);state.now+=100;}
+  assert.deepEqual([...new Set(weights)],[1],'no easing: there at once');
+  view.releaseCamera();frame();assert.equal(state.spec.weight,0,'the view is the pilot’s again');
+  state.now+=100;frame();assert.equal(state.spec.weight,0,'and stays so');
+});
+
+test('a framed shot reaches the camera with its picture and leaves the pilot’s target alone',()=>{
+  const {state,view,frame}=rig();
+  state.ready=true;state.selected='traffic:raider';
+  const shot={id:'framed',focus,seconds:6,expiresAt:9000,camera:'frame',frame:{from:'side'}};
+  view.update([shot],true);state.now=3000;frame();
+  assert.equal(state.spec.camera,'frame');assert.equal(state.spec.cinematic,true);assert.equal(state.spec.id,'framed');assert.deepEqual(state.spec.frame,{from:'side'});
+  assert.equal(state.selected,'traffic:raider');assert.deepEqual(state.switches,[]);
+  state.motion=false;frame();
+  assert.equal(state.spec.camera,null,'no camera work with story shots off');assert.equal(state.spec.weight,0);
+  state.motion=true;view.skip();frame();
+  assert.equal(state.spec.camera,null);assert.equal(state.selected,'traffic:raider');
+});
+
+test('while any shot has the camera the picture is clean, and only a shot with words or a picture of its own takes the clicks too',()=>{
+  const {state,view,frame}=rig();state.ready=true;
+  view.update([{...gate,camera:undefined}],true);state.now=2500;frame();
+  assert.equal(state.classes.has('beat-shot'),true);assert.equal(state.classes.has('beat-cinematic'),false);assert.equal(state.spec.cinematic,true,'the gate sign goes with the panels');
+  state.motion=false;frame();
+  assert.equal(state.classes.has('beat-shot'),false,'story shots off: the camera stays with the pilot, and so do the panels');assert.equal(state.spec.cinematic,false);
+  state.motion=true;frame();view.skip();frame();
+  assert.equal(state.classes.has('beat-shot'),false);
+});
+
+test('the look pointer shows where a ship is that the pilot is not looking at, and never at a berth',()=>{
+  const {state,view,frame}=rig();state.motion=false;
+  const see=(x,y,rest)=>{state.focus={x,y,width:1280,height:720,...rest};frame();return state.shown();};
+  view.update([gate],true);state.now=2500;
+  assert.equal(see(3000,360),true);assert.equal(see(900,360,{behind:true}),true);assert.equal(see(1150,360),true,'on the screen, but off to the side');
+  assert.equal(see(660,330),false,'he is looking at it');
+  state.motion=true;assert.equal(see(1150,360),false,'the view has turned to it');
+  state.motion=false;assert.equal(see(3000,360),true);assert.equal(view.lookAvailable(),true);
+  view.update([gate],false);
+  if(view.view().look)assert.equal(see(3000,360),false,'docked');
+  assert.equal(view.lookAvailable(),false);
 });

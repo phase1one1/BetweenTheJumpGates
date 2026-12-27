@@ -3,7 +3,7 @@
 // receipts through the real mission orders, without the flying. No flag is ever set by hand.
 import {missionDefinitions} from '../../content/missions/index.mjs';
 import {addFittedPilot,loadoutName} from '../../packages/sim/benchmark-loadouts.mjs';
-import {place} from '../../packages/sim/mission-autoplay-support.mjs';
+import {place,prepare} from '../../packages/sim/mission-autoplay-support.mjs';
 import {walkMission} from '../../packages/sim/mission-walk.mjs';
 import {missionSystemView} from '../../packages/sim/mission-system.mjs';
 import {apartLibrary} from '../../packages/sim/apart-flight.mjs';
@@ -34,6 +34,19 @@ export const offersFor=(region,id)=>missionSystemView(region,pilotOf(region,id),
 export const opened=(region,id,wanted)=>offersFor(region,id).some(row=>row.id===wanted&&row.eligible)||apartLibrary(region,pilotOf(region,id),missionDefinitions).some(row=>row.missionId===wanted);
 // “Buy 4 units of Medical supplies (about 180 cr …)”: a person who cannot pay for the errand leaves it for later.
 const costs=definition=>Math.max(0,...[...JSON.stringify(definition.brief??'').matchAll(/about ([\d,]+) cr/g)].map(row=>+row[1].replace(',','')));
+/** The gossip cases that somebody must have solved to be offered this mission: [{id, is}]. The test pilots solve none. */
+export function casesOf(definition){
+  const walk=test=>!test||test.not?[]:test.all?test.all.flatMap(walk):test.any?walk(test.any[0]):test.case?[test.case]:[];
+  return walk(definition.requirements?.when);
+}
+export const sayCase=row=>`the gossip case “${row.id}” is ${row.is} beforehand, not played`;
+/** Whether this pilot can start the mission once its cases are solved. Then they are, set as the game's own tests set them; otherwise nothing changes. */
+function openedByCase(region,id,definition){
+  const cases=casesOf(definition),{account}=pilotOf(region,id);if(!cases.length)return false;
+  const before=structuredClone(account.word),{year}=region.missionGraph;prepare(region,{requirements:{when:{all:cases.map(row=>({case:row}))}}},pilotOf(region,id));region.missionGraph.year=year;
+  if(opened(region,id,definition.id))return true;
+  if(before===undefined)delete account.word;else account.word=before;return false;
+}
 /** What this character does next: the story's first mission, then side work before story work, because the story closes it. Null when the
  * game has nothing more for it. */
 export function nextMission(region,id,character,skip=new Set()){
@@ -42,18 +55,18 @@ export function nextMission(region,id,character,skip=new Set()){
   const open=offersFor(region,id).filter(row=>row.eligible&&!skip.has(row.id)).map(row=>byId.get(row.id)).filter(row=>row&&(row.kind==='campaign'||(row.kind==='compact'?breaks||!/-break$/.test(row.id):sides)));
   return begun&&open.find(row=>row.kind!=='campaign'&&costs(row)<=credits)||(open.find(row=>row.kind==='campaign')??open[0]??null);
 }
-/** Walks one mission as this character. Returns how it ended. */
+/** Walks one mission as this character. Returns how it ended, and whose compact it holds after it. */
 export function walk(region,id,character,definition,{pick=(row,node,choices)=>answerOf(character,row,choices),onStep,lose}={}){
   const pilot=pilotOf(region,id),credits=pilot.account.credits,done=walkMission(region,pilot,definition,{pick,onStep,lose});
   if(done.error)throw Error(`${definition.id} cannot be walked as ${character}: ${done.error}`);
   const run=done.run();let node=run.definitionSnapshot.start;const answers=[];for(const row of run.history){if(row.node)node=row.node;if(row.choice)answers.push(node+'/'+row.choice);}
-  return {mission:definition.id,how:'walked',status:run.stage,answers,credits:pilotOf(region,id).account.credits-credits};
+  return {mission:definition.id,how:'walked',status:run.stage,answers,credits:pilotOf(region,id).account.credits-credits,compact:pilotOf(region,id).account.patrons?.compact??null};
 }
 /** The history of this character up to a mission (not included), or as far as the game lets it go. Throws when that mission never comes. */
 export function walkTo(region,id,character,wanted){
   const story=[],subject=missionDefinitions.find(row=>row.id===wanted);
   for(let i=0;i<80;i++){
-    const next=nextMission(region,id,character,new Set(story.map(row=>row.mission))),open=wanted&&opened(region,id,wanted);
+    const next=nextMission(region,id,character,new Set(story.map(row=>row.mission))),open=wanted&&(opened(region,id,wanted)||openedByCase(region,id,subject));
     // It first does what this character would do before: side work, a compact, the earlier story.
     if(open&&(!next||next.id===wanted||next.kind==='campaign'))return story;
     if(!next)break;
@@ -65,6 +78,9 @@ export function walkTo(region,id,character,wanted){
   if(wanted)throw Object.assign(Error(`${character} is never offered ${wanted}: ${offersFor(region,id).find(row=>row.id===wanted)?.why??'not listed after '+(story.at(-1)?.mission??'the start')}`),{story});
   return story;
 }
+
+/** The compact that a character holds at the end of a history of `walkTo`, as the tests of a mission write it: [{compact:'vorlon'}], or nothing. */
+export const compactOf=story=>{const side=story.findLast(row=>row.compact!==undefined)?.compact;return side?[{compact:side}]:[];};
 
 /** Berths the pilot at the mission's contact in the ship of the chapter, whole and loaded. Buying ships and flying between two jobs are not
  * played: this is the one thing done for the pilot, and the page says so. */

@@ -7,7 +7,7 @@ import '@babylonjs/core/Meshes/instancedMesh.js';
 const staticFleet=new Set(['shadow-vessel','shadow-fighter','vorlon-transport','vorlon-fighter',
   'sharlin','gquan','sun-hawk','shadow-scout','dark-ship','technomage','thunderbolt',
   'dagkar','octurion','hyperion','nova','olympus','tinashi','artemis','tloth','thentus','maximus','torotha','vorchan',
-  'gallery-scout','gallery-breacher','gallery-carrier']);
+  'gallery-scout','gallery-breacher','gallery-carrier','earth-wreck-disc','earth-wreck-hull','earth-wreck-engine']);
 
 // Transparent surfaces require independent depth sorting. Keep those, moving
 // fittings and unsupported devices on the ordinary shared-geometry path.

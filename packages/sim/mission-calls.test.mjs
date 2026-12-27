@@ -6,6 +6,7 @@ import {groupShipNames} from './mission-objective-lines.mjs';
 import {park} from './cover-pilot.mjs';
 import {findMissionEntities} from './mission-scenarios.mjs';
 import {missionNavigationObjective} from './mission-navigation.mjs';
+import {flightInTheWay} from './mission-step-rules.mjs';
 import {deltaGate} from '../../content/missions/no-answer.mjs';
 
 // The two season 5 "calls" missions, flown by the marker with the real controls (calls-flight-support.mjs).
@@ -26,18 +27,23 @@ const longestSilence=(s,node)=>{const at=s.said.filter(row=>row.node===node).map
 test('No Answer: a pilot who stands in front of the guns gets every freighter through; the war starts anyway',()=>{
   const s=atTheGate({flags:{'ch5.flask':'told'}});
   assert.equal(s.trader,'call','standing in front of Red Knife gets the trader through');assert.ok(s.group('fair').every(ship=>ship.missionDeparted));
-  assert.ok(longestSilence(s,'trader')<=20&&longestSilence(s,'call')<=20,'nobody waits in silence for the call');assert.ok(s.heard('running')&&!s.heard('ringing'));
+  assert.ok(longestSilence(s,'trader')<=20&&longestSilence(s,'call')<=20,'nobody waits in silence for the call');assert.ok(s.heard('running')&&!s.heard('ringing'));assert.ok(s.heard('away'),'the trader says that she got away');
   s.step();const marker=s.view(),to=missionNavigationObjective(marker);
   assert.equal(to?.systemId,gate,'the marker is here, not back at Babylon 5');assert.ok(marker.position&&to.siteId?.startsWith('operation-'),'and it is the place in front of the ship that calls');
   assert.equal(marker.placeName,'In front of Drazi warship Red Knife','and the marker says so');
+  assert.match(marker.alert,/peace runs out/,'the step says how it is lost');
   assert.ok(s.until(()=>s.run.node!=='between',230,()=>s.fly())!==null);
-  assert.equal(s.run.node,'crossfire');assert.equal(s.graph.flags['ch5.gate'],'held');
+  assert.equal(s.run.node,'through','once the third is away nobody has to be blocked any more');s.step();assert.match(s.view().instruction,/All three freighters are through/);assert.ok(!s.view().standoff);
+  assert.ok(s.until(()=>s.run.node!=='through',14,()=>s.fly())!==null);
+  assert.equal(s.run.node,'crossfire');s.step();assert.ok(['winter','valerian','stone'].every(group=>s.group(group).every(ship=>ship.missionHold)),'no gun opens before the container has burst');
+  s.until(()=>false,5.2,()=>s.fly());assert.ok(s.group('container').every(ship=>ship.destroyed),'and nobody saw who fired');s.until(()=>s.group('stone').every(ship=>!ship.missionHold),1,()=>s.fly());assert.ok(s.group('stone').every(ship=>!ship.missionHold));assert.equal(s.view().clockLabel,'White Star Five can hold');assert.ok(s.view().timeLeft<=190);assert.equal(s.graph.flags['ch5.gate'],'held');
   assert.ok(s.until(()=>s.run.node!=='crossfire',245,()=>s.fly())!==null);
   assert.ok(s.heard('twelve'),'the second White Star comes for a captain who told');
-  assert.ok(['pods','ninelost'].includes(s.run.node));
+  assert.ok(['pods','ninelost'].includes(s.run.node));const won=s.run.node==='pods',stars=['nine','twelve'].flatMap(group=>s.group(group));
   // The pods wait where they are until the pilot is there, and then both are aboard and no longer outside.
   const out=group=>findMissionEntities(s.region,s.run,group).find(ship=>!ship.missionDeparted),spot=out('centauripod'),berth=[spot.x,spot.y,spot.z];
   s.until(()=>false,3,()=>s.send(s.pilot,{brake:true}));const waits=out('centauripod');assert.ok(waits&&Math.hypot(waits.x-berth[0],waits.y-berth[1],waits.z-berth[2])<20,'they wait');
+  s.until(()=>false,25,()=>s.send(s.pilot,{brake:true}));assert.ok(stars.every(ship=>ship.missionDeparted||ship.destroyed),'the White Stars go home too: '+won+JSON.stringify(stars.map(ship=>[ship.name,ship.disabled,ship.status])));
   assert.ok(s.until(()=>s.run.node==='whose',200,()=>s.fly())!==null,'both pods, at '+s.run.node);assert.ok(!out('drazipod')&&!out('centauripod'),'and nothing is left outside');
   const before={...s.pilot.account.missionStanding};
   s.choose('medlab');place(s.region,s.pilot,'epsilon',{portId:'station'});s.step();assert.equal(s.run.node,'report');s.choose('tell');
@@ -55,7 +61,10 @@ test('No Answer: a pilot who only watches loses the peace early, the freighters 
   assert.ok(s.until(over,120,idle)!==null&&s.run.node==='crossfireEarly');s.until(()=>false,8,idle);
   const from=winners.map(group=>{const [ship]=s.group(group);return [ship.x,ship.y,ship.z];});s.until(()=>false,6,idle);
   // Nor does the fight carry White Star Five away from the pilot who has to save her.
-  s.until(()=>false,30,idle);if(s.run.node==='crossfireEarly'){const [star]=s.group('nine');assert.ok(Math.hypot(star.x-points.middle[0],star.y-points.middle[1],star.z-points.middle[2])<6000,'the fight stays at the gate');}
+  // Her hull falls in steps, so the bar warns the pilot before her engines go.
+  const [five]=s.group('nine'),shares=new Set();s.until(()=>s.heard('engines')||s.run.node!=='crossfireEarly',160,()=>{shares.add(Math.floor(five.hull/five.maxHull*10));idle();});
+  assert.ok([...shares].some(share=>share>=7&&share<9)&&[...shares].some(share=>share>=4&&share<7),'she suffers in sight: '+[...shares]);
+  s.until(()=>false,2,idle);if(s.run.node==='crossfireEarly'){const [star]=s.group('nine');assert.ok(Math.hypot(star.x-points.middle[0],star.y-points.middle[1],star.z-points.middle[2])<6000,'the fight stays at the gate');}
   winners.forEach((group,i)=>{const [ship]=s.group(group);assert.ok(Math.hypot(ship.x-from[i][0],ship.y-from[i][1],ship.z-from[i][2])>100,group+' keeps moving');});
   assert.ok(s.until(()=>s.run.node!=='crossfireEarly',245,idle)!==null);
   assert.ok(s.heard('third-burns'));assert.ok(s.heard('nobody')&&!s.heard('twelve'));
@@ -109,4 +118,20 @@ test('a ship that alternative steps can spawn is one ship in the orders, and a j
   assert.equal(groupShipNames(definitions.find(row=>row.id==='side-tuesday'),'survey'),'Survey ship Open Question');
   const wing=(join)=>({enter:[{type:'spawn',group:'wing',join,ships:[{name:'Frazi',count:2}]}]});
   assert.equal(groupShipNames({nodes:{a:wing(),b:wing(),c:wing(true)}},'wing'),'Frazi ×4');
+});
+
+test('He Left on Tuesday does not begin during the farewell flight of 5.6, and begins at the next launch after it',()=>{
+  const s=tuesday({'ch5.sera':'hidden'}),fall=definitions.find(row=>row.id==='ch5-fall');
+  // The other flight, as 5.6 leaves it once the pilot has said yes to Delenn.
+  s.graph.runs.push({id:'other',definitionId:fall.id,title:fall.title,stage:'active',node:'escort',members:structuredClone(s.run.members),definitionSnapshot:structuredClone(fall),groups:{},cargo:{},history:[{node:'escort',at:0}],elapsed:0,flightElapsed:0,eventTimes:{},receipts:[],revision:1,policyVersion:2});
+  const other=s.graph.runs.at(-1),panel=()=>missionSystemView(s.region,s.pilot,definitions,{run:s.run,raw:true}).active;
+  assert.equal(flightInTheWay(s.graph,s.run,s.run.definitionSnapshot.nodes[s.run.node]),other);assert.match(panel().instruction,/Finish that flight first/);assert.equal(panel().standBy,true);
+  other.stage='success';assert.equal(flightInTheWay(s.graph,s.run,s.run.definitionSnapshot.nodes[s.run.node]),undefined);
+  assert.match(panel().instruction,/Stay between/);launch(s);assert.ok(s.until(()=>s.group('survey').length>0,5)!==null);
+});
+test('He Left on Tuesday: the silent ships ask for no protection, and the result tells what happened to the engines',()=>{
+  const {nodes}=definitions.find(row=>row.id==='side-tuesday'),spawns=nodes.besideFriends.events.flatMap(event=>event.effects??[]).filter(effect=>effect.type==='spawn');
+  assert.equal(spawns.length,4);assert.ok(spawns.every(effect=>effect.ships.every(ship=>ship.role==='set-piece')));
+  const s=tuesday({'ch5.sera':'hidden'});launch(s);s.until(()=>s.run.node==='back',240,()=>s.send(s.pilot,{brake:true}));assert.equal(s.graph.flags['side.tuesday'],'read');
+  place(s.region,s.pilot,'epsilon',{portId:'station'});s.step();s.choose('tell');assert.match(s.run.epilogue,/knows her engines/);
 });

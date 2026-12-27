@@ -29,11 +29,11 @@ export function retireShip(world,ship,line,berth){
   const text=line?releaseLine(ship):'Operation ended · returning to the jumpgate';
   ship.missionHostile=false;ship.aggressor=null;ship.npcTarget=null;ship.alertSeconds=0;ship.missionRetiring=true;
   if(ship.missionInspectionTarget){delete ship.missionInspectionTarget;ship.missionRole='avoid';}
-  delete ship.missionCeased;delete ship.missionPost;delete ship.missionPostSpeed;delete ship.missionPostYaw;delete ship.missionPostWithin;delete ship.missionPostBlind;delete ship.missionPostFacing;delete ship.missionPosted;delete ship.missionPresses;delete ship.missionDepart;ship.missionHold=false;ship.missionHoldFire=false;ship.missionAnchored=false;// a held, ceased or posted ship flies out again
+  delete ship.missionCeased;delete ship.missionPost;delete ship.missionPostSpeed;delete ship.missionPostYaw;delete ship.missionPostWithin;delete ship.missionPostBlind;delete ship.missionPostFacing;delete ship.missionPosted;delete ship.missionCuts;delete ship.missionPresses;delete ship.missionDepart;ship.missionHold=false;ship.missionHoldFire=false;ship.missionAnchored=false;// a held, ceased or posted ship flies out again
   ship.status=text;
   if(ship.missionRecoverGroup)return;
   if(berth){
-    ship.status='Returning to '+berth.name;
+    ship.status=berthLine(berth);
     ship.missionRoute={destination:[berth.x,berth.y,berth.z],speed:75};
     return;
   }
@@ -64,7 +64,7 @@ export function retireGroupShips(region,record,line){
 }
 
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
-const steer=(world,ship,point,dt)=>{
+const steer=(world,ship,point,dt,landing=false)=>{
   // Outside the gate's contact-free throat converging hulls can wedge
   // together. Use the pilot's tangent steering around nearby wingmates.
   if(!inThroat(world,ship)&&Math.hypot(ship.vx,ship.vy,ship.vz)<15&&distance(ship,point)>stagingTolerance){
@@ -81,19 +81,25 @@ const steer=(world,ship,point,dt)=>{
     point=avoidanceGoal(ship,point,obstacles);
   }
   if(distance(ship,point)<.01)ship.vx=ship.vy=ship.vz=0;
-  else flyToward(ship,[point.x,point.y,point.z],Infinity,dt,{avoidPlanet:worldBodies(world)});
+  else flyToward(ship,[point.x,point.y,point.z],Infinity,dt,{avoidPlanet:landing?[]:worldBodies(world)});
   ship.speed=Math.hypot(ship.vx,ship.vy,ship.vz);
 };
 
+// Where a group goes when its part is over: its berth, or the place it was on its way to (`onward`), which it flies on to and is gone.
+const berthLine=berth=>(berth.onward?'Heading for ':'Returning to ')+berth.name;
 export function returnPort(world,record){
-  const id=record?.config?.returnPortId;
+  const id=record?.config?.returnPortId,onward=record?.config?.onward;
+  if(onward){const [x,y,z]=onward.position;return {name:onward.name,x,y,z,onward:true};}
   return id&&world.sites.find(site=>site.kind==='port'&&site.id===id);
 }
 
+const LANDING_RANGE=600;// metres
 export function returnToBerth(world,ship,port,dt){
   const radius=port.radius??40,angle=ship.missionPhase??0,r=Math.min(26,radius*.5);
-  steer(world,ship,{x:port.x+r*Math.cos(angle),y:port.y+r*Math.sin(angle),z:port.z},dt);
-  ship.status='Returning to '+port.name;
+  // A berth on the ground lies inside the distance ships keep from a planet: the last stretch goes straight to it, or a big ship circles for ever.
+  steer(world,ship,{x:port.x+r*Math.cos(angle),y:port.y+r*Math.sin(angle),z:port.z},dt,distance(ship,port)<LANDING_RANGE);
+  ship.status=berthLine(port);
+  if(port.onward){if(distance(ship,port)<=250)markMissionDeparted(ship);return;}
   if(distance(ship,port)<=Math.min(40,radius)&&ship.speed<=contactSpeedLimit){
     ship.status='Docked at '+port.name;
     markMissionDeparted(ship,'dock',port.id);

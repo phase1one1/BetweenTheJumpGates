@@ -39,10 +39,11 @@ export function venueCastFor(venue,{year,flags,account,offerRows=[],compactBroke
   const unheard=contact=>heardTopics(contact).length<contact.topics.length;
   const reasons=new Map();
   for(const row of offerRows){
-    if(!row.here||!row.eligible||!row.resident||reasons.has(row.resident))continue;
-    reasons.set(row.resident,row.approach==='broker'||row.conversation?'wants a word':'has work');
+    if(!row.here||!row.eligible||!row.resident||reasons.get(row.resident))continue;
+    // `busy`: the job is under way, or waits for another to end. Its giver is here, with nothing to offer now.
+    reasons.set(row.resident,row.busy?undefined:row.approach==='broker'||row.conversation?'wants a word':'has work');
   }
-  if(compactBroker&&!reasons.has(compactBroker))reasons.set(compactBroker,'wants a word');
+  if(compactBroker&&!reasons.get(compactBroker))reasons.set(compactBroker,'wants a word');
   const rumours=rumoursFor({year,flags,heard});
   const members=[];
   // `as`: which of the contact's `versions` holds now, by number; the client has the texts and picks that one.
@@ -51,7 +52,7 @@ export function venueCastFor(venue,{year,flags,account,offerRows=[],compactBroke
   if(regular)add(regular,reasons.get(regular.name)??wordReasons[regular.name]??(rumours.some(rumour=>!rumour.heard)||unheard(regular)?'rumours':undefined));
   const others=residents.filter(contact=>contact!==regular);
   const givers=others.filter(contact=>reasons.has(contact.name));
-  for(const contact of givers)add(contact,reasons.get(contact.name));
+  for(const contact of givers)add(contact,reasons.get(contact.name)??wordReasons[contact.name]);
   // Fill the remaining places (never past MAX_OTHERS in all) with canon speakers in town who still have something to say.
   const wanters=others.filter(contact=>!reasons.has(contact.name)&&wordReasons[contact.name]);
   for(const contact of wanters)add(contact,wordReasons[contact.name]);

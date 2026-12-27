@@ -22,24 +22,38 @@ const stationPosition=landmarkPoint('epsilon','station');
 const bearingFromPost=point=>Math.atan2(point[0]-warshipPost[0],point[2]-warshipPost[2]);
 const stationBearing=bearingFromPost(stationPosition),wardBearing=bearingFromPost(cruiserHold);
 const warshipPostYaw=Math.atan2(Math.sin(stationBearing)+Math.sin(wardBearing),Math.cos(stationBearing)+Math.cos(wardBearing))+Math.PI/2;
-// A body is not a banner: Neroon’s warship lies across the lane, and the ring is 900 m in front of it on the station side.
-const neroonPost=landmarkPoint('epsilon','gate',{across:60,up:90,along:-1700}),neroonRing=landmarkPoint('epsilon','gate',{across:60,up:90,along:-2600});
-// A kindness without an audience: the dark ship, the place in front of it, and the last delivery, which is the same whether or not the pilot fired.
-const darkShip=landmarkPoint('farpoint_relay','gate',{across:420,up:80,along:-1500}),darkRing=landmarkPoint('farpoint_relay','gate',{across:120,up:40,along:-1500});
+// A marker `metres` short of a ship on the straight way from `from`, `drop` metres lower: a pilot who comes from there and brakes at it has the ship
+// ahead, a little above the nose.
+const before=(from,ship,metres,drop)=>{const way=Math.hypot(...ship.map((value,axis)=>value-from[axis]));return ship.map((value,axis)=>Math.round(value-(value-from[axis])/way*metres-(axis===1?drop:0)));};
+// Neroon's warship slides in from one side and stops across the lane, broadside on. Babylon 5 lets a pilot go high above it, at `stationRelease`.
+const stationRelease=[0,519,133];
+const neroonPost=landmarkPoint('epsilon','gate',{across:60,up:230,along:-2200}),neroonFrom=landmarkPoint('epsilon','gate',{across:-160,up:230,along:-2200}),neroonRing=before(stationRelease,neroonPost,400,28);
+const neroonBow=neroonPost.map((value,axis)=>value-neroonFrom[axis]),neroonView=neroonRing.map((value,axis)=>value-neroonPost[axis]);
+// Beside the gate's throat, which the traffic keeps clear: a ship that parks inside it is moved out.
+const quietReturn=landmarkPoint('epsilon','gate',{across:520,up:60,along:-600}),besideQuiet=landmarkPoint('epsilon','gate',{across:415,up:60,along:-740}),neroonFrigate=landmarkPoint('epsilon','gate',{across:-500,up:100,along:-1432.7});
+// A kindness without an audience: the dark ship, and the last delivery, which is the same whether or not the pilot fired.
+const darkShip=landmarkPoint('farpoint_relay','gate',{across:420,up:140,along:-1500}),darkRing=before(gateArrival('farpoint_relay'),darkShip,280,34);
 const loopDelivery={type:'deliver',cargo:'heating-loop',systemId:'farpoint_relay',portId:'farpoint_relay-port'};
 const kindnessGift=first=>({
-    title:'For the family, or for you',at:at('farpoint_relay','farpoint_relay-port'),
+    title:'For the family, or for you',at:at('farpoint_relay','farpoint_relay-port'),speaker:{name:'The workshop technician',role:'Procyon workshop',channel:'local'},
     departLine:'The old technician shuffles after you to the hatch, the sealed case in both arms. “You’re forgetting this. Somebody has to decide what it’s for.”',
     text:first+'\n\nThe loop is fitted. The workshop family’s children are warm for the first time in weeks. On the bench is a sealed case holding a part for a ship’s drive and a note from Elric. The technician reads it twice. “The family could sell this for a place of their own. Or you could take it to the outfitter for your ship. It’s your decision, he says.”',
     // The captain who sold the mages’ road is told so once more, and is still given the choice.
     voices:[{speaker:'The last line of the note',text:'The pilot who brings this once sold the road we left by. I have not forgiven it. The children were cold all the same.',when:{flag:'ch2.navLog',equals:'kept'}}],
     objective:{type:'choice'},
     choices:[
-      {id:'family',label:'Leave the drive part with the Procyon family',pull:'order',consequence:'The family sells the drive part to buy a home. You earn access to the technomage haven, or 200 cr if it is already open to you.',
-        next:'success',effects:[flag('side.kindness','family'),{...permit('haven'),orCredits:200},remember('edda_pell'),...favour('civilian')],epilogue:'The heating loop holds. Procyon is warm, and a family there has a home of its own.'},
+      {id:'family',label:'Leave the drive part with the Procyon family',pull:'order',consequence:'The family sells the drive part to buy a home. You earn access to the technomage haven.',
+        next:'success',effects:[flag('side.kindness','family'),permit('haven'),remember('edda_pell'),...favour('civilian')],epilogue:'The heating loop holds. Procyon is warm, and a family there has a home of its own.'},
       {id:'kept',label:'Claim the drive part for your ship',pull:'ambition',consequence:'You get one part from the workshop’s list, drawn by chance. It goes into storage when you have room.',
         next:'success',effects:[flag('side.kindness','kept'),remember('edda_pell')],epilogue:'The heating loop holds. The family stays warm in the technician’s workshop, and the drive part is yours.'}
     ]
+});
+const bodyHome=extra=>({
+  title:'Gone home',at:at('epsilon','station'),
+  departLine:'Shaal calls softly after you down the corridor. “You will not even say goodbye? He would have. He was polite to everyone.”',
+  text:'Shaal stops in the Blue Sector corridor where you met her.\n\nShaal: “He has gone home. Thank you for carrying him.”',...extra,
+  objective:{type:'choice'},
+  choices:[continueTo('farewell','success','Say goodbye','The handoff is made.',{epilogue:'Shaal’s brother has gone home.'})]
 });
 export const wavePost=landmarkPoint('epsilon','gate',{across:-550,up:80,along:-2450});
 const waveFlank=landmarkPoint('epsilon','gate',{across:-450,up:120,along:-2330});
@@ -90,8 +104,11 @@ const vorlonRecap=[
 // The ending without the crate still says what else the captain did: the wounded and the cruiser each have their own outcome.
 const woundedSaved='The crew that Na’Kal could not treat are in Babylon 5’s Medlab, because you carried them there.',cruiserAlone='The Narn cruiser got away, but you could not protect it.';
 const crateLost=rest=>'The Centauri occupy Narn. G’Kar has sanctuary on Babylon 5. The crate never reached Ha’Rin, and her clinic stays open with almost no medicine.\n\n'+rest+'\n\n'+vorlonRecap;
-// All three endings show the same garden.
-const gardenText='You come up from the docks into the garden, the park inside the station’s turning drum, as a transport car explodes high above you. A man is falling through the open air. It is Captain Sheridan.\n\nThen there is light, too bright to look at, and something with wings catches him.\n\nEverybody in the garden is looking at a holy figure, and each people sees one of its own. What you see is an angel. The Narn dockhand beside you whispers the name of G’Lan. The Drazi behind her says Droshalla.\n\nMara, by message: “Half my dock says an angel caught Captain Sheridan. The Narn say it was G’Lan. You were standing there. What did you see?”';
+// All three endings show the same garden. Only the one in which the cruiser escaped can say why Sheridan was up there: in the others the warship may
+// never have come.
+const garden=arrival=>arrival+' A man is falling through the open air. It is Captain Sheridan.\n\nThen there is light, too bright to look at, and something with wings catches him.\n\nEverybody in the garden is looking at a holy figure, and each people sees one of its own. What you see is an angel. The Narn dockhand beside you whispers the name of G’Lan. The Drazi behind her says Droshalla.\n\nMara, by message: “Half my dock says an angel caught Captain Sheridan. The Narn say it was G’Lan. You were standing there. What did you see?”';
+const gardenText=garden('You come up from the docks into the garden, the park inside the station’s turning drum, as a transport car explodes high above you.');
+const gardenApology=garden('Earth has ordered Captain Sheridan to apologise to the Centauri for the warship. He is on his way to do it. You come up from the docks into the garden, the park inside the station’s turning drum, as his transport car explodes high above you.');
 const cargo=(id,name,extra={})=>({type:'cargo',id,name,quantity:1,...extra});
 const flag=(key,value)=>({type:'flag',key,value});
 const remember=(contactId,mark='+')=>({type:'contact',contactId,remember:mark});
@@ -102,13 +119,13 @@ const continueTo=(id,next,label,consequence,extra={})=>({id,label,consequence,ne
 
 export const chapterTwoMissions=[
   {
-    id:'ch2-coming-of-shadows',version:32,kind:'campaign',chapter:2,
+    id:'ch2-coming-of-shadows',version:35,kind:'campaign',chapter:2,
     canon:{event:'The Centauri strike on the Narn colony in Quadrant 14 during the Emperor’s visit; Narn declares war, and Sheridan talks G’Kar out of revenge',episode:'The Coming of Shadows',year:2259},
     title:'2.2 · The Coming of Shadows',
     contact:{name:'Ta’Ren',role:'Narn community elder',systemId:'epsilon',portId:'station'},
     offer:{systemId:'epsilon',portId:'station',zone:'blue',by:'Ta’Ren',approach:'person'},
     premise:'The Centauri burned a Narn colony while their Emperor was a guest on Babylon 5. Now there is a war. Ta’Ren has one relief transport, and four hundred survivors with nowhere to go.',
-    brief:{job:'Protect Ta’Ren’s relief transport out of the Narn lane, then follow it home to Babylon 5.',
+    brief:{job:'Protect Ta’Ren’s relief transport out of the Narn lane, then see it home to Babylon 5.',
       success:'The transport clears the lane and you dock at Babylon 5 after it.',failure:'The transport cannot clear the departure lane in time.',
       risks:['armed-opposition','escort-at-risk','war-lane','lasting-choices','faction-standing'],recommend:'Combat-capable ship recommended'},
     stakes:'A gate course to Narn, an escort out of a war lane and the run home. 420 cr for each eligible pilot on success. Who you carry decides whose regard you earn.',
@@ -145,6 +162,7 @@ export const chapterTwoMissions=[
         title:'Four hundred people, two hundred bunks',at:at('narn','narn-port'),
         departLine:'Ves’Tara steps between you and the boarding ramp. “Not yet, Captain. Ka’Dar can’t leave until you tell me who goes aboard.”',
         text:'Ves’Tara is keeping the families together by the platform rail.\n\nVes’Tara: “Four hundred people, Captain, and Ka’Dar has bunks for two hundred. My uncle wrote the list. The children and the wounded are at the top. The ones at the bottom have already worked out that they are not leaving tonight. Give me the word and I’ll start boarding.”\n\nA Centauri in a burgundy coat steps out of the crowd and bows.\n\nVaro Senn: “Varo Senn, Captain. Forgive me for listening. Some of my clients are also stranded here, and they will pay very well for a bunk. Let me sell them a few of yours, and I will give you ninety credits for your fuel. Everyone gets home in the end, yes?”\n\nVes’Tara: “For every bunk he sells, someone on this list stays behind.”',
+        voices:[{speaker:'Ves’Tara',text:'You helped my uncle get the offering home, Captain. I said I’d return the favor. My tug will fly with you.',when:{completed:'side-elder'}}],
         objective:{type:'choice'},
         choices:[
           {id:'list',label:'Board by Ta’Ren’s list',pull:'order',consequence:'The first two hundred people on the list get the bunks. The other two hundred stay at the anchorage for now.',
@@ -166,14 +184,13 @@ export const chapterTwoMissions=[
           // crew calls the fight. Who flies with her, and who hunts her, follows from who was given the bunks.
           {id:'patrol-joins',slot:'boarding',speaker:'Na’Reth, Narn patrol pilot',text:'Ka’Dar, Patrol Two. My sister was next on the list, and you gave her the bunk. My orders say hold the anchorage. I am flying with you. The fleet can shout at me tomorrow.',systemId:'narn',trigger:{kind:'presence'},when:{flag:'ch2.berths',equals:'list'}},
           {id:'patrol-stays',slot:'boarding',speaker:'Ves’Tara, Relief Anchorage',text:'A patrol pilot wanted to fly with you. His sister was next on the list, but Varo’s client has her bunk. He’s staying here with her. He will not be flying with you, Captain.',systemId:'narn',trigger:{kind:'presence'},when:{flag:'ch2.berths',equals:'varo'}},
-          {id:'vestara',when:{not:{flag:'ch2.berths',equals:'varo'}},speaker:'Relief transport Ka’Dar',text:'Raiders, Captain, three of them. One is coming for you, to keep you busy. The other two are coming for us.',systemId:'narn',trigger:{kind:'proximity',group:'raiders',distance:1800}},
-          {id:'taren',speaker:'Ta’Ren, by relay from Babylon 5',text:'Captain, Ta’Ren. Ka’Dar let me hear the raiders talk. One of them is a Narn, a deserter. He was a soldier last month. I know his mother. I ask you: bring him down alive.',systemId:'narn',trigger:{kind:'proximity',group:'deserter',distance:1200}}
+          {id:'vestara',when:{not:{flag:'ch2.berths',equals:'varo'}},speaker:'Relief transport Ka’Dar',text:'Raiders, Captain, three of them. One is coming for you, to keep you busy. The other two are coming for us.',systemId:'narn',trigger:{kind:'proximity',group:'raiders',distance:1800}}
         ],
         // Mercy for the deserter (card 2.2 idea 2, the chapter’s secret): only Ta’Ren asks for it.
         events:[
-          // An event, not a scene voice: in flight only hails and events reach the screen.
-          {id:'tug-joins',after:12,trigger:{kind:'elapsed',since:'flight'},when:{completed:'side-elder'},effects:[],
-            hail:{speaker:'Ves’Tara, Relief Anchorage',text:'You helped my uncle get the offering home. I said I’d return the favor. My tug will fly with you.',systemId:'narn'}},
+          // He asks on the way out, before anybody is in range. Only a pilot can hurt the deserter (`markGuard`), so the end he comes to is the pilot’s doing.
+          {id:'taren',after:8,trigger:{kind:'elapsed',since:'flight'},when:{not:{groupDown:'deserter'}},effects:[],
+            hail:{speaker:'Ta’Ren, by relay from Babylon 5',text:'Captain, Ta’Ren. Ka’Dar let me hear the raiders talk. One of them is a Narn, a deserter. He was a soldier last month. I know his mother. I ask you: bring him down alive.',systemId:'narn'}},
           // Varo’s clients are aboard, so Varo pays the pair off. The deserter and the gate-lane pair are not for sale.
           {id:'raiders-paid',after:0,when:{flag:'ch2.berths',equals:'varo'},trigger:{kind:'proximity',group:'raiders',distance:3500},effects:[{type:'ceaseFire',groups:['raiders']},{type:'release',groups:['raiders'],depart:true}],
             hail:{speaker:'Varo Senn, by relay',text:'Captain, a small courtesy. My clients are aboard, so I have settled with two of those gentlemen, and they are leaving. The third would not take my money, so you must deal with him yourself.',systemId:'narn'}},
@@ -181,22 +198,30 @@ export const chapterTwoMissions=[
             hail:{speaker:'Ta’Ren, by relay from Babylon 5',text:'Ka’Dar tells me that his engines are dead and he is alive. Leave him there. Our patrol will bring him in. …Thank you.',systemId:'narn'}},
           {id:'deserter-killed',after:0,trigger:{kind:'destroyed',group:'deserter'},effects:[flag('secret.ch2.deserterSpared',false)],
             hail:{speaker:'Ta’Ren, by relay from Babylon 5',text:'Ka’Dar has told me that he is dead. …Keep flying, Captain. I will be the one to tell his mother.',systemId:'narn'}},
-          // A second wave waits on the gate lane, out past the Narn patrols that cover the anchorage: the escort still needs the pilot. The patrols often stop the first pair by themselves, so these
-          // two are veterans, and the long way round leaves them time to stop Ka’Dar (escort-needs-pilot.test.mjs).
-          {id:'lane-raiders',after:26,trigger:{kind:'proximity',group:'relief',distance:1500},effects:[{type:'spawn',group:'lane-raiders',systemId:'narn',position:landmarkPoint('narn','gate',{across:-1200,up:118,along:-1058.2}),ships:[{hullId:'salt-jackal',name:'Gate-lane raider',role:'attacker',count:2,tier:'veteran'}],hostile:true,attackGroup:'relief',formation:'loose'}],
-            hail:{speaker:'Relief transport Ka’Dar',text:'Two more, coming off the gate lane ahead of us. The patrol is busy behind. Captain, they are yours.',systemId:'narn'}},
-          // What each road gains is paid for at the gate. Na’Reth left his post, and one raider came through the gap.
-          {id:'gap-raider',after:6,following:'lane-raiders',when:{flag:'ch2.berths',equals:'list'},trigger:{kind:'elapsed'},effects:[{type:'spawn',group:'gap-raider',systemId:'narn',position:landmarkPoint('narn','gate',{across:-1100,up:240,along:-1158.2}),ships:[{hullId:'salt-jackal',name:'Raider from the gap',role:'attacker',tier:'green'}],hostile:true,attackGroup:'relief',formation:'loose'}],
-            hail:{speaker:'Relief Anchorage control, Narn',text:'Patrol Two, you left a gap in the line, and a raider has come through it. Ka’Dar, that makes three ahead of you.',systemId:'narn'}},
+          // A second wave comes in from beyond the buoy, four kilometres ahead of Ka’Dar, so that nobody sees it appear out of nothing. The patrols often stop the first pair by themselves, so these
+          // two are veterans: the escort still needs the pilot (escort-needs-pilot.test.mjs).
+          {id:'lane-raiders',after:20,trigger:{kind:'proximity',group:'relief',distance:1500,since:'flight'},effects:[{type:'spawn',group:'lane-raiders',systemId:'narn',position:landmarkPoint('narn','gate',{across:-7000,up:240,along:600}),ships:[{hullId:'salt-jackal',name:'Gate-lane raider',role:'attacker',count:2,tier:'veteran'}],hostile:true,attackGroup:'relief',formation:'loose'}],
+            hail:{speaker:'Relief transport Ka’Dar',text:'Two more raiders, coming in from beyond the lane buoy, ahead of us. The patrol is busy behind. Captain, they are yours.',systemId:'narn'}},
+          // Past the buoy the last leg is straight in to the gate, and one more raider comes down it at Ka’Dar, ahead of the pilot and in plain view.
+          {id:'buoy-passed',after:0,trigger:{kind:'stopPassed',group:'relief'},effects:[]},
+          // What each road gains is paid for there. Na’Reth left his post, and one raider came through the gap. Na’Reth would pick a lone green raider off
+          // before anybody saw him, so this one is the pilot’s to stop.
+          {id:'gap-raider',after:5,following:'buoy-passed',when:{flag:'ch2.berths',equals:'list'},trigger:{kind:'elapsed'},effects:[{type:'spawn',group:'gap-raider',systemId:'narn',position:landmarkPoint('narn','gate',{across:-2600,up:240,along:-700}),ships:[{hullId:'salt-jackal',name:'Raider from the gap',role:'attacker',tier:'green',markGuard:true}],hostile:true,attackGroup:'relief',formation:'loose'}],
+            hail:{speaker:'Relief Anchorage control, Narn',text:'Patrol Two, you left a gap in the line, and a raider has come through it. Ka’Dar, he is between you and the gate, and he is coming straight for you. Captain, he is yours.',systemId:'narn'}},
           // Rich passengers bring one more ship to the gate.
-          {id:'ransom-raider',after:2,following:'lane-raiders',when:{flag:'ch2.berths',equals:'varo'},trigger:{kind:'elapsed'},effects:[{type:'spawn',group:'ransom-raider',systemId:'narn',position:landmarkPoint('narn','gate',{across:-1100,up:240,along:-1158.2}),ships:[{hullId:'salt-jackal',name:'Ransom raider',role:'attacker',tier:'standard'}],hostile:true,attackGroup:'relief',formation:'loose'}],
-            hail:{speaker:'Ransom raider',text:'Ka’Dar, we hear you have paying passengers. Cut your engines. We want the ones who bought their bunks. The rest can walk home.',systemId:'narn'}}],
+          {id:'ransom-raider',after:5,following:'buoy-passed',when:{flag:'ch2.berths',equals:'varo'},trigger:{kind:'elapsed'},effects:[{type:'spawn',group:'ransom-raider',systemId:'narn',position:landmarkPoint('narn','gate',{across:-2600,up:240,along:-700}),ships:[{hullId:'salt-jackal',name:'Ransom raider',role:'attacker',tier:'standard'}],hostile:true,attackGroup:'relief',formation:'loose'}],
+            hail:{speaker:'Ransom raider',text:'Ka’Dar, we hear you have paying passengers. Cut your engines. We want the ones who bought their bunks. The rest can walk home.',systemId:'narn'}},
+          // She says when she is hit: the pilot may be two kilometres away and looking at somebody else.
+          {id:'relief-hit',after:0,trigger:{kind:'hull',group:'relief',fraction:.98},effects:[],
+            hail:{speaker:'Relief transport Ka’Dar',text:'They are shooting at us, Captain. Everybody in the hold heard that one. Please, get him off us.',systemId:'narn'}},
+          {id:'relief-half',after:0,trigger:{kind:'hull',group:'relief',fraction:.5},effects:[],
+            hail:{speaker:'Relief transport Ka’Dar',text:'Captain, Ka’Dar cannot take much more of this. The deck plates are hot, and we have children lying on them. Where are you?',systemId:'narn',urgent:true}}],
         text:'Fly with the relief transport Ka’Dar from the anchorage, out round the lane buoy, to the departure lane by the Narn gate. Keep it alive and stay with it until it arrives.',
         alert:'If Ka’Dar is destroyed, or does not reach the lane within seven minutes, the relief run fails.',
         enter:[
           {type:'spawn',group:'relief',systemId:'narn',position:landmarkPoint('narn','narn-port',{across:150,up:28,along:260}),ships:[{hullId:'bulk-freighter',name:'Relief transport Ka’Dar',role:'freighter'}],route:{destination:landmarkPoint('narn','gate',{up:28,along:-758.2}),stop:{position:landmarkPoint('narn','gate',{across:-6370,up:205,along:275}),seconds:0,name:'the lane buoy',passed:'The buoy is behind us. I can hear the whole hold breathing out. Stay close, Captain.'}},formation:'loose',hostile:false},
           {type:'spawn',group:'raiders',systemId:'narn',position:landmarkPoint('narn','gate',{across:-6570,up:270,along:-705}),ships:[{hullId:'salt-jackal',name:'War-lane raider',role:'attacker',tier:'standard'},{hullId:'salt-jackal',name:'Blocking raider',role:'attacker',tier:'green'}],hostile:true,attackGroup:'relief',attackPattern:'split',escortGraceSeconds:8,formation:'loose'},
-          {type:'spawn',group:'deserter',systemId:'narn',position:landmarkPoint('narn','gate',{across:-6365,up:280,along:-1040}),ships:[{hullId:'salt-jackal',name:'Narn deserter',role:'attacker',tier:'standard'}],hostile:true,attackGroup:'relief',escortGraceSeconds:8,formation:'loose'},
+          {type:'spawn',group:'deserter',systemId:'narn',position:landmarkPoint('narn','gate',{across:-6365,up:280,along:-1040}),ships:[{hullId:'salt-jackal',name:'Narn deserter',role:'attacker',tier:'standard',markGuard:true,takeAlive:true}],hostile:true,attackGroup:'relief',escortGraceSeconds:30,formation:'loose'},// no friend can stop him, so he holds his fire while the pilot decides, unless the pilot hits him
           // The patrol pilot whose sister has a bunk (boarding by the list, or two to a bunk).
           {type:'spawn',group:'patrol-friend',systemId:'narn',position:landmarkPoint('narn','narn-port',{across:320,up:60,along:120}),ships:[{hullId:'frazi',name:'Na’Reth’s patrol fighter',role:'support',tier:'green',faction:'narn'}],hostile:false,defendGroup:'relief',defendFightersOnly:true,returnPortId:'narn-port',formation:'loose',when:{flag:'ch2.berths',equals:'list'}},
           // Earned support: Ves’Tara's tug flies with you if What an elder owes was a success.
@@ -205,7 +230,7 @@ export const chapterTwoMissions=[
           {type:'spawn',group:'wrecks',systemId:'narn',position:landmarkPoint('narn','gate',{across:1100,up:90,along:-1300}),ships:[{hullId:'cargo',name:'Burned freighter',role:'freighter',disabled:true}],hostile:false,formation:'loose'}
         ],
         objective:{type:'escort',group:'relief',systemId:'narn',destination:landmarkPoint('narn','gate',{up:28,along:-758.2}),radius:250,minSurvivors:1},
-        timeout:420,onSuccess:'reception',onFailure:'transportLost',
+        timeout:420,clockLast:120,clockFrom:'launch',onSuccess:'reception',onFailure:'transportLost',
         // Ka’Dar can reach the lane while its escort is somewhere else. Then nobody is lost, and the fee is.
         failureBranches:[{cause:'timeout',when:{groupArrived:'relief'},next:'wentAhead'}]
       },
@@ -213,17 +238,18 @@ export const chapterTwoMissions=[
       reception:{
         title:'Home to Babylon 5',
         instruction:'Jump to Epsilon and dock at Babylon 5.',
-        text:'Ka’Dar is ahead of you on the way to Babylon 5. Take the gate course to Epsilon and dock at the station.\n\nA burned freighter is drifting near the gate. You can scan her on your way out, or fly past.',
+        text:'Ka’Dar will follow you to Babylon 5. Take the gate course to Epsilon and dock at the station.\n\nA burned freighter is drifting near the gate. You can scan her on your way out, or fly past.',
         hails:[
           // What the scan found, as soon as it is done. The strike on the colony was not flown by Centauri ships alone, and nobody here knows more than this.
           {id:'wreck-log',speaker:'Relief Anchorage control, Narn',text:'We have your scan, Captain. Her log stops while she is running from the colony. One shot killed her. It went in at the engines and came out at the bow, straight through the whole ship. The Centauri have no gun that can do that. We do not know who does.',systemId:'narn',trigger:{kind:'presence'},when:{optionalComplete:true}},
           // The next system on the way home, so that the news does not talk over the freighter.
           {id:'isn',speaker:'ISN, station news',text:'Babylon 5 has opened its Blue Sector to Narn civilians. Captain Sheridan says Earth remains neutral. Ambassador G’Kar is asking the other worlds to take in refugees.',systemId:'gthar_approach',trigger:{kind:'presence'}},
-          {id:'taren',speaker:'Ta’Ren, by relay',text:'Ka’Dar is through. The first families are already asking the dock crews about the ones still on the platform. I have no answer for them yet.',systemId:'epsilon',trigger:{kind:'presence'}}],
+          {id:'taren',speaker:'Ta’Ren, by relay',text:'Ka’Dar is close behind you. The families aboard are already asking about the ones still on the platform. I have no answer for them yet.',systemId:'epsilon',trigger:{kind:'presence'}}],
         events:[
-          {id:'ward-clear',after:0,trigger:{kind:'elapsed'},effects:[flag('ch2.reliefSurvived',true)],
+          {id:'arrived',after:0,trigger:{kind:'elapsed'},effects:[flag('ch2.reliefSurvived',true)]},
+          {id:'ward-clear',after:9,trigger:{kind:'elapsed'},effects:[],
             hail:{speaker:'Ves’Tara, Relief Anchorage',text:'Ka’Dar is safe, Captain. She’s going on to Babylon 5, and my uncle will be on the dock. Go and see them land.',systemId:'narn'}},
-          {id:'freighter',after:9,trigger:{kind:'proximity',group:'wrecks',distance:6000},effects:[],
+          {id:'freighter',after:0,trigger:{kind:'proximity',group:'wrecks',distance:6000},effects:[],
             hail:{speaker:'Relief Anchorage control, Narn',text:'Captain, that burned freighter by the gate was running from Quadrant 14 the night the colony was attacked. We towed her here, and we have no ship free to read her log. Scan it and we pay 150 credits. The Centauri watch that side of the gate, and they will report you.',systemId:'narn'}},
           // The scan costs a fight (card 2.2 idea 3): scavengers want the same wreck.
           {id:'scavengers',after:0,trigger:{kind:'proximity',group:'wrecks',distance:900},effects:[{type:'spawn',group:'scavengers',systemId:'narn',position:landmarkPoint('narn','gate',{across:2600,up:190,along:-1900}),ships:[{hullId:'salt-jackal',name:'Scavenger',role:'attacker',count:2,tier:'green'}],hostile:true,formation:'loose'}],
@@ -264,7 +290,7 @@ export const chapterTwoMissions=[
     }
   },
   {
-    id:'ch2-twilight',version:65,kind:'campaign',chapter:2,resolutionYear:2260,
+    id:'ch2-twilight',version:67,kind:'campaign',chapter:2,resolutionYear:2260,
     canon:{event:'The Narn fleet is destroyed at Gorash 7 by Shadow ships; Narn is bombarded and surrenders; G’Kar is granted sanctuary; on the day of The Fall of Night, Kosh leaves his encounter suit',episode:'The Long, Twilight Struggle; The Fall of Night',year:2259},
     title:'2.3 · The Long, Twilight Struggle',
     contact:{name:'Mara Venn',role:'Red Sector dock coordinator',systemId:'epsilon',portId:'station'},
@@ -294,7 +320,7 @@ export const chapterTwoMissions=[
         // The news in canon order (The Long, Twilight Struggle). The radio shows one line at a time, the newest, so each place the ship passes carries one:
         // about 9 s apart on the lane in a stock ship, 5 to 7 s in a fast one. The last is on the air before the gate at Narn opens the next scene.
         events:[{id:'isn',after:0,trigger:{kind:'elapsed',since:'flight'},effects:refugees,
-          hail:{speaker:'ISN, station news',text:'Narn has surrendered. The Babylon 5 council is meeting now to hear the Centauri terms.',systemId:'epsilon'}}],
+          hail:{speaker:'ISN, station news',text:'The Narn fleet was destroyed at Gorash 7. After four days of bombardment, Narn has surrendered. The Babylon 5 council is meeting now to hear the Centauri terms.',systemId:'epsilon'}}],
         hails:[{id:'refugees',speaker:'Refugee transport Ni’Vash',text:'We are six hundred, out of Narn. One night the Centauri warships pulled back, and we ran. They were only clearing the sky for the rocks.',systemId:'epsilon',trigger:{kind:'proximity',group:'refugee-transport',distance:600}},
           {id:'turned-back',speaker:'Relief tug Ka’Lar',text:'You’re flying for Narn? Centauri warships hold the gate. They turned me around and kept half my cargo for my trouble. Fly carefully.',systemId:'epsilon',trigger:{kind:'proximity',group:'relief-tug',distance:300}},
           {id:'terms',speaker:'Ambassador Londo Mollari, council feed',text:'The Narn government is dissolved. For each Centauri murdered, five hundred Narn will die. Narn belongs to the Republic again.',systemId:'new_harbor',trigger:{kind:'presence'}},
@@ -321,7 +347,7 @@ export const chapterTwoMissions=[
       },
       declared:{
         title:'Declared at the occupation post',
-        instruction:'Dock at the Narn Relief Anchorage with the clinic supplies.',
+        instruction:'Dock at the Narn Relief Anchorage with the clinic supplies.',nameTags:['jador-cruiser'],
         text:'Dock at the Narn Relief Anchorage. The occupation customs ship has your declaration and waves you through, a third lighter.',
         enter:[{type:'spawn',group:'duty-post',systemId:'narn',position:landmarkPoint('narn','gate',{up:8,along:-1358.2}),ships:[{hullId:'vorchan',name:'Occupation customs',role:'customs-checkpoint',faction:'centauri',stock:0,credits:0}],hostile:false,formation:'loose'}],
         events:[{id:'resistance-raid',after:1,trigger:{kind:'proximity',group:'duty-post',distance:4000},effects:[],fleetEncounter:{row:'centauri-narn-occupation',position:landmarkPoint('narn','narn-port',{across:1200,up:168,along:1160}),axis:Math.PI/2},hail:harinRaid},jadorCover('duty-post'),...jadorEngage,jadorHail],
@@ -330,15 +356,16 @@ export const chapterTwoMissions=[
       },
       run:{
         title:'Past the occupation customs',
-        instruction:'Keep outside the customs ship’s scan ring and dock at the Narn Relief Anchorage.',
+        instruction:'Keep outside the customs ship’s scan ring and dock at the Narn Relief Anchorage.',nameTags:['jador-cruiser'],
         hails:[{id:'closing',speaker:'Occupation customs',text:'Vessel on approach to Narn, you are closing on our inspection range. Stand by to be scanned.',systemId:'narn',trigger:{kind:'scanWarning',group:'customs'}}],
         text:'The occupation customs ship has turned to intercept. Keep moving beyond its scan ring and dock at the Narn Relief Anchorage. The charted left flank gives you room to get around it.',
         alert:'A completed scan costs the crate. If customs identifies it or you open fire, expect a Centauri response.',
         enter:[{type:'spawn',group:'customs',systemId:'narn',position:landmarkPoint('narn','gate',{up:8,along:-1958.2}),ships:[{hullId:'vorchan',name:'Occupation customs',role:'customs-checkpoint',faction:'centauri',stock:0,credits:0}],hostile:false,formation:'loose'}],
         events:[{id:'resistance-raid',after:1,trigger:{kind:'proximity',group:'customs',distance:4000},effects:[],fleetEncounter:{row:'centauri-narn-occupation',position:landmarkPoint('narn','narn-port',{across:1200,up:168,along:1160}),axis:Math.PI/2},hail:harinRaid},jadorCover('customs'),...jadorEngage,jadorHail],
-        optional:{id:'flank',label:'Fly the left flank',navigateFirst:true,objective:{type:'travel',systemId:'narn',position:landmarkPoint('narn','gate',{across:1300,along:-1358.2}),radius:250}},
         objective:{type:'smuggle',cargo:'clinic-supplies',systemId:'narn',portId:'narn-port',mustAvoidDetection:true,detectorGroup:'customs',detectionRadius:420,pursueOnActivation:true,scannerLabel:'occupation customs',
           inspectionResponse:{speaker:'Occupation customs, open channel',text:'All Centauri vessels in this system, I regret that this captain has mistaken our courtesy for permission. You have the transponder. Stop that ship.'}},
+        // Only a waypoint: the straight way from the gate to the berth goes through the scan ring.
+        optional:{id:'round-customs',label:'Go wide of the customs ship',navigateFirst:true,quiet:true,objective:{type:'travel',systemId:'narn',position:landmarkPoint('narn','gate',{across:1300,along:-1358.2}),radius:250}},
         onSuccess:'clinic',onFailure:'seized'
       },
       clinic:{
@@ -355,7 +382,8 @@ export const chapterTwoMissions=[
         instruction:'Dock at the Narn Relief Anchorage. The wounded are still waiting.',
         text:'The occupation customs took the crate, or it was lost before the anchorage. Ha’Rin’s clinic stays open, with almost no medicine.\n\nHa’Rin, by relay: “Dock anyway, Captain. The crate is gone. The wounded are not.”',
         // A crate can be lost near the customs ship, before `jador-cover` plays: whoever comes home this way has still met Na’Kal.
-        hails:[{id:'nakal',speaker:'Captain Na’Kal, Narn cruiser',text:'Relief ship, this is Captain Na’Kal. I know about the crate. Dock. My worst wounded are at that hatch, and this lane stays open until you have them.',systemId:'narn',trigger:{kind:'presence'}}],
+        hails:[{id:'harin-dock',speaker:'Ha’Rin, by relay',text:'Dock anyway, Captain. The crate is gone. The wounded are not.',systemId:'narn',trigger:{kind:'presence'}},
+          {id:'nakal',speaker:'Captain Na’Kal, Narn cruiser',text:'Relief ship, this is Captain Na’Kal. I know about the crate. Dock. My worst wounded are at that hatch, and this lane stays open until you have them.',systemId:'narn',trigger:{kind:'presence'}}],
         objective:{type:'dock',systemId:'narn',portId:'narn-port'},onSuccess:'seizedWounded'
       },
       seizedWounded:{
@@ -407,10 +435,6 @@ export const chapterTwoMissions=[
           {id:'launch',speaker:'Commander Susan Ivanova, Alpha Leader',text:'Alpha Wing, form on me. Civilian, you’re Alpha Six. Stay on my wing, keep the chatter short, and if you see anything Centauri, say so before it shoots you.',systemId:'epsilon',trigger:{kind:'presence'}},
           {id:'there-she-is',slot:'there-she-is',speaker:'Commander Susan Ivanova, Alpha Leader',text:'There she is: two engines and a prayer. Narn cruiser, Babylon 5 Alpha Leader. You asked for sanctuary. Congratulations, you got us.',systemId:'epsilon',when:{not:{flag:'ch2.sanctuaryBounty',equals:'taken'}},trigger:{kind:'proximity',group:'narn-cruiser',distance:3000}},
           {id:'there-she-runs',slot:'there-she-is',speaker:'Commander Susan Ivanova, Alpha Leader',text:'There she is, already burning for the gate. Somebody gave the Centauri directions. When this is over, I’m going to give them some too. Alpha Wing, close on her.',systemId:'epsilon',when:{flag:'ch2.sanctuaryBounty',equals:'taken'},trigger:{kind:'proximity',group:'narn-cruiser',distance:3000}},
-          {id:'jador',speaker:'Captain Na’Kal, Narn cruiser',text:'Alpha Leader, this is Captain Na’Kal. Two engines, half a crew, wounded in every corridor. We waited a century for the Centauri to leave Narn. We will not die waiting for them here.',systemId:'epsilon',when:{all:[{not:{flag:'ch2.sanctuaryBounty',equals:'taken'}},{not:woundedHome}]},trigger:{kind:'proximity',group:'narn-cruiser',distance:1500}},
-          {id:'jador-carried',speaker:'Captain Na’Kal, Narn cruiser',text:'Alpha Leader, this is Captain Na’Kal. Two engines, half a crew, and my worst wounded already in your Medlab. Relief ship, I see you. You carried my crew once today. Carry the rest of us to that gate.',systemId:'epsilon',when:{all:[{not:{flag:'ch2.sanctuaryBounty',equals:'taken'}},woundedHome]},trigger:{kind:'proximity',group:'narn-cruiser',distance:1500}},
-          {id:'scouts-limb',speaker:'Alpha 3',text:'Alpha Leader, Alpha Three. Contacts rounding the limb of the planet, small and quick. Centauri scouts, and they’re looking hard.',systemId:'epsilon',when:{not:{flag:'ch2.sanctuaryBounty',equals:'taken'}},trigger:{kind:'proximity',group:'centauri-scouts',distance:4000}},
-          {id:'scout-mark',speaker:'Centauri scout',text:'Scout Two to the hunt. The Narn is cowering behind the third planet, like a rat behind a wall. Marking it for you now.',systemId:'epsilon',when:{not:{flag:'ch2.sanctuaryBounty',equals:'taken'}},trigger:{kind:'proximity',group:'centauri-scouts',distance:1800}}
         ],
         events:[
           {id:'alpha-launch',after:0,trigger:{kind:'elapsed',since:'flight'},effects:[
@@ -426,14 +450,26 @@ export const chapterTwoMissions=[
           // the scouts mark it and stay on it holding fire (escortGraceSeconds) until an Alpha pilot is with the cruiser, then engage: one takes that
           // pilot (split), two strafe the cruiser. If the scouts all go down before one spots the cruiser, `scouts-down` releases it anyway.
           // An idle pilot cannot stall them: `scouts-engage` turns them loose scoutPress seconds after the spotting (owner playtest 2026-12-04).
-          {id:'hunt-late',after:0,when:{not:{flag:'ch2.sanctuaryBounty',equals:'taken'}},trigger:{kind:'elapsed',since:'flight'},stage:{group:'narn-cruiser',distance:scoutTrip,patience:90},effects:[spawnSanctuaryScouts]},
+          {id:'hunt-late',after:0,when:{not:{flag:'ch2.sanctuaryBounty',equals:'taken'}},trigger:{kind:'elapsed',since:'flight'},stage:{group:'narn-cruiser',distance:scoutTrip,patience:90},effects:[spawnSanctuaryScouts],
+            hail:{speaker:'Alpha 3',text:'Alpha Leader, Alpha Three. Contacts rounding the limb of the planet, small and quick. Centauri scouts, and they’re looking hard.',systemId:'epsilon'}},
+          // Ivanova is heard out first, so the cruiser may already be turning when the scout speaks.
+          {id:'scouts-close',after:0,when:{not:{flag:'ch2.sanctuaryBounty',equals:'taken'}},trigger:{kind:'range',group:'centauri-scouts',of:'narn-cruiser',distance:2400},effects:[]},
+          {id:'scout-mark',after:7,following:'scouts-close',unless:'scouts-down',trigger:{kind:'elapsed'},effects:[],
+            hail:{speaker:'Centauri scout',text:'Scout Two to the hunt. The Narn is cowering behind the third planet, like a rat behind a wall. Marking it for you now.',systemId:'epsilon'}},
           {id:'hunt-early',after:70,when:{flag:'ch2.sanctuaryBounty',equals:'taken'},trigger:{kind:'elapsed',since:'flight'},effects:[spawnSanctuaryScouts],
             hail:{speaker:'Centauri scout',text:'Scout Two to the hunt. The Narn is exactly where our human friend said. How reliable they are, when paid. Marking it.',systemId:'epsilon'}},
-          {id:'spotted',after:0,trigger:{kind:'range',group:'centauri-scouts',of:'narn-cruiser',distance:1800},effects:[{type:'release',groups:['narn-cruiser']}],
+          {id:'spotted',after:0,trigger:{kind:'range',group:'centauri-scouts',of:'narn-cruiser',distance:1800},effects:[{type:'release',groups:['narn-cruiser']}]},
+          // She turns for the gate at once. Her captain says so when the scout has been heard, and who he is after that.
+          {id:'spotted-call',after:13,following:'spotted',unless:'warship-entry',trigger:{kind:'elapsed'},effects:[],
             hail:{speaker:'Captain Na’Kal, Narn cruiser',text:'They have us. Babylon 5, we go to full burn for the gate. If we die, we die moving. G’Quan never taught us to die sitting still.',systemId:'epsilon'}},
           // Scouts shot down (or disabled) before any of them got near enough to spot the cruiser: it goes anyway, so the warship still comes.
           {id:'scouts-down',after:0,unless:'spotted',trigger:{kind:'down',group:'centauri-scouts'},effects:[{type:'release',groups:['narn-cruiser']}],
             hail:{speaker:'Captain Na’Kal, Narn cruiser',text:'The scouts are gone, but they will have called us in. Babylon 5, we go to full burn for the gate now. Stay with us.',systemId:'epsilon'}},
+          {id:'called',after:0,trigger:{kind:'elapsed'},when:{any:[{eventFired:'spotted-call'},{eventFired:'scouts-down'}]},effects:[]},
+          {id:'jador',after:10,following:'called',unless:'warship-entry',when:{all:[{not:{flag:'ch2.sanctuaryBounty',equals:'taken'}},{not:woundedHome}]},trigger:{kind:'elapsed'},effects:[],
+            hail:{speaker:'Captain Na’Kal, Narn cruiser',text:'Alpha Leader, this is Captain Na’Kal. Two engines, half a crew, wounded in every corridor. We waited a century for the Centauri to leave Narn. We will not die waiting for them here.',systemId:'epsilon'}},
+          {id:'jador-carried',after:10,following:'called',unless:'warship-entry',when:{all:[{not:{flag:'ch2.sanctuaryBounty',equals:'taken'}},woundedHome]},trigger:{kind:'elapsed'},effects:[],
+            hail:{speaker:'Captain Na’Kal, Narn cruiser',text:'Alpha Leader, this is Captain Na’Kal. Two engines, half a crew, and my worst wounded already in your Medlab. Relief ship, I see you. You carried my crew once today. Carry the rest of us to that gate.',systemId:'epsilon'}},
           {id:'scouts-engage',after:scoutPress,following:'spotted',trigger:{kind:'elapsed'},effects:[{type:'retarget',group:'centauri-scouts',attackGroup:'narn-cruiser'}],
             hail:{speaker:'Commander Susan Ivanova, Alpha Leader',text:'Alpha Wing, stay with the cruiser. Civilian, if you’re looking for a medal, it’s on the other side of that gate.',systemId:'epsilon'}},
           {id:'signature',after:65,following:'spotted',unless:'warship-entry',trigger:{kind:'elapsed'},effects:[],
@@ -460,11 +496,11 @@ export const chapterTwoMissions=[
           {id:'station-fires',after:3,following:'grid-opens',trigger:{kind:'range',group:'centauri-warship',of:'gate',distance:gridOpens},effects:[{type:'stationFire',systemId:'epsilon',portId:'station',group:'centauri-warship'}],
             hail:{speaker:'Captain John Sheridan, Babylon 5',text:'That’s enough. They had their warning, and they made their choice. Defence grid, target the Centauri warship. Only the warship. Fire.',systemId:'epsilon'}},
           {id:'hull-half',after:0,trigger:{kind:'hull',group:'narn-cruiser',fraction:.5},effects:[],
-            hail:{speaker:'Captain Na’Kal, Narn cruiser',text:'Hull at half. Fires on three decks. We are still moving. Tell the Centauri it will take more than this.',systemId:'epsilon'}},
+            hail:{speaker:'Captain Na’Kal, Narn cruiser',text:'We are hit hard. Fires on three decks. We are still moving. Tell the Centauri it will take more than this.',systemId:'epsilon'}},
           {id:'hull-quarter',after:0,trigger:{kind:'hull',group:'narn-cruiser',fraction:.25},effects:[],
             hail:{speaker:'Captain Na’Kal, Narn cruiser',text:'We are losing the engines. One more pass and we will not reach the gate. Alpha Leader, if you have a miracle, spend it now.',systemId:'epsilon'}},
           {id:'warship-disabled',after:0,trigger:{kind:'disabled',group:'centauri-warship'},effects:[],
-            hail:{speaker:'Babylon 5 C&C',text:'Alpha Leader, C&C. Centauri battlecruiser disabled, not destroyed. Narn cruiser, hold short of the gate.',systemId:'epsilon',urgent:true}},
+            hail:{speaker:'Babylon 5 C&C',text:'Alpha Leader, C&C. Centauri battlecruiser is dead in space. The grid is still firing. Narn cruiser, hold short of the gate.',systemId:'epsilon',urgent:true}},
           {id:'warship-down',after:0,trigger:{kind:'destroyed',group:'centauri-warship'},effects:[
             {type:'ceaseFire',groups:centauriScreen},{type:'release',groups:centauriScreen,depart:true}],
             hail:{speaker:'Babylon 5 C&C',text:'Alpha Leader, C&C. Centauri battlecruiser destroyed. Keep the gate approach clear for the Narn.',systemId:'epsilon',urgent:true}},
@@ -472,12 +508,13 @@ export const chapterTwoMissions=[
           {id:'reserve-attack',after:20,following:'reserve',unless:'warship-down',
             trigger:{kind:'pressure',group:'narn-cruiser',attackers:['centauri-wave-b'],distance:3000,atLeast:waveSizeB},
             effects:[{type:'retarget',group:'centauri-reserve',attackGroup:'narn-cruiser'}]},
-          {id:'jump-out-sold',after:0,when:soldCruiser,trigger:{kind:'departed',group:'narn-cruiser'},effects:[],
-            hail:{speaker:'Captain Na’Kal, Narn cruiser',text:'Babylon 5, Alpha Wing. The Centauri came straight to us. Someone told them where we were, and I will learn who. G’Quan keep those who stood with us. Jumping now.',systemId:'epsilon'}},
-          {id:'jump-out',after:0,when:{all:[{not:soldCruiser},{not:woundedHome}]},trigger:{kind:'departed',group:'narn-cruiser'},effects:[],
-            hail:{speaker:'Captain Na’Kal, Narn cruiser',text:'Babylon 5, Alpha Wing. On Narn they will hear who stood with us when no one else would. G’Quan keep you. Jumping now.',systemId:'epsilon'}},
-          {id:'jump-out-carried',after:0,when:{all:[{not:soldCruiser},woundedHome]},trigger:{kind:'departed',group:'narn-cruiser'},effects:[],
-            hail:{speaker:'Captain Na’Kal, Narn cruiser',text:'Babylon 5, Alpha Wing, relief ship. Keep my wounded until we can come for them. On Narn they will hear who stood with us. G’Quan keep you. Jumping now.',systemId:'epsilon'}}
+          // The crossing that the pilot fought for is seen: she runs into the gate, and it closes behind her.
+          {id:'jump-out-sold',after:0,when:soldCruiser,trigger:{kind:'gateDeparture',group:'narn-cruiser'},effects:[],beat:{camera:'frame',focus:'narn-cruiser',from:'behind',seconds:11,
+            line:{speaker:'Captain Na’Kal, Narn cruiser',text:'Babylon 5, Alpha Wing. The Centauri came straight to us. Someone told them where we were, and I will learn who. G’Quan keep those who stood with us. Jumping now.'}}},
+          {id:'jump-out',after:0,when:{all:[{not:soldCruiser},{not:woundedHome}]},trigger:{kind:'gateDeparture',group:'narn-cruiser'},effects:[],beat:{camera:'frame',focus:'narn-cruiser',from:'behind',seconds:11,
+            line:{speaker:'Captain Na’Kal, Narn cruiser',text:'Babylon 5, Alpha Wing. On Narn they will hear who stood with us when no one else would. G’Quan keep you. Jumping now.'}}},
+          {id:'jump-out-carried',after:0,when:{all:[{not:soldCruiser},woundedHome]},trigger:{kind:'gateDeparture',group:'narn-cruiser'},effects:[],beat:{camera:'frame',focus:'narn-cruiser',from:'behind',seconds:11,
+            line:{speaker:'Captain Na’Kal, Narn cruiser',text:'Babylon 5, Alpha Wing, relief ship. Keep my wounded until we can come for them. On Narn they will hear who stood with us. G’Quan keep you. Jumping now.'}}}
         ],
         enter:[
           {type:'spawn',group:'narn-cruiser',systemId:'epsilon',position:cruiserHide,ships:[{hullId:'gquan',name:'Damaged Narn cruiser',role:'passenger-ferry',tier:'elite',canDisable:false,friendGuard:true,scriptedHullFloor:.05,battleDamage:.6,faction:'narn'}],route:{destination:gateStop('epsilon'),speed:cruiserSpeed,independent:true,gateDeparture:true,gateWaitForDestroyed:'centauri-warship',gateHoldPosition:cruiserHold,holdWeapons:'guns',pace:true},hold:true,hostile:false,formation:'loose'}
@@ -490,16 +527,16 @@ export const chapterTwoMissions=[
           {slot:'ivanova',speaker:'Commander Susan Ivanova, Alpha Leader',text:'Civilian, first round’s on Babylon 5. Second’s on you.'},
           {speaker:'Your account',text:'Lord Refa’s money is in your account before you have landed. It came through a Centauri trading house, and it does not say what it was for.',when:{flag:'ch2.sanctuaryBounty',equals:'taken'}},
           {speaker:'Dr. Franklin, Medlab',text:'I just told a ward full of Narn their ship made the jump. Half of them tried to get out of bed. Captain, next time warn me before you bring me good news.',when:woundedHome}],
-        objective:{type:'choice'},choices:[continueTo('homeSafe','night','The cruiser got away','Return to Babylon 5.',{effects:[flag('ch2.sanctuaryCruiser','escaped')]})]},
+        objective:{type:'choice'},choices:[continueTo('homeSafe','night','The cruiser got away','Stay on Babylon 5 for the evening.',{effects:[flag('ch2.sanctuaryCruiser','escaped')]})]},
       cruiserStranded:{title:'The crossing closes',at:at('epsilon','station'),enter:[{type:'release',groups:['alpha-lead','alpha-wing'],depart:true},{type:'stationFire',systemId:'epsilon',portId:'station',group:'centauri-warship'}],
         // The warship comes only when the cruiser nears the gate, so neither of these two pages may count on it.
         text:'The cruiser is still short of the gate when Babylon 5 recalls Alpha Wing. The station’s batteries deal with whatever the Centauri have left out there. Hours later the Narn go through alone, with nobody flying beside them.',
-        objective:{type:'choice'},choices:[continueTo('homeStranded','night','Report the missed crossing','Return to Babylon 5.',{effects:[flag('ch2.sanctuaryCruiser','stranded')]})]},
+        objective:{type:'choice'},choices:[continueTo('homeStranded','night','Report the missed crossing','Stay on Babylon 5 for the evening.',{effects:[flag('ch2.sanctuaryCruiser','stranded')]})]},
       cruiserLost:{title:'Short of the gate',at:at('epsilon','station'),enter:[{type:'release',groups:['alpha-lead','alpha-wing'],depart:true},{type:'stationFire',systemId:'epsilon',portId:'station',group:'centauri-warship'}],
         text:'The Narn cruiser goes dark short of the gate, burning on three decks. Babylon 5’s batteries deal with whatever the Centauri have left out there. Rescue shuttles bring back eleven Narn too badly hurt to travel. The others get one engine lit and take their ship through the gate, with a hundred dead aboard.\n\nIvanova: “They got out. That was the station, and them. A hundred of their people are dead, and we were the escort. Land, Civilian. Write it up, and don’t make it sound better than it was.”',
         voices:[{speaker:'Commander Susan Ivanova, Alpha Leader',text:'Somebody sold them that ship. A hundred dead Narn for a handful of Centauri ducats. Land, Civilian. When I find the seller, I’ll be very Russian about it.',when:{flag:'ch2.sanctuaryBounty',equals:'taken'}},
           {speaker:'Dr. Franklin, Medlab',text:'The Narn you brought me are asking who else is alive. I’m giving them the eleven names I have. It isn’t enough, and they know it.',when:woundedHome}],
-        objective:{type:'choice'},choices:[continueTo('homeLost','night','The cruiser was crippled','Return to Babylon 5.',{effects:[flag('ch2.sanctuaryCruiser','lost')]})]},
+        objective:{type:'choice'},choices:[continueTo('homeLost','night','The cruiser was crippled','Stay on Babylon 5 for the evening.',{effects:[flag('ch2.sanctuaryCruiser','lost')]})]},
       night:{
         title:'Home to Babylon 5',
         instruction:'Dock at Babylon 5.',
@@ -514,7 +551,7 @@ export const chapterTwoMissions=[
       fall:{
         title:'The fall of night',at:at('epsilon','station'),
         departLine:'Half the garden is still looking up at the empty drum. Nobody is in a hurry to go back to work, and for a moment neither are you.',
-        text:gardenText,
+        text:gardenApology,
         // `fall` always follows an escape (night's branch), so it carries no debris-field voice.
         voices:[{speaker:'Babylon 5 control',text:'The Narn cruiser that kept your lane open at Narn reached hyperspace. Captain Na’Kal sent a message for you: the Narn remember. He said you would understand.',when:{all:[{flag:'ch2.sanctuaryCruiser',equals:'escaped'},{not:soldCruiser},{not:woundedHome}]}},
           {speaker:'Babylon 5 control',text:'The Narn cruiser that kept your lane open at Narn reached hyperspace. Captain Na’Kal sent a message for you: the Narn remember. In Medlab, the wounded you carried home asked a nurse to tell you too, in case nobody else had.',when:{all:[{flag:'ch2.sanctuaryCruiser',equals:'escaped'},{not:soldCruiser},woundedHome]}},
@@ -553,12 +590,12 @@ export const chapterTwoMissions=[
     }
   },
   {
-    id:'side-missing',version:26,kind:'arc',chapter:2,
-    canon:{event:'The Psi Corps tightens its hold under President Clark, and Talia Winters leaves Babylon 5',episode:'Divided Loyalties',year:2259},
+    id:'side-missing',version:29,kind:'arc',chapter:2,
+    canon:{event:'A chain of people hides unregistered telepaths, and the Psi Corps hunts them',episode:'A Race Through Dark Places',year:2259},
     title:'One missing person',
     contact:{name:'Nella Orr',role:'Freeport shift worker',systemId:'copper_exchange',portId:'copper_exchange-port'},
     offer:{systemId:'copper_exchange',portId:'copper_exchange-port',by:'Nella Orr',approach:'bar'},
-    premise:'Nella Orr’s friend Sera has missed two shifts. Sera is a telepath who never registered, and since Talia Winters left Babylon 5 the Corps has been jumpy.',
+    premise:'Nella Orr’s friend Sera has missed two shifts. Sera is a telepath who never registered, and since the President died the Corps has been twitchy.',
     brief:{job:'Find out where Nella’s friend Sera has gone, and help if she asks.',success:'Sera’s own answer reaches Nella.',failure:'No answer comes back from Sera.',
       risks:['psi-attention','lasting-choices']},
     stakes:'Two to four jumps to find her, depending on who you ask, and perhaps three more. 200 cr on success.',
@@ -570,7 +607,7 @@ export const chapterTwoMissions=[
       missing:{
         title:'Two missed shifts',at:at('copper_exchange','copper_exchange-port'),
         departLine:'Nella Orr slaps the folded file flat on the bar as you rise. “Two shifts, Captain. Three tomorrow. Help me decide where this goes before I lose my nerve.”',
-        text:'Nella Orr has a folded file under her palm.\n\nNella: “Sera’s missed two shifts. Sera doesn’t miss shifts.” She taps the file. “Work record, family, all of it. The Corps has been twitchy since Talia Winters left Babylon 5, and Sera’s a telepath who never registered. When they find one, they take her. You leave your family, and you work for the Corps till you die. Tamsin Roke at Proxima could find her through the Corps, but Roke keeps copies. Ketra Voss in Down Below will trade her address for the file. The whole file.”',
+        text:'Nella Orr has a folded file under her palm.\n\nNella: “Sera’s missed two shifts. Sera doesn’t miss shifts.” She taps the file. “Work record, family, all of it. The Corps has been twitchy since the President died, and Sera’s a telepath who never registered. When they find one, they take her. You leave your family, and you work for the Corps till you die. Tamsin Roke at Proxima could find her through the Corps, but Roke keeps copies. Ketra Voss in Down Below will trade her address for the file. The whole file.”',
         voices:[{speaker:'Nella Orr',text:'You remember Iona Vale, from the ferry? She’s in the Corps now. She says the liaison was decent to her.',when:{any:[{flag:'ch1.ionaFate',equals:'registered'},{all:[{completed:'ch1-mind-war'},{flag:'ch1.ionaRegistered',equals:true}]}]}},
           {speaker:'Nella Orr',text:'You remember Iona Vale, from the ferry? She says never give the Corps a file you can’t take back.',when:{any:[{flag:'ch1.ionaFate',equals:'free'},{all:[{completed:'ch1-mind-war'},{flag:'ch1.ionaRegistered',equals:false}]}]}},
           {speaker:'Nella Orr',text:'I was expecting to hear from Iona Vale at Cutter Anchorage. Quiet Ash never made it in.',when:{flag:'ch1.ionaFate',equals:'ferry-failed'}}],
@@ -579,7 +616,7 @@ export const chapterTwoMissions=[
           // Fork marks by canon camp (audit 2026-11-28): serving the Psi Corps is ◆; keeping the Corps out is ◇.
           {id:'liaison',label:'Report her through the Corps liaison',pull:'ambition',consequence:'Tamsin Roke gives you the address and keeps a copy of Sera’s private information on Corps records.',
             next:'liaison',effects:[flag('side.missing','liaison'),remember('psi_liaison_tamsin_roke'),{type:'psiHeat',amount:-2,reason:'You reported a telepath through the Corps liaison'}]},
-          {id:'fixer',label:'Keep the Corps out of it: trade their file for her address',pull:'order',consequence:'Ketra Voss keeps the file and can use or sell it. The Corps gets no report from you.',
+          {id:'fixer',label:'Keep the Corps out of it: trade her file for her address',pull:'order',consequence:'Ketra Voss keeps the file and can use or sell it. The Corps gets no report from you.',
             next:'fixer',effects:[flag('side.missing','fixer'),remember('nella_orr')]},
           // Word of mouth: `side.missing` keeps the value later chapters read (Nella's side, not the Corps'); `side.missingBoard` is what this adds.
           {id:'board',label:'Pin a card where Sera will look for work',pull:'order',
@@ -627,8 +664,8 @@ export const chapterTwoMissions=[
         title:'A packed bag',at:at('wayfarer','wayfarer-port'),
         departLine:'Sera sets her packed bag down across the bunk-room door. “That ship leaves tonight whatever happens. I’d like to know what you’re telling Nella first.”',
         text:'Sera is alive, in a Tau Ceti bunk room, with a packed bag.\n\nSera: “It’s the freight boss at Mokafa, the man Nella and I work for. He’s found out what I am. He wants me back with a Corps badge on my collar, reading his buyers for him. There’s a ship waiting for me at Procyon. If you’ll take me, I’m on it. If not, I stay, and I walk into the liaison’s office myself before anyone drags me there.”',
-        voices:[{speaker:'Sera, at Tau Ceti',text:'Nella sold my file to find me? Of course she did. She always did think a door was for kicking.',when:{all:[{flag:'side.missing',equals:'fixer'},{not:{flag:'side.missingBoard',equals:true}}]}},
-          {speaker:'Sera, at Tau Ceti',text:'That’s our kettle on the card. It only pours if you hold the lid. I stood at that hiring board for ten minutes, telling myself not to write on the back.',when:{flag:'side.missingBoard',equals:true}}],
+        voices:[{speaker:'Sera',text:'Nella sold my file to find me? Of course she did. She always did think a door was for kicking.',when:{all:[{flag:'side.missing',equals:'fixer'},{not:{flag:'side.missingBoard',equals:true}}]}},
+          {speaker:'Sera',text:'That’s our kettle on the card. It only pours if you hold the lid. I stood at that hiring board for ten minutes, telling myself not to write on the back.',when:{flag:'side.missingBoard',equals:true}}],
         objective:{type:'choice'},
         choices:[
           {id:'lawful',label:'Let the Corps process her',pull:'ambition',consequence:'Sera stays at Tau Ceti and goes to the Corps liaison herself. The Corps will keep her, and it keeps people for life.',
@@ -640,25 +677,37 @@ export const chapterTwoMissions=[
       ferry:{
         title:'The last leg',
         instruction:'Stay outside the Corps cutter’s scan rings and dock at Procyon Packet Station.',
-        text:'Sera is aboard. The people who hide telepaths have a ship waiting for her at Procyon Packet Station. A Psi Corps cutter is searching ships inside the Procyon gate. Stay outside its scan rings and dock.',
+        text:'Sera is aboard. The people who hide telepaths have a ship, the Open Choice, waiting for her at Procyon Packet Station. A Psi Corps cutter is searching ships between the Procyon gate and the station. Stay outside its scan rings and dock.',
         alert:'If the cutter finishes a scan, it takes Sera.',
         // Iona on the comm (card idea 1): the telepath from 1.2 came this way, or the Corps watches it.
-        hails:[{id:'iona',speaker:'Iona Vale, by relay',text:'I came this way last year. Go slowly past them. People who hurry get looked at.',systemId:'wayfarer',trigger:{kind:'presence'},when:{flag:'ch1.ionaFate',equals:'free'}},
+        hails:[{id:'iona',speaker:'Iona Vale, by relay',text:'I came this way last year, Captain. The Psi Corps cutter scans every ship that comes close. Go wide around it, and don’t give it time to finish.',systemId:'wayfarer',trigger:{kind:'presence'},when:{flag:'ch1.ionaFate',equals:'free'}},
           {id:'roke',speaker:'Tamsin Roke, Corps liaison',text:'Captain, the Corps notes an unscheduled departure from Tau Ceti. I am sure it is nothing to do with Sera Tal. I am noting it anyway.',systemId:'wayfarer',trigger:{kind:'presence'},when:{flag:'ch1.ionaFate',equals:'registered'}},
+          // The cutter calls every ship as it comes out of the gate, so the call is read before the ring is near; her own call on turning is then left unsaid.
+          {id:'heave-to',speaker:'Psi Corps cutter',speakerGroup:'corps-cutter',text:'Vessel on that heading, heave to and stand by for inspection.',systemId:'farpoint_relay',trigger:{kind:'presence'}},
           {id:'sera-bored',speaker:'Sera, aboard',text:'That’s them. I can feel two of them from here. They’re bored. Let’s keep them bored.',systemId:'farpoint_relay',trigger:{kind:'presence'}},
-          {id:'sera-looked-up',speaker:'Sera, aboard',text:'One of them just looked up.',systemId:'farpoint_relay',trigger:{kind:'scanWarning',group:'corps-cutter'}},
-          {id:'sera-past',speaker:'Sera, aboard',text:'They’ve gone back to being bored. …I’ve been holding my breath since Tau Ceti.',systemId:'farpoint_relay',trigger:{kind:'proximity',group:'open-choice',distance:900}}],
-        enter:[{type:'spawn',group:'corps-cutter',systemId:'farpoint_relay',position:landmarkPoint('farpoint_relay','gate',{up:40,along:-1500}),ships:[{hullId:'psi-starfury',name:'Psi Corps cutter',role:'customs-checkpoint',faction:'psi',stock:0,credits:0}],hostile:false,formation:'loose'},
+          {id:'sera-looked-up',urgent:true,speaker:'Sera, aboard',text:'They’re scanning us. I can feel one of them concentrating. Please, Captain, get us away from here.',systemId:'farpoint_relay',trigger:{kind:'scanWarning',group:'corps-cutter'}},
+          {id:'sera-past',speaker:'Sera, aboard',text:'They’ve stopped scanning. They think we’re nobody. …I’ve been holding my breath since Tau Ceti.',systemId:'farpoint_relay',trigger:{kind:'port',portId:'farpoint_relay-port',distance:1050,clearOf:'corps-cutter'}}],
+        // On the straight line from where a ship comes out of the gate to the dock, a little past half way: straight on is scanned, and there is time to see her and go round.
+        enter:[{type:'spawn',group:'corps-cutter',systemId:'farpoint_relay',position:landmarkPoint('farpoint_relay','gate',{across:-270,up:40,along:-1960}),ships:[{hullId:'psi-starfury',name:'Psi Corps cutter',role:'customs-checkpoint',faction:'psi',stock:0,credits:0}],hostile:false,formation:'loose'},
           {type:'spawn',group:'open-choice',systemId:'farpoint_relay',position:landmarkPoint('farpoint_relay','farpoint_relay-port',{across:260,up:70,along:260}),ships:[{hullId:'cargo',name:'Open Choice',role:'set-piece',invulnerable:true}],hostile:false,formation:'loose'}],
         enterOnArrival:'farpoint_relay',
-        objective:{type:'smuggle',cargo:'sera-tal',systemId:'farpoint_relay',portId:'farpoint_relay-port',mustAvoidDetection:true,detectorGroup:'corps-cutter',detectionRadius:420,pursuitStartFactor:2,scannerLabel:'Corps cutter'},
+        objective:{type:'smuggle',cargo:'sera-tal',systemId:'farpoint_relay',portId:'farpoint_relay-port',mustAvoidDetection:true,detectorGroup:'corps-cutter',detectionRadius:420,pursuitStartFactor:1.5,scanSeconds:2,scannerLabel:'Corps cutter'},
         onSuccess:'away',onFailure:'ferryLost'
       },
       away:{
-        title:'Open Choice is gone',
+        title:'The Open Choice',at:at('farpoint_relay','farpoint_relay-port'),
+        speaker:{name:'Sera',role:'Leaving on the Open Choice',channel:'local'},
         text:'The captain of the Open Choice doesn’t give a name, and doesn’t ask for yours. Sera looks back once from the hatch: “Tell Nella that I’m safe, and that nobody made me go. Not the Corps, and not the boss at Mokafa.”',
         objective:{type:'choice'},
-        choices:[continueTo('tellNella','success','Tell Nella','Nella has Sera’s answer.',{epilogue:'Nella knows that Sera is safe, and that she left because she wanted to. The freight boss at Mokafa will have to manage without a telepath.'})]
+        choices:[continueTo('tellNella','answer','Call Nella','You call Mokafa from the Procyon dock.')]
+      },
+      // She answers by radio, so nobody flies back for one sentence.
+      answer:{
+        title:'Nella answers',at:at('farpoint_relay','farpoint_relay-port'),
+        speaker:{name:'Nella Orr',role:'Freeport shift worker',channel:'message'},
+        text:'The relay to Mokafa crackles. Behind Nella, somebody is shouting for a loader.\n\nNella: “She’s on the ship? And nobody made her go. Say that part again.” She listens to it twice. “All right. I’ll take Sera’s name off the shift board myself, before the boss does it. If he asks me where she is, I’ll tell him she quit.”',
+        objective:{type:'choice'},
+        choices:[continueTo('signOff','success','Leave her to her shift','Nella has Sera’s answer.',{epilogue:'Nella knows that Sera is safe, and that she left because she wanted to. The freight boss at Mokafa will have to manage without a telepath.'})]
       },
       ferryLost:{
         title:'They took Sera',
@@ -669,7 +718,7 @@ export const chapterTwoMissions=[
     }
   },
   {
-    id:'side-body',version:22,kind:'arc',chapter:2,
+    id:'side-body',version:24,kind:'arc',chapter:2,
     canon:{event:'Delenn emerges from her chrysalis changed, and Minbari caste tension runs through the station',episode:'Revelations',year:2259},
     title:'Shaal’s brother',
     contact:{name:'Shaal',role:'Minbari maintenance worker',systemId:'epsilon',portId:'station'},
@@ -680,7 +729,7 @@ export const chapterTwoMissions=[
     stakes:'A short flight in Epsilon space. 220 cr on success, a basic Minbari purchase licence and Minbari regard.',
     requirements:{resolved:['ch1-chrysalis'],access:{stationId:'epsilon',zone:'blue'},minYear:2259},
     start:'custody',
-    rewards:{credits:220,failureCredits:0,licenses:[{vendor:'minbar',level:2}],poolFrom:'Shaal',
+    rewards:{credits:220,failureCredits:0,licenses:[{vendor:'minbar',level:2}],poolFrom:'Shaal’s caste elders',
       pool:[{hull:'flyer',odds:60},{outfit:'latticeShield',grade:'Rare',odds:40}]},
     nodes:{
       custody:{
@@ -699,33 +748,39 @@ export const chapterTwoMissions=[
       },
       tender:{
         title:'Across the lane',
-        instruction:'Fly to the marked ring in front of Neroon’s warship.',
-        text:'The bier is aboard, and Shaal rides with you. Neroon’s warship lies across the lane between the station and the gate. Fly to the marked ring in front of it.',
+        instruction:'Fly to the marker in front of Neroon’s warship.',
+        text:'The bier is aboard, and Shaal rides with you. Neroon’s warship lies across the lane between the station and the gate. Fly to the marker in front of it.',
         alert:'Do not fire on the warship. He will take the bier if you do.',
         // Neroon wants a hero (canon: Legacies, 2258, where a war leader’s body is fought over in the same way). His ship comes with its gun ports open.
         enter:[
-          {type:'spawn',group:'neroon',systemId:'epsilon',position:neroonPost,ships:[{hullId:'tinashi',name:'Neroon’s warship',role:'support',faction:'minbari',canDisable:false,scriptedHullFloor:.6}],hostile:false,formation:'loose'},
-          {type:'spawn',group:'quiet-return',systemId:'epsilon',position:landmarkPoint('epsilon','gate',{across:60,up:60,along:-300}),ships:[{hullId:'cargo',name:'Funeral tender Quiet Return',role:'set-piece',invulnerable:true,faction:'minbari'}],hostile:false,formation:'loose'}
+          {type:'spawn',group:'neroon',systemId:'epsilon',position:neroonFrom,ships:[{hullId:'tinashi',name:'Neroon’s warship',role:'support',faction:'minbari',canDisable:false,scriptedHullFloor:.6}],hostile:false,formation:'loose'},
+          {type:'spawn',group:'quiet-return',systemId:'epsilon',position:quietReturn,ships:[{hullId:'cargo',name:'Funeral tender Quiet Return',role:'set-piece',invulnerable:true,faction:'minbari'}],hostile:false,formation:'loose'},
+          {type:'maneuver',group:'neroon',destination:neroonPost,speed:20,within:10,facing:neroonBow}
         ],
+        nameTags:['neroon'],
         hails:[{id:'neroon-claim',speaker:'Neroon, Star Riders warship',text:'Human freighter. You carry one of our dead. I am Neroon. You will bring him to my ship, and he will be honoured before warriors.',systemId:'epsilon',trigger:{kind:'proximity',group:'neroon',distance:2500}}],
         failWhen:{groupDamaged:'neroon'},
-        objective:{type:'travel',systemId:'epsilon',position:neroonRing,radius:300},
+        objective:{type:'travel',systemId:'epsilon',position:neroonRing,radius:250,place:'In front of Neroon’s warship'},
         onSuccess:'bow',onFailure:'tenderLost'
       },
       bow:{
         title:'Hold your place',
-        instruction:'Stay inside the marked ring for 50 seconds, until Neroon answers.',
-        text:'Neroon’s guns follow you. Hold your place in the ring until he answers.',
-        alert:'His guns are on you. Do not fire, and do not leave the ring.',
-        // The talk runs on the hold: it stops while the pilot is outside the ring. Between 31 and 50 seconds nobody speaks.
+        instruction:'Stay within 300 m of the marker for 50 seconds, until Neroon answers.',
+        text:'Neroon’s guns follow you. Hold your place at the marker until he answers.',
+        alert:'His guns are on you. Do not fire, and do not leave the marker.',
+        nameTags:['neroon'],
+        // The talk runs on the hold: it stops while the pilot is away from the marker. Between 31 and 50 seconds nobody speaks.
         events:[
+          // Both of Neroon's lines are said over a picture of his ship.
           {id:'shaal-pipes',after:0,trigger:{kind:'elapsed',since:'hold'},effects:[],hail:{speaker:'Shaal, aboard',text:'My brother was not a warrior, Neroon. He mended water pipes, and he was afraid of loud noises.',systemId:'epsilon'}},
-          {id:'neroon-need',after:12,trigger:{kind:'elapsed',since:'hold'},effects:[],hail:{speaker:'Neroon, Star Riders warship',text:'He died in an inspection that should never have been ordered. My warriors must hear of it, and I need him there when they do.',systemId:'epsilon'}},
+          {id:'neroon-need',after:11,trigger:{kind:'elapsed',since:'hold'},effects:[],beat:{camera:'frame',focus:'neroon',from:neroonView,seconds:8,label:true,
+            line:{speaker:'Neroon, Star Riders warship',text:'He died because humans searched where they had no right to search. My warriors must hear of it, and I need him there when they do.'}}},
           {id:'shaal-sisters',after:20,trigger:{kind:'elapsed',since:'hold'},effects:[],hail:{speaker:'Shaal, aboard',text:'You need a reason to be angry. I am his sister, and I ask only to take him home.',systemId:'epsilon'}},
-          {id:'neroon-why',after:31,trigger:{kind:'elapsed',since:'hold'},effects:[],hail:{speaker:'Neroon, Star Riders warship',text:'Human. My gun ports are open. For the dead, that is an honour. For you, it is a warning. You have not fired, and you have not moved. Why?',systemId:'epsilon'}}
+          {id:'neroon-why',after:31,trigger:{kind:'elapsed',since:'hold'},effects:[],beat:{camera:'frame',focus:'neroon',from:neroonView,seconds:10,label:true,
+            line:{speaker:'Neroon, Star Riders warship',text:'Human. My gun ports are open. For the dead, that is an honour. For you, it is a warning. You have not fired, and you have not moved. Why?'}}}
         ],
         failWhen:{groupDamaged:'neroon'},
-        objective:{type:'wait',seconds:50,systemId:'epsilon',position:neroonRing,radius:350},
+        objective:{type:'wait',seconds:50,systemId:'epsilon',position:neroonRing,radius:300,place:'In front of Neroon’s warship'},
         onSuccess:'pass',onFailure:'tenderLost'
       },
       pass:{
@@ -734,26 +789,32 @@ export const chapterTwoMissions=[
         text:'Neroon’s warship turns out of your way. Quiet Return, the religious caste’s ship, is waiting at the gate lane. Bring him to it.',
         enter:[{type:'maneuver',group:'neroon',destination:landmarkPoint('epsilon','gate',{across:-1300,up:260,along:-1900}),speed:70}],
         hails:[{id:'neroon-pass',speaker:'Neroon, Star Riders warship',text:'…He mended pipes. So. I came here to honour a warrior, and the man’s own sister tells me that he was not one. Pass. I will tell my clan exactly that.',systemId:'epsilon',trigger:{kind:'presence'}}],
-        objective:{type:'travel',systemId:'epsilon',position:landmarkPoint('epsilon','gate',{across:60,up:60,along:-462.7}),radius:300},
+        nameTags:['quiet-return'],
+        objective:{type:'travel',systemId:'epsilon',position:besideQuiet,radius:300,place:'Beside Quiet Return'},
+        onSuccess:'handover'
+      },
+      // The pilot stops beside her: nobody hands over the dead in passing.
+      handover:{
+        title:'Beside Quiet Return',stays:['quiet-return'],
+        instruction:'Stop at the marker beside Quiet Return and wait while her crew take him aboard.',
+        text:'Quiet Return has opened her hatch. Stop beside her, and wait while her crew take the bier across.',
+        events:[{id:'quiet-return-has-him',after:8,trigger:{kind:'elapsed',since:'hold'},effects:[],hail:{speaker:'Funeral tender Quiet Return',text:'We have him. We will say his name, and what he did. Nothing more.',systemId:'epsilon'}}],
+        nameTags:['quiet-return'],
+        objective:{type:'wait',seconds:9,systemId:'epsilon',position:besideQuiet,radius:300,maxSpeed:40,place:'Beside Quiet Return'},
         onSuccess:'settle'
       },
       warrior:{
         title:'Neroon’s warship',
         instruction:'Carry the bier to Neroon’s warship: fly to within 400 m of the marker.',
         text:'Neroon’s warship holds station off Babylon 5. Fly out to it with the bier and meet it within 400 m of the marked point.',
-        enter:[{type:'spawn',group:'frigate',systemId:'epsilon',position:landmarkPoint('epsilon','gate',{across:-500,up:100,along:-1312.7}),ships:[{hullId:'tinashi',name:'Neroon’s warship',role:'support',faction:'minbari',invulnerable:true}],hostile:false,formation:'loose'}],
-        hails:[{id:'neroon-sense',speaker:'Neroon, Star Riders warship',text:'You have sense, human. I had not planned for that. Tonight six hundred warriors will hear his name, and they will stand while they hear it.',systemId:'epsilon',trigger:{kind:'proximity',group:'frigate',distance:1500}}],
-        objective:{type:'travel',systemId:'epsilon',position:landmarkPoint('epsilon','gate',{across:-500,up:100,along:-1432.7}),radius:400},
-        onSuccess:'settle'
+        enter:[{type:'spawn',group:'frigate',systemId:'epsilon',position:neroonFrigate,ships:[{hullId:'tinashi',name:'Neroon’s warship',role:'support',faction:'minbari',invulnerable:true}],hostile:false,formation:'loose'}],
+        hails:[{id:'neroon-sense',speaker:'Neroon, Star Riders warship',text:'You have sense, human. I had not planned for that. Six hundred warriors are waiting to hear his name, and they will stand while they hear it.',systemId:'epsilon',trigger:{kind:'proximity',group:'frigate',distance:1500}}],
+        objective:{type:'travel',systemId:'epsilon',position:neroonFrigate,radius:400},
+        onSuccess:'claimed'
       },
-      settle:{
-        title:'Gone home',at:at('epsilon','station'),
-        departLine:'Shaal calls softly after you down the corridor. “You will not even say goodbye? He would have. He was polite to everyone.”',
-        text:'Shaal stops in the Blue Sector corridor where you met her.\n\nShaal: “He has gone home. Thank you for carrying him.”',
-        voices:[{speaker:'Shaal',text:'They read his name in front of the whole frigate. I thought I was ready to hear strangers tell his story. They never said a word about the man I knew.',when:{flag:'side.body',equals:'claim'}}],
-        objective:{type:'choice'},
-        choices:[continueTo('farewell','success','Say goodbye','The handoff is made.',{epilogue:'Shaal’s brother has gone home.'})]
-      },
+      // She rode with the pilot to Quiet Return and rides back with them. To Neroon's ship she went without them.
+      settle:bodyHome({speaker:{name:'Shaal',role:'Minbari maintenance worker',channel:'aboard'}}),
+      claimed:bodyHome({voices:[{speaker:'Shaal',text:'They are reading his name now, before the whole frigate. They showed me the words first, and I did not stay to hear them. I thought I was ready for strangers to tell his story. There is nothing in it about the man I knew.'}]}),
       tenderLost:{
         title:'Neroon took him',
         text:'Neroon’s marines took the bier aboard without a word to you. Shaal went with it.',
@@ -764,12 +825,12 @@ export const chapterTwoMissions=[
     }
   },
   {
-    id:'side-kindness',version:16,kind:'arc',chapter:2,
+    id:'side-kindness',version:19,kind:'arc',chapter:2,
     canon:{event:'The technomages have withdrawn from known space, leaving promises behind them',episode:'The Geometry of Shadows',year:2259},
     title:'A heater for Procyon',
     contact:{name:'Edda Pell',role:'Pump mechanic',systemId:'new_harbor',portId:'harbor'},
     offer:{systemId:'new_harbor',portId:'harbor',by:'Edda Pell',approach:'bar'},
-    premise:'A small box on Edda Pell’s counter plays a technomage’s voice, or a good forgery. It says an old technician at Procyon will freeze this winter without a new heating loop.',
+    premise:'A small box on Edda Pell’s counter plays a technomage’s voice, or a good forgery. It says a family at Procyon will freeze this winter without a new heating loop.',
     brief:{job:'Carry a heating loop to Procyon, where a recorded message says someone needs it.',success:'The loop is fitted.',failure:'The loop is lost.',
       risks:['lasting-choices']},
     stakes:'One hold unit, two jumps by Vega. 210 cr on success.',
@@ -785,16 +846,16 @@ export const chapterTwoMissions=[
         voices:[{speaker:'Edda Pell',text:'He says to ask you. “The pilot who sold our course to Morden. I would like to know what that pilot does for people who have nothing to pay with.” That’s what it says, Captain. I’m only reading it out.',when:{flag:'ch2.navLog',equals:'kept'}},
           {speaker:'Edda Pell',text:'He asked for you. He said that you could have sold the mages’ course, and you wiped it instead.',when:{flag:'ch2.elricGift',equals:'answer'}}],
         objective:{type:'choice'},
-        choices:[continueTo('carry','farpoint','Carry the loop','One hold unit: a heating-loop replacement for Procyon.',{effects:[cargo('heating-loop','Heating-loop replacement')]})]
+        choices:[continueTo('carry','farpoint','Carry the loop','One hold unit: a heating-loop replacement for Procyon.',{effects:[cargo('heating-loop','Heating-loop replacement'),flag('side.kindnessLoop',true)]})]
       },
       farpoint:{
         title:'Carry the loop to Procyon',
         instruction:'Fly to Procyon by way of Vega and go to the marker on the gate approach.',
         text:'Fly to Procyon by way of Vega, two jumps, with the heating loop aboard. Come in to the marked point on the gate approach.',
-        hails:[{id:'stalker',speaker:'Procyon Packet Station',text:'Inbound freighter, Procyon. There’s a ship sitting inside our gate with no lights and no name. It’s been there four days. It’s got a weapon on everybody who goes by, and it hasn’t fired it once.',systemId:'farpoint_relay',trigger:{kind:'presence'}}],
+        hails:[{id:'stalker',speaker:'Procyon Packet Station',text:'Inbound, Procyon. There’s a ship inside our gate, four days now, no lights and no name. It aims at everybody. It hasn’t fired yet.',systemId:'farpoint_relay',trigger:{kind:'presence'}}],
         // Idris, an original technomage apprentice: the mages left (canon: The Geometry of Shadows) and he came back for the family.
-        enter:[{type:'spawn',group:'dark-ship',systemId:'farpoint_relay',position:darkShip,ships:[{hullId:'technomage',name:'Unknown ship',role:'support',canDisable:false,scriptedHullFloor:.6}],hostile:false,formation:'loose'}],
-        objective:{type:'travel',systemId:'farpoint_relay',position:darkRing,radius:450},
+        enter:[{type:'spawn',group:'dark-ship',systemId:'farpoint_relay',position:darkShip,ships:[{hullId:'technomage',name:'Unknown ship',role:'support',canDisable:false,scriptedHullFloor:.6,unlit:true,watches:true}],hostile:false,hold:true,formation:'loose'}],
+        objective:{type:'travel',systemId:'farpoint_relay',position:darkRing,radius:250,place:'In front of the dark ship'},
         failWhen:{groupDamaged:'dark-ship'},
         onSuccess:'dark',onFailure:'lost',failureBranches:[{when:{groupDamaged:'dark-ship'},next:'berthShot',turn:true}]
       },
@@ -803,15 +864,20 @@ export const chapterTwoMissions=[
         instruction:'Stay within 500 m of the marker for 45 seconds while the dark ship watches you.',
         text:'The dark ship turns to keep you in front of it. It has not fired.',
         alert:'Its weapon is on you. You can fire, or hold your fire and stay close.',
+        nameTags:['dark-ship'],
         events:[
-          {id:'go-away',after:5,trigger:{kind:'elapsed',since:'hold'},effects:[],hail:{speaker:'Unknown ship',text:'Go away. I have a great many weapons.',systemId:'farpoint_relay'}},
-          {id:'one-weapon',after:14,trigger:{kind:'elapsed',since:'hold'},effects:[],hail:{speaker:'Unknown ship',text:'I have one weapon. I am pointing it at you. I’m nearly sure it works.',systemId:'farpoint_relay'}},
-          {id:'brokers-men',after:23,trigger:{kind:'elapsed',since:'hold'},effects:[],hail:{speaker:'Unknown ship',text:'Men come here every day and ask me where the mages went. Are you with them? You’d say no. Everybody says no.',systemId:'farpoint_relay'}},
-          {id:'from-edda',after:32,trigger:{kind:'elapsed',since:'hold'},effects:[],hail:{speaker:'Unknown ship',text:'You’ve got a heating loop aboard. I can see it. …You’re from Edda. Elric said he’d ask somebody. I didn’t think anybody would come.',systemId:'farpoint_relay'}},
-          {id:'idris',after:41,trigger:{kind:'elapsed',since:'hold'},effects:[],hail:{speaker:'Idris, apprentice',text:'I’m Idris. They all left, and I came back for the family, and then I was too frightened to land. Would you go in first? I’ll be right behind you.',systemId:'farpoint_relay'}}
+          {id:'go-away',after:4,trigger:{kind:'elapsed',since:'hold'},effects:[],beat:{camera:'frame',focus:'dark-ship',from:'front',seconds:6,label:true,
+            line:{speaker:'Unknown ship',text:'Go away. I have a great many weapons.'}}},
+          {id:'one-weapon',after:12,trigger:{kind:'elapsed',since:'hold'},effects:[],hail:{speaker:'Unknown ship',text:'I have one weapon. I am pointing it at you. I’m nearly sure it works.',systemId:'farpoint_relay'}},
+          {id:'brokers-men',after:19,trigger:{kind:'elapsed',since:'hold'},effects:[],hail:{speaker:'Unknown ship',text:'Men come here every day and ask me where the mages went. Are you with them? You’d say no. Everybody says no.',systemId:'farpoint_relay'}},
+          {id:'from-edda',after:27,trigger:{kind:'elapsed',since:'hold'},effects:[],hail:{speaker:'Unknown ship',text:'You’ve got a heating loop aboard. I can see it. …You’re from Edda. Elric said he’d ask somebody. I didn’t think anybody would come.',systemId:'farpoint_relay'}},
+          // His lights come on while the picture is on him.
+          {id:'idris',after:36,trigger:{kind:'elapsed',since:'hold'},effects:[],beat:{camera:'frame',focus:'dark-ship',from:'front',seconds:8.5,
+            line:{speaker:'Idris, apprentice',text:'I’m Idris. They all left, and I came back for the family, and then I was too frightened to land. Would you go in first? I’ll be right behind you.'}}},
+          {id:'lights',after:38,trigger:{kind:'elapsed',since:'hold'},effects:[{type:'release',groups:['dark-ship']}]}
         ],
         failWhen:{groupDamaged:'dark-ship'},
-        objective:{type:'wait',seconds:45,systemId:'farpoint_relay',position:darkRing,radius:500},
+        objective:{type:'wait',seconds:45,systemId:'farpoint_relay',position:darkRing,radius:500,place:'In front of the dark ship'},
         onSuccess:'berth',onFailure:'lost',failureBranches:[{when:{groupDamaged:'dark-ship'},next:'berthShot',turn:true}]
       },
       // Both ways the job can be finished. Firing changes who is waiting.
@@ -819,8 +885,10 @@ export const chapterTwoMissions=[
         title:'Take the loop in',
         instruction:'Dock at Procyon Packet Station with the heating loop.',
         text:'Dock at the Procyon Packet Station with the heating loop. Idris, the boy in the dark ship, follows you in.',
-        alert:'If the loop is lost, the technician goes without.',
+        alert:'If the loop is lost, the family goes without.',
+        nameTags:['dark-ship'],
         enter:[{type:'maneuver',group:'dark-ship',destination:landmarkPoint('farpoint_relay','farpoint_relay-port',{across:-240,up:60,along:320}),speed:120}],
+        hails:[{id:'idris-behind',speaker:'Idris, apprentice',text:'I’m right behind you, Captain. I can see the dock. Do you think they’re angry with me?',systemId:'farpoint_relay',trigger:{kind:'port',portId:'farpoint_relay-port',distance:1300}}],
         objective:loopDelivery,
         onSuccess:'gift',onFailure:'lost'
       },
@@ -828,7 +896,7 @@ export const chapterTwoMissions=[
         title:'Take the loop in',
         instruction:'Dock at Procyon Packet Station with the heating loop.',
         text:'The dark ship is gone. Dock at the Procyon Packet Station with the heating loop.',
-        alert:'If the loop is lost, the technician goes without.',
+        alert:'If the loop is lost, the family goes without.',
         enter:[flag('side.kindnessShot',true),{type:'release',groups:['dark-ship'],depart:true}],
         hails:[{id:'idris-leaves',speaker:'Unknown ship',text:'Please don’t. Please, I’ll go. I’m going.',systemId:'farpoint_relay',trigger:{kind:'presence'},urgent:true}],
         objective:loopDelivery,
@@ -850,7 +918,7 @@ export const chapterTwoMissions=[
 // pilot, "Sign / Not yet" carries no pull (decision 7), one compact at a time, and each signature is the pilot's own (`permit` is
 // staged for the chooser only). A holder may break it once, at the broker (owner answer 3, the `breakCompact` effect).
 // Brokers here are Kosh and Morden, while the registry has them on the station (to 2260). Kosh brokers until his death
-// (`canon.koshDead`, set as 3.3 opens); then Neris Quill brokers the Vorlon compact at Valen’s Passage (to 2262). A world in 2261 from a
+// (`canon.koshDead`, set by every ending of 3.2); then Neris Quill brokers the Vorlon compact at Valen’s Passage (to 2262). A world in 2261 from a
 // save made before the flag existed counts as after his death. (todo: ch4 adds Hadrik Sorel at Gorash.)
 const koshAlive={not:{flag:'canon.koshDead',equals:true}};
 const koshGone={any:[{flag:'canon.koshDead',equals:true},{yearAtLeast:2261}]};

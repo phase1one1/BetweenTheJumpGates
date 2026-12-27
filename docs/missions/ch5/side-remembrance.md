@@ -5,6 +5,7 @@ Copied from the design card when the mission was built (2026-12-03, version 1). 
 ## Build notes
 
 - Built new as `side-remembrance` (kind `arc`, chapter 5) in `content/missions/chapter5.mjs`. The pre-plan `culture-remembrance` (Brakir, no fork) is still in `cultures.mjs`; retiring it is the coordinator's call (several tests and the equipment guide pin it).
+- `handover` is a docked scene at Mokafa: the shift engineer gives out the case. In `thieves` one thief has taken it off the dock and runs for the jumpgate from lift-off, for about 85 seconds; the other attacks. Stopping the runner gives the case back; if he gets through, the case is lost.
 - Offered by Leth Oran (original venue resident at the edge of the Zócalo) in 2262. Both fork options lead to one last docked scene, `night`, where her father comes and opens the case; its voice says whose name is missing if one was sold. The "lost names" on the list are three voices (Last Light, Third Mercy, Ventari).
 - Rewards as carded: 260 cr, Drazi (Zhabar) licence level 2, one entry from Leth Oran’s prize list; ◇ civilian +4; ◆ +180 cr and civilian −3.
 
@@ -26,7 +27,7 @@ Copied from the design card when the mission was built (2026-12-03, version 1). 
 | 2 | `fetch` | dock | `copper_exchange/copper_exchange-port` | cargo `tool-case` ×1 |
 | 3 | `return` | deliver `tool-case` | `epsilon/station` | `thieves`: 2 × `sentri` "Grave-goods thief" hostile at Mokafa |
 | 4 | `list` | choice, **Fork** | `at epsilon/station` | — |
-| 5 | `night` | choice (Continue) | `at epsilon/station` | The dead man lays out his tools and shows her how to hold one |
+| 5 | `night` | choice (Continue) | `at epsilon/station` | The dead man lays out his tools and shows her how to hold one. Its own picture, `scene-night.webp`, which is also the result picture of the full list |
 
 > *case* **Leth Oran:** "The Brakiri have bought a piece of your station for one night. On that night, the dead come back to visit. My father's case is at Mokafa. I want it on the table when he comes."
 > *list* The remembrance list is short and full. A mourner in a good coat offers money for a place on it, for someone who isn't dead yet and wants to be remembered early.
@@ -50,8 +51,9 @@ Copied from the design card when the mission was built (2026-12-03, version 1). 
   "nodes": {
     "case": {"playerJob": "dialogue", "maxSeconds": 90},
     "fetch": {"playerJob": "travel", "withoutPlayer": "success", "withPlayer": "success", "firstContactSeconds": null, "maxDeadAirSeconds": 90, "maxSeconds": 240, "threatOwner": "none"},
+    "handover": {"playerJob": "dialogue", "maxSeconds": 60},
     "thieves": {"playerJob": "fight", "withPlayer": "success", "firstContactSeconds": [0, 60], "maxDeadAirSeconds": 60, "maxSeconds": 240, "threatOwner": "player"},
-    "return": {"playerJob": "deliver", "withPlayer": "success", "firstContactSeconds": null, "maxDeadAirSeconds": 90, "maxSeconds": 300, "threatOwner": "none"},
+    "return": {"playerJob": "travel", "withPlayer": "success", "firstContactSeconds": null, "maxDeadAirSeconds": 90, "maxSeconds": 300, "threatOwner": "none"},
     "list": {"playerJob": "choice", "maxSeconds": 90},
     "night": {"playerJob": "dialogue", "maxSeconds": 90},
     "lost": {"playerJob": "dialogue", "maxSeconds": 45}

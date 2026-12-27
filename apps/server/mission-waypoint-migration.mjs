@@ -18,8 +18,8 @@ const routes={
 // The catalogue version each route was last checked against. A version bump switches the route off until it is reviewed here
 // (a test in save-migrations.test.mjs fails then). ch4-into-the-fire is left behind on purpose: migrateCorianaApproach below covers it.
 const reviewedVersions={
-  'ch2-coming-of-shadows':33,'side-missing':27,'ch3-ship-of-tears':44,'ch3-shadow-dancing':58,
-  'ch4-apotheosis':30,'ch4-long-night':23,'ch4-into-the-fire':24,'side-proxima':32,'side-endgame':14,'ch5-movements':38
+  'ch2-coming-of-shadows':36,'side-missing':30,'ch3-ship-of-tears':46,'ch3-shadow-dancing':61,
+  'ch4-apotheosis':33,'ch4-long-night':27,'ch4-into-the-fire':24,'side-proxima':34,'side-endgame':14,'ch5-movements':41
 };
 export const waypointMissions=Object.keys(routes);
 export const waypointReviewed=(id,version)=>[routes[id].version+1,routes[id].latest,reviewedVersions[id]].includes(version);
@@ -72,7 +72,7 @@ export function migrateMissionWaypoints(graph,catalog){
 export function migrateCorianaApproach(graph,catalog){
   const latest=catalog.get('ch4-into-the-fire');
   // The new approach arrived in live version 19; later versions (20: the named patron gift, 2026-12-11) keep the same lift node.
-  if(!(latest?.version>=19)||latest.nodes.lift?.objective?.systemId!=='coriana'||latest.nodes.lift.enter?.length)return;
+  if(!(latest?.version>=19)||latest.nodes.lift?.objective?.systemId!=='coriana'||latest.nodes.lift.enter?.length&&!latest.nodes.lift.enterOnArrival)return;// an entry that waits for the arrival still runs for a moved run
   for(const run of graph.runs??[]){
     const snapshot=run?.definitionSnapshot;
     if(run?.stage!=='active'||run.definitionId!==latest.id||snapshot?.version!==run.definitionVersion)continue;

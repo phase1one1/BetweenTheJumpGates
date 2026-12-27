@@ -5,7 +5,10 @@
 // group, the nearest living ship of it plays one heavy beam onto the target first (`run.crippleBeams`, cosmetic, no damage). The engine stages
 // it, never the damage model, so it works on an invulnerable canon ship (which still loses no hull) and on a mortal one (which also becomes
 // disabled and boardable, like a spawned derelict). An optional fatal hit destroys mortal ships through the normal ship blast.
-// `underway:true` is a wound that does not stop her: the beam and the burns only. She keeps her helm, her guns and her hull.
+// `underway:true` is a wound that does not stop her: the beam and the burns only. She keeps her helm, her guns and her hull. With `hullShown` a mortal
+// ship's hull also falls to that share, never rises to it.
+// `wreck:true` is a dead ship that still falls where the story sends her (`maneuver`): no shield, no armour, engines and turrets out, for good. All she
+// had is counted as hull and shown at `hullShown`, so she takes as much to destroy as before, and no pause gives any of it back.
 // Covered ward: node field `ward:{group,strain}`. Hostile mission fire that lands on an invulnerable ship that is crippled, or that is the active
 // node's ward group (`wardCovered`, set by the mission step each tick so strain never carries in from an earlier node), is deflected as ever, but its
 // damage is tallied on the ship (`wardStrain`) and, each tick, into `run.wardStrain[group]` (finite, additive, capped at MAX_STRAIN). The predicate
@@ -26,13 +29,14 @@ const keyOf=pilot=>pilot.legalId||pilot.id;
 
 // Problem text for a `cripple` effect, or null. `groups` is the set of spawned group names in the definition.
 export function crippleProblem(effect,groups){
-  for(const key of Object.keys(effect))if(!['type','group','by','hullShown','fatal','underway','dark'].includes(key))return 'unknown cripple field '+key;
+  for(const key of Object.keys(effect))if(!['type','group','by','hullShown','fatal','underway','wreck','dark'].includes(key))return 'unknown cripple field '+key;
   if(!readable(effect.group)||!groups.has(effect.group))return 'cripple names an unknown group '+effect.group;
   if(effect.by!==undefined&&(!readable(effect.by)||!groups.has(effect.by)||effect.by===effect.group))return 'cripple by must name another spawned group';
   if(effect.hullShown!==undefined&&(!Number.isFinite(effect.hullShown)||effect.hullShown<=0||effect.hullShown>1))return 'cripple hullShown must be above 0 and at most 1';
-  if(effect.dark!==undefined&&(effect.dark!==true||effect.by||effect.hullShown!==undefined||effect.fatal))return 'dark stands alone: a ship that puts its own lights out is not hit';
+  if(effect.dark!==undefined&&(effect.dark!==true||effect.by||effect.hullShown!==undefined||effect.fatal||effect.wreck))return 'dark stands alone: a ship that puts its own lights out is not hit';
   if(effect.fatal!==undefined&&(effect.fatal!==true||effect.hullShown!==undefined))return 'fatal cripple cannot set hullShown';
   if(effect.underway!==undefined&&(effect.underway!==true||effect.fatal))return 'cripple underway must be true and not fatal';
+  if(effect.wreck!==undefined&&(effect.wreck!==true||effect.fatal||effect.underway))return 'cripple wreck must be true, and neither fatal nor underway';
   return null;
 }
 // Problem text for a node's `ward` field, or null.
@@ -74,6 +78,13 @@ export function crippleShip(ship,hullShown=DEFAULT_HULL_SHOWN){
     if(ship.scriptedHullFloor){delete ship.missionRole;delete ship.missionAction;}
   }
 }
+function wreckShip(ship,hullShown){
+  const all=ship.maxHull+(ship.maxArmor??0)+(ship.maxShield??0);
+  for(const field of ['crippled','crippledHull','scriptedHullFloor'])delete ship[field];
+  Object.assign(ship,{wreck:true,disabled:false,boardable:false,boardingState:'active',hull:all,maxHull:Math.round(all/hullShown),armor:0,maxArmor:0,shield:0,maxShield:0,partWear:{engines:1,turrets:1,launchers:1}});
+  delete ship.partRest;delete ship.partsRecover;
+  applyBattleDamage(ship,crippledDamage(DEFAULT_HULL_SHOWN));
+}
 // `dark`: the crew puts the lights out and stands down. The same look and silence, without the damage.
 function goDark(ship){
   Object.assign(ship,{crippled:true,crippledHull:1,vx:0,vy:0,vz:0,speed:0,aggressor:null,npcTarget:null,alertSeconds:0,missionHoldFire:true,status:'Lights out · guns down'});
@@ -96,7 +107,11 @@ export function applyCripple(run,effect,receipt,find,destroy){
   for(const ship of targets){
     if(effect.dark)goDark(ship);
     else if(effect.fatal&&!ship.invulnerable)destroy(ship,source?.id);
-    else if(effect.underway)applyBattleDamage(ship,crippledDamage(shown));
+    else if(effect.wreck){if(!ship.invulnerable)wreckShip(ship,shown);}
+    else if(effect.underway){
+      applyBattleDamage(ship,crippledDamage(shown));
+      if(effect.hullShown!==undefined&&!ship.invulnerable)ship.hull=Math.min(ship.hull,Math.max(1,Math.round(ship.maxHull*shown)));
+    }
     else crippleShip(ship,shown);
   }
 }

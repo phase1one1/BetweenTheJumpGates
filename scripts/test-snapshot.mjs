@@ -16,7 +16,7 @@ const SKIP_DIRS = new Set(['node_modules', 'dist', 'public', 'archive', 'saves',
 const SOURCE = /\.(mjs|json)$/;
 const READERS = 48;
 
-/** Reads the source into `file`. Returns the number of modules in it. */
+/** Reads the source into `file`. Returns it too: path -> text. */
 export async function writeSnapshot(file) {
   const found = [];
   const walk = async (dir) => {
@@ -37,7 +37,7 @@ export async function writeSnapshot(file) {
   }));
   mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, JSON.stringify(modules));
-  return Object.keys(modules).length;
+  return modules;
 }
 export const removeSnapshot = (file) => rmSync(file, { force: true });
 

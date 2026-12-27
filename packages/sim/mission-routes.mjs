@@ -5,7 +5,7 @@ import {holdingRadius} from './gate-lane.mjs';
 import {gateExitDistance} from './jump-timing.mjs';
 import {gateDir,gatePoint as framePoint} from './gate-frame.mjs';
 import {encounterPositionClear,encounterSegmentDistance,encounterSites,resolveEncounterSite} from './encounter-locations.mjs';
-import {systemBodies} from './system-bodies.mjs';
+import {systemBodies,systemStar} from './system-bodies.mjs';
 import {detourLength} from './planet-flight.mjs';
 import {stationBodies} from './station-bodies.mjs';
 import {hullBound} from './compound-sweep.mjs';
@@ -96,6 +96,14 @@ export function landmarkPoint(systemId,landmark,{along=0,across=0,up=0,legacy=fa
   if(!port)throw new Error('No landmark '+landmark+' in '+systemId);
   const d=gateDir(gate,across,up,along);
   return [Math.round(port.x+d.x),Math.round(port.y+d.y),Math.round(port.z+d.z)];
+}
+
+// A place over the night side of a body: `altitude` metres above ground that lies `angle` degrees round from the point right under the sun
+// (over 90 is night), on the side nearest to `from` ([x,y,z]), so the straight way there from `from` is the shortest there is.
+export function nightSidePoint(systemId,bodyId,{from,altitude,angle=115}){
+  const body=systemBodies(systemId).find(row=>row.id===bodyId),centre=[body.x,body.y,body.z],unit=v=>v.map(x=>x/Math.hypot(...v)),dot=(a,b)=>a.reduce((sum,x,i)=>sum+x*b[i],0);
+  const sun=unit(systemStar(systemId).direction),out=from.map((x,i)=>x-centre[i]),side=unit(out.map((x,i)=>x-dot(out,sun)*sun[i])),turn=angle*Math.PI/180;
+  return centre.map((x,i)=>Math.round(x+(body.radius+altitude)*(Math.cos(turn)*sun[i]+Math.sin(turn)*side[i])));
 }
 
 export const gateStop=systemId=>atGate(systemId,holdingRadius,-GATE_STANDOFF);

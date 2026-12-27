@@ -57,8 +57,7 @@ export function createBattleCueView(element,{now=()=>performance.now(),storyFocu
     draw(project,width,height){
       if(!showing()){hide();return;}
       const point=project(cue);
-      // Scene projection keeps the camera-relative x/y behind the pilot. The shared pointer expects those coordinates flipped.
-      const p=pointerFor(point?.behind?{x:width-point.x,y:height-point.y,behind:true}:point,width,height,Math.min(120,width*.2,height*.2));
+      const p=pointerFor(point,width,height,Math.min(120,width*.2,height*.2));
       if(!p.visible){hide();return;}
       if(element.hidden)element.hidden=false;
       element.classList.toggle('on-screen',!!p.onScreen);

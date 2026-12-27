@@ -122,6 +122,14 @@ export function planetDetour(from,to,margin=160,bodies=legacyList) {
   return best?.point??null;
 }
 
+/** Where a pilot steers first when a planet stands between `from` and `to`: the tangent waypoint, or null when the way is clear. A place on the planet
+ * itself (a surface port) is flown to directly. The mission marker (flight-marks.mjs) and the player model use it. */
+export function wayRound(from,to,bodies) {
+  if(!bodies || ![from?.x,from?.y,from?.z,to?.x,to?.y,to?.z].every(Number.isFinite))return null;
+  if(bodies.some(body=>Math.hypot(to.x-body.x,to.y-body.y,to.z-body.z)<shellOf(body)+600))return null;
+  return planetDetour(from,to,160,bodies);
+}
+
 /** Metres of the way a ship flies from `from` to `to` ({x,y,z}) when it goes round the bodies with planetDetour. */
 export function detourLength(from,to,bodies=legacyList,margin=160) {
   let at=from,metres=0;

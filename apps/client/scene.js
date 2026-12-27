@@ -81,6 +81,7 @@ import {gateApproachDistance,gateClipZ,vortexSeconds} from '../../packages/sim/j
 import {gateLocal,gatePoint,gateYawOf} from '../../packages/sim/gate-frame.mjs';
 import {gateArrivalShot} from './gate-arrival-shot.mjs';
 import {impactShot} from './impact-shot.mjs';
+import {createFrameShot} from './frame-shot.mjs';
 import {createMissionSky} from './mission-sky.js';
 import {missionSkyName} from '../../packages/sim/mission-skies.mjs';
 import {primaryBody} from '../../packages/sim/system-bodies.mjs';
@@ -259,7 +260,7 @@ export async function createFlightScene(canvas, onFrame, readRadarContacts, diag
   // Blind-exit transition (owner 2026-12-05): while held, new snapshots wait; the ship is drawn into a blue vortex opened ahead of it.
   const BLIND_EXIT_S=2.4,BLIND_EXIT_DISTANCE_M=800;
   let blindHold=null,blindSpecNow=null,blindDone=null;
-  const reducedTransit=()=>!feelSettings.cameraMotion || !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+  const reducedTransit=()=>!feelSettings.storyMotion;
   // Which way the open gate faces: yellow-orange when ships are leaving for hyperspace, blue when they emerge. Also how far the
   // local pilot's armed jump has primed the gate while the ship flies to its slot.
   function gateLook(activity) {
@@ -321,7 +322,7 @@ export async function createFlightScene(canvas, onFrame, readRadarContacts, diag
   let recoil={offset:0,speed:0,pitch:0};
   const hitFeedback=createHitFeedback({reticle:document.getElementById('reticle'),gauges:document.getElementById('integrityGauges')});
   const weaveF=V(),weaveR=V(),weaveU=V();
-  let cameraFeel={trauma:0,fov:0,seconds:.2},feelSettings={quality:'high',cameraMotion:true},baseFov=camera.fov;
+  let cameraFeel={trauma:0,fov:0,seconds:.2},feelSettings={quality:'high',cameraMotion:true,storyMotion:true},baseFov=camera.fov;
   const fxPoint=B.Vector3.Zero();
   let fxPrimed=false;
   const seenTraitEvents=new Set();
@@ -407,7 +408,16 @@ export async function createFlightScene(canvas, onFrame, readRadarContacts, diag
     if(!row || row.disabled)return null;
     return {position:root.position,radius:hullBound(shipBoxes(row)),kind:row.kind,name:row.name,status:row.status,faction:row.faction};
   });
-  let beatShot=null;
+  let beatShot=null;const frameShot=createFrameShot();
+  // What a framed shot must show of one ship: its hull, and the jump point or the gate it goes through.
+  const shipRow=id=>current.traffic?.find(ship=>ship.id===id)??current.targets?.find(ship=>ship.id===id)??current.pilots?.find(ship=>ship.id===id);
+  function framedShip(id){
+    const root=ships.get(id)??traffic.get(id)??targets.get(id),row=root?.isEnabled()&&shipRow(id);if(!row)return null;
+    const {x,y,z}=root.position,extra=[],gate=['arriving','departing'].includes(row.phase)&&current.sites?.find(site=>site.kind==='gate');
+    if(row.vortex)extra.push({x:row.vortex.x,y:row.vortex.y,z:row.vortex.z,r:row.vortex.radius*1.25});
+    if(gate && Math.hypot(gate.x-x,gate.y-y,gate.z-z)<2500)extra.push({x:gate.x,y:gate.y,z:gate.z,r:(gate.radius||95)*1.6});
+    return {id,x,y,z,r:Math.max(4,hullBound(shipBoxes(row))),yaw:row.yaw,extra};
+  }
   const targetModel=createTargetModel(scene,document.getElementById('targetModel'),readRadarContacts,contactRoots,camera);
   const chaseRadar=document.getElementById('chaseRadar').getContext('2d');
   function radarTracks(battleMembers) {
@@ -802,6 +812,7 @@ export async function createFlightScene(canvas, onFrame, readRadarContacts, diag
         let propulsion;
         if(detailed)fxFar.delete(mesh);else fxFar.add(mesh); // same distance gate for hull scorch animation and shield shells
         if(fx){
+          fx.dark=!!pose?.unlit;
           const powered=!loss && !!pose && !pose.disabled && !pose.docked && pose.hull!==0;
           let detail=detailed && (exempt || shipLod.isNear(mesh))?FULL:OFF;
           if(detail===FULL && crowded && !priority && distanceSq>400**2){
@@ -929,7 +940,7 @@ export async function createFlightScene(canvas, onFrame, readRadarContacts, diag
         B.Vector3.LerpToRef(targetGoal,arrivalAim,hold,targetGoal);
       }
     }
-    if(frameMode==='chase' && local!==preview && !local.metadata?.docked && !local.metadata?.trainingRecoverySeconds && !targetView.active())beatCamera.apply(cameraGoal,targetGoal,up);
+    if(frameMode==='chase' && local!==preview && !local.metadata?.docked && !local.metadata?.trainingRecoverySeconds && !targetView.active() && beatShot?.camera!=='frame')beatCamera.apply(cameraGoal,targetGoal,up);
     const lookingAtBattle=battle?.weight>0 && !beatShot && !targetViewTransition && frameMode==='chase' &&
       local!==preview && !local.metadata?.jump && !local.metadata?.docked && !inHyper;
     let flightFov=baseFov;
@@ -943,12 +954,17 @@ export async function createFlightScene(canvas, onFrame, readRadarContacts, diag
       const watch=beatShot.camera==='watch'?watchShot({ship:local.position,forward,up,focus:beatShot.focus,chase,weight:beatShot.weight}):null;
       if(watch){cameraGoal.set(watch.eye.x,watch.eye.y,watch.eye.z);targetGoal.set(watch.aim.x,watch.aim.y,watch.aim.z);
         B.Vector3.LerpToRef(up,worldUp,Math.min(1,beatShot.weight),up);if(up.lengthSquared()<1e-6)up.copyFrom(worldUp);else up.normalize();}
-      const shot=watch?null:beatShot.camera==='impact'?impactShot(current.scriptedStrikes,beatShot.focus.entityIds,beatCamera.focusPoint(),
+      // A framed shot is a cut, while the bars are half way in or out: the camera may stand kilometres away.
+      const framed=beatShot.camera==='frame',place=framed && beatShot.frame?.place;
+      const shot=watch?null:framed?beatShot.weight<.5?null:frameShot.frame({id:beatShot.id,ships:[...beatShot.focus.entityIds,...beatShot.frame?.company??[]].map(framedShip).filter(Boolean),
+        place:place && {...place,r:beatShot.frame.radius},focus:beatShot.focus,from:beatShot.frame?.from,talk:beatShot.talk,pilot:local.position,bodies:[planetBody,...systemSky.extraBodies()],
+        fov:baseFov,aspect:engine.getAspectRatio(camera),dt}):beatShot.camera==='impact'?impactShot(current.scriptedStrikes,beatShot.focus.entityIds,beatCamera.focusPoint(),
         {planet:planetBody,fov:baseFov,aspect:engine.getAspectRatio(camera)}):
         gateArrivalShot(current.sites?.find(site=>site.kind==='gate'),beatCamera.focusPoint());
       if(shot){
         arrivalCamera.set(shot.eye.x,shot.eye.y,shot.eye.z);arrivalAim.set(shot.aim.x,shot.aim.y,shot.aim.z);
-        const weight=Math.min(1,beatShot.weight);
+        const weight=framed?1:Math.min(1,beatShot.weight);
+        if(framed && !beatShot.frame?.withPilot)local.setEnabled(false);// shown again with the next frame's ships
         B.Vector3.LerpToRef(cameraGoal,arrivalCamera,weight,cameraGoal);B.Vector3.LerpToRef(targetGoal,arrivalAim,weight,targetGoal);
         B.Vector3.LerpToRef(up,worldUp,weight,up);
         if(up.lengthSquared()<1e-6)up.copyFrom(worldUp);else up.normalize();
@@ -1335,6 +1351,21 @@ export async function createFlightScene(canvas, onFrame, readRadarContacts, diag
     setBeatCamera(spec){beatShot=spec;beatCamera.set(spec);},
     // Target view needs the live scene root as well as a radar contact; a spawn may reach them on different frames.
     beatFocusReady(id){const root=ships.get(id)??traffic.get(id)??targets.get(id);return !!root && root.isEnabled();},
+    // The names to write beside ships of a beat: one per name, only where the ship is on screen, just above its hull.
+    beatNames(ids){
+      const rows=[];
+      for(const id of ids){
+        const root=ships.get(id)??traffic.get(id)??targets.get(id),row=root?.isEnabled() && shipRow(id);
+        if(!row?.name || rows.some(entry=>entry.name===row.name))continue;
+        B.Vector3.TransformCoordinatesToRef(root.position,camera.getViewMatrix(),cameraPoint);
+        cameraPoint.y+=Math.min(hullBound(shipBoxes(row))*.6,Math.abs(cameraPoint.z)*.2);
+        const at=screenProjection(cameraPoint,camera.getProjectionMatrix().m,viewWidth,viewHeight,camera.minZ);
+        if(!at.behind && at.x>0 && at.x<viewWidth && at.y>viewHeight*.1 && at.y<viewHeight*.9)rows.push({name:row.name,x:at.x,y:at.y});
+      }
+      return rows;
+    },
+    // A scripted quake: the same bounded shake as a blast close by, and like it off with camera motion.
+    shake(strength,seconds){if(feelSettings.cameraMotion)cameraFeel={trauma:Math.min(.7,Math.max(cameraFeel.trauma??0,.7*strength)),fov:cameraFeel.fov??0,seconds:Math.max(cameraFeel.seconds??.2,seconds)};},
     beatFocusScreen(){
       const point=beatCamera.focusPoint();if(!point)return null;
       B.Vector3.TransformCoordinatesToRef(point,camera.getViewMatrix(),cameraPoint);

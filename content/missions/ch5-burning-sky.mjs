@@ -9,7 +9,7 @@ import {continueTo,flag,is,timed} from './ch5-shared.mjs';
 
 const prime='centauri_prime',court=[-1844,1336,4487];
 export const palacePort='centauri_prime-surface';
-const {over,ground,east,north}=surfaceFrame(prime,court);// up is away from the planet there, not world Y
+const {over,ground,up,east,north}=surfaceFrame(prime,court);// up is away from the planet there, not world Y
 const fromGate=(across,up,along)=>landmarkPoint(prime,'gate',{across,up,along});
 export const burningSky={systemId:prime,points:{marker:over(-700,1700,1900),fleet:fromGate(450,170,-1500),away:fromGate(1500,900,5200),
   // Out of the north behind the marker, and down past it on both sides.
@@ -49,6 +49,9 @@ const familyShips=sky.field.map((position,index)=>({type:'spawn',group:'families
   route:{destination:sky.clear[index],speed:60,independent:true,departs:true},...(index&&{join:true})}));
 const pair={type:'release',groups:['families'],count:2};
 
+// The four cruisers with their bows down and what they are firing at, seen from beside them: they turn
+// over, and the beams start three seconds in. Nobody shoots at the pilot yet.
+const bowsDown=(id,position,radius,when)=>({id,after:32.5,trigger:{kind:'elapsed'},when,effects:[],beat:{camera:'frame',focus:'narn-1',with:['narn-2','narn-3','narn-4'],position,radius,from:north.map((value,i)=>Math.round((value+up[i]*.25)*100)/100),seconds:8}});
 const say=(id,after,speaker,text,extra={})=>({...timed(id,after,prime,speaker,text),...extra});
 const approachControl='Centauri Prime approach',nakesh='Warleader Na’Kesh, Narn cruiser G’Sorra',leader='Drazi fighter leader';
 export const yardsSold=is('ch5.columnLog','nakesh');
@@ -63,8 +66,9 @@ export const skyNodes=(next,branches)=>({
     enter:[{type:'spawn',group:'guard-fleet',systemId:prime,position:sky.fleet,ships:[{hullId:'octurion',name:'Centauri battleship',role:'set-piece',faction:'centauri',count:3,invulnerable:true},{hullId:'vorchan',name:'Centauri warship',role:'set-piece',faction:'centauri',count:4,invulnerable:true}],
       hostile:false,formation:'loose',route:{destination:sky.away,speed:110,independent:true,departs:true}},holdout(0),holdout(1)],
     events:[say('lane',1,'Centauri fleet captain','Out of the lane, civilian. The Regent rules us until there is an emperor, and he has sent every ship to the border. An emergency. No one has told me what it is.'),
-      say('doors',9,'Centauri fleet captain','All of us. That leaves nobody to guard the planet, not one ship. Who leaves a house with every door open?')],
-    objective:{type:'travel',systemId:prime,position:sky.marker,radius:500},
+      // The marker is six seconds away for a fast ship: both lines have to start before that.
+      say('doors',4,'Centauri fleet captain','All of us. That leaves nobody to guard the planet, not one ship. Who leaves a house with every door open?')],
+    objective:{type:'travel',systemId:prime,position:sky.marker,radius:500,place:'Approach above the palace'},
     onSuccess:'lift'
   },
   lift:{
@@ -76,49 +80,56 @@ export const skyNodes=(next,branches)=>({
     counter:{id:'families',label:'Family ships away',total:6,from:0,departures:{group:'families',each:1}},
     events:[
       say('code',1,approachControl,'Code accepted. That is Vir Cotto’s own. Captain, six family ships are waiting to leave the city, and our warships have all been sent away. Please, will you guard them?'),
-      say('grid',6,approachControl,'How strange. The defence grid has just gone off. I didn’t do that. Did someone—'),
+      say('grid',8.5,approachControl,'How strange. The defence grid has just gone off. I didn’t do that. Did someone—'),
       {id:'fleets-early',after:4,trigger:{kind:'elapsed'},when:yardsSold,effects:jumpIn},
       {id:'fleets',after:7,trigger:{kind:'elapsed'},when:{not:yardsSold},effects:jumpIn},
-      say('field',10.5,approachControl,'I am sending the family ships up now, two at a time. Stay close to them, please. They have no guns.'),
-      {id:'pair-1',after:8,trigger:{kind:'elapsed'},effects:[pair]},
+      {id:'pair-1',after:25,trigger:{kind:'elapsed'},effects:[pair]},
       {id:'under-way',after:10,trigger:{kind:'elapsed'},effects:underWay},
-      say('stayed',14,'Captain Dessi, Centauri battleship','We were ordered to the border with the others. Two of us could not do it. My crew’s children live under this ship.',{effects:[1,2].map(i=>({type:'maneuver',group:'holdout-'+i,destination:sky.drift[i-1],speed:35}))}),
+      say('stayed',13,'Captain Dessi, Centauri battleship','We were ordered to the border with the others. Two of us could not do it. My crew’s children live under this ship.',{effects:[1,2].map(i=>({type:'maneuver',group:'holdout-'+i,destination:sky.drift[i-1],speed:35}))}),
+      say('field',19,approachControl,'I am sending the family ships up now, two at a time. Stay close to them, please. They have no guns.'),
       say('quadrant',28,nakesh,'Centauri Prime. You gave our colony at Quadrant 14 no warning, and no time to run. We have had three years to learn how that is done.'),
       {id:'first-falls',after:22,trigger:{kind:'elapsed'},effects:[{type:'cripple',group:'holdout-1',by:'narn-1',fatal:true}]},
+      {...say('dessi',1.5,approachControl,'Captain Dessi? … Captain Dessi, please answer. … He had four hundred people on that ship.'),following:'first-falls'},
       {id:'second-falls',after:28,trigger:{kind:'elapsed'},effects:[{type:'cripple',group:'holdout-2',by:'narn-3',fatal:true}]},
-      {id:'yards',after:32,trigger:{kind:'elapsed'},when:yardsSold,effects:[...yardsUnderFire,...palaceUnderFire.slice(4)],hail:{speaker:nakesh,text:'The shipyards first. A captain once sold me a sensor log that shows the way to them. Wherever that captain is tonight, thank you.',systemId:prime}},
+      {id:'yards',after:31,trigger:{kind:'elapsed'},when:yardsSold,effects:[...yardsUnderFire,...palaceUnderFire.slice(4)],hail:{speaker:nakesh,text:'The shipyards first. A captain once sold me a sensor log that shows the way to them. Wherever that captain is tonight, thank you.',systemId:prime}},
       {id:'then-the-palace',after:20,following:'yards',trigger:{kind:'elapsed'},effects:palaceUnderFire.slice(0,4)},
-      {id:'guns-down',after:32,trigger:{kind:'elapsed'},when:{not:yardsSold},effects:palaceUnderFire},
-      say('break-off',21,leader,'Ships are running. Nobody gave us time to run. After them!',{effects:[{type:'release',groups:['fighters-1']}]}),
-      {id:'pair-2',after:22,trigger:{kind:'elapsed'},effects:[pair]},
-      {id:'alight',after:39,trigger:{kind:'elapsed'},effects:[flag('ch5.palace','burning')]},
-      say('straight-down',40,approachControl,'They’re firing on the palace. They’ve stopped right over it and they’re firing straight down. Captain, please, the ships. Somebody ought to get out.'),
-      {id:'pair-3',after:36,trigger:{kind:'elapsed'},effects:[pair]},
-      say('second-wave',48,leader,'Second flight, go! Leave the armed one. Take the slow ones!',{effects:[{type:'release',groups:['fighters-2']}]}),
+      {id:'guns-down',after:31,trigger:{kind:'elapsed'},when:{not:yardsSold},effects:palaceUnderFire},
+      bowsDown('bows-down',court,350,{not:yardsSold}),bowsDown('bows-down-yards',ground(1650,-900).map(Math.round),300,yardsSold),
+      // The first fighters wait until the cruisers have opened fire in front of the pilot.
+      say('break-off',40,leader,'Ships are running. Nobody gave us time to run. After them!',{effects:[{type:'release',groups:['fighters-1']}]}),
+      {id:'pair-2',after:39,trigger:{kind:'elapsed'},effects:[pair]},
+      {id:'alight',after:38,trigger:{kind:'elapsed'},effects:[flag('ch5.palace','burning')]},
+      say('straight-down',39.5,approachControl,'They’re firing on the palace. They’ve stopped right over it and they’re firing straight down. Captain, please, the ships. Somebody ought to get out.',{when:{not:yardsSold}}),
+      {...say('straight-down-late',2,approachControl,'They’re firing on the palace now. They’ve stopped right over it and they’re firing straight down. Captain, please, the ships. Somebody ought to get out.'),following:'then-the-palace'},
+      {id:'pair-3',after:53,trigger:{kind:'elapsed'},effects:[pair]},
+      say('second-wave',67,leader,'Second flight, go! Leave the armed one. Take the slow ones!',{effects:[{type:'release',groups:['fighters-2']}]}),
       {...say('first-lost',0,approachControl,'They’ve hit one of the family ships. She’s gone. There were ninety people on her. … Captain, please, stay with the others.'),trigger:{kind:'down',group:'families',losses:1}},
       {...say('third-lost',0,approachControl,'That’s three of them gone, Captain. Three! Please don’t let them take another one.'),trigger:{kind:'down',group:'families',losses:3}},
       {id:'lost',after:0,trigger:{kind:'down',group:'families',losses:4},effects:[]},
       {id:'over',after:1,trigger:{kind:'fleetClear',group:'families'},effects:[]}],
-    objective:{type:'wait',seconds:0,noHold:true,systemId:prime,position:sky.climb,radius:1200,until:{all:[{eventFired:'over'},{counter:{id:'families',atLeast:3}}]}},
+    objective:{type:'wait',seconds:0,noHold:true,label:'Keep the fighters off the family ships',systemId:prime,position:sky.climb,radius:1200,until:{all:[{eventFired:'over'},{counter:{id:'families',atLeast:3}}]}},
     failWhen:{eventFired:'lost'},
     branches:[6,5,4,3].map(count=>({when:{counter:{id:'families',atLeast:count}},next:'landing',effects:[flag('ch5.families',count)]})),
     onSuccess:'landing',onFailure:'taken'
   },
   taken:{
-    title:'Nobody to go with them',
-    text:'The Drazi fighters go down the line of family ships from one end to the other. Nobody was in the way. The approach controller reads the ships’ names over the open channel, because somebody ought to, and then she stops.',
+    title:'Four ships',
+    enter:palaceUnderFire,
+    hails:[{id:'fourth-lost',speaker:approachControl,text:'That’s four ships gone. They had families aboard, every one of them. … I’m going to read out the ships’ names now. Somebody ought to.',systemId:prime,urgent:true,trigger:{kind:'presence'}}],
+    text:'Four of the six family ships are gone. The approach controller reads the ships’ names over the open channel, because somebody ought to, and then she stops.',
     objective:{type:'choice'},
-    choices:[continueTo('report','failure','Tell Vir','No fee.',{epilogue:'Franklin went home with what he had seen, and nobody listened in time. Most of the family ships never left Centauri Prime. The city burned that night, and Vir’s message was still in your hold.'})]
+    choices:[continueTo('report','failure','Tell Vir','No fee.',{epilogue:'The President believes Franklin, six hours too late. Most of the family ships never left Centauri Prime. The city burned that night, and Vir’s message was still in your hold.'})]
   },
   landing:{
     title:'Land at the palace',music:'silent',instruction:'Land at the palace court with Vir’s message, down beside the beams.',
     text:'The cruisers are still firing on the palace. Fly down beside the beams and land at the court with Vir’s message for Londo Mollari.',
     enter:[flag('ch5.palace','burning'),{type:'ceaseFire',groups:['fighters-1','fighters-2']},...palaceUnderFire,
       ...['fighters-1','fighters-2'].map((group,i)=>({type:'maneuver',group,destination:sky.wave[i],speed:160}))],
-    events:[say('children',1,nakesh,'Fighters, let the rest of them go. There are children in those ships. There were children at Quadrant 14, and nobody called anyone back. … I am calling you back.'),
-      say('lamps',8,'A voice on every channel','Is anybody there? This is the Street of Lamps. We have children here. Is there anybody at all?'),
-      say('bridge',14,'Another voice','Third bridge. The third bridge is down. We can’t get across. Hello?'),
-      say('sixty',19,approachControl,'I have sixty calls. I’m one person. I’m answering them in order. Hello, Street of Lamps. Hello. I’m here.')],
+    events:[say('last-away',.5,approachControl,'That’s the last of the family ships, Captain. The ones that got through are away. They’re safe. … Thank you.'),
+      say('children',7,nakesh,'Fighters, let the rest of them go. There are children in those ships. There were children at Quadrant 14, and nobody called anyone back. … I am calling you back.'),
+      say('lamps',19,'A voice on every channel','Is anybody there? This is the Street of Lamps. We have children here. Is there anybody at all?'),
+      say('bridge',26,'Another voice','Third bridge. The third bridge is down. We can’t get across. Hello?'),
+      say('sixty',32,approachControl,'I have sixty calls. I’m one person. I’m answering them in order. Hello, Street of Lamps. Hello. I’m here.')],
     objective:{type:'deliver',cargo:'vir-message',systemId:prime,portId:palacePort},
     branches,onSuccess:next,onFailure:'grounded'
   },

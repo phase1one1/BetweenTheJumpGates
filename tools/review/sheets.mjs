@@ -4,10 +4,10 @@ import {mkdirSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {DARK,PLACE,VIEW,sheetScale,sheetsOf,stretches,tokensOfImage,tokensOfText,transcript} from './packet-text.mjs';
 
-// Runs in the page. SMALL: a picture as 64 × 36 values of brightness. COMPOSE: pictures and their places on a sheet as one JPEG.
+// Runs in the page. COMPOSE is also used by pair.mjs. SMALL: a picture as 64 × 36 values of brightness. COMPOSE: pictures and their places on a sheet as one JPEG.
 const SMALL=`(async data=>{const im=await createImageBitmap(new Blob([Uint8Array.from(atob(data),x=>x.charCodeAt(0))],{type:'image/jpeg'})),c=new OffscreenCanvas(64,36),g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(im,0,0,64,36);
   const d=g.getImageData(0,0,64,36).data,out=[];for(let i=0;i<d.length;i+=4)out.push(Math.round((d[i]+d[i+1]+d[i+2])/3));return JSON.stringify(out);})`;
-const COMPOSE=`(async(frames,titles,width,height)=>{
+export const COMPOSE=`(async(frames,titles,width,height)=>{
   const c=new OffscreenCanvas(width,height),g=c.getContext('2d');g.fillStyle='#101418';g.fillRect(0,0,width,height);g.textBaseline='middle';
   for(const f of frames){const im=await createImageBitmap(new Blob([Uint8Array.from(atob(f.data),x=>x.charCodeAt(0))],{type:'image/jpeg'}));g.imageSmoothingQuality='high';g.drawImage(im,f.x,f.y+18,f.w,f.h);
     g.font='bold 14px sans-serif';g.fillStyle='#e8eef4';g.fillText(f.label,f.x+6,f.y+9);}

@@ -109,7 +109,7 @@ export const socialVenues = {
     contact({anchor:[0.05,0.55], species:"Brakiri", appearance:"Leth is a Brakiri woman in a dark mourning shawl, her long head ridged and grey, sitting on an upturned crate with a handwritten list in her lap.",
       assignments:{offerIds:['side-remembrance'],role:'She keeps the list for the Brakiri remembrance night and walks up to pilots who might carry something for it.'}},
     'Leth Oran', 'Brakiri mourner', 'Mind the crate. It’s holding the list down.',
-      ['What’s the list for?', 'One night a year the dead visit. The list says who we’re expecting.']),
+      ['What’s the list for?', 'The Day of the Dead. We Brakiri believe that our dead come back to us, one night in every two hundred years, and stay until it gets light. The list says who we’re expecting.']),
     contact({anchor:[0.6,0.45], canon:'sheridan', species:"Human", appearance:"A broad-shouldered man in his forties in an Earthforce captain’s uniform with the insignia of the station, sleeves pushed up, studying a tactical slate."},
     'John Sheridan', 'Babylon 5 command', 'Captain. I’ve got about a minute before somebody declares war on somebody. Make it a good minute.',
       ['How’s the station holding up?', 'Better than anyone back on Earth expected. Frankly, that’s what worries me.']),

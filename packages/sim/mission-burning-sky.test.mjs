@@ -27,6 +27,7 @@ test('the fleet flies in, ends the two who stayed, stops above the palace with i
   };
   s.until(()=>s.heard.has('straight-down'),90,watch);assert.ok(s.heard.has('straight-down'));
   for(const group of ['holdout-1','holdout-2'])assert.ok(s.group(group).every(ship=>ship.destroyed),group+' is gone');
+  assert.ok(hits.length>0&&!s.heard.has('break-off')&&s.group('fighters-1').every(ship=>ship.missionHold),'the palace is hit before the first fighters are let go');
   assert.ok(flown>2000,'the first cruiser flies in: '+flown.toFixed(0)+' m');assert.ok(nearest<900,'and close to the pilot: '+nearest.toFixed(0)+' m');
   for(const group of cruisers)for(const ship of s.group(group)){
     assert.ok(above(ship)>1500&&above(ship)<2700,group+' stands above the palace: '+above(ship).toFixed(0)+' m');
@@ -41,11 +42,12 @@ test('the fleet flies in, ends the two who stayed, stops above the palace with i
 });
 
 test('a pilot who fights gets most of the family ships out and lands beside the beams; one who watches loses them',()=>{
-  const s=overThePlanet();s.until(()=>s.run().node==='lift',60,()=>s.fly());
+  const s=overThePlanet();assert.equal(s.view().placeName,'Approach above the palace');s.until(()=>s.run().node==='lift',60,()=>s.fly());
+  assert.ok(s.heard.has('doors'),'the fleet captain has his say');
   const lift=s.until(()=>s.run().node!=='lift',200,()=>s.fly());assert.equal(s.run().node,'landing');
   const away=s.region.missionGraph.flags['ch5.families'];assert.ok(away>=3&&away<=6,'away: '+away);
   assert.ok([...s.group('fighters-1'),...s.group('fighters-2')].every(ship=>ship.missionCeased||ship.destroyed||ship.disabled),'the fighters are called back');
-  const landed=s.until(()=>s.run().node==='fall',120,()=>lands(s));assert.equal(s.run().node,'fall');
+  const landed=s.until(()=>s.run().node==='fall',120,()=>lands(s));assert.equal(s.run().node,'fall');for(const id of ['lamps','bridge','sixty'])assert.ok(s.heard.has(id),id+' is heard before the landing');
   assert.equal(s.pilot.account.missionCargo,undefined,'the message is in the lieutenant’s coat');
   console.log('lift',lift.toFixed(0),'s, away',away,'landing',landed?.toFixed(0),'s, pilot hull',(s.pilot.hull/s.pilot.maxHull).toFixed(2));
   // Out again, under the same ships, with nineteen people.
@@ -55,7 +57,9 @@ test('a pilot who fights gets most of the family ships out and lands beside the 
   place(s.region,s.pilot,'selari_crossing',{portId:'selari_crossing-port'});s.until(()=>s.run().node==='registry',5);assert.equal(s.run().node,'registry');
   const idle=overThePlanet();idle.until(()=>idle.run().node==='lift',60,()=>idle.fly());
   const lost=idle.until(()=>idle.run().node!=='lift',200,()=>idle.send(idle.pilot,{brake:true}));
-  assert.equal(idle.run().node,'taken','nobody was in the way');assert.equal(idle.region.missionGraph.flags['ch5.families'],undefined);console.log('idle: lost after',lost.toFixed(0),'s');
+  assert.equal(idle.run().node,'taken','nobody was in the way');idle.step();assert.ok(idle.view().actions.some(action=>action.action==='retryStep'),'the panel can offer the second try at once');assert.ok(idle.heard.has('fourth-lost'),'the loss that ends it is told');
+  const shots=()=>idle.region.get(prime).impacts?.filter(impact=>impact.ground).map(impact=>impact.id)??[],before=new Set(shots());let more=0;idle.until(()=>more>0,20,()=>{more+=shots().filter(id=>!before.has(id)).length;});assert.ok(more>0,'and the palace is still under fire');
+  assert.equal(idle.region.missionGraph.flags['ch5.families'],undefined);console.log('idle: lost after',lost.toFixed(0),'s');
 });
 
 test('a pilot who sold the way to the shipyards sees them hit first, and the palace after them',()=>{

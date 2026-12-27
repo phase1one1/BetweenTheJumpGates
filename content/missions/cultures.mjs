@@ -7,7 +7,7 @@ import {favour} from './standing.mjs';
 export const cultureMissions = [
   {
     "id": "culture-house",
-    "version": 19,
+    "version": 21,
     "kind": "arc",
     "side": "narn",
     "title": "The house and its dependents",
@@ -17,7 +17,7 @@ export const cultureMissions = [
       "systemId": "copper_exchange",
       "portId": "copper_exchange-port"
     },
-    "premise": "A minor Centauri house cannot pay its creditors. Varo Senn can save its title by assigning its dependents’ contracts, but the dependents have found a neutral berth of their own.",
+    "premise": "Bridie Cobb: “Varo Senn’s cook buys her flour here. She paid in coin yesterday, all of it, and asked me what a berth on Babylon 5 costs. Go and ask him why.” Varo Senn’s small Centauri house cannot pay what it owes. He can save its title by signing his servants’ work contracts over to his creditor.",
     "brief": {
       "job": "Decide on whose terms the house’s deeds are filed, then deliver them to the receiving office that will take them.",
       "success": "The deeds reach their receiving office at Babylon 5, and the filing is acknowledged.",
@@ -27,7 +27,7 @@ export const cultureMissions = [
         "faction-standing"
       ]
     },
-    "stakes": "One hold unit of legal deeds. 280 cr per pilot. Free the workers, or set an end date to their debt. Successful service earns a personal basic Centauri Prime purchase license, including the Sentri hull; hull purchase still costs credits at that vendor.",
+    "stakes": "One hold unit of legal deeds. 280 cr per pilot. Free the workers, or set an end date to their debt. Successful service earns a personal basic Centauri Prime purchase licence, including the Sentri hull; hull purchase still costs credits at that vendor.",
     "requirements": {
       "resolved": [
         "side-body"
@@ -74,29 +74,41 @@ export const cultureMissions = [
       "filing": {
         "title": "File the protected agreement at Babylon 5",
         "instruction": "Carry the deeds to Babylon 5 and dock.",
-        "text": "Carry the deeds to Babylon 5’s receiving office. The cook’s eldest boy has gone ahead on a passenger ship with his own contract, and he will wait for you there. Get the signed terms filed before Varo’s creditor files a different copy. The cook gets a copy of the release or the appeal terms once they are filed.",
-        "hails": [
-          {
-            "id": "creditor",
-            "speaker": "The creditor’s agent",
-            "text": "My dear Captain. I speak for the gentleman to whom Varo Senn owes such a great deal of money. I have a corrected copy of those deeds, and a clerk on Babylon 5 who is ready to file it. I do hope you are not in any hurry.",
-            "systemId": "copper_exchange",
-            "trigger": {"kind": "presence"}
-          }
-        ],
+        "text": "Carry the deeds to Babylon 5’s receiving office. The cook’s eldest boy has gone ahead on a passenger ship with his own contract, and he will wait for you there. The cook gets a copy of the release or the appeal terms once they are filed.",
         "objective": {
           "type": "deliver",
           "cargo": "house-deeds",
           "systemId": "epsilon",
           "portId": "station"
         },
-        "onSuccess": "acknowledge",
+        "onSuccess": "filed",
         "onFailure": "lost"
+      },
+      "filed": {
+        "title": "The receiving office",
+        "speaker": {"name": "The cook’s eldest boy", "role": "Waiting for news", "channel": "local"},
+        "at": {"systemId": "epsilon", "portId": "station"},
+        "text": "The clerk in the receiving office reads the deeds, stamps them and gives you a receipt. The cook’s eldest boy is waiting on the bench outside. He has carried his own contract inside his shirt all the way from Mokafa.\n\n“Is it done?” he says. “Can I tell my mother?”",
+        "objective": {
+          "type": "choice"
+        },
+        "choices": [
+          {
+            "id": "done",
+            "label": "Tell him that it’s filed",
+            "consequence": "The deeds are filed. Varo Senn needs the receipt at Mokafa.",
+            "next": "acknowledge"
+          }
+        ]
       },
       "acknowledge": {
         "title": "What the title cost",
         "at": {"systemId": "copper_exchange", "portId": "copper_exchange-port"},
-        "text": "Varo takes the filing receipt and reads it twice, as if it might say something kinder the second time. “So. The house survives. My grandfather would have asked at whose expense. Thank the gods he is dead.” Each household gets its own copy, so it can show exactly what the office agreed to enforce.",
+        "text": "Varo takes the filing receipt and reads it twice, as if it might say something kinder the second time. Each household gets its own copy, so it can show exactly what the office agreed to enforce.",
+        "voices": [
+          {"speaker": "Varo Senn", "text": "So. I have a cook who may leave me, and a creditor who certainly will not. My grandfather would have asked what became of the title. Thank the gods he is dead.", "when": {"flag": "centauri-dependents", "equals": "released"}},
+          {"speaker": "Varo Senn", "text": "So. The house survives. My grandfather would have asked at whose expense. Thank the gods he is dead.", "when": {"not": {"flag": "centauri-dependents", "equals": "released"}}}
+        ],
         "objective": {
           "type": "choice"
         },
@@ -104,7 +116,7 @@ export const cultureMissions = [
           {
             "id": "receipt",
             "label": "Give each affected household a copy of the filed terms",
-            "consequence": "The fee settles. The recorded arrangement remains available to later relief organizers.",
+            "consequence": "You are paid. Everybody in the house keeps a copy of what was agreed.",
             "next": "success",
             "effects": [
               {
@@ -140,6 +152,8 @@ export const cultureMissions = [
       },
       "deedsDefault": {
         "title": "A title is not everyone in the house",
+        "speaker": {"name": "Varo Senn", "role": "Head of a small house", "channel": "local"},
+        "at": {"systemId": "copper_exchange", "portId": "copper_exchange-port"},
         "text": "Varo Senn’s small Centauri house has borrowed more money than it can pay back. The creditor will let him keep his title if he signs over the work contracts of everybody who serves the house.\n\n“If they take the house, do they get my children’s contracts too?” The cook lays the contracts on top of the deeds. Counsel can free the household to choose its own employer, or set an end date for the debt and give the workers a right to appeal.\n\nThe cook pushes a stray copy back into the pile. “The children keep their own copies. Which terms I put my name to, that’s mine to say.”",
         "objective": {
           "type": "choice"
@@ -189,7 +203,9 @@ export const cultureMissions = [
       },
       "deedsWitness": {
         "title": "A title is not everyone in the house",
-        "text": "Varo Senn’s small Centauri house has borrowed more money than it can pay back. The creditor will let him keep his title if he signs over the work contracts of everybody who serves the house.\n\n“If they take the house, do they get my children’s contracts too?” The cook lays the contracts on top of the deeds. Counsel can free the household to choose its own employer, or set an end date for the debt and give the workers a right to appeal.\n\nVaro sends the details to Vir, who replies by message: “Ah. Yes. Could you write a line for each person? One each. I can witness their copies. I can’t sign anybody’s choices for them. I’m not really supposed to sign anything, actually.”\n\nThe cook pushes a stray copy back into the pile. “The children keep their own copies. Which terms I put my name to, that’s mine to say.”",
+        "speaker": {"name": "Varo Senn", "role": "Head of a small house", "channel": "local"},
+        "at": {"systemId": "copper_exchange", "portId": "copper_exchange-port"},
+        "text": "Varo Senn’s small Centauri house has borrowed more money than it can pay back. The creditor will let him keep his title if he signs over the work contracts of everybody who serves the house.\n\n“If they take the house, do they get my children’s contracts too?” The cook lays the contracts on top of the deeds. Counsel can free the household to choose its own employer, or set an end date for the debt and give the workers a right to appeal.\n\nVaro sends the details to Vir.\n\nVir, by message: “Ah. Yes. Could you write a line for each person? One each. I can witness their copies. I can’t sign anybody’s choices for them. I’m not really supposed to sign anything, actually.”\n\nThe cook pushes a stray copy back into the pile. “The children keep their own copies. Which terms I put my name to, that’s mine to say.”",
         "objective": {
           "type": "choice"
         },

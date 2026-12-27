@@ -23,6 +23,8 @@ import {isContactEffect} from './mission-contact-effects.mjs';
 import {crippleProblem,wardProblem,wardPredicateProblem} from './mission-cripple.mjs';
 import {standoffProblem,standoffTest} from './mission-standoff.mjs';
 import {lureProblem} from './mission-lure.mjs';
+import {guardProblem} from './mission-guard.mjs';
+import {stayProblem} from './mission-area.mjs';
 import {counterEffectProblem,counterPredicateProblem,counterProblem} from './mission-counter.mjs';
 import {battleProblem,battlePredicateProblem,designationProblem} from './fleet-battle.mjs';
 import {captainTiers} from './npc-captains.mjs';
@@ -43,8 +45,10 @@ import {isNavalLicence,navalDealer} from './naval-commissions.mjs';
 import {globalResourceFootprint} from './mission-resources.mjs';
 import {stationEffectProblem} from './station-breakup.mjs';
 import {grantProblem} from './mission-grants.mjs';
+import {scanLeaves} from './mission-scan.mjs';
 import {commissionStates} from './white-star.mjs';
-import {quietProblem,scoredMusicProblem} from './node-presentation.mjs';
+import {FRAME_SECONDS,frameProblem,quietProblem,scoredMusicProblem,shakeProblem} from './node-presentation.mjs';
+import {patrolPostProblem} from './patrol-post.mjs';
 import {psiHeatEffectProblem,psiHeatTargetProblem} from './psi-heat.mjs';
 import {roadTargetProblem} from './hidden-road.mjs';
 import {venueWord,wordThreads} from '../../content/systems/venue-word.mjs';
@@ -54,13 +58,13 @@ const wordTellable=id=>venueWord.some(piece=>piece.id===id)||wordThreads.some(th
 import {contactById,contactAvailableDuring,contactEffectProblem,validContactFlagKey,rememberMarks,accessStationById,accessZoneById,accessEffectProblem} from './consequences.mjs';
 
 // Encounter event trigger kinds (read by mission-flight-coverage.mjs): the outcome kinds take a group, the rest are listed beside them.
-const outcomeTriggerKinds=['destroyed','disabled','damaged','departed','down','gateArrival','designated','formationReady','fleetClear','partOut','scanHeld','posted','covered'];
+const outcomeTriggerKinds=['destroyed','disabled','damaged','departed','down','gateArrival','designated','formationReady','fleetClear','partOut','scanHeld','posted','covered','friendlyFire','stopPassed','gateDeparture'];
 export const eventTriggerKinds=Object.freeze(['elapsed','range','hull','proximity','pressure',...outcomeTriggerKinds]);
 export const objectiveTypes=new Set(['travel','dock','destroy','disable','down','defend','board','recover','escort','deliver','smuggle','supply','scan','wait','choice','all','any']);
 // E10 (mission design plan 2026-11-27): lean, influence, war, relief, debt, stock and outpost are no longer mission effects. The world
 // reads (dark contacts, hail variants, war prices) come from the canon envelope by year; missions write only these types. P5 chapter 2
 // adds `permit`: a personal permit (haven token or compact) staged for the pilot who chose it and granted at a successful settlement.
-export const effectTypes=new Set(['spawn','launchWing','transit','retarget','maneuver','reroute','cargo','unload','credits','reputation','price','security','flag','count','year','contact','access','psiHeat','breakCompact','permit','grant','road','bodyStrike','jumpOut','ceaseFire','stationFire','bombard','release','chargeBeam','hailBurst','cripple','asteroidBlast','scriptedStrike','standoff','stationBreakup','runningLights','stationLights','scriptedCollision','collect']);
+export const effectTypes=new Set(['spawn','launchWing','transit','retarget','maneuver','reroute','cargo','unload','credits','reputation','price','security','flag','count','year','contact','access','psiHeat','breakCompact','permit','grant','road','bodyStrike','jumpOut','ceaseFire','stationFire','bombard','release','chargeBeam','hailBurst','cripple','asteroidBlast','scriptedStrike','standoff','stationBreakup','runningLights','stationLights','scriptedCollision','collect','unmask']);
 export const permitValues=Object.freeze(['haven','vorlon','shadow']);
 // Definition kinds. `compact` (P5 chapter 2, coordinator decision 7) is a broker's compact scene: repeatable per pilot like a contract,
 // and its "Sign / Not yet" fork is exempt from the order/ambition rule (the pull that brought the broker is already the choice).
@@ -214,23 +218,23 @@ function keys(value,allowed,label){
   if(unknown.length)fail('unsupported '+label+' fields '+unknown.join(','));
 }
 export const objectiveFields={
-  travel:['type','systemId','position','radius','departureActor','sameShip','patience'],dock:['type','systemId','portId','freshArrival','orLeave'],destroy:['type','group'],disable:['type','group'],down:['type','group'],board:['type','group'],recover:['type','group','cargo'],
+  travel:['type','systemId','position','radius','departureActor','sameShip','patience','place'],dock:['type','systemId','portId','freshArrival','orLeave'],destroy:['type','group'],disable:['type','group'],down:['type','group','label'],board:['type','group','rescue'],recover:['type','group','cargo'],
   escort:['type','group','systemId','destination','radius','minSurvivors'],deliver:['type','cargo','systemId','portId'],
-  smuggle:['type','cargo','systemId','portId','mustAvoidDetection','detectorGroup','detectionRadius','scannerLabel','pursuitStartFactor','pursueOnActivation','inspectionResponse','scanSeconds','cover','position','radius','until','listening'],scan:['type','group','systemId','position','radius','duration','maxSpeed','keeps'],
-  supply:['type','commodityId','quantity','systemId','portId'],
+  smuggle:['type','cargo','systemId','portId','mustAvoidDetection','detectorGroup','detectionRadius','scannerLabel','pursuitStartFactor','pursueOnActivation','inspectionResponse','scanSeconds','cover','position','radius','until','listening','carries'],scan:['type','group','systemId','position','radius','duration','maxSpeed','keeps','task'],
+  supply:['type','commodityId','quantity','systemId','portId','mined','soldOut'],
   defend:['type','group','groups','systemId','position','radius','minDamage','seconds','until','grid','creditGroups','protectGroup','drawFireCredit','drawFireCap'],
-  wait:['type','seconds','until','position','systemId','radius','noHold','maxSpeed'],choice:['type','systemId'],all:['type','objectives'],any:['type','objectives']
+  wait:['type','seconds','until','position','systemId','radius','noHold','maxSpeed','label','place'],choice:['type','systemId','group'],all:['type','objectives'],any:['type','objectives']
 };
 export const effectFields={
   launchWing:['type','group'],unload:['type','id'],
-  spawn:['type','group','carrierGroup','sharedPoint','systemId','position','ships','route','formation','hostile','hostileOnRelease','attackGroup','defendGroup','defendFightersOnly','defendRadius','slot','attackPattern','awake','escortGraceSeconds','escortWaitSeconds','chance','when','arrival','hold','anchored','follow','post','postYaw','returnPortId','background','join','afterTargets'],
+  spawn:['type','near','faces','unopposed','group','carrierGroup','sharedPoint','systemId','position','ships','route','formation','hostile','hostileOnRelease','attackGroup','defendGroup','defendFightersOnly','defendRadius','slot','attackPattern','awake','escortGraceSeconds','escortWaitSeconds','chance','when','arrival','hold','anchored','follow','post','postYaw','returnPortId','onward','background','join','afterTargets','closesIn'],
   asteroidBlast:['type','group','rocks','radius','damage'],stationLights:['type','systemId','portId','row','state','color','times','seconds','uneven'],
   stationBreakup:['type','systemId','portId','levels','darkSeconds','breakSeconds','charges'],runningLights:['type','systemId','groups','spacing'],
   scriptedStrike:['type','group','by','from','kind','aimGroup','seconds','ancient','windupSeconds'],
-  bodyStrike:['type','systemId','kind','by','chargeSeconds','flag','city'],standoff:['type','change'],chargeBeam:['type','group','seconds'],cripple:['type','group','by','hullShown','fatal','underway','dark'],hailBurst:['type','systemId','lines','spacing'],jumpOut:['type','group','withGroups'],ceaseFire:['type','groups'],stationFire:['type','systemId','portId','group','delay'],bombard:['type','systemId','portId','group','delay','aim','priority','aims','at','nose','burn'],release:['type','groups','count','depart','recoverGroup','resume','unlit'],
-  transit:['type','group','systemId','position','route','returnPortId'],retarget:['type','group','attackGroup','attackPattern','escortGraceSeconds','escortWaitSeconds','otherTargets','combatMovement','combatStandoff'],maneuver:['type','group','destination','speed','within','facing','presses','blind'],reroute:['type','group','destination','speed','abreast','independent','stop','tow'],cargo:['type','id','name','quantity','contraband','register','inspection'],credits:['type','amount','scope','timing'],reputation:['type','faction','amount','why'],
+  bodyStrike:['type','systemId','kind','by','chargeSeconds','flag','city'],standoff:['type','change'],chargeBeam:['type','group','seconds'],cripple:['type','group','by','hullShown','fatal','underway','wreck','dark'],hailBurst:['type','systemId','lines','spacing'],jumpOut:['type','group','withGroups'],ceaseFire:['type','groups'],unmask:['type','group'],stationFire:['type','systemId','portId','group','delay'],bombard:['type','systemId','portId','group','delay','aim','priority','aims','at','nose','burn'],release:['type','groups','count','depart','recoverGroup','resume','unlit'],
+  transit:['type','group','systemId','position','route','returnPortId'],retarget:['type','group','attackGroup','attackPattern','escortGraceSeconds','escortWaitSeconds','otherTargets','combatMovement','combatStandoff'],maneuver:['type','group','destination','speed','within','facing','cuts','presses','blind'],reroute:['type','group','destination','speed','abreast','independent','stop','tow'],cargo:['type','id','name','quantity','contraband','register','inspection'],credits:['type','amount','scope','timing'],reputation:['type','faction','amount','why'],
   price:['type','systemId','commodityId','multiplier','layer'],security:['type','systemId','level','until'],flag:['type','key','value'],count:['type','id','amount'],year:['type','value'],
-  contact:['type','contactId','trust','debt','flag','value','scope','remember','confidence'],access:['type','stationId','zone','grant'],psiHeat:['type','amount','scope','reason','flat'],
+  contact:['type','contactId','trust','debt','flag','value','scope','remember','confidence'],access:['type','stationId','zone','grant'],psiHeat:['type','amount','scope','reason','flat','to'],
   breakCompact:['type'],permit:['type','permit','orCredits'],grant:['type','order','outfits'],road:['type','from','to']
 };
 function predicate(test,depth=0){
@@ -242,9 +246,15 @@ function predicate(test,depth=0){
   }
   if(names.length===1&&names[0]==='not'){predicate(test.not,depth+1);return;}
   if(names.length===2&&names.includes('flag')&&names.includes('equals')&&typeof test.flag==='string'&&['boolean','string','number'].includes(typeof test.equals)&&(typeof test.equals!=='number'||Number.isFinite(test.equals)))return;
-  if(names.length===1&&(readable(test.eventFired,64)||readable(test.visited,64)))return;
-  if(names.length===1&&(test.optionalComplete===true||readable(test.optionalComplete,64)||test.gridDown===true))return;
-  if(names.length===1&&['completed','resolved','cargoDetected','groupDamaged','groupDisabled','groupDestroyed','groupDown','groupDeparted','groupArrived'].includes(names[0])&&typeof test[names[0]]==='string')return;
+  if(names.length===1&&(readable(test.eventFired,64)||readable(test.visited,64)||readable(test.hailed,64)))return;
+  if(names.length===1&&(test.optionalComplete===true||readable(test.optionalComplete,64)||test.gridDown===true||test.heardOut===true))return;
+  if(names.length===1&&['completed','resolved','cargoDetected','cargoLost','groupDamaged','groupDisabled','groupDestroyed','groupDown','groupDeparted','groupArrived'].includes(names[0])&&typeof test[names[0]]==='string')return;
+  if(names.length===1&&names[0]==='shipDisabled'){
+    const x=test.shipDisabled;
+    keys(x,['group','ship'],'shipDisabled');
+    if(!readable(x.group,64)||!Number.isInteger(x.ship)||!bounded(x.ship,1,64))fail('shipDisabled needs a group and the number of a ship in it, from 1');
+    return;
+  }
   if(names.length===1&&names[0]==='groupExited'){
     const x=test.groupExited;
     keys(x,['group','kind','target','min'],'groupExited');
@@ -261,12 +271,13 @@ function predicate(test,depth=0){
   if(names.length===1&&standoffTest(test.standoff))return;
   if(names.length===1&&names[0]==='wardStrained'){const problem=wardPredicateProblem(test.wardStrained);if(problem)fail(problem);return;}
   if(names.length===1&&names[0]==='counter'){const problem=counterPredicateProblem(test.counter);if(problem)fail(problem);return;}
-  if(names.length===1&&(test.lured===true||test.lureSpent===true))return;
+  if(names.length===1&&(test.lured===true||test.lureSpent===true||test.gateHidden===true))return;
   if(names.length===1&&names[0]==='battleBelow'){const problem=battlePredicateProblem(test.battleBelow);if(problem)fail(problem);return;}
   if(names.length===1&&names[0]==='standing'){keys(test.standing,['faction','min'],'standing predicate');if(!['earth','narn','centauri','minbari','civilian','drazi','ranger'].includes(test.standing.faction)||!bounded(test.standing.min,-100,100))fail('invalid standing predicate');return;}
   if(names.length===1&&names[0]==='pull'){pullTarget(test.pull);return;}
   if(names.length===1&&names[0]==='compact'){compactTarget(test.compact);return;}
   if(names.length===1&&names[0]==='commission'){if(!commissionStates.includes(test.commission))fail('commission must be '+commissionStates.join(', '));return;}
+  if(names.length===1&&names[0]==='flies'){if(typeof test.flies!=='string'||!fleetFits[currentHullId(test.flies)])fail('flies needs a hull id');return;}
   if(names.length===1&&names[0]==='pullLeads'){if(!pullSides.includes(test.pullLeads))fail('pullLeads must be order or ambition');return;}
   if(names.length===1&&names[0]==='word'){if(!venueWord.some(piece=>piece.id===test.word)&&!cases.some(entry=>entry.clues.some(clue=>clue.id===test.word)))fail('unknown word '+test.word);return;}
   if(names.length===1&&names[0]==='case'){keys(test.case,['id','is','to'],'case predicate');if(!caseStates.includes(test.case.is))fail('case is must be '+caseStates.join(', '));if(test.case.to!==undefined&&test.case.is!=='missed')fail('case `to` belongs to missed');if(!cases.some(entry=>entry.id===test.case.id))fail('unknown case '+test.case.id);if(test.case.to!==undefined&&!cases.some(entry=>entry.id===test.case.id&&[entry.answer.to,...entry.answer.listeners??[]].includes(test.case.to)))fail('nobody of that name hears '+test.case.id+': '+test.case.to);return;}
@@ -293,6 +304,7 @@ function objective(item,groups,depth=0){
   if(item.orLeave!==undefined&&(item.type!=='dock'||item.orLeave!==true||item.freshArrival!==undefined))fail('orLeave requires a plain dock objective');
   if(item.freshArrival===true&&depth>0)fail('freshArrival inside parallel objectives is unsupported');
   if(item.departureActor!==undefined&&(item.type!=='travel'||item.departureActor!==true))fail('departureActor requires a travel objective');
+  if(item.rescue!==undefined&&(item.rescue!==true||item.type!=='board'||depth>0))fail('rescue is a flag of a single board objective');
   if(item.type==='supply'&&depth>0)fail('supply inside parallel objectives is unsupported');
   if(item.type==='recover'){
     if(depth>0)fail('recover inside parallel objectives is unsupported');
@@ -304,6 +316,7 @@ function objective(item,groups,depth=0){
     item.objectives.forEach(child=>objective(child,groups,depth+1));return;
   }
   if(item.systemId)requireSystem(item.systemId);
+  if(item.label!==undefined&&(!readable(item.label,40)||item.type!=='down'&&!item.noHold&&(item.position||item.until||!(item.seconds>0))))fail('a wait label names what a plain wait is for');
   if(['travel','scan'].includes(item.type)&&!item.group&&!point(item.position))fail('objective needs a position or group');
   if(item.pursuitStartFactor!==undefined&&!bounded(item.pursuitStartFactor,1.5,6.5))fail('invalid pursuit start factor');
   if(['travel','scan','escort'].includes(item.type)&&!bounded(item.radius,10,2500))fail('invalid objective radius');
@@ -323,8 +336,10 @@ function objective(item,groups,depth=0){
     const anywhere=openEnd&&!!item.cover&&item.until!==undefined&&item.position===undefined&&item.radius===undefined;// a run under cover may end where the pilot is, as its `until` holds
     if(openEnd?!item.systemId||!anywhere&&(!point(item.position)||!bounded(item.radius,10,2500)):[item.position,item.radius,item.until].some(v=>v!==undefined))fail('smuggle ends at a berth, at a position with a radius, or under cover at its until');
     if(item.until!==undefined)predicate(item.until);
-    if(item.scanSeconds!==undefined&&(!item.detectorGroup||!bounded(item.scanSeconds,2,30)))fail('invalid scan seconds');
+    if(item.scanSeconds!==undefined&&(!item.detectorGroup||!bounded(item.scanSeconds,1.5,30)))fail('invalid scan seconds');
     if(item.cover!==undefined){const problem=item.detectorGroup?coverProblem(item.cover,groups):'cover needs a detector';if(problem)fail(problem);}
+    // carries: what the cargo is in plain words when it is no shipment ("the nine people aboard"), for the line that says it is lost.
+    if(item.carries!==undefined&&(typeof item.carries!=='string'||!item.carries.length||item.carries.length>60||item.carries!==item.carries.trim()))fail('invalid carries wording');
     if(item.scannerLabel!==undefined&&(typeof item.scannerLabel!=='string'||!item.scannerLabel.length||item.scannerLabel.length>40||item.scannerLabel!==item.scannerLabel.trim()))fail('invalid scanner label');
     if(item.inspectionResponse!==undefined){
       keys(item.inspectionResponse,['speaker','text'],'inspection response');
@@ -335,12 +350,13 @@ function objective(item,groups,depth=0){
   if(item.type==='scan'&&!bounded(item.duration,2,90))fail('scan duration must be 2–90 seconds');
   if(item.type==='scan'&&item.maxSpeed!==undefined&&!bounded(item.maxSpeed,0,1000))fail('invalid scan maximum speed');
   if(item.type==='scan'&&item.keeps!==undefined&&item.keeps!==true)fail('scan keeps must be true');
+  if(item.type==='scan'&&item.task!==undefined){keys(item.task,['line','doing'],'scan task');if(!readable(item.task.line,64)||!readable(item.task.doing,40))fail('a scan task is a line of 1 to 64 characters and what is being done in 1 to 40');}
   if(item.type==='wait'&&!bounded(item.seconds,0,600))fail('invalid wait duration');
   if(item.type==='wait'&&item.maxSpeed!==undefined&&(!bounded(item.maxSpeed,5,1000)||!item.position||item.noHold))fail('maxSpeed is 5 to 1000, on a hold at a place');
   if(item.type==='wait'&&[item.systemId,item.position,item.radius].some(v=>v!==undefined)){
     if(depth||!systems.has(item.systemId)||!point(item.position)||!bounded(item.radius,1,10000)||item.seconds<=0&&!item.noHold)fail('invalid position hold');
   }
-  if(item.sameShip!==undefined&&(item.sameShip!==true||depth))fail('sameShip is true, on a travel objective of its own');
+  if(item.sameShip!==undefined&&(item.sameShip!==true||depth>1))fail('sameShip is true, on a travel objective of its own or one of several');
   if(['wait','defend'].includes(item.type)&&item.until!==undefined)predicate(item.until);
   if(item.type==='defend'){
     const timed=item.groups!==undefined;
@@ -383,7 +399,12 @@ function effect(item,context={}){
   if(['spawn','transit','price','security'].includes(item.type))requireSystem(item.systemId);
   if(item.type==='spawn'){
     if(item.background!==undefined&&item.background!==true)fail('background must be true when set');
+    if(item.unopposed!==undefined&&(item.unopposed!==true||item.hostile!==true))fail('unopposed must be true, on a hostile group');
     if(item.join!==undefined){const problem=joinProblem(item);if(problem)fail(problem);}
+    if(item.onward!==undefined){
+      keys(item.onward,['name','position'],'onward');
+      if(!readable(item.onward.name,40)||!point(item.onward.position)||item.hostile||item.hostileOnRelease||item.returnPortId)fail('onward needs a name, a position and a friendly group with no berth to return to');
+    }
     if(item.returnPortId!==undefined&&(sites.get(item.systemId)?.get(item.returnPortId)?.kind!=='port'||item.hostile||item.hostileOnRelease))fail('returnPortId needs a friendly group and a local port');
     if(item.attackPattern==='intercept'){
       if(item.hostile!==true||item.route?.independent||item.follow||item.defendGroup)fail('intercept needs a hostile group free to engage pilots');
@@ -392,7 +413,10 @@ function effect(item,context={}){
     if(!item.group||!systems.has(item.systemId)||!point(item.position)||!Array.isArray(item.ships)||!item.ships.length)fail('invalid spawn');
     let count=0;
     for(const ship of item.ships){
-      keys(ship,['hullId','name','role','count','disabled','invulnerable','faction','stock','credits','tier','tierShift','boardingRetry','killableBy','friendGuard','sectorGuard','markGuard','scriptedHullFloor','canDisable','toughness','shrouded','withdrawAt','jumpOutAt','fleeAt','flightStyle','battleDamage','partsRecover','solo','noQuarter','unlit','silent'],'spawn ship');
+      keys(ship,['hullId','name','role','count','disabled','invulnerable','faction','stock','credits','tier','tierShift','boardingRetry','killableBy','friendGuard','sectorGuard','markGuard','scriptedHullFloor','canDisable','toughness','shrouded','withdrawAt','jumpOutAt','fleeAt','flightStyle','battleDamage','partsRecover','solo','noQuarter','unlit','silent','takeAlive','noBoarding','watches'],'spawn ship');
+      if(ship.watches!==undefined&&(ship.watches!==true||ship.disabled))fail('watches must be true, on a working ship');
+      if(ship.noBoarding!==undefined&&(ship.noBoarding!==true||ship.takeAlive||ship.boardingRetry))fail('noBoarding must be true, on a ship nobody is asked to board');
+      if(ship.takeAlive!==undefined&&(ship.takeAlive!==true||item.hostile!==true||ship.invulnerable||ship.disabled||ship.killableBy||ship.shrouded||ship.withdrawAt!==undefined||ship.canDisable===false))fail('takeAlive must be true, on a hostile mortal ship that can be disabled');
       if(ship.silent!==undefined&&ship.silent!==true)fail('silent must be true');
       if(ship.unlit!==undefined&&(ship.unlit!==true||item.hold!==true))fail('unlit must be true, on a held ship');
       if(ship.noQuarter!==undefined&&(ship.noQuarter!==true||item.hostile||!item.attackGroup))fail('noQuarter must be true, on a friendly ship with an attackGroup');
@@ -467,6 +491,8 @@ function effect(item,context={}){
     item.nose!==undefined&&item.nose!==true||item.burn!==undefined&&!bounded(item.burn,.2,4)))fail('aimed bombard needs 1 to 12 aims round a port or one other group, and no aim or priority');
   if(['stationFire','bombard'].includes(item.type)&&(!systems.has(item.systemId)||!(item.type==='bombard'&&item.at)&&!readable(item.portId,64)||!readable(item.group,64)||item.delay!==undefined&&!bounded(item.delay,0,120)||item.aim!==undefined&&!point(item.aim)))fail('invalid '+item.type);
   if(item.post!==undefined&&(item.type!=='spawn'||!item.hostile||!point(item.post)))fail('invalid post');
+  if(item.near!==undefined&&(item.type!=='spawn'||!item.near||Object.keys(item.near).sort().join()!=='group,offset'||!readable(item.near.group,64)||item.near.group===item.group||!point(item.near.offset)||item.arrival||item.carrierGroup||item.route))fail('near needs {group, offset}, on a spawn that is simply there');
+  if(item.faces!==undefined&&(item.type!=='spawn'||!point(item.faces)))fail('invalid faces');
   if(item.postYaw!==undefined&&(!item.post||!bounded(item.postYaw,-Math.PI,Math.PI)))fail('invalid firing post yaw');
   if(item.depart!==undefined&&(item.type!=='release'||item.depart!==true))fail('invalid release depart');
   if(item.resume!==undefined&&(item.type!=='release'||item.resume!==true||item.depart))fail('resume lifts a cease-fire, on a release that stays');
@@ -474,7 +500,11 @@ function effect(item,context={}){
   if(item.type==='release'&&item.unlit!==undefined&&(item.unlit!==true||item.depart||item.resume))fail('release unlit must be true, on a plain release');
   if(item.type==='release'&&item.count!==undefined&&(!Number.isInteger(item.count)||!bounded(item.count,1,64)||item.depart||item.resume||item.recoverGroup!==undefined))fail('release count is 1 to 64 held ships of each group, on a plain release');
   if(item.follow!==undefined&&(item.type!=='spawn'||item.follow!==true||item.hostile))fail('invalid follow');
-  if(item.afterTargets!==undefined&&(item.type!=='spawn'||item.afterTargets!=='circle'||item.hostile||item.anchored||item.route||item.follow))fail('afterTargets needs a friendly fighting spawn with no route');
+  if(item.afterTargets!==undefined&&(item.type!=='spawn'||!['circle','stay'].includes(item.afterTargets)||item.hostile||item.anchored||item.route||item.follow))fail('afterTargets needs a friendly fighting spawn with no route');
+  if(item.closesIn!==undefined){
+    keys(item.closesIn,['from','to','seconds'],'closesIn');
+    if(item.afterTargets!=='circle'||!bounded(item.closesIn.from,100,3000)||!bounded(item.closesIn.to,60,item.closesIn.from)||!bounded(item.closesIn.seconds,1,600))fail('closesIn tightens the circles of afterTargets, from 100 to 3000 m');
+  }
   if(item.hold!==undefined&&(item.type!=='spawn'||item.hold!==true)||item.anchored!==undefined&&(item.type!=='spawn'||item.anchored!==true||!item.hostile&&(!item.attackGroup||item.route||item.follow)))fail('invalid hold or anchored');
   if(item.hostileOnRelease!==undefined&&(![true,'protected'].includes(item.hostileOnRelease)||item.hostile!==true||item.hold!==true))fail('hostile on release requires a held hostile spawn');
   if(item.hostileOnRelease==='protected'&&item.ships.some(ship=>ship.invulnerable||ship.disabled||ship.shrouded||ship.withdrawAt||ship.jumpOutAt||ship.killableBy))fail('protected staging needs ordinary combat ships');
@@ -494,7 +524,7 @@ function effect(item,context={}){
   }
   if(item.type==='asteroidBlast'&&(!readable(item.group,64)||!Array.isArray(item.rocks)||item.rocks.length<1||item.rocks.length>5||
     item.rocks.some(p=>!point(p)||p.some(v=>Math.abs(v)>50000))||!bounded(item.radius,100,4000)||!bounded(item.damage,1,1e6)))fail('invalid asteroid blast');
-  if(item.type==='maneuver'&&(!readable(item.group,64)||!point(item.destination)||!bounded(item.speed,5,250)||item.within!==undefined&&!bounded(item.within,1,60)||item.facing!==undefined&&(!point(item.facing)||!item.facing.some(Boolean))||[item.presses,item.blind].some(value=>value!==undefined&&value!==true)))fail('invalid mission maneuver');
+  if(item.type==='maneuver'&&(!readable(item.group,64)||!point(item.destination)||!bounded(item.speed,5,250)||item.within!==undefined&&!bounded(item.within,1,60)||item.facing!==undefined&&(!point(item.facing)||!item.facing.some(Boolean))||item.cuts!==undefined&&(!bounded(item.cuts,5,300)||!item.facing)||[item.presses,item.blind].some(value=>value!==undefined&&value!==true)))fail('invalid mission maneuver');
   if(item.type==='reroute'){routeStop(item);routeTow(item);}
   if(item.type==='reroute'&&item.abreast!==undefined&&!bounded(item.abreast,20,500))fail('reroute abreast must be 20 to 500 metres');
   if(item.type==='reroute'&&item.independent!==undefined&&typeof item.independent!=='boolean')fail('reroute independent must be true or false');
@@ -534,7 +564,8 @@ export function validateMissionDefinitions(definitions){
   if(!Array.isArray(definitions))fail('catalog must be an array');
   const ids=new Set();
   for(const definition of definitions){
-    keys(definition,['id','version','kind','title','contact','premise','stakes','brief','requirements','start','nodes','rewards','resolutionYear','policyVersion','concurrencyKey','resources','completion','chapter','canon','offer','contract','side','sideHelp','retired','closingHails','apart'],'definition');
+    keys(definition,['id','version','kind','title','contact','premise','stakes','brief','requirements','start','nodes','rewards','resolutionYear','policyVersion','concurrencyKey','resources','completion','chapter','canon','offer','contract','side','sideHelp','retired','reopens','closingHails','apart','quietReturn','patrolPost'],'definition');
+    if(definition.patrolPost!==undefined){const problem=patrolPostProblem(definition.patrolPost);if(problem)fail(problem);requireSystem(definition.patrolPost.systemId);}
     // `apart` (optional): flown in a private copy of the world, outside the campaign's years (apart-flight.mjs).
     if(definition.apart!==undefined){keys(definition.apart,['year','after','closing','empty','pages'],'apart');if(definition.apart.pages!==undefined)apartPages(definition.apart.pages);if(definition.apart.empty!==undefined&&definition.apart.empty!==true||!Number.isInteger(definition.apart.year)||!bounded(definition.apart.year,2200,2400)||!readable(definition.apart.after,64)||!readableEpilogue(definition.apart.closing)||definition.kind!=='arc')fail('invalid apart flight '+definition.id);}
     // `side` (optional): the navy whose ships help against this mission's hostiles (npc-engagement missionSide), or 'none'; without it the side follows the reputation rewards.
@@ -616,6 +647,8 @@ export function validateMissionDefinitions(definitions){
     const needs=definition.requirements??{};
     for(const field of ['minYear','maxYear'])if(needs[field]!==undefined&&(!Number.isInteger(needs[field])||!bounded(needs[field],2258,2262)))fail('invalid era');
     if((needs.minYear??2258)>(needs.maxYear??2262))fail('inverted era');
+    if(definition.quietReturn!==undefined&&definition.quietReturn!==true)fail('quietReturn must be true when present');// no chance attack on the way home (story-quiet.mjs)
+    if(definition.reopens!==undefined&&definition.reopens!==true)fail('reopens must be true when present');// offered again until a run of it succeeds
     if(definition.retired!==undefined&&definition.retired!==true)fail('retired must be true when present');// retired: never offered again; stored runs finish (ch4 plan item 7)
     if(definition.resolutionYear!==undefined&&(definition.kind!=='campaign'||!Number.isInteger(definition.resolutionYear)||!bounded(definition.resolutionYear,2258,2262)||definition.resolutionYear<(needs.minYear??2258)))fail('invalid campaign resolution year');
     if(needs.contractLevel!==undefined&&(!Number.isInteger(needs.contractLevel)||!bounded(needs.contractLevel,1,MAX_LEVEL)))fail('invalid contract level');
@@ -670,6 +703,7 @@ export function validateMissionDefinitions(definitions){
     }
     for(const item of allEffects.filter(effect=>effect.type==='release'))for(const group of item.groups??[])if(!spawnByGroup.has(group))fail('release of an unknown group '+group);
     for(const item of allEffects.filter(effect=>effect.type==='unload'))if(!allEffects.some(effect=>effect.type==='cargo'&&effect.id===item.id))fail('unload of an unknown cargo '+item.id);
+    for(const item of allEffects.filter(effect=>effect.type==='unmask'))if(!spawnByGroup.get(item.group)?.ships.some(ship=>ship.shrouded))fail('unmask needs a shrouded group '+item.group);
     for(const item of allEffects.filter(effect=>effect.type==='ceaseFire'))for(const group of item.groups??[])if(!spawnByGroup.has(group))fail('ceaseFire of an unknown group '+group);
     for(const item of allEffects.filter(effect=>effect.type==='jumpOut')){
       const spawn=spawnByGroup.get(item.group);
@@ -710,7 +744,10 @@ export function validateMissionDefinitions(definitions){
     for(const lot of patrolLots)if(!Object.values(definition.nodes).some(node=>leafObjectives(node.objective).some(item=>item.type==='smuggle'&&item.cargo===lot.id&&groups.has(item.detectorGroup))))fail('patrol cargo needs a real owned detector');
     const defendedGroups=new Set();
     for(const [id,node] of Object.entries(definition.nodes)){
-      keys(node,['title','instruction','text','italicParagraphs','objective','onSuccess','onFailure','failureBranches','onDisabled','timeout','timeoutImpact','clockLabel','clock','enter','enterOnArrival','choices','branches','failWhen','alert','speaker','hails','voices','at','departLine','events','optional','departureChoice','requirePresence','noRetry','clockFrom','battle','designation','ward','music','radio','quiet','fallingFire','distantBattle','page','lure','counter','disguise','lanes','sky','standoff','stays'],'node');
+      keys(node,['title','instruction','instructions','text','italicParagraphs','objective','onSuccess','onFailure','failureBranches','onDisabled','timeout','timeoutImpact','clockLabel','clock','enter','enterOnArrival','alone','choices','branches','failWhen','alert','alertWhen','speaker','hails','voices','at','departLine','events','optional','departureChoice','requirePresence','noRetry','clockFrom','battle','designation','ward','music','radio','quiet','fallingFire','distantBattle','page','lure','counter','disguise','lanes','sky','standoff','stays','shake','guard','nameTags','stay','clockLast','keepsCargo'],'node');
+      if(node.shake!==undefined){const problem=shakeProblem(node.shake,node.objective?.type==='choice');if(problem)fail(problem);if(node.shake.systemId!==undefined)requireSystem(node.shake.systemId);}
+      {const problem=guardProblem(node,groups)??(node.stay===undefined?null:stayProblem(node.stay,systems)??(leafObjectives(node.objective).some(item=>item.position||item.destination||item.portId||item.group)?'stay needs a step without a place of its own':null));if(problem)fail(problem);}
+      if(node.clockLast!==undefined&&(node.timeout===undefined||node.objective?.grid||!bounded(node.clockLast,1,1800)))fail('clockLast needs a timeout and 1 to 1800 seconds');
       if(node.stays!==undefined&&(!Array.isArray(node.stays)||!node.stays.length||node.stays.some(group=>!spawnByGroup.has(group))))fail('stays needs a list of groups this mission spawns');
       if(node.quiet!==undefined){const problem=quietProblem(node.quiet);if(problem)fail(problem);requireSystem(node.quiet.systemId);}
       if(node.lanes!==undefined){const problem=lanesProblem(node.lanes,systems,(a,b)=>neighbors[a]?.includes(b));if(problem)fail(problem);}
@@ -722,8 +759,10 @@ export function validateMissionDefinitions(definitions){
       else if(node.music!==undefined&&!missionMusicTags.includes(node.music))fail('unknown node music '+String(node.music).slice(0,24)+' (allowed: '+missionMusicTags.join(', ')+')');
       if(node.radio!==undefined&&node.radio!=='clear')fail("radio must be 'clear'");
       if(node.noRetry!==undefined&&node.noRetry!==true)fail('noRetry must be true');
-      if(node.clockFrom!==undefined&&(!(node.timeout>0)||node.clockFrom!=='arrival'&&
-         (!readable(node.clockFrom,64)||!node.events?.some(event=>event.id===node.clockFrom))))fail("clockFrom needs arrival or a named encounter event and a timeout");
+      if(node.keepsCargo!==undefined&&node.keepsCargo!==true)fail('keepsCargo must be true');
+      if(node.clockFrom!==undefined&&(!(node.timeout>0)||!['arrival','launch'].includes(node.clockFrom)&&
+         (!readable(node.clockFrom,64)||!node.events?.some(event=>event.id===node.clockFrom))))fail("clockFrom needs arrival, launch or a named encounter event and a timeout");
+      if(node.alone!==undefined&&(node.alone!==true||!node.enterOnArrival))fail('alone is true, on a step with enterOnArrival');
       if(node.enterOnArrival!==undefined){
         requireSystem(node.enterOnArrival);
         if(node.objective?.type==='choice'||node.enter?.some(item=>item.type==='cargo'))fail('enterOnArrival requires a flight objective without cargo pickup');
@@ -739,6 +778,10 @@ export function validateMissionDefinitions(definitions){
       }
       if(node.departureChoice!==undefined&&(node.departureChoice!==true||node.objective?.type!=='choice'||!node.at))fail('departureChoice requires a landing choice');
       if(node.requirePresence!==undefined&&(node.requirePresence!==true||node.objective?.type!=='choice'||!node.at))fail('requirePresence requires a landing choice');
+      if(node.instructions!==undefined){
+        if(!node.instruction||!Array.isArray(node.instructions)||!node.instructions.length||node.instructions.length>6)fail('node '+id+': instructions are one to six lines beside an instruction');
+        for(const entry of node.instructions){keys(entry,['when','text'],'instruction');if(!readableInstruction(entry.text))fail('node '+id+': instructions must be trimmed lines of up to '+INSTRUCTION_CHARS+' characters');predicate(entry.when);}
+      }
       if(node.instruction!==undefined&&!readableInstruction(node.instruction))fail('node '+id+': instruction must be one trimmed line of up to '+INSTRUCTION_CHARS+' characters');
       if(node.departLine!==undefined&&(typeof node.departLine!=='string'||!node.departLine.length||node.departLine.length>320||node.departLine!==node.departLine.trim()||/\p{Cc}/u.test(node.departLine)||node.objective?.type!=='choice'))fail('departLine must be a short string on a choice node');
       sceneRules(definition,id,node);
@@ -746,24 +789,30 @@ export function validateMissionDefinitions(definitions){
       if(new Set((node.choices??[]).map(choice=>choice.id)).size!==(node.choices?.length??0))fail('duplicate choice ids');
       if(!node.title||!node.text)fail('node needs player-facing purpose '+id);
       if(node.events!==undefined){
-        if(!Array.isArray(node.events)||node.events.length>48||new Set(node.events.map(event=>event?.id)).size!==node.events.length)fail('invalid encounter events');
+        if(!Array.isArray(node.events)||node.events.length>56||new Set(node.events.map(event=>event?.id)).size!==node.events.length)fail('invalid encounter events');
         for(const event of node.events){
           keys(event,['id','after','when','trigger','effects','hail','fleetEncounter','following','afterBeat','expect','unless','stage','beat'],'encounter event');
           const reveal=event.effects?.find(item=>item.type==='scriptedStrike'&&item.ancient);
           if(reveal&&(event.trigger?.kind!=='elapsed'||event.beat?.camera!=='impact'||event.beat.focus!==reveal.group))fail('ancient strike requires a matching timed impact camera');
           // stage: once the event is otherwise ready it waits until a pilot is within `distance` of `group`, or `patience` seconds pass (an idle pilot still progresses).
-          if(event.stage!==undefined){keys(event.stage,['group','distance','patience'],'event stage');if(!groups.has(event.stage.group)||!bounded(event.stage.distance,200,10000)||!bounded(event.stage.patience,1,120))fail('invalid event stage');}
+          // Without a `distance` it waits until a pilot is in flight anywhere in the group's system.
+          if(event.stage!==undefined){keys(event.stage,['group','distance','patience','since'],'event stage');if(event.stage.since!==undefined&&event.stage.since!=='flight')fail("stage since must be 'flight'");const {group,distance,patience}=event.stage;if(!groups.has(group)||distance!==undefined&&!bounded(distance,200,10000)||!bounded(patience,1,distance===undefined?600:120))fail('invalid event stage');}
           // beat: presentation cue for the client (mission-beats.mjs). The focus is a known group; the line is optional and bounded like a hail.
           if(event.beat!==undefined){
-            keys(event.beat,['focus','seconds','cue','line','camera','sequence','position'],'event beat');
+            keys(event.beat,['focus','seconds','cue','line','camera','sequence','position','with','radius','from','withPilot','systemId','label','shelter'],'event beat');
+            const framed=event.beat.camera==='frame',frameFault=frameProblem(event.beat,groups);
+            if(frameFault)fail(frameFault);
+            if(event.beat.systemId!==undefined)requireSystem(event.beat.systemId);
+            if(event.beat.label!==undefined&&(event.beat.label!==true||event.beat.focus===undefined))fail('invalid beat label');
+            if(event.beat.shelter!==undefined&&(event.beat.shelter!==true||!event.beat.camera))fail('beat shelter must be true, on a beat with a camera');
             if(event.beat.sequence!==undefined&&!readable(event.beat.sequence,64))fail('invalid beat sequence');
-            if(event.beat.position!==undefined&&(!point(event.beat.position)||event.beat.camera))fail('invalid beat position');
-            const maxBeat=event.beat.camera==='gate-arrival'?30:event.beat.camera==='impact'?18:8;
-            if(!groups.has(event.beat.focus)||!bounded(event.beat.seconds,3,maxBeat)||event.beat.cue!==null&&event.beat.cue!==undefined&&!['critical','triumph'].includes(event.beat.cue))fail('invalid event beat');
+            if(event.beat.position!==undefined&&(!point(event.beat.position)||event.beat.camera&&!framed))fail('invalid beat position');
+            const maxBeat=event.beat.camera==='gate-arrival'?30:event.beat.camera==='impact'?18:framed?FRAME_SECONDS:8;
+            if(!groups.has(event.beat.focus)&&!(framed&&event.beat.focus===undefined)||!bounded(event.beat.seconds,3,maxBeat)||event.beat.cue!==null&&event.beat.cue!==undefined&&!['critical','triumph'].includes(event.beat.cue))fail('invalid event beat');
             if(event.beat.camera==='impact'){
               const strike=event.effects?.find(effect=>effect.type==='scriptedStrike'&&effect.group===event.beat.focus);
               if(!strike||event.beat.seconds<=(strike.seconds??4)+(strike.windupSeconds??0))fail('impact camera needs a matching strike and time to show the aftermath');
-            }else if(event.beat.camera!==undefined&&(event.beat.camera!=='gate-arrival'||event.trigger.kind!=='gateArrival'||event.beat.focus!==event.trigger.group))fail('invalid event beat camera');
+            }else if(event.beat.camera!==undefined&&!framed&&(event.beat.camera!=='gate-arrival'||event.trigger.kind!=='gateArrival'||event.beat.focus!==event.trigger.group))fail('invalid event beat camera');
             if(event.beat.line!==undefined&&event.beat.line!==null){keys(event.beat.line,['speaker','text'],'event beat line');for(const [field,limit] of [['speaker',80],['text',300]])if(!readable(event.beat.line[field],limit))fail('invalid event beat line '+field);}
           }
           if(event.unless!==undefined&&(!node.events.some(other=>other.id===event.unless&&other!==event)))fail('invalid unless event');
@@ -775,7 +824,7 @@ export function validateMissionDefinitions(definitions){
               if(!next||seen.has(next.id))fail('invalid following event');
               seen.add(next.id);parent=next;
             }
-            if(!['elapsed','range','formationReady','fleetClear','gateArrival','pressure'].includes(event.trigger?.kind)||event.trigger.since)fail('invalid following event');
+            if(!['elapsed','range','formationReady','fleetClear','gateArrival','pressure','posted'].includes(event.trigger?.kind)||event.trigger.since)fail('invalid following event');
           }
           if(event.afterBeat!==undefined&&(event.afterBeat!==true||!event.following||!node.events.find(other=>other.id===event.following)?.beat))fail('afterBeat needs a preceding cinematic beat');
           if(!readable(event.id,64)||!bounded(event.after,0,1800))fail('invalid encounter event id or time');
@@ -790,7 +839,7 @@ export function validateMissionDefinitions(definitions){
                 !bounded(atMost??atLeast,atMost===undefined?1:0,256)||!bounded(distance,50,20000))fail('invalid pressure threshold or distance');
           }else keys(event.trigger,['kind','group','distance','of','fraction','since','phase','part','seconds','losses'],'encounter trigger');
           if(event.trigger.losses!==undefined&&(event.trigger.kind!=='down'||!Number.isInteger(event.trigger.losses)||!bounded(event.trigger.losses,1,8)))fail('losses must be 1 to 8 on a down trigger');
-          if(event.trigger.since!==undefined&&(event.trigger.kind!=='elapsed'||event.trigger.since!=='flight'&&!(event.trigger.since==='hold'&&node.objective.type==='wait'&&node.objective.position)))fail('invalid trigger clock');
+          if(event.trigger.since!==undefined&&(event.trigger.since!=='flight'&&!(event.trigger.kind==='elapsed'&&event.trigger.since==='hold'&&node.objective.type==='wait'&&node.objective.position)))fail('invalid trigger clock');
           if(event.trigger.kind==='elapsed'){if(event.trigger.group!==undefined||event.trigger.distance!==undefined)fail('elapsed trigger takes no group or distance');}
           else if(!groups.has(event.trigger.group))fail('unknown encounter trigger group');
           if(event.trigger.kind==='range'&&(!bounded(event.trigger.distance,50,20000)||event.trigger.of!=='gate'&&!groups.has(event.trigger.of)))fail('invalid range trigger');
@@ -800,17 +849,20 @@ export function validateMissionDefinitions(definitions){
           if(['scanHeld','posted'].includes(event.trigger.kind)!==(event.trigger.seconds!==undefined))fail('trigger field does not fit its kind');
           if(event.trigger.kind==='posted'&&(!bounded(event.trigger.seconds,1,300)||!allEffects.some(item=>item.group===event.trigger.group&&(item.type==='maneuver'||item.type==='spawn'&&item.post))))fail('posted needs 1 to 300 seconds and a group sent to a post');
           if(event.trigger.kind==='scanHeld'){
-            const held=[node.objective,...node.objective.objectives??[],node.optional?.objective].filter(item=>item?.type==='scan'),longest=Math.max(0,...held.map(item=>item.duration));
+            const scans=scanLeaves(node).map(row=>row.item),own=scans.filter(item=>item.group===event.trigger.group),held=own.length?own:scans,longest=Math.max(0,...held.map(item=>item.duration));
             if(!bounded(event.trigger.seconds,1,longest))fail('scanHeld needs a scan on this node that lasts that long');
           }
+          if(event.trigger.kind==='friendlyFire'&&!bounded(event.trigger.fraction,.01,1))fail('friendlyFire needs a fraction from 0.01 to 1');
           if(event.trigger.kind==='gateArrival'){
             const variants=allEffects.filter(s=>s.type==='spawn'&&s.group===event.trigger.group);
             if(!variants.every(s=>s.ships.every(ship=>arrivalMode(s.arrival,ship.hullId)==='gate')))fail('gateArrival trigger needs a gate arrival spawn');
           }
           if(event.trigger.phase!==undefined&&(event.trigger.kind!=='gateArrival'||event.trigger.phase!=='emerged'))fail('invalid gate arrival trigger phase');
           if(event.trigger.kind==='covered'&&!leafObjectives(node.objective).some(item=>item.cover?.group===event.trigger.group))fail('covered trigger needs an objective with cover from that group');
+          if(event.trigger.kind==='stopPassed'&&!allEffects.some(item=>item.type==='spawn'&&item.group===event.trigger.group&&item.route?.stop))fail('stopPassed trigger needs a group with a stop on its route');
+          if(event.trigger.kind==='gateDeparture'&&!allEffects.some(item=>item.type==='spawn'&&item.group===event.trigger.group&&item.route?.gateDeparture))fail('gateDeparture trigger needs a group whose route goes through the gate');
           if(event.trigger.kind==='designated'&&!node.designation?.groups?.includes(event.trigger.group))fail('designated trigger needs a designation group on this node');
-          if(event.trigger.kind!=='range'&&event.trigger.of!==undefined||event.trigger.kind!=='hull'&&event.trigger.fraction!==undefined)fail('trigger field does not fit its kind');
+          if(event.trigger.kind!=='range'&&event.trigger.of!==undefined||!['hull','friendlyFire'].includes(event.trigger.kind)&&event.trigger.fraction!==undefined)fail('trigger field does not fit its kind');
           if(event.trigger.kind==='proximity'){if(!bounded(event.trigger.distance,50,10000))fail('invalid encounter proximity');}
           else if(!['elapsed','range','hull','pressure'].includes(event.trigger.kind)&&(!outcomeTriggerKinds.includes(event.trigger.kind)||event.trigger.distance!==undefined))fail('invalid encounter outcome');
           if(!Array.isArray(event.effects)||event.effects.length>24)fail('invalid encounter effects');
@@ -828,12 +880,13 @@ export function validateMissionDefinitions(definitions){
             if(event.trigger.kind!=='proximity'||event.effects.length)fail('fleet encounter needs a proximity trigger and no other effects');
           }
           for(const item of event.effects){
-            if(!['spawn','retarget','maneuver','reroute','flag','count','bodyStrike','jumpOut','ceaseFire','stationFire','bombard','release','launchWing','chargeBeam','hailBurst','cripple','asteroidBlast','scriptedStrike','standoff','stationBreakup','runningLights','stationLights','collect'].includes(item.type)&&!isContactEffect(item))fail('unsupported encounter effect');
+            if(!['spawn','retarget','maneuver','reroute','flag','count','bodyStrike','jumpOut','ceaseFire','stationFire','bombard','release','launchWing','chargeBeam','hailBurst','cripple','asteroidBlast','scriptedStrike','standoff','stationBreakup','runningLights','stationLights','collect','unmask'].includes(item.type)&&!isContactEffect(item))fail('unsupported encounter effect');
             if(item.type==='spawn'&&(item.when||item.chance!==undefined&&item.chance<1))fail('encounter spawns must be unconditional');
             if(item.type==='spawn'&&event.trigger.kind!=='elapsed'&&item.systemId!==spawnByGroup.get(event.trigger.group)?.systemId)fail('encounter spawn must be local');
           }
           if(event.hail!==undefined){
-            keys(event.hail,['speaker','text','systemId','urgent','logOnly','speakerGroup'],'encounter hail');
+            keys(event.hail,['speaker','text','systemId','urgent','logOnly','speakerGroup','anywhere'],'encounter hail');
+            if(event.hail.anywhere!==undefined&&(event.hail.anywhere!==true||event.trigger.kind!=='elapsed'))fail('an encounter hail heard anywhere needs a timed event');
             if(event.hail.speakerGroup!==undefined&&spawnByGroup.get(event.hail.speakerGroup)?.systemId!==event.hail.systemId)fail('encounter hail speaker must be local');
             if(event.hail.urgent!==undefined&&typeof event.hail.urgent!=='boolean')fail('invalid encounter hail urgency');
             if(event.hail.logOnly!==undefined&&event.hail.logOnly!==true)fail('invalid encounter hail logOnly');
@@ -847,7 +900,8 @@ export function validateMissionDefinitions(definitions){
         if(!Array.isArray(node.hails)||node.hails.length>16)fail('node hails must contain at most 16 transmissions');
         if(new Set(node.hails.map(h=>h?.id)).size!==node.hails.length)fail('duplicate node hail ids');
         for(const hail of node.hails){
-          keys(hail,['id','speaker','text','systemId','trigger','when','slot','urgent','interrupt','expect','speakerGroup'],'hail');
+          keys(hail,['id','speaker','text','systemId','trigger','when','slot','urgent','interrupt','expect','speakerGroup','inTurn'],'hail');
+          if(hail.inTurn!==undefined&&(hail.inTurn!==true||hail.urgent||hail.interrupt))fail('a hail inTurn waits for the one before it, so it cannot be urgent');
           if(hail.speakerGroup!==undefined&&!groups.has(hail.speakerGroup))fail('invalid hail speaker group');
           if(hail.expect!==undefined&&hail.expect!=='success')fail('invalid beat expectation');
           if(hail.urgent!==undefined&&typeof hail.urgent!=='boolean')fail('invalid hail urgency');
@@ -878,7 +932,9 @@ export function validateMissionDefinitions(definitions){
       objective(node.objective,groups);
       if(node.optional!==undefined){
         if(node.objective.type==='choice')fail('optional objectives require a flight node');
-        keys(node.optional,['id','label','objective','timeout','navigateFirst'],'optional objective');
+        keys(node.optional,['id','label','objective','timeout','navigateFirst','after','quiet'],'optional objective');
+        if(node.optional.quiet!==undefined&&(node.optional.quiet!==true||!node.optional.navigateFirst))fail('a quiet optional objective only leads: it needs navigateFirst');
+        if(node.optional.after!==undefined&&(!node.optional.objective?.group||!node.events?.some(event=>event.id===node.optional.after)))fail('optional after needs an event of this node and a group');
         if(node.optional.navigateFirst!==undefined&&typeof node.optional.navigateFirst!=='boolean')fail('invalid optional navigation');
         if(node.optional.navigateFirst&&(!['travel','scan'].includes(node.optional.objective?.type)||!point(node.optional.objective.position)))fail('optional navigation needs a travel or scan position');
         if(!readable(node.optional.id,64)||!readable(node.optional.label,120))fail('invalid optional objective label');
@@ -897,7 +953,8 @@ export function validateMissionDefinitions(definitions){
       if(node.lure!==undefined){const problem=lureProblem(node.lure,spawnByGroup);if(problem)fail(problem);}
       if(node.counter!==undefined){const problem=counterProblem(node.counter,groups,predicate);if(problem)fail(problem);}
       if(node.disguise!==undefined&&!readable(node.disguise,32))fail('disguise must be 1 to 32 characters of trimmed text');
-      if(node.lure===undefined&&/"(lured|lureSpent)"/.test(JSON.stringify([node.failWhen,node.failureBranches,node.events,node.objective,node.counter?.while])))fail('lured needs a lure field on its node');
+      if(node.lure===undefined&&/"(lured|lureSpent|gateHidden)"/.test(JSON.stringify([node.failWhen,node.failureBranches,node.events,node.objective,node.counter?.while])))fail('lured needs a lure field on its node');
+      if(!node.lure?.hideGate&&/"gateHidden"/.test(JSON.stringify([node.failWhen,node.failureBranches,node.events,node.objective,node.counter?.while])))fail('gateHidden needs a lure with hideGate on its node');
       for(const item of [...node.enter??[],...node.choices?.flatMap(choice=>choice.effects??[])??[],...node.branches?.flatMap(branch=>branch.effects??[])??[],...node.events?.flatMap(event=>event.effects??[])??[]])if(item?.type==='cripple'){
         const problem=crippleProblem(item,groups);
         if(problem)fail(problem);
@@ -908,9 +965,10 @@ export function validateMissionDefinitions(definitions){
       if(node.speaker!==undefined){
         keys(node.speaker,['name','role','channel'],'speaker');
         for(const [field,limit] of [['name',64],['role',80]]){const value=node.speaker?.[field];if(typeof value!=='string'||!value.length||value.length>limit||value!==value.trim()||/\p{Cc}/u.test(value))fail('speaker '+field+' must be trimmed readable text without controls');}
-        if(!['message','local'].includes(node.speaker.channel))fail('unknown speaker channel');
+        if(!['message','local','aboard'].includes(node.speaker.channel))fail('unknown speaker channel');
       }
       if(node.alert!==undefined&&(typeof node.alert!=='string'||!node.alert.length||node.alert.length>240||node.alert!==node.alert.trim()||/\p{Cc}/u.test(node.alert)))fail('alert must be trimmed readable text of 1–240 characters without controls');
+      if(node.alertWhen!==undefined){if(node.alert===undefined)fail('alertWhen needs an alert');predicate(node.alertWhen);}
       if(node.timeout!==undefined&&(!bounded(node.timeout,1,1800)||!node.onFailure))fail('timeout needs failure branch');
       if(node.clockLabel!==undefined&&(node.timeout===undefined||!readable(node.clockLabel,24)))fail('clockLabel needs a timeout and 1 to 24 characters of trimmed text');
       if(node.clock!==undefined){
@@ -953,6 +1011,7 @@ export function validateMissionDefinitions(definitions){
       const exits=missionEdges(node);
       if(!exits.length)fail('dead end '+id);
       for(const [,step] of (JSON.stringify([node,definition.rewards.bonuses])).matchAll(/"visited":"([^"]+)"/g))if(!definition.nodes[step])fail('visited names no step '+step);
+      for(const [,heard] of (JSON.stringify([node,definition.rewards.bonuses])).matchAll(/"hailed":"([^"]+)"/g))if(!Object.values(definition.nodes).some(other=>other.hails?.some(hail=>hail.id===heard&&hail.slot===undefined)||other.events?.some(event=>event.id===heard&&event.hail)))fail('hailed names no transmission '+heard);
       for(const [,wanted] of (JSON.stringify([node,definition.rewards.bonuses])).matchAll(/"optionalComplete":"([^"]+)"/g))if(!Object.values(definition.nodes).some(other=>other.optional?.id===wanted))fail('optionalComplete names no optional objective '+wanted);
       for(const exit of exits)if(!terminals.has(exit)&&!definition.nodes[exit])fail('dangling edge '+exit);
     }
@@ -961,7 +1020,7 @@ export function validateMissionDefinitions(definitions){
     // Check every distinct incoming set, including effects on guarded exits.
     const flowVisits=new Set();
     function applyGroups(list,available){
-      const next=new Set(available),later=new Set((list??[]).filter(item=>item.type==='spawn').map(item=>item.group));// a friendly spawn may name a group spawned later in the same list (a fleet battle: each side attacks the other)
+      const next=new Set(available),later=new Set((list??[]).filter(item=>item.type==='spawn').map(item=>item.group));// a friendly spawn may name a group spawned later in the same list (a fleet battle: each side attacks the other); one on hold may wait for an enemy that a later step brings
       for(const item of list??[]){
         if(item.withGroups&&[item.group,...item.withGroups].some(id=>!next.has(id)))fail('shared departure missing group');
         if(item.carrierGroup!==undefined&&!next.has(item.carrierGroup))fail('carrier must spawn before its wing');
@@ -971,7 +1030,7 @@ export function validateMissionDefinitions(definitions){
         if(item.type==='retarget'&&(!next.has(item.group)||!next.has(item.attackGroup)||item.otherTargets?.some(id=>!next.has(id))))fail('retarget groups unavailable '+item.group+' → '+item.attackGroup);
         if(item.type==='spawn'){
           if(item.join?!next.has(item.group):next.has(item.group))fail(item.join?'join before the group is spawned '+item.group:'group spawned twice on one path '+item.group);
-          if(item.attackGroup&&!next.has(item.attackGroup)&&!(item.hostile!==true&&later.has(item.attackGroup)&&item.attackGroup!==item.group))fail('attack group unavailable '+item.attackGroup);
+          if(item.attackGroup&&!next.has(item.attackGroup)&&!(item.hostile!==true&&(later.has(item.attackGroup)||item.hold&&spawnByGroup.has(item.attackGroup))&&item.attackGroup!==item.group))fail('attack group unavailable '+item.attackGroup);
           next.add(item.group);
         }
       }
@@ -1004,6 +1063,7 @@ export function validateMissionDefinitions(definitions){
         for(const item of event.effects??[]){
           if(item.withGroups)references.push(item.group,...item.withGroups);
           if(item.join)references.push(item.group);
+          if(item.near)references.push(item.near.group);
           if(item.recoverGroup)references.push(item.recoverGroup,...item.groups);
           if(item.carrierGroup&&!staged.has(item.carrierGroup))fail('carrier must spawn before its wing in this encounter');
           if(item.type==='spawn')staged.add(item.group);

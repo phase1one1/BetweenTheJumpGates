@@ -19,6 +19,7 @@ import {resolveSystemAuthority} from './system-authority.mjs';
 import {civilianIncident,civilianTheme,civilianThemes,epsilonPassageBand} from './civilian-incidents.mjs';
 import {callDue,callKind,freshCall,noteCall,noteCallHeard} from './call-variety.mjs';
 import {planCivilianEscort,stepCivilianEscort,stepClinicReturn} from './civilian-escort.mjs';
+import {chanceQuiet,holdCall} from './story-quiet.mjs';
 
 const trafficInterval=45;
 const quietRouteChance=.075;
@@ -346,7 +347,7 @@ function placeCall(world,pilot,lane,random,{smuggling,theme,recovery}){
 
 export function frontierContactView(world,pilot){
   const event=world.frontierEncounter;
-  if(!event || event.type==='distress' || !available(pilot))return null;
+  if(!event || event.type==='distress' || !available(pilot) || event.type==='smuggling'&&holdCall(world,pilot,event.id,false))return null;
   const active=world.raiders.filter(ship=>ship.frontierEventId===event.id && !ship.disabled && !ship.destroyed && !ship.withdrawal);
   const target=event.type==='smuggling'?active.find(ship=>ship.id===event.freighterId):
     active.filter(ship=>ship.aggressor===pilot.id).sort((a,b)=>range(a,pilot)-range(b,pilot))[0];
@@ -413,7 +414,7 @@ export function frontierOpportunity(world,seasonal=eligibleSeasonIncidents(world
     const calls=risk>callerRisk && callDue(world,candidate);
     if(risk<=chance && !calls || protectedApproach(world,candidate))continue;
     if(calls){caller=candidate;callerRisk=risk;}
-    if(risk>chance){pilot=candidate;chance=risk;}
+    if(risk>chance&&!chanceQuiet(world,candidate)){pilot=candidate;chance=risk;}
   }
   // A raid finds the most exposed pilot, a call the most exposed one who is due a call.
   if(pilot)return {pilot,chance,relay:false,caller};
@@ -508,6 +509,7 @@ export function advanceFrontierEncounters(world,dt,move,random=simRandom(world))
     const smuggling=baseSmuggling+(raid-baseRaid)*(1-baseSmuggling)/(1-baseRaid);
     const type=relay?(roll<.35?'smuggling':'distress'):roll<raid?'raid':roll<smuggling?'smuggling':'distress';
     if(preferredBattle&&type!=='raid'&&requestRouteClash(world,arrival.battleLane,subject))return;
+    if(type==='raid'&&chanceQuiet(world,subject))return;
     if(type!=='raid'){
       // Half of the calls stay silent, in the same proportion for both types. The relay's own chance is already halved.
       const [from,to]=type==='smuggling'?[raid,smuggling]:[smuggling,1];
@@ -614,7 +616,7 @@ export function advanceFrontierEncounters(world,dt,move,random=simRandom(world))
     if(ship.frontierRole==='raider' && !ship.aggressor && !ship.npcTarget){
       // The strike flight fights as one group: a pilot any of them sees, or is hit by, is every raider's target (npc-wing.mjs).
       const closest=event.type==='raid' && groupAlert(ships.filter(mate=>mate.frontierRole==='raider'),{
-        hitBy:mate=>pilotHits(world).get(mate.id)?.filter(available),sees:mate=>flying.filter(p=>range(p,mate)<raidSight)})
+        hitBy:mate=>pilotHits(world).get(mate.id)?.filter(available),sees:mate=>flying.filter(p=>range(p,mate)<raidSight&&!chanceQuiet(world,p))})
         .contacts.sort((a,b)=>range(a,ship)-range(b,ship))[0];
       if(closest)ship.aggressor=closest.id;
       else if(event.type==='distress' && freight)ship.npcTarget=freight.id;

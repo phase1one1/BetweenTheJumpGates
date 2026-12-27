@@ -34,7 +34,8 @@ export function createPrizeReveals({getPilot,getState,portOrder,playCue}){
     opening.present({item:item()});
     const root=line(host,'div',undefined,'mission-prize');
     root.dataset.phase='sealed';root.dataset.grade=ship?'rare':cardModel(item(),{showDelta:false})?.grade??'regular';
-    const view={update(){},stop(){},place(){const text=prizePlace(entry,getPilot()?.account).text;if(where.textContent!==text)where.textContent=text;}};open.push(view);
+    const view={update(){},stop(){},place(){// A closed case does not say what lies in it: an order for a ship reads like any other prize until it is opened.
+      const text=prizePlace(opened.has(entry.id)?entry:{...entry,category:undefined},getPilot()?.account).text;if(where.textContent!==text)where.textContent=text;}};open.push(view);
     const bay=containerBay(root,opening,{tier:entry.chapter?'vault':'priority',label:entry.chapter?'Open the chapter’s prize':'Open your prize',keyHint:'O',live:()=>root.isConnected,
       onPhase:phase=>{root.dataset.phase=phase;},onResult(){opened.add(entry.id);show(root,entry,item,ship,view);playCue?.(root.dataset.grade==='elite'?'unique':root.dataset.grade);}});
     view.stop=bay.stop;
@@ -42,7 +43,7 @@ export function createPrizeReveals({getPilot,getState,portOrder,playCue}){
   }
   function show(root,entry,item,ship,view){
     const pilot=getPilot(),prize=item(),box=line(root,'div',undefined,'mission-prize-result');
-    root.append(root.querySelector('.mission-prize-where'));// under the item now
+    root.append(root.querySelector('.mission-prize-where'));view.place();// under the item now
     const art=inventoryArtwork(prize);if(art)box.append(art);
     line(box,'p',ship?'Order for a ship':rarityLabel(entry.rarity),'mission-prize-grade');
     const name=line(box,'h4',ship&&!prize.choice&&orderHulls(prize)[0]?hullName(orderHulls(prize)[0]):entry.name,'mission-prize-name');name.tabIndex=-1;

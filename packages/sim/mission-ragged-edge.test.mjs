@@ -39,9 +39,9 @@ function atThePier({extra=[]}={}){
   return {region,run,pilots,pilot,heard,send,step,until,choose,launch,flyAt,view:(who=pilot)=>missionSystemView(region,who,definitions).active,lamp:()=>run.stationLights?.find(light=>light.key===lampKey)};
 }
 const point=([x,y,z])=>({x,y,z});
-const wholeCall=['hatch','loiter','admire','three','again','call','counting','return'];
+const wholeCall=['hatch','loiter','admire','three','call','counting','return'];
 
-test('the lamp: a pilot who flies to the marker sees three, three and nine, and then the dark, and the way back leads to the dock',()=>{
+test('the lamp: a pilot who flies to the marker sees three and nine, and then the dark, and the way back leads to the dock',()=>{
   const s=atThePier(),marker=mission.nodes.signal.optional.objective;
   assert.equal(s.lamp().lit,false);assert.equal(s.run.stationLights.length,2,'the hotel windows are lit and the lamp is there, dark');
   s.until(()=>false,30);assert.deepEqual([s.run.node,s.run.elapsed,s.heard.get('p').length],['signal',0,0],'nothing starts while the ship is still in the dock');
@@ -50,8 +50,7 @@ test('the lamp: a pilot who flies to the marker sees three, three and nine, and 
   const took=s.until(()=>s.run.node!=='signal',120,t=>{s.flyAt(s.pilot,point(marker.position),150);
     if(reached===null&&s.run.optionalProgress?.status==='complete')reached=t;
     const {play,lit}=s.lamp(),last=plays.at(-1),now=play?play.kind+play.times+(play.uneven?'~':''):lit?'lit':'dark';if(last?.[0]!==now)plays.push([now,play?play.at:t]);});
-  assert.ok(reached<28,'at the marker before the first flash: '+reached);assert.ok(took>85&&took<95,'a wait of a minute and a half: '+took);
-  // The second signal is a new play of the same kind, so the list names it once.
+  assert.ok(reached<28,'at the marker before the first flash: '+reached);assert.ok(took>70&&took<80,'a wait of a minute and a quarter: '+took);
   assert.deepEqual(plays.map(row=>row[0]),['dark','lit','flash3','flash9~','dark']);
   assert.equal(s.run.node,'back');assert.deepEqual(s.heard.get('p').filter(id=>wholeCall.includes(id)),wholeCall);
   assert.ok(!s.heard.get('p').includes('pier'),'the straight way out does not call the pier guard');
@@ -69,11 +68,11 @@ test('a pilot who does nothing still gets the whole call, and one who flies at t
   assert.equal(curious.run.hailReceipts.filter(id=>id.endsWith(':pier')).length,1);
 });
 
-test('two pilots: one drops out in the middle of the second signal and comes back to a call that went on, and it stops with nobody there',()=>{
+test('two pilots: one drops out in the middle of the call and comes back to a call that went on, and it stops with nobody there',()=>{
   const s=atThePier({extra:['q']}),[p,q]=s.pilots;s.launch(p);s.launch(q);
   s.until(()=>s.run.elapsed>49,60);
   const world=s.region.get('zagros');s.region.missionOnline=new Set(['seat:q']);world.pilots.delete(p.id);
-  s.until(()=>false,8);assert.ok(s.run.elapsed>56,'the wingman still watches');assert.ok(s.heard.get('q').includes('again'));
+  s.until(()=>false,8);assert.ok(s.run.elapsed>56,'the wingman still watches');assert.ok(s.heard.get('q').includes('call'));
   s.region.missionOnline=new Set();world.pilots.delete(q.id);const at=s.run.elapsed;s.until(()=>false,10);assert.equal(s.run.elapsed,at,'nobody there: it waits');
   s.region.missionOnline=new Set(['seat:p','seat:q']);world.pilots.set(p.id,p);world.pilots.set(q.id,q);
   assert.ok(s.until(()=>s.run.node==='back',45)!==null);assert.ok(s.heard.get('p').includes('return')&&s.heard.get('q').includes('return'));
@@ -99,8 +98,13 @@ test('the dark ship driven off: the hulls go dark together, a pilot who looks se
   const r=theRaid();r.step(2);driveOff(r);
   assert.equal(r.run.node,'look');const hulls=ships(r.region,r.run,'raiders').filter(ship=>!ship.destroyed);
   assert.ok(hulls.length>0&&hulls.every(ship=>ship.crippled&&ship.disabled));
-  const near=hulls[0],view=missionSystemView(r.region,r.p,[r.def]).active;
+  assert.ok(!r.heard.has('never-seen'));const near=hulls[0],view=missionSystemView(r.region,r.p,[r.def]).active;
   assert.ok(view.targetId&&hulls.some(ship=>ship.id===view.targetId),'the marker is on a raider');
+  assert.deepEqual(view.objectives.map(row=>row.line??row.text),['Look in at the nearest raider'],'one task, and no waiting for a message');
+  // A pilot who comes in too fast hits her, and she is still there to look into.
+  const whole=near.hull;for(let i=0;i<20;i++){Object.assign(r.p,{x:near.x,y:near.y,z:near.z+20,vx:0,vy:0,vz:-300,speed:300,shield:r.p.maxShield});r.step(.05);}
+  assert.ok(!near.destroyed&&near.hull===whole,'a bump does not break a stopped mission ship');
+  Object.assign(r.p,{x:near.x+900,y:near.y,z:near.z,vx:0,vy:0,vz:0,speed:0});
   r.step(4);assert.ok(r.heard.has('ask'));assert.equal(r.run.node,'look');
   Object.assign(r.p,{x:near.x+150,y:near.y,z:near.z,vx:0,vy:0,vz:0,speed:0});r.step(2);
   assert.ok(r.heard.has('seats')&&!r.heard.has('saw'));
@@ -114,15 +118,29 @@ test('a pilot who does not look is told by the Rangers after a minute, once',()=
   const rangers=()=>ships(r.region,r.run,'rangers').filter(ship=>!ship.missionRetiring&&ship.missionVortex?.kind!=='depart');
   assert.equal(rangers().length,2,'the Rangers who search the wrecks are there');r.step(7);
   assert.equal(r.run.node,'home');assert.ok(r.heard.has('searched')&&!r.heard.has('seats'));
-  assert.equal(r.run.hailReceipts?.some(id=>id.endsWith(':home:searched'))??false,false,'not a second time on the way home');
+  r.step(20);assert.ok(!r.run.receipts.some(id=>id.endsWith(':home:event:searched')),'not a second time on the way home');
 });
 
-test('no hull left to look at, or the dark ship never found: straight home, and Teral says what the Rangers found',()=>{
+test('a pilot who stops the raid and never finds the dark ship looks inside too, if one hull of the three is whole; the dark ship leaves',()=>{
+  const r=theRaid();r.step(2);const [whole,...rest]=ships(r.region,r.run,'raiders');
+  for(const ship of [...rest,...ships(r.region,r.run,'drones')])Object.assign(ship,{hull:0,destroyed:true});
+  r.step(.2);assert.equal(r.run.node,'raid','one is still fighting');
+  Object.assign(whole,{disabled:true,hull:whole.maxHull*.1,shield:0});r.step(.2);assert.equal(r.run.node,'look');
+  const view=missionSystemView(r.region,r.p,[r.def]).active;assert.equal(view.targetId,whole.id,'the marker is on the hull that is left');
+  Object.assign(r.p,{x:whole.x+5000,vx:0,vy:0,vz:0,speed:0});r.step(40);
+  assert.ok(!whole.destroyed,'nobody shoots at a hull that has stopped');assert.equal(r.run.node,'look');assert.ok(r.heard.has('never-seen'),'and Teral says that there was one more');
+  assert.ok(ships(r.region,r.run,'dark').every(ship=>ship.missionDeparted||ship.missionWithdrawing||ship.missionVortex||ship.inTransit),'the dark ship does not stay to be found');
+  Object.assign(r.p,{x:whole.x+150,y:whole.y,z:whole.z,vx:0,vy:0,vz:0,speed:0});r.step(11);
+  assert.ok(r.heard.has('seats')&&r.heard.has('saw'));assert.equal(r.run.node,'home');
+});
+
+test('no hull left to look at: straight home, and Teral says what the Rangers found',()=>{
   for(const found of [true,false]){
     const r=theRaid();r.step(2);
     for(const ship of ships(r.region,r.run,'raiders'))Object.assign(ship,{hull:0,destroyed:true});
     if(found)driveOff(r);else{for(const ship of ships(r.region,r.run,'drones'))Object.assign(ship,{hull:0,destroyed:true});r.step(.2);}
-    assert.equal(r.run.node,'home',found?'dark ship gone':'dark ship never found');r.step(3);assert.ok(r.heard.has('searched'));
+    assert.equal(r.run.node,'home',found?'dark ship gone':'dark ship never found');r.step(3);
+    assert.ok(!r.heard.has('searched'),'nobody has searched a wreck in three seconds');r.step(16);assert.ok(r.heard.has('searched'));if(!found)assert.ok(r.heard.has('never-seen'));
     assert.ok(ships(r.region,r.run,'dark').every(ship=>ship.missionDeparted||ship.missionWithdrawing||ship.missionVortex||ship.inTransit),'the dark ship does not stay');
   }
 });

@@ -22,6 +22,11 @@ export const systemBodies=systemId=>bodiesById.get(systemId)??fallback;
 export const primaryBody=systemId=>systemBodies(systemId)[0];
 /** The configured star, or undefined for an unknown system id. */
 export const systemStar=systemId=>starsById.get(systemId);
+/** The angle in degrees between the point right under the sun on a body and the ground below `point` ([x,y,z]): over 90 it is night there. */
+export function sunAngle(systemId,bodyId,point) {
+  const body=systemBodies(systemId).find(row=>row.id===bodyId),sun=systemStar(systemId).direction,up=[point[0]-body.x,point[1]-body.y,point[2]-body.z];
+  return Math.acos(up.reduce((sum,v,i)=>sum+v*sun[i],0)/(Math.hypot(...up)*Math.hypot(...sun)))*180/Math.PI;
+}
 /** Optional gate pose of a system: {yaw, position:[x,y,z]|null}. Absent means today's gate (on the station's axis, facing +z). */
 export const systemGate=systemId=>gatesById.get(systemId);
 export const systemBodyIds=()=>[...bodiesById.keys()];

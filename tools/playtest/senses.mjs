@@ -2,10 +2,10 @@
 // radar, the collision line. And what the free fingers do about it: sidestep, brake, turn away and let the shield come back.
 // Everything here comes from the screen (screen.mjs), as late as eyes are. Each ability can be left out, to measure what it changes.
 export const ABILITIES=['clock','condition','repair','sidestep','collision','radar','pace','missile','beam','range','aim'];
-// Needed by missions; no logged fight can score them. 'orders': does what a hail asks (orders.mjs). 'ward': turns back to a ship left behind.
+// Needed by missions; no logged fight can score them. 'ward': turns back to a ship left behind.
 // 'parts': shoots at the part of a big ship that an order or the job line names.
 // 'area': goes back inside when the job panel says so. 'job': shoots the ship that the mission mark or the checklist names before any other.
-export const FOR_MISSIONS=['orders','ward','parts','area','job'];
+export const FOR_MISSIONS=['ward','parts','area','job'];
 
 // Seconds and shares as the project's average pilot has them (TRAITS.average of packages/sim/pilot-tactics.mjs and pilot-model.mjs).
 const FEEL={radarGlance:2,notice:.5,breakHull:.3,breakShield:.05,backShield:.6,runLongest:14,runFar:2500,slowest:.12,spread:.5,band:.07,runRest:10,behind:1500,
@@ -15,9 +15,11 @@ const FEEL={radarGlance:2,notice:.5,breakHull:.3,breakShield:.05,backShield:.6,r
   // Near enough is a distance of each pilot's own between these two. There a slow one (below this share of top speed) all but stops and the others
   // slow to a part of the speed they like. With the enemy out of view everybody slows down to turn: at speed the ship only circles around it.
   stands:.36,keepNear:900,keepFar:2300,standing:.08,near:.35,turning:.15};
+/** The job on the screen asks to stop an enemy before it gets somewhere: every second away from it counts. */
+export const againstTime=screen=>/\b(?:stop|disable|destroy|shoot|catch|intercept)\b[^.]*\bbefore\b/i.test(screen.line('dispatch'));
 const AWAY={left:'KeyD',right:'KeyA',up:'KeyF',down:'KeyR'};
 
-export function createSenses(random,able=new Set(ABILITIES)){
+export function createSenses(random,able=new Set(ABILITIES),own={}){ // `own`: how these hands shoot, where it is not the usual way (skill.mjs `sure`)
   let lastSide='KeyA',was=null,glanced=-9,dodge=null,rest=0,ranAt=-99,line='';
   let nearest=Infinity,speed=0,most=0;
   let lining=-99,missile=null,away=null,weft=-99,hitFrom=null;
@@ -60,14 +62,16 @@ export function createSenses(random,able=new Set(ABILITIES)){
     get keepsMoving(){return able.has('pace');},
     /** Short bursts, from as far as the lead mark shows, and only while the mark is well inside the ring of the sight (1.24 degrees wide on
      *  the screen). The hand strays less than that ring: people of the fitting fights hit with two shots of three, from 1,400 m. */
-    get sure(){return able.has('aim')?{wander:.7,fire:.8,far:3500,still:4,wind:6000,windFrom:2200}:null;},
+    get sure(){return able.has('aim')?{wander:.7,fire:.8,far:3500,still:4,wind:6000,windFrom:2200,...own}:null;},
     /** Boosts only toward what is far away: people hardly do it in a fight. */
     get longWay(){return able.has('pace')?5000:2600;},
     /** Badly hurt: turns away until the shield is back, nobody is near any more, or it has taken too long. */
     breaksOff(screen,time){
+      // Nobody leaves an enemy who is getting away to let a shield recover: only a ship about to be lost is worth that.
+      const hurry=againstTime(screen);if(hurry&&me.running&&was&&(was.hull+was.armor)/200>FEEL.breakHull){me.running=null;ranAt=time;}
       if(!able.has('condition')||!was)return false;
       if(me.running){if(was.shield>=FEEL.backShield*100||nearest>FEEL.runFar||time-me.running>FEEL.runLongest){me.running=null;ranAt=time;}return !!me.running;}
-      const frame=(was.hull+was.armor)/200,hurt=frame<=FEEL.breakHull||was.shield<=FEEL.breakShield*100&&frame<=.65;
+      const frame=(was.hull+was.armor)/200,hurt=frame<=FEEL.breakHull||!hurry&&was.shield<=FEEL.breakShield*100&&frame<=.65;
       if(hurt&&time-me.hurtAt<2&&time-ranAt>FEEL.runRest)me.running=time;
       return !!me.running;
     },

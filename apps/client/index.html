@@ -75,7 +75,6 @@
   <div class="flight-cue mission-cue" id="missionCue" aria-hidden="true" hidden><i></i><span></span></div>
   <div class="flight-cue target-cue" id="contactCue" aria-hidden="true" hidden><i></i><span></span></div>
   <div class="flight-cue missile-cue" id="missileCue" aria-hidden="true" hidden><i></i><span></span></div>
-  <div id="scanReadout" role="status" aria-live="polite" hidden><span></span><meter min="0" max="1" value="0" aria-label="Scan progress"></meter></div>
   <div id="flightOrders">
     <div class="flight-order-panels">
     <aside id="warrantHail" hidden><strong>Incoming demand</strong><span role="status"></span><button type="button" id="replyHunter">Hail ship</button></aside>
@@ -84,7 +83,7 @@
     <aside id="assignment" aria-label="Operations">
       <small id="opsLabel">OPERATIONS CHANNEL</small>
       <strong id="objective"></strong><small id="dispatchStep"></small><p id="dispatch"></p>
-      <ul id="missionChecklist" aria-label="Objectives" hidden></ul><p id="missionClock" role="timer" hidden></p>
+      <ul id="missionChecklist" aria-label="Objectives" hidden></ul><p id="missionClock" role="timer" hidden></p><p id="missionArea" hidden></p>
       <p id="chargingPlatforms" hidden></p>
       <div id="defenseGrid" role="meter" aria-valuemin="0" aria-valuemax="100" hidden>
         <span></span><span class="grid-bonus"></span><b></b><div><i></i></div>
@@ -162,6 +161,7 @@
       <div class="chase-stores"><strong>Weapons &amp; wing</strong><div class="wp-row wp-secondary"><span id="ammo" class="wp-fill">—</span><span id="secondaryCycle" class="wp-cycle"><span id="cycleIndex"></span><kbd>.</kbd><span id="cycleNext" class="wp-next"></span></span></div><div id="seekerBlock" class="wp-row wp-hint"><span id="seekerState"></span></div><div id="wpPrimary" class="wp-row"></div><div id="wpAuto" class="wp-row"></div><div id="wing" class="wp-row"></div></div>
       <div class="chase-training"><div id="pilotXp" class="chase-xp" role="progressbar" aria-label="Pilot training progress" aria-valuemin="0" aria-valuemax="100" hidden><span aria-hidden="true"></span><span class="chase-xp-track" aria-hidden="true"><i></i></span><span aria-hidden="true"></span><span class="chase-xp-points" aria-hidden="true"></span></div><span id="pilotSkillPoints" role="status" hidden><span></span> <kbd>I</kbd></span></div>
     </div></footer>
+  <div id="scanReadout" role="status" aria-live="polite" hidden><span></span><meter min="0" max="1" value="0" aria-label="Scan progress"></meter></div>
 </section>
 <section id="port" hidden aria-label="Babylon 5 arrivals">
   <article><div class="port-bar"><nav id="portServices" aria-label="Port services"></nav>
@@ -279,6 +279,7 @@
 <div class="setting"><label for="resolution">Rendering resolution</label><select id="resolution"><option value="0" selected>System resolution</option><option value="1080">1080p</option><option value="720">720p · minimum hardware</option></select></div>
 <div class="setting"><label for="vfxQuality">Weapon effects quality</label><select id="vfxQuality"><option value="high" selected>High · glow, contrails, muzzle light, scars</option><option value="medium">Medium · glow, shorter contrails</option><option value="low">Low · fewer particles, no glow</option></select></div>
 <div class="setting"><label for="cinematicFlight">Cinematic flight</label><input type="checkbox" id="cinematicFlight" aria-describedby="cinematicFlightHelp"><p id="cinematicFlightHelp">Smooth edges and moving clouds at High quality. Uses more GPU.</p></div>
+<div class="setting"><label for="storyMotion">Story shots and jump effects</label><input type="checkbox" id="storyMotion" aria-describedby="storyMotionHelp" checked><p id="storyMotionHelp">The camera turns to show important moments, and jumps are fully animated. Turn off to reduce motion.</p></div>
 <div class="setting"><label for="weaponCameraMotion">Weapon camera shake</label><input type="checkbox" id="weaponCameraMotion" aria-describedby="weaponCameraMotionHelp" checked><p id="weaponCameraMotionHelp">Also ship recoil and FOV kick. Turn off to reduce motion.</p></div>
 <div class="setting"><span class="setting-name">Flight performance</span><button id="measureFlight" type="button" aria-describedby="measureFlightHelp">Measure 20 seconds of flight</button><p id="measureFlightHelp">Fly for 20 seconds, then reopen Settings (/) to see frame times and the interval between server updates.</p><p id="flightSampleResult" role="status"></p></div>
 </section>

@@ -1,0 +1,15 @@
+{
+ "about": "How missions felt to the owner, in the owner's own words. The only truth about difficulty (docs/plans/harness-loop-20261226.md). `quotes` are their words; `summary` is ours, where only the sense is on record. `version` is null where it is not on record. Add new words at the end and never change old ones.",
+ "kinds": ["too easy", "right", "too hard", "enemies too tough", "too long", "dull", "nothing to do", "unclear"],
+ "rows": [
+  {"date": "2026-12-25", "mission": null, "missions": "the campaign as flown by then, without 3.1", "version": null, "kind": "too easy", "quotes": ["None were hard except 3.1"]},
+  {"date": "2026-12-25", "mission": "ch3-severed-dreams", "number": "3.1", "version": null, "kind": "too hard", "quotes": ["None were hard except 3.1"]},
+  {"date": "2026-12-25", "mission": "ch3-severed-dreams", "number": "3.1", "version": null, "kind": "enemies too tough", "quotes": ["had way too much health"]},
+  {"date": "2026-12-25", "mission": "ch2-twilight", "number": "2.3", "version": null, "kind": "too long", "quotes": ["way too many ships waiting to get through the jump gate so it took a long time with raiders constantly spawning"]},
+  {"date": "2026-12-25", "mission": "ch3-ship-of-tears", "number": "3.2", "version": null, "kind": "nothing to do", "quotes": ["just sitting here doing nothing"], "summary": "A Starfury in the scene did nothing."},
+  {"date": "2026-12-25", "mission": "ch5-ragged-edge", "number": "5.2", "version": null, "kind": "too long", "quotes": ["takes way too long"], "summary": "Hiding should take 30 seconds or less."},
+  {"date": "2026-12-25", "mission": "ch5-movements", "number": "5.3", "version": null, "kind": "nothing to do", "quotes": [], "summary": "Sat still with nothing happening, and had no role in the bombardment."},
+  {"date": "2026-12-26", "mission": "ch2-twilight", "number": "2.3", "version": null, "kind": "right", "quotes": ["just right"], "summary": "The difficulty, in the version of that day."},
+  {"date": "2026-12-26", "mission": "ch3-severed-dreams", "number": "3.1", "version": null, "kind": "too hard", "quotes": [], "summary": "The defense grid could not be kept alive, even with the strongest White Star and with every enemy destroyed that came out of the gates. Asked for 25 % more health for the grid."}
+ ]
+}

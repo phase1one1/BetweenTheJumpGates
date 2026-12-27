@@ -20,7 +20,7 @@ You carry a dead man home so he is mourned for the life he lived, not used for e
 | `bow` | Hold the ring for 50 s; the clock stops outside it | Shaal and Neroon argue over your radio; after 31 s nobody speaks | nerve | the same guns | firing on the warship | 50 s |
 | `pass` | Fly on to the gate lane, where Quiet Return waits | "…He mended pipes. So." The warship turns aside | relief | none | — | 20-40 s |
 | `warrior` (◆) | Fly to the marked point by Neroon's ship | Neroon: "You have sense, human." Six hundred warriors will hear the name | handing over | none | — | 30-60 s |
-| `settle` | Dock and say goodbye | Shaal; (◆) the warrior caste never said a word about the man she knew | grief, done | none | — | 30-60 s |
+| `settle` / `claimed` | Dock and say goodbye | Shaal; (◆) the warrior caste never said a word about the man she knew | grief, done | none | — | 30-60 s |
 | `tenderLost` | Continue | Neroon: "You are not fit to carry him." His marines take the bier, and Shaal goes with it | shame | none | — | 30 s |
 
 ## Forks
@@ -51,6 +51,7 @@ Passes the canon-camp rule and the audit (correct).
     "pass": {"playerJob": "travel", "withPlayer": "success", "firstContactSeconds": null, "maxDeadAirSeconds": 60, "maxSeconds": 90, "threatOwner": "none"},
     "warrior": {"playerJob": "travel", "withoutPlayer": "success", "withPlayer": "success", "firstContactSeconds": null, "maxDeadAirSeconds": 60, "maxSeconds": 90, "threatOwner": "none"},
     "settle": {"playerJob": "dialogue", "maxSeconds": 60},
+    "claimed": {"playerJob": "dialogue", "maxSeconds": 60},
     "tenderLost": {"playerJob": "dialogue", "maxSeconds": 45}
   }
 }

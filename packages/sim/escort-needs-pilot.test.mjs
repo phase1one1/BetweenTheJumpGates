@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import {missionDefinitions} from '../../content/missions/index.mjs';
 import {escort,escortKey as key} from './escort-idle-pilot.mjs';
 import {leafObjectives} from './mission-detection.mjs';
+import {findMissionEntities} from './mission-scenarios.mjs';
 
 const SEEDS=[1,2,3,4],WARNING=20;// seconds of contact a pilot gets before the ward is lost
 // `completed`: missions won before. `start` is an earlier node when the ward or an attacker comes from there; `flags` and `picks` choose the road to the escort; `systemId` is where it flies.
@@ -17,12 +18,14 @@ export const ESCORTS=[
   {id:'ch2-coming-of-shadows',node:'escort',flags:{'ch2.berths':'varo'},ward:['relief'],systemId:'narn'},
   {id:'ch2-twilight',node:'sanctuaryBattle',ward:['narn-cruiser'],systemId:'epsilon'},
   {id:'ranger-quiet-cargo',node:'raid',start:'outbound',picks:['refuse'],ward:['quiet-transport'],systemId:'luminous_reach'},
-  {id:'ch3-shadow-dancing',node:'breakout',ward:['third-mercy'],systemId:'silent_spire'},
+  {id:'ch3-shadow-dancing',node:'breakout',start:'line',picks:['broke'],ward:['third-mercy'],systemId:'silent_spire'},
   {id:'ch3-shadow-dancing',node:'coverSorel',start:'launchConvoy',flags:{'ch3.patronRoute':'delivered'},ward:['sorel-courier'],systemId:'gorash'},
   {id:'ch3-shadow-dancing',node:'coverCivilians',start:'launchConvoy',flags:{'ch3.patronRoute':'turned'},ward:['last-light'],systemId:'gorash'},
   {id:'ch3-shadow-dancing',node:'rescue',start:'field',picks:['rescue'],ward:['pods','last-boat'],systemId:'silent_spire'},
   // Night Scale needs a tow: the idle pilot gives none, and the one who has beaten the looters does.
   {id:'ch4-apotheosis',node:'burn',start:'gate',flags:{'ch4.colony':'silent'},tow:250,ward:['coop-long-tare','coop-second-shift','coop-night-scale'],systemId:'kar_desh_belt'},
+  // No escort order, but a ship to keep alive, so the same rule holds. The army comes with the jump in.
+  {id:'ch4-into-the-fire',node:'screen',start:'convergence',after:'lift',scatter:400,flags:{'ch4.coriana':'vorlonFlank','ch4.patronAnswer':'obeyed'},ward:['white-two'],systemId:'coriana'},
   {id:'side-proxima',node:'rescue',ward:['rescue-cutter'],systemId:'proxima'},
   {id:'ch4-endgame',node:'chorus',ward:['chorus'],systemId:'sol'},
   // Both friends a pilot can have earned fly along; they still do not hold it alone.
@@ -61,4 +64,21 @@ for(const row of ESCORTS)test(key(row)+(row.flags?' '+JSON.stringify(row.flags):
   assert.ok(safe.arrived&&safe.down===0,'with the attackers beaten the ward arrives: '+JSON.stringify(safe));
   assert.ok(idle.every(run=>run.allLost),'an idle pilot must lose the ward: '+line.join('; '));
   assert.ok(idle.every(run=>run.lost-run.contact>=WARNING),'the pilot gets '+WARNING+' s of contact to act: '+line.join('; '));
+});
+
+test('4.2 White Star 2 outlasts a pilot who is slow with the leaders: the Vorlon transports leave her alone as soon as one leader falls',{timeout:600000},t=>{
+  const row=ESCORTS.find(entry=>entry.id==='ch4-into-the-fire'),falls={'shadow-lead':130,'vorlon-lead':175},hunters=new Set();let since=0;
+  for(const seed of [1,2]){
+    hunters.clear();since=0;
+    const run=escort(row,{seed,watch:({region,run:current})=>{
+      const run=current();if(run.node!=='screen')return;
+      for(const [group,at] of Object.entries(falls))if(run.elapsed>at)for(const ship of findMissionEntities(region,run,group))if(!ship.destroyed)Object.assign(ship,{hull:0,destroyed:true});
+      const [flagship]=findMissionEntities(region,run,'white-two'),on=findMissionEntities(region,run,'vorlon-vanguard').some(ship=>ship.npcTarget===flagship.id);
+      if(on)hunters.add(run.elapsed<falls['shadow-lead']?'before':'after');
+      if(on&&run.elapsed>falls['shadow-lead']+10)since++;
+    }});
+    t.diagnostic('seed '+seed+': '+run.left.join('/')+'% left, '+run.node+' at '+Math.round(run.seconds)+' s');
+    assert.ok(hunters.has('before'),'with both leaders flying the transports turn on her');assert.equal(since,0,'and they go back to the fleet when one falls');
+    assert.equal(run.down,0,'she lives');assert.ok(run.arrived);
+  }
 });

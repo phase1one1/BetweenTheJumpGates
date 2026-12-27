@@ -1,12 +1,12 @@
 // Flown mission combat (mission design plan 9a). A mission is played from accept to its end through the real mission system; at each
 // escort, destroy or disable node the scripted pilot FLIES through the real controls against the real combat model, starting from where a
 // player would realistically be (the previous objective's position, or the jump gate). Two pilots:
-//  - the combat bot (combat-bot.mjs): tracks at the ship's own turn limits, an upper bound on human aim (the winnability sweep);
+//  - the combat bot (combat-bot.mjs): tracks at the ship's own turn limits, an upper bound on human aim (mission-combat-autoplay.test.mjs);
 //  - the human model (aim-assist-eval.mjs createHumanPilot): perception lag, a wandering hand, stick steering, the sticky reticle on as
-//    it is by default (the difficulty measurement against the chapter bands).
-// Not a test file: mission-combat-autoplay.test.mjs and tools/reports/mission-difficulty.mjs use it.
+//    it is by default (measureDifficulty).
+// Not a test file: mission-combat-autoplay.test.mjs, the storyboard and the measuring tools use it.
 import {tickRegion,locate,pilotSystemId,requestJump} from './regional.mjs';
-import {planetDetour,worldBodies} from './planet-flight.mjs';
+import {wayRound,worldBodies} from './planet-flight.mjs';
 import {setInput} from './flight.mjs';
 import {MERIDIAN_REFIT,addFittedPilot} from './benchmark-loadouts.mjs';
 import {missionOrder,advanceMissionSystem,missionSystemView} from './mission-system.mjs';
@@ -51,15 +51,12 @@ export function escapeLeg(node){
 export const flownNode=node=>combatLeaves(node).length>0||!!escapeLeg(node)||!!node.lure;
 export const STARTER_LOADOUT='meridian-courier';
 
-// Section 9a: the ship a player can own by each chapter, and the bands a story fight is measured against in it. Chapter 2 is the owner's own
+// Section 9a: the ship a player can own by each chapter, the first of which its fights are flown in. Chapter 2 is the owner's own
 // ship after 1.3 (2026-12-24). Chapter 3 stays the Frazi: more armor, a quicker turn and at least as many wins in chapter 3's fights.
 export const chapterShips=Object.freeze({1:['meridian-courier'],2:[MERIDIAN_REFIT,'kestrel-interceptor','frontier-hauler'],3:['frazi-retrofit','flyer-retrofit','aurora-standard'],4:['sky_serpent-retrofit','caravan-hauler'],5:['nial-retrofit','white-star-ranger']});
 // The ship a chapter's fights are measured in: one per chapter, better with each, and a White Star at combat rank 3 from
 // chapter 4 on (owner 2026-12-05, 2026-12-20).
 export const benchmarkFit=chapter=>chapter>=4?{loadout:'white-star-ranger',rank:3}:{loadout:chapterShips[chapter]?.[0]??STARTER_LOADOUT,rank:0};
-export const difficultyBands=Object.freeze({
-  1:{win:[.85,1],left:[.5,.9],ttk:60},2:{win:[.75,.95],left:[.4,.8],ttk:75},3:{win:[.7,.95],left:[.3,.7],ttk:90},
-  4:{win:[.7,.9],left:[.3,.7],ttk:120},5:{win:[.7,.9],left:[.3,.7],ttk:120}});
 export const HUMAN_AIMER='two';
 const ESCORT_LEASH=600,JUMP_REACH=1500;
 
@@ -318,14 +315,11 @@ export function navigationPoint(region,pilot,run,definitions,{view=missionSystem
   return at?roundPlanet(region,pilot,{systemId:target.systemId,x:at[0],y:at[1],z:at[2]}):null;
 }
 // A player flies round a solid planet, not into it: when the straight line to the marker crosses the globe, the bot steers for the
-// tangent waypoint (planetDetour, the rule NPC movers use through flyToward avoidPlanet), recomputed each time the marker is read.
+// tangent waypoint, as the marker on the flight screen does (wayRound), recomputed each time the marker is read.
 function roundPlanet(region,pilot,point){
   const here=locate(region,pilot.id);
   const bodies=here?.systemId===point.systemId?worldBodies(here):null;
-  if(!bodies||![pilot.x,pilot.y,pilot.z].every(Number.isFinite))return point;
-  // A marker on the planet itself (a surface port) is flown to directly: the pilot descends to it rather than circling the globe.
-  if(bodies.some(body=>Math.hypot(point.x-body.x,point.y-body.y,point.z-body.z)<body.radius+body.clearance+600))return point;
-  const swing=planetDetour(pilot,point,160,bodies);
+  const swing=wayRound(pilot,point,bodies);
   return swing?{...point,...swing,detour:true}:point;
 }
 /**
@@ -580,7 +574,7 @@ export function satisfyPlain(region,pilot,run,objective,charge=null){
 const median=values=>{if(!values.length)return null;const sorted=[...values].sort((a,b)=>a-b),mid=sorted.length>>1;return sorted.length%2?sorted[mid]:(sorted[mid-1]+sorted[mid])/2;};
 /**
  * Difficulty of every flown fight of one mission in one ship: `seeds` human-model runs from the staging point (or the gate). Returns one
- * row per combat node: {nodeId, runs, fought (a hostile was ever live: false for a node that is no fight, such as boarding a drifting derelict, which no band applies to), win (fraction of runs whose node was won), left (median fraction left over wins), ttk (median
+ * row per combat node: {nodeId, runs, fought (a hostile was ever live: false for a node that is no fight, such as boarding a drifting derelict), win (fraction of runs whose node was won), left (median fraction left over wins), ttk (median
  * seconds to the last kill over wins that killed everything)}.
  */
 export function measureDifficulty(definition,{loadout=STARTER_LOADOUT,seeds=20,fromGate=false,aimer=HUMAN_AIMER,assist=true,definitions,rank=0,focus=false,pilot=null}={}){
@@ -604,14 +598,6 @@ export function measureDifficulty(definition,{loadout=STARTER_LOADOUT,seeds=20,f
     }
   }
   return [...rows.values()].filter(row=>row.runs>0).map(row=>({nodeId:row.nodeId,runs:row.runs,win:row.wins/row.runs,left:median(row.left),ttk:median(row.ttk),fought:row.fought}));
-}
-// The problems of one measured row against a chapter band (an empty list when the fight is in band).
-export function bandProblems(row,band){
-  const problems=[];
-  if(row.win<band.win[0]||row.win>band.win[1])problems.push('win '+pct(row.win)+' outside '+pct(band.win[0])+'-'+pct(band.win[1]));
-  if(row.left===null||row.left<band.left[0]||row.left>band.left[1])problems.push('hull left '+pct(row.left)+' outside '+pct(band.left[0])+'-'+pct(band.left[1]));
-  if(row.ttk!==null&&row.ttk>=band.ttk)problems.push('time to kill '+row.ttk.toFixed(0)+' s not under '+band.ttk+' s');
-  return problems;
 }
 export const pct=value=>value===null||value===undefined?'n/a':Math.round(value*100)+'%';
 // The node flight itself, for mission-measure.mjs (measureNode flies one node from a captured start).

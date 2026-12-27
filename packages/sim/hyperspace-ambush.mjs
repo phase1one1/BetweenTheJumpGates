@@ -1,4 +1,5 @@
 import content from '../../content/systems/hyperspace.json' with {type:'json'};
+import {chanceQuiet} from './story-quiet.mjs';
 import {clearInput,createWorld,stepPilotMotion,tick as tickWorld} from './flight.mjs';
 import {moveAlertTraffic} from './flight-traffic.mjs';
 import {gatePoint,gateYaw} from './gate-frame.mjs';
@@ -161,6 +162,8 @@ export function tickAmbush(region,instance,hooks,dt) {
   const graph=worldGraph(lead.home) ?? region.missionGraph;
   const war=graph && legWar(graph,instance,leg);
   const year=forcedKind ? (Number.isFinite(graph?.year) ? graph.year : forcedKind==='shadow' ? 2261 : 2259) : graph?.year;
+  // Lane mates fly the leg together, so it stays quiet only when every one of them is on a quiet way home.
+  if(list.every(seat=>chanceQuiet(seat.home,seat.pilot))){quietLeg(instance,record,lead.member,leg,year);return;}
   if(forcedKind==='none'){Object.assign(record,{state:'done',hit:false});return;}
   if(forcedKind==='sighting'){Object.assign(record,{chance:0,draw:1,hit:false,year,state:'done'});startSighting(instance,lead.member,leg);return;}
   if(forcedKind){

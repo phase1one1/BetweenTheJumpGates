@@ -152,6 +152,8 @@
     "ranger-quiet-cargo/whisper/deal": {"serves": "kell", "camp": "shadow"},
     "ranger-quiet-cargo/whisper/refuse": {"serves": "rangers", "camp": "vorlon"},
     "ranger-long-watch/kell/hold": {"serves": "rangers", "camp": "vorlon"},
-    "ranger-long-watch/kell/hunt": {"serves": "none", "camp": "none"}
+    "ranger-long-watch/kell/hunt": {"serves": "none", "camp": "none"},
+    "convoy-valens-ledger/answer/name": {"serves": "none", "camp": "none"},
+    "convoy-valens-ledger/answer/keep": {"serves": "none", "camp": "none"}
   }
 }

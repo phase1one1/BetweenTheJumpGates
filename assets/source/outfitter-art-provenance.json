@@ -2084,6 +2084,244 @@
       "export": "Stored as delivered (WebP, quality 85, with alpha keyed from a solid green background).",
       "reviewNotes": "Replaces the first picture, in which she held letters: now a pouch of six data crystals. No text.",
       "approval": "Requested and supplied by the owner on December 25, 2026."
+    },
+    {
+      "file": "scene-hand.webp",
+      "path": "apps/client/mission-art/ch5-ragged-edge/scene-hand.webp",
+      "sha256": "53522fac09bfbb9cb3f27dde735293ad72482f61758c399e9129c2dda6ca3f92",
+      "kind": "mission scene",
+      "name": "Garibaldi, beaten",
+      "tool": "OpenAI ImageGen through Codex, run by the owner on 2026-12-26.",
+      "prompt": "The brief is docs/plans/codex-art-20261226.md. The exact prompts stay with the masters in the owner's checkout.",
+      "reference": "canon-garibaldi-2261.webp, canon-gkar-2262.webp, ch5-ragged-edge/brief.webp",
+      "runtimeDimensions": [
+        1280,
+        720
+      ],
+      "export": "Stored as delivered (WebP, quality 85).",
+      "reviewNotes": "G’Kar opens Garibaldi’s hand on the pier; the button with the crest lies in it.",
+      "approval": "Requested and supplied by the owner on December 26, 2026."
+    },
+    {
+      "file": "scene-crowning.webp",
+      "path": "apps/client/mission-art/ch5-fall/scene-crowning.webp",
+      "sha256": "8e6c3f510d10fac75dc00336b66c524c96f0f7326a9f71cf8583be2e5e1e7a44",
+      "kind": "mission scene",
+      "name": "Londo is crowned",
+      "tool": "OpenAI ImageGen through Codex, run by the owner on 2026-12-26.",
+      "prompt": "The brief is docs/plans/codex-art-20261226.md. The exact prompts stay with the masters in the owner's checkout.",
+      "reference": "canon-londo-2262.webp, ch5-fall/brief.webp",
+      "runtimeDimensions": [
+        1280,
+        720
+      ],
+      "export": "Stored as delivered (WebP, quality 85).",
+      "reviewNotes": "Londo in white before the throne, the city burning outside. Nothing on his shoulder.",
+      "approval": "Requested and supplied by the owner on December 26, 2026."
+    },
+    {
+      "file": "registrar-vasca.webp",
+      "path": "apps/client/social/v2/portraits/registrar-vasca.webp",
+      "sha256": "e747e0756ab6533feb37750d566e4226c99f531a6f83b8d764bef54f92461e5d",
+      "kind": "portrait",
+      "name": "Registrar Vasca, 2261",
+      "tool": "OpenAI ImageGen through Codex, run by the owner on 2026-12-26.",
+      "prompt": "The brief is docs/plans/codex-art-20261226.md. The exact prompts stay with the masters in the owner's checkout.",
+      "reference": "canon-lochley-2262.webp (framing and light), ch4-long-night/outcome-fee.webp",
+      "runtimeDimensions": [
+        768,
+        1152
+      ],
+      "export": "Stored as delivered (WebP, quality 85, with alpha).",
+      "reviewNotes": "A frightened Centauri clerk hugs his data case; half of his crest is pinned flat.",
+      "approval": "Requested and supplied by the owner on December 26, 2026."
+    },
+    {
+      "file": "canon-lyta-2262.webp",
+      "path": "apps/client/social/v2/portraits/canon-lyta-2262.webp",
+      "sha256": "412de4acdc8fb8edd8cba222838eb927a793566ec54dba3e6daf8609cd7023c1",
+      "kind": "portrait",
+      "name": "Lyta Alexander, 2262",
+      "tool": "OpenAI ImageGen through Codex, run by the owner on 2026-12-26.",
+      "prompt": "The brief is docs/plans/codex-art-20261226.md. The exact prompts stay with the masters in the owner's checkout.",
+      "reference": "a private reference still, canon-lochley-2262.webp (framing and light)",
+      "runtimeDimensions": [
+        768,
+        1152
+      ],
+      "export": "Stored as delivered (WebP, quality 85, with alpha).",
+      "reviewNotes": "Dark jacket, no Corps badge, no gloves, hands together.",
+      "approval": "Requested and supplied by the owner on December 26, 2026."
+    },
+    {
+      "file": "scene-ramp.webp",
+      "path": "apps/client/mission-art/ch5-tragedy/scene-ramp.webp",
+      "sha256": "600e48480b08bb56467b95f46f1dcf56fd2eda6e9f1d12810fb9a29dbe8011f7",
+      "kind": "mission scene",
+      "name": "The ramp, after Brown Sector",
+      "tool": "OpenAI ImageGen through Codex, run by the owner on 2026-12-26.",
+      "prompt": "The brief is docs/plans/codex-art-20261226.md. The exact prompts stay with the masters in the owner's checkout.",
+      "reference": "canon-lyta-2262.webp, epsilon-arrival.jpg",
+      "runtimeDimensions": [
+        1280,
+        720
+      ],
+      "export": "Stored as delivered (WebP, quality 85).",
+      "reviewNotes": "Lyta and one young telepath walk to the ramp; the dock workers keep away.",
+      "approval": "Requested and supplied by the owner on December 26, 2026."
+    },
+    {
+      "file": "scene-ramp.webp",
+      "path": "apps/client/mission-art/ch1-mind-war/scene-ramp.webp",
+      "sha256": "b5043be59e468370bf2b0077f58f3baee739bc827f573caae44f944798415d7e",
+      "kind": "mission scene",
+      "name": "Iona and the man in black gloves",
+      "tool": "OpenAI ImageGen through Codex, run by the owner on 2026-12-26.",
+      "prompt": "The brief is docs/plans/codex-art-20261226.md. The exact prompts stay with the masters in the owner's checkout.",
+      "reference": "iona-vale.webp, ch1-mind-war/outcome-free.webp",
+      "runtimeDimensions": [
+        1280,
+        720
+      ],
+      "export": "Stored as delivered (WebP, quality 85).",
+      "reviewNotes": "She has stopped on the ramp; he runs a finger down a glowing list. The packet is a small rigid case.",
+      "approval": "Requested and supplied by the owner on December 26, 2026."
+    },
+    {
+      "file": "scene-night.webp",
+      "path": "apps/client/mission-art/side-remembrance/scene-night.webp",
+      "sha256": "376841323e574c8c751df98f25ed590def093873464512810529141349956c1e",
+      "kind": "mission scene",
+      "name": "Father and daughter with the tools",
+      "tool": "OpenAI ImageGen through Codex, run by the owner on 2026-12-26.",
+      "prompt": "The brief is docs/plans/codex-art-20261226.md. The exact prompts stay with the masters in the owner's checkout.",
+      "reference": "leth-oran.webp, side-remembrance/brief.webp",
+      "runtimeDimensions": [
+        1280,
+        720
+      ],
+      "export": "Stored as delivered (WebP, quality 85).",
+      "reviewNotes": "Both on her side of the table; the chair across is empty.",
+      "approval": "Requested and supplied by the owner on December 26, 2026."
+    },
+    {
+      "file": "scene-chair.webp",
+      "path": "apps/client/mission-art/side-raider-yard/scene-chair.webp",
+      "sha256": "456280bcd34220018cbb7ed6d300e70ceac2b9a29408b9f36c8dca4a84da1584",
+      "kind": "mission scene",
+      "name": "Hanne Roth in the folding chair",
+      "tool": "OpenAI ImageGen through Codex, run by the owner on 2026-12-26.",
+      "prompt": "The brief is docs/plans/codex-art-20261226.md. The exact prompts stay with the masters in the owner's checkout.",
+      "reference": "kessa-dorn.webp, side-foundry/brief.webp",
+      "runtimeDimensions": [
+        1280,
+        720
+      ],
+      "export": "Stored as delivered (WebP, quality 85).",
+      "reviewNotes": "Hanne with blanket and mug; Kessa’s finger is on the ledger.",
+      "approval": "Requested and supplied by the owner on December 26, 2026."
+    },
+    {
+      "file": "brief.webp",
+      "path": "apps/client/mission-art/side-mars-air/brief.webp",
+      "sha256": "8a6822e3b3b5963d8905e17d3698473cf67b9028dfdf1ce5b5aa33584b6a052f",
+      "kind": "mission scene",
+      "name": "Ruth Paredes and her kettle",
+      "tool": "OpenAI ImageGen through Codex, run by the owner on 2026-12-26.",
+      "prompt": "The brief is docs/plans/codex-art-20261226.md. The exact prompts stay with the masters in the owner's checkout.",
+      "reference": "none",
+      "runtimeDimensions": [
+        1280,
+        720
+      ],
+      "export": "Stored as delivered (WebP, quality 85).",
+      "reviewNotes": "The canteen on Io, two black air filters on the table.",
+      "approval": "Requested and supplied by the owner on December 26, 2026."
+    },
+    {
+      "file": "canon-londo-2258.webp",
+      "path": "apps/client/social/v2/portraits/canon-londo-2258.webp",
+      "sha256": "b7b0ae77e864e60eda93de12922fa60079f32206e3653ad12dc985ab41b977a2",
+      "kind": "portrait",
+      "name": "Londo Mollari, 2258",
+      "tool": "OpenAI ImageGen through Codex, run by the owner on 2026-12-26.",
+      "prompt": "The brief is docs/plans/codex-art-20261226.md. The exact prompts stay with the masters in the owner's checkout.",
+      "reference": "canon-londo-2259.webp",
+      "runtimeDimensions": [
+        768,
+        1152
+      ],
+      "export": "Stored as delivered (WebP, quality 85, with alpha).",
+      "reviewNotes": "Before his rise: merrier, a glass in his hand, medals nobody asked about.",
+      "approval": "Requested and supplied by the owner on December 26, 2026."
+    },
+    {
+      "file": "brief.webp",
+      "path": "apps/client/mission-art/side-quiet-road/brief.webp",
+      "sha256": "dee6254a0a31c35ef7efc9c498627a7c65214c3f4c99fee640c6053c28b56d75",
+      "kind": "mission scene",
+      "name": "The Quiet Road, the offer",
+      "tool": "OpenAI ImageGen through Codex, run by the owner on 2026-12-26.",
+      "prompt": "The brief is docs/plans/codex-art-20261226b.md. The exact prompts stay with the masters in the owner's checkout.",
+      "reference": "the first version of this picture",
+      "runtimeDimensions": [
+        1280,
+        720
+      ],
+      "export": "Stored as delivered (WebP, quality 85).",
+      "reviewNotes": "Nine people behind the rack: the woman who stands up and eight who sit, two of them children. Colm Ridley holds the rack.",
+      "approval": "Requested and supplied by the owner on December 26, 2026."
+    },
+    {
+      "file": "outcome-away.webp",
+      "path": "apps/client/mission-art/side-quiet-road/outcome-away.webp",
+      "sha256": "b6e216b01febde50b2485c251032d7ad47fc21675fb534280a8fb426b8850bc3",
+      "kind": "mission scene",
+      "name": "The Quiet Road, away",
+      "tool": "OpenAI ImageGen through Codex, run by the owner on 2026-12-26.",
+      "prompt": "The brief is docs/plans/codex-art-20261226b.md. The exact prompts stay with the masters in the owner's checkout.",
+      "reference": "the first version of this picture, side-quiet-road-brief.webp",
+      "runtimeDimensions": [
+        1280,
+        720
+      ],
+      "export": "Stored as delivered (WebP, quality 85).",
+      "reviewNotes": "The same nine passengers in the hold of the pilot’s ship.",
+      "approval": "Requested and supplied by the owner on December 26, 2026."
+    },
+    {
+      "file": "brief.webp",
+      "path": "apps/client/mission-art/side-body/brief.webp",
+      "sha256": "7c0e47a927a3efd6bce3af7485390a451ddd7ad4f6542aabf1c8f5cb304ccde9",
+      "kind": "mission scene",
+      "name": "Shaal in the Blue Sector",
+      "tool": "OpenAI ImageGen through Codex, run by the owner on 2026-12-26.",
+      "prompt": "The brief is docs/plans/codex-art-20261226.md. The exact prompts stay with the masters in the owner's checkout.",
+      "reference": "shaal.webp, side-body/brief.webp",
+      "runtimeDimensions": [
+        1280,
+        720
+      ],
+      "export": "Stored as delivered (WebP, quality 85).",
+      "reviewNotes": "Replaces the first picture, whose face was not Shaal’s.",
+      "approval": "Requested and supplied by the owner on December 26, 2026."
+    },
+    {
+      "file": "canon-byron-2262.webp",
+      "path": "apps/client/social/v2/portraits/canon-byron-2262.webp",
+      "sha256": "b16bb3334b532f26035fe5f80f84fafb7ba61a6f704c0e2800736ec700354ee3",
+      "kind": "portrait",
+      "name": "Byron, 2262",
+      "tool": "OpenAI ImageGen through Codex, run by the owner on 2026-12-26.",
+      "prompt": "The brief is docs/plans/codex-art-20261226b.md. The exact prompts stay with the masters in the owner's checkout.",
+      "reference": "a private reference still, canon-lyta-2262.webp and canon-lochley-2262.webp (framing and light)",
+      "runtimeDimensions": [
+        768,
+        1152
+      ],
+      "export": "Stored as delivered (WebP, quality 85, with alpha).",
+      "reviewNotes": "Long light brown hair, dark high-collared shirt, long dark coat, hands folded; no badge, no gloves.",
+      "approval": "Requested and supplied by the owner on December 26, 2026."
     }
   ]
 }

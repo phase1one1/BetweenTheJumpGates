@@ -26,7 +26,7 @@ const rank={protect:3,avoid:2,target:1};
 export const leafObjectives=item=>item?.objectives?item.objectives.flatMap(leafObjectives):item?[item]:[];
 const nodeEffects=node=>[...node.enter??[],...(node.choices??[]).flatMap(choice=>choice.effects??[]),...(node.branches??[]).flatMap(branch=>branch.effects??[]),...(node.events??[]).flatMap(event=>event.effects??[])];
 
-export function missionRoles(definition){
+export function missionRoles(definition,{optionalScans=true}={}){
   const defenders=new Set(),leavers=new Set();
   const roles=new Map(),give=(group,role)=>{if(group&&(rank[roles.get(group)]??0)<rank[role])roles.set(group,role);};
   for(const node of Object.values(definition?.nodes??{})){
@@ -35,6 +35,8 @@ export function missionRoles(definition){
       else if(item.type==='smuggle'&&item.detectorGroup)give(item.group??item.detectorGroup,'avoid');
       else if(item.type==='destroy'||item.type==='disable'||item.type==='down'||item.type==='board')give(item.group,'target');
     }
+    // An optional goal about ships needs its marker as well, also when it is only something to look at.
+    for(const item of leafObjectives(node.optional?.objective))if(['destroy','disable'].includes(item.type)||item.type==='scan'&&optionalScans)give(item.group,'target');
     if(node.counter?.departures?.each>0)for(const group of departureGroups(node.counter.departures))leavers.add(group);
     for(const effect of nodeEffects(node))if(effect.type==='spawn'){
       // A hostile bound to a group attacks it (the group is protected). A friendly bound to a group is support that engages it.
@@ -47,6 +49,15 @@ export function missionRoles(definition){
   // So are the ships a shown count waits to see leave: the pilot must be able to watch them go.
   for(const group of [...defenders,...leavers])if(!roles.has(group))roles.set(group,'protect');
   return roles;
+}
+
+// An optional objective about ships that an event brings in opens when they arrive; one with `after` opens when that event of the step has
+// fired, or as soon as one of its ships is out of the fight. Until then it is neither shown nor lost.
+export function optionalOpen(node,run){
+  const optional=node?.optional,record=run.groups?.[optional?.objective.group];
+  if(!optional||optional.objective.group&&!record)return false;
+  return optional.after===undefined||!!run.receipts?.includes(run.id+':'+run.node+':event:'+optional.after)||
+    Object.values(record?.outcomes??{}).some(ship=>ship.disabled||ship.destroyed);
 }
 
 // Effective scan range: the authored radius times the strictness the world's consequences have given this system.

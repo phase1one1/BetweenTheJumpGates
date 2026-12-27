@@ -618,6 +618,11 @@ test('a v7 Coriana approach migrates once, while a spawned escort keeps its old 
   const first=structuredClone(graph);
   migrateRegion(region,missionDefinitions);
   assert.deepEqual(graph,first);
+  // The moved run meets the fleet at the rendezvous: the step spawns it when a pilot arrives.
+  graph.runs=[run];const world=region.get('coriana');addPilot(world,'moved','Moved');const pilot=world.pilots.get('moved');
+  Object.assign(pilot,{legalId:run.members[0].id,docked:false,portId:undefined,x:9000,y:0,z:9000});(region.missionOnline??=new Set()).add(pilot.legalId);
+  advanceMissionSystem(region,1/30,missionDefinitions);
+  assert.ok(world.traffic.some(ship=>ship.missionRun===run.id&&ship.name==='White Star 2'),'White Star 2 is there');
 });
 
 test('removed checkpoints keep the selected Narn picket and the retired Endgame wreck',()=>{

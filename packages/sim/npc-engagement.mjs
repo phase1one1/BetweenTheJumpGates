@@ -63,11 +63,33 @@ function selfDefence(world,pilot,victim){
   const target=[...(world.traffic ?? []),...(world.ambientTraffic ?? [])].find(other=>other.id===victim.npcTarget);
   return Boolean(target?.missionEntity && !target.missionHostile);
 }
+// A bump is not an attack (collisions, flight-traffic.mjs reactToAttack): the first ram on a ship that is not already fighting the pilot only draws
+// her warning, unless it disables or destroys her. Another one inside STRAY_RETALIATE_SECONDS counts by the same rules as a shot, except when he has
+// not been clear of her in between (`again`): that is still the same bump.
+export function accidentalBump(world,pilot,victim,finished=false,again=false){
+  if(finished||victim.aggressor===pilot.id&&victim.alertSeconds)return false;
+  if(again)return true;
+  const seen=victim.strayWarning,age=((world.tick ?? 0)-(seen?.tick ?? 0))/TICK_HZ;
+  return !(seen?.pilot===pilot.id&&age>=STRAY_BURST_SECONDS&&age<=STRAY_RETALIATE_SECONDS);
+}
+// Sustained fire by pilots on one ship (the `friendlyFire` mission trigger, event-triggers.mjs): the share of her full strength taken since the
+// firing began. A pause longer than ALLY_FIRE_GAP_SECONDS starts again, and it counts only after ALLY_FIRE_SECONDS, so stray bursts never do.
+export const ALLY_FIRE_GAP_SECONDS=6;
+export const ALLY_FIRE_SECONDS=3;
+export function noteAllyFire(world,victim,damage){
+  if(!(damage>0)||!Number.isFinite(damage))return;
+  const now=world.tick ?? 0,seen=victim.allyFire,going=seen&&now>=seen.last&&(now-seen.last)/TICK_HZ<=ALLY_FIRE_GAP_SECONDS;
+  victim.allyFire={from:going?seen.from:now,last:now,share:(going?seen.share:0)+damage/Math.max(1,fullHealth(victim))};
+}
+export function sustainedAllyFire(world,victim,share){
+  const seen=victim.allyFire,now=world?.tick ?? 0;
+  return !!seen&&(now-seen.last)/TICK_HZ<=ALLY_FIRE_GAP_SECONDS&&(seen.last-seen.from)/TICK_HZ>=ALLY_FIRE_SECONDS&&seen.share>=share;
+}
 // The one tolerance function. `damage` is what this hit took off `victim`; `finished` means it disabled or destroyed it. Returns true when the
 // attack counts as deliberate; a navy victim then marks the pilot (attackedFactions, decayed by tickPilotSides).
 export function deliberateAttack(world,pilot,victim,damage=0,finished=false){
   const account=accountOf(pilot);
-  if(!account || !victim)return false;
+  if(!account || !victim || victim.missionOpenFire)return false;// the mission leaves it to the pilot whether to fire on it (mission-effects.mjs openFire)
   const navy=navyOf(victim),faction=navy ?? victim.faction ?? 'civilian';
   if(account.missionSide?.faction===faction || selfDefence(world,pilot,victim))return false;
   const grudge=(account.grudge??={});

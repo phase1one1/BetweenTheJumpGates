@@ -254,6 +254,11 @@ button kbd{margin-left:.22rem}
 .flight-cue[data-role=protect]{color:var(--role-protect)}
 .flight-cue[data-role=avoid]{color:var(--role-avoid)}
 .flight-cue[data-role=target]{color:var(--role-target)}
+.flight-cue[data-role=named]{color:#e8eef6}
+/* The guarded ship under attack, and those who attack it (flight-labels.mjs). */
+.flight-cue[data-attack=ward]{color:#ff6b5f}
+.flight-cue[data-attack=ward] span{background:#3a0d0bf0;font-weight:700}
+.flight-cue[data-attack=attacker]{color:var(--role-target)}
 .flight-cue.disabled{color:#a5adb5}
 .flight-cue[data-role] span{border:1px solid currentColor}
 .role-cue span{white-space:nowrap;max-width:none}
@@ -262,13 +267,19 @@ button kbd{margin-left:.22rem}
 .lock-cue:not(.edge) i{width:2.5rem;height:2.5rem;border:0;border-radius:50%;background:conic-gradient(currentColor calc(var(--p,0)*360deg),#ffe3a333 0);-webkit-mask:radial-gradient(circle,transparent 58%,#000 61%);mask:radial-gradient(circle,transparent 58%,#000 61%)}
 .role-cue:not(.edge) i{width:1.35rem;height:1.35rem;transform:translate(-50%,-50%) rotate(45deg);border:2px solid currentColor}
 .role-cue:not(.edge) i::before,.role-cue:not(.edge) i::after{display:none}
-#scanReadout{position:absolute;top:calc(50% + 3.4rem);left:50%;transform:translateX(-50%);min-width:15rem;max-width:min(26rem,86vw);padding:.3rem .7rem;text-align:center;background:#07111de8;border:1px solid var(--role-avoid);color:var(--role-avoid);font:600 .8rem/1.4 Consolas,monospace;pointer-events:none}
+/* Between the pilot's ship and the instruments: clear of the sights, the ship and the radio box. In the page it follows the instruments, or
+   anchor() would not find them. */
+#scanReadout{position:absolute;bottom:11.5rem;left:50%;transform:translateX(-50%);min-width:15rem;max-width:min(26rem,86vw);padding:.3rem .7rem;text-align:center;background:#07111de8;border:1px solid var(--role-avoid);color:var(--role-avoid);font:600 .8rem/1.4 Consolas,monospace;pointer-events:none}
+@supports (bottom:anchor(--flight-instruments top)){#scanReadout{bottom:calc(anchor(--flight-instruments top,11rem) + .35rem)}}
 #scanReadout[data-state=warning]{box-shadow:0 0 .6rem #ffb21e66}
 #scanReadout[data-state=pursuing]{color:#ffe3a3;box-shadow:0 0 .8rem #ffb21e99}
 #scanReadout[data-state=scanning]{color:#fff1cf;background:#3a2606f0;box-shadow:0 0 .9rem #ffb21eaa}
 #scanReadout meter{display:block;width:100%;height:.5rem;margin-top:.25rem}
 /* Under a hull the camera looks up (cover-camera.mjs) and the sights sit lower, so the box goes above them. */
-#scanReadout[data-state=hidden]{top:calc(50% - 4.3rem);color:#b9f5c4;border-color:#5fcf7a;box-shadow:0 0 .7rem #5fcf7a66}
+#scanReadout[data-above]{bottom:auto;top:calc(50% - 4.3rem)}
+#scanReadout[data-state=hidden]{bottom:auto;top:calc(50% - 4.3rem);color:#b9f5c4;border-color:#5fcf7a;box-shadow:0 0 .7rem #5fcf7a66}
+/* The weapon names stand in the same place: they give way while the box is up. */
+#hud:has(>#scanReadout:is([data-state=hidden],[data-above]):not([hidden])) #reticleWeapons{visibility:hidden}
 #scanReadout[data-state=hidden] meter,#scanReadout[data-state=clear] meter,#scanReadout[data-state=warning] meter,#scanReadout[data-state=pursuing] meter{display:none}
 /* The pilot's own observation scan or position hold (mission-observe.mjs): cyan, not the amber of a customs scanner. */
 #scanReadout[data-state^=obs-]{color:#9fe8ff;border-color:#4fc3e8;box-shadow:0 0 .6rem #4fc3e855}
@@ -276,7 +287,7 @@ button kbd{margin-left:.22rem}
 #scanReadout[data-state=obs-stopped]{color:#ffb4a8;border-color:#e0674f;box-shadow:0 0 .7rem #e0674f66}
 #scanReadout[data-state=obs-done]{color:#b9f5c4;border-color:#5fcf7a;box-shadow:0 0 .7rem #5fcf7a66}
 #scanReadout[data-state=obs-near] meter,#scanReadout[data-state=obs-stopped] meter,#scanReadout[data-state=obs-done] meter{display:none}
-body[data-pilot-defeat] #scanReadout{display:none}
+body[data-pilot-defeat] #scanReadout,body:has(#reticle:not([hidden]) #collisionWarning:not([hidden])) #scanReadout{display:none}
 .mission-cue{color:#79f5ad}.mission-cue:not(.edge) i{width:1.35rem;height:1.35rem;transform:translate(-50%,-50%) rotate(45deg);border:2px solid currentColor}.mission-cue:not(.edge) i::before,.mission-cue:not(.edge) i::after{display:none}.mission-cue:not(.edge)::before{content:"";position:absolute;bottom:1.1rem;left:-.46rem;border-left:.46rem solid transparent;border-right:.46rem solid transparent;border-top:.75rem solid currentColor}
 #assignment[data-tracking="true"]{border-left:2px solid #85f3bd}#assignment[data-tracking="true"] #opsLabel{color:#85f3bd}#resumeObjective{display:block;margin:.45rem 0}
 
@@ -297,7 +308,7 @@ body.flying-pointer #hud *,body.flying-pointer header,body.flying-pointer header
   font:500 clamp(13px,1.15vw,18px)/1.4 monospace;font-variant-numeric:tabular-nums;color:#ccdddf
 }
 #chaseRadar{display:block;width:clamp(5rem,min(19vw,28vh),19rem);height:auto}
-.chase-instrument-body{min-width:0;width:min(72vw,64rem,calc(98vw - clamp(5rem,min(19vw,28vh),19rem) - .5rem));padding:0;margin-bottom:2.25rem;border:0;background:transparent;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1.35fr) minmax(0,1.15fr) minmax(0,40ch);gap:.3em 1em;line-height:1.24;text-shadow:0 1px 2px #000,0 0 4px #000,0 0 7px #000}
+.chase-instrument-body{anchor-name:--flight-instruments;min-width:0;width:min(72vw,64rem,calc(98vw - clamp(5rem,min(19vw,28vh),19rem) - .5rem));padding:0;margin-bottom:2.25rem;border:0;background:transparent;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1.35fr) minmax(0,1.15fr) minmax(0,40ch);gap:.3em 1em;line-height:1.24;text-shadow:0 1px 2px #000,0 0 4px #000,0 0 7px #000}
 #flightPointerHint{bottom:.35rem;right:2vw}
 .chase-instrument-body>div{min-width:0}
 .chase-instrument-body strong{color:#edf5f5}

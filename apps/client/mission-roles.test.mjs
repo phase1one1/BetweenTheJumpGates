@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {roleColors,roleOf,scanReadout,createScanWarning} from './mission-roles.mjs';
+import {roleColors,roleOf,scanReadout,createScanWarning,wardStateText,wardStateTag} from './mission-roles.mjs';
 import {missionNavigationEntity} from './mission-navigation.mjs';
 
 const detection=(over={})=>({entityId:'s',range:420,warnRange:630,distance:1000,edge:580,inside:false,progress:0,name:'Riftwatch inspection cutter',...over});
@@ -70,4 +70,27 @@ test('role captions clamp inside the viewport with a margin and avoid panels and
   const placed=placeCaption({left:400,top:300,right:560,bottom:330},[],view).box;
   const next=placeCaption({left:400,top:305,right:560,bottom:335},[placed],view);
   assert.ok(next.box.top>=placed.bottom||next.box.bottom<=placed.top,'a second caption does not draw over the first');
+});
+
+test('a disabled ward says so, not how fast it is sailing',()=>{
+  assert.match(wardStateText({wardState:'disabled'}),/Disabled/);assert.match(wardStateTag({wardState:'disabled'}),/Disabled/);
+});
+test('a ship the team has been aboard no longer says Board',()=>{
+  const ship={missionRole:'target',missionAction:'Board',disabled:true};
+  assert.equal(roleOf({...ship,boardingState:'disabled'}),'target');assert.equal(roleOf({...ship,boardingState:'plundered'}),undefined);
+});
+
+test('while the autopilot holds the ship for a jump, the scan readout says to wait for it', () => {
+  for(const over of [{pursuing:true},{distance:300,edge:-120,inside:true,progress:.5}]){
+    assert.match(scanReadout(detection(over),{atGate:true}).text,/hold for the jump$/);
+    assert.doesNotMatch(scanReadout(detection(over)).text,/hold for the jump/);
+  }
+});
+
+test('under cover the readout counts the metres to the edge of her shadow; speed is an order only where drifting is seen', () => {
+  const read=over=>scanReadout(detection({cover:{entityId:'b',name:'Centauri battleship',covered:true,distance:60,within:120,below:true,speed:59,mine:16,edge:38,...over}})).text;
+  assert.equal(read(),'HIDDEN · 38 m to the edge of her shadow · the Centauri battleship flies at 59 m/s');
+  assert.equal(read({maxDrift:20}),'HIDDEN · 38 m to the edge of her shadow · keep to 59 m/s (you: 16)');
+  assert.match(read({below:false}),/38 m to the edge of cover/);
+  assert.match(read({sweep:{by:['c'],left:4}}),/^HIDDEN · SEARCH LIGHTS 4 s · 38 m to the edge/);
 });

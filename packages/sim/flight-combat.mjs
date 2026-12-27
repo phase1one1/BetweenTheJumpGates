@@ -300,10 +300,10 @@ export function detonateShip(world,event){
       resolvePrizeDamage(world,ship,previousHull);
     }else{
       if(instigator){
-        reportCivilianAssault(world,ship,instigator);
+        // No report here: a bystander caught in another ship's explosion was not attacked by the pilot who caused it.
         recordNpcDestruction(world,instigator.account,ship,previousHull,instigator.legalId ?? instigator.id);
         if(ship.frontierEventId)distressHit(world,instigator,ship);
-        if(ship.hull>0 && !ship.disabled && !('hp' in ship))reactToAttack(world,ship,instigator,damage);
+        if(ship.hull>0 && !ship.disabled && !('hp' in ship))reactToAttack(world,ship,instigator,damage,false,{cause:'explosion'});
       }
       if(!resolvePrizeDamage(world,ship,previousHull) && ship.hull<=0)destroyShip(world,ship,event.ownerId,event.authority);
     }

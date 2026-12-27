@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {spawnSync} from 'node:child_process';
+import {spawn,spawnSync} from 'node:child_process';
 import {existsSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,realpathSync,rmSync,symlinkSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {dirname,join} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {clearLeftovers,freeze,removeCopy,removeTree,wanted} from './frozen.mjs';
+import {clearCopies,clearLeftovers,clearSaves,freeze,ownCopy,removeCopy,removeTree,wanted} from './frozen.mjs';
 import {hereIs} from './places.mjs';
 
 /** A small checkout with one commit. */
@@ -34,6 +34,13 @@ test('the label names the version in the copy',async t=>{
   put('content/missions/one.mjs','one');assert.equal(await label(),clean);put('content/missions/new.mjs','new');assert.notEqual(await label(),clean,'a new file is an edit too');
   rmSync(join(root,'content/missions/new.mjs'));rmSync(join(root,'content/missions/one.mjs'));assert.notEqual(await label(),clean,'and so is a deleted one');git('checkout','--','.');assert.equal(await label(),clean);
 });
+test('a copy of a commit is that commit, and the checkout stays as it is',async t=>{
+  const {root,put,git}=checkout(t);put('content/missions/one.mjs','two');git('commit','-qam','two');put('content/missions/one.mjs','edited');put('content/missions/new.mjs','new');
+  const state=()=>spawnSync('git',['status','--porcelain','--',':!.tmp'],{cwd:root,encoding:'utf8'}).stdout,before=state(),copy=await freeze(root,{revision:'HEAD~1'});t.after(()=>removeCopy(copy.folder));
+  assert.equal(text(copy,'content/missions/one.mjs').trim(),'one');assert.ok(!existsSync(join(copy.folder,'content/missions/new.mjs')));assert.ok(!existsSync(join(copy.folder,'assets/source')));assert.match(copy.label,/^[0-9a-f]{8}$/);
+  assert.equal(text(copy,'node_modules/pkg/index.js'),'package');assert.equal(state(),before);assert.equal(readFileSync(join(root,'content/missions/one.mjs'),'utf8'),'edited');
+  await assert.rejects(freeze(root,{revision:'no-such-commit'}),/rev-parse/);
+});
 test('removing a copy leaves everything behind a link alone',async t=>{
   const {root}=checkout(t),copy=await freeze(root),deep=join(copy.folder,'content/deep');
   mkdirSync(deep);symlinkSync(join(root,'content'),join(deep,'link'),'junction');
@@ -50,6 +57,21 @@ test('two runs at once have a copy each, and only those of dead runs are cleared
 });
 test('a run that is stopped, or that fails, leaves no copy',async t=>{
   const {root,home}=checkout(t);rmSync(join(root,'.nvmrc'));await assert.rejects(freeze(root));assert.deepEqual(readdirSync(home),[]);
+});
+test('old copies of the game go, at most five are kept, and none that a living program uses',{skip:process.platform==='win32'&&'copies stand under Linux'},async t=>{
+  const home=realpathSync(mkdtempSync(join(tmpdir(),'copies-'))),behind=join(home,'behind'),HOUR=36e5;t.after(()=>removeTree(home));mkdirSync(behind);writeFileSync(join(behind,'kept'),'x');
+  const make=async(name,owner)=>{const folder=join(home,'b5-steps',name);for(const part of ['apps','packages','content','tools/playtest'])mkdirSync(join(folder,part),{recursive:true});symlinkSync(behind,join(folder,'node_modules'));if(owner){mkdirSync(join(folder,'.owners'));writeFileSync(join(folder,'.owners',String(owner)),'');}await new Promise(done=>setTimeout(done,20));return folder;};
+  const dead=spawnSync(process.execPath,['-e','0']).pid,clear=hours=>clearCopies({home,now:Date.now()+hours*HOUR}).map(path=>path.split('/').at(-1)).sort();
+  const mine=await make('mine');ownCopy(mine);await make('nobody');for(let i=1;i<=6;i++)await make('d'+i,dead);
+  const stands=await make('stands',dead),child=spawn('sleep',['60'],{cwd:join(stands,'apps')});t.after(()=>child.kill());
+  mkdirSync(join(home,'b5-notes/packages'),{recursive:true});
+  assert.deepEqual(clear(0),['d1'],'five of the dead are kept, and one of unknown owner is too young');assert.deepEqual(clear(7),['nobody'],'older than the five');
+  assert.deepEqual(clear(49),['d2','d3','d4','d5','d6']);assert.deepEqual(readdirSync(join(home,'b5-steps')).sort(),['mine','stands']);assert.ok(existsSync(join(behind,'kept')));assert.ok(existsSync(join(home,'b5-notes/packages')),'no copy of the game');
+});
+test('saves older than two days go, with their story',t=>{
+  const folder=mkdtempSync(join(tmpdir(),'saves-'));t.after(()=>removeTree(folder));mkdirSync(join(folder,'m/flights'),{recursive:true});
+  for(const name of ['a.order.gz','a.order.story','a.fighter.json'])writeFileSync(join(folder,'m/flights',name),'x');
+  assert.equal(clearSaves(folder).length,0);assert.equal(clearSaves(folder,{now:Date.now()+49*36e5}).length,1);assert.deepEqual(readdirSync(join(folder,'m/flights')),['a.fighter.json']);
 });
 test('results go to the live tree',async t=>{
   const {root}=checkout(t),copy=await freeze(root);t.after(()=>removeCopy(copy.folder));

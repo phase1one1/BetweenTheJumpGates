@@ -45,7 +45,7 @@ You find out that three peoples have gone to war with a lot of empty chairs, and
 1. The guard fleet leaves. Two battleships stay behind.
 2. The fleets jump in behind the pilot 10 s after the marker, fly 3 km past on both sides and end the two (`killableBy: story`, `cripple … fatal`).
 3. The cruisers stop about two kilometres above the court, turn their bows down and fire their own guns at the palace and the city round it (`bombard` with `aims`, `nose`, `burn`). “Up” is away from the planet’s centre. With `ch5.columnLog` = `nakesh` they come 4 s sooner and fire on the shipyards for the first 20 s.
-4. Six family ships climb out in pairs at 22, 36 and 50 s. Two flights of three Drazi fighters go after them at 35 and 58 s.
+4. Six family ships climb out in pairs at 25, 39 and 53 s. The cruisers open fire on the palace at 36 s, in a framed shot, and two flights of three Drazi fighters go after the family ships at 40 and 67 s.
 5. The number that gets away is kept in `ch5.families` (3 to 6). Fewer than three is a loss, and an idle pilot saves two.
 
 ## Forks

@@ -25,6 +25,9 @@ function areas(root){
 const place=element=>{const [x,y]=(element.style.translate||'').split(' ').map(parseFloat);return {x:x||0,y:y||0};};
 const cues={battle:'battleCue',mission:'missionCue',waypoint:'waypointCue',target:'contactCue',missile:'missileCue'};
 
+// While a guarded ship is under fire its mark and its attacker's say so (apps/client/flight-labels.mjs). To the pilot they are still the ship to
+// protect and a target.
+const markWords=text=>tidy(text??'').replace(/^Attacker\b/,'Target').replace(/^Under attack\b/,'Protect');
 /** Only the marks over the view: what the eyes follow between two looks. */
 export function readMarks(document){
   const byId=id=>document.getElementById(id),shown=id=>{const node=byId(id);return !!node&&node.checkVisibility();};
@@ -32,11 +35,11 @@ export function readMarks(document){
   if(shown('hud'))for(const [name,id] of Object.entries(cues)){
     if(!shown(id))continue;
     const node=byId(id);
-    marks[name]={...place(node),disabled:node.classList.contains('disabled'),label:tidy(node.querySelector('span')?.textContent??''),edge:node.classList.contains('edge'),disabled:node.classList.contains('disabled')||id==='battleCue'&&!node.classList.contains('on-screen')};
+    marks[name]={...place(node),disabled:node.classList.contains('disabled'),label:markWords(node.querySelector('span')?.textContent),edge:node.classList.contains('edge'),disabled:node.classList.contains('disabled')||id==='battleCue'&&!node.classList.contains('on-screen')};
   }
   // The marks without a name of their own: the ships of the job, escorts and wingmates.
   const ships=[];
-  if(shown('hud'))for(const node of document.querySelectorAll('.role-cue'))if(node.checkVisibility())ships.push({...place(node),label:tidy(node.textContent),role:node.dataset.role??'',edge:node.classList.contains('edge'),disabled:node.classList.contains('disabled')});
+  if(shown('hud'))for(const node of document.querySelectorAll('.role-cue'))if(node.checkVisibility())ships.push({...place(node),label:markWords(node.textContent),role:node.dataset.role??'',edge:node.classList.contains('edge'),disabled:node.classList.contains('disabled')});
   // The job's own mark and the selected ship carry the same words as the other ship marks, and take their place.
   for(const mark of [marks.mission,marks.target])if(mark&&/^(Objective|Target|Drive off|Protect|Avoid)\b/.test(mark.label)&&!ships.some(ship=>Math.hypot(ship.x-mark.x,ship.y-mark.y)<3))
     ships.push({...mark,role:/^Protect/.test(mark.label)?'protect':/^Avoid/.test(mark.label)?'avoid':'target'});
@@ -44,7 +47,7 @@ export function readMarks(document){
   const own={shield:bar('integrityGauges','Shield'),armor:bar('integrityGauges','Armor'),hull:bar('integrityGauges','Hull')};
   return {marks,ships,own:Number.isFinite(own.hull)?{...own,shield:own.shield||0,armor:own.armor||0}:null,radar:shown('chaseRadar')?byId('chaseRadar').drawn??[]:[],pip:shown('leadPip')&&pip.style.translate?place(pip):null,part:shown('partPip')&&byId('partPip').style.translate?place(byId('partPip')):null,parts:shown('targetParts')?[...document.querySelectorAll('#targetParts [data-part]')].filter(cell=>cell.checkVisibility()).map(cell=>({kind:cell.dataset.part,state:cell.dataset.state??'',chosen:cell.hasAttribute('data-chosen')})):[],second:tidy(byId('labelSecondary')?.textContent??''),
     // The second gun is one that is wound up first, by the hint beside it; and what the sight says while it winds.
-    winds:shown('seekerState')&&/Hold to charge/.test(byId('seekerState').textContent),coil:shown('coilCharge')?tidy(byId('coilCharge').textContent):'',targetArmor:+(/Armor\D*(\d+)%/.exec(byId('targetDefenses')?.textContent)?.[1]??0),weaponCharge:+(/Charge\D*(\d+)%/.exec(byId('reactorGauges')?.textContent)?.[1]??100)/100};
+    winds:shown('seekerState')&&/Hold to charge/.test(byId('seekerState').textContent),coil:shown('coilCharge')?tidy(byId('coilCharge').textContent):'',targetHull:+(/Hull\D*(\d+)%/.exec(byId('targetDefenses')?.textContent)?.[1]??100),targetArmor:+(/Armor\D*(\d+)%/.exec(byId('targetDefenses')?.textContent)?.[1]??0),weaponCharge:+(/Charge\D*(\d+)%/.exec(byId('reactorGauges')?.textContent)?.[1]??100)/100};
 }
 
 /** `document` is the page, `systemId` and `docked` come with every snapshot the player is shown. */
@@ -64,6 +67,15 @@ export function readScreen(document){
     get buttons(){return [...root.querySelectorAll('button,summary,[role="button"]')].filter(node=>!node.disabled&&node.checkVisibility()).map(node=>({text:tidy(node.textContent)||node.getAttribute('aria-label')||node.id,id:node.id,node}));},
   };
 }
+
+// The line over the ship that tells of a jump (#transitNotice) goes on standing there when the ride is over: “Course complete · arrived in Sol.”,
+// “Arrived in Sol.”, or a refusal, for as long as the ship is near the gate. So the ride is known by the words for it, not by there being words:
+// what the client writes while a gate has the ship (apps/client/main.js jumpHint, route-hud.mjs) and on the beam (packages/sim/hyperspace.mjs).
+const RIDING=/^(?:Staged · |Flying to the gate|Jump point open|Emerging from the gate|On the beacon lane|Next waypoint · |(?:Passing|Arriving at) .* · ETA )/;
+/** A jump, or the way to its gate, has the ship now. */
+export const inTransit=screen=>RIDING.test(screen.line('transitNotice'));
+/** The same, or the autopilot flies a course: the hands have nothing to do. A course that is paused flies nobody anywhere. */
+export const carried=screen=>{const strip=screen.line('routeStripText');return inTransit(screen)||!!strip&&!/You have the helm/.test(strip)&&!/^Course paused/.test(screen.line('transitNotice'));};
 
 // Numbers that count by themselves are not news. A clock, a price and a name are compared without them.
 const quiet=text=>text.replace(/[\d.,:]+/g,'#');

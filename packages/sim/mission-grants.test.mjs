@@ -44,3 +44,17 @@ test('a crew that puts its own lights out is not shown as hit',()=>{
   assert.equal(crippleProblem({type:'cripple',group:'vorro',dark:true},groups),null);
   assert.ok(crippleProblem({type:'cripple',group:'vorro',dark:true,hullShown:.2},groups));
 });
+
+test('a row with ifOwned gives a prize the pilot lacks, by each locker, and the usual prize when all are owned',()=>{
+  const row={outfit:'gimbalJets',grade:'Unique',ifOwned:['coilgun','railgun']},effect={type:'grant',outfits:[row]};
+  assert.equal(grantProblem(effect),null);
+  assert.ok(grantProblem({type:'grant',outfits:[{...row,ifOwned:[]}]}));
+  assert.ok(grantProblem({type:'grant',outfits:[{...row,ifOwned:['rangerScreen-none']}]}));
+  assert.match(grantText(effect),/or one you lack/);
+  const veteran=pilotAtStation(),fresh=pilotAtStation();
+  const give=(who,run)=>applyGrants(who.p,staged(effect),{runId:run,title:'5.4',region:who.region})[0].name;
+  const usual=give(veteran,'a'),second=give(veteran,'b'),third=give(veteran,'c'),all=give(veteran,'d');
+  assert.equal(new Set([usual,second,third]).size,3,'never one the pilot owns while another is open');
+  assert.equal(all,usual,'all owned: the usual prize');
+  assert.equal(give(fresh,'e'),usual,'another pilot’s own locker counts');
+});

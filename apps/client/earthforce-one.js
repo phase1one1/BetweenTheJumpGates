@@ -83,9 +83,8 @@ function cells(ctx,W,H){
     ctx.fillStyle='rgba(6,14,34,.4)';for(let k=1;k<6;k++)ctx.fillRect(i*cw+k*cw/6,j*ch+2,1.5,ch-4);}
 }
 
-const finishes=new WeakMap();
-function finish(scene){
-  if(finishes.has(scene))return finishes.get(scene);
+// The plain plates: this ship's own, and those of any torn piece of an Earth ship (earth-wreck.js). One set per scene.
+const kit=scene=>{
   const mat=(label,{tex,color='#ffffff',spec=.12,power=28,emissive}={})=>{
     const m=new StandardMaterial('Earthforce One '+label,scene);
     m.diffuseColor=Color3.FromHexString(color);if(tex)m.diffuseTexture=tex;
@@ -93,10 +92,13 @@ function finish(scene){
     if(emissive){m.diffuseColor=Color3.Black();m.emissiveColor=Color3.Black();m.emissiveTexture=emissive;m.disableLighting=true;}
     return m;
   };
-  const tex=(label,w,h,paint,wrap=true)=>canvasTexture(scene,'Earthforce One '+label,w,h,paint,wrap);
-  const glow=(label,...stops)=>tex(label,32,32,(ctx,W,H)=>{const n=stops.length;stops.forEach((c,i)=>{ctx.fillStyle=c;ctx.fillRect(i*W/n,0,W/n+1,H);});});
+  return {mat,tex:(label,w,h,paint,wrap=true)=>canvasTexture(scene,'Earthforce One '+label,w,h,paint,wrap)};
+};
+const plates=new WeakMap();
+export function earthPlates(scene){
+  if(plates.has(scene))return plates.get(scene);
+  const {mat,tex}=kit(scene);
   const F={
-    face:mat('face',{tex:tex('face paint',FACE,FACE,facePaint,false),spec:.16,power:34}),
     grey:mat('grey plate',{tex:tex('grey plates',256,256,plating([126,126,128],31)),spec:.16}),
     bowl:mat('bowl',{tex:tex('bowl plates',256,256,plating([112,113,117],41,{seam:.8,spread:.06})),spec:.22,power:22}),
     dark:mat('well',{tex:tex('dark plates',256,256,plating([48,46,45],57)),spec:.08}),
@@ -104,6 +106,16 @@ function finish(scene){
     white:mat('white plate',{tex:tex('white plates',256,256,plating([206,207,208],97,{spread:.07,seam:.7})),spec:.24,power:44}),
     silver:mat('engine metal',{tex:tex('engine plates',256,256,plating([158,162,168],113)),spec:.4,power:52}),
     copper:mat('gantry',{color:'#86664a',spec:.12}),
+  };
+  plates.set(scene,F);return F;
+}
+const finishes=new WeakMap();
+function finish(scene){
+  if(finishes.has(scene))return finishes.get(scene);
+  const {mat,tex}=kit(scene);
+  const glow=(label,...stops)=>tex(label,32,32,(ctx,W,H)=>{const n=stops.length;stops.forEach((c,i)=>{ctx.fillStyle=c;ctx.fillRect(i*W/n,0,W/n+1,H);});});
+  const F={...earthPlates(scene),
+    face:mat('face',{tex:tex('face paint',FACE,FACE,facePaint,false),spec:.16,power:34}),
     frame:mat('blade frame',{color:'#454140',spec:.16}),
     cell:mat('blade cells',{tex:tex('blade cells',512,512,cells),spec:.3,power:60}),
     window:mat('window lights',{emissive:glow('window glow','#a9dcff','#7cc4f6','#cfeaff','#5fb0ea')}),

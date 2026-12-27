@@ -1,17 +1,11 @@
 import registry from '../../content/consequences/canon-speakers.json' with {type:'json'};
-import {formatVoices} from '../../packages/sim/node-voices.mjs';
+import {formatVoices,quoteLabels} from '../../packages/sim/node-voices.mjs';
 import {portraitSlug,resolvePortrait} from './venue-slots.mjs';
 
 const byName=new Map(registry.speakers.flatMap(speaker=>[speaker.name,...speaker.aliases].map(name=>[portraitSlug(name),speaker])));
 const rank=/^(?:(?:dr|mr|ms|lt|cmdr|lieutenant|commander|captain|ambassador|chief)\.?\s+)+/i;
 const nameOnly=value=>String(value??'').split(/,|\s+·\s+/u,1)[0].trim().replace(rank,'');
 const paragraphsOf=text=>String(text??'').split(/\r?\n/);
-
-// The names in "Name: “quote”" paragraphs, as written.
-export const quoteLabels=text=>paragraphsOf(text).flatMap(paragraph=>{
-  const match=paragraph.match(/^\s*([^:“"\n]{1,100}):\s*[“"]/u);
-  return match?[match[1]]:[];
-});
 
 // The portrait of one named person in a year: a canon character only in the years they speak, never a look from a later year.
 function portraitOf(speakerName,year,available){

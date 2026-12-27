@@ -838,7 +838,8 @@ export function checkMissionArt(data,refs){
     if(!isObject(entry)){r.error(path,'must be an object');continue;}
     for(const key of ['alias','briefAlias'])if(entry[key]!==undefined&&!isObject(entries[entry[key]]))r.error(path+'.'+key,"points at '"+entry[key]+"', which has no entry");
     if(entry.alias!==undefined){if(entries[entry.alias]?.alias!==undefined)r.error(path+'.alias','must point at a full entry, not another alias');continue;}
-    if(entry.brief!==undefined)plate(entry.brief,path+'.brief');
+    // Null explicitly leaves an offer without a picture of its own: the room it is made in shows instead.
+    if(entry.brief!=null)plate(entry.brief,path+'.brief');
     const kinds=plates[entry.chapter]??null;
     if((entry.failures&&Object.keys(entry.failures).length)&&!kinds)r.error(path+'.chapter','needs a chapter that has failurePlates');
     const seen=new Set(),covered=new Map();
@@ -847,7 +848,8 @@ export function checkMissionArt(data,refs){
       if(!isString(outcome?.id)||!/^[a-z0-9-]+$/.test(outcome.id))r.error(where+'.id','must be a lowercase id');
       else if(seen.has(outcome.id))r.error(where+'.id','is used twice');
       seen.add(outcome?.id);
-      plate(outcome?.file,where+'.file');
+      // Null explicitly leaves an ending without a picture until it has one that shows it.
+      if(outcome?.file!==null)plate(outcome?.file,where+'.file');
       const terminals=outcomeTerminals(outcome);
       if(!terminals.length)r.error(where+'.terminal','is missing');
       for(const terminal of terminals){
@@ -873,7 +875,7 @@ export function checkMissionArt(data,refs){
         r.error(where,'must reference an event on the named node');
       if(!isString(match?.kind)||!Object.hasOwn(kinds??{},match.kind))r.error(where,'needs a valid chapter failure plate');
     }
-    if(ART_REQUIRED&&!mission.retired&&!isObject(entries[entry.briefAlias])&&!entry.brief)r.error(path,"mission '"+id+"' has no briefing plate: add a 'brief' or a 'briefAlias'");
+    if(ART_REQUIRED&&!mission.retired&&!isObject(entries[entry.briefAlias])&&!entry.brief&&entry.brief!==null)r.error(path,"mission '"+id+"' has no briefing plate: add a 'brief' or a 'briefAlias'");
     if(ART_REQUIRED&&!mission.retired){
       for(const terminal of endingsOf(mission,'success'))if(!covered.has(terminal))r.error(path+'.outcomes',"success ending '"+terminal+"' of '"+id+"' has no outcome plate: add an outcome with that terminal");
       for(const terminal of endingsOf(mission,'failure'))if(!entry.failures||!Object.hasOwn(entry.failures,terminal))r.error(path+'.failures',"failure ending '"+terminal+"' of '"+id+"' maps to no failure kind: add failures['"+terminal+"']");

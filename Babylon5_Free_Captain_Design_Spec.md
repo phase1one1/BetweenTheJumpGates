@@ -198,7 +198,7 @@ Shared flags record events that change the world:
 | `canon.narnWarDeclared` | the opening of 2.2 | The campaign dispatch says Centauri and Narn are at war (see below) |
 | `canon.vorlonsRevealed` | the ending of 2.3 | The ◇ marker's tooltip changes from "Who are you?" to "Vorlon" |
 | `canon.shadowsRevealed` | events in 3.3 | The ◆ marker's tooltip changes from "What do you want?" to "Shadow" |
-| `canon.koshDead` | the opening of 3.3 | Kosh stops appearing; Neris Quill speaks for the Vorlons |
+| `canon.koshDead` | every end of 3.2 | Kosh stops appearing; Neris Quill speaks for the Vorlons |
 | `canon.captainAndChiefMissing` | every end of 3.3 | Sheridan and Garibaldi are away from every venue |
 | `canon.captainAndChiefReturned` | the opening of 4.1 | Both are back |
 | `canon.garibaldiOnMars` | the opening of 4.3 | Garibaldi is away from every venue until Earth is free (`canon.earthLiberated`) |
@@ -722,7 +722,7 @@ All autopilots produce ordinary stick input (`automatic-helm.mjs`), so the ship'
 
 - *Slots.* There are twelve: six on an inner ring of radius 55 m and six on an outer ring of radius 110 m, in the gate's frame, 445 m short of the gate mouth. A hull with a bounding radius over 85 m instead stops at `max(600 m, rail length + radius + 32 m)`. Each ship takes the nearest free slot (ties go to the lower index). If every slot is taken the request is refused with a message. A slot occupied by a disabled ship is re-chosen; traffic under way is waited for.
 - *Staged* means within 14 m of the slot, under 8 m/s, and within 0.07 rad of the gate axis. Steering input in the first 0.25 s after the request is ignored (it is the key the pilot just released).
-- *Path.* A ship in front of the gate flies straight to its slot. A ship beside or behind the rails flies around outside the rail envelope (about 700 m from the axis) before turning in. Within 1,500 m of the slot, with a safe corridor, it prefers a precision approach: reverse clear of the rails and translate sideways or vertically while facing along the gate axis. The helm brakes for incoming drift and yields to traffic: within 350 m of the slot it waits for a ship that is under way instead of dodging it, and it holds early when a fast ship is forecast to cross the slot within about 3 s. A mission ship leaving by the same gate gives way: while a pilot is on approach it waits off the lane, and it leaves once the pilot has jumped.
+- *Path.* A ship in front of the gate flies straight to its slot. A ship beside or behind the rails flies around outside the rail envelope (about 700 m from the axis) before turning in. Within 1,500 m of the slot, with a safe corridor, it prefers a precision approach: reverse clear of the rails and translate sideways or vertically while facing along the gate axis. The helm brakes for incoming drift and yields to traffic: within 350 m of the slot it waits for a ship that is under way instead of dodging it, and it holds early when a fast ship is forecast to cross the slot within about 3 s. A mission ship leaving by the same gate gives way: while a pilot is on approach it waits off the lane, and it leaves once the pilot has jumped. While the helm stands still for other ships, the route strip says "Waiting for traffic at the gate · steer to take the helm".
 - *Speed.* On an aligned, clear leg the helm flies the fitted cruise speed without overdrive and slows for braking, turns and avoidance. Otherwise cruise is `min(0.8 × fitted limit, 375 m/s)`. Goal speed is capped by the stopping envelope `√(2 × 0.4 × acceleration × distance)` and by a turn-radius limit `turnRate × distance / (2 sin θ)` so the ship cannot circle its goal. Fine staging begins at 500 m.
 - *Jump.* When staged and confirmed (or at once for an armed request), the gate charges for 5.1 s: 2 s of alignment, a pulse sweep, then 2.2 s of vortex. Every staged ship then flies its own lane into the vortex and emerges at the far gate as described below. A wing jump leaves when the lead and each wingmate are staged, or after 12 s.
 - *Arrival at the far gate.* The ship is removed from the origin world and customs runs as at any gate arrival. It takes the lane of the same slot index at the new gate, or the first slot whose lane point (445 m, or the capital distance, out from the mouth) has no ship within 36 m. The gate shows an arrival glow for 0.65 s before it opens. The ship appears at the funnel point and flies the straight line to the lane end over 2.2 s, leaving the funnel fast and decelerating at a constant rate so it reaches the lane end at 40 m/s (initial speed `2 × line / 2.2 − 40`). When the 2.2 s end, the pilot has the controls again with a velocity of 40 m/s along the gate axis away from the gate, facing away from it. If the lane out of hyperspace is withdrawn, the ship is returned the same way to its origin gate with a message.
@@ -748,7 +748,7 @@ The HUD warns before a crash that would do harm, using the collision step's own 
 - **Prediction.** Every 0.1 s the client sweeps the pilot's hit boxes forward at current velocity against ships, wrecks, stations, ports, gates, belt asteroids and ore rocks, over a 6 s look-ahead. It skips docked, jumping and destroyed ships, broken rocks and NPCs inside an open gate throat. Planets are not covered. Ships in the snapshot carry no velocity; the client derives it from their last two positions and ignores a ship it has seen only once.
 - **When it shows.** The warning appears when a contact is harmful (impact strength of at least 1 hit point, or any harm to a disabled ship) and its time to contact is inside the notice window `min(6, max(2.5, speed / ratedAcceleration + 1))` seconds: time to stop plus a second to react.
 - **Levels.** Amber, then red in the last 1.5 s (red returns to amber only above 2 s). A showing warning survives to 1.3 times its entry window and stays up 0.7 s after the sim stops asking, so it never flickers.
-- **Text.** `COLLISION · 2.1 s · ahead` (the side is the part of the pilot's hull that touches first: ahead, behind, left, right, up or down) with the brake key beneath. For a slow approach (under 40 m/s closing) to a disabled ship it reads `TOO CLOSE · 12 m`.
+- **Text.** `COLLISION · 2.1 s · ahead` (the side is the part of the pilot's hull that touches first: ahead, behind, left, right, up or down) with the brake key beneath. To a pilot who is standing still (under 5 m/s) it names the ship instead, “… is moving at you · fly clear”. For a slow approach (under 40 m/s closing) to a disabled ship it reads `TOO CLOSE · 12 m`. For the ship the pilot has on tow or hides under, where braking would lose it, it reads `TOO CLOSE`, the ship and the side, with "Steer away · keep your speed" beneath.
 - **Sound.** Amber plays three quick missile-lock beeps once when it first shows; red plays the hostile-contact alarm once. Another tone sounds only after 2 s with no warning. A screen-reader live region speaks once per warning.
 
 ## 7. Combat, weapons and outfits
@@ -812,7 +812,7 @@ The closing speed (m/s along the contact) sets the damage:
 
 **One contact hurts once**, for pilots and NPCs alike. Touches of the same two bodies belong to one contact until they have been clear of each other for 2 s. A harder touch in the same contact adds only the strength it has over the hardest so far. So a ship leaning or scraping on a larger hull pays for the first bump and is then only pushed off, and a ram after flying clear hurts in full. This memory is not saved; a loaded game starts with no contacts.
 
-The strength is applied as `impact` damage through shield, armour and hull (7.1). A pilot's ship never loses more than 15 percent of its total shield plus armour plus hull health in one contact. A hit sets the shield delay. A mission derelict with a few hull points takes none. Two pilots only damage each other in a current duel (the contact still separates them). A pilot who rams an NPC has attacked it by the same rules as a shot: one bump is a stray hit and draws a warning hail, a second soon after draws fire, and a ram that disables or destroys counts in full. Giant asteroids are solid cover that NPCs slide round without damage. Collision warnings reuse the missile and hostile alarms.
+The strength is applied as `impact` damage through shield, armour and hull (7.1). A pilot's ship never loses more than 15 percent of its total shield plus armour plus hull health in one contact. A hit sets the shield delay. A mission’s stopped ship takes none. Two pilots only damage each other in a current duel (the contact still separates them). A bump is not an attack: the first ram on a ship that is not already fighting the pilot draws only her warning hail, whatever it takes off (no heat, no report). A second ram within 10 seconds counts as a second hit by the rules for a shot (10.6), but only if the pilot has flown clear of her in between: more than 100 m between the reach of the two hulls. Until then every touch is part of the same bump. It draws no fire, but the damage adds up towards a deliberate attack from the second touch on. A ram that disables or destroys counts in full. Giant asteroids are solid cover that NPCs slide round without damage. Collision warnings reuse the missile and hostile alarms.
 
 #### Damage types
 
@@ -962,7 +962,7 @@ Ammunition may carry a blast `{radius, fullRadius}`. The Anvil Nuclear Missile h
 - The client plays a white-hot flash, a fireball, expanding shock rings to the full radius and a long ember glow, scaled by the quality budget.
 - Nuclear ordnance is rare endgame stock: it needs a compatible launcher, legal permission or an illegal route, a high price and serious consequences. Planets cannot be destroyed procedurally.
 
-**Ship explosions.** A destroyed ship detonates after a 3-second warning. The blast class comes from the hull's largest half-extent: capital (64 m or more) radius 500 m, damage 235; heavy (38 m) 310 m, 155; medium (18 m) 175 m, 100; light 95 m, 65. Blast damage falls linearly from the hull-surface distance to zero at the radius, and uses `blast` damage. A pilot is hurt by a blast only if they caused it or are in an agreed duel with the one who did. A pending blast is saved with its time remaining.
+**Ship explosions.** A destroyed ship detonates after a 3-second warning. The blast class comes from the hull's largest half-extent: capital (64 m or more) radius 500 m, damage 235; heavy (38 m) 310 m, 155; medium (18 m) 175 m, 100; light 95 m, 65. Blast damage falls linearly from the hull-surface distance to zero at the radius, and uses `blast` damage. A pilot is hurt by a blast only if they caused it or are in an agreed duel with the one who did. A bystander caught in an explosion is an accident: it is hurt, but nobody reports an attack and it does not turn on the pilot. A pending blast is saved with its time remaining.
 
 #### Point defence
 
@@ -1218,7 +1218,7 @@ The game takes the camera in these cases and always returns to chase. All except
 |---|---|
 | **Gate arrival** | For the first half of the arrival vortex time the camera stands off to the side of the gate, a little up and short of the mouth, and watches the ship fly out, then eases to chase. Not used during a fight or with reduced transit. |
 | **Defeat** | From the reactor alarm on, the whole defeat is watched from outside: a wide camera behind-left and above the ship at `max(29 m, 2.6 × radius)` pulling out to `max(95 m, 8.4 × radius)` through the blast. |
-| **Mission beats** | A scripted story moment (`state.missionBeats`) shows letterbox bars, fades the HUD target labels, and turns the chase aim toward the beat's focus without moving the ship or camera. If the focus is a selectable ship, the beat selects it and uses Target view for its duration; when it ends the earlier view and selection return, each only if the pilot has not changed it. Some beats use a cinematic shot (a close view of a strike or a gate arrival) blended in by a weight; the pilot keeps flying throughout and the sim never pauses. Any flight key skips the scene's camera. For 6 seconds after a beat an arrow points at the focus and holding **;** turns the view toward it; releasing returns. **Quiet view:** a mission node may name a place (`quiet`) to watch for as long as the node lasts. The whole HUD, every label and the menu bar fade out over 2.6 s, hails stay, and the view swings round the pilot's ship until the ship stands low in the picture with the place beyond it, whichever way the ship points. Flight keys still fly the ship; Escape ends the view. With camera motion off or reduced motion there is no fade, swing or shake: one plain cut to the same picture when the view starts, and one cut back when it ends. After Escape an arrow points to the place for as long as the node lasts. |
+| **Mission beats** | A scripted story moment (`state.missionBeats`) shows letterbox bars, fades the HUD target labels, and turns the chase aim toward the beat's focus without moving the ship or camera. If the focus is a selectable ship, the beat selects it and uses Target view for its duration; when it ends the earlier view and selection return, each only if the pilot has not changed it. Some beats use a cinematic shot (a close view of a strike or a gate arrival) blended in by a weight. While a shot has the camera the whole HUD, the menu bar and the gate’s sign are out of the picture; only the radio line and the names of the shot’s ships stay. They go in the first third of the way in and are back in the last third of the way out. When the pilot has taken the view back, or with camera motion off, they stay. A framed shot (11.6) is one cut to its picture and one cut back, while the bars are half way in or out; it does not touch the pilot's target or view. In all of them the pilot keeps flying throughout and the sim never pauses. Any flight key takes the view back at once (in a framed shot only Escape or C, so that a pilot who is steering still sees it): the shot ends, and the words spoken in it go on as radio lines until they have been read. Docking or jumping ends both. A shot without a line is not taken when all its ships have left. During a beat and for 6 seconds after it an arrow points at the focus and holding **;** turns the view toward it; releasing returns. The arrow is not shown while the view is on the focus already, while the focus stands within a fifth of the screen’s height of its centre, or outside normal flight (docked, in a jump). **Quiet view:** a mission node may name a place (`quiet`) to watch for as long as the node lasts. The whole HUD, every label and the menu bar fade out over 2.6 s, hails stay, and the view swings round the pilot's ship until the ship stands low in the picture with the place beyond it, whichever way the ship points. The mouse stick is centred when the view starts, so a ship that was turning steadies. Flight keys still fly the ship; Escape ends the view. With story shots off there is no fade, swing or shake: one plain cut to the same picture when the view starts, and one cut back when it ends. The close view of a ship that is lost is shown in the same way: one cut to it and one cut back, and Escape ends it. After Escape an arrow points to the place for as long as the node lasts. |
 | **Battle cue** | When a fleet battle starts, an arrow with "Battle · range" marks it for 11 s (longer while tracking). Holding **;** turns the camera to frame the lead contact and its partner (a freighter in danger first, then its engaging opponent) with a lens zoom; release returns. A story beat in progress takes priority. |
 | **Port and hangar** | While docked, the pilot-selection and port scenes frame the chosen hull in the lower right of the screen against the system's port, with a slow drift. |
 | **Hyperspace** | A lane scene replaces space flight while on a beam (section 9.4). |
@@ -1234,8 +1234,8 @@ The HUD layers over the 3D view and never uses an opaque panel that hides the sh
 | **Top bar** | Game title and sector label at left; the pilot's credit balance; buttons Hail crews (Shift+H, only with hired crews), Star chart (M), Journal (N), Pilot (I), Fullscreen (Shift+Enter), Settings (/). Hidden buttons appear as their feature unlocks. |
 | **Top left: Operations card** | The tracked mission's step title and place in small type, then what to do now in one plain sentence (the step's `instruction`, 11.4), then the live objective; a multi-part objective as a checklist that ticks when done; an optional objective from the moment it opens, with its pay ("Optional: stop the second raider in one piece · 80 cr"), ticked when it is done and struck out when it is lost; for a supply order, how much of it is in the pilot's own hold ("Medical supplies aboard: 2 / 4"); a countdown for a timed node (red under one minute); battle and ward bars when a fleet fight or ward is active. An escort to a jumpgate counts the ships that are through; for a single ship it shows the order instead ("Escort the Relief to the jumpgate"). Incoming hails, distress calls and demands appear beside it. |
 | **Course strip** (under the card) | Distance, bearing and range hint to the selected waypoint (`742 m · Ahead · Station · dock within 1550 m`), the route and Cancel course, "G + W to approach", braking advice, system-limit and orbit advice, the dock or contact button. |
-| **Top right column** | Navigation buttons (Cycle waypoint V, Closest hostile T when armed hostiles are near, Hail contact H, Ship nearest sight Y, Destination nearest sight U), a "More controls" drawer (Tab hint, jump routes, Flight actions 4, Command keys Shift+0, law and boarding panel), then the **target card**, point-defense status and target status. |
-| **Centre** | Reticle, lead marker, hit and kill markers, collision warning, missile and dry-fire notices, scan bar, centre-screen combat notice, and the warnings row. |
+| **Top right column** | Navigation buttons (Cycle waypoint V, Closest hostile T when armed hostiles are near (it never picks a practice drone), Hail contact H, Ship nearest sight Y, Destination nearest sight U), a "More controls" drawer (Tab hint, jump routes, Flight actions 4, Command keys Shift+0, law and boarding panel), then the **target card**, point-defense status and target status. |
+| **Centre** | Reticle, lead marker, hit and kill markers, collision warning, missile and dry-fire notices, centre-screen combat notice, and the warnings row. The scan bar stands just above the bottom instruments, clear of the pilot’s ship, the sights and the radio box; while the pilot hides beneath a hull it is above the sights. |
 | **Bottom** | The radar sphere at left, then four columns: flight state, reactor, integrity, weapons and wing; a training row (experience bar and skill-points chip) beneath. |
 
 **Reticle and sight**
@@ -1250,10 +1250,11 @@ The HUD layers over the 3D view and never uses an opaque panel that hides the sh
 
 - Contacts are drawn as brackets, with edge arrows when off-screen. Colours: waypoint pale violet, mission objective green (a diamond), selected target cyan, hostile red, disabled grey, friendly pilots green, missiles salmon with a dashed ring. Shapes and text carry the same information as colour: hostile and friendly marks have different shapes, and the target card names the disposition.
 - Each friendly pilot in the system gets a green bracket or edge arrow at any range; clicking selects that pilot.
-- Role ships (wards, convoys, targets) carry per-role edge cues, capped in number with a "+N off-screen" label for the rest. Marked ships (designation) carry an amber bracket with a countdown, and a lock ring with a percentage while a designation lock builds.
+- Role ships (wards, convoys, targets) carry per-role edge cues, capped in number with a "+N off-screen" label for the rest. Guarded ships (17.10), their attackers and ships with a name tag always keep theirs. Marked ships (designation) carry an amber bracket with a countdown, and a lock ring with a percentage while a designation lock builds.
 - Names show on brackets; **Minimal combat HUD** in Settings hides them until a bracket is focused. Warnings (collision, centre-screen combat notice) win over names: a label avoids them, and a name that would cover a warning or another label drops to the distance alone, except for the selected contact, the objective and marked ships.
+- **Labels in a fight.** A fight is on while somebody is after the pilot or a guarded ship, or an armed enemy is within 5 km. Then a distance stands only on the selected ship, on the mission's marker and an open optional objective's ship, on ships with a name tag, on the guarded ship if there is only one, on guarded ships under attack and on their three nearest attackers. The others keep their mark with the name alone, or without words where the name repeats or would cover another label. A guarded ship under attack is red and reads "Under attack", its name, its hull in percent and the distance; an attacker reads "Attacker".
 
-**Target card** (top right while a contact is selected). Heading: "Target lock", disposition and range (Hostile, Neutral, Disabled, Withdrawing, Wanted, In combat, Unresolved). Name and crew tier badge. A small live model of the ship as seen from the pilot, in its current orientation. Shield, armor and hull as three separate bars with percentages. For a working cruiser or capital ship whose parts can be hurt (7.1), one row of small cells: Engines, Turrets and Launchers with their remaining percentage or OUT, the chosen one outlined, and the ' key. Speed, course relative to the pilot's own axes (Right, Left, Up, Down, Forward, Aft or Stationary) and signed range rate ("Closing 40 m/s", "Opening", "Range steady"). A legal status line. A collapsed **Contact intel** drawer holds captain, motivation, flight plan, route, boarding odds and scanner marks. Mineral targets (rock or crate) show ore, units, integrity and "Fly through to collect" instead. A disabled prize adds boarding review (X). A shrouded mission ship hides its bars until a designation unmasks it. The card and everything above it in the column always end above the weapons and wing column. When they would not, the card compacts in steps (smaller model; model beside the bars; speed and legal lines dropped and smaller text; no model); the three bars, the parts row and boarding review stay. With a menu open and no room left, the card is hidden until the menu closes; an open menu is opaque. The legal line of a hostile mission ship that flies for a power names it ("Earthforce · Hostile", "Centauri · Hostile"); it still counts as a pirate for law and bounties. The model is not drawn during a mission beat.
+**Target card** (top right while a contact is selected). Heading: "Target lock", disposition and range (Hostile, Neutral, Friendly for a ship on the pilot's side in a mission, Disabled, Withdrawing, Wanted, In combat, Unresolved). Name and crew tier badge. A small live model of the ship as seen from the pilot, in its current orientation. Shield, armor and hull as three separate bars with percentages. For a working cruiser or capital ship whose parts can be hurt (7.1), one row of small cells: Engines, Turrets and Launchers with their remaining percentage or OUT, the chosen one outlined, and the ' key. Speed, course relative to the pilot's own axes (Right, Left, Up, Down, Forward, Aft or Stationary) and signed range rate ("Closing 40 m/s", "Opening", "Range steady"). A legal status line. A collapsed **Contact intel** drawer holds captain, motivation, flight plan, route, boarding odds and scanner marks. Mineral targets (rock or crate) show ore, units, integrity and "Fly through to collect" instead. A disabled prize adds boarding review (X). A shrouded mission ship hides its bars until a designation unmasks it. The card and everything above it in the column always end above the weapons and wing column. When they would not, the card compacts in steps (smaller model; model beside the bars; speed and legal lines dropped and smaller text; no model); the three bars, the parts row and boarding review stay. With a menu open and no room left, the card is hidden until the menu closes; an open menu is opaque. The legal line of a hostile mission ship that flies for a power names it ("Earthforce · Hostile", "Centauri · Hostile"); it still counts as a pirate for law and bounties. For the side `unknown` it says "Unknown · Hostile". The model is not drawn during a mission beat.
 
 **Flight state column.** Speed in m/s, the speed limit at present power (`Limit 298 m/s`, with "drive damaged" or "hull critical" and a tooltip when halved), the handling mode (ASSIST, DRIFT, DRIFT (HELD), FULL MOMENTUM, with the Z key), the hull name, and a thrust tag (SPEED CAP, OVERSPEED, ENGINE POWER LOW, AUTO-APPROACH, INPUT PAUSED). **OVERDRIVE** shows beside the speed while engaged. Slip angle, and the stopping time and distance at the present speed and engine power (`speed² / 2 / acceleration`), appear as lines in the same column. The sim's rated acceleration drives the stop figure.
 
@@ -1276,6 +1277,8 @@ The HUD layers over the 3D view and never uses an opaque panel that hides the sh
 | A capital ship part shot out ("EAS Damocles · Launchers out", with an explosion at the part) | Below the crosshair for 3 seconds. Later hits on the target do not replace it. |
 | Hyperspace | The lane title and route give way to an open card or a warning. |
 
+The scan bar gives way to the collision warning: one of the two shows at a time. On a step with `cover` (17.11) both show, the scan bar above the sights, because a pilot who hides against a hull is always close to it. The offer to make an optional scan is not shown while a hostile ship is selected. The line about an empty launcher shows once and not again for 30 seconds; the click still sounds.
+
 Warning priority: imminent collision or survival, then an incoming weapon or threat, then mission timing, then routine information. Repeated voice and text notifications are rate-limited. Persistent reward banners never cover the ship. A law banner carrying good news (pay, a capture, a commendation, a cleared warrant) is green, not red, and a notice already heard on the radio never shows as a banner. A mission notice goes when its subject is over: the debrief reminder at the dock or when the result opens, a choice confirmation when the mission moves to another stage or ends, or at the dock. The mission alert in the left panel takes up to about 8 lines before it scrolls.
 
 **Comms and hail.** H opens the flight radio (or calls the selected contact); Shift+H opens hired crews. Hail replies, trade invitations, distress calls and demands each show in the radio or the card above. With the radio open, its visible buttons and selectors are handed Shift+1, Shift+2, Shift+4, Shift+5 and Shift+6 in order (more than five pages with [ and ]), and Shift+3 is fixed to **Mark for navigation**, which marks the selected local contact, shows its range, follows its live identity and clears the mark if the contact leaves. Marking never accepts an assignment or changes the weapons target.
@@ -1287,7 +1290,7 @@ Warning priority: imminent collision or survival, then an incoming weapon or thr
 - Marks: station square; gate ring (solid core when ahead); site circle with cross; planet circle with a tilted ring; ore an irregular chip; hostile a triangle; wing and friend diamonds; other ships small dots. Colours: wing cyan, friend green, hostile red, station teal, gate gold, planet violet-blue, ore tan, site amber, disabled grey, neutral traffic grey-green and dimmed. Mission roles use the role colours. Battle members get an amber ring; scanner marks a gold (champion) or violet (unidentified) double ring; surveyed rocks a green ring.
 - Draw order: neutral traffic, landmarks, everything the pilot cares about, the selected contact last.
 
-**Collision warning, mission and course markers.** The collision warning is described in 6.9. When a step has several goals (`all`), the mission marker leads to the first one, and when that is done to the next open goal with a place to go. A green diamond marks a local mission site or moving contact, with a directional arrow at the screen edge; a remote objective marks the next gate and names the hop. The waypoint marker is a pale violet bracket that becomes an edge arrow off-screen. The star chart marks the mission's destination system while the pilot explores other routes. Manual navigation is always available; **Navigate to objective** resumes guidance. A pilot sees only locations they have cleared.
+**Collision warning, mission and course markers.** The collision warning is described in 6.9. When a step has several goals (`all`), the mission marker leads to the first one, and when that is done to the next open goal with a place to go. A green diamond marks a local mission site or moving contact, with a directional arrow at the screen edge; a remote objective marks the next gate and names the hop. While a planet stands between the pilot and the objective, the marker leads round the planet’s edge and reads "Round the planet · " with the objective’s name; the objective has its marker back once the way is clear. An objective within 600 m of the planet’s clearance is marked directly. The waypoint marker is a pale violet bracket that becomes an edge arrow off-screen. The star chart marks the mission's destination system while the pilot explores other routes. Manual navigation is always available; **Navigate to objective** resumes guidance. A pilot sees only locations they have cleared.
 
 **Tracking missions.** The Journal (N) opens in flight and at a berth. Its Missions view shows the tracked shared operation with its immediate action and destination, the offers available to that seat, and the completed missions. Each pilot tracks one shared operation (Accept and track, Help and track, Track operation); accepting or helping tracks it, and the mission system remembers each pilot's choice. Completing the operation reveals the next outstanding story. Tracking gives guidance only: the underlying mission still controls participation, cargo, voting and individual claims. A wingmate without the assignment gets escort guidance.
 
@@ -1526,7 +1529,7 @@ A pilot who requests a jump or plots a course starts the gate autopilot (section
 - The ship flies itself to a staging slot in front of the gate and waits there for the jump. If every slot is taken the pilot reads "Every staging slot at the gate is taken." A plotted course arriving at a gate reads "Course engaged. Hold at the staging point and confirm the jump."; a direct request reads "Flight computer is flying to the gate staging point."
 - Asking again for the destination the ship is already staging for confirms the jump ("Jump confirmed.").
 - Steering takes the helm back. A request is refused with a message in these cases: no authorised route ("No authorised gate route to that system."), the ship is docked ("Launch before requesting a jump."), a wing jump asked for by a pilot who is not the lead ("Only the wing lead can initiate a wing jump."), or a wing jump with nobody ready ("No opted-in wingmates are ready for this route.").
-- A scripted convoy crossing can hold staged ships ("Staged. Waiting for the scripted convoy crossing to clear."), and a busy destination gate holds a ship at its arrival ("Holding at <system> · the gate is busy.").
+- A scripted convoy crossing can hold staged ships ("Staged. Waiting for the scripted convoy crossing to clear."), and a busy destination gate holds a ship at its arrival ("Holding at <system> · the gate is busy."). Fleets passing through on their own business use a gate only when no mission ship is waiting to come out of it.
 
 #### Wing jumps
 
@@ -1698,7 +1701,7 @@ Everything is derived from the world state when quoted; nothing about it is save
 
 #### Recovery
 
-Market stock moves toward its normal quantity at a rate of one full baseline per ten simulated minutes, per good. The fractional progress is kept, but no bank of future deliveries builds up. A port whose station is destroyed or whose trade is closed does not recover. Observed prices (below) are not live.
+Market stock moves toward its normal quantity at a rate of one full baseline per ten simulated minutes, per good. The fractional progress is kept, but no bank of future deliveries builds up. While a run whose supply step says `soldOut` is active, that port's stock of the goods is set to 0 once and does not recover; what a pilot sells there stays on the shelf. Recovery goes on when the run ends. A port whose station is destroyed or whose trade is closed does not recover. Observed prices (below) are not live.
 
 #### Hold space and carrying cargo
 
@@ -1862,7 +1865,7 @@ A system's navy is its authority faction. How it treats a pilot follows standing
 - **Docking refused.** At standing −60 or lower with the navy that owns the system, the navy's ports refuse docking. Hailing the port from anywhere in the system (in flight, not docked, not jumping) answers "Docking refused. I can try to clear one landing. You pay only if I succeed." and quotes 100 cr at 50% odds. Accepting spends nothing unless it works. On a failed roll nothing is charged ("Refused. No credits transferred. I can try a higher offer.") and the next quote is 200 cr at 75%, then 400 cr at 100%. A quote is valid for 120 seconds and is tied to the pilot's current ship and the system's navy. With fewer credits than the price the answer is "You need N cr. Nothing paid." Success pays, clears the pilot for one landing at that port for this visit, and never changes standing or a legal restriction. Babylon 5 and required story landings are never refused. A Psi Corps denial is a separate refusal with its own fine (17.19).
 - **Self-defence.** Hits on a navy ship that attacked the pilot never renew the "recently attacked" mark, even after that ship's alert timer ends. The mark otherwise lasts 180 seconds after the last hit on one of the navy's ships.
 - **Paying a warrant** (see "Local heat and warrants" below) also clears the owning navy's mark. Navy ships that attacked only because of the mark stand down once it ends and the pilot has stopped firing for a few seconds.
-- **Earning standing in the field.** Destroying or disabling a raider or pirate in a system a navy owns gives +1 with that navy, at most 5 per navy per simulated hour. The kill notice shows it. A mission ship that belongs to that same navy earns neither the standing nor a commendation. The chart's hostile reason says how to recover: fight raiders in their space or take their contracts. Contracts are not gated by standing, so low standing can always be worked off.
+- **Earning standing in the field.** Destroying or disabling a raider or pirate in a system a navy owns gives +1 with that navy, at most 5 per navy per simulated hour. The kill notice shows it. A mission ship that belongs to that same navy earns neither the standing nor a commendation. The notice says "Raider destroyed", or "Hostile ship destroyed" for a ship that flies for a power or for nobody knows whom. The chart's hostile reason says how to recover: fight raiders in their space or take their contracts. Contracts are not gated by standing, so low standing can always be worked off.
 - **Reconciliation.** On success, a Babylon 5 Security survey (observation job in Epsilon) or relief escort (convoy) raises the pilot's most negative standing among the seven factions by min(10, −standing) points, less 1 when that faction is also the contract issuer's own faction (the issuer already pays +1). Nothing happens when no standing is below 0. Each pilot of a group settles their own standings.
 - **Wartime strikes.** Success on a strike contract costs 3 points with the navy that was struck. That is the whole cost: the ships destroyed on the job cost no further standing.
 - **Local effects.** A finished contract can change a system's prices or security for three contract epochs (11.10). A mission can change security until the campaign year ends (effect `security`, 11.6). The chart shows the next expiry, or that the change lasts until the year ends.
@@ -1910,7 +1913,7 @@ Local heat is a whole number for each pilot in each system. It is the local law'
   - Each hit adds damage ÷ the victim's full health (hull, armor and shield) to a per-pilot, per-victim-faction meter. The meter drains fully in 30 seconds.
   - An attack counts as deliberate only once the meter reaches 25% of one ship, or the pilot disables or destroys a ship.
   - Self-defence never counts: neither the ship attacking the pilot nor ships attacking what the pilot escorts. The mission's side forgives everything.
-  - A stray hit draws a warning hail from that ship (at most once per 15 seconds per ship per pilot). A second hit on the same ship within 10 seconds makes that ship alone fight back.
+  - A stray hit draws a warning hail from that ship (at most once per 15 seconds per ship per pilot). A second hit on the same ship within 10 seconds makes that ship alone fight back. Touches while the pilot is still alongside after a bump are not second hits (7.1).
   - The meter is never saved.
 
 ### 10.6 Contact confidence and endorsements
@@ -1978,8 +1981,9 @@ A destroyed ship is recovered at a free full repair for an insurance deductible 
   - **Left:** the picture, the outcome and title, the ending text, and "What you did": at most three lines from the run, side goals first (done or missed), then the latest answers with what came of each, counting only answers from scenes that offered the pilot at least two. The block is left out when there is nothing to say.
   - **Right, in this order:** credits and pilot experience side by side (with "Level n" and a progress bar when the pay raised the level, and the number of skill points waiting); prizes; reputation, one row for each faction; licences, permits and pull. Under these, below the fold of a long result (the right column scrolls as one; credits, experience and the prize buttons stay in view at 1280×720, and the Continue bar stays fixed): contract score and level, standing and local effects, relationships and memories, side goals that did not fit on the left, and the news last and small.
   - **Bottom bar:** "Next:" and the first open story lead, when there is one, and **Continue**. Enter closes the screen.
+  - **How was it?** When the host keeps a play log, the bottom bar has one small optional row: Too easy, About right, Too hard (one at most; pressing it again takes it back), and Dull and Confusing, each on or off. A click never takes the focus from Continue. The row is only on the screen that opens when a run ends, for each pilot, not on a signing or breaking card or in the Journal. Every press writes the whole answer to the play log (18.12).
   - The Journal's entry for a mission keeps every part in one list, side goals under "Side goals", without the answers.
-- **Waiting.** A step that waits says what it waits for, read from its own condition: "Wait for Quiet Ash to clear the gate", "Hold on until the fighting is over", "Wait for the next message on the channel", or the seconds left to wait. It never names a surprise: a hidden condition reads "Hold on until this is over".
+- **Waiting.** A step that waits says what it waits for, read from its own condition: "Wait for Quiet Ash to clear the gate", "Hold on until the fighting is over", "Wait for the next message on the channel", or the seconds left to wait, counting down, with what they are for if the step names it ("Franklin and Lyta are aboard · 12 s"). A task to shoot at several ships counts only the ones still in the fight. It never names a surprise: a hidden condition reads "Hold on until this is over". A wait for the next message is not listed while another task of the step is still open, and a bare number of seconds ("Wait 10 s") among other tasks is never listed.
 - **Standing on the result screen** has one line for each faction that moved: the change, the new value, and then what it means.
   - A gain that crosses +15, +40, +75, +90 or +100 names what opened and where. The first that applies is named: a kit or basic hull this pilot can now buy, the signature outfit, the reserved Rare.
   - Otherwise, when the next of those steps is 8 points or fewer away: "One more favour opens the House transit drive at Babylon 5."
@@ -1994,7 +1998,7 @@ A destroyed ship is recovered at a free full repair for an insurance deductible 
 **People in venues.** Every port with a bar or similar venue has a cast:
 
 - its regular, who is always there
-- everyone with work for this pilot, marked "has work" or "wants a word", however many they are
+- everyone with work for this pilot, marked "has work" or "wants a word", however many they are. The mark goes when the job is taken, or while it has to wait for another job to end; the person stays
 - everyone who wants news the pilot carries, or has news or a greeting for them
 - canon characters who are in town and have something new to say, but only while the cast, without the regular, is below three people
 
@@ -2014,7 +2018,7 @@ Job, success and failure are at most 160 characters each. A recommendation of at
 
 **No spoilers.** A card never names an enemy, or a ship or person who first appears after the opening step. Danger is shown by tags only.
 
-**Choice cards** show the option's text, the net credits, the ◇ or ◆ marker and what the answer does to standing: "+8 Centauri · −3 Narn", gains in green with a plus, losses in red. The numbers are what this pilot will get, after the floor and the ±100 limits (10.3) and after the run's earlier answers. An answer that moves no standing names at most one person who will remember it. Ha'Rin, Ves'Tara and Mara Venn, who keep a confidence track (10.6), are named as well as the standing. An answer that helps or reports a telepath also shows "Psi Corps attention up" or "down", and "The hidden road: trust +1" or "−1" (17.19). When this pilot's attention is already zero, an answer that lowers it says "Psi Corps attention down · no effect on you today". A permit that pays credits to somebody who already holds it (`orCredits`, 11.6) shows this pilot the one that applies: the permit, or the credits. An answer that gives a thing (`grant`, 11.6) names it: the outfits, or "Order for a ship, up to 7,200 cr. You keep the change". A pilot in a group is told who will carry the mission cargo ("Pickup carrier"); a pilot alone is not. A locked option shows its requirement. The card also says what the choice leads to, before it is made.
+**Choice cards** show the option's text, the net credits, the ◇ or ◆ marker and what the answer does to standing: "+8 Centauri · −3 Narn", gains in green with a plus, losses in red. The numbers are what this pilot will get, after the floor and the ±100 limits (10.3) and after the run's earlier answers. An answer that moves no standing names at most one person who will remember it. When one answer names somebody, every other answer of the scene that the same person will remember names them too. Ha'Rin, Ves'Tara and Mara Venn, who keep a confidence track (10.6), are named as well as the standing. An answer that helps or reports a telepath also shows "Psi Corps attention up" or "down", and "People who hide telepaths: trust +1" or "−1" (the hidden road, 17.19). When this pilot's attention is already zero, an answer that lowers it says "Psi Corps attention down · no effect on you today". A permit that pays credits to somebody who already holds it (`orCredits`, 11.6) shows this pilot the one that applies: the permit, or the credits. An answer that gives a thing (`grant`, 11.6) names it: the outfits, or "Order for a ship, up to 7,200 cr. You keep the change". A pilot in a group is told who will carry the mission cargo ("Pickup carrier"); a pilot alone is not. A locked option shows its requirement. The card also says what the choice leads to, before it is made.
 
 ### 11.3 Mission definition
 
@@ -2037,6 +2041,9 @@ A mission is data: a graph of steps ("nodes") with one start and the reserved en
 | `resources` | World data the mission reads and writes; conflicting runs are refused. A flag that the running mission can only set to the value it already has is no conflict. |
 | `completion`, `closingHails` | Where each ending pays out, and one optional radio line for success and for failure |
 | `side`, `sideHelp` | A navy whose ships help in the mission's fights |
+| `patrolPost {systemId, position}` | Where that system's standing patrols circle while a run of the mission is active, to keep them out of a staged scene (17.7) |
+| `reopens` | A run that was refused, left or failed does not close the offer; only a success does |
+| `quietReturn` | `true`: the flight home from this mission draws no chance attack (17.12 "Room for the story") |
 | `retired` | Never offered again; runs already saved can finish |
 
 **Requirements:** missions `completed` or `resolved`, `minYear` and `maxYear`, pilot rank, faction standing, a contact's trust, debt or flag, whether someone remembers the pilot well or badly, station access, Psi Corps attention, pull, compact, finished contracts for an issuer, contract level (`contractLevel`), or any condition (11.6) in `when`. A mission is *resolved* when it ends either way and *completed* only when it succeeds. Campaign missions require `resolved`, so failure never blocks the story.
@@ -2047,6 +2054,7 @@ A mission is data: a graph of steps ("nodes") with one start and the reserved en
 | --- | --- |
 | `title`, `text` | Heading and story text |
 | `instruction` | What the pilot does in this step, for the panel and the Journal: at most 90 characters, starts with a verb, says where. Every flown step has one |
+| `instructions` | 1 to 6 rows `{when, text}` for a step in which the order changes (hold fire, then fight, then stand by): the last row whose `when` holds is shown instead of `instruction` |
 | `objective` | What must be done (11.4) |
 | `onSuccess`, `onFailure` | Next node |
 | `failureBranches` | Conditional next nodes after a failure. A branch marked `turn` is a change of situation, not a failure: no failed step is recorded or shown. |
@@ -2055,26 +2063,34 @@ A mission is data: a graph of steps ("nodes") with one start and the reserved en
 | `choices` | 1 to 6 options. At least one has no condition. |
 | `enter` | Effects applied when the node starts |
 | `enterOnArrival` | Effects and clock start only when a member arrives in this system |
-| `timeout`, `clockFrom` | 1 to 1,800 s. Needs `onFailure`. The clock can start on arrival or from a named event. When that event is timed from lifting off, the clock stands still while the pilot is on the pad and says “starts when you lift off”. |
+| `alone` | With `enterOnArrival`: the step does not begin while a member is in the middle of another story mission's flight in that system. The panel names that mission, and the step begins at the next launch after it. A contract holds nothing up |
+| `timeout`, `clockFrom` | 1 to 1,800 s. Needs `onFailure`. The clock can start on arrival, on lifting off (`launch`) or from a named event. With `launch`, or when that event is timed from lifting off, the clock stands still while the pilot is on the pad and says “starts when you lift off”. |
 | `clockLabel` | Up to 24 characters that replace "Time left" before the countdown |
+| `clockLast` | 1 to 1,800 s. The countdown stays hidden until this many seconds are left; the limit runs as always. Needs a `timeout`, not with a grid |
+| `guard` | Up to 12 groups the step asks the pilots to keep safe, beyond those it guards by its own rules (17.10) |
+| `nameTags` | Up to 12 groups whose ships carry a name tag with their distance, whatever else is on screen: somebody the story points at |
+| `stay` | `{systemId, position, radius, label}`, radius 30 to 5,000 m, label up to 40 characters. The pilot's own place in a step without a place of its own: a marker stands on it and the panel says when the pilot drifts off. Nothing depends on it |
 | `clock` | `seconds` (1 to 1,800) and `label` (up to 24 characters). The countdown shown until that moment, in place of the step's own limit: the last jump, or the end of a hold. The moment may fall in a later step that names it too, so the shown time never jumps. Needs `timeout`. |
 | `timeoutImpact` | Up to 160 characters about what running out of time costs |
 | `stays` | Groups that remain in place while this step lasts, or any step before it that can lead here. Without it a group no later step names goes home as soon as its own step ends |
 | `failWhen` | A condition that fails the node |
 | `alert` | One urgent line, up to 240 characters, shown in the alert banner (11.7) |
-| `speaker`, `voices` | Who speaks, by radio or face to face. Up to 6 conditional voices, written so that a player hears at most 3. Of the voices that share a `slot` only the first whose condition holds is heard, so one line can have several versions: a slot counts as one voice, and a node holds up to 16 written lines in all. |
+| `alertWhen` | A condition (11.6): the `alert` is shown only while it holds |
+| `speaker`, `voices` | Who speaks: by radio, by message, face to face, or aboard the pilot's own ship. Up to 6 conditional voices, written so that a player hears at most 3. Of the voices that share a `slot` only the first whose condition holds is heard, so one line can have several versions: a slot counts as one voice, and a node holds up to 16 written lines in all. |
 | `hails`, `events` | Radio lines and timed events (11.6) |
 | `at` | The berth where the scene takes place |
 | `departLine` | Line shown on leaving, up to 320 characters |
-| `optional` | One optional objective, with a label and time limit. `navigateFirst` makes it the first waypoint. One about ships that an event brings in is shown, and can be lost, only from the moment they arrive. A ship it asks the pilot to disable cannot be destroyed by the hit that disables it. |
+| `optional` | One optional objective, with a label and time limit. `navigateFirst` makes it the first waypoint. With `quiet: true` as well it is only that waypoint: it is not on the checklist and not among the goals of the result. One about ships that an event brings in is shown, and can be lost, only from the moment they arrive. `after` names an event of the node: the objective opens when that event has fired, or as soon as one of its ships is out of the fight. One that never opened is not a missed goal. Its ships are marked as targets. A ship it asks the pilot to disable cannot be destroyed by the hit that disables it. |
 | `noRetry`, `requirePresence` | Turns off retry; requires a member to be there |
+| `keepsCargo` | A carrier who loses the ship in this step gets out with the mission cargo: it is aboard the next ship, and a notice says so |
 | `battle`, `designation`, `ward` | Fleet strength, target marking and strain limits (11.5) |
 | `lure` | The pilot is the bait for hostile groups (11.5) |
 | `counter` | A count shown in the flight checklist (11.5) |
 | `disguise` | Up to 32 characters. While the step lasts, the pilot's own hull display shows this name instead of the ship's. |
 | `music` | Calm, tension, battle, critical or silent |
-| `radio` | `clear`: the run's earlier lines leave the screen as the step begins, and route chatter, relayed maydays and captains' greetings wait until it ends. The step's own lines and the comms log are as usual. A passive wait shows only its title. |
+| `radio` | `clear`: the run's earlier lines leave the screen as the step begins, and route chatter, relayed maydays, captains' greetings and optional calls (11.7 "Calls wait for the mission") wait until it ends. The step's own lines and the comms log are as usual. A passive wait shows only its title. |
 | `lanes` | 1 to 4 jump lanes, each a pair of systems with no gate link between them. Members of the run can use them both ways while this node is current. |
+| `shake` | A quake: `after` 0–600 s, `seconds` 0.5–6 and `strength` 0.1–1. One rumble, and a shake that dies away: of the room for a pilot at a scene (at most 7 px), or, in a flown step, of the view of the members in flight in its `systemId`. In a scene the time counts from when the pilot has it open. It plays once. |
 | `sky` | A named mission sky (9.5, Bodies) shown to members in its system while this node is current |
 | `fallingFire` | Shots that fall from above around a place, below |
 | `distantBattle` | Flashes and beams far behind the real fight, below |
@@ -2086,7 +2102,7 @@ A mission is data: a graph of steps ("nodes") with one start and the reserved en
 
 **The story so far.** While a chapter is under way, the Journal's Campaign tab opens with its number and one short paragraph for each of its finished main missions, in the order played, a failed one marked "(failed)": the last three in sight, earlier ones folded away. Below it stands the running step's card, or, with nothing running, the story contacts that are waiting under "What comes next".
 
-**A kept page** has an id, a title (up to 80 characters), an optional header (up to 300) and 1 to 60 entries of up to 720 characters, 8,000 characters in all. An entry may have a condition, and at least one has none. When the step begins, each member present gets the entries that are true for them, in order. The text is stored with the pilot, so it reads the same for good, also after the mission. The docked scene shows the page under its text, and it scrolls. The Journal's Campaign tab keeps it under "Kept with you", newest first. A pilot keeps the last 4 pages and at most 16,000 characters; the oldest goes first.
+**A kept page** has an id, a title (up to 80 characters), an optional header (up to 300) and 1 to 60 entries of up to 720 characters, 8,000 characters in all. An entry may have a condition, and at least one has none. When the step begins, each member present gets the entries that are true for them, in order. The text is stored with the pilot, so it reads the same for good, also after the mission. The docked scene shows the page last, under its text and spoken lines, and it scrolls. The Journal's Campaign tab keeps it under "Kept with you", newest first. A pilot keeps the last 4 pages and at most 16,000 characters; the oldest goes first.
 
 **Choice fields:** text, consequence, next node, effects, `when`, requirement text (up to 300 characters), ◇ or ◆ pull, who remembers it, and an epilogue (up to 720 characters) or up to 4 conditional epilogues on a final choice. `record: false` marks an answer that only turns a page: it is left out of "What you chose" on the result screen. A fork is always listed.
 
@@ -2096,22 +2112,22 @@ A mission is data: a graph of steps ("nodes") with one start and the reserved en
 
 | Type | Main parameters | Done when | Fails when |
 | --- | --- | --- | --- |
-| `travel` | system, position, radius 10–2,500 m, `sameShip`, `patience` 30–600 s | A member in flight is inside the radius. With `sameShip` it must be the ship they had when the step began. With `patience` the step also ends once members have flown that long in its scene; time in a berth does not count. | With `sameShip`: every member online has lost that ship |
+| `travel` | system, position, radius 10–2,500 m, `sameShip`, `patience` 30–600 s, `place` (the marker’s name, also on the panel: “Fly to the marker · …”) | A member in flight is inside the radius. With `sameShip` it must be the ship they had when the step began; inside `any` it counts for each place that has it. With `patience` the step also ends once members have flown that long in its scene; time in a berth does not count. | With `sameShip`: every member online has lost that ship |
 | `dock` | system, port, `freshArrival`, `orLeave` | A member is docked there. With `freshArrival` they must have left first. With `orLeave`, no member is in flight in that system any more: each has docked at any of its berths or left it. A member who is charging a jump, disabled or waiting for a new ship still counts as in flight. The port is only where the marker leads. | — |
 | `destroy` | group | Every ship is destroyed. Ships that left do not block it. | A contract's leader, or more than half its ships, escape |
 | `disable` | group | Every ship is disabled and none destroyed | One is destroyed |
-| `down` | group | Every ship is destroyed or disabled | As `destroy` |
-| `board` | group | Every ship has been boarded and emptied | One is destroyed or leaves first |
-| `recover` | group, cargo | The boarding pilot takes the cargo. Reached only through `onDisabled`. | The cargo is lost |
+| `down` | group, `label`? (its line on the panel, up to 40 characters, where "Disable or destroy" is not what the pilot is to do) | Every ship is destroyed or disabled | As `destroy` |
+| `board` | group, `rescue` | Every ship has been boarded and emptied. With `rescue: true` the people aboard asked to be fetched (20.5) | One is destroyed or leaves first |
+| `recover` | group, cargo | The boarding pilot takes the cargo with Recover shipment (Shift+B), within 150 m at 12 m/s or less. The ship's tag says "Recover shipment". Reached only through `onDisabled`. | The cargo is lost |
 | `escort` | group, destination, radius, `minSurvivors` | Enough working ships reach the destination, after any planned stop, with a member in flight within 2.5 km | Survivors fall below the minimum |
 | `deliver` | cargo, system, port | The named carrier docks with it | The cargo is lost |
-| `smuggle` | as `deliver`, or a position and radius in place of the port (a step with `cover` and `until` may leave out both); plus detector group and radius 100–1,500 m; optional `scanSeconds` 2–30, `cover`, `until` and `listening` | As `deliver`, or the carrier is inside the radius, without being detected where that is required, and with the `until` condition true where one is set | Detected, where forbidden, or lost |
-| `supply` | commodity, quantity 1–100, port | One docked member holds the whole amount. It is consumed, from the pilot who accepted first, then in joining order. | — |
-| `scan` | group or position, radius, duration 2–90 s, top speed (default 25 m/s), `keeps` | A member stays in range and slow enough for the whole time. With `keeps`, an interrupted scan goes on from the seconds already held. | Every target is gone |
+| `smuggle` | as `deliver`, or a position and radius in place of the port (a step with `cover` and `until` may leave out both); plus detector group and radius 100–1,500 m; optional `scanSeconds` 1.5–30, `cover`, `until` and `listening` | As `deliver`, or the carrier is inside the radius, without being detected where that is required, and with the `until` condition true where one is set | Detected, where forbidden, or lost |
+| `supply` | commodity, quantity 1–100, port, `mined` (goods meant to be cut from rock), `soldOut` (with `mined`: the port's own trading post is out of the goods) | One docked member holds the whole amount. It is consumed, from the pilot who accepted first, then in joining order. | — |
+| `scan` | group or position, radius, duration 2–90 s, top speed (default 25 m/s), `keeps`, `task` {line, doing} | A member stays in range and slow enough for the whole time. With `keeps`, an interrupted scan goes on from the seconds already held. With `task`, the pilot holds beside the contact for work other than a scan, such as cutting somebody free: the rule is the same, the checklist shows `line` (up to 64 characters) and the flight display shows `doing` (up to 40) instead of the words about a scan. | Every target is gone |
 | `defend` | hostile groups, area, minimum damage, seconds, optional station grid | See below | The grid reaches 0 |
-| `wait` | 0–600 s, or until a condition, optionally inside an area; `noHold`, `maxSpeed` | Time passes or the condition holds. In an area the time counts only while a member is in it. With `noHold` the area is only a place to be: it has a marker and no meter, and the condition alone ends the step. If such a step counts ships as they leave, the marker goes to the first of them that is under way, and to the next when that one is through or lost. With `maxSpeed` (5–1,000 m/s) the time counts only below that speed. A marker at a place carries the name of a friendly mission ship that waits there, not under way (within 300 m, or the area if smaller), else the step’s title. | — |
+| `wait` | 0–600 s, or until a condition, optionally inside an area; `noHold`, `maxSpeed`; `place` (the marker’s name) with an area, `label` (what the time is for) without one, or what the pilot does meanwhile with `noHold` | Time passes or the condition holds. In an area the time counts only while a member is in it. With `noHold` the area is only a place to be: it has a marker and no meter, and the condition alone ends the step. Its `label` is then the line on the panel, which says “Stand by” once another text of `instructions` holds, and the panel does not say how far outside the area the pilot is. While an optional goal about ships is open, the marker is on its ship instead. If such a step counts ships as they leave, the marker goes to the first of them that is under way, and to the next when that one is through or lost. With `maxSpeed` (5–1,000 m/s) the time counts only below that speed. A marker at a place carries the name of a friendly mission ship that waits there, not under way (within 100 m, or the area if smaller; 300 m on a `travel` step), else the step’s `place`, else its title. | — |
 | `all`, `any` | Up to 16 objectives, nested up to 4 deep | All, or one | `all`: one fails. `any`: all fail. |
-| `choice` | — | An option is chosen | — |
+| `choice` | optional group: the ship the question is about, which carries the marker | An option is chosen | — |
 
 **Details**
 
@@ -2120,8 +2136,8 @@ A mission is data: a graph of steps ("nodes") with one start and the reserved en
 - *Board.* The line reads "Disable and board" the ship until every ship of the group is disabled, then "Board" it, with "to finish this step" when boarding is the whole step.
 - *Inspection of smuggled cargo.* Section 17.11 has the scan and the pursuit. With `pursueOnActivation` the patrol chases as soon as the step starts, at any distance; a number from 1 to 60 makes it chase that many seconds later. The gate autopilot does not steer round a patrol that is pursuing a scan. `inspectionResponse` is a line its crew says when a scan is complete or a pilot attacks them; the patrol then turns hostile to that pilot.
 - *Cover.* `cover {group, within, below, maxDrift}` names ships a small ship can hide against. The carrier is covered by a live ship of the group while it is within `within` metres of that ship's hull (30–1,500), under its keel if `below` is set, and moving within `maxDrift` m/s of it (5–200) if that is set. Section 17.11 says what cover does to a scan. While the `until` condition is false the mission marker is on the ship to hide under; afterwards it is on the way out and the cover readout is gone. `sweeps {at, seconds}` lists 1 to 6 times, in seconds of flight since the step began, at which the patrol flies the length of that ship with its search lights lit; a carrier in the open during a sweep is scanned as usual. The event trigger `covered {group}` fires when the carrier is first covered.
-- *Escort.* A ward waits until a member is within 2.5 km, then flies its route and radios its progress. At a planned stop it waits for its whole group. When the route goes through a gate, the group gathers there and crosses with the pilot. **An escort must need its pilot:** when a fight is planned, a pilot who stays beside the ward and never fires loses it, with at least 20 seconds of warning after contact. If the attackers are beaten, the ward arrives. Autopilot alone never wins an escort. A ward that arrives with no gate to cross never asks for a jump. While a group sent against it can still fight, or its second wave is still to come, the ward radios that it is in but still under attack, and it can still be lost. Once those groups are beaten it radios that it has arrived, and it is safe until the step ends or it leaves on another leg: nothing can damage it and no attacker picks it. If the pilot is more than 2.5 km away, it asks them to come within 2.5 km, because the step still needs them there.
-- *Defend an area.* Each hit on a listed enemy, or a shot that draws an attacker's fire, earns combat contribution while the pilot is inside the area (up to 2,500 m, or 6,000 m for a timed defence). The step is done once the enemies are stopped, the contribution is met and the time has passed. An optional `drawFireCredit` is the contribution for each shot drawn, and `drawFireCap` limits what drawing fire can earn, so that a pilot who never hits anything does not win. With one listed group each pilot's contribution and cap are counted separately. With a list of groups the crew fills one shared total.
+- *Escort.* A ward waits until a member is within 2.5 km, then flies its route and radios its progress. At a planned stop it waits for its whole group. When the route goes through a gate, the group gathers there and crosses with the pilot. **An escort must need its pilot:** when a fight is planned, a pilot who stays beside the ward and never fires loses it, with at least 20 seconds of warning after contact. If the attackers are beaten, the ward arrives. Autopilot alone never wins an escort. A ward that arrives with no gate to cross never asks for a jump. When a later step orders the ward on to another place, the end of its route is only a halt: it makes no arrival call, and its marker reads "Stopped" until its next order. While a group sent against it can still fight, or its second wave is still to come, the ward radios that it is in but still under attack, and it can still be lost. Once those groups are beaten it radios that it has arrived, and it is safe until the step ends or it leaves on another leg: nothing can damage it and no attacker picks it. If the pilot is more than 2.5 km away, it asks them to come within 2.5 km, because the step still needs them there.
+- *Defend an area.* Each hit on a listed enemy, or a shot that draws an attacker's fire, earns combat contribution while the pilot is inside the area (up to 2,500 m, or 6,000 m for a timed defence). Hits on the way to the step count too, from any distance and up to half of what it asks. That half is enough if every listed enemy is already stopped and no other can earn contribution. The step is done once the enemies are stopped, the contribution is met and the time has passed. An optional `drawFireCredit` is the contribution for each shot drawn, and `drawFireCap` limits what drawing fire can earn, so that a pilot who never hits anything does not win. With one listed group each pilot's contribution and cap are counted separately. With a list of groups the crew fills one shared total.
 - *Defend a station.* The station has an integrity pool that only assigned attackers reduce. A mission can make their hits count for more (`unopposed`, 1 to 3 times) until the crew has made its required combat contribution, so allies alone cannot save the station. Urgent hails come at 50% and 25%. The result locks at a named event, so late shots cannot undo a win. Defending it well can earn bonus credits.
 
 ### 11.5 Battles, marked targets and wards
@@ -2129,26 +2145,29 @@ A mission is data: a graph of steps ("nodes") with one start and the reserved en
 - **Battle strength.** A node can put up to 10 groups on each side. A side's strength is the sum of weight × remaining hull and shield, divided by the total weight of every ship it has had. Weights: capital ship 4, medium ship 2, fighter 1. A destroyed or disabled ship counts as 0 and stays in the total. A condition can fail the node when the allied side falls below a share, which the strength bar marks.
 - **Designation.** A pilot can mark an enemy for allied ships: lock for 1–30 s, the mark then lasts 5–120 s and multiplies allied damage to that ship by 1–3. The range is 200–6,000 m.
 - **Strain.** A ward that may not be harmed can still be overwhelmed. Hostile hits on it are deflected but added to its strain. A condition can fail the node at a chosen share of the limit.
-- **Standoff.** Ships about to act wait while a pilot is in the way. One ship at a time calls, in a set order that repeats, and a marker named after the ship (“In front of …”, or “Between … and …” when the pilot guards the target) shows where to be: 50–1,000 m from it on the straight line to its target, or beside the target when the pilot is guarding that. A meter starts at 100% and runs out in 5–600 s of nobody being within the marker's radius (50–1,000 m); while a pilot is there it stands still. A ship that can be calmed gives up after 1–60 s of that, which gives back 0–100 points, and the next one calls after a pause of 0–60 s. Each ship's line is heard the first time it calls. A step can name a place to be between calls: then the first call comes after the pause, and in each pause the meter gives back 0–20 points a second with a pilot at that place and runs out as usual with nobody there. A shot by a mission pilot can cost 1–100 points, at most once a second, and an effect can move the meter by up to 100 either way. The calling ship's guns can glow, brighter for 1–60 s and fading as it is calmed. A thin, faint, pulsing pointer of at most 100 m, and never more than a quarter of the way, shows whom they are aimed at. Any mission pilot counts, and all share one meter. At 0% the condition `standoff: broken` holds for the rest of the step. The meter fires no shot itself: the step says what happens. A condition can end the standoff early.
-- **Bait.** A `lure` names 1 to 4 hostile groups and a friendly prize group in the same system. A hunter goes for the pilots while one of them is in its sight: within `range` (500–10,000 m, 3,000 by default) and drawing attention. A pilot draws attention by flying at 30 m/s or more or by hitting a hunter, and stops drawing it after `still` seconds without either (3–60, 10 by default). A hunter that has had nobody in sight for `patience` seconds (1–60, 5 by default) attacks the prize instead, until a pilot comes back into its sight. With `replace`, a hunter shot down is made up `after` 1–120 s, at most `max` (1–24) times in the step, 2,700 m to one side of a pilot and then the other. A step can end once every hunter is down and none is still to come (`lureSpent`). Any pilot of the crew can hold them. The checklist reads "Stay where they can see you · 3 on you", or "Losing them: 2 heading for the gate. Get back in sight". The objective marker sits on the nearest hunter that has turned, or else on the nearest hunter.
+- **Standoff.** Ships about to act wait while a pilot is in the way. One ship at a time calls, in a set order that repeats, and a marker named after the ship (“In front of …”, or “Between … and …” when the pilot guards the target) shows where to be: 50–1,000 m from it on the straight line to its target, or beside the target when the pilot is guarding that. A meter starts at 100% and runs out in 5–600 s of nobody being within the marker's radius (50–1,000 m); while a pilot is there it stands still. A ship that can be calmed gives up after 1–60 s of that, which gives back 0–100 points, and the next one calls after a pause of 0–60 s. Each ship's line is heard the first time it calls. A step can name a place to be between calls: then the first call comes after the pause, and in each pause the meter gives back 0–20 points a second with a pilot at that place and runs out as usual with nobody there. Without such a place, the marker stays at the ship calmed last until the next one calls. A shot by a mission pilot can cost 1–100 points, at most once a second (shots fired before the step, and in its first 3 seconds, cost nothing), and an effect can move the meter by up to 100 either way. The calling ship's guns can glow, brighter for 1–60 s and fading as it is calmed. A thin, faint, pulsing pointer of at most 100 m, and never more than a quarter of the way, shows whom they are aimed at. Any mission pilot counts, and all share one meter. At 0% the condition `standoff: broken` holds for the rest of the step. The meter fires no shot itself: the step says what happens. A condition can end the standoff early.
+- **Bait.** A `lure` names 1 to 4 hostile groups and a friendly prize group in the same system. A hunter goes for the pilots while one of them is in its sight: within `range` (500–10,000 m, 3,000 by default) and drawing attention. A pilot draws attention by flying at 30 m/s or more or by hitting a hunter, and stops drawing it after `still` seconds without either (3–60, 10 by default). A hunter that has had nobody in sight for `patience` seconds (1–60, 5 by default) attacks the prize instead, until a pilot comes back into its sight. With `replace`, a hunter shot down is made up `after` 1–120 s, at most `max` (1–24) times in the step, 2,700 m to one side of a pilot and then the other. With `hideGate: true` the hunters must also be led to where a planet stands between each of them and the gate. `gateHidden` is true while that holds and none has turned, and the step’s own place is marked for the pilot unless a hunter has turned. A step can end once every hunter is down and none is still to come (`lureSpent`). Any pilot of the crew can hold them. The checklist reads "Stay where they can see you · 3 on you", or "Losing them: 2 heading for the gate. Get back in sight". With `hideGate` it reads "Lead them behind the planet · 3 on you" and, once they are there, "They cannot see the gate. Keep them behind the planet · 3 on you". The objective marker sits on the nearest hunter that has turned, or else on the nearest hunter.
 - **Shown count.** A `counter` has an id, a label and a total up to 100,000, and the checklist reads "Mage ships through the gate: 2 of 5". It can start `from` a value, move `to` another over a number of `seconds` while a condition holds, and add `each` for every ship of one or more groups that leaves. A later step that counts the same groups misses no ship that leaves between the two. When ships that would have added to the count are destroyed, the line says so: "Family ships away: 2 of 6 · 1 lost". The `count` effect adds or takes away. The value belongs to the mission: a later step with the same id goes on from it, and a step with `from` starts from that value again when it is retried. A step without `from` that counts only through the `count` effect goes back to the value it began with when it is retried; ships that have left stay counted. It stays between 0 and the total, and a mission keeps at most 8 counts.
-- **Crippling.** A story event can cripple a ship: it stops firing and manoeuvring, drifts, goes dark and burns, and shows a chosen hull level (15% by default). It can also only scar her: the beam and the burns show, and she keeps her helm, her guns and her hull.
+- **Crippling.** A story event can cripple a ship: it stops firing and manoeuvring, drifts, goes dark and burns, and shows a chosen hull level (15% by default). It can also only scar her: the beam and the burns show, and she keeps her helm, her guns and her hull. Or it can make a falling wreck of her: her shield, armour, engines and turrets are gone for good, all the strength she had is counted as hull and shown at the chosen level, and she still flies where the story sends her.
 
 ### 11.6 Events, effects and conditions
 
-**Events** run once each. An event has a trigger, up to 24 effects and, if wanted, a hail or a short camera moment of 3–8 s (an arrival shot up to 30 s, an impact up to 18 s).
+**Events** run once each. An event has a trigger, up to 24 effects and, if wanted, a hail or a short camera moment of 3–8 s (an arrival shot up to 30 s, a framed shot up to 20 s, an impact up to 18 s).
 
 | Trigger | Fires when |
 | --- | --- |
-| `elapsed` | 0–1,800 s after the node starts, after flying that long (`since: 'flight'`), or after holding the node's marked place that long (`since: 'hold'`, for a talk that stops while the pilot is away). Flying counts in a system that holds ships of the run, or in which the step has such a timed line or a `patience` |
+| `elapsed` | 0–1,800 s after the node starts, after flying that long (`since: 'flight'`), or after holding the node's marked place that long (`since: 'hold'`, for a talk that stops while the pilot is away). Any other trigger may take `since: 'flight'` too, and a call with a delay in a step entered from a berth must: its delay then never runs out at the berth. Flying counts in a system that holds ships of the run, or in which the step has such a timed line or a `patience` |
 | `range`, `proximity` | Two groups, a group and the gate, or a pilot and a group are close enough |
 | `hull`, `damaged` | A ship falls to a share of its health, or is hit |
 | `destroyed`, `disabled`, `down`, `departed` | A group is in that state. `down` with `losses` (1–8) fires once that many of its ships are destroyed or disabled |
 | `pressure` | A number of attackers is targeting a ward in range |
 | `gateArrival` | A ship comes through the gate |
 | `partOut` | A ship of the group has the named `part` (`engines`, `turrets` or `launchers`) shot out (7.1) |
-| `scanHeld` | The node's scan has been held for `seconds` in all |
+| `scanHeld` | A scan of the event's group has been held for `seconds` in all. Each scan objective of a node counts its own seconds. Where no scan of the node reads that group, any scan of the node counts |
+| `friendlyFire` | Pilots have kept firing on one mission ally of the group: her fire since the burst began, as a share of her full hull, armour and shield, is at least `fraction` (0.01 to 1), and it has gone on for 3 seconds or more. A pause of more than 6 seconds starts again. Guns count even on a ship that cannot be damaged; rams do not |
 | `posted` | A working ship of the group has held the post it was sent to (`post` or `maneuver`) for `seconds` (1–300). The clock starts when it arrives, stops while no pilot of the mission is online, and starts again if the ship is sent somewhere else |
+| `stopPassed` | A working ship of the group has left the stop on its route (`route.stop`) behind and flies the last leg |
+| `gateDeparture` | A ship of the group, whose route ends with `gateDeparture`, has begun its run into the gate, about 3 s before it is gone |
 | `designated`, `formationReady`, `fleetClear` | A target is marked, a formation is ready, or ships are clear of each other |
 
 | Event field | Meaning |
@@ -2156,11 +2175,21 @@ A mission is data: a graph of steps ("nodes") with one start and the reserved en
 | `trigger`, `after` | What starts it, and how many seconds later it plays |
 | `following`, `afterBeat` | Wait for another event, or for its camera moment to end |
 | `when`, `unless` | Plays only while a condition holds; never plays once the named event has fired |
-| `stage` | Group, distance 200–10,000 m and patience 1–120 s. The event waits for a pilot to come that near. It plays anyway when the patience runs out, so a pilot who does nothing cannot stall the mission. |
-| `hail`, `beat` | One radio line; one camera moment on a ship |
+| `stage` | Group, distance 200–10,000 m and patience 1–120 s. The event waits for a pilot to come that near. Without a distance it waits until a pilot is in flight anywhere in the group’s system, with a patience of 1–600 s. It plays anyway when the patience runs out, so a pilot who does nothing cannot stall the mission. With `since: 'flight'` the event waits while every member in that system is docked or without a ship, and the patience starts again when one of them flies. With no member in the system it runs on. |
+| `hail`, `beat` | One radio line; one camera moment on a ship, a group or a place (below) |
 | `fleetEncounter` | Starts a fleet clash from the occupation war (Section 17.13) at a position. If the system has no room for it, the event waits up to 20 s and then plays without the clash, its hail or its camera moment. |
 
 An event with no effects and no hail is only a marker that other events can follow.
+
+**Camera moments** (`beat`) have a `focus` group, `seconds`, and if wanted a `line`, a music `cue` (critical or triumph), a `sequence` name shared by the lines of one exchange, and a `camera`. Section 8.2 says how the pilot sees them ("Mission beats").
+
+- With no `camera` the view turns to the focus, or to a `position`.
+- `gate-arrival` watches a group come through the gate, on the `gateArrival` trigger. `impact` stays close to the victim of a scripted strike in the same event. With `shelter: true`, a member flying in the system of a camera moment takes no damage while it lasts, and ships outside the mission let go of them.
+- `frame` keeps its whole subject in the picture: every ship of `focus`, every ship of up to 4 more groups in `with` (24 ships in all), and a `position` with a `radius` of 10–5,000 m around it. One ship alone fills most of the picture, whatever happens to it. A place needs no `focus`; it names its `systemId` instead. A ship’s own jump point belongs to the picture, and so does the gate it is passing within 2.5 km. A ship that leaves or is lost keeps its place in it, so the camera is still there when the last one has gone.
+- `from` says where a framed shot is taken from: `behind` (the default: 27° above, a little to one side), `front`, `side`, `above`, or a direction [x, y, z] from the subject to the camera. It is measured from the way the ships point when the shot begins and does not change after that, so a turn is seen. A place is seen from the pilot’s side of it. If a planet is in the way, the camera takes the next free side.
+- The pilot’s own ship is not drawn in a framed shot, unless `withPilot` is true.
+- `label: true` writes the names of the focus ships beside them, up to 4 different names, for as long as the moment or its line lasts. A name that would lie under the radio box stands just below it.
+- While a shot has the camera, no captain introduces himself and no warning banner shows.
 
 **Ship effects**
 
@@ -2172,10 +2201,11 @@ An event with no effects and no hail is only a marker that other events can foll
 | `jumpOut` | group, optional groups leaving with it | The group jumps away |
 | `release` | 1–12 groups, `count`, `depart`, optional carrier to land on | Frees held groups to act, and turns a `hostileOnRelease` group hostile. A scanner let go this way is marked as a target, no longer as a ship to avoid. With `count` (1–64) only the next so many held ships of each group go. With `resume` it also lifts a cease-fire: the groups fight again. With `depart` the groups leave the mission and fly home. |
 | `retarget` | group, new target group, optional split attack, grace 0–60 s, longest wait for a pilot 1–300 s, up to 12 further targets, standoff 200–10,000 m | Sends attackers at another group. A group with further targets that has nobody left to fight flies slow circles where its last fight ended (radius five times its hull radius, 180–700 m; up to 45 m/s), unless it stands at a firing post |
-| `maneuver` | group, destination, speed 5–250 m/s, optional `within` 1–60 m, `facing`, `presses`, `blind` | Flies a group to a point with its guns held, then holds there. A ship has arrived within 60 m of the point, or `within` that many metres (a craft that has to touch a hull). With `facing` (a direction) it turns its nose that way over the last 250 m. With `presses` it still counts as an attacker: it is shown and marked as hostile, not as a ship that holds fire. With `blind` it steers round nothing on its way (a wreck nobody flies) |
+| `maneuver` | group, destination, speed 5–250 m/s, optional `within` 1–60 m, `facing`, `cuts` 5–300 s, `presses`, `blind` | Flies a group to a point with its guns held, then holds there. A ship has arrived within 60 m of the point, or `within` that many metres (a craft that has to touch a hull). With `facing` (a direction) it turns its nose that way over the last 250 m. With `cuts` (needs `facing`) it cuts into the hull it holds on to for that many seconds: a picture only, so give a `posted` trigger the same seconds. With `presses` it still counts as an attacker: it is shown and marked as hostile, not as a ship that holds fire. With `blind` it steers round nothing on its way (a wreck nobody flies) |
 | `reroute` | group, destination, optional speed, `abreast`, stop and tow | Gives a ward a new route. With `abreast` (20–500 m) the ships of the group fly side by side that far apart, in the order they already have across the way. `independent` sends them on without the pilot (true) or makes them the pilot’s ward (false) |
+| `unmask` | group | Ends the shroud of its ships for good, without a designation |
 | `ceaseFire` | 1–12 groups | The groups stop firing and hold where they are. Beams stop; shots already in flight carry on. |
-| `cripple` | group, optional attacker, shown hull (above 0, up to 1), `fatal` or `underway`; or `dark` alone | Cripples a group (11.5); `fatal` destroys its mortal ships; `underway` only scars them; `dark` is a crew that puts its own lights out and its guns down, with no damage shown ("Lights out · guns down") |
+| `cripple` | group, optional attacker, shown hull (above 0, up to 1), `fatal`, `underway` or `wreck`; or `dark` alone | Cripples a group (11.5); `fatal` destroys its mortal ships; `underway` only scars them, and with a shown hull lowers the hull of a mortal ship to that share while she flies and fights on; `wreck` makes falling wrecks of them; `dark` is a crew that puts its own lights out and its guns down, with no damage shown ("Lights out · guns down") |
 | `collect` | group; or no field, with a range trigger of at most 500 m | The group, or the triggering ship, is picked up: it leaves with no wreck, prize or kill. A group named here is aboard the pilot's own ship |
 
 **Staged attacks.** These are set pieces. Only `asteroidBlast` states its own damage.
@@ -2206,15 +2236,17 @@ An event with no effects and no hail is only a marker that other events can foll
 | `grant` | an order for a ship, or 1–8 outfits, below |
 | `road` | two systems with no gate link between them: a private road (9.3) |
 | `access`, `permit`, `breakCompact` | station zone, granted or withdrawn; `haven`, `vorlon` or `shadow`; no parameters |
-| `psiHeat` | −30 to 30, never 0, with a reason; `flat: true` on a raise counts it in full in any system (17.19) |
+| `psiHeat` | −30 to 30, never 0, with a reason; `flat: true` on a raise counts it in full in any system; `to` on a lowering is the most it may leave (17.19) |
 | `hailBurst` | system, 1–8 lines, spacing 0.5–5 s |
 | `stationLights` | port, a row of its lights, `on` (with a colour), `off`, `sweep` or `flash`, below |
 
-`grant` gives a thing instead of credits. It has one of two parts. `order` is an order for a ship (12.3): a list of hulls, a top value and optionally `change`. `outfits` is 1 to 8 outfits, each with its grade, Unique at most. Each item goes into the pilot's ship locker, or, when the locker has no room for it, waits with the rewards to collect at Babylon 5. The result screen lists the items.
+`grant` gives a thing instead of credits. It has one of two parts. `order` is an order for a ship (12.3): a list of hulls, a top value and optionally `change`. `outfits` is 1 to 8 outfits, each with its grade, Unique at most. A row may add `ifOwned`, a list of 1 to 6 other outfits: a pilot who already owns the row's prize (that grade or better, fitted or stored) gets the first of the list, in the same grade, that the pilot lacks and that no other row of the grant names; a pilot who owns them all gets the row's own prize. Each pilot's own equipment counts, and it is read when the prize is handed over. Each item goes into the pilot's ship locker, or, when the locker has no room for it, waits with the rewards to collect at Babylon 5. The result screen lists the items.
 
 `permit` may have `orCredits` (1–10,000): a pilot who already holds that permit gets the credits instead, at settlement.
 
 **Station lights.** `stationLights` switches a row of windows or a lamp on a port. `content/systems/station-lights.json` lists the rows and where they are: on Babylon 5 thirty windows and a lamp at an outer lock on the aft hull, on the Zagros VII Shuttle Head twelve hotel windows and a lamp at the end of a long arm. Only the crew of the mission sees them, in that system, until they are switched again or the mission ends.
+
+**Work lights.** The same file gives an orbital port the lights it always burns, for every pilot; no mission switches them. Positions are metres from the port's marker along the system's axes. `floods` (at most 8 a port: `at`, `mount`, `reach` 10–200 m, `color`, `strength` 0.1–4) are lamps on arms that light the station's plating: full at the lamp, nothing at `reach`, and only where the plating faces the lamp. They are a term in the station's own materials, not scene lights. `markers` (`from`, `to`, `count`, `color`; at most 60 lamps a port) are lines of small lamps that light nothing. `piers` (`from`, `to`, `width` 2–20 m; at most 4) are bare footways for the lamps to stand on. Cutter Anchorage, Freehold and Vega Drillworks have white floods on the side of the gate, Ventari and Narn Relief Anchorage warm ones. The Zagros VII Shuttle Head has white floods and a 146 m pier with amber lamps along both edges and red ones at its end; the white signal lamp of the mission stands there.
 - `on`: lit in `warm`, `white`, `amber`, `green`, `red` or `blue`. Without a colour it keeps the last one.
 - `off`: dark.
 - `sweep` (windows only): a white flash runs along the row in `seconds` (1–20, default 4). Each window goes black 0.9 seconds after its flash, and the row stays dark.
@@ -2263,7 +2295,8 @@ A spawn has a group name, a system, a position in metres and 1 to 8 ships in tot
 | `slot` | The guards' fixed place beside the group they guard: metres east, up and north of it, up to 2,500 each way. A wing spreads out from that place. Needs `defendGroup`. | places in a ring around it |
 | `defendFightersOnly` | It guards against fighters only | all attackers |
 | `defendRadius` | It engages only enemies this near the guarded group, 100–10,000 m | no limit |
-| `afterTargets` | `circle`: once every ship of its `attackGroup` is disabled or destroyed, and nobody is attacking the group it guards, it flies slow circles (180 m, 45 m/s) round the first of them. Friendly fighting groups with no route. | it goes back to flying with the pilot or its ward |
+| `afterTargets` | `circle`: once every ship of its `attackGroup` is disabled or destroyed, and nobody is attacking the group it guards, it flies slow circles (180 m, 45 m/s) round the first of them. `stay`: the same, and it also circles (420 m) a ship it has worn down to 35% of its full health and leaves to the pilot. Friendly fighting groups with no route. | it goes back to flying with the pilot or its ward |
+| `closesIn` | With `afterTargets`: the circles start `from` metres out (100–3,000) and tighten evenly to `to` metres (60 or more) over `seconds` (1–600) | circles of 180 m |
 | `follow` | Friendly group that flies with the pilot | off |
 | `hold` | Stands still and takes no target until a `release` ("held until released"). It still flies to its `post`. | off |
 | `hostileOnRelease` | A held hostile group that counts as friendly until released. `protected` also makes it invulnerable and unboardable until then, and is for ordinary warships only. | hostile from the start |
@@ -2271,13 +2304,17 @@ A spawn has a group name, a system, a position in metres and 1 to 8 ships in tot
 | `post`, `postYaw` | Firing position a hostile group flies to at 90 m/s times the ship speed scale (1.25), then holds as if anchored ("holds post"); the heading it turns to on the way, −π to π | none; it faces where it flies |
 | `route` | Where it travels (below) | stays in place |
 | `formation` | `line` is line abreast. `loose`, `screen` and `convoy` all start as a wedge behind the leader. | wedge |
+| `near` | `{group, offset}`: they appear at `offset` from where the first ship of `group` is at that moment, not at `position`, which is used when that ship is gone. Not with an `arrival`, a carrier or a route. | `position` |
+| `faces` | The point the ships look at when they appear. | the direction every spawn has |
 | `arrival` | `vortex` (its own jump point), `gate`, `auto` (own jump point if the hull has a drive, otherwise the gate), or `shared` | already there |
 | `sharedPoint` | The earlier group whose jump point a `shared` arrival comes through | none |
 | `carrierGroup` | Starts aboard this one-ship group ("launched from") and takes off from it. Same side and system, within its fighter complement (Section 17.9). | none |
-| `returnPortId` | Friendly group docks here when its part is over ("returns to") | leaves by jump point or gate |
+| `returnPortId` | Friendly group docks here when its part is over ("returns to"); a berth on the ground it flies straight in to from 600 m | leaves by jump point or gate |
+| `onward` | `name` and `position` of the place a friendly group was on its way to: it flies on there when its part is over, and is gone ("flies on to"). Not with `returnPortId`. | leaves by jump point or gate |
 | `chance` | Probability 0–1 that the group exists, rolled once from the run's id | 1 |
 | `when` | Friendly group that exists only if the condition holds as it spawns ("only if") | always |
 | `background` | Scenery with no protect marker ("background traffic") | off |
+| `unopposed` | Hostile group with nobody aboard to resist, because the ships are empty or the crew has surrendered. Once stopped, a boarding always succeeds (20.5) | off |
 
 *Each ship*
 
@@ -2286,7 +2323,7 @@ A spawn has a group name, a system, a position in metres and 1 to 8 ships in tot
 | `hullId`, `count` | Hull and number of ships | count 1 |
 | `name` | Shown name | the hull's name |
 | `role` | Three roles matter to the engine. `attacker`: scales with the contract level and may break off. `support`: with no other orders it helps its side in a step with `battle`. `set-piece`: canon scenery, unmarked, must be invulnerable. Others, such as `convoy`, `freighter`, `derelict`, `survey-contact`, `passenger-ferry` and `customs-checkpoint`, only describe the ship. | none |
-| `faction` | Side shown and used for standing | outlaw if hostile, civilian if friendly |
+| `faction` | Side shown and used for standing | `unknown` for a hull of a people nobody can name (the three hulls of the fleet in 5.0 and the dark ship), else outlaw if hostile, civilian if friendly |
 | `tier` | Crew tier (Section 17.2) | standard |
 | `tierShift` | Moves a scaled contract's level up or down for this group | 0 |
 | `solo` | In a scaled contract: one ship instead of a pack, as heavy as the level's threat allows. It never turns for the gate. | off |
@@ -2299,18 +2336,23 @@ A spawn has a group name, a system, a position in metres and 1 to 8 ships in tot
 | `boardingRetry` | A failed boarding throws the team out with no cargo loss and no scuttling charges, any number of times (20.5) | off |
 | `scriptedHullFloor` | At this share of hull the ship is crippled (11.5), loses its marker and takes no more damage. Needs `canDisable: false`. A friendly ward may combine it with `friendGuard`. | none |
 | `withdrawAt` | Hostile ship that cannot be taken below this share of hull, armour and shield together. There it stops firing and leaves by its own jump point. Not a kill. | none |
-| `jumpOutAt` | Hostile ship that tries to leave by its own jump point at this share. It can still be destroyed on the way. | none |
+| `jumpOutAt` | Hostile ship that tries to leave by its own jump point at this share. It can still be destroyed on the way. While a step that is to come, or is running, asks a pilot for a share of the damage on its group (`defend` with `minDamage`), other ships' fire cannot take it below this share and it stays, until a pilot has done that much. | none |
 | `fleeAt` | Hostile ship that runs for the jumpgate below this share of hull, or leaves by its own jump point if it has one. It can still be destroyed or disabled on the way. If it gets away, objectives to destroy its group count it as dealt with; it is not a kill. | none |
 | `flightStyle` | How a fighter flies: a style from 17.3. | its faction's |
-| `shrouded` | Hostile ship shown as "Unresolved contact" and drawn as a faint, shimmering grey silhouette with no lights or drive glow. Shots pass through it and no ship targets it until a pilot's designation (11.5) unmasks it. That lock takes 1.5 times as long (a step may set 1–5). | off |
+| `shrouded` | Hostile ship shown as "Unresolved contact" and drawn as a faint, shimmering grey silhouette with no lights or drive glow. Shots pass through it and no ship targets it until a pilot's designation (11.5) unmasks it. That lock takes 1.5 times as long (a step may set 1–5). While such a ship is there and the step has no objective about it, the checklist shows "Optional: uncover the unresolved contact", ticked for good once a pilot has. | off |
 | `killableBy` | `station`: only a station's batteries can hurt it. `story`: only the mission's own events can. It cannot be boarded. | anyone |
 | `friendGuard` | Shots from pilots and friendly mission ships do not hurt it | off |
 | `noQuarter` | Friendly ship with an `attackGroup` that shoots to destroy. When a ship wanted alive falls to the disabling line, it breaks up if such ships did more than half the damage to its armour and hull, and is disabled otherwise. They keep firing below the 35% at which other support ships hold back. | off |
-| `unlit` | A held ship that shows no lights until its group is released; a release with `unlit` leaves them out. Looks only. | off |
+| `unlit` | A held ship that shows no lights until its group is released; a release with `unlit` leaves them out. Its windows are dark glass, and its drive flames burn at 13% with no point of light far off. Looks only. | off |
 | `silent` | The ship never speaks to a pilot who hits or bumps it. | off |
+| `watches` | While the ship is held, or stands after a `maneuver` or a cease-fire, it turns at its own rate to keep its bow on the nearest pilot in flight within 2,500 m. Looks only. | off |
+| `noBoarding` | Once it is stopped the ship is a plain wreck: no boarding is offered. Not with `takeAlive` or `boardingRetry`. | off |
 | `partsRecover` | Seconds (5–300) that a part shot out stays silent before it works again (7.1). It also lets hits silence the parts of an `invulnerable` or `killableBy` ship, which otherwise stays untouched. Cruiser and capital hulls only; not with `disabled` or `friendGuard`. | parts stay out, and a protected ship's cannot be hurt |
 | `sectorGuard` | Hostile ship that only pilots, and allies ordered to attack its group, can hurt | off |
-| `markGuard` | Hostile ship that only pilots can hurt, until a pilot's designation (11.5) is on it. While the mark lasts, everyone's fire counts. Not with `sectorGuard`. | off |
+| `markGuard` | Hostile ship that only pilots can hurt, until a pilot's designation (11.5) is on it. While the mark lasts, everyone's fire counts. A ward's escorts leave it alone until it is marked. Not with `sectorGuard`. | off |
+| `takeAlive` | Hostile ship that the mission would rather have alive. The hit that disables it cannot destroy it, and it takes no damage for 3 seconds after that. A ship that an objective asks the pilot to disable, board or recover from always has this. | off |
+
+**Scenery hulls.** `cargo-crate` is a freight crate and `shadow-wreck` a torn piece of a Shadow vessel. Three hulls are torn pieces of an Earth ship, in Earthforce One’s own plating, burnt black inside, with bare frames standing out and embers glowing along the tears: `earth-wreck-disc` (a wedge of a disc’s rim with dead windows, 65 m wide), `earth-wreck-hull` (a length of round hull, open along the top, 61 m long) and `earth-wreck-engine` (the stub of a tank with its engine, 64 m long). None of them has a drive, a crew or guns, and none can be taken as a prize. They are solid. A held piece does not turn.
 
 `withdrawAt`, `jumpOutAt`, `fleeAt` and `scriptedHullFloor` are above 0 and below 1. A ship has one at most, and none of them fits an invulnerable, disabled or `killableBy` ship.
 
@@ -2321,7 +2363,7 @@ A spawn has a group name, a system, a position in metres and 1 to 8 ships in tot
 | `destination` | Point it flies to | required |
 | `speed` | 5–200 m/s, times the ship speed scale | the hull's own speed; a group flies at its slowest ship's |
 | `stop` | One halt on the way, for escorted wards: position, seconds, name and a hail of up to 300 characters. 0 seconds is a waypoint. Up to 120 s. With `threat` (1 to 8 groups) up to 900 s, and it ends as soon as those groups are beaten. `passed` (up to 300 characters) is what the ward says when it goes on, in place of its stock line. | none |
-| `tow` | The ship has no drive. It flies its route only while a pilot of the mission is within `distance` (100–1,500 m; the line holds to 1.15 times that), and otherwise slows and lies still. A line between the two ships shows who pulls it. When that pilot leaves, another pilot in reach takes over. `taken` and `lost` (up to 300 characters) are the ship's words when a pilot takes it and lets it go. The objective line says how near to fly, also in a step that only waits. A `reroute` without a tow gives the ship its drive back. | its own drive |
+| `tow` | The ship has no drive. It flies its route only while a pilot of the mission is within `distance` (100–1,500 m; the line holds to 1.15 times that), and otherwise slows and lies still. A line between the two ships shows who pulls it. When that pilot leaves, another pilot in reach takes over. `taken` and `lost` (up to 300 characters) are the ship's words when a pilot takes it and lets it go. The words about letting go wait until those about taking it have had their reading time, counted from when the calls before them have had their turn in the hail box (6 s at most each), and are dropped if a pilot has taken the ship again by then. The objective line says how near to fly, also in a step that only waits. While the ship is on the line it gives her speed and the distance to keep; past 70% of the distance it warns that the pilot is losing her and how far the line holds; for 15 s after a loss it says why (how far away the pilot was, or that the towing ship left). A `reroute` without a tow gives the ship its drive back. | its own drive |
 | `silent` | The ward does not speak its stock lines about waiting, danger and arrival; the scene's own lines do ("without its stock lines"). Not with `independent`. | speaks them |
 | `independent` | Travels without waiting for a pilot ("on its own") | waits for its escort |
 | `gateDeparture` | Leaves through the gate ("leaves by the gate"). Needs `independent`. | stays at the destination |
@@ -2344,15 +2386,20 @@ A spawn has a group name, a system, a position in metres and 1 to 8 ships in tot
 | `eventFired`, `optionalComplete` | an event of this mission; `true` for the node's own optional objective, or the id of an optional objective that an earlier step completed |
 | `completed`, `resolved` | a mission |
 | `cargoDetected` | a cargo lot a patrol has scanned |
-| `groupDamaged`, `groupDisabled`, `groupDestroyed`, `groupDown`, `groupDeparted` | a group |
+| `cargoLost` | a cargo lot that went down with its carrier’s ship |
+| `groupDamaged`, `groupDisabled`, `groupDestroyed`, `groupDown`, `groupDeparted` | a group. A bump that costs a ship only shield or armor does not count as damage |
+| `shipDisabled` {group, ship} | one ship of a group, numbered from 1 in the order its spawn lists them: it is stopped and not destroyed |
 | `groupArrived` | a group: a working ship of it has reached the end of its route in this step |
 | `gridDown` | `true`: the station grid this step defends has reached 0 |
 | `visited` | a step this run has already entered |
+| `hailed` | the id of a hail that a member has heard, or of an event with a line that has fired, in any step of this run |
+| `flies` | a hull: the pilot who last answered for the crew was in such a ship when the step began |
 | `groupExited` | group, way out (dock, carrier, gate or jump), where, minimum ships |
 | `groupTargets` | one group is attacking another |
 | `battleBelow` | side and share of strength (11.5) |
 | `counter` | a counter's id and the least value it must have (11.5) |
 | `lured` | true while no hunter of the step's `lure` has turned on the prize |
+| `gateHidden` | true while none has turned and a planet hides the gate from every hunter of the step's `lure`, which sets `hideGate` |
 | `lureSpent` | true once every hunter of the step's `lure` is destroyed or disabled and none is still to be made up |
 | `wardStrained` | group and share of the strain limit, 1 by default |
 | `standoff` | `broken`: the meter of this step's standoff has run out (11.5). Or `calmed`, 1–99: that many calling ships have been calmed |
@@ -2370,7 +2417,7 @@ A spawn has a group name, a system, a position in metres and 1 to 8 ships in tot
 
 Factions in standing and reputation are Earth, Narn, Centauri, Minbari, Drazi, civilian and Ranger.
 
-**Hails.** A hail is at most 300 characters, is delivered once, stays on screen for 20 seconds and is kept in the comms log. Only members flying in that system receive it, and at most 8 wait in line. A presence hail also reaches a member on a hyperspace lane as the ship passes that system. A proximity hail plays once a member is within a distance of 50 to 10,000 m of a living ship of a group, or of a place given as a point. Two hail triggers belong to a smuggling step (17.11): `scanning` fires when a scan by the named group passes a chosen share, and `covered` when the carrier first comes under cover of the named group. A `port` hail fires when a member flies within 200 to 10,000 m of a named port; with `clearOf` it waits until no ship of the step's detector group is near enough to notice that member.
+**Hails.** A hail is at most 300 characters, is delivered once, stays on screen for 20 seconds and is kept in the comms log. Only members flying in that system receive it, and at most 8 wait in line. The hail of a timed event can be marked `anywhere`: it goes to the members in flight in whichever system they are, and waits while all of them are docked or in a jump. A presence hail also reaches a member on a hyperspace lane as the ship passes that system. A proximity hail plays once a member is within a distance of 50 to 10,000 m of a living ship of a group, or of a place given as a point. Two hail triggers belong to a smuggling step (17.11): `scanning` fires when a scan by the named group passes a chosen share, and `covered` when the carrier first comes under cover of the named group. A `port` hail fires when a member flies within 200 to 10,000 m of a named port; with `clearOf` it waits until no ship of the step's detector group is near enough to notice that member and none is chasing them. When a member lands, the lines of steps that are over end for them; the comms log keeps them. A scanner that turns to pursue a carrier calls "heave to" once, unless it has spoken in the last 10 seconds. A hail with a `speakerGroup` is spoken by a living ship of that group. When the last of them is destroyed, the hail ends, also while it waits in line; one that has left may still be heard. Hails marked `inTurn` are said one after the other: each is taken down when its trigger comes true and is spoken once the line before it has had its reading time (0.4 s a word, at least 4 s), also in a later step. The predicate `{heardOut:true}` is true once none is waiting and the last has been read; a step can wait for it.
 
 ### 11.7 How a mission runs
 
@@ -2387,7 +2434,7 @@ Factions in standing and reputation are Earth, Narn, Centauri, Minbari, Drazi, c
 
 1. No members left: the mission fails. No member online: it pauses. Its clock, objectives and events stop, and its ships wait, though a ship that is attacked still defends itself.
 2. A compact scene closes, with no result, when nobody is at its berth.
-3. If the step starts on arrival and nobody has arrived, play its hails and stop here. On arrival, apply its `enter` effects and start its clock.
+3. If the step has `alone` and another flight is in the way, stop here. If the step starts on arrival and nobody has arrived, play its hails and stop here. On arrival, apply its `enter` effects and start its clock.
 4. Release second waves that are due.
 5. Record hits for the scores, and which system each member is in.
 6. Send home every group that neither this step nor any step it can lead to names. A step that needs ships only to be there, because they speak or have work to do, lists them in `stays`.
@@ -2408,21 +2455,32 @@ After all missions, update which ships are protected from passing traffic (next 
 
 **Room for the story.** Passing traffic never picks a fight with the ships of a story mission's current or previous step. Pilots get the same protection only while a choice is open on the radio in flight. While a mission's working ships are in the system of its *current* objective, no random encounter, interception or faction clash starts there. The same holds while a planned fleet clash is about to start. A radio scene or a pause counts as being where the step before it was. Flying through another system, having a later destination there, or leaving ships behind after a finished step does not quiet that system. Generated contracts quiet encounters in the same way, but their ships are not protected from passing traffic.
 
-**Scenes.** A choice plays at its own berth, or at the berth every path into it shares. Otherwise it plays by radio in flight. If an answer only ends the mission, it plays as a debrief at the giver's berth. A one-answer radio scene continues by itself.
+**Calls wait for the mission.** These rules read only the state of the pilot's own missions, and they apply to that pilot alone: another pilot in the same system hears everything as usual.
+- *In a fight.* A pilot's mission is in a fight while a hostile of one of their active runs is in their system, able to fight (not destroyed, disabled, in transit or withdrawing) and set on a pilot there or on a ship.
+- *After a fork.* For 60 seconds after a fork is answered in flight, on every run the pilot belongs to that holds that answer.
+- *Clear radio.* While the current step of the pilot's mission has `radio: clear` (11.3).
+- *Calls.* In a fight, after a fork or with a clear radio the pilot is offered no optional call (17.12), and hears no distress broadcast, relayed Mayday or customs convoy notice. A call the pilot has taken up (answered, assisted, advanced or owed a share) is never held. A call still on the air afterwards is heard then, except one the pilot had already heard for 8 seconds or more before the interruption: it is not broadcast to them again, though they can still hail the ship.
+- *Battle reports.* Reports of a battle (its radio opening, its chatter and, in the pilot's own system, its row in the battle reports) also wait while the pilot has an active mission whose current objective is in that system. An unheard opening comes later if the fighting is still on. The report that a battle has ended waits only for a fight or a fork. A battle the pilot has fired in, and a battle written into a mission, are never held.
 
-**Finding the way.** The current step gives one navigation target: a position, a ship, a port or the next gate. A step that only waits points at a ship on a tow, or else at the first living ship its optional objective names. "Navigate to objective" plots it. Ward markers are green, targets are marked as targets, and ships that only set the scene have no marker.
+**The quiet way home.** A mission with `quietReturn` has its work behind it when its run ends, or when no step that can still follow holds a destroy, disable, down, defend, board, recover, escort, scan or smuggle objective or brings in hostiles, and no hostile of the run is still fighting in a member's system. From then on, each pilot of the run who is not docked gets 900 seconds of flying time in which nothing picks a new fight with them: no frontier or near-centre raid, no hyperspace ambush (when every pilot on the lane is covered), no warrant hunter, standing hunt, transfer interception or Psi Corps wing, and no frontier raider notices them. Ships already fighting a pilot carry on. Hunters are only delayed: their clocks do not run down meanwhile. A pilot's cover ends when they dock, when their ship is disabled, or when they hit a ship that was not already attacking them (ships of this mission and ships attacking a fellow member of the run do not count). Time spent disconnected does not count.
+
+**Scenes.** A choice plays at its own berth, or at the berth every path into it shares. Otherwise it plays by radio in flight. If an answer only ends the mission, it plays as a debrief at the giver's berth. A one-answer radio scene continues by itself; what its narrator and its people say is then heard as hails.
+
+**Finding the way.** The current step gives one navigation target: a position, a ship, a port or the next gate. A step that only waits points at a ship on a tow, or else at the first living ship its optional objective names. "Navigate to objective" plots it. When a step can also be finished in another system, the HUD marks the gate there as well, also beside a ship to fight, and an order that is fulfilled on coming out of a gate reads "Jump to" and the objective’s `place`, or else the system's name. A scene that waits at a berth is announced by who is there: the step's speaker, or else the giver if the scene's words name them, or else the first person who talks in it. Someone who is only heard has sent a message ("A message from Elric is waiting"), and a passenger is aboard ("Shaal is aboard"). A supply step whose goods come out of rock (ore, or `mined`) leads to an asteroid that holds them, named "Ore asteroid" or "Tungsten-bearing asteroid", while the pilot is in the order's system without enough aboard, and to the port after that. The marker stands two fifths of the cutter's reach (46 m) short of the rock's surface, on the side of the system's centre, so a pilot who stops at it can cut. When nobody is there it reads "A scene is waiting for your answer". Every scene after a flight has somebody in it, unless the pilot is meant to be alone. Ward markers are green, targets are marked as targets, and ships that only set the scene have no marker.
+
+**Steps that only wait.** The place an optional objective names is marked too, until it is done or lost. When only a wait is left and it has no place, there is no marker at all: neither a target that is already down nor the nearest port takes its place.
 
 **The alert banner** sits at the top of the Operations card in flight, above the port page when docked, and at the top of an open dialog. It shows the tracked mission's `alert`. When the Operations card is out of sight (docked, or behind a dialog) it also shows the time left, and a tracked mission without an `alert` shows its current step there if the step is timed or if someone waits at another berth. Other joined missions with an `alert` or a running clock take one line: "Also:", the title with the shortest clock, its time left, and how many more are in the Journal. In that mission's last minute the line includes its `alert`. If no mission is tracked, the most urgent `alert` shows in full. The Journal lists each joined mission's `alert`.
 
 **The job sentence.** The Journal shows the offer's job under the tracked mission until the first step that is not a choice or a wait ends. After that only the current step is shown.
 
-**Mission cargo.** A lot belongs to the pilot who picked it up. Any member at the pickup berth with room can take it, and the card names the carrier. If nobody there has room, the step waits and the Journal and HUD say why: "Cargo hold full. Collecting … needs 2 free hold units." If no member is at the berth, the step fails after 600 seconds: "No pilot on this mission was at the pickup berth." If the carrier goes offline, delivery waits for them. Losing the ship loses the cargo. Mission cargo cannot be jettisoned, so it never becomes a cache. It leaves the hold when it is delivered or lost with the ship, or when the mission ends.
+**Mission cargo.** A lot belongs to the pilot who picked it up. Any member at the pickup berth with room can take it, and the card names the carrier. If nobody there has room, the step waits and the Journal and HUD say why: "Cargo hold full. Collecting … needs 2 free hold units." If no member is at the berth, the step fails after 600 seconds: "No pilot on this mission was at the pickup berth." If the carrier goes offline, delivery waits for them. Losing the ship loses the cargo, except in a step with `keepsCargo`. Mission cargo cannot be jettisoned, so it never becomes a cache. It leaves the hold when it is delivered or lost with the ship, or when the mission ends.
 
 **Quest guide.** The Journal has a "Quest guide" button. It first shows general help on accepting, cargo, combat and patrons. "Reveal story spoilers" opens every mission's steps, branches, requirements and rewards, with a search box and an arc filter. Reopening the guide hides the spoilers again. The guide is read-only and is generated from the mission files.
 
 **Breaking off.** In a generated contract, a hostile ship below 25% hull turns and runs for the gate. A `solo` ship and a captain who can become a rival (11.10) don't: they fight on.
 
-**Failing and trying again.** A failed step shows a short reason, such as "Time expired before you could scan the buoy." If the story went on, the pilot may choose "Try again". The step restarts with fresh ships and clocks: its own spawns come again, a ward from an earlier step is repaired if it is still working, a ship from an earlier step that decides whether this one is lost (it was destroyed, it got away, or the pilot had to escort or disable it) comes back as it was when the step began, and attackers are sent at their target again with their full grace. Retry is not offered in contracts, when the step turned it off, or when its battle can no longer be won.
+**Failing and trying again.** A failed step shows a short reason, such as "Time expired before you could scan the buoy." If the story went on, the pilot may choose "Try again" in the Journal; the flight panel says so from the moment of defeat. The step restarts with fresh ships and clocks: its own spawns come again, a ward from an earlier step is repaired if it is still working, a ship from an earlier step that decides whether this one is lost (it was destroyed, it got away, or the pilot had to escort or disable it) comes back as it was when the step began, ships that the aftermath sent on their way come back as they were at the failure, and attackers are sent at their target again with their full grace. Mission cargo that went down with a ship is back aboard, and a scan made in the failed step is forgotten. Retry is not offered in contracts, when the step turned it off, or when its battle can no longer be won.
 
 **Ending**
 
@@ -2463,7 +2521,7 @@ Word never gives pull and never changes canon. Finding every part of a thread ch
 
 **Two stories.** Some pieces contradict each other. A pilot holding both can fly to the named system and stay within 1,500 m of its gate for 5 seconds. The gate recorder says what really happened. Both stories are then settled, and the true one is marked.
 
-**Follow-up.** Contacts react to what the pilot did, in 227 short reactions. The newest one that fits replaces their usual greeting. Someone whose mission the pilot is flying doesn’t give the usual greeting again. Some story choices gain a third answer when the pilot heard the right news first.
+**Follow-up.** Contacts react to what the pilot did, in 227 short reactions. The newest one that fits replaces their usual greeting. One that comes up while the pilot is talking to them, for example because he has just taken their job, is said at once, unless they are answering a question he has just asked. While somebody has a job to offer, the news waits until the pilot has answered. Someone whose mission the pilot is flying doesn’t give the usual greeting again. Some story choices gain a third answer when the pilot heard the right news first.
 
 **Cases.** A case is one question that several regulars each know a part of. The pilot works out the answer, commits to it and can be wrong. The cases are the files listed in `content/systems/word/cases/index.mjs`.
 
@@ -2716,7 +2774,7 @@ Failure does the opposite. Favours and observation change nothing. The result sc
 | 4.1 Falling Toward Apotheosis | Babylon 5, Sheridan | Covers the evacuation of a Narn cooperative world that the Vorlons mean to burn |
 | 4.2 Into the Fire | Mokafa, Ves'Tara | Defends Sheridan's flagship at Coriana, where both ancient powers are sent away |
 | 4.3 No Surrender, No Retreat | Babylon 5, Ivanova | Flies rear screen at blockaded Proxima until the wing has broken the loyalist fighters and the destroyers surrender, then escorts a rescue cutter |
-| 4.4 Between the Darkness and the Light | Babylon 5, Ivanova | Marks destroyers for the fleet, then covers Ivanova's flagship on its way out |
+| 4.4 Between the Darkness and the Light | Babylon 5, Ivanova | Marks destroyers for the fleet, then covers Ivanova's flagship on its way out and holds beside a disabled destroyer while a boarding team cuts a woman out of it |
 | 4.5 Endgame | Babylon 5, Delenn | Flies with Sheridan's fleet to Mars and on to Earth |
 | 5.0 The Cheap Seats | Babylon 5, Mara Venn | Flies close against Babylon 5's hull while an unnamed fleet probes it: stops a scout, knocks boarding craft off, bends a falling wreck away from a row of windows, runs down the last three ships, and decides whether to board the last one. Two maintenance men talk on an open handset. Offered in 2261 only |
 | 5.1 A Tragedy of Telepaths | Babylon 5, Mara Venn | Brings a crate of food, with a stowaway in it, to telepaths who have sealed themselves in, waits outside their lock on the night Byron dies, and decides about the one who comes out without papers |
@@ -2740,14 +2798,14 @@ Failure does the opposite. Favours and observation change nothing. The result sc
 | The Long Night | Mokafa, Ha'Rin | Takes banned medicine to occupied Narn |
 | A place at the remembrance | Babylon 5, Leth Oran | Brings her late father's tool case from Mokafa; earns a Drazi hull licence |
 | The house and its dependents | Mokafa, Varo Senn | Decides on whose terms a ruined Centauri house files its deeds; earns a Centauri hull licence |
-| Cargo for the Front (3 parts) | Mokafa and Valen's Passage, Renske Vahl and Oswin Teague | Takes medicine to Narn, escorts food haulers to Zagros, then carries the convoy ledger |
-| The Liaison's Ledger | Proxima, Tamsin Roke | Settles the pilot's trouble with the Corps once its attention is 80 or more and 1.2 has ended |
+| Cargo for the Front (3 parts) | Mokafa and Valen's Passage, Renske Vahl and Oswin Teague | Takes medicine to Narn, escorts food haulers to Zagros, then carries the convoy ledger and tells Vahl, or keeps from her, who pays for the relief office |
+| Two Forms | Mokafa, Tamsin Roke | Settles the pilot's trouble with the Corps once its attention is 80 or more and 1.2 has ended |
 
 Mission 5.4 also gives a higher Minbari hull licence. Appendix B has the full outlines.
 
 ### 11.13 Rewards
 
-A mission can pay 0 to 10,000 credits, with separate failure pay. It can also give gear, licences, permits, standing and pull. Gear comes from a reward family (weapon, reactor, thrusters, auxiliary or mixed), can have its own quality odds, and can depend on a condition, so that a particular answer earns it. The main missions pay from 150 credits in 1.1 to 1,500 in 5.4; Appendix B lists each one. A result lists every change, who remembers the pilot, the contract level and, in co-op, the scores. `bonuses` holds up to 6 rows of extra pay, each with a condition (11.6), credits and one line of text. When the run ends, every row whose condition holds is paid once to the crew and its line appears in the result. A row marked `on: failure` pays only a run that failed. In a scaled contract a bonus grows with the level like the pay. The offer card never shows bonuses. Some missions pay extra for each survivor, or give named gear to pilots who kept faith with their patron.
+A mission can pay 0 to 10,000 credits, with separate failure pay. It can also give gear, licences, permits, standing and pull. Gear comes from a reward family (weapon, reactor, thrusters, auxiliary or mixed), can have its own quality odds, and can depend on a condition, so that a particular answer earns it. The main missions pay from 150 credits in 1.1 to 1,500 in 5.4; Appendix B lists each one. A result lists every change, who remembers the pilot, the contract level and, in co-op, the scores. `bonuses` holds up to 6 rows of extra pay, each with a condition (11.6), credits and one line of text. A row of 0 credits pays nothing and only puts its line in the result. When the run ends, every row whose condition holds is paid once to the crew and its line appears in the result. A row marked `on: failure` pays only a run that failed. In a scaled contract a bonus grows with the level like the pay. The offer card never shows bonuses. Some missions pay extra for each survivor, or give named gear to pilots who kept faith with their patron.
 
 **Prize lists.** A story mission can carry a list of 1 to 6 prizes (`rewards.pool`). An entry is a part with its grade (Regular, Rare or Unique) or a ship, and its odds, a whole percentage; the odds add up to 100. Only gear that any pilot may own can be listed: no patron hardware, no Elite Uniques, and no hull that needs a commission or a permit. `poolFrom` names who gives the prize.
 
@@ -2787,7 +2845,7 @@ The Journal's page for the mission lists every entry with its odds.
 
 **Whose record counts.** A run has one *acting pilot*. It starts as the pilot who accepted. Whoever answers a choice becomes the acting pilot. Conditions about a person (standing, pull, compact, contacts, memory, word, station access, Psi Corps attention) read the acting pilot and nobody else. The game takes a copy of that record at acceptance, at each choice and on entry to each step, and tests conditions against the copy. If the acting pilot is offline, the last copy stays in use. Conditions about the world or the mission are the same for everyone. The requirements of an offer (11.3) read the pilot who is accepting it.
 
-**Who may answer.** Any member who is online may answer a choice. Each member's card opens or locks the options by their own record. The first answer wins for the whole crew, because the mission moves on at once; a later answer is ignored. Two kinds of scene are stricter. A step with `requirePresence` can be answered only by a member docked at its berth. A decision put to a pilot who asks to depart can be answered only by that pilot, at that berth. A one-answer radio scene continues by itself.
+**Who may answer.** Any member who is online may answer a choice. Each member's card opens or locks the options by their own record. The first answer wins for the whole crew, because the mission moves on at once; a later answer is ignored. Two kinds of scene are stricter. A step with `requirePresence` can be answered only by a member docked at its berth. A decision put to a pilot who asks to depart can be answered only by that pilot, at that berth. A one-answer radio scene continues by itself; what its narrator and its people say is then heard as hails.
 
 **Who is paid.** Each member who was in the system where the job ended, during the last 60 seconds, receives the full credits, XP, standing and all the pull from every fork, whoever chose it. A step with an `orLeave` objective in that system also counts everyone who was there when it began or came later. An absent pilot gets only a Journal line: "You weren't in … when the job was done." If nobody was there, nobody is penalised.
 
@@ -2920,7 +2978,7 @@ Uses the economy of section 10.
 - **Quote lines.** For each commodity the port lists: name, ask, bid, shelf stock, hold units, and the pilot's cargo of it.
 - **`buyCommodity` / `sellCommodity`** buy or sell one good; **`loadMarket`** buys a batch, **`sellMarket`** sells a batch (with the ore in the same call). Each line carries the stock, quote total and port the client saw. A batch is atomic: nothing moves unless every line, the pilot's funds and the hold all work. Refusals: "Market quote unavailable or changed. Review the current market before ordering." (stale stock or quote, closed docking) and "Market order declined. Check stock, funds and available hold space."
 - **Your cargo.** The captain's and every hired ship's cargo. The default quantity of each line is what the port will take; **Sell everything** sells all of it. Goods bought at this port are marked and left out of Sell everything.
-- **Load for the next port.** The planner (10.1) ranks known ports by round-trip profit after crew pay. Its **Load** button buys the plan (`loadMarket` with the planned flag).
+- **Load for the next port.** The planner (10.1) ranks known ports by round-trip profit after crew pay. Its **Load** button buys the plan (`loadMarket` with the planned flag). Goods that a running mission still asks for stand first, under "Your mission needs this", whatever they fetch; goods that lose money at the destination are folded away.
 - **Crew pay** held for hired ships is shown, and a purchase that would spend it warns first.
 - **Sealed containers.** A view of its own sells the Bonded, Priority and Vault shipping containers. Section 19.4 has their prices, odds and opening. `buyContainer`, which also buys a regional vault, pays the price, picks the contents on the server (the client sends no seed or rarity), puts the item in the ship locker, or in Bonded Storage when it does not fit the locker (19.4), and records the purchase and where the item went. A repeated or stale click is refused ("That purchase was already resolved or the quote changed. Inspect the last delivery before ordering again.").
 - **`recoverPrize`** moves a prize cargo item into the hold when a port with a market is docked at.
@@ -2932,7 +2990,7 @@ Each port with a venue has one social area: a picture, a short description and a
 
 - **Cast.** The cast is chosen from the venue's contacts for the current year and story flags:
   1. The **regular** (always present, permanent, with a job, habit and voice) is always listed. Its tag is the reason shown ("rumours" when it has something unheard).
-  2. Everyone who offers this pilot work is listed with the reason "has work", or "wants a word" for a person who approaches the pilot in a conversation or a patron broker once pull is high enough.
+  2. Everyone who offers this pilot work is listed with the reason "has work" while the job can be taken, or "wants a word" for a person who approaches the pilot in a conversation or a patron broker once pull is high enough.
   3. Everyone who wants news the pilot carries, or has news, an unheard explanation or a greeting for them, is listed with that reason.
   4. If that is fewer than three people besides the regular, canon speakers in town who have something unheard fill the places up to three, tagged "in town".
   Steps 2 and 3 have no limit, so nobody with business for the pilot is ever hidden. A canon character who is away (section 3.5) is not listed at any step.
@@ -2951,7 +3009,7 @@ A docked story scene (an opening, a briefing, a debrief or a conversation held a
 - the scene's **text** split into spoken and narrated pieces; and
 - numbered **answers** (keys 1 to 9). A locked answer says why and offers **Plot course** when it needs travel.
 
-Choosing an answer sends it to the server, which advances the mission (section 11). An answered scene shows its outcome and a **Request departure** button at its bottom right. A departure that leaves a scene unanswered may be caught by the speaker's last line before takeoff.
+Choosing an answer sends it to the server, which advances the mission (section 11). An answered scene shows its outcome and a **Request departure** button at its bottom right. The notice about the last answer lies over the picture, never over the words or answers of the next scene. A departure that leaves a scene unanswered may be caught by the speaker's last line before takeoff.
 
 ### 12.8 Contracts terminal
 
@@ -2959,7 +3017,7 @@ The terminal lists the port's generated contracts (section 11.10).
 
 - **List rows.** Picture, title, kind, jumps (left out for a supply order, whose goods are sold elsewhere), level and pay. A job the world has under way is marked "Accepted"; any other the pilot cannot take is marked "Unavailable". A job without a planned fight reads "No combat" instead of a level, or "No fight in the job" where a war is on in the system; the briefing then adds that hostile ships hunt there. The selection survives refresh by contract id.
 - **Briefing.** One panel: an art banner, the job, the reason it is posted, Threat, "You fail if", "What it changes", and a "More detail" disclosure. The combat level picker and **Accept** stay on screen while the briefing scrolls. Beside the pay, "Possible gear" gives the best chance; it reads "Certain gear" when success always gives a piece. A board of six rows uses lower rows, so the whole list shows at 1280×720.
-- **Supply orders.** The job, the time limit and the success line all give the amount ("2 units of Vree sensor glass"). The requirements and the active step name the nearest port within 4 jumps that sells the goods and its distance only when this pilot has docked there; otherwise "You haven’t docked anywhere near here that sells it." Ore has no seller: its card says to mine it.
+- **Supply orders.** The job, the time limit and the success line all give the amount ("2 units of Vree sensor glass"). The requirements and the active step name the nearest port that sells the goods, and its distance, among those this pilot has docked at, however far (the ordering port itself comes first when it sells them); otherwise "You haven’t docked anywhere that sells it." Until somebody in the run has the whole amount aboard, the navigation target is that seller, or the cheaper one the line names; after that, or when no seller is known, it is the port that wants the goods. When that port asks more than the fee, the line gives its price and then names the nearest known one that asks no more than the fee. An offer also says what the goods cost and what the pilot has when the pilot can’t pay for them. Ore has no seller: its card says to mine it.
 - **Accepting.** Refused when the pilot already has the maximum number of active contracts, already carries a mission shipment ("You already carry a mission shipment. Deliver it or abandon its operation first."), or does not meet the contract's standing, contract level or story conditions (the refusal names it). The board refreshes with the contract epoch, that is, whenever any contract in the world ends (11.10).
 - Pay, levels, objectives and consequences are in section 11.
 
@@ -2967,7 +3025,7 @@ The terminal lists the port's generated contracts (section 11.10).
 
 The News tab ("Port and regional wire") lists, in order:
 
-1. Epsilon flight control's notice.
+1. Epsilon flight control's notice. There is no routine notice while a mission's hostile ships are at Babylon 5.
 2. The port's own local copy.
 3. The current campaign dispatch.
 4. Advisories (war, quarantine, blockade, shortage).
@@ -3264,19 +3322,19 @@ A port must have a venue record if it has a bar, and bar names are unique. Boot 
 - `consequences/contacts.json`: `{id, name, kind (original or canon), home {systemId, portId}, availability {fromYear, toYear}, tags}`.
 - `consequences/access.json`: per station the zones (`{id, label, requires, services, goods, outfits, clearance, default, openedBy, closedFrom}`), such as Babylon 5's Down Below, Red, Blue and command sectors.
 - `consequences/patron-camps.json`: `camps` and `forks`: for every fork option the `camp` that serves a patron (Shadow camp scores as ambition, Vorlon camp as order) or `none`; a content test requires every fork to appear.
-- `consequences/canon-speakers.json`: every canon character who speaks `{id, name, aliases, role, years {from,to}, location {systemId, place}, untilFlag, away [{requires, unless}], status, cite}`; `canon-phrases.json`: the only series lines that may be quoted word for word `{kind, character, phrase, source, fromYear, verify}`.
+- `consequences/canon-speakers.json`: every canon character who speaks `{id, name, aliases, role, years {from,to}, location {systemId, place}, untilFlag, away [{requires, unless}], back? {requires, unlessAny}, status, cite}` (`back`: in his venue again after `untilFlag`, from the one flag until any of the others: G’Kar, from Londo’s crowning until he leaves); `canon-phrases.json`: the only series lines that may be quoted word for word `{kind, character, phrase, source, fromYear, verify}`.
 - `consequences/psi.json`: the missions flagged as raising Psi Corps attention.
 - `loot/affixes.json`: attribute table (`{code, label, unit, sign, prefix, suffix}`), `rareExtraChancePercent` 30, `maxRareBoosts` 3, `budgetPoints {rare [3,8], unique [6,12], uniqueSecondaryTotalCap 3}` (section 19). `loot/elite-uniques.json`: named unique outfits with their baseline, boost and trade-off text and signature effect. `loot/signature-fx.json`: per weapon the effect set unique versions use.
 
 ### 14.6 Missions
 
-A mission definition is a JavaScript object in `content/missions/` (plain data only; functions are rejected). Top-level keys: `id`, `version` (integer, at least 1), `kind` (one of the kinds listed in section 11), `chapter`, `canon {event, episode, year}`, `title`, `contact {name, role, systemId, portId}`, `offer {systemId, portId, zone, by, approach}`, `premise`, `stakes`, `brief` (a spoiler-free card: `job`, `success`, `failure`, `risks[]`, `recommend`), `requirements` (`completed`, `resolved`, `minYear`, `maxYear`, `rank`, `standing`, `contactTrust`, `contactFlag`, `remembers`, `access`, `psiHeat`, `pull`, `compact`, `when`, `contractWork`), `start` (node id), `nodes`, `rewards` (`credits`, `failureCredits`, `rewardFamily`, `odds`, `licenses`, `permits`, `gearWhen`, `namedGear`, `pool` (rows of `{outfit, grade, odds}` or `{hull, odds}`), `poolFrom`, `perSurvivor`, `summary`), optional `side` (a navy, or `none`; 10.5), `sideHelp`, `resolutionYear`, `policyVersion`, `concurrencyKey`, `resources {reads, writes}` and `completion {success, failure}` (the co-op policy added by `coop-policy.mjs`). A node has `title`, `at {systemId, portId}`, `text`, `speaker`, `alert`, `departLine`, an `objective {type, ...}` (`choice`, `deliver`, `escort`, `recover` and the other types listed in section 11), `choices[]` (`{id, label, consequence, next, pull ('order' or 'ambition'), when, requirement, effects[]}`), and `onSuccess`/`onFailure` node ids. Effects are small objects: `{type:'credits', amount}`, `{type:'reputation', faction, amount, why}` (`why`, only on a loss: who found out, at most 90 characters, for the result screen), `{type:'flag', key, value}`, `{type:'cargo', id, name, quantity}`, `{type:'contact', contactId, remember}`, `{type:'access', stationId, zone, grant}` and others. Section 11 explains how each runs.
+A mission definition is a JavaScript object in `content/missions/` (plain data only; functions are rejected). Top-level keys: `id`, `version` (integer, at least 1), `kind` (one of the kinds listed in section 11), `chapter`, `canon {event, episode, year}`, `title`, `contact {name, role, systemId, portId}`, `offer {systemId, portId, zone, by, approach}`, `premise`, `stakes`, `brief` (a spoiler-free card: `job`, `success`, `failure`, `risks[]`, `recommend`), `requirements` (`completed`, `resolved`, `minYear`, `maxYear`, `rank`, `standing`, `contactTrust`, `contactFlag`, `remembers`, `access`, `psiHeat`, `pull`, `compact`, `when`, `contractWork`), `start` (node id), `nodes`, `rewards` (`credits`, `failureCredits`, `rewardFamily`, `odds`, `licenses`, `permits`, `gearWhen`, `namedGear`, `pool` (rows of `{outfit, grade, odds}` or `{hull, odds}`), `poolFrom`, `perSurvivor`, `summary`), optional `side` (a navy, or `none`; 10.5), `sideHelp`, `patrolPost`, `quietReturn`, `resolutionYear`, `policyVersion`, `concurrencyKey`, `resources {reads, writes}` and `completion {success, failure}` (the co-op policy added by `coop-policy.mjs`). A node has `title`, `at {systemId, portId}`, `text`, `speaker`, `alert`, `departLine`, an `objective {type, ...}` (`choice`, `deliver`, `escort`, `recover` and the other types listed in section 11), `choices[]` (`{id, label, consequence, next, pull ('order' or 'ambition'), when, requirement, effects[]}`), and `onSuccess`/`onFailure` node ids. Effects are small objects: `{type:'credits', amount}`, `{type:'reputation', faction, amount, why}` (`why`, only on a loss: who found out, at most 90 characters, for the result screen), `{type:'flag', key, value}`, `{type:'cargo', id, name, quantity}`, `{type:'contact', contactId, remember}`, `{type:'access', stationId, zone, grant}` and others. Section 11 explains how each runs.
 
 Rules for mission content:
 
 - Every mission has a `brief`. The brief never names an enemy or ship that first appears after the start node.
 - A changed definition must carry a higher `version`. `packages/sim/fixtures/mission-version-hashes.json` records `{version, hash}` for every authored mission, where the hash is the first 16 hex characters of SHA-256 over canonical JSON (keys sorted, undefined dropped). A test fails if content changed without a new version, if a version went down or if the fixture is stale. Changing only the co-op policy file needs a `policyVersion` bump.
-- Every live mission needs an entry in `mission-art.json` (a brief plate, an outcome plate for each success ending and a failure kind for each failure ending, or an alias).
+- Every live mission needs an entry in `mission-art.json` (a brief plate, an outcome plate, or `null` for no picture, for each success ending and a failure kind for each failure ending, or an alias).
 - Generated contracts (the Contracts terminal's work) are built per seed from contract types and `contract-variety.json` (topics by culture, gangs, captains, haulers, premises, lines) and are not hashed.
 - A running mission pins its authored definition in its run record, so a later content edit never rewrites a saved branch.
 
@@ -3355,11 +3413,13 @@ References are for study and are never bundled with the game; no pixels from the
 | Hybrid destroyer (NPC and prize hull) | The Omega's hull and size, repainted: the same plating darkened by about half and mottled with irregular near-black and grey-violet blotches, with near-black red-brown machinery and dark tanks. |
 | Nova (EarthForce dreadnought) | 264 m, neutral dark grey. A tall bow block towering over the dorsal turrets, four bow gun barrels on each side, a V keel and forward boom, a long spine (about 21 m wide) with three gun collars, a stern block flaring to about 38 m wide with 2 by 2 drives (12 m nozzles with red bands) and a stern spike; red-lit window groups. |
 | Maximus (Centauri defense frigate) | 70 m, with a drooped swept wing of 52 m half-span. Spear-tip prow, armour in bronze and brass fields with dark shoulder seams, fine bronze rails at the shoulders with small glass window groups on the sloped faces, dorsal turrets and wing guns. |
+| Octurion (Centauri battleship) | 280 m. Two long gun rails run forward on either side of an armoured keel; broad curved wings with a gold rim, three turrets on each side, a silver command crest and four engines in a row. Plum plating with bronze trim. Underneath: plates in courses with the dark keel in the seams, a gilded line along each edge, ribbed heat grilles astern, a shut boat bay and a round lock on the centreline, ribs and hatches under the wings, and rows of small windows along the keel and the rails. |
 | Shadow battlecrab | Thick organic carapace, broad forked shoulders framing a recessed emitter, long trailing spines that split into finer filaments and also define the collision geometry; black reticulated membrane with violet sheen. |
 | Dark ship (NPC and prize hull) | A ribbed, organic-angular warship in bone grey and black: raised ribs along the body about 3.4 m apart, four swept blades, two forward claws, a beak horn and a dorsal spine of tapered tubes. It shares the spines and claws of the Shadow family without being one of them. No running lights and no exhaust plumes. |
 | Unnamed raiders (three hulls that only a mission brings in) | One family with one way of building. A heavy hoop of forged wedge blocks, open at the bottom, hangs from a high keel of overlapping plates; its crown leans forward. Blocks are joined by bow-tie keys, with straw-to-violet heat colours at each joint. What the ship is for hangs in the middle of the hoop, and a pod sits on each open end. Iron grey with charcoal plate; pale ridged ceramic only where a part touches or looks. Every light, slit window and drive is the same coral red. No markings, no running lights, and nobody names their makers. |
 | Unidentified scout (`gallery-scout`, 14 m) | One hoop. In the middle, on four stays, a ball with a heavy half-closed lid over a coral iris and a black pupil: the ship looks at what it flies toward. Receptors on the forward face of the hoop, a gun and a drive in each pod, a third drive in the tail. |
 | Unidentified boarding craft (`gallery-breacher`, 23 m) | Two hoops round a banded pressure tunnel. In front, a toothed cutting collar with a glowing ring and a six-leaf door inside it; round the collar, six jointed clamps with ribbed pads. Twin guns under the brow of the keel. |
+| A craft cutting into a hull (`cuts`, section 11) | A blue-white flame draws a circle about 15 m across on the plating, throwing sparks, and closes it exactly when the time is up; behind the flame the cut cools from white to orange. Then a black hole stays in the hull with a molten lip and soot around it. The lip fades to a dull red in about 75 s and never goes quite cold. A craft that is shot off leaves no hole. At most 6 flames and 8 holes are drawn; they are a picture on each pilot's own screen, gone when the pilot leaves the system. |
 | Unidentified warship (`gallery-carrier`, 229 m) | Five hoops that shrink toward the tail, with hull plate between the last four. The first stands clear and holds an eye 31 m across, which is also the main gun; two more guns are in its pods. Six boarding craft hang, collar down, in the open bottoms of the hoops behind. |
 | Shadow scout (52 m) | Flattened lofted body, dorsal spines, beak horns, jaw horns and tail prongs as tapered tubes. Skin: near-black glossy cells (about 1.3 m across) inside a raised lilac-violet vein crackle (lit veins about #9a809c, cells #07050a). One material, no plating, markings or lights. |
 | Shadow fighter | A lofted palm narrowing into a snout and tail spine, with blades, claws and spines swept out of it; slate-blue veins (#7d8fb8 to #4c5a80) around black cells of 0.3 to 0.4 m, and a pale glowing weapon port disc on the nose. |
@@ -3399,6 +3459,7 @@ Babylon 5, Minbari, Shadow, Vorlon, Dark ship, unnamed raider, Raider and small 
 
 - **Station archetypes.** Every other port uses one of four recipes built from a shared station kit, in game metres with the berth face toward +Z. The recipe fixes the massing from the port's seed; the kit supplies materials, fin shape, rib style, head shape and greebles, so a Drazi and an EarthForce version of the same recipe read as different builders. *Cluster*: a lattice spine with cross-truss nodes carrying pressurised modules, tank packs, aft radiator wings, a small rotating hab ring and a docking head (pickets and relief posts; the Drazi spar form has two long berth spars). *Ring*: a static axial hub carrying a rotating habitat ring on spokes, berth arms and a service end (Earth torus, Vree disc stack, Markab sphere, Minbari crystal arcs). *Spire*: a vertical keel with tiers and blades; plated for Centauri (a horizontal hull with hab ring and crescent radiators), crystal for Minbari, organic for Vorlon, chitin for the Shadows (a twisted black spined spire on claw legs with faint purple veins). *Yard*: a long open gantry on a keel spine, holding a hull in its cradle (shipyards), a hull cut open (breakers), bonded drums or ore bins, with a control block and rotating hab drum aft. Named **hero stations** replace a recipe where the story needs one: Centauri Prime's armoured working station with ring and crescent radiators; the Narn relief anchorage (rust-red and maroon armoured wedge with battle scars, a turning sensor dish); the Brakiri clearing house (a stacked-disc tower with a big rotating trade ring, dark teal); the Io transfer point (a long spine with a hab drum, freight and ship yards, and approach buoys); the Minbari twinned-crystal anchorage; the Drazi freight anchorage (a bird-head hub with a hooked beak over the bay and paired berth spars); the Vorlon reception point (a seamless organic body with a glowing iris on the berth face and five tendrils); and the Shadow landing beacon (a black chitin spire with a crown of curved spines and a spined docking maw).
 - **Stations.** Babylon 5 is built at 12 times scale around a rotating open freight lock. Its bow is a closed bulb near the drum radius, with a solid face carrying a toothed rim and a red inner ring; the open docking bay in that face shows red light only inside it. Two flat, nearly parallel prongs stand on a toothed deck with clean pylons. The docking waypoint is ahead of the booms; ships can also request docking inside the lock. Orbital ports use 2.6 times scale and a separate berth marker on the departure side. The renderer and collision simulation use the same scale, anchorage and lock dimensions. Weather Station Kilo has a working weather mast, a tracking dish, linked crew modules and a marked apron.
+- **Narn Relief Anchorage.** An armoured wedge in the style of the Narn warships, with a tall keel and broad wings. Under the stern a cargo deck of 252 by 85 m hangs on trusses, its top 60 m below the bay: amber lamps round its edge, floods on posts, two painted landing spots, stacks of stores, a control cabin with lit windows and a crane. Water tankers hang under the wings beside it.
 - **Palace landing court.** At dusk on a bay of Centauri Prime. The palace is low and wide: about 520 m of columned halls 14 m high round a stone landing court with a golden sun and a ring of lamps, under one great gold dome and a single 60 m spire, with wine-coloured banners and a lit stair. The capital lies round it along the shore: about 2,667 small houses in twelve quarters, with lamplit avenues. The stone is painted dark, and the lamplight is in the materials, because the scene’s star lights this side of the planet too.
 - **Scenery in motion.** Off the traffic lane, the Babylon 5 service tug, the Kilo weather probe and the New Harbor cargo crane show scale and local work. Station animations are scenery only. Regional fleets pass through, alternating a planetary flyby with a pass near the main station.
 - **Gates.** Four pylons energise in 0.9 s; discharge pulses build into a thunderclap when the aperture opens and are followed by overlapping low rolls. The four rails fire together; as the flash front moves toward the mouth, intervals grow with the local diameter and the discharge pitch falls in inverse proportion. The mouth is a flared funnel: its entry diameter is about 2.34 times the far-end diameter (`gateDiameterRatio`, `jump-timing.mjs`) and the wide end faces the main station. Each system places its gate 2.5 to 3.6 km from the system origin (Appendix A4.1 lists the position and yaw).
@@ -3462,7 +3523,7 @@ A pilot watching the stern sees ignition, sustained thrust, overdrive and the fa
 
 - a luminous throat, a flowing core, a soft outer plasma and a small local spill on the engine housing;
 - colour and texture derived from the ship's design and faction variant;
-- length and brightness following actual thrust (reverse burns emit forward-facing gas from bow thrusters), and longer, brighter plumes under overdrive. A drive that is off is dark.
+- length and brightness following actual thrust (reverse burns emit forward-facing gas from bow thrusters), and longer, brighter plumes under overdrive. A drive that is off is dark. A ship that sails dark (`unlit`) banks its drives to 5% of the flame.
 
 **Flame size** (`drive-look.mjs`) follows one rule for every hull, from the nozzle diameter `d` and the hull's heft. Heft `h` runs smoothly from 0 when the furthest nozzle sits 12 m or less from the ship's centre (fighters, shuttles) to 1 at 110 m or more (battleships). With drive level `L` and overdrive level `s`, both 0 to 1:
 
@@ -3587,7 +3648,8 @@ Tempo is always in the range 50 to 150 BPM and every pitched note sits in its ba
 |---|---|---|
 | Rendering resolution | System resolution, 1080p, 720p | Sets the canvas's hardware scaling level to `max(1 / devicePixelRatio, windowHeight / chosenHeight)`; 720p is the "minimum hardware" choice |
 | Weapon effects quality | High, Medium, Low | High: glow, contrails, muzzle light, hull scars, sun shadows. Medium: glow, shorter contrails. Low: fewer particles, no glow |
-| Camera motion | On or off | Off removes weapon-fire camera movement; the browser's reduced-motion preference also turns it off |
+| Story shots and jump effects | On (default) or off | Off removes the camera moves of story moments, and the full animation of jumps, hyperspace and drives. The system's reduced-motion preference does not change it |
+| Weapon camera shake | On or off | Off removes weapon-fire camera movement, recoil and shake, and the shake of a mission's quake (its rumble stays). Until the pilot chooses, it follows the system's reduced-motion preference; after that the choice counts |
 | Sound | Volume, mute, music selection | Section 15 |
 
 Lower tiers may simplify effects but never hide or change a threat: telegraphs and collision are identical at every setting.
@@ -3652,7 +3714,7 @@ A raider decides among a surrender demand, cargo theft, pursuit and withdrawal f
 
 ### 17.2 Crew tiers
 
-Every NPC ship, in traffic or in a mission, has a visible crew tier. The tier shows on the target card and target label. Mission difficulty is ship class plus tier; there is no hidden strength multiplier.
+Every NPC ship, in traffic or in a mission, has a visible crew tier. The tier shows on the target card and target label, except on Shadow ships and unresolved contacts, which show none (a named champion always shows it). Mission difficulty is ship class plus tier; there is no hidden strength multiplier.
 
 | Tier | Throttle | Turn | Weave | Gun cooldown | Structure (hull and armour) | Shield | Weapon damage | Credit bonus in the purse | Rare equipment % | Unique % |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -3827,11 +3889,13 @@ Wartime factions fight each other first: a warship picks among the enemy faction
 **What counts as an attack.** One tolerance rule gates every consequence (navy hostility, local heat, reports):
 - Self-defence never counts: hitting a ship that is already attacking you, or attacking a ward you protect, is not an attack. A ship the pilot provoked is not attacking first.
 - Each hit adds damage divided by the victim's full health (hull + armour + shield) to a per-pilot, per-faction grudge meter. The attack is deliberate once the meter reaches 0.25 (a quarter of one ship), or at once when the pilot disables or destroys a ship. The meter drains fully in 30 seconds. It is cleared on joining and never saved.
+- A first ram (6.8) is never deliberate unless it disables or destroys.
+- Firing on a mission ship is never an attack while the running step leaves it to the pilot: when a failure branch marked `turn` answers a hit on its group (`groupDamaged`). A ship hit in such a step stays free to fire on. The target card then leaves out "Unprovoked fire is a crime", which it shows on every other civilian ship and on navy warships that are not hostile.
 - A stray hit (not deliberate) draws only a warning hail from the ship hit (one per ship per pilot per 15 seconds; hits within 1 second are one burst). A second stray hit on the same ship within 10 seconds makes that ship alone fight back. Its group, patrols and freight stay out.
 - A deliberate attack on a navy ship marks the pilot "recently attacked" for that navy for 180 seconds. The mark and the contract side are cleared on load. Paying the local fine clears the mark and the grudge for the navy that owns the system.
 - A navy ship that takes deliberate fire can defend itself and call nearby ships of its own navy. A provoked response does not qualify the aggressor for hostile-kill XP.
 
-**Standing down.** A navy ship that attacked on sight stands down once nothing makes the navy hostile and the pilot has not hit it for 5 seconds. Pirates, raiders, bounty hunters and mission ships never stand down.
+**Standing down.** A navy ship that attacked on sight stands down once nothing makes the navy hostile and the pilot has not hit it for 5 seconds. Pirates, raiders, bounty hunters and mission ships never stand down. The navy a pilot is flying a mission for is no enemy on the screen: its warships read "Navy warship", not "Hostile navy", and their captains do not greet the pilot with threats, whoever holds the system.
 
 **Breaking off.** A ship below 25% hull (raiders 40%, or its own `fleeAt` share) flees to the jumpgate (a ship at or below the 20% disable window cannot). A fleet ship that breaks off alone flies to a point 340 m in front of the gate, routing around ports and stations, and is then removed as departed (a fleet leaves together, 17.13); other ships use the gate withdrawal sequence; a mission ship is gone 180 m from the gate, and on the way there a small craft goes round any capital ship or cruiser in its path. Hired ships, mission entities, bounty hunters and ambushers never break off this way. A ship that took deliberate fire from a navy-owned wave keeps its navy's help: at most 2 navy ships of the mission's side within 3,600 m help against hostile mission ships.
 
@@ -3938,7 +4002,15 @@ A ward is a mission ship the captain is escorting: a mission convoy member that 
 - **Protect** (green `#6ee79a`): a group an escort objective names, or one a hostile spawn is bound to attack, a friendly screen defending a ward, or one whose departures a shown count adds up.
 - **Avoid** (amber `#ffb21e`): a group a smuggle objective names as its detector.
 - **Target** (red `#ff4f4f`): a group a destroy, disable, down or board objective names, or any hostile nothing else claims.
-Precedence is protect, then avoid, then target. Groups with no role (survey contacts, hail-only speakers, background scenery) are unmarked. The role colours the mission marker, lock cue, radar blip and a per-ship bracket (off-screen: an edge arrow) with a "Protect", "Avoid" or "Target" caption. A target that an objective acts on, optional ones included, reads "Objective: Disable" (or Destroy, Board, Scan). The word follows the step the mission is on, so a ship scanned in one step and disabled in the next changes its caption; a step that doesn't name the ship leaves it as it was. While an optional objective is open, the marker of its ship keeps its full caption, on screen and at the edge, where other targets may show only their distance. A protected ship is never drawn hostile, whatever its flags. A target that is disabled loses its marker, unless an objective still wants it destroyed, boarded or scanned, or says “Disabled ✓”. The plotted waypoint cue is periwinkle `#b9c3ff`; the neutral mission marker is pale green `#79f5ad`.
+Precedence is protect, then avoid, then target. Groups with no role (survey contacts, hail-only speakers, background scenery) are unmarked. The role colours the mission marker, lock cue, radar blip and a per-ship bracket (off-screen: an edge arrow) with a "Protect", "Ally", "Avoid" or "Target" caption. "Protect" is only for a ship the running step guards; a friendly ship that came to help is an "Ally".
+
+A step **guards** a friendly group when it escorts it, defends it (`protectGroup`) or covers it (`ward`), can be lost through it (`failWhen`, also through one of the step's events), counts it as it gets away, waits for a protected ship to leave, or names it in `guard`. At most 12 ships count. The job panel shows one hull bar for them: the guarded ship under attack, else the one with the least hull, with "under fire" while an armed enemy within 5 km has it as its target. A ship nothing can hurt has no bar, and a step with a strain limit shows the strain instead. The target card never calls a guarded ship "Story protected".
+
+Where a step keeps the pilot in an area (a defended place, a place to be in without a timed hold, or `stay`), the job panel says "Inside the area by 1.2 km", the distance to its edge, or in red "Outside the area by 300 m · go back"; a `stay` label stands in for "the area". A timed hold says the same in the scan bar, with the seconds left. While the pilot is inside its radius the place counts as reached: it has no marker, no edge arrow, no direction and no "Navigate to" button, the bearing line reads "At the marker", and the approach key (**G**) brakes to a stop without turning the ship. A course the pilot plotted keeps its marker. Outside the radius all of them are back.
+
+A target that an objective acts on, optional ones included, reads "Objective: Disable" (or Destroy, Board, Scan). The word follows the step the mission is on, so a ship scanned in one step and disabled in the next changes its caption; a step that doesn't name the ship leaves it as it was. While an optional objective is open, the marker of its ship keeps its full caption, on screen and at the edge, where other targets may show only their distance. A protected ship is never drawn hostile, whatever its flags. A target that is disabled loses its marker, unless an objective still wants it destroyed, boarded or scanned, or says “Disabled ✓”. A disabled ward reads "Disabled" where it otherwise shows its speed or place. The plotted waypoint cue is periwinkle `#b9c3ff`; the neutral mission marker is pale green `#79f5ad`.
+
+A marker for a place takes the name of a mission ship that stands within 300 m of it, but not of a ship that is out there fighting and happens to pass. On a `travel` step the marker then stands on that ship. A `wait` step is held around its own place, so there the ship must be within 100 m. `place` names a marker where no ship stands.
 
 **Pace.** A ward on a route flies at its hull's own speed (160 to 200 m/s for contract escorts); a group flies at its slowest ship's speed. An authored route speed is only for a ship with a reason to be slow (damaged or staged; the Third Mercy flies at 60 m/s, lifepods at 50). Ships in a group keep lanes whose paths never cross and do not damage each other inside one gate run. A route stop of 0 seconds is a waypoint the ship flies through.
 
@@ -3954,8 +4026,8 @@ Precedence is protect, then avoid, then target. Groups with no role (survey cont
 
 A scanner ship scans cargo carriers that must avoid it.
 - **Scan.** Inside the scanner's detection radius (authored per mission) a scan builds over 2 seconds, or over the step's own `scanSeconds`. Leaving range cancels it. Only a completed scan marks the cargo detected and fails the objective. The HUD draws a three-band ring at the trigger range around the scanner, a readout ("scan edge 480 m", then "SCANNING 46%"), and plays the alarm once on entering 1.5 times the range. A scan-warning hail fires once at 1.5 times the range. On completion the failure reads "The <scanner> completed its scan. Your cargo was identified."
-- **Pursuit.** An avoid-role scanner turns on the carrier after the carrier has stayed inside 6.5 times its scan range for 1.5 seconds. It flies at 245 m/s, turns at 0.9 rad/s, keeps 150 m from the carrier and never rams. It gives up beyond 13 times the range or after 90 seconds, rests 25 seconds at its post, and stops when the carrier docks or the cargo is registered or detected. A pilot who idles is caught; one who swings wide and keeps moving is chased but not scanned. The HUD shows "PURSUING YOU · scan edge … · keep moving".
-- **Cover.** On a step with `cover` (11.4), a covered carrier can't be scanned: a scan under way drops to nothing, and a scanner in pursuit loses the carrier and searches. The HUD says HIDDEN with the ship's name and speed and the pilot's own, SEEN with the scan's percentage, or IN THE OPEN with what is missing: closer to the hull, below it, or faster or slower. The box sits above the sights. While the patrol’s search lights sweep, it counts them down (SEARCH LIGHTS and the seconds left). The belly of the hiding ship glows faintly along its length, green while the pilot is hidden and blue while not.
+- **Pursuit.** An avoid-role scanner turns on the carrier after the carrier has stayed inside 6.5 times its scan range for 1.5 seconds. It flies at 245 m/s, turns at 0.9 rad/s, keeps 150 m from the carrier and never rams. It gives up beyond 13 times the range or after 90 seconds, rests 25 seconds at its post, and stops when the carrier docks or the cargo is registered or detected. A pilot who idles is caught; one who swings wide and keeps moving is chased but not scanned. The HUD shows "PURSUING YOU · scan edge … · keep moving". While the autopilot has the ship for a jump, this readout and the scan's own say "hold for the jump" instead.
+- **Cover.** On a step with `cover` (11.4), a covered carrier can't be scanned: a scan under way drops to nothing, and a scanner in pursuit loses the carrier and searches. The HUD says HIDDEN with the metres left to the edge of the ship's shadow and, as a help, her speed (as an order, beside the pilot's own, where the step limits `maxDrift`), SEEN with the scan's percentage, or IN THE OPEN with what is missing: closer to the hull, below it, or faster or slower. The box sits above the sights, and the weapon names there are hidden while it says HIDDEN. While the patrol’s search lights sweep, it counts them down (SEARCH LIGHTS and the seconds left). The light of the scanner nearest to a hidden pilot comes from behind and slides past about 14 m from him. The belly of the hiding ship glows faintly along its length, green while the pilot is hidden and blue while not.
 - **Listeners.** On a step with `listening` (11.4) the detector is not the law. Its meter carries the name the mission gives it, in the same place as the scan's. A full meter marks the cargo detected and the detector's speaker says one line. No offence is recorded and no local heat is added. What being heard costs is up to the mission.
 - **Customs response in occupied Narn.** When the occupation customs ship completes a scan of undeclared relief cargo, or is attacked during a blockade run, it engages the responsible pilot and calls Centauri military traffic on the open channel; responders engage as they acquire the pilot. The confirmed scan still costs the shipment.
 - **Epsilon checkpoint.** A pilot carrying mission contraband arriving at Epsilon from another system is detected if within 140 m of the gate reader while it is idle; detection adds 1 local heat.
@@ -4247,7 +4319,11 @@ A battle opens with at most 7 ships (4 for a patrol), or fewer when the ship bud
 
 **Naming the ships.** When a warship leads a side of a planned battle, the call names the big ships in place of the scene title: "Report of two Narn cruisers against a Centauri battleship, 10 o'clock, 6.2 km." Classes are destroyer (Omega), dreadnought (Nova), heavy cruiser (G'Quan), battleship (Octurion), war cruiser (Sharlin), vessel (Shadow) and cruiser for the rest. Raiders are "a raider pack": an EarthForce ship is "breaking up a raider pack", or "holding a raider pack off" the ship she covers. A convoy adds "covering" and the ship. A major operation names both fleets and what leads them.
 
-**Flight radio.** Once combat is live, battle traffic reaches flying pilots throughout the system. Listening never starts a pending encounter, counts as participation or adds targeting information. Calls about a specific pilot stay local and relevant to that pilot's conduct and standing. Gaps separate messages and recent repeats are avoided; earlier events are not replayed for late arrivals. One upper-centre transmission card carries incoming flight traffic (replies, rescue and warrant calls, mission dialogue and decisions, trade invitations, duels). Decisions and personal calls take priority over ambient traffic. The card shows the newest mission line. The one or two lines before it stay beneath it, smaller and dimmed, newest first, until there has been time to read them: 0.4 seconds a word and at least 4 seconds from the moment they appeared. A decision, a scene or a personal call has the card to itself. Battle chatter has Full, Reduced and Off settings that never mute direct or mission calls. Dialogue is text with brief non-verbal cues. Identified speakers show year-appropriate portraits; Traffic Control has a consistent local callsign and a regional controller; unknown speakers show a channel insignia.
+**Flight radio.** Once combat is live, battle traffic reaches flying pilots throughout the system. Listening never starts a pending encounter, counts as participation or adds targeting information. Calls about a specific pilot stay local and relevant to that pilot's conduct and standing. Gaps separate messages and recent repeats are avoided; earlier events are not replayed for late arrivals. One upper-centre transmission card carries incoming flight traffic (replies, rescue and warrant calls, mission dialogue and decisions, trade invitations, duels). Decisions and personal calls take priority over ambient traffic. The card shows the newest mission line. The one or two lines before it stay beneath it, smaller and dimmed, newest first, until there has been time to read them: 0.4 seconds a word and at least 4 seconds from the moment they appeared. A line that has come to the top keeps it for at least 4 seconds, however long it stood beneath another one before; only an urgent line goes over it sooner. A line the game writes by itself (a ward's report, a patrol's call to heave to) does not take the top from a story line in that time: it stands beneath it at once and moves up when the time is over. A decision, a scene or a personal call has the card to itself. Battle chatter has Full, Reduced and Off settings that never mute direct or mission calls. Dialogue is text with brief non-verbal cues. Identified speakers show year-appropriate portraits; Traffic Control has a consistent local callsign and a regional controller; unknown speakers show a channel insignia.
+
+**One line at a time.** Mission lines that arrive together take turns in the order they arrived. The top line keeps its place for 6 seconds, or 4 when more than one waits or the next is urgent. The waiting ones stand under it at once. An urgent line goes over an ordinary one, once. A line that has had its turn does not come back, and docking or jumping ends every line that belongs to the place left behind.
+
+**Size of the card.** The card is as high as its text needs, down to the bottom of the screen: at 1280x720 every scene in flight shows all its words and all its answers without scrolling. A decision has no portrait, so its text is wider. Lines that wait beneath the top one share at most 5.6 rem.
 
 **Helping a side.** A pilot who fights in a live battle can earn credit from the side they help.
 - *To qualify,* deal damage worth at least 20% of one warship's full health (hull + armour + shield) to ships of one side, counted over the whole battle. At least 1 second must pass between reaching 5% and the last hit.
@@ -4265,7 +4341,7 @@ A battle opens with at most 7 ships (4 for a patrol), or fewer when the ship bud
 
 **Strikes on planets.** The mission effect `bodyStrike` (section 11) is a picture only: it does no damage and the planet stays solid. Only the crew of that mission see the strike itself, while they are in that system.
 - `shatter`: the beam grows for the charge time, then stays at full strength for 4 seconds while cracks spread. After one flash the globe becomes a shell of debris that expands for 10 seconds around a glowing core. An alert on the HUD counts down and points at the planet.
-- `bombard`: impacts flash over the night side until the mission leaves that step, for at most 900 seconds. With `city` (a direction from the planet's centre) the impacts fall on that one place, and it burns: fires lie on the ground there for as long as the strike lasts.
+- `bombard`: impacts flash over the night side until the mission leaves that step, for at most 900 seconds. With `city` (a direction from the planet's centre) the impacts fall on that one place, and it burns: fires lie on the ground there for as long as the strike lasts. Grey smoke trails off downwind over the ground for about six tenths of the planet's radius, from about the width of the fires to four times that, so the burning city can be found from orbit by day.
 - `glass`: up to 6 ships fire on the planet's face for 16 seconds.
 
 Only `shatter` can last, by setting a story flag. Ventari is the one planet that uses this. Once `canon.karDeshDestroyed` is set, every pilot in that campaign world sees Ventari's planet as a field of debris around a cracked core, for good.
@@ -4333,7 +4409,7 @@ Otherwise the wave waits where it is (it keeps its timetable running and tries a
 
 **How freight touches markets.** A freighter whose contract plan is "station" reaches a point 49 to 54% of the way through its 112-second visit time; there it exchanges one consignment with the local port: it sells up to `min(its cargo, 2 × initial stock − current stock)` units of its manifest commodity into the port's market stock at the port's sell price and adds the proceeds to its purse, so port stock and the freighter's money change together and a later boarding finds exactly the cargo and credits that changed hands. No trade happens at a closed or restricted port. Supplies recover over time and substantial imports against a named shortage can raise standing (Section 10). Ordinary freighters carry 3 to 6 units and 33 to 60 credits (bulk 18 to 26 and 185 to 280) at creation.
 
-**Standing patrols** (17.7) are separate waves, flagged standing, that orbit the port (radius 1,150 m, 420 m up at 38 m/s) and are ensured each tick up to the system's security allowance.
+**Standing patrols** (17.7) are separate waves, flagged standing, that orbit the port (radius 1,150 m, 420 m up at 38 m/s) and are ensured each tick up to the system's security allowance. While a run of a mission with a `patrolPost` for the system is active (11.3), they fly there and circle that point instead of the port, and fly back when it ends.
 
 ### 17.17 One NPC's decisions in a tick
 
@@ -4395,9 +4471,9 @@ Psi Corps attention (code name "psi heat") measures how closely the Corps watche
 | Flagged cargo found at a compliance scan | 6 | Not deliberate. |
 | Evading a courier's scan | 5 | Deliberate. See Hunters. |
 | Poor standing with Earth | 0.5 per settled mission | Only when Earth mission standing is below -20 and the pilot is in Earth-held space when the mission settles. Frozen while hiding. |
-| Authored story effects | -30 to 30, integer | Mission choices with a `psiHeat` effect and a reason of 1 to 80 characters. Applied when the mission pays out, with the same presence and year scaling (a system with presence 0 gives nothing). A raise marked `flat: true` counts in full wherever the pilot is: only the year multiplier applies. Scope is the acting pilot, or the whole crew if the effect says so. Hiding does not freeze them. Generated contracts may not carry the effect. |
+| Authored story effects | -30 to 30, integer | Mission choices with a `psiHeat` effect and a reason of 1 to 80 characters. Applied when the mission pays out, with the same presence and year scaling (a system with presence 0 gives nothing). A raise marked `flat: true` counts in full wherever the pilot is: only the year multiplier applies. A lowering with `to` leaves the pilot at that number or lower, however high they were. Scope is the acting pilot, or the whole crew if the effect says so. Hiding does not freeze them. Generated contracts may not carry the effect. |
 
-Only these kinds of mission change it: story missions in which the captain files, hides, ferries or hands over a telepath, or hands over or withholds a manifest (Chapters 1, 2, 3 and 5), and the Liaison's Ledger arc (-30). Amounts are in Appendix B. Missions can also require a heat range (`psiHeat` min and max, whole numbers 0 to 100) in their requirements or branch conditions; the refusal reads "Needs Psi Corps attention of 80 or more." (or "of N or less", "between A and B").
+Only these kinds of mission change it: story missions in which the captain files, hides, ferries or hands over a telepath, or hands over or withholds a manifest (Chapters 1, 2, 3 and 5), and the Two Forms arc (-30, and at least down to 59). Amounts are in Appendix B. Missions can also require a heat range (`psiHeat` min and max, whole numbers 0 to 100) in their requirements or branch conditions; the refusal reads "Needs Psi Corps attention of 80 or more." (or "of N or less", "between A and B").
 
 **The four telepath choices.** Four forks ask the captain to help a telepath or to report one: Iona Vale in "Mind War", Sera Tal at the end of "One missing person", the sleepers' names in "Ship of Tears", and the runaway in "A Tragedy of Telepaths". Every helping answer raises attention by 13, flat. Every reporting answer lowers it by 2 or 3 and pays credits. One such answer alone stays below tier 1. Two in neighbouring years reach tier 1, and all four together stay below tier 3.
 
@@ -4430,7 +4506,7 @@ Any `when` condition can ask for the trust: `{road: {min, max}}`, whole numbers 
 | The hidden road's safe berth | -10 | Trust 2 or more, tiers 1 to 3, once a chapter year (see The hidden road). |
 | Authored story effect | Up to -30 | Works at any tier, including 4. |
 
-Tier 4 never fades alone: passive decay stops at 80, bribes, favours, fines and deals refuse it ("Only an authored resolution clears the Elite tier"), and only a negative authored effect lowers it below 80. The Liaison's Ledger arc, offered only at heat 80 or more and once 1.2 Mind War has ended, gives two ways: a supervised audit (150 credits) or a signed statement (-3 civilian standing), each -30. After any change, the stored tier is updated; when heat falls below tier 2 the courier flag resets, below tier 4 the principal flag resets, and falling below 60 (or rising into it from below) resets the fine.
+Tier 4 never fades alone: passive decay stops at 80, bribes, favours, fines and deals refuse it ("Only an authored resolution clears the Elite tier"), and only a negative authored effect lowers it below 80. The Two Forms arc, offered only at heat 80 or more and once 1.2 Mind War has ended, gives two ways: a supervised audit (150 credits) or a signed statement (-3 civilian standing), each -30, and at least down to 59, so the hunters go home. Its giver, the Corps liaison Tamsin Roke, waits at Mokafa, where a hunted pilot can dock, and a pilot who refuses both can come back. After any change, the stored tier is updated; when heat falls below tier 2 the courier flag resets, below tier 4 the principal flag resets, and falling below 60 (or rising into it from below) resets the fine.
 
 **Safe harbours.** New Harbor (`new_harbor`) and Mokafa (`copper_exchange`) always, and Babylon 5 (`epsilon`) once the story flag `canon.b5Secession` is set. A pilot at any tier can dock there, and there no fee, inspection, denial or clearance closure applies. Before the secession flag, the denial text adds "Babylon 5 opens to you after its secession."
 
@@ -4448,7 +4524,7 @@ Tier 4 never fades alone: passive decay stops at 80, bribes, favours, fines and 
 - **Captains.** The courier is standard, the first ship of an Ember Wing veteran and the rest standard, every Black Vigil ship veteran, and Veyre champion (17.2).
 - **Ending.** Hunters withdraw to the gate when the pilot reaches below tier 3, leaves flight (docks, jumps, is disabled), or pays the fine. A pilot who pays through a hail is left alone for 600 s of flight; after that the checks resume, because the heat has not changed. If the target is gone for 15 s the flight stands down.
 
-**Hails.** The pilot hails a courier, a hunter or a port liaison. A ship in gate transit answers "Gate interference". Courier: at tier 2 offers the three deals as buttons ("Pay a compliance levy · 200 cr", "Submit to a scan", "Inform on a contact"); at other tiers it declines and leaves. Ember Wing at tier 3: offers "Pay the fine · N cr" if unpaid; otherwise says nothing can be offered. At tier 4 the wing and the principal refuse all deals and say only the Corps can close the order. The liaison, hailed from open space at a Corps-held port at tier 1 or more (hail list entry "Corps liaison <name> · <port>"), offers a private payment, a favour (if available) and, at tier 3, the fine; at tier 4 it can do nothing. A deal is applied as one step: credits, heat and contact changes roll back if the save write fails. Settling a courier deal makes the courier depart.
+**Hails.** The pilot hails a courier, a hunter or a port liaison. A ship in gate transit answers "Gate interference". Courier: at tier 2 offers the three deals as buttons ("Pay a compliance levy · 200 cr", "Submit to a scan", "Inform on a contact"); at other tiers it declines and leaves. Ember Wing at tier 3: offers "Pay the fine · N cr" if unpaid; otherwise says nothing can be offered. At tier 4 the wing and the principal refuse all deals and say only the Corps can close the order. The liaison, hailed from open space at a Corps-held port at tier 1 or more (hail list entry "Corps liaison <name> · <port>"), offers a private payment, a favour (if available) and, at tier 3, the fine; at tier 4 it offers no deal, and names the port where the liaison has an offer open for this pilot, if there is one. A deal is applied as one step: credits, heat and contact changes roll back if the save write fails. Settling a courier deal makes the courier depart.
 
 **What the pilot sees.**
 - Service record page of the pilot screen: "Psi Corps attention: Tier 2 of 4 · Notice · attention 40 to 49 of 100", the tier's one-line meaning, "Raised by" (the three largest sources by points), hiding state, and docking denial text. The exact number is never shown, only the 10-point band. At the docked port, repair and rearm prices include the fee and the desk says they are 25 percent dearer. The view is sent to its owner only, when it changes.
@@ -4592,6 +4668,7 @@ The host keeps a local play log of how missions and fights went, so problems of 
   - **`hands`:** column names once, then one row of whole numbers every 0.5 s from the start: turn, look, thrust, strafe and lift as percent (strafe and lift the largest since the last row), `keys` (8 primary trigger plus 16 secondary), range in metres (to the nearest 10) and degrees off the nose of the selected target, else the nearest living enemy, own hull with armour and own shield as percent. A missing value is null. After 120 rows the rest are dropped and `cut` is set. While the file is over 60 MB the rows are left out (`handsDropped`).
   - **`spared`:** up to 4 ships a disable or board objective of the step names that became disabled during the fight. `shots` counts the pilot's shots at it in the next 3 s (a beam counts one for each 0.5 s held), `after` is the seconds to the last of them and `lost` says it was destroyed within 10 s. A shot is at a ship when it is the selected target, is hit, or is within 10 degrees of the nose and 4,000 m.
 - **Hail line** (`kind: 'hail'`), one for each pilot in flight who is shown a mission hail: seat, mission (id, step, version), hail id, the seconds until the first other target selected (`target`), the nose turned more than 25 degrees from its heading at the hail (`course`) and a trigger pressed or let go for at least 0.5 s (`trigger`), each null if not within 12 s; the seconds the hail is shown (`shown`), whether any of the three happened in that time (`within`) and `state` (1 if the pilot was in a fight). The watch ends early when the pilot docks, is destroyed, or leaves the system or the game.
+- **Answer line** (`kind: 'felt'`), for each press on the result screen's "How was it?" row (11.1): save, mission id and version, run id, `difficulty` (`easy`, `right`, `hard` or null), `dull`, `confusing` and the seat. The last line for a run and seat counts. The host takes it only for a run in that pilot's own stored results and writes at most 10 lines for one pilot and run.
 - **Reading it.** `node tools/reports/playtest-summary.mjs`.
 
 ## 19. Loot, rewards and pilot training
@@ -4704,7 +4781,7 @@ Crew tiers also set an NPC's combat strength (section 17); the rarity columns ar
 
 - *Mission and generic draws* pick between the full public hardware catalog and the six auxiliary designs (about 69 percent hardware, 31 percent auxiliary), unless the mission names an equipment family (weapons, shields, reactors, drives, scanners, plating, thrusters, boarding equipment or auxiliary), in which case only that family is drawn. A Rare also picks its step (1 to 3) uniformly. Uniques may include the named Unique of the pilot's own compact (a Vorlon or Shadow patron's hardware) when the pilot holds that compact. A mission may instead name a specific outfit for each compact (`namedGear`); that replaces the random draw and is never promoted.
 - *Boarding draws* come from a pool by the prize's role: freighters (drive, shield, scanner, reactor, plating, point-defence laser), runners (drive, jets, shield, listening array, light launcher), survey craft (survey lance, scanner, array, reactor, drive), heavy warships (heavy and medium launchers, plating, marines, escort shield, railgun, reactor, tracking turrets) and fighters (pulse head, laser head, light launcher, shield, jets, railgun). Items made by the prize's own faction count three times in the draw. A Unique may also be a faction-origin Unique marked as boarding salvage.
-- *Named champions.* Two player-visible champions exist: Captain Tavi Lorne's Salt Jackal (Ross 128, Redshift Drive Governor) and Captain Enna Vos's Broken Tooth (Vega, Spur Ghostshield recharge regulator). Port Watch connects each item to its captain, and on first flight contact in a system an operational champion hails in the captain's own voice for twelve seconds without taking flight controls. Other champion captains and warship captains greet the pilot the same way, in words that fit their faction and their ship: a freighter captain never talks like a warship's. Disabling and boarding recovers the prize; destroying the ship forfeits it. Each has a recognisable manoeuvre: Lorne sweeps across the firing line, and Vos suspends fire for a four-second shield restart once per encounter, interrupted by a hit.
+- *Named champions.* Two player-visible champions exist: Captain Tavi Lorne's Salt Jackal (Ross 128, Redshift Drive Governor) and Captain Enna Vos's Broken Tooth (Vega, Spur Ghostshield recharge regulator). Port Watch connects each item to its captain, and on first flight contact in a system an operational champion hails in the captain's own voice for twelve seconds without taking flight controls. Other champion captains and warship captains greet the pilot the same way, in words that fit their faction and their ship: a freighter captain never talks like a warship's. No captain greets the pilot while an armed enemy is within 4 km, or on a mission step with battle music. Disabling and boarding recovers the prize; destroying the ship forfeits it. Each has a recognisable manoeuvre: Lorne sweeps across the firing line, and Vos suspends fire for a four-second shield restart once per encounter, interrupted by a hit.
 - *Mission prize lists* replace the table's odds with the mission's own list (11.13), and *chapter uniques* are drawn evenly from the chapter's designs (11.13). A mission's draw of any kind is never promoted.
 - *Regional vault lots.* A few ports sell a vault lot on top of the public Vault using the same odds, with any Elite result reserved to a fixed list (survey and freight at the harbor, a Ranger vault for qualified Rangers, a Nial vault, a flight-interface vault, a Vorlon vault, a Techno-mage vault). Lot eligibility follows the holder's right to buy the relevant hull.
 - *Dealer consignments* are covered in section 7.7.
@@ -4842,7 +4919,7 @@ A giant asteroid is solid cover in ship combat: it blocks shots and line of sigh
 Select an asteroid to see its ore and remaining integrity, then reduce its integrity to zero by one of two means:
 
 - **Weapon fire.** Any weapon hit damages the rock at normal weapon range (damage by range as for any target).
-- **The extractor.** Every ship has a cutter built in. It is not an outfit: it takes no mount and cannot be bought or removed. It works within 115 m of the rock's surface while the ship's speed relative to the rock is at most 30 m/s. Each cut has a 3-second cooldown. The pilot uses the "Cut asteroid" button in the flight activity panel; there is no key for it. It cuts the selected rock, or with none selected the nearest rock that still holds ore. Messages tell the pilot to match drift, close in or wait.
+- **The extractor.** Every ship has a cutter built in. It is not an outfit: it takes no mount and cannot be bought or removed. It works within 115 m of the rock's surface while the ship's speed relative to the rock is at most 30 m/s. Each cut has a 3-second cooldown. The course panel offers the way to nearby ore. During an active mission step in this system it does so only when the step asks for ore or the pilot has selected a rock; the flight activity panel always does. The pilot uses the "Cut asteroid" button in the flight activity panel; there is no key for it. It cuts the selected rock, or with none selected the nearest rock that still holds ore. Messages tell the pilot to match drift, close in or wait. While an armed enemy is within 4 km, the course to a rock and the cutting advice show only for a selected rock.
 
 | Cutter | Integrity per cut | Ships |
 |---|---|---|
@@ -4875,7 +4952,7 @@ A ship is **disabled** when a hit leaves it with more than 0 and at most 20% of 
 
 One pilot sends a boarding team at one disabled ship.
 
-1. **Approach.** The pilot's ship must be within 150 m of the hull (measured to the ship's hull boxes) and at 12 m/s or slower, undocked, not jumping and not disabled. Selecting a disabled ship opens its boarding controls and shows the pilot's chance of success; switching targets switches the card. Reasons for refusal ("Slow to 12 m/s or less", "Close to 150 m of the hull") show on the screen.
+1. **Approach.** The pilot's ship must be within 150 m of the hull (measured to the ship's hull boxes) and at 12 m/s or slower, undocked, not jumping and not disabled. The boarding controls of a selected disabled ship show the pilot's chance of success. They open by themselves once, within 500 m of it, when nobody is after the pilot or a guarded ship and no armed enemy is within 4 km, and close again past 800 m or when a fight starts; X opens them at any time. In a fight the target card leaves the boarding text out unless the mission wants the ship boarded; switching targets switches the card. Reasons for refusal ("Slow to 12 m/s or less", "Close to 150 m of the hull") show on the screen.
 2. **Channel.** The boarding order starts a 4-second channel on that ship. One ship has one channel: a second pilot's order is refused with a message ("Already being boarded by …"; the shared plunder reaches both). Leaving range, speeding up past 12 m/s, docking or jumping before it ends cancels the channel and the ship returns to disabled. Wingmates can cover the boarder.
 3. **One roll per team.** When the channel completes the server rolls once with the pilot's chance.
 4. **Success.** The team takes the ship: credits and cargo are split (20.7), the ship becomes `plundered`, the boarder gets the "boarding complete" receipt and opens the loot panel (20.8).
@@ -4884,7 +4961,13 @@ One pilot sends a boarding team at one disabled ship.
 
 **Taken alive.** A mission ship that a disable, board or recover objective names cannot be destroyed by the hit that disables it. That hit leaves it at the disabling threshold (18.1), however hard it was, and for the next 3 seconds no fire harms it, so shots already in the air are wasted. After that it can be destroyed like any other ship.
 
+A ship flagged `unopposed` has nobody aboard to hold the hatch: once it is disabled the boarding chance is 100%, and the card says "Nobody aboard resists." Taking a mission ship of the navy that owns the system earns no thanks from that navy.
+
 A story target flagged `boardingRetry` loses nothing on a failure, arms no charges, and may be tried without limit after each 6-second pause. A rescue item or trait (Cunningham Rescue Section, Medbay Entry Section) that triggers on a first failure cancels the loss and the charges; on a second it keeps the team and leaves the ship an unboardable wreck instead of scuttling it. Every flying wingmate within 5,000 m is told of a failed breach and of a scuttling.
+
+**Fetching people.** When the step's `board` objective says `rescue`, the people aboard open the hatch themselves. The card says that they are waiting and offers "Send your team across", with no chance, hatches, hijack or salvage. The team always gets in, nothing is taken and nobody reports an attack.
+
+**Ships that are no prize.** A mission ship with `friendGuard` that nobody asked to take alive cannot be boarded, and shows no boarding card. Neither can one flagged `noBoarding`. A ship loses its "Board" caption as soon as a team has been aboard.
 
 **Chance.** `chance% = 33 + 5 × combat rank (0 to 4) + marine bonus + auxiliary boarding gear + hatch readings`, as a fraction clamped to 0 to 1, then `loot chance = min(95%, chance + 10 points × Breach Specialist factor)`. The Breach Specialist passive (Piloting, five ranks) adds 10 points times a rank factor of 0, 0.30, 0.55, 0.75, 0.90, 1.00 for ranks 0 to 5; Prize Crew (below) uses the same factors. Marine bonuses stack with the auxiliary gear. The cap is 95%.
 
@@ -4974,6 +5057,7 @@ Pull records how often a pilot chose order (◇) or ambition (◆). It is two nu
 | Fork in a mission that succeeds | +2 | 0 |
 | Fork in a mission that fails | +1 | +1 |
 
+- When a failed mission gives both sides a point, the result card heads them "Pull · after a failure, one for each side".
 - Every rewarded member of a mission gets the pull from every fork, whoever chose it (Section 11.14).
 - Generated contracts have no forks, so they give no pull. If one had a fork, the limit would be +1 on each side per run and +4 in a campaign year for both sides together.
 - Word of mouth gives no pull.
@@ -5460,6 +5544,9 @@ Every NPC ship has one capacitor, which starts full and pays for its main gun, i
 | shadow-planet-killer | Shadow planet-killer | Shadows | yes | 6000 | 3000 | 0 | 100 | 13.33333 | 1.00778 |  |
 | cargo-crate | Cargo crate | Freight | yes | 60 | 20 | 0 | 100 | 13.33333 | 1.00778 |  |
 | shadow-wreck | Shadow ship wreckage | Shadows | yes | 600 | 400 | 0 | 100 | 13.33333 | 1.00778 |  |
+| earth-wreck-disc | Torn disc section | EarthForce | yes | 600 | 400 | 0 | 100 | 13.33333 | 1.00778 |  |
+| earth-wreck-hull | Torn hull section | EarthForce | yes | 600 | 400 | 0 | 100 | 13.33333 | 1.00778 |  |
+| earth-wreck-engine | Torn engine section | EarthForce | yes | 600 | 400 | 0 | 100 | 13.33333 | 1.00778 |  |
 | earthforce-one | Earthforce One | EarthForce (the President’s ship) | yes | 2600 | 1100 | 700 | 100 | 13.33333 | 1.00778 |  |
 | gallery-scout | Unidentified scout | Unnamed raiders (A View from the Gallery) | yes | 54 | 16 | 24 | 100 | 13.625 | 1.014 |  |
 | gallery-breacher | Unidentified boarding craft | Unnamed raiders (A View from the Gallery) | yes | 150 | 95 | 15 | 100 | 13.625 | 1.014 |  |
@@ -5510,6 +5597,9 @@ An NPC ship flies by the same formula as a player ship at the default balanced p
 | shadow-planet-killer | 119.9 | 25 | 0.282 | 0.216 | 0.45 | 20000000 | npc hull data |
 | cargo-crate | 298.3 | 149.5 | 0.939 | 0.72 | 1.5 | 100004 | meridian fallback |
 | shadow-wreck | 298.3 | 149.5 | 0.939 | 0.72 | 1.5 | 100004 | meridian fallback |
+| earth-wreck-disc | 298.3 | 149.5 | 0.939 | 0.72 | 1.5 | 100004 | meridian fallback |
+| earth-wreck-hull | 298.3 | 149.5 | 0.939 | 0.72 | 1.5 | 100004 | meridian fallback |
+| earth-wreck-engine | 298.3 | 149.5 | 0.939 | 0.72 | 1.5 | 100004 | meridian fallback |
 | earthforce-one | 119.9 | 100 | 0.329 | 0.252 | 0.525 | 1200000 | npc hull data |
 | gallery-scout | 417 | 213.4 | 1.175 | 0.9 | 1.875 | 48000 | npc hull data |
 | gallery-breacher | 283.1 | 129 | 0.799 | 0.612 | 1.275 | 105000 | npc hull data |
@@ -7471,12 +7561,13 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Goal: the carrier docks at New Harbor Exchange (Ross 128) with `berth-governor`.
    - Panel: “Jump to Ross 128 and dock at New Harbor Exchange with the governor aboard.”
    - Alert: Losing the governor ends the job.
+   - Hail, Susan Ivanova [Epsilon]: “Civilian transport, you’re cleared for New Harbor.”
    - On success → step 3, Read it, then sign what you read.
    - On failure → step 4, New Harbor’s loader stays dark.
-3. **Read it, then sign what you read** — New Harbor Exchange (Ross 128); parting line
+3. **Read it, then sign what you read** — New Harbor Exchange (Ross 128); parting line; Gwen face to face
    - Scene: The old governor lies open on a bench.
    - Option [◇] “File the true report” → step 5, Bring Kettle Lamp home. Gwen’s injury claim stands and the company has to pay for her hand. Effects: `ch1.report` = true; Mara Venn + (confidence +24); Marek Ostrand +; Civilian standing +4.
-   - Option [◆] “Sign the company’s report for 150 cr” → step 5, Bring Kettle Lamp home. You get the 150 cr bonus. The form blames Gwen, so she loses her claim and pays for her own hand. Effects: `ch1.report` = “company”; +150 cr; Gwen −; Civilian standing −3 (reason shown: “The dock knows whose name is under the company’s version.”)
+   - Option [◆] “Sign the company’s report for 200 cr” → step 5, Bring Kettle Lamp home. You get the 200 cr bonus. The form blames Gwen, so she loses her claim and pays for her own hand. Effects: `ch1.report` = “company”; +200 cr; Gwen −; Civilian standing −3 (reason shown: “The dock knows whose name is under the company’s version.”)
    - Option [◇ if the pilot has heard `casting-fault`] “Blame the casting, not the crew” → step 5, Bring Kettle Lamp home. You add the bad batch from Vega. Effects: `ch1.report` = true; `ch1.reportCasting` = true; +60 cr; Mara Venn + (confidence +24); Marek Ostrand +; Civilian standing +4. When locked it shows: Someone at Vega Drillworks has seen a governor break like this before.
 4. **New Harbor’s loader stays dark** — debrief at Babylon 5 (Epsilon)
    - Scene: The governor never reached New Harbor.
@@ -7487,8 +7578,8 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Goal: escort Free trader Kettle Lamp (`kettle`) to within 250 m of (427, 80, 457) in Epsilon; at least 1 must arrive.
    - Panel: “Jump to Epsilon, Babylon 5’s system, and protect Kettle Lamp to the station approach.”
    - Alert: Keep Kettle Lamp operational and reach the Babylon 5 approach with her within seven minutes.
-   - Optional goal “Stop the second raider in one piece”: disable Running raider (`runner`) without destroying it.
-   - Time limit: 420 s.
+   - Optional goal “Stop the second raider in one piece”: disable Second raider (`runner`) without destroying it. Shown once event `runner-turns` has fired.
+   - Time limit: 420 s, counted from lifting off.
    - Spawn `kettle` at (2104, 120, 1795) in Epsilon: Free trader Kettle Lamp (cargo, freighter) — friendly; flies to (427, 80, 457), by way of the far traffic beacon (8868, 210, 3458) (says after it “That’s the far beacon behind us.”); returns to Babylon 5.
    - Spawn `low-ember` at (2724, -150, -561) in Ross 128: Drifting freighter Low Ember (cargo, derelict, invulnerable) — friendly.
    - Hail, Gwen [Ross 128; if `ch1.report`]: “Captain, your report’s up on the shift board with your name under it.”
@@ -7496,20 +7587,21 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Hail, Susan Ivanova [Epsilon]: “Civilian, C&C. Two raiders are sitting on Kettle Lamp’s approach.”
    - Hail, Michael Garibaldi [Epsilon; when a pilot is within 1200 m of `lane-jackals`]: “Stay with the freighter, civilian.”
    - Event `rendezvous`, when a pilot is within 2000 m of `kettle`: marker only.
-   - Event `ambush`, 4 s after `rendezvous`: spawn `lane-jackals` at (6358, 330, 3767) in Epsilon: Raider (salt-jackal) — hostile; hunts `kettle`; spawn `runner` at (6199, 360, 3887) in Epsilon: Running raider (salt-jackal, green) — hostile; flies to (2104, 300, 1795) at 130 m/s, on its own, leaves the system there; spawn `garibaldi-fury` at (5477, 315, 2315) in Epsilon: Garibaldi’s Starfury (starfury, support, earth, invulnerable) — friendly; hunts `lane-jackals`; returns to Babylon 5.
+   - Event `ambush`, 4 s after `rendezvous`: spawn `lane-jackals` at (6358, 330, 3767) in Epsilon: Raider (salt-jackal) — hostile; hunts `kettle`; spawn `runner` at (6199, 360, 3887) in Epsilon: Second raider (salt-jackal, green) — hostile; flies to (2104, 300, 1795) at 130 m/s, on its own, leaves the system there; spawn `garibaldi-fury` at (5477, 315, 2315) in Epsilon: Garibaldi’s Starfury (starfury, support, earth, invulnerable) — friendly; hunts `lane-jackals`; returns to Babylon 5.
    - Event `runner-turns`, 14 s after `ambush`, if NOT all of `runner` destroyed or disabled: reroute `runner` to (4100, 260, 7930) at 130 m/s; hail, Michael Garibaldi [Epsilon]: “One of ’em’s running.”
    - Event `runner-stopped`, when all of `runner` are disabled: hail, Michael Garibaldi [Epsilon]: “He’s drifting? In one piece?”
    - Event `runner-gone`, when a ship of `runner` has left: hail, Michael Garibaldi [Epsilon]: “He’s gone. Forget him.”
    - Event `low-ember`, when a pilot is within 600 m of `low-ember`: `secret.ch1.lowEmber` = true; hail, Ship’s sensors [Ross 128]: “Freighter Low Ember, posted missing out of New Harbor three weeks ago.”
    - On success → step 6, Who gets the flight recorder?.
    - On failure → step 7, Kettle Lamp’s escort failed.
-6. **Who gets the flight recorder?** — Babylon 5 (Epsilon); parting line
-   - Scene: Kettle Lamp’s crew bring you her flight recorder.
+6. **Who gets the flight recorder?** — Babylon 5 (Epsilon); parting line; Michael Garibaldi face to face
+   - Scene: Kettle Lamp’s crew find you at the bar and put her flight recorder down in front of you.
    - Also Mara Venn, if `ch1.report` = “company”: “I asked you to look before you signed.”
    - Also Mara Venn, if `ch1.report`: “You’re allowed into Blue Sector now.”
    - Also Michael Garibaldi, if `secret.ch1.lowEmber`: “The Low Ember? Off the New Harbor lane, same scoring?”
    - Also Michael Garibaldi, if the optional objective `stop-runner` was completed: “I’ve had the panel off that raider you stopped.”
    - On entry: opens Blue Sector at Babylon 5.
+   - Hail, Michael Garibaldi [Epsilon]: “That’s her home. Nice flying, civilian.”
    - Option [◇] “Give Garibaldi the weapons log” → ending S1 (success). It goes into the file Sinclair puts in front of G’Kar, the Narn ambassador, to make him answer for the guns. Effects: `ch1.raiderLog` = “garibaldi”; Michael Garibaldi +; Earth standing +8; Centauri standing −3 (reason shown: “Ambassador Mollari watched you hand it to Garibaldi.”)
    - Option [◆] “Sell Londo the weapons log for 120 cr” → ending S2 (success). Ambassador Londo Mollari gets something to use against the Narn in council. Effects: `ch1.raiderLog` = “londo”; +120 cr; Ambassador Londo Mollari +; Centauri standing +8; Narn standing −3 (reason shown: “G’Kar heard who sold it.”)
    - Option [◇ if the pilot has heard `sealed-crates`] “Give Garibaldi the log and the bond receipt” → ending S3 (success). Garibaldi learns which guns the raiders had and how they were shipped. Effects: `ch1.raiderLog` = “garibaldi”; `ch1.bondReceipt` = true; +80 cr; Michael Garibaldi +; Earth standing +8; Centauri standing −3 (reason shown: “Ambassador Mollari watched you hand it to Garibaldi.”) When locked it shows: Someone at New Harbor Exchange has handled Narn freight that nobody was allowed to open.
@@ -7526,7 +7618,7 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - F2, from step 7. Epilogue: Kettle Lamp hasn’t reached Babylon 5 tonight, and the dock office has no word of her crew.
 - **Rewards**
    - Success: 150 cr for each eligible pilot, plus any credits in the effects along the way.
-   - Failure: no mission pay, but these credits are still paid if they were earned first: +150 cr from step 3, “Sign the company’s report for 150 cr”; +60 cr from step 3, “Blame the casting, not the crew”.
+   - Failure: no mission pay, but these credits are still paid if they were earned first: +200 cr from step 3, “Sign the company’s report for 200 cr”; +60 cr from step 3, “Blame the casting, not the crew”.
    - 80 cr more if the optional objective `stop-runner` was completed (“The raider that ran was stopped in one piece.”).
    - Prize list on success (from the dock’s spares): one entry drawn for each pilot, 35% Rare Ablative hull plates (`ablativePlating`), 35% Rare Needlepoint Verniers (`vernierJets`), 30% Rare Courier vector drive (`courierDrive`); 96 cr when nothing on it is left for the pilot.
 - **Flags read later:** `ch1.report` by 2.3, 3.1, Holding the Pier and 5.6; `secret.ch1.lowEmber` by 5.5; `ch1.raiderLog` by 1.3, A plant for the Narn holy day, 2.1, 2.2, 3.2, 5.5, 5.2 and The house and its dependents.
@@ -7537,7 +7629,7 @@ This appendix is generated from the mission definitions by `node tools/reports/w
 - **Offered by:** Iona Vale at New Harbor Exchange (Ross 128), in the venue.
 - **Requires:** 1.1 Midnight on the Firing Line ended, as a success or a failure; year 2258.
 - **Situation:** Iona Vale is a telepath, and the Psi Corps has given her a week to join. She wants to spend it getting to Tau Ceti.
-- **Card:** Job: Escort Iona Vale’s ferry from New Harbor to the jump lane, then follow it to Tau Ceti. Success: Jump with the ferry, meet it in Tau Ceti and dock at Cutter Anchorage. Failure: The ferry is disabled, destroyed or unable to jump within six minutes. Advice: Combat-capable ship recommended. Tags: Armed opposition possible, Escort can be lost, Psi Corps attention and Choices with lasting consequences.
+- **Card:** Job: Escort Iona Vale’s ferry from New Harbor to the jump lane, then follow it to Tau Ceti. Success: Jump with the ferry, meet it in Tau Ceti and dock at Cutter Anchorage. Failure: The ferry is disabled, destroyed or unable to jump within six minutes of your launch. Advice: Combat-capable ship recommended. Tags: Armed opposition possible, Escort can be lost, Psi Corps attention and Choices with lasting consequences.
 - **Speakers:** Iona Vale (Telepath travelling to Tau Ceti); New Harbor traffic control; Quiet Ash bridge; Corps liaison.
 - **Steps**
 1. **A telepath needs an escort** — New Harbor Exchange (Ross 128); parting line; shown on the offer card, where Accept gives the answer
@@ -7550,18 +7642,23 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Scene: Fly with Quiet Ash from New Harbor Exchange, out round the lane beacon and in to the marked jump lane.
    - Goal: escort Ferry Quiet Ash (`quiet-ash`) to within 220 m of (2933, 80, 1126) in Ross 128; at least 1 must reach the gate and cross it with the pilot.
    - Panel: “Protect the ferry Quiet Ash until it reaches the marked jump lane, then jump with it.”
-   - Alert: Quiet Ash must complete the jump within six minutes. The escort fails if the ferry is disabled or destroyed.
-   - Time limit: 360 s.
+   - Alert: Quiet Ash must complete the jump within six minutes of your launch. The escort fails if the ferry is disabled or destroyed.
+   - Time limit: 360 s, counted from lifting off.
+   - Named on the screen: `stranger`.
    - Spawn `quiet-ash` at (508, 80, 360) in Ross 128: Ferry Quiet Ash (cargo, passenger-ferry) — friendly; flies to (2933, 80, 1126), by way of the lane beacon (1399, 150, -4102) (says after it “Beacon’s behind us. I’ve got forty people asking me if that’s good.”)
    - Spawn `lane-raiders` at (411, 300, -3957) in Ross 128: Raider (salt-jackal) — hostile; hunts `quiet-ash`; 8 s before it attacks escorts.
    - Hail, New Harbor traffic control [Ross 128]: “Escort, New Harbor traffic.”
-   - Event `iona-waiting`, from 6 s, when a pilot is within 3000 m of `quiet-ash`: hail, Iona Vale [Ross 128]: “I don’t know what you’ll say when the Corps asks you about me.”
-   - Event `beacon-raider`, from 14 s, when a pilot is within 2500 m of `quiet-ash`: spawn `beacon-raider` at (2834, 185, -3669) in Ross 128: Raider (salt-jackal) — hostile; hunts `quiet-ash`; 8 s before it attacks escorts; hail, New Harbor traffic control [Ross 128]: “Escort, second contact off the lane beacon, running dark.”
-   - Event `stranger`, 22 s after `beacon-raider`: spawn `stranger` at (1479, 420, -1897) in Ross 128: Unregistered transport (technomage, set-piece, invulnerable) — friendly; flies to (2719, 520, -6241) at 200 m/s, on its own, leaves the system there; hail, New Harbor traffic control [Ross 128]: “Escort, I’ve got a third ship out of Babylon 5 with no flight plan.”
-   - Event `raider-dark`, 5 s after `stranger`, if NOT all of `beacon-raider` destroyed or disabled, unless `raider-gone` has fired: cripple `beacon-raider`, shown at 15% hull; hail, Iona Vale [Ross 128]: “That was him, the man the Corps is hunting.”
+   - Event `iona-waiting`, after 6 s of flying, when a pilot is within 3000 m of `quiet-ash`: hail, Iona Vale [Ross 128]: “I don’t know what you’ll say when the Corps asks you about me.”
+   - Event `beacon-raider`, after 14 s of flying, when a pilot is within 2500 m of `quiet-ash`: spawn `beacon-raider` at (2834, 185, -3669) in Ross 128: Second raider (salt-jackal) — hostile; hunts `quiet-ash`; 8 s before it attacks escorts; hail, New Harbor traffic control [Ross 128]: “Escort, second contact off the lane beacon, running dark.”
+   - Event `ferry-failing`, when the weakest ship of `quiet-ash` is at 50% health or less, if event `beacon-raider` has fired: marker only.
+   - Event `long-fight`, 31 s after `beacon-raider`: marker only.
+   - Event `stranger`, at once, if (event `ferry-failing` has fired OR event `long-fight` has fired) AND (NOT event `iona-quip` has fired OR event `quip-read` has fired): spawn `stranger` at (1479, 420, -1897) in Ross 128: Unregistered transport (technomage, set-piece, invulnerable) — friendly; flies to (2719, 520, -6241) at 200 m/s, on its own, leaves the system there; camera on `stranger` (5 s, framed shot, seen from ahead, with a name label), New Harbor traffic control: “Escort, third ship out of Babylon 5, no flight plan.”
+   - Event `raider-dark`, 4.7 s after `stranger`, if NOT all of `beacon-raider` destroyed or disabled, unless `raider-gone` has fired: `beacon-raider` puts its lights out and stands down; camera on `beacon-raider` (3 s, framed shot, seen from the side, with a name label).
+   - Event `iona-knows`, 3 s after `raider-dark`: hail, Iona Vale [Ross 128]: “That was him, the man the Corps is hunting.”
    - Event `raider-gone`, 5 s after `stranger`, if all of `beacon-raider` destroyed or disabled, unless `raider-dark` has fired: hail, Iona Vale [Ross 128]: “That was him, the man the Corps is hunting.”
    - Event `ferry-hit`, when `quiet-ash` has taken damage, if NOT all of `quiet-ash` disabled AND NOT all of `quiet-ash` destroyed: hail, Quiet Ash bridge [Ross 128]: “Quiet Ash to escort, we’re hit!”
-   - Event `iona-quip`, when all of `lane-raiders` are disabled: hail, Iona Vale [Ross 128]: “Is that raider gone?”
+   - Event `iona-quip`, when all of `lane-raiders` are disabled: hail, Iona Vale [Ross 128]: “Is the first one gone?”
+   - Event `quip-read`, 7 s after `iona-quip`: marker only.
    - On success → step 4, Follow Quiet Ash to Tau Ceti.
    - On failure → step 5, Quiet Ash’s crossing is off.
 4. **Follow Quiet Ash to Tau Ceti**
@@ -7590,7 +7687,7 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Also Corps liaison, if `ch1.ionaFate` = “free”: “Nobody by that name.”
    - Also Iona Vale, if `ch1.ionaFate` = “free”: “The packet’s still sealed.”
    - On entry: Civilian standing +1.
-   - Option “Collect the ferry pay” → ending S1 (success). Collect your pay at Cutter Anchorage. Effects: `ch1.mordenPending` = true.
+   - Option “Collect the ferry pay” → ending S1 (success). The harbor clerk pays you for the escort. Effects: `ch1.mordenPending` = true.
 - **Endings**
    - Every success is paid on docking at Cutter Anchorage (Tau Ceti), or at Babylon 5 (Epsilon) if that is unavailable.
    - F1, from step 5. Epilogue: Quiet Ash’s charter ended short of Tau Ceti. Iona’s whereabouts are unconfirmed.
@@ -7608,7 +7705,7 @@ This appendix is generated from the mission definitions by `node tools/reports/w
 - **Requires:** 1.2 Mind War ended, as a success or a failure; year 2258.
 - **Situation:** A jammer has cut Babylon 5’s channel to the Earth President’s ship. Garibaldi suspects it came in through cargo, and the original shipping record is at Tau Ceti.
 - **Card:** Job: Fetch an authenticated customs record from the officer who stamped it at Tau Ceti, and bring it back to Babylon 5 by hand. Success: The record reaches Babylon 5. Failure: The record is seized or lost on the way. Tags: Armed opposition possible, Cargo inspection, Legal exposure, Choices with lasting consequences and Faction standing at stake.
-- **Speakers:** Michael Garibaldi (Babylon 5 chief of security); Garibaldi; Morden; Epsilon flight control; Earthforce post (Tau Ceti); Tomas Rusk (aboard the courier); ISN (open band); Escort One (Earthforce Starfury); Ship’s scanner; Unmarked ship; Earth customs cutter; Down at the docks; A freighter pilot at the next table; Susan Ivanova (Babylon 5 C&C); Ivanova.
+- **Speakers:** Michael Garibaldi (Babylon 5 chief of security); Garibaldi; Morden (Private contact); Epsilon flight control; Earthforce post (Tau Ceti); Tomas Rusk (aboard the courier); Escort One (Earthforce Starfury); ISN (open band); Ship’s scanner; Unmarked ship; Earth customs cutter; Susan Ivanova (Babylon 5 command and control); Down at the docks; A freighter pilot at the next table; Ivanova.
 - **Steps**
 1. **Back on Babylon 5**
    - Scene: Garibaldi is waiting in the security office.
@@ -7620,7 +7717,7 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Scene: Every screen in Garibaldi’s office shows static.
    - Also Garibaldi, if `ch1.raiderLog` = “londo”: “Last time you had something I needed, you sold it to Londo Mollari.”
    - Option “On my way” → step 4, Find Rusk at Tau Ceti. Fly to Tau Ceti and find Tomas Rusk at Cutter Anchorage.
-3. **A man in a dark suit** — Babylon 5 (Epsilon); parting line
+3. **A man in a dark suit** — Babylon 5 (Epsilon); parting line; Morden face to face
    - Scene: On your way to the security office, a man in a dark suit raises his glass to you from a bar in the Zócalo, the station’s market, and nods at the empty stool beside him.
    - Also Morden, if NOT (the pilot told `down-below-clinic` to Morden OR the pilot told `missing-ships:1` to Morden): “Sit, please. I’ve heard your name twice this week.”
    - Also Morden, if the pilot told `down-below-clinic` to Morden OR the pilot told `missing-ships:1` to Morden: “Captain. Sit, please.”
@@ -7633,7 +7730,7 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Panel: “Fly to Tau Ceti, two jumps out, and dock at Cutter Anchorage to find Rusk.”
    - Spawn `shadow-glimpse` at (-4948, 1800, 1333) in Epsilon: Unknown contact (shadow-vessel, set-piece, invulnerable) — friendly; flies to (-2382, 2100, 3906) at 60 m/s, on its own, leaves the system there.
    - Hail, Epsilon flight control [Epsilon]: “All outbound traffic, Babylon 5 flight control.”
-   - Event `glimpse`, from 15 s, when a pilot is within 4500 m of `shadow-glimpse`: `ch1.shadowGlimpse` = true; hail, Epsilon flight control [Epsilon]: “Outbound courier, we had a contact abeam of you just now.”; camera on `shadow-glimpse` (5 s, critical music cue).
+   - Event `glimpse`, after 15 s of flying, when a pilot is within 4500 m of `shadow-glimpse`: `ch1.shadowGlimpse` = true; hail, Epsilon flight control [Epsilon]: “Outbound courier, we had a contact abeam of you just now.”; camera on `shadow-glimpse` (5 s, framed shot, seen from the side, critical music cue).
    - On success → step 6, The man who stamped the crates.
 5. **An answer for Morden** — Babylon 5 (Epsilon); parting line
    - Scene: Morden puts down his glass and gives you all of his attention.
@@ -7648,65 +7745,106 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Option [◇] “Hide him aboard” → step 7, The crates at Io. He opens the lane to Io and carries his own bag to your ship. Effects: `ch1.ruskHidden` = true; Tomas Rusk +; Civilian standing +8; Earth standing −3 (reason shown: “Earthforce knows whose ship Rusk left on.”)
 7. **The crates at Io**
    - Scene: Io is a moon of Jupiter, in Sol, Earth’s own solar system.
-   - Goal: fly within 1200 m of (848, 262, -282) in Sol.
-   - Panel: “Jump from Tau Ceti to Sol and fly to the marker by Io to warn Earthforce One.”
+   - Goal: fly within 1200 m of (-1100, 250, -1699) in Sol.
+   - Panel: “Jump to Io. Nobody can call the President’s ship: find the six crates jamming her.”
+   - A carrier who loses the ship keeps the mission cargo.
    - Music: tension.
    - Jump lanes open to the pilot for this step only: Tau Ceti to Sol, Sol to Epsilon.
    - Sky: io (`packages/sim/mission-skies.mjs`).
    - Spawn `earthforce-one` at (1929, 422, 845) in Sol: Earthforce One (earthforce-one, set-piece, earth, invulnerable) — friendly; held until released.
    - Spawn `io-escort` at (2159, 462, 515) in Sol: 4× Escort Starfury (starfury, set-piece, earth, invulnerable) — friendly; held until released.
-   - Spawn `io-crates` at (848, 262, -282) in Sol: 6× Medical supplies crate (cargo-crate, set-piece, invulnerable) — friendly; held until released.
+   - Spawn `io-crates-near` at (-1100, 250, -1699) in Sol: 2× Medical supplies crate (cargo-crate, set-piece, invulnerable, never speaks) — friendly; held until released.
+   - Spawn `io-crates-far` at (-1999, 330, 1300) in Sol: 2× Medical supplies crate (cargo-crate, set-piece, invulnerable, never speaks) — friendly; held until released.
+   - Spawn `io-crates-out` at (-1449, 400, 3149) in Sol: 2× Medical supplies crate (cargo-crate, set-piece, invulnerable, never speaks) — friendly; held until released.
    - Hail, Earthforce post [Tau Ceti; if `ch1.ruskHidden` = false; slot rusk-news]: “Courier, Earthforce post.”
    - Hail, Tomas Rusk [Tau Ceti; if `ch1.ruskHidden`; slot rusk-news]: “My shift sheet says I went home sick.”
-   - Hail, ISN [Sol]: “This is ISN, live from Io.”
-   - Event `waved-off`, from 7 s, when a pilot is within 3200 m of `io-escort`: hail, Escort One [Sol]: “Courier, Escort One.”
-   - On success → step 8, Hold the scan.
-8. **Hold the scan**
-   - Scene: Six crates marked as medical supplies ride beside the transfer dock, and every one of them is transmitting static.
-   - Goal: scan Medical supplies crate (`io-crates`) in Sol for 40 s within 450 m at 40 m/s or less; a scan that stops keeps its seconds.
-   - Panel: “Stay within 450 m of the six marked crates, at 40 m/s or slower, while you scan them.”
-   - Alert: Escort One will not let you stay. Whatever the scan has read by then is yours to keep.
+   - Event `waved-off`, when a pilot is within 3200 m of `io-escort`: hail, Escort One [Sol]: “Courier, Escort One.”
+   - On success → step 8, Six crates, one minute.
+8. **Six crates, one minute**
+   - Scene: Six crates marked as medical supplies stand in three pairs round the transfer dock, and every one of them is transmitting static.
+   - Goal: all of these: (1) scan Medical supplies crate (`io-crates-near`) in Sol for 6 s within 300 m at 80 m/s or less; a scan that stops keeps its seconds; no scan but work beside it: “Scan the near pair of crates”, shown as “Scanning the crates”; (2) scan Medical supplies crate (`io-crates-far`) in Sol for 6 s within 300 m at 80 m/s or less; a scan that stops keeps its seconds; no scan but work beside it: “Scan the far pair of crates”, shown as “Scanning the crates”; (3) scan Medical supplies crate (`io-crates-out`) in Sol for 6 s within 300 m at 80 m/s or less; a scan that stops keeps its seconds; no scan but work beside it: “Scan the out pair of crates”, shown as “Scanning the crates”.
+   - Panel: “Scan the three marked pairs of crates: within 300 m of each, at 80 m/s or slower.”
+   - Alert: Escort One will not let you stay. Whatever you have scanned by then is yours to keep.
    - Time limit, shown as “Escort’s warning”: 85 s.
+   - A carrier who loses the ship keeps the mission cargo.
    - Music: tension.
    - Jump lanes open to the pilot for this step only: Tau Ceti to Sol, Sol to Epsilon.
    - Sky: io (`packages/sim/mission-skies.mjs`).
    - Event `rusk-pods`, at 1 s, if `ch1.ruskHidden`: hail, Tomas Rusk [Sol]: “Those are mine. Medical supplies, it says on the side, and that’s my stamp under it.”
-   - Event `escort-warns`, at 9 s: hail, Escort One [Sol]: “Courier, I can’t leave her to come and move you.”
-   - Event `news-vice-president`, at 22 s: hail, ISN [Sol]: “The President is traveling without Vice President Morgan Clark, who left the ship at Mars with a viral infection.”
-   - Event `stamp-read`, when a pilot has held a scan on `io-crates` for 12 s: `ch1.ioScan` = “stamp”; hail, Ship’s scanner [Sol]: “Customs stamp read. Tau Ceti, the same shift as the four crates on Babylon 5.”
-   - Event `escort-asks`, at 38 s: hail, Escort One [Sol]: “I know you can’t answer me, Courier.”
-   - Event `news-waits`, at 56 s: hail, ISN [Sol]: “If you’re just joining us: that is Earthforce One, with Jupiter behind her.”
-   - Event `code-read`, when a pilot has held a scan on `io-crates` for 39 s: `ch1.ioScan` = “code”; hail, Ship’s scanner [Sol]: “Signal recorded. Something switched these crates on from outside.”
-   - On success → step 9, Ten minutes late.
-   - On failure by the time limit, which is no failure but the next turn of the story → step 9, Ten minutes late.
-   - Otherwise on failure → step 9, Ten minutes late.
-9. **Ten minutes late**
+   - Event `news-opens`, at 4 s: hail, ISN [Sol]: “This is ISN, live from Io.”
+   - Event `escort-warns`, at 19 s: hail, Escort One [Sol]: “Courier, I can’t leave her to come and move you.”
+   - Event `news-vice-president`, at 30 s: hail, ISN [Sol]: “Vice President Morgan Clark is not aboard: he left the ship at Mars with a viral infection.”
+   - Event `io-crates-near`, when a pilot has held a scan on `io-crates-near` for 5 s: marker only.
+   - Event `io-crates-far`, when a pilot has held a scan on `io-crates-far` for 5 s: marker only.
+   - Event `io-crates-out`, when a pilot has held a scan on `io-crates-out` for 5 s: marker only.
+   - Event `stamp-read`, at once, if event `io-crates-near` has fired OR event `io-crates-far` has fired OR event `io-crates-out` has fired: `ch1.ioScan` = “stamp”; hail, Ship’s scanner [Sol]: “Customs stamp read. Tau Ceti, the same shift as the four crates on Babylon 5.”
+   - Event `static-read`, at once, if (event `io-crates-far` has fired AND event `io-crates-out` has fired) OR (event `io-crates-near` has fired AND event `io-crates-out` has fired) OR (event `io-crates-near` has fired AND event `io-crates-far` has fired): hail, Ship’s scanner [Sol]: “Second pair of crates scanned.”
+   - Event `code-read`, at once, if event `io-crates-near` has fired AND event `io-crates-far` has fired AND event `io-crates-out` has fired: `ch1.ioScan` = “code”; hail, Ship’s scanner [Sol]: “Third pair of crates scanned.”
+   - Event `escort-asks`, at 50 s, if NOT event `static-read` has fired: hail, Escort One [Sol]: “I know you can’t answer me, Courier.”
+   - Event `news-waits`, at 62 s, if NOT event `static-read` has fired: hail, ISN [Sol]: “If you’re just joining us: that is Earthforce One, with Jupiter behind her.”
+   - On success → step 9, Somebody to a window.
+   - On failure by the time limit, which is no failure but the next turn of the story → step 9, Somebody to a window.
+   - Otherwise on failure → step 9, Somebody to a window.
+9. **Somebody to a window**
    - Scene: The President should have started speaking ten minutes ago.
-   - Goal: wait 38 s.
-   - Panel: “Wait here and listen for the President’s speech.”
+   - Goal: be within 900 m of (1929, 422, 845) in Sol; nothing depends on it, the step ends when event `look-for-pods` has fired; the panel says “Fly to Earthforce One”, and “Stand by” once the instruction has changed, marked “Earthforce One”.
+   - Panel: “Fly to Earthforce One and put your lights on a window.”
+   - Panel, if event `loss` has fired: “Earthforce One is lost. Stand by.”
+   - A carrier who loses the ship keeps the mission cargo.
    - Music: silent.
    - Jump lanes open to the pilot for this step only: Tau Ceti to Sol, Sol to Epsilon.
    - Sky: io (`packages/sim/mission-skies.mjs`).
-   - Event `escort-understands`, at once, if `ch1.ioScan` = “code”: hail, Escort One [Sol]: “Courier, I’ve got your scan.”
-   - Event `news-stops`, at 5 s: hail, ISN [Sol]: “The President is now ten minutes late, and we still have no— One moment.”
-   - Event `loss`, at 12 s: one ship of `earthforce-one` is destroyed by a blast inside it in 2 s; camera on `earthforce-one` (8 s, impact shot).
-   - Event `voices`, as soon as the camera moment of `loss` ends: burst of calls in Sol, one every 1.1 s: Escort Two “She’s gone. She’s gone, she just—”; Escort Three “Who fired? Did anybody see who fired?”; Escort One “Nobody fired. That came from inside her.”; Escort Four “One, Four. I’m in the middle of it.”; Station Io “Station Io to escort.”; Escort One “Station Io, Escort One.”
-   - On success → step 10, A ship with no markings.
-10. **A ship with no markings**
-   - Scene: The static has stopped. A ship with no markings is coming in from the far side of the transfer dock, for the crates and for whoever scanned them.
-   - Goal: any one of these: (1) destroy or disable Unmarked ship (`io-cleaners`); (2) fly within 2500 m of (2167, 0, 2875) in Epsilon.
-   - Panel: “Stop the unmarked ship, or run for the gate and jump to Babylon 5.”
-   - Alert: Stop the unmarked ship, or jump to Babylon 5. If your ship is lost, the record goes with it.
+   - Event `escort-understands`, at 2 s, if `ch1.ioScan` = “stamp” OR `ch1.ioScan` = “code”: hail, Escort One [Sol] [urgent]: “Courier, nobody stays in front of my guns for bandages.”
+   - Event `escort-relents`, at once, if NOT (`ch1.ioScan` = “stamp” OR `ch1.ioScan` = “code”): hail, Escort One [Sol] [urgent]: “Courier, your minute’s up and you’re still here, with your guns cold.”
+   - Event `news-stops`, at 8 s: hail, ISN [Sol]: “The President is now ten minutes late, and we— One moment.”
+   - Event `loss`, at 11 s: one ship of `earthforce-one` is destroyed by a blast inside it in 2 s; camera on `earthforce-one` (8 s, impact shot, nothing touches the pilots who watch). Waits until a pilot is within 1100 m of `earthforce-one`, at most 5 s, counted only while a pilot there flies.
+   - Event `voices`, as soon as the camera moment of `loss` ends: burst of calls in Sol, one every 2.5 s: Escort Two “She’s gone. She’s gone, she just—”; Escort Three “Who fired? Did anybody see who fired?”; Escort One “Nobody fired. That came from inside her.” Waits until a pilot is in flight in the system of `earthforce-one`, at most 1 s, counted only while a pilot there flies.
+   - Event `look-for-pods`, 5.5 s after `voices`: marker only.
+   - On success → step 10, Look for pods.
+10. **Look for pods**
+   - Scene: Escort One has told everybody to look for escape pods.
+   - Goal: all of these: (1) scan Bow wreckage (`io-wreck-1`) in Sol for 2 s within 350 m at 400 m/s or less; a scan that stops keeps its seconds; (2) scan Midships wreckage (`io-wreck-2`) in Sol for 2 s within 350 m at 400 m/s or less; a scan that stops keeps its seconds; (3) scan Engine wreckage (`io-wreck-3`) in Sol for 2 s within 350 m at 400 m/s or less; a scan that stops keeps its seconds.
+   - Panel: “Fly past the three marked pieces of wreckage and look for escape pods.”
+   - Fails if event `searched` has fired.
+   - A carrier who loses the ship keeps the mission cargo.
+   - Music: silent.
+   - Jump lanes open to the pilot for this step only: Tau Ceti to Sol, Sol to Epsilon.
+   - Sky: io (`packages/sim/mission-skies.mjs`).
+   - Spawn `io-wreck-1` at (1679, 452, 695) in Sol: Bow wreckage (earth-wreck-disc, set-piece, invulnerable, never speaks) — friendly; held until released.
+   - Spawn `io-wreck-2` at (2049, 302, 1105) in Sol: Midships wreckage (earth-wreck-hull, set-piece, invulnerable, never speaks) — friendly; held until released.
+   - Spawn `io-wreck-3` at (2349, 482, 665) in Sol: Engine wreckage (earth-wreck-engine, set-piece, invulnerable, never speaks) — friendly; held until released.
+   - Event `searched`, at 40 s: marker only.
+   - On success → step 11, Station Io is calling.
+   - On failure by the “Fails if” rule, which is no failure but the next turn of the story → step 11, Station Io is calling.
+   - Otherwise on failure → step 11, Station Io is calling.
+11. **Station Io is calling**
+   - Scene: The search is over. Station Io, the transfer dock, is calling the President’s escort.
+   - Goal: wait 15 s (“Station Io is calling the escort”).
+   - Panel: “Listen to the escort’s channel.”
+   - A carrier who loses the ship keeps the mission cargo.
+   - Music: silent.
+   - Jump lanes open to the pilot for this step only: Tau Ceti to Sol, Sol to Epsilon.
+   - Sky: io (`packages/sim/mission-skies.mjs`).
+   - Event `no-pods`, at once: burst of calls in Sol, one every 5 s: Escort Four “One, Four. I’m in the middle of it.”; Station Io “Station Io to escort.”; Escort One “Station Io, Escort One.”
+   - On success → step 12, Two ships with no markings.
+12. **Two ships with no markings**
+   - Scene: The static has stopped. Two ships with no markings are coming in past the transfer dock, one for the crates and one for whoever scanned them.
+   - Goal: any one of these: (1) destroy or disable Unmarked ship (`io-cleaners`); (2) fly within 2500 m of (2167, 0, 2875) in Epsilon, marked “Babylon 5”.
+   - Panel: “Stop both unmarked ships, or run for the gate and jump to Babylon 5.”
+   - Alert: Stop both unmarked ships, or jump to Babylon 5. If your ship is lost, the record goes with it.
+   - Fails if `rusk-record` went down with its carrier’s ship.
    - Music: battle.
    - Jump lanes open to the pilot for this step only: Tau Ceti to Sol, Sol to Epsilon.
    - Sky: io (`packages/sim/mission-skies.mjs`).
-   - Spawn `io-cleaners` at (1448, 412, -1782) in Sol: Unmarked ship (salt-jackal, green, runs for the gate at 50% hull) — hostile; awake at once.
+   - Spawn `io-cleaners` at (800, 420, 2299) in Sol: 2× Unmarked ship (salt-jackal, green, runs for the gate at 50% hull) — hostile; awake at once; hunts `io-crates-out`; split pattern.
    - Event `hunters-know`, at 2 s, if `ch1.ruskHidden` = false: hail, Unmarked ship [Sol]: “That’s the courier from the statement.”
    - Event `hunters-see`, at 2 s, if `ch1.ruskHidden`: hail, Unmarked ship [Sol]: “Somebody was at the crates.”
    - Event `escort-sees-them`, at 9 s: hail, Escort One [Sol]: “Courier, I can hear you now.”
-   - On success, if `ch1.ruskHidden` = false → step 12, On the cleared list.
-   - Otherwise on success → step 11, Past the customs cutter.
-11. **Past the customs cutter**
+   - Event `one-ran`, at once, if a ship of `io-cleaners` has left: hail, Escort One [Sol]: “Courier, one of them’s just jumped out.”
+   - On success, if `ch1.ruskHidden` = false → step 14, On the cleared list.
+   - Otherwise on success → step 13, Past the customs cutter.
+   - On failure → step 15, The record did not reach Command.
+13. **Past the customs cutter**
    - Scene: Earthforce One is gone. President Santiago is dead.
    - Goal: the carrier docks at Babylon 5 (Epsilon) with `rusk-record` undetected; detector `customs-cutter`, shown as “customs cutter”, radius 420 m.
    - Panel: “Jump to Babylon 5, keep outside the customs cutter’s scan ring and dock.”
@@ -7716,55 +7854,59 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Sky: io (`packages/sim/mission-skies.mjs`).
    - Spawn `customs-cutter` at (-121, 40, 1058) in Epsilon: Earth customs cutter (starfury, customs-checkpoint, earth, cargo 0, credits 0) — friendly; returns to Babylon 5.
    - Hail, Epsilon flight control [Epsilon]: “All ships, Babylon 5 flight control.”
-   - Hail, Earth customs cutter [Epsilon; when a pilot is within 1900 m of `customs-cutter`]: “Inbound traffic, this is customs.”
    - Hail, Earth customs cutter [Epsilon; when a pilot nears the scan range of `customs-cutter`]: “Vessel on approach, you are closing on our scan range.”
-   - Event `home-now`, at 3 s: hail, Escort One [Sol]: “Courier, Escort One.”
-   - Event `rusk-aboard`, when a pilot is within 1600 m of `customs-cutter`: hail, Tomas Rusk [Epsilon]: “Captain, that’s a customs cutter.”
-   - Event `rusk-ketra`, 12 s after `rusk-aboard`: hail, Tomas Rusk [Epsilon]: “There’s a woman in Down Below, the station’s slums.”
-   - On success, if `ch1.ruskHidden` → step 13, The oath on the bar screen. Effects: opens Down Below at Babylon 5; Ketra Voss +.
-   - Otherwise on success → step 13, The oath on the bar screen.
-   - On failure → step 14, The record did not reach Command.
-12. **On the cleared list**
+   - Event `they-ran`, at 1 s, if a ship of `io-cleaners` has left: hail, Escort One [Sol]: “They’re gone, Courier, and I never got a name off either ship.”
+   - Event `home-now`, at 10 s: hail, Escort One [Sol]: “Courier, Escort One.”
+   - Event `home-system`, when a pilot is within 10000 m of `customs-cutter`: marker only.
+   - Event `rusk-aboard`, 10 s after `home-system`: hail, Tomas Rusk [Epsilon]: “Captain, that’s a customs cutter.”
+   - Event `rusk-ketra`, 9 s after `rusk-aboard`: hail, Tomas Rusk [Epsilon]: “There’s a woman in Down Below, the station’s slums.”
+   - On success, if `ch1.ruskHidden` → step 16, The oath on the bar screen. Effects: opens Down Below at Babylon 5; Ketra Voss +.
+   - Otherwise on success → step 16, The oath on the bar screen.
+   - On failure → step 15, The record did not reach Command.
+14. **On the cleared list**
    - Scene: Earthforce One is gone. President Santiago is dead.
    - Goal: the carrier docks at Babylon 5 (Epsilon) with `rusk-record`.
    - Panel: “Jump to Babylon 5 and dock with the record. The customs cutter won’t scan you.”
    - Still there: `io-escort`.
    - Jump lanes open to the pilot for this step only: Tau Ceti to Sol, Sol to Epsilon.
    - Sky: io (`packages/sim/mission-skies.mjs`).
-   - Spawn `customs-cutter`, as in step 11.
+   - Spawn `customs-cutter`, as in step 13.
    - Hail, Epsilon flight control [Epsilon]: “All ships, Babylon 5 flight control.”
    - Hail, Earth customs cutter [Epsilon; when a pilot is within 1900 m of `customs-cutter`]: “Courier, customs. You’re on tonight’s cleared list, so we won’t scan you.”
-   - Event `home-now`, at 3 s: hail, Escort One [Sol]: “Courier, Escort One.”
-   - On success → step 13, The oath on the bar screen.
-   - On failure → step 14, The record did not reach Command.
-13. **The oath on the bar screen** — Babylon 5 (Epsilon); parting line
-   - Scene: You take a stool in a station bar to wait for Garibaldi.
-   - Also Down at the docks, if `ch1.ruskHidden`: “Tomas Rusk has walked off your ship with his own bag and his collar up.”
-   - Also A freighter pilot at the next table, if `ch1.shadowGlimpse`: “Anyone else see something past the outbound lane tonight?”
-   - Option “Take the record to Garibaldi” → step 15, The dark security office. He isn’t answering his link. You go to his office anyway.
-14. **The record did not reach Command** — debrief at Babylon 5 (Epsilon)
+   - Event `they-ran`, as in step 13.
+   - Event `home-now`, at 10 s: hail, Escort One [Sol]: “Courier, Escort One.”
+   - On success → step 16, The oath on the bar screen.
+   - On failure → step 15, The record did not reach Command.
+15. **The record did not reach Command** — debrief at Babylon 5 (Epsilon); Susan Ivanova by message
    - Scene: The record is gone. Without the original, Babylon 5’s commanders can’t prove who let the crates aboard.
    - Also Susan Ivanova: “You’re Garibaldi’s courier.”
    - Also ISN: “This is ISN. Vice President Morgan Clark has taken the oath of office.”
    - Also Tomas Rusk, if `ch1.ruskHidden`: “The paper’s gone, but I’m still here, and nobody has asked my name.”
+   - Jump lanes open to the pilot for this step only: Tau Ceti to Sol, Sol to Epsilon.
+   - Sky: io (`packages/sim/mission-skies.mjs`).
    - Option “Report the missing record” → ending F1 (failure). No courier fee. Reporting closes the job and turns the year.
-15. **The dark security office** — Babylon 5 (Epsilon); parting line
+16. **The oath on the bar screen** — Babylon 5 (Epsilon); parting line
+   - Scene: Garibaldi isn’t answering his link.
+   - Also Down at the docks, if `ch1.ruskHidden`: “Tomas Rusk has walked off your ship with his own bag and his collar up.”
+   - Also A freighter pilot at the next table, if `ch1.shadowGlimpse`: “Anyone else see something past the outbound lane tonight?”
+   - Option “Take the record to Garibaldi” → step 17, The dark security office. He still isn’t answering. You go to his office.
+17. **The dark security office** — Babylon 5 (Epsilon); parting line
    - Scene: The lights are off in the security office.
    - Also Ivanova, if `ch1.ioScan` = “code”: “An Earthforce code. That tells me somebody had one.”
    - Also Ivanova, if `ch1.ioScan` = “stamp”: “The same stamp, the same shift.”
    - Also Ivanova, if NOT (`ch1.ioScan` = “stamp” OR `ch1.ioScan` = “code”): “No scan of the crates.”
    - Also Ivanova, if `ch1.ruskHidden`: “Customs says their man went home sick.”
    - Also Ivanova, if `ch1.ruskHidden` = false: “Earthforce is holding the man who stamped this.”
-   - Page “Ship’s log, the night of 2258 to 2259” (`ch1-io-log`, headed “Written by the ship. Station time.”), kept in the Journal: `lane` “00:04. Left Tau Ceti by the customs lane.”; `arrived` “00:07. At the Io transfer point, in orbit round Jupiter.”; `stamp` (if `ch1.ioScan` = “stamp” OR `ch1.ioScan` = “code”) “00:09. Scanned six crates beside the transfer dock, marked as medical supplies.”; `code` (if `ch1.ioScan` = “code”) “00:10. Recorded the signal that switched the crates on.”; `unread` (if NOT (`ch1.ioScan` = “stamp” OR `ch1.ioScan` = “code”)) “00:09. Six crates beside the transfer dock, marked as medical supplies.”; `lost` “00:11. Earthforce One lost with all hands.”; `left` “00:12. A ship without a transponder at the crates.”
+   - Page “Ship’s log, the night of 2258 to 2259” (`ch1-io-log`, headed “Written by the ship. Station time.”), kept in the Journal: `lane` “00:04. Left Tau Ceti by the customs lane.”; `arrived` “00:07. At the Io transfer point, in orbit round Jupiter.”; `stamp` (if `ch1.ioScan` = “stamp” OR `ch1.ioScan` = “code”) “00:09. Scanned crates beside the transfer dock, marked as medical supplies.”; `code` (if `ch1.ioScan` = “code”) “00:10. Recorded the signal that switched the crates on.”; `unread` (if NOT (`ch1.ioScan` = “stamp” OR `ch1.ioScan` = “code”)) “00:09. Six crates beside the transfer dock, marked as medical supplies.”; `lost` “00:11. Earthforce One lost with all hands.”; `left` “00:12. Two ships without transponders at the crates.”
    - Option [◇] “Give her the record, and tell her everything” → ending S1 (success). It goes to Commander Sinclair’s office under seal, with whatever you scanned at Io and everything you know about Rusk. Effects: `ch1.ruskRecord` = “whole”; Susan Ivanova +; Earth standing +4.
    - Option [◆] “Give her the record. Don’t mention your copy.” → ending S2 (success). You copied it on the flight home, with whatever you scanned at Io. Effects: `ch1.ruskRecord` = “copy”; Tomas Rusk −.
    - Option [◆ if the pilot has heard `customs-shift-number`] “Give her the record. Keep a copy with no name on it.” → ending S3 (success). Your copy has every page but the one Rusk signed. Effects: `ch1.ruskRecord` = “copy”; `ch1.ruskShift` = true; Tomas Rusk +. When locked it shows: Someone at Cutter Anchorage in Tau Ceti knows how to read a customs stamp.
 - **Endings**
    - Every success is paid on docking at Babylon 5 (Epsilon), or at Weather Station Kilo (Epsilon) if that is unavailable.
-   - F1, from step 14. Epilogue: if `ch1.ruskHidden`: Command has no record of how the crates came aboard. / otherwise: Command has no record of how the crates came aboard.
-   - S1, from step 15, “Give her the record, and tell her everything”. Epilogue: Command has the stamped record and everything you brought back from Io, sealed and complete.
-   - S2, from step 15, “Give her the record. Don’t mention your copy.”. Epilogue: Command has the stamped record. Your private copy has Rusk’s name on it.
-   - S3, from step 15, “Give her the record. Keep a copy with no name on it.”. Epilogue: Command has the stamped record. Your private copy has a shift number on it and no name.
+   - F1, from step 15. Epilogue: if `ch1.ruskHidden`: Command has no record of how the crates came aboard. / otherwise: Command has no record of how the crates came aboard.
+   - S1, from step 17, “Give her the record, and tell her everything”. Epilogue: Command has the stamped record and everything you brought back from Io, sealed and complete.
+   - S2, from step 17, “Give her the record. Don’t mention your copy.”. Epilogue: Command has the stamped record. Your private copy has Rusk’s name on it.
+   - S3, from step 17, “Give her the record. Keep a copy with no name on it.”. Epilogue: Command has the stamped record. Your private copy has a shift number on it and no name.
 - **Rewards**
    - Success: 260 cr for each eligible pilot, plus any credits in the effects along the way.
    - Failure: no mission pay, but these credits are still paid if they were earned first: +90 cr from step 6, “Walk him to the Earthforce post”.
@@ -7777,7 +7919,7 @@ This appendix is generated from the mission definitions by `node tools/reports/w
 - **Offered by:** Oren Pell at Weather Station Kilo (Epsilon), in the venue.
 - **Requires:** 1.1 Midnight on the Firing Line ended, as a success or a failure; year 2258 or later.
 - **Situation:** The ground under Weather Station Kilo has been shaking all week and half the supply runs turned back.
-- **Card:** Job: Fill Kilo’s foundry bin with tungsten concentrate, cut from the big asteroids far out from any port. Kilo’s own stores sell it too, for more than he can pay. Success: Two units of tungsten concentrate reach Kilo. Failure: The order lapses 30 minutes after you take it, time spent docked included. Tags: Time pressure and Choices with lasting consequences.
+- **Card:** Job: Fill Kilo’s foundry bin with tungsten concentrate, cut from the big asteroids far out from any port. Success: Two units of tungsten concentrate reach Kilo. Failure: The order lapses 30 minutes after you take it, time spent docked included. Tags: Time pressure and Choices with lasting consequences.
 - **Speakers:** Oren Pell (Kilo foundry foreman); Babylon 5 C&C. All hails play in Epsilon.
 - **Steps**
 1. **An empty bin big enough to park in** — Weather Station Kilo (Epsilon); parting line; shown on the offer card, where Accept gives the answer
@@ -7785,8 +7927,8 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Option “I’ll fill it” → step 2, Bring two units of tungsten concentrate. Bring two units of tungsten concentrate to Kilo.
 2. **Bring two units of tungsten concentrate**
    - Scene: Only big asteroids hold tungsten, those more than 80 m across, and only 16 km or farther out.
-   - Goal: one docked member holds 2 Tungsten concentrate at Weather Station Kilo (Epsilon).
-   - Panel: “Mine or buy two units of tungsten concentrate and dock with them at Weather Station Kilo.”
+   - Goal: one docked member holds 2 Tungsten concentrate at Weather Station Kilo (Epsilon); until a pilot has enough aboard, the marker leads to a rock that holds it; the port itself is sold out while the mission runs.
+   - Panel: “Cut two units of tungsten from a big asteroid and dock with them at Weather Station Kilo.”
    - Alert: Oren needs the ore within 30 minutes, or the order lapses. The clock runs while you’re docked.
    - Time limit: 1800 s.
    - Hail, Babylon 5 C&C: “Kilo, C&C. Another tremor planetside.”
@@ -7794,6 +7936,7 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - On failure → step 4, The order lapsed.
 3. **The third quake today** — Weather Station Kilo (Epsilon); parting line
    - Scene: The mess shakes. Coffee walks across the table, and nobody reaches for it.
+   - Shake: 1 s in, for 2.5 s at strength 0.6.
    - Option [◇] “Supply the foundry at the posted rate” → ending S1 (success). The bin fills and the crew casts by evening. Effects: `side.foundry` = “posted”; Oren Pell +; Civilian standing +4.
    - Option [◆] “Direct the ore to the broker” → ending S2 (success). You are paid 180 cr on top of the posted 70. Effects: `side.foundry` = “shortage”; +180 cr; Oren Pell −; Civilian standing −3 (reason shown: “Oren Pell knows who diverted his ore.”)
 4. **The order lapsed** — debrief at Weather Station Kilo (Epsilon)
@@ -7817,7 +7960,7 @@ This appendix is generated from the mission definitions by `node tools/reports/w
 - **Requires:** 1.1 Midnight on the Firing Line ended, as a success or a failure; year 2258 or later; access to Blue Sector at Babylon 5.
 - **Situation:** Ta’Ren’s Narn observance in Babylon 5’s Blue Sector needs a living G’Quan Eth plant. Kessa has one at Tau Ceti and needs a pilot with Blue Sector access to deliver it.
 - **Card:** Job: Bring a living G’Quan Eth plant from Tau Ceti for a Narn observance. Success: The plant arrives alive at Babylon 5. Failure: The plant is lost on the way. Tags: Armed opposition possible, Choices with lasting consequences and Faction standing at stake.
-- **Speakers:** Kessa Dorn (Cutter dispatcher); Narn kitchen worker (aboard); Epsilon traffic control; Londo Mollari (Centauri embassy); Ta’Ren; Ves’Tara; G'Kar (Narn ambassador).
+- **Speakers:** Kessa Dorn (Cutter dispatcher); Narn kitchen worker (aboard); Epsilon traffic control; Opportunist; Londo Mollari (Centauri embassy); Ta’Ren (Narn community elder); Ves’Tara; G'Kar (Narn ambassador).
 - **Steps**
 1. **Three workers and a plant** — Cutter Anchorage (Tau Ceti)
    - Scene: Kessa Dorn hands you a sealed planter with something small and green inside.
@@ -7834,13 +7977,14 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Hail, Kessa Dorn [Tau Ceti; if `side.elder` = “custom”]: “Hold’s cleared and sealed.”
    - Hail, Narn kitchen worker [Tau Ceti; if `side.elder` = “passage”]: “Captain. We’ve never shared a hold with a G’Quan Eth.”
    - Hail, Epsilon traffic control [Epsilon]: “Civilian, Epsilon traffic.”
+   - Hail, Opportunist [Epsilon; when a pilot is within 1100 m of `opportunist`; said by `opportunist`, ends if they are destroyed]: “Small ship, sealed hold, straight from Tau Ceti.”
    - Hail, Narn kitchen worker [Epsilon; when a pilot is within 900 m of `opportunist`; if `side.elder` = “passage”]: “Captain, that ship has been behind us since the gate.”
    - Event `londo-offer`, when all of `opportunist` are destroyed or disabled, if before 2261: hail, Londo Mollari [Epsilon]: “Captain! You are carrying a holy plant for the Narns.”
    - On success → step 3, It lives.
    - On failure → step 4, An empty pot.
-3. **It lives** — Babylon 5 (Epsilon)
+3. **It lives** — Babylon 5 (Epsilon); Ta’Ren face to face
    - Scene: Ta’Ren lifts the planter in both hands and turns it to the light.
-   - Also Ta’Ren, if `side.elder` = “custom”: “An empty hold, the whole way.”
+   - Also Ta’Ren, if `side.elder` = “custom”: “Kessa Dorn tells me that nobody rode with it.”
    - Also Ves’Tara, if `side.elder` = “passage”: “I told my uncle that three unpaid workers rode home beside the plant, against his custom.”
    - Also G'Kar, if `ch1.raiderLog` = “londo” AND before 2260 AND NOT `canon.narnSurrender`: “Ah. The pilot who sells Narn logs to the Centauri.”
    - On entry: Narn standing +2.
@@ -7850,7 +7994,7 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Option “Tell Ta’Ren” → ending F1 (failure). No fee.
 - **Endings**
    - Every success is paid on docking at Babylon 5 (Epsilon), or at Weather Station Kilo (Epsilon) if that is unavailable.
-   - S1, from step 3. Epilogue: The observance is held in the Blue Sector, with the plant.
+   - S1, from step 3. Epilogue: if `side.elder` = “custom”: The observance is held in the Blue Sector, with the plant. / otherwise: The observance is held in the Blue Sector, with the plant.
    - F1, from step 4. Epilogue: The plant died in transit. Ta’Ren holds the observance anyway, with an empty pot.
 - **Rewards**
    - Success: 130 cr for each eligible pilot, plus any credits in the effects along the way.
@@ -7866,7 +8010,7 @@ This appendix is generated from the mission definitions by `node tools/reports/w
 - **Requires:** year 2258–2259; the pilot solved the case `raider-yard`.
 - **Situation:** The raiders’ hiding place is found. Tamarind, a freighter overdue since spring, is there with her drive running, and somebody has to be aboard to run it.
 - **Card:** Job: Fly to Coriana, find Tamarind and keep her in one piece until the raiders are beaten. Success: The people aboard Tamarind are alive. Failure: Tamarind is destroyed. Advice: Any armed ship. Tags: Armed opposition possible, Escort can be lost, Choices with lasting consequences and Faction standing at stake.
-- **Speakers:** Kessa Dorn (Rescue dispatcher); Hanne Roth (Tamarind); The man in the first boat; Rescue cutter. All hails play in Coriana.
+- **Speakers:** Kessa Dorn (Rescue dispatcher); Hanne Roth (Tamarind); Red-patched raider (first boat); Rescue cutter.
 - **Steps**
 1. **The chair** — Cutter Anchorage (Tau Ceti); parting line; shown on the offer card, where Accept gives the answer
    - Scene: There is a folding chair beside Kessa Dorn’s desk, with nobody in it.
@@ -7876,40 +8020,52 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Scene: Fly to Coriana and find the drive signal, a long way out past the jumpgate, on the side away from the planet.
    - Goal: fly within 1500 m of (6846, 1050, -2137) in Coriana.
    - Panel: “Fly to Coriana and find the marked drive signal, far out past the jumpgate.”
+   - Fails if `boats` has taken damage.
    - Spawn `tamarind` at (6846, 1050, -2137) in Coriana: Freighter Tamarind (bulk-freighter, freighter, cannot be disabled, scarred 0.6, friends cannot hurt it) — friendly.
-   - Spawn `boats` at (7246, 1090, -2137) in Coriana: Red-patched raider (salt-jackal); Red-patched raider (salt-jackal, green) — hostile; held until released.
-   - Hail, Hanne Roth [when a pilot is within 3500 m of `tamarind`]: “Is somebody there? This is a suit radio, I haven’t got long.”
-   - Event `board`, at 4 s: hail, Kessa Dorn: “You’re on my board, Captain.”
-   - Event `met`, at 6 s, if the pilot gave a wrong answer to the case `raider-yard`: spawn `guards` at (5104, 525, -423) in Coriana: 2× Red-patched raider (salt-jackal) — hostile; awake at once; intercept pattern; hail, The man in the first boat: “There’s the one who’s been asking.”
+   - Spawn `boats` at (7246, 1090, -2137) in Coriana: Red-patched raider, first boat (salt-jackal); Red-patched raider, second boat (salt-jackal, green) — hostile; held until released.
+   - Hail, Hanne Roth [Coriana; when a pilot is within 3500 m of `tamarind`]: “Is somebody there? This is a suit radio, I haven’t got long.”
+   - Event `board`, after 4 s of flying: hail, Kessa Dorn [Coriana]: “You’re on my board, Captain.”
+   - Event `met`, after 11 s of flying, if the pilot gave a wrong answer to the case `raider-yard`: hail, Red-patched raider [Coriana] [said by `boats`, ends if they are destroyed]: “There’s the one who’s been asking.”
+   - Event `guards`, at 6 s, if the pilot gave a wrong answer to the case `raider-yard`: spawn `guards` at (5104, 525, -423) in Coriana: 2× Red-patched raider (salt-jackal) — hostile; awake at once; intercept pattern.
    - On success → step 3, No witnesses.
+   - On failure, if `boats` has taken damage, which is no failure but the next turn of the story → step 3, No witnesses.
+   - Otherwise on failure → step 3, No witnesses.
 3. **No witnesses**
    - Scene: The two raiders by the freighter are shooting into her.
-   - Goal: destroy or disable Red-patched raider (`boats`).
+   - Goal: destroy or disable Red-patched raider, first boat, Red-patched raider, second boat (`boats`).
    - Panel: “Stop the two raiders before they break up the freighter.”
    - Alert: Five people are inside Tamarind. If she is destroyed, they are lost.
    - Fails if all of `tamarind` destroyed.
    - On entry: release `boats`.
    - On entry: order `boats` onto `tamarind`, after 15 s of held fire.
-   - Hail, The man in the first boat: “Put holes in the freighter.”
-   - Event `engine-room`, at 12 s: hail, Hanne Roth: “They’re shooting at us.”
-   - Event `through`, when the weakest ship of `tamarind` is at 60% health or less: hail, Hanne Roth: “That one came through!”
-   - Event `carrier`, when at least 1 of `boats` are destroyed or disabled: hail, The man in the first boat: “We had a carrier. We had sixty men and a doctor.”
-   - Event `boats-down`, when all of `boats` are destroyed or disabled: hail, Hanne Roth: “It’s stopped. Is it stopped?”
-   - Event `cutter`, at 55 s, unless `boats-down` has fired: hail, Kessa Dorn: “I have a cutter at the gate with stretchers ready.”
+   - Hail, Red-patched raider [Coriana; said by `boats`, ends if they are destroyed]: “Put holes in the freighter.”
+   - Event `engine-room`, at 12 s: hail, Hanne Roth [Coriana]: “They’re shooting at us.”
+   - Event `through`, when the weakest ship of `tamarind` is at 60% health or less: hail, Hanne Roth [Coriana]: “That one came through!”
+   - Event `carrier`, from 8 s, when the weakest ship of `boats` is at 50% health or less: hail, Red-patched raider [Coriana] [said by `boats`, ends if they are destroyed]: “We had a carrier. We had sixty men and a doctor.”
+   - Event `boats-down`, when all of `boats` are destroyed or disabled: hail, Hanne Roth [Coriana]: “It’s stopped. Is it stopped?”
+   - Event `cutter`, at 55 s, unless `boats-down` has fired: hail, Kessa Dorn [Coriana]: “I have a cutter at the gate with stretchers ready.”
    - On success → step 4, All walking.
    - On failure → step 5, Five names.
 4. **All walking**
-   - Scene: The rescue cutter is taking Tamarind’s crew off.
+   - Scene: The rescue cutter is on its way to take Tamarind’s crew off.
    - Goal: dock at Cutter Anchorage (Tau Ceti), as a fresh arrival.
    - Panel: “Fly to Tau Ceti, three jumps away, and dock at Cutter Anchorage.”
-   - Hail, Rescue cutter: “Cutter to Tau Ceti. Five aboard, all walking.”
-   - Event `back`, at 6 s: hail, Kessa Dorn: “Five aboard. All walking.”
+   - Still there: `tamarind`.
+   - Named on the screen: `cutter`.
+   - Spawn `cutter` at (3605, 204, 1050) in Coriana: Rescue cutter (cargo, set-piece, civilian, invulnerable) — friendly.
+   - On entry: move `cutter` to (6741, 1108, -2034) at 250 m/s.
+   - Hail, Rescue cutter [Vega; if NOT event `count` has fired]: “Cutter to Tau Ceti. Five aboard, all walking.”
+   - Hail, Kessa Dorn [Vega; if NOT event `back` has fired]: “Five aboard. All walking.”
+   - Event `cutter-in`, after 12 s of flying: camera on `cutter` (5 s, framed shot, seen from ahead, with a name label).
+   - Event `count`, after 35 s of flying: hail, Rescue cutter [Coriana]: “Cutter to Tau Ceti. Five aboard, all walking.”
+   - Event `back`, 6 s after `count`: hail, Kessa Dorn [Coriana]: “Five aboard. All walking.”
    - On success → step 6, Five berths.
 5. **Five names** — Cutter Anchorage (Tau Ceti)
    - Scene: Kessa Dorn has heard it already. She writes five names in the log, in full, with the time.
    - Option “Leave her to it” → ending F1 (failure). No fee.
 6. **Five berths** — Cutter Anchorage (Tau Ceti); parting line
    - Scene: There is a woman in the folding chair.
+   - Also Kessa Dorn, if ship 2 of `boats` disabled, not destroyed: “The boy from the second boat is alive, the one who brought them soup.”
    - Option [◇] “Give the book to the patrol” → ending S1 (success). Earth’s patrol calls on everybody in it. Effects: security +2 in Vega until the year ends; `side.yardBook` = “patrol”; Earth standing +4; Civilian standing +4.
    - Option [◆] “Sell the book to Mova Kur” → ending S2 (success). +160 cr. The insurance clerk at Brakir makes the buyers pay the owners back, quietly. Effects: security +2 in Vega until the year ends; `side.yardBook` = “sold”; +160 cr; Civilian standing +4.
 - **Endings**
@@ -7931,7 +8087,7 @@ This appendix is generated from the mission definitions by `node tools/reports/w
 - **Requires:** 1.3 Chrysalis ended, as a success or a failure; year 2259.
 - **Situation:** A hundred technomages are leaving known space tonight, and somebody has paid three ships to learn where they go.
 - **Card:** Job: Fly as the technomages’ transport and keep the hunters on you, away from the Epsilon jumpgate, until the mages are through it. Success: The technomages leave through the jumpgate and nobody follows them. Failure: The hunters lose interest in you, reach the gate and damage one of the mages’ ships. Advice: Combat-capable ship recommended. Tags: Armed opposition possible, Escort can be lost and Choices with lasting consequences.
-- **Speakers:** Elric (Technomage); ISN (station news); Commander Susan Ivanova (Babylon 5 C&C); Hired hunter (open band). All hails play in Epsilon.
+- **Speakers:** Elric (Technomage); ISN (station news); Commander Susan Ivanova (Babylon 5 C&C); Hired hunter (open band); Waiting hunter (open band); Londo Mollari (Centauri ambassador). All hails play in Epsilon.
 - **Steps**
 1. **A man nobody stands next to** — Babylon 5 (Epsilon); parting line; shown on the offer card, where Accept gives the answer
    - Scene: A tall man in a dark robe is sitting at a noodle stall in the Zócalo.
@@ -7943,18 +8099,18 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Panel: “Undock and fly to the marker past the station, away from the jumpgate.”
    - Alert: Fly to the marker, away from the jumpgate. The hunters believe you are the mages’ transport, and they will come to you.
    - The pilots’ own displays name their ship “Mage transport”.
-   - Spawn `first-mages` at (1267, 40, 2113) in Epsilon: Mage ship (technomage, passenger-ferry, civilian, friends cannot hurt it) — friendly; held until released; flies to (2506, 0, 2294), on its own, leaves by the gate.
-   - Spawn `second-mages` at (825, 150, 2258) in Epsilon: Mage ship (technomage, passenger-ferry, civilian, friends cannot hurt it) — friendly; held until released; flies to (2506, 0, 2294), on its own, leaves by the gate.
-   - Spawn `third-mages` at (1120, 220, 1786) in Epsilon: Mage ship (technomage, passenger-ferry, civilian, friends cannot hurt it) — friendly; held until released; flies to (2506, 0, 2294), on its own, leaves by the gate.
-   - Spawn `last-mages` at (849, 60, 1990) in Epsilon: Mage ship (technomage, passenger-ferry, civilian, cannot be disabled, toughness 2.5, friends cannot hurt it, crippled at 15% hull); Elric’s ship (technomage, support, civilian, invulnerable, friends cannot hurt it) — friendly; held until released; flies to (2506, 0, 2294), on its own, leaves by the gate.
-   - Hail, ISN: “Earthforce has posted Babylon 5’s first commander, Jeffrey Sinclair, to Minbar as Earth’s ambassador.”
-   - Event `ivanova`, after 9 s of flying: hail, Commander Susan Ivanova: “Civilian, my board says you’re a transport full of wizards.”
+   - Spawn `first-mages` at (1267, 40, 2113) in Epsilon: Mage ship (technomage, passenger-ferry, civilian, friends cannot hurt it) — friendly; its ships face (2167, 0, 2875) when they appear; held until released; flies to (2506, 0, 2294), on its own, leaves by the gate.
+   - Spawn `second-mages` at (825, 150, 2258) in Epsilon: Mage ship (technomage, passenger-ferry, civilian, friends cannot hurt it) — friendly; its ships face (2167, 0, 2875) when they appear; held until released; flies to (2506, 0, 2294), on its own, leaves by the gate.
+   - Spawn `third-mages` at (1120, 220, 1786) in Epsilon: Mage ship (technomage, passenger-ferry, civilian, friends cannot hurt it) — friendly; its ships face (2167, 0, 2875) when they appear; held until released; flies to (2506, 0, 2294), on its own, leaves by the gate.
+   - Spawn `last-mages` at (849, 60, 1990) in Epsilon: Mage ship (technomage, passenger-ferry, civilian, cannot be disabled, toughness 2.5, friends cannot hurt it, crippled at 15% hull); Elric’s ship (technomage, support, civilian, invulnerable, friends cannot hurt it) — friendly; its ships face (2167, 0, 2875) when they appear; held until released; flies to (2506, 0, 2294), on its own, leaves by the gate.
+   - Event `isn`, once a pilot is flying: hail, ISN [comms log only]: “Earthforce has posted Babylon 5’s first commander, Jeffrey Sinclair, to Minbar as Earth’s ambassador.”
+   - Event `ivanova`, after 2 s of flying: hail, Commander Susan Ivanova: “Civilian, my board says you’re a transport full of wizards.”
    - On success → step 3, Stay where they can see you.
 3. **Stay where they can see you**
-   - Scene: Keep the hunters on you while the mages leave.
-   - Goal: wait 10 s, and until the count `mages` is at least 3 OR every hunter is down and none is still to come.
-   - Panel: “Keep the hunters after you while the mages leave: stay within 3 km and keep moving.”
-   - Alert: Stay within 3 km of the hunters and keep moving. Run, fight, or both. If they lose sight of you they turn for the gate and the real mages.
+   - Scene: Lead the hunters behind the planet, Epsilon III.
+   - Goal: be within 1200 m of (-6450, -1840, 5000) in Epsilon; nothing depends on it, the step ends when the count `mages` is at least 3 OR every hunter is down and none is still to come, marked “Behind Epsilon III”.
+   - Panel: “Lead the hunters behind Epsilon III. Stay within 3 km of them and keep moving.”
+   - Alert: Lead the hunters behind Epsilon III. A mage ship leaves each time the planet hides the gate from them. Stay within 3 km of them and keep moving, or they turn for the gate.
    - Starts when a member arrives in Epsilon.
    - Fails if event `burned` has fired.
    - The pilots’ own displays name their ship “Mage transport”.
@@ -7962,13 +8118,17 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Count `mages` shown: “Mage ships through the gate”, of 5; each ship of `first-mages`, `second-mages`, `third-mages` and `last-mages` that leaves adds 1.
    - Spawn `trackers` at (-5600, 250, -2700) in Epsilon: 3× Hired hunter (salt-jackal, green) — hostile; awake at once.
    - Hail, Elric: “They have seen you, Captain.”
-   - Event `first-mages-go`, at 6 s, if every hunter still has a pilot in sight: release `first-mages`.
-   - Event `second-mages-go`, 24 s after `first-mages-go`, if every hunter still has a pilot in sight: release `second-mages`.
-   - Event `third-mages-go`, 24 s after `second-mages-go`, if every hunter still has a pilot in sight: release `third-mages`.
+   - Event `first-mages-go`, at 6 s, if a planet hides the gate from every hunter: release `first-mages`.
+   - Event `second-mages-go`, 14 s after `first-mages-go`, if a planet hides the gate from every hunter: release `second-mages`.
+   - Event `third-mages-go`, 14 s after `second-mages-go`, if a planet hides the gate from every hunter: release `third-mages`.
    - Event `orders`, at 13 s: hail, Hired hunter: “That’s the transport.”
+   - Event `hidden`, right after `first-mages-go`: hail, Elric: “Now, Captain.”
+   - Event `seen`, 3 s after `first-mages-go`, if every hunter still has a pilot in sight AND NOT all of `trackers` destroyed or disabled AND NOT a planet hides the gate from every hunter AND NOT the count `mages` is at least 3: hail, Elric: “They can see the gate again, Captain, and no ship of mine will leave while they look.”
+   - Event `one-down`, when at least 1 of `trackers` are destroyed or disabled: marker only.
+   - Event `spares`, 7 s after `one-down`, if NOT all of `trackers` destroyed or disabled: hail, Hired hunter: “One of ours is down.”
    - Event `board`, at once, if the count `mages` is at least 2: hail, Commander Susan Ivanova: “The gate has just opened again, for another ship my board swears isn’t there.”
    - Event `doubt`, at 25 s, if every hunter still has a pilot in sight AND NOT all of `trackers` destroyed or disabled: hail, Hired hunter: “You ever see a transport fly like that?”
-   - Event `nearly`, 17 s after `second-mages-go`: hail, Elric: “The last of us are at the gate.”
+   - Event `nearly`, 9 s after `second-mages-go`: hail, Elric: “The last of us are at the gate.”
    - Event `bored`, at 6 s, if NOT every hunter still has a pilot in sight: hail, Hired hunter [urgent]: “I’ve lost the transport.”
    - Event `burned`, when the weakest ship of `last-mages` is at 60% health or less: marker only.
    - On success → step 4, The trick is over.
@@ -7984,43 +8144,47 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - On entry: release `first-mages`, `second-mages` and `third-mages`.
    - On entry: order `trackers` onto `last-mages`, after 4 s of held fire, waiting up to 120 s for a pilot.
    - Spawn `late-trackers` at (-2453, 260, 2727) in Epsilon: 2× Waiting hunter (salt-jackal, green) — hostile; awake at once; hunts `last-mages`; 15 s before it attacks escorts, waiting up to 120 s for a pilot.
-   - Hail, Hired hunter [if all of `trackers` destroyed or disabled; slot turn]: “That’s not a transport.”
+   - Hail, Waiting hunter [if all of `trackers` destroyed or disabled; slot turn]: “That’s not a transport.”
    - Hail, Hired hunter [slot turn]: “That’s not a transport.”
    - Event `unhurt`, at once: `ch2.lastMages` = “whole”.
-   - Event `two-left`, at 8 s, if the count `mages` is at least 3: hail, Elric: “Every illusion ends, Captain.”
-   - Event `two-more`, at 16 s, if NOT all of `late-trackers` destroyed or disabled: hail, Commander Susan Ivanova: “Civilian, two more hunters were sitting near the gate with their engines cold.”
+   - Event `two-left`, at 21 s, if the count `mages` is at least 3: hail, Elric: “Every illusion ends, Captain.”
+   - Event `two-more`, at 11 s, if NOT all of `late-trackers` destroyed or disabled: hail, Commander Susan Ivanova: “Civilian, two more hunters were sitting near the gate with their engines cold.”
    - Event `hurt`, when the weakest ship of `last-mages` is at 60% health or less: `ch2.lastMages` = “hurt”; hail, Commander Susan Ivanova [urgent]: “Civilian, one of the ships that isn’t on my board is on fire.”
    - Event `burned`, when the weakest ship of `last-mages` is at 25% health or less: marker only.
    - On success → step 6, Come and see them go.
    - On failure → step 7, The last two.
-5. **They looked away** — debrief at Babylon 5 (Epsilon)
+5. **They looked away** — debrief at Babylon 5 (Epsilon); Elric by message
    - Scene: The hunters stopped looking at you, and found the gate.
+   - On entry: release `first-mages`, `second-mages`, `third-mages` and `last-mages`.
    - Option “Read Elric’s message” → ending F1 (failure). No fee. The mages’ haven stays closed to you for now.
 6. **Come and see them go**
    - Scene: There is nobody left to fool. Fly to the jumpgate.
-   - Goal: fly within 900 m of (1432, 110, 2615) in Epsilon.
+   - Goal: fly within 900 m of (285, 110, 2040) in Epsilon.
    - Panel: “Fly to the jumpgate. Elric and the last of the mages are waiting there.”
    - Count `mages` shown: “Mage ships through the gate”, of 5; each ship of `first-mages`, `second-mages`, `third-mages` and `last-mages` that leaves adds 1.
    - Event `quiet`, at 5 s: hail, Commander Susan Ivanova: “Civilian, my board says there were never any mages, nobody chased them, and nobody won.”
    - Event `door`, at 32 s: hail, Elric: “Do not hurry, Captain.”
    - On success → step 8, The last of the mages.
-7. **The last two** — debrief at Babylon 5 (Epsilon)
+7. **The last two** — debrief at Babylon 5 (Epsilon); Elric by message
    - Scene: The hunters reached the last two mage ships before you could stop them all, and the two had to run for the gate under fire.
+   - On entry: release `first-mages`, `second-mages`, `third-mages` and `last-mages`.
    - Option “Read Elric’s message” → ending F2 (failure). Half the fee, 160 cr. The mages’ haven stays closed to you for now.
 8. **The last of the mages**
    - Scene: The last two mage ships are going through the gate, one after the other.
-   - Goal: wait 10 s, and until the count `mages` is at least 5 OR event `gone` has fired.
+   - Goal: wait 10 s, and until event `count-read` has fired OR event `gone` has fired.
    - Panel: “Stay and watch the last two mage ships go through the gate.”
    - Count `mages` shown: “Mage ships through the gate”, of 5; each ship of `first-mages`, `second-mages`, `third-mages` and `last-mages` that leaves adds 1.
    - On entry: release `first-mages`, `second-mages` and `third-mages`.
    - Hail, Elric [if `ch2.lastMages` = “hurt”; slot watch]: “One of us is burned, and will go through all the same.”
    - Hail, Elric [slot watch]: “Stay and watch, Captain.”
-   - Event `they-go`, at 3 s: release the next ship of `last-mages`; camera on `last-mages` (8 s, part of sequence “departure”).
-   - Event `elric-goes`, at 19 s, if the count `mages` is at least 4: release `last-mages`; camera on `last-mages` (8 s, part of sequence “departure”).
+   - Event `they-go`, at 3 s: release the next ship of `last-mages`; camera on `last-mages` (14 s, framed shot, seen from behind, part of sequence “departure”).
+   - Event `elric-goes`, at 12 s, if the count `mages` is at least 4: release `last-mages`; camera on `last-mages` (20 s, framed shot, seen from behind, part of sequence “departure”).
    - Event `farewell`, at once, if the count `mages` is at least 4: hail, Elric: “Something very old is waking, Captain, and it already knows the name of your station.”
+   - Event `all-through`, at once, if the count `mages` is at least 5: marker only.
+   - Event `count-read`, 2 s after `all-through`: marker only.
    - Event `gone`, at 120 s: marker only.
    - On success → step 9, Something on the coat.
-9. **Something on the coat** — Babylon 5 (Epsilon); parting line
+9. **Something on the coat** — Babylon 5 (Epsilon); parting line; Londo Mollari face to face
    - Scene: Londo Mollari, the Centauri ambassador, is at the foot of your ramp in full court dress.
    - Option “No, Ambassador. Nothing on your face.” → step 10, The box. He thanks you with enormous dignity and goes to find somebody else to ask.
 10. **The box** — Babylon 5 (Epsilon); parting line
@@ -8062,7 +8226,7 @@ This appendix is generated from the mission definitions by `node tools/reports/w
 - **Offered by:** Ta’Ren at Babylon 5 (Epsilon), Blue Sector at Babylon 5, in person.
 - **Requires:** 2.1 The Geometry of Shadows ended, as a success or a failure; year 2259; access to Blue Sector at Babylon 5.
 - **Situation:** The Centauri burned a Narn colony while their Emperor was a guest on Babylon 5. Now there is a war.
-- **Card:** Job: Protect Ta’Ren’s relief transport out of the Narn lane, then follow it home to Babylon 5. Success: The transport clears the lane and you dock at Babylon 5 after it. Failure: The transport cannot clear the departure lane in time. Advice: Combat-capable ship recommended. Tags: Armed opposition possible, Escort can be lost, Contested space, Choices with lasting consequences and Faction standing at stake.
+- **Card:** Job: Protect Ta’Ren’s relief transport out of the Narn lane, then see it home to Babylon 5. Success: The transport clears the lane and you dock at Babylon 5 after it. Failure: The transport cannot clear the departure lane in time. Advice: Combat-capable ship recommended. Tags: Armed opposition possible, Escort can be lost, Contested space, Choices with lasting consequences and Faction standing at stake.
 - **Speakers:** Ta’Ren (Narn community elder); G’Kar (Narn ambassador); Vir Cotto (by message); ISN (station news); Captain John Sheridan (Babylon 5); Ves’Tara (Relief Anchorage); Relief Anchorage control (Narn); Na’Reth (Narn patrol pilot); Relief transport Ka’Dar; Varo Senn (by relay); Ransom raider; The deserter’s mother.
 - **Steps**
 1. **Four hundred names** — Babylon 5 (Epsilon); parting line; shown on the offer card, where Accept gives the answer
@@ -8083,6 +8247,7 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - On success → step 3, Four hundred people, two hundred bunks.
 3. **Four hundred people, two hundred bunks** — Narn Relief Anchorage (Narn); parting line
    - Scene: Ves’Tara is keeping the families together by the platform rail.
+   - Also Ves’Tara, if A plant for the Narn holy day succeeded: “You helped my uncle get the offering home, Captain.”
    - Option [◇] “Board by Ta’Ren’s list” → step 4, Get Ka’Dar out of the lane. The first two hundred people on the list get the bunks. Effects: `ch2.berths` = “list”; Ambassador G'Kar +; Narn standing +8.
    - Option [◇ if the pilot has heard `two-to-a-bunk`] “Two to a bunk, and leave the luggage” → step 4, Get Ka’Dar out of the lane. The first three hundred people on the list board and sleep in turns. Effects: `ch2.berths` = “list”; `ch2.berthsShared` = true; Ambassador G'Kar +; Narn standing +8. When locked it shows: The tail escort at D’Grn Convoy Shelter, one jump past Tau Ceti, knows how to carry more people than you have bunks.
    - Option [◆] “Sell bunks to Varo’s clients” → step 4, Get Ka’Dar out of the lane. Varo pays you 90 cr for your fuel. Effects: `ch2.berths` = “varo”; +90 cr; Varo Senn +; Centauri standing +8; Narn standing −3 (reason shown: “Families on Ta’Ren’s list lost their bunks to Varo’s clients.”)
@@ -8091,40 +8256,44 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Goal: escort Relief transport Ka’Dar (`relief`) to within 250 m of (-2363, 28, -814) in Narn; at least 1 must arrive.
    - Panel: “Protect the transport Ka’Dar until it reaches the departure lane by the Narn gate.”
    - Alert: If Ka’Dar is destroyed, or does not reach the lane within seven minutes, the relief run fails.
-   - Time limit: 420 s.
+   - Time limit: 420 s, counted from lifting off.
+   - The clock is hidden until its last 120 s.
    - Spawn `relief` at (-295, 60, 697) in Narn: Relief transport Ka’Dar (bulk-freighter, freighter) — friendly; flies to (-2363, 28, -814), by way of the lane buoy (-1268, 205, -7174) (says after it “The buoy is behind us.”)
    - Spawn `raiders` at (-276, 270, -7044) in Narn: War-lane raider (salt-jackal); Blocking raider (salt-jackal, green) — hostile; hunts `relief`; split pattern; 8 s before it attacks escorts.
-   - Spawn `deserter` at (-26, 280, -6741) in Narn: Narn deserter (salt-jackal) — hostile; hunts `relief`; 8 s before it attacks escorts.
+   - Spawn `deserter` at (-26, 280, -6741) in Narn: Narn deserter (salt-jackal, only pilots can hurt it, and the fleet while a pilot’s mark is on it, a hit that disables it cannot destroy it) — hostile; hunts `relief`; 30 s before it attacks escorts.
    - Spawn `patrol-friend` at (-218, 92, 904) in Narn: Na’Reth’s patrol fighter (frazi, support, green, narn) — friendly; defends `relief` against fighters only; returns to Narn Relief Anchorage; only if `ch2.berths` = “list”.
    - Spawn `tug` at (-121, 70, 440) in Narn: Ves’Tara’s tug escort (frazi, support, narn) — friendly; defends `relief` against fighters only; returns to Narn Relief Anchorage; only if A plant for the Narn holy day succeeded.
    - Spawn `wrecks` at (-2209, 90, 402) in Narn: Burned freighter (cargo, freighter, starts disabled) — friendly.
    - Hail, Na’Reth [Narn; if `ch2.berths` = “list”; slot boarding]: “Ka’Dar, Patrol Two. My sister was next on the list, and you gave her the bunk.”
    - Hail, Ves’Tara [Narn; if `ch2.berths` = “varo”; slot boarding]: “A patrol pilot wanted to fly with you.”
    - Hail, Relief transport Ka’Dar [Narn; when a pilot is within 1800 m of `raiders`; if NOT `ch2.berths` = “varo”]: “Raiders, Captain, three of them.”
-   - Hail, Ta’Ren [Narn; when a pilot is within 1200 m of `deserter`]: “Captain, Ta’Ren. Ka’Dar let me hear the raiders talk.”
-   - Event `tug-joins`, after 12 s of flying, if A plant for the Narn holy day succeeded: hail, Ves’Tara [Narn]: “You helped my uncle get the offering home.”
+   - Event `taren`, after 8 s of flying, if NOT all of `deserter` destroyed or disabled: hail, Ta’Ren [Narn]: “Captain, Ta’Ren. Ka’Dar let me hear the raiders talk.”
    - Event `raiders-paid`, when a pilot is within 3500 m of `raiders`, if `ch2.berths` = “varo”: cease fire: `raiders`; send home `raiders`; hail, Varo Senn [Narn]: “Captain, a small courtesy.”
    - Event `deserter-spared`, when all of `deserter` are disabled: `secret.ch2.deserterSpared` = true; hail, Ta’Ren [Narn]: “Ka’Dar tells me that his engines are dead and he is alive.”
    - Event `deserter-killed`, when all of `deserter` are destroyed: `secret.ch2.deserterSpared` = false; hail, Ta’Ren [Narn]: “Ka’Dar has told me that he is dead.”
-   - Event `lane-raiders`, from 26 s, when a pilot is within 1500 m of `relief`: spawn `lane-raiders` at (-1689, 118, -1851) in Narn: 2× Gate-lane raider (salt-jackal, veteran) — hostile; hunts `relief`; hail, Relief transport Ka’Dar [Narn]: “Two more, coming off the gate lane ahead of us.”
-   - Event `gap-raider`, 6 s after `lane-raiders`, if `ch2.berths` = “list”: spawn `gap-raider` at (-1627, 240, -1724) in Narn: Raider from the gap (salt-jackal, green) — hostile; hunts `relief`; hail, Relief Anchorage control [Narn]: “Patrol Two, you left a gap in the line, and a raider has come through it.”
-   - Event `ransom-raider`, 2 s after `lane-raiders`, if `ch2.berths` = “varo”: spawn `ransom-raider` at (-1627, 240, -1724) in Narn: Ransom raider (salt-jackal) — hostile; hunts `relief`; hail, Ransom raider [Narn]: “Ka’Dar, we hear you have paying passengers.”
+   - Event `lane-raiders`, after 20 s of flying, when a pilot is within 1500 m of `relief`: spawn `lane-raiders` at (-1370, 240, -7875) in Narn: 2× Gate-lane raider (salt-jackal, veteran) — hostile; hunts `relief`; hail, Relief transport Ka’Dar [Narn]: “Two more raiders, coming in from beyond the lane buoy, ahead of us.”
+   - Event `buoy-passed`, when a ship of `relief` has left the stop on its route behind: marker only.
+   - Event `gap-raider`, 5 s after `buoy-passed`, if `ch2.berths` = “list”: spawn `gap-raider` at (-1572, 240, -3292) in Narn: Raider from the gap (salt-jackal, green, only pilots can hurt it, and the fleet while a pilot’s mark is on it) — hostile; hunts `relief`; hail, Relief Anchorage control [Narn]: “Patrol Two, you left a gap in the line, and a raider has come through it.”
+   - Event `ransom-raider`, 5 s after `buoy-passed`, if `ch2.berths` = “varo”: spawn `ransom-raider` at (-1572, 240, -3292) in Narn: Ransom raider (salt-jackal) — hostile; hunts `relief`; hail, Ransom raider [Narn]: “Ka’Dar, we hear you have paying passengers.”
+   - Event `relief-hit`, when the weakest ship of `relief` is at 98% health or less: hail, Relief transport Ka’Dar [Narn]: “They are shooting at us, Captain.”
+   - Event `relief-half`, when the weakest ship of `relief` is at 50% health or less: hail, Relief transport Ka’Dar [Narn] [urgent]: “Captain, Ka’Dar cannot take much more of this.”
    - On success → step 5, Home to Babylon 5.
    - On failure by the time limit, if a ship of `relief` has arrived → step 6, Ka’Dar went on without you.
    - Otherwise on failure → step 7, Ka’Dar did not clear the lane.
 5. **Home to Babylon 5**
-   - Scene: Ka’Dar is ahead of you on the way to Babylon 5.
+   - Scene: Ka’Dar will follow you to Babylon 5.
    - Goal: dock at Babylon 5 (Epsilon), as a fresh arrival.
    - Panel: “Jump to Epsilon and dock at Babylon 5.”
    - Optional goal “Scan the burned freighter near the gate (150 cr)”: scan Burned freighter (`wrecks`) in Narn for 8 s within 300 m at 25 m/s or less.
    - Hail, Relief Anchorage control [Narn; if the optional objective is complete]: “We have your scan, Captain.”
    - Hail, ISN [Quadrant 14]: “Babylon 5 has opened its Blue Sector to Narn civilians.”
-   - Hail, Ta’Ren [Epsilon]: “Ka’Dar is through.”
-   - Event `ward-clear`, at once: `ch2.reliefSurvived` = true; hail, Ves’Tara [Narn]: “Ka’Dar is safe, Captain.”
-   - Event `freighter`, from 9 s, when a pilot is within 6000 m of `wrecks`: hail, Relief Anchorage control [Narn]: “Captain, that burned freighter by the gate was running from Quadrant 14 the night the colony was attacked.”
+   - Hail, Ta’Ren [Epsilon]: “Ka’Dar is close behind you.”
+   - Event `arrived`, at once: `ch2.reliefSurvived` = true.
+   - Event `ward-clear`, at 9 s: hail, Ves’Tara [Narn]: “Ka’Dar is safe, Captain.”
+   - Event `freighter`, when a pilot is within 6000 m of `wrecks`: hail, Relief Anchorage control [Narn]: “Captain, that burned freighter by the gate was running from Quadrant 14 the night the colony was attacked.”
    - Event `scavengers`, when a pilot is within 900 m of `wrecks`: spawn `scavengers` at (-2129, 190, 2016) in Narn: 2× Scavenger (salt-jackal, green) — hostile; hail, Relief Anchorage control [Narn]: “Two ships have just started their engines beyond that freighter, Captain.”
    - On success, if the optional objective is complete → step 8, The survivors reach Babylon 5. Effects: `ch2.lane` = “warLane”; +150 cr; Ta’Ren +; Centauri standing −3 (reason shown: “The Centauri saw you scan the burned freighter at Narn.”).
-   - On success, if NOT the optional objective is complete → step 8, The survivors reach Babylon 5. Effects: `ch2.lane` = “posted”; Captain John Sheridan +; Earth standing +4.
+   - On success, if NOT the optional objective is complete → step 8, The survivors reach Babylon 5. Effects: `ch2.lane` = “posted”; John Sheridan +; Earth standing +4.
    - Otherwise on success → step 8, The survivors reach Babylon 5.
 6. **Ka’Dar went on without you** — debrief at Babylon 5 (Epsilon)
    - Scene: Ka’Dar reached the departure lane and waited for you there.
@@ -8158,7 +8327,7 @@ This appendix is generated from the mission definitions by `node tools/reports/w
 - **Requires:** 2.2 The Coming of Shadows ended, as a success or a failure; year 2259.
 - **Situation:** Narn’s cities are under bombardment.
 - **Card:** Job: Carry a crate of clinic supplies from Babylon 5 to the relief anchorage on Narn, then come home to Babylon 5. Success: The supplies reach the relief anchorage. Failure: The supplies are lost or confiscated, or the escort you fly is lost. Advice: Combat-capable ship recommended. Tags: Armed opposition possible, Cargo inspection, Contested space, Choices with lasting consequences and Faction standing at stake.
-- **Speakers:** Mara Venn (Red Sector dock coordinator); Refugee transport Ni’Vash; Relief tug Ka’Lar; Ambassador Londo Mollari (council feed); ISN (from the council chamber); Quadrant 14 Relief Platform; Narn relay (Gorash 7 survivors); Ha’Rin (by relay); Captain Na’Kal (Narn cruiser); Occupation customs; Captain John Sheridan (Babylon 5); Sha’Tel (Narn engine hand, in your hold); Ves’Tara (by relay); Babylon 5 C&C; Dr. Franklin (Medlab); Ko’Mar (Narn gunner, in your hold); Commander Susan Ivanova (on the bay speaker); Lord Refa’s attaché; Alpha 3; Centauri scout; Alpha 2; Captain Vettari (Centauri warship); Your account; Babylon 5 control; In the Zócalo (later).
+- **Speakers:** Mara Venn (Red Sector dock coordinator); Refugee transport Ni’Vash; Relief tug Ka’Lar; Ambassador Londo Mollari (council feed); ISN (from the council chamber); Quadrant 14 Relief Platform; Narn relay (Gorash 7 survivors); Ha’Rin (by relay); Captain Na’Kal (Narn cruiser); Occupation customs; Captain John Sheridan (Babylon 5); Sha’Tel (Narn engine hand, in your hold); Ves’Tara (by relay); Babylon 5 C&C; Dr. Franklin (Medlab); Ko’Mar (Narn gunner, in your hold); Commander Susan Ivanova (on the bay speaker); Lord Refa’s attaché; Alpha 2; Alpha 3; Centauri scout; Captain Vettari (Centauri warship); Your account; Babylon 5 control; In the Zócalo (later).
 - **Steps**
 1. **Under rocks** — Babylon 5 (Epsilon); parting line; shown on the offer card, where Accept gives the answer
    - Scene: On the way to the dock office you stand aside for Kosh, the Vorlon ambassador.
@@ -8176,7 +8345,7 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Hail, Ambassador Londo Mollari [Tau Ceti]: “You may give G’Kar sanctuary, Captain Sheridan.”
    - Hail, ISN [Ventari]: “That is G’Kar, as the guards come for him.”
    - Hail, ISN [Quadrant 14]: “And they have taken G’Kar out.”
-   - Event `isn`, once a pilot is flying: spawn `refugee-transport` at (857, 120, 1420) in Epsilon: Refugee transport Ni’Vash (bulk-freighter, set-piece, narn, invulnerable) — friendly; flies to (75, 120, 382) at 70 m/s, on its own; returns to Babylon 5; background traffic; spawn `refugee-ship` at (1354, 150, 1547) in Epsilon: Narn refugee ship (cargo, set-piece, narn, invulnerable) — friendly; flies to (330, 150, 190) at 70 m/s, on its own; returns to Babylon 5; background traffic; spawn `refugee-ship-b` at (1315, 60, 2077) in Epsilon: Narn refugee ship (cargo, set-piece, narn, invulnerable) — friendly; flies to (51, 60, 400) at 70 m/s, on its own; returns to Babylon 5; background traffic; spawn `relief-tug` at (1701, 110, 1974) in Epsilon: Relief tug Ka’Lar (cargo, set-piece, civilian, invulnerable) — friendly; flies to (346, 110, 178) at 20 m/s, on its own; returns to Babylon 5; background traffic; hail, ISN [Epsilon]: “Narn has surrendered.”
+   - Event `isn`, once a pilot is flying: spawn `refugee-transport` at (857, 120, 1420) in Epsilon: Refugee transport Ni’Vash (bulk-freighter, set-piece, narn, invulnerable) — friendly; flies to (75, 120, 382) at 70 m/s, on its own; returns to Babylon 5; background traffic; spawn `refugee-ship` at (1354, 150, 1547) in Epsilon: Narn refugee ship (cargo, set-piece, narn, invulnerable) — friendly; flies to (330, 150, 190) at 70 m/s, on its own; returns to Babylon 5; background traffic; spawn `refugee-ship-b` at (1315, 60, 2077) in Epsilon: Narn refugee ship (cargo, set-piece, narn, invulnerable) — friendly; flies to (51, 60, 400) at 70 m/s, on its own; returns to Babylon 5; background traffic; spawn `relief-tug` at (1701, 110, 1974) in Epsilon: Relief tug Ka’Lar (cargo, set-piece, civilian, invulnerable) — friendly; flies to (346, 110, 178) at 20 m/s, on its own; returns to Babylon 5; background traffic; hail, ISN [Epsilon]: “The Narn fleet was destroyed at Gorash 7.”
    - On success → step 3, The occupation of Narn.
 3. **The occupation of Narn** — by radio in flight, waits for an answer
    - Scene: The council feed ends. In its place a Centauri notice repeats on every channel at Narn: all cargo will be inspected by the occupation authority.
@@ -8189,6 +8358,7 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Scene: Dock at the Narn Relief Anchorage. The occupation customs ship has your declaration and waves you through, a third lighter.
    - Goal: the carrier docks at Narn Relief Anchorage (Narn) with `clinic-supplies`.
    - Panel: “Dock at the Narn Relief Anchorage with the clinic supplies.”
+   - Named on the screen: `jador-cruiser`.
    - Spawn `duty-post` at (-1796, 8, -619) in Narn: Occupation customs (vorchan, customs-checkpoint, centauri, cargo 0, credits 0) — friendly.
    - Event `resistance-raid`, from 1 s, when a pilot is within 4000 m of `duty-post`: fleet clash `centauri-narn-occupation` at (-1487, 200, 1397), along a line turned 90°; hail, Ha’Rin [Narn]: “Right of the lane, Captain Na’Kal’s cruiser is keeping a Centauri patrol off you.”
    - Event `jador-arrives`, from 1 s, when a pilot is within 4000 m of `duty-post`: spawn `jador-cruiser` at (642, 252, -303) in Narn: Narn cruiser (gquan, support, elite, narn, invulnerable, cannot be disabled) — friendly; background traffic; spawn `occupation-patrol` at (-526, 352, -598) in Narn: 3× Centauri patrol fighter (sentri, green, centauri) — hostile; background traffic.
@@ -8202,7 +8372,9 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Goal: the carrier docks at Narn Relief Anchorage (Narn) with `clinic-supplies` undetected; detector `customs`, shown as “occupation customs”, radius 420 m; it pursues as soon as the step starts; when a scan completes or a pilot attacks, Occupation customs says “All Centauri vessels in this system, I regret that this captain has mistaken our courtesy for permission.” and the patrol turns hostile.
    - Panel: “Keep outside the customs ship’s scan ring and dock at the Narn Relief Anchorage.”
    - Alert: A completed scan costs the crate. If customs identifies it or you open fire, expect a Centauri response.
-   - Optional goal “Fly the left flank” (first waypoint): fly within 250 m of (-2219, 0, 610) in Narn.
+   - The optional goal is only a waypoint: it is not on the checklist.
+   - Optional goal “Go wide of the customs ship” (first waypoint): fly within 250 m of (-2219, 0, 610) in Narn.
+   - Named on the screen: `jador-cruiser`.
    - Spawn `customs` at (-1228, 8, -424) in Narn: Occupation customs (vorchan, customs-checkpoint, centauri, cargo 0, credits 0) — friendly.
    - Hail, Occupation customs [Narn; when a pilot nears the scan range of `customs`]: “Vessel on approach to Narn, you are closing on our inspection range.”
    - Event `resistance-raid`, from 1 s, when a pilot is within 4000 m of `customs`: fleet clash `centauri-narn-occupation` at (-1487, 200, 1397), along a line turned 90°; hail, Ha’Rin [Narn]: “Right of the lane, Captain Na’Kal’s cruiser is keeping a Centauri patrol off you.”
@@ -8222,6 +8394,7 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Scene: The occupation customs took the crate, or it was lost before the anchorage.
    - Goal: dock at Narn Relief Anchorage (Narn).
    - Panel: “Dock at the Narn Relief Anchorage. The wounded are still waiting.”
+   - Hail, Ha’Rin [Narn]: “Dock anyway, Captain.”
    - Hail, Captain Na’Kal [Narn]: “Relief ship, this is Captain Na’Kal.”
    - On success → step 9, Nothing to unload.
 8. **Return to Babylon 5**
@@ -8262,17 +8435,19 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Hail, Commander Susan Ivanova [Epsilon]: “Alpha Wing, form on me.”
    - Hail, Commander Susan Ivanova [Epsilon; when a pilot is within 3000 m of `narn-cruiser`; if NOT `ch2.sanctuaryBounty` = “taken”; slot there-she-is]: “There she is: two engines and a prayer.”
    - Hail, Commander Susan Ivanova [Epsilon; when a pilot is within 3000 m of `narn-cruiser`; if `ch2.sanctuaryBounty` = “taken”; slot there-she-is]: “There she is, already burning for the gate.”
-   - Hail, Captain Na’Kal [Epsilon; when a pilot is within 1500 m of `narn-cruiser`; if NOT `ch2.sanctuaryBounty` = “taken” AND NOT `ch2.narnWounded` = “medlab”]: “Alpha Leader, this is Captain Na’Kal.”
-   - Hail, Captain Na’Kal [Epsilon; when a pilot is within 1500 m of `narn-cruiser`; if NOT `ch2.sanctuaryBounty` = “taken” AND `ch2.narnWounded` = “medlab”]: “Alpha Leader, this is Captain Na’Kal.”
-   - Hail, Alpha 3 [Epsilon; when a pilot is within 4000 m of `centauri-scouts`; if NOT `ch2.sanctuaryBounty` = “taken”]: “Alpha Leader, Alpha Three.”
-   - Hail, Centauri scout [Epsilon; when a pilot is within 1800 m of `centauri-scouts`; if NOT `ch2.sanctuaryBounty` = “taken”]: “Scout Two to the hunt.”
    - Event `alpha-launch`, once a pilot is flying: spawn `alpha-lead` at (42, 90, -54) in Epsilon: Commander Ivanova, Alpha Leader (starfury, support, earth, invulnerable); Alpha Wing Starfury (starfury, support, veteran, earth, toughness 2) — friendly; defends `narn-cruiser` against fighters only, only from enemies within 1500 m of it; returns to Babylon 5; spawn `alpha-wing` at (72, 60, -114) in Epsilon: 4× Alpha Wing Starfury (starfury, support, veteran, earth, toughness 2) — friendly; defends `narn-cruiser` against fighters only; returns to Babylon 5.
    - Event `terminator`, after 22 s of flying, unless `spotted` has fired: hail, Alpha 2 [Epsilon]: “Alpha Two. Crossing the terminator.”
    - Event `discipline`, 24 s after `terminator`, unless `spotted` has fired: hail, Commander Susan Ivanova [Epsilon]: “Then stop admiring your reflection, Alpha Two.”
-   - Event `hunt-late`, once a pilot is flying, if NOT `ch2.sanctuaryBounty` = “taken”: spawn `centauri-scouts` at (-8156, -3111, 10176) in Epsilon: 3× Centauri scout (sentri, green, centauri) — hostile; awake at once; hunts `narn-cruiser`; split pattern; 8 s before it attacks escorts. Waits until a pilot is within 3000 m of `narn-cruiser`, at most 90 s.
+   - Event `hunt-late`, once a pilot is flying, if NOT `ch2.sanctuaryBounty` = “taken”: spawn `centauri-scouts` at (-8156, -3111, 10176) in Epsilon: 3× Centauri scout (sentri, green, centauri) — hostile; awake at once; hunts `narn-cruiser`; split pattern; 8 s before it attacks escorts; hail, Alpha 3 [Epsilon]: “Alpha Leader, Alpha Three.” Waits until a pilot is within 3000 m of `narn-cruiser`, at most 90 s.
+   - Event `scouts-close`, when `centauri-scouts` is within 2400 m of `narn-cruiser`, if NOT `ch2.sanctuaryBounty` = “taken”: marker only.
+   - Event `scout-mark`, 7 s after `scouts-close`, unless `scouts-down` has fired: hail, Centauri scout [Epsilon]: “Scout Two to the hunt.”
    - Event `hunt-early`, after 70 s of flying, if `ch2.sanctuaryBounty` = “taken”: spawn `centauri-scouts` at (-8156, -3111, 10176) in Epsilon: 3× Centauri scout (sentri, green, centauri) — hostile; awake at once; hunts `narn-cruiser`; split pattern; 8 s before it attacks escorts; hail, Centauri scout [Epsilon]: “Scout Two to the hunt.”
-   - Event `spotted`, when `centauri-scouts` is within 1800 m of `narn-cruiser`: release `narn-cruiser`; hail, Captain Na’Kal [Epsilon]: “They have us. Babylon 5, we go to full burn for the gate.”
+   - Event `spotted`, when `centauri-scouts` is within 1800 m of `narn-cruiser`: release `narn-cruiser`.
+   - Event `spotted-call`, 13 s after `spotted`, unless `warship-entry` has fired: hail, Captain Na’Kal [Epsilon]: “They have us. Babylon 5, we go to full burn for the gate.”
    - Event `scouts-down`, when all of `centauri-scouts` are destroyed or disabled, unless `spotted` has fired: release `narn-cruiser`; hail, Captain Na’Kal [Epsilon]: “The scouts are gone, but they will have called us in.”
+   - Event `called`, at once, if event `spotted-call` has fired OR event `scouts-down` has fired: marker only.
+   - Event `jador`, 10 s after `called`, if NOT `ch2.sanctuaryBounty` = “taken” AND NOT `ch2.narnWounded` = “medlab”, unless `warship-entry` has fired: hail, Captain Na’Kal [Epsilon]: “Alpha Leader, this is Captain Na’Kal.”
+   - Event `jador-carried`, 10 s after `called`, if NOT `ch2.sanctuaryBounty` = “taken” AND `ch2.narnWounded` = “medlab”, unless `warship-entry` has fired: hail, Captain Na’Kal [Epsilon]: “Alpha Leader, this is Captain Na’Kal.”
    - Event `scouts-engage`, 35 s after `spotted`: order `centauri-scouts` onto `narn-cruiser`; hail, Commander Susan Ivanova [Epsilon]: “Alpha Wing, stay with the cruiser.”
    - Event `signature`, 65 s after `spotted`, unless `warship-entry` has fired: hail, Babylon 5 C&C [Epsilon]: “Alpha Leader, C&C. The gate lane is clear of traffic.”
    - Event `warship-entry`, when `narn-cruiser` is within 6000 m of the gate: spawn `centauri-warship` at (2167, 0, 2875) in Epsilon: Centauri warship (octurion, champion, centauri) — hostile; arrives through the gate; held until released; friendly until then; hunts `narn-cruiser`; holds post (1445, 0, 1917), heading -29°.
@@ -8283,14 +8458,14 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Event `reserve`, 5 s after `wave`, if `ch2.sanctuaryBounty` = “taken”, unless `warship-down` has fired: spawn `centauri-reserve` at (-297, 40, 1101) in Epsilon: 5× Centauri fighter (sentri, green, centauri) — hostile; hunts `alpha-wing`.
    - Event `grid-opens`, right after `wave`: release `centauri-warship`; `centauri-warship` fires on Babylon 5, aimed at (0, 0, 100); hail, Babylon 5 C&C [Epsilon]: “Alpha Wing, keep clear of the grid’s firing line.”
    - Event `station-fires`, 3 s after `grid-opens`, when `centauri-warship` is within 3600 m of the gate: Babylon 5 fires on `centauri-warship`; hail, Captain John Sheridan [Epsilon]: “That’s enough. They had their warning, and they made their choice.”
-   - Event `hull-half`, when the weakest ship of `narn-cruiser` is at 50% health or less: hail, Captain Na’Kal [Epsilon]: “Hull at half. Fires on three decks.”
+   - Event `hull-half`, when the weakest ship of `narn-cruiser` is at 50% health or less: hail, Captain Na’Kal [Epsilon]: “We are hit hard. Fires on three decks.”
    - Event `hull-quarter`, when the weakest ship of `narn-cruiser` is at 25% health or less: hail, Captain Na’Kal [Epsilon]: “We are losing the engines.”
-   - Event `warship-disabled`, when all of `centauri-warship` are disabled: hail, Babylon 5 C&C [Epsilon] [urgent]: “Alpha Leader, C&C. Centauri battlecruiser disabled, not destroyed.”
+   - Event `warship-disabled`, when all of `centauri-warship` are disabled: hail, Babylon 5 C&C [Epsilon] [urgent]: “Alpha Leader, C&C. Centauri battlecruiser is dead in space.”
    - Event `warship-down`, when all of `centauri-warship` are destroyed: cease fire: `centauri-scouts`, `centauri-wave`, `centauri-wave-b` and `centauri-reserve`; send home `centauri-scouts`, `centauri-wave`, `centauri-wave-b` and `centauri-reserve`; hail, Babylon 5 C&C [Epsilon] [urgent]: “Alpha Leader, C&C. Centauri battlecruiser destroyed.”
    - Event `reserve-attack`, 20 s after `reserve`, when at least 4 of `centauri-wave-b` are attacking `narn-cruiser` from within 3000 m, unless `warship-down` has fired: order `centauri-reserve` onto `narn-cruiser`.
-   - Event `jump-out-sold`, when a ship of `narn-cruiser` has left, if `ch2.sanctuaryBounty` = “taken”: hail, Captain Na’Kal [Epsilon]: “Babylon 5, Alpha Wing.”
-   - Event `jump-out`, when a ship of `narn-cruiser` has left, if NOT `ch2.sanctuaryBounty` = “taken” AND NOT `ch2.narnWounded` = “medlab”: hail, Captain Na’Kal [Epsilon]: “Babylon 5, Alpha Wing.”
-   - Event `jump-out-carried`, when a ship of `narn-cruiser` has left, if NOT `ch2.sanctuaryBounty` = “taken” AND `ch2.narnWounded` = “medlab”: hail, Captain Na’Kal [Epsilon]: “Babylon 5, Alpha Wing, relief ship.”
+   - Event `jump-out-sold`, when a ship of `narn-cruiser` begins its run into the gate, if `ch2.sanctuaryBounty` = “taken”: camera on `narn-cruiser` (11 s, framed shot, seen from behind), Captain Na’Kal: “Babylon 5, Alpha Wing.”
+   - Event `jump-out`, when a ship of `narn-cruiser` begins its run into the gate, if NOT `ch2.sanctuaryBounty` = “taken” AND NOT `ch2.narnWounded` = “medlab”: camera on `narn-cruiser` (11 s, framed shot, seen from behind), Captain Na’Kal: “Babylon 5, Alpha Wing.”
+   - Event `jump-out-carried`, when a ship of `narn-cruiser` begins its run into the gate, if NOT `ch2.sanctuaryBounty` = “taken” AND `ch2.narnWounded` = “medlab”: camera on `narn-cruiser` (11 s, framed shot, seen from behind), Captain Na’Kal: “Babylon 5, Alpha Wing, relief ship.”
    - On success → step 12, Through the gate.
    - On failure, if NOT all of `narn-cruiser` destroyed or disabled → step 13, The crossing closes.
    - Otherwise on failure → step 14, Short of the gate.
@@ -8302,19 +8477,19 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Also Dr. Franklin, if `ch2.narnWounded` = “medlab”: “I just told a ward full of Narn their ship made the jump.”
    - On entry: send home `alpha-lead` and `alpha-wing`.
    - On entry: Babylon 5 fires on `centauri-warship`.
-   - Option “The cruiser got away” → step 15, Home to Babylon 5. Return to Babylon 5. Effects: `ch2.sanctuaryCruiser` = “escaped”.
+   - Option “The cruiser got away” → step 15, Home to Babylon 5. Stay on Babylon 5 for the evening. Effects: `ch2.sanctuaryCruiser` = “escaped”.
 13. **The crossing closes** — Babylon 5 (Epsilon)
    - Scene: The cruiser is still short of the gate when Babylon 5 recalls Alpha Wing.
    - On entry: send home `alpha-lead` and `alpha-wing`.
    - On entry: Babylon 5 fires on `centauri-warship`.
-   - Option “Report the missed crossing” → step 15, Home to Babylon 5. Return to Babylon 5. Effects: `ch2.sanctuaryCruiser` = “stranded”.
+   - Option “Report the missed crossing” → step 15, Home to Babylon 5. Stay on Babylon 5 for the evening. Effects: `ch2.sanctuaryCruiser` = “stranded”.
 14. **Short of the gate** — Babylon 5 (Epsilon)
    - Scene: The Narn cruiser goes dark short of the gate, burning on three decks.
    - Also Commander Susan Ivanova, if `ch2.sanctuaryBounty` = “taken”: “Somebody sold them that ship.”
    - Also Dr. Franklin, if `ch2.narnWounded` = “medlab”: “The Narn you brought me are asking who else is alive.”
    - On entry: send home `alpha-lead` and `alpha-wing`.
    - On entry: Babylon 5 fires on `centauri-warship`.
-   - Option “The cruiser was crippled” → step 15, Home to Babylon 5. Return to Babylon 5. Effects: `ch2.sanctuaryCruiser` = “lost”.
+   - Option “The cruiser was crippled” → step 15, Home to Babylon 5. Stay on Babylon 5 for the evening. Effects: `ch2.sanctuaryCruiser` = “lost”.
 15. **Home to Babylon 5**
    - Scene: Dock at Babylon 5.
    - Goal: dock at Babylon 5 (Epsilon).
@@ -8332,7 +8507,7 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - On entry: `canon.vorlonsRevealed` = true.
    - Option “Keep it to yourself” → ending F1 (failure). No fee · End Chapter 2 · the year turns to 2260
 17. **The fall of night** — Babylon 5 (Epsilon); parting line
-   - Scene: as in step 16.
+   - Scene: Earth has ordered Captain Sheridan to apologise to the Centauri for the warship.
    - Also Babylon 5 control, if `ch2.sanctuaryCruiser` = “escaped” AND NOT `ch2.sanctuaryBounty` = “taken” AND NOT `ch2.narnWounded` = “medlab”: “The Narn cruiser that kept your lane open at Narn reached hyperspace.”
    - Also Babylon 5 control, if `ch2.sanctuaryCruiser` = “escaped” AND NOT `ch2.sanctuaryBounty` = “taken” AND `ch2.narnWounded` = “medlab”: “The Narn cruiser that kept your lane open at Narn reached hyperspace.”
    - Also Babylon 5 control, if `ch2.sanctuaryCruiser` = “escaped” AND `ch2.sanctuaryBounty` = “taken”: “The Narn cruiser that kept your lane open at Narn reached hyperspace.”
@@ -8359,12 +8534,12 @@ This appendix is generated from the mission definitions by `node tools/reports/w
 
 ### One missing person (`side-missing`)
 - **Kind:** side story, chapter 2. Run key `side`.
-- **Canon:** The Psi Corps tightens its hold under President Clark, and Talia Winters leaves Babylon 5. Episode: Divided Loyalties (2259).
+- **Canon:** A chain of people hides unregistered telepaths, and the Psi Corps hunts them. Episode: A Race Through Dark Places (2259).
 - **Offered by:** Nella Orr at Mokafa Station (Mokafa), in the venue.
 - **Requires:** 1.3 Chrysalis ended, as a success or a failure; year 2259 or later.
-- **Situation:** Nella Orr’s friend Sera has missed two shifts. Sera is a telepath who never registered, and since Talia Winters left Babylon 5 the Corps has been jumpy.
+- **Situation:** Nella Orr’s friend Sera has missed two shifts. Sera is a telepath who never registered, and since the President died the Corps has been twitchy.
 - **Card:** Job: Find out where Nella’s friend Sera has gone, and help if she asks. Success: Sera’s own answer reaches Nella. Failure: No answer comes back from Sera. Tags: Psi Corps attention and Choices with lasting consequences.
-- **Speakers:** Nella Orr (Freeport shift worker); Sera (at Tau Ceti); Iona Vale (by relay); Tamsin Roke (Corps liaison).
+- **Speakers:** Nella Orr (Freeport shift worker); Sera (aboard); Iona Vale (by relay); Tamsin Roke (Corps liaison); Psi Corps cutter.
 - **Steps**
 1. **Two missed shifts** — Mokafa Station (Mokafa); parting line
    - Scene: Nella Orr has a folded file under her palm.
@@ -8372,7 +8547,7 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Also Nella Orr, if `ch1.ionaFate` = “free” OR (1.2 succeeded AND `ch1.ionaRegistered` = false): “You remember Iona Vale, from the ferry?”
    - Also Nella Orr, if `ch1.ionaFate` = “ferry-failed”: “I was expecting to hear from Iona Vale at Cutter Anchorage.”
    - Option [◆] “Report her through the Corps liaison” → step 2, See the Corps liaison at Proxima. Tamsin Roke gives you the address and keeps a copy of Sera’s private information on Corps records. Effects: `side.missing` = “liaison”; Tamsin Roke +; Psi Corps attention −2 (reason shown: “You reported a telepath through the Corps liaison”).
-   - Option [◇] “Keep the Corps out of it: trade their file for her address” → step 3, Down Below trades. Ketra Voss keeps the file and can use or sell it. Effects: `side.missing` = “fixer”; Nella Orr +.
+   - Option [◇] “Keep the Corps out of it: trade her file for her address” → step 3, Down Below trades. Ketra Voss keeps the file and can use or sell it. Effects: `side.missing` = “fixer”; Nella Orr +.
    - Option [◇ if the pilot has heard `hiring-board`] “Pin a card where Sera will look for work” → step 4, Find Sera at Tau Ceti. No name, only a kettle that Nella draws because Sera would know it. Effects: `side.missing` = “fixer”; `side.missingBoard` = true; Nella Orr +. When locked it shows: The pier warden at New Harbor Exchange finds people who have gone off without ever asking for them by name.
 2. **See the Corps liaison at Proxima**
    - Scene: Take the gate course to Proxima and dock at the Proxima III Freight Ring, where Tamsin Roke keeps the Corps liaison office.
@@ -8403,30 +8578,34 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Option [◆] “Let the Corps process her” → ending S1 (success). Sera stays at Tau Ceti and goes to the Corps liaison herself. Effects: `side.sera` = “lawful”; +40 cr; Tamsin Roke +; Psi Corps attention −2 (reason shown: “You left Sera Tal to the Corps”).
    - Option [◇] “Fly her out tonight, as she asks” → step 8, The last leg. Take Sera aboard and slip her past a Corps cutter to Procyon. Effects: loads `sera-tal` “Sera Tal, passenger” (no hold space); `side.sera` = “fled”; Sera +; Psi Corps attention +13, in full wherever the mission ends (reason shown: “You agreed to fly an unregistered telepath out of Tau Ceti”).
 8. **The last leg**
-   - Scene: Sera is aboard. The people who hide telepaths have a ship waiting for her at Procyon Packet Station.
-   - Goal: the carrier docks at Procyon Packet Station (Procyon) with `sera-tal` undetected; detector `corps-cutter`, shown as “Corps cutter”, radius 420 m; it starts to pursue at 2× that radius.
+   - Scene: Sera is aboard. The people who hide telepaths have a ship, the Open Choice, waiting for her at Procyon Packet Station.
+   - Goal: the carrier docks at Procyon Packet Station (Procyon) with `sera-tal` undetected; a scan takes 2 s; detector `corps-cutter`, shown as “Corps cutter”, radius 420 m; it starts to pursue at 1.5× that radius.
    - Panel: “Stay outside the Corps cutter’s scan rings and dock at Procyon Packet Station.”
    - Alert: If the cutter finishes a scan, it takes Sera.
    - Starts when a member arrives in Procyon.
-   - Spawn `corps-cutter` at (1037, 40, 1426) in Procyon: Psi Corps cutter (psi-starfury, customs-checkpoint, psi, cargo 0, credits 0) — friendly.
+   - Spawn `corps-cutter` at (548, 40, 1213) in Procyon: Psi Corps cutter (psi-starfury, customs-checkpoint, psi, cargo 0, credits 0) — friendly.
    - Spawn `open-choice` at (213, 70, 650) in Procyon: Open Choice (cargo, set-piece, invulnerable) — friendly.
-   - Hail, Iona Vale [Tau Ceti; if `ch1.ionaFate` = “free”]: “I came this way last year.”
+   - Hail, Iona Vale [Tau Ceti; if `ch1.ionaFate` = “free”]: “I came this way last year, Captain.”
    - Hail, Tamsin Roke [Tau Ceti; if `ch1.ionaFate` = “registered”]: “Captain, the Corps notes an unscheduled departure from Tau Ceti.”
+   - Hail, Psi Corps cutter [Procyon; said by `corps-cutter`, ends if they are destroyed]: “Vessel on that heading, heave to and stand by for inspection.”
    - Hail, Sera [Procyon]: “That’s them. I can feel two of them from here.”
-   - Hail, Sera [Procyon; when a pilot nears the scan range of `corps-cutter`]: “One of them just looked up.”
-   - Hail, Sera [Procyon; when a pilot is within 900 m of `open-choice`]: “They’ve gone back to being bored.”
-   - On success → step 9, Open Choice is gone.
+   - Hail, Sera [Procyon; when a pilot nears the scan range of `corps-cutter`; urgent]: “They’re scanning us.”
+   - Hail, Sera [Procyon; when a pilot is within 1050 m of `farpoint_relay-port`, out of sight of `corps-cutter`]: “They’ve stopped scanning.”
+   - On success → step 9, The Open Choice.
    - On failure → step 10, They took Sera.
-9. **Open Choice is gone** — debrief at Mokafa Station (Mokafa)
+9. **The Open Choice** — Procyon Packet Station (Procyon); Sera face to face
    - Scene: The captain of the Open Choice doesn’t give a name, and doesn’t ask for yours.
-   - Option “Tell Nella” → ending S2 (success). Nella has Sera’s answer.
+   - Option “Call Nella” → step 11, Nella answers. You call Mokafa from the Procyon dock.
 10. **They took Sera** — debrief at Mokafa Station (Mokafa)
    - Scene: The Corps cutter finished its scan.
    - Option “Tell Nella” → ending F1 (failure). No fee.
+11. **Nella answers** — Procyon Packet Station (Procyon); Nella Orr by message
+   - Scene: The relay to Mokafa crackles. Behind Nella, somebody is shouting for a loader.
+   - Option “Leave her to her shift” → ending S2 (success). Nella has Sera’s answer.
 - **Endings**
    - S1, from step 7. Paid on docking at Cutter Anchorage (Tau Ceti), or at Babylon 5 (Epsilon) if that is unavailable. Epilogue: Sera gives you a message for Nella. “Tell Nella where I am.”
-   - S2, from step 9. Paid on docking at Mokafa Station (Mokafa), or at Babylon 5 (Epsilon) if that is unavailable. Epilogue: Nella knows that Sera is safe, and that she left because she wanted to.
    - F1, from step 10. Epilogue: The Corps has Sera. Nella keeps the empty space on her shift board.
+   - S2, from step 11. Paid on docking at Procyon Packet Station (Procyon), or at Babylon 5 (Epsilon) if that is unavailable. Epilogue: Nella knows that Sera is safe, and that she left because she wanted to.
 - **Rewards**
    - Success: 200 cr for each eligible pilot, plus any credits in the effects along the way.
    - Failure: no mission pay, and no other credits.
@@ -8440,7 +8619,7 @@ This appendix is generated from the mission definitions by `node tools/reports/w
 - **Requires:** 1.3 Chrysalis ended, as a success or a failure; year 2259 or later; access to Blue Sector at Babylon 5.
 - **Situation:** A Minbari worker died in an inspection that should not have happened. His sister Shaal wants him mourned for the life he lived, not used for either caste’s cause.
 - **Card:** Job: Take a Minbari worker’s body from Babylon 5 to the ship that will carry it home. Success: The handoff is made. Failure: The handoff is lost. Tags: Choices with lasting consequences and Faction standing at stake.
-- **Speakers:** Shaal (Minbari maintenance worker); Neroon (Star Riders warship). All hails play in Epsilon.
+- **Speakers:** Shaal (Minbari maintenance worker); Neroon (Star Riders warship); Funeral tender Quiet Return. All hails play in Epsilon.
 - **Steps**
 1. **Who will take him home** — Babylon 5 (Epsilon); parting line
    - Scene: Shaal is still in her work gloves. Shaal: “My brother died in an inspection that should never have been ordered.”
@@ -8450,12 +8629,14 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Option [◆] “Hand him to Neroon” → step 3, Neroon’s warship. The warrior caste pays for the handoff to Neroon’s ship and holds a public ceremony. Effects: `side.body` = “claim”; +110 cr; Shaal +; Minbari standing +4.
 2. **Across the lane**
    - Scene: The bier is aboard, and Shaal rides with you.
-   - Goal: fly within 300 m of (650, 90, 763) in Epsilon.
-   - Panel: “Fly to the marked ring in front of Neroon’s warship.”
+   - Goal: fly within 250 m of (624, 289, 797) in Epsilon, marked “In front of Neroon’s warship”.
+   - Panel: “Fly to the marker in front of Neroon’s warship.”
    - Alert: Do not fire on the warship. He will take the bier if you do.
    - Fails if `neroon` has taken damage.
-   - Spawn `neroon` at (1192, 90, 1481) in Epsilon: Neroon’s warship (tinashi, support, minbari, cannot be disabled, crippled at 60% hull) — friendly.
-   - Spawn `quiet-return` at (2034, 60, 2599) in Epsilon: Funeral tender Quiet Return (cargo, set-piece, minbari, invulnerable) — friendly.
+   - Named on the screen: `neroon`.
+   - Spawn `neroon` at (715, 230, 1215) in Epsilon: Neroon’s warship (tinashi, support, minbari, cannot be disabled, crippled at 60% hull) — friendly.
+   - Spawn `quiet-return` at (2221, 60, 2083) in Epsilon: Funeral tender Quiet Return (cargo, set-piece, minbari, invulnerable) — friendly.
+   - On entry: move `neroon` to (891, 230, 1082) at 20 m/s, to within 10 m, nose towards (176, 0, -133).
    - Hail, Neroon [when a pilot is within 2500 m of `neroon`]: “Human freighter. You carry one of our dead.”
    - On success → step 4, Hold your place.
    - On failure → step 5, Neroon took him.
@@ -8463,19 +8644,20 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Scene: Neroon’s warship holds station off Babylon 5.
    - Goal: fly within 400 m of (905, 100, 2032) in Epsilon.
    - Panel: “Carry the bier to Neroon’s warship: fly to within 400 m of the marker.”
-   - Spawn `frigate` at (978, 100, 2128) in Epsilon: Neroon’s warship (tinashi, support, minbari, invulnerable) — friendly.
+   - Spawn `frigate` at (905, 100, 2032) in Epsilon: Neroon’s warship (tinashi, support, minbari, invulnerable) — friendly.
    - Hail, Neroon [when a pilot is within 1500 m of `frigate`]: “You have sense, human.”
    - On success → step 6, Gone home.
 4. **Hold your place**
-   - Scene: Neroon’s guns follow you. Hold your place in the ring until he answers.
-   - Goal: hold within 350 m of (650, 90, 763) in Epsilon for 50 s.
-   - Panel: “Stay inside the marked ring for 50 seconds, until Neroon answers.”
-   - Alert: His guns are on you. Do not fire, and do not leave the ring.
+   - Scene: Neroon’s guns follow you. Hold your place at the marker until he answers.
+   - Goal: hold within 300 m of (624, 289, 797) in Epsilon for 50 s, marked “In front of Neroon’s warship”.
+   - Panel: “Stay within 300 m of the marker for 50 seconds, until Neroon answers.”
+   - Alert: His guns are on you. Do not fire, and do not leave the marker.
    - Fails if `neroon` has taken damage.
+   - Named on the screen: `neroon`.
    - Event `shaal-pipes`, after 0 s of holding the place: hail, Shaal: “My brother was not a warrior, Neroon.”
-   - Event `neroon-need`, after 12 s of holding the place: hail, Neroon: “He died in an inspection that should never have been ordered.”
+   - Event `neroon-need`, after 11 s of holding the place: camera on `neroon` (8 s, framed shot, seen from the direction (-267, 59, -285), with a name label), Neroon: “He died because humans searched where they had no right to search.”
    - Event `shaal-sisters`, after 20 s of holding the place: hail, Shaal: “You need a reason to be angry.”
-   - Event `neroon-why`, after 31 s of holding the place: hail, Neroon: “Human. My gun ports are open.”
+   - Event `neroon-why`, after 31 s of holding the place: camera on `neroon` (10 s, framed shot, seen from the direction (-267, 59, -285), with a name label), Neroon: “Human. My gun ports are open.”
    - On success → step 7, To the gate lane.
    - On failure → step 5, Neroon took him.
 5. **Neroon took him** — debrief at Babylon 5 (Epsilon)
@@ -8484,24 +8666,37 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Option “Let him go” → ending F1 (failure). No fee.
 6. **Gone home** — Babylon 5 (Epsilon); parting line
    - Scene: Shaal stops in the Blue Sector corridor where you met her.
-   - Also Shaal, if `side.body` = “claim”: “They read his name in front of the whole frigate.”
+   - Also Shaal: “They are reading his name now, before the whole frigate.”
    - Option “Say goodbye” → ending S1 (success). The handoff is made.
 7. **To the gate lane**
    - Scene: Neroon’s warship turns out of your way.
-   - Goal: fly within 300 m of (1936, 60, 2469) in Epsilon.
+   - Goal: fly within 300 m of (2053, 60, 2034) in Epsilon, marked “Beside Quiet Return”.
    - Panel: “Carry the bier to the marker at the gate lane, where Quiet Return is waiting.”
    - Still there: `quiet-return`.
+   - Named on the screen: `quiet-return`.
    - On entry: move `neroon` to (-15, 260, 2140) at 70 m/s.
    - Hail, Neroon: “…He mended pipes. So.”
-   - On success → step 6, Gone home.
+   - On success → step 8, Beside Quiet Return.
+8. **Beside Quiet Return**
+   - Scene: Quiet Return has opened her hatch. Stop beside her, and wait while her crew take the bier across.
+   - Goal: hold within 300 m of (2053, 60, 2034) in Epsilon for 9 s, below 40 m/s, marked “Beside Quiet Return”.
+   - Panel: “Stop at the marker beside Quiet Return and wait while her crew take him aboard.”
+   - Still there: `quiet-return`.
+   - Named on the screen: `quiet-return`.
+   - Event `quiet-return-has-him`, after 8 s of holding the place: hail, Funeral tender Quiet Return: “We have him. We will say his name, and what he did.”
+   - On success → step 9, Gone home.
+9. **Gone home** — Babylon 5 (Epsilon); parting line; Shaal aboard the pilot’s ship on the way there, then face to face
+   - Scene: Shaal stops in the Blue Sector corridor where you met her.
+   - Option “Say goodbye” → ending S2 (success). The handoff is made.
 - **Endings**
    - Every success is paid on docking at Babylon 5 (Epsilon), or at Weather Station Kilo (Epsilon) if that is unavailable.
    - F1, from step 5. Epilogue: You fired on Neroon’s ship with the bier aboard, and he took it.
    - S1, from step 6. Epilogue: Shaal’s brother has gone home.
+   - S2, from step 9. Epilogue: Shaal’s brother has gone home.
 - **Rewards**
    - Success: 220 cr for each eligible pilot, plus any credits in the effects along the way.
    - Failure: no mission pay, and no other credits.
-   - Prize list on success (from Shaal): one entry drawn for each pilot, 60% an order for a Flyer (`flyer`), 40% Rare Crystal-lattice shield generator (`latticeShield`); 182 cr when nothing on it is left for the pilot.
+   - Prize list on success (from Shaal’s caste elders): one entry drawn for each pilot, 60% an order for a Flyer (`flyer`), 40% Rare Crystal-lattice shield generator (`latticeShield`); 182 cr when nothing on it is left for the pilot.
    - On success a hull licence, vendor Minbar (`minbar`), level 2.
 - **Flags read later:** `side.body` by 5.6.
 
@@ -8510,37 +8705,39 @@ This appendix is generated from the mission definitions by `node tools/reports/w
 - **Canon:** The technomages have withdrawn from known space, leaving promises behind them. Episode: The Geometry of Shadows (2259).
 - **Offered by:** Edda Pell at New Harbor Exchange (Ross 128), in the venue.
 - **Requires:** 2.1 The Geometry of Shadows ended, as a success or a failure; year 2259 or later.
-- **Situation:** A small box on Edda Pell’s counter plays a technomage’s voice, or a good forgery. It says an old technician at Procyon will freeze this winter without a new heating loop.
+- **Situation:** A small box on Edda Pell’s counter plays a technomage’s voice, or a good forgery. It says a family at Procyon will freeze this winter without a new heating loop.
 - **Card:** Job: Carry a heating loop to Procyon, where a recorded message says someone needs it. Success: The loop is fitted. Failure: The loop is lost. Tags: Choices with lasting consequences.
-- **Speakers:** Edda Pell (Pump mechanic); Procyon Packet Station; Unknown ship; Idris (apprentice); The last line of the note. All hails play in Procyon.
+- **Speakers:** Edda Pell (Pump mechanic); Procyon Packet Station; Unknown ship; Idris (apprentice); The workshop technician (Procyon workshop); The last line of the note. All hails play in Procyon.
 - **Steps**
 1. **A box on the counter** — New Harbor Exchange (Ross 128); parting line; shown on the offer card, where Accept gives the answer
    - Scene: Edda Pell mends pumps for half of New Harbor.
    - Also Edda Pell, if `ch2.navLog` = “kept”: “He says to ask you. ‘The pilot who sold our course to Morden.’”
    - Also Edda Pell, if `ch2.elricGift` = “answer”: “He asked for you.”
    - Pickup berth: New Harbor Exchange (Ross 128).
-   - Option “Carry the loop” → step 2, Carry the loop to Procyon. One hold unit: a heating-loop replacement for Procyon. Effects: loads `heating-loop` “Heating-loop replacement” (1 hold unit).
+   - Option “Carry the loop” → step 2, Carry the loop to Procyon. One hold unit: a heating-loop replacement for Procyon. Effects: loads `heating-loop` “Heating-loop replacement” (1 hold unit); `side.kindnessLoop` = true.
 2. **Carry the loop to Procyon**
    - Scene: Fly to Procyon by way of Vega, two jumps, with the heating loop aboard.
-   - Goal: fly within 450 m of (1134, 40, 1356) in Procyon.
+   - Goal: fly within 250 m of (1417, 63, 1453) in Procyon, marked “In front of the dark ship”.
    - Panel: “Fly to Procyon by way of Vega and go to the marker on the gate approach.”
    - Fails if `dark-ship` has taken damage.
-   - Spawn `dark-ship` at (1377, 80, 1179) in Procyon: Unknown ship (technomage, support, cannot be disabled, crippled at 60% hull) — friendly.
-   - Hail, Procyon Packet Station: “Inbound freighter, Procyon.”
+   - Spawn `dark-ship` at (1377, 140, 1179) in Procyon: Unknown ship (technomage, support, cannot be disabled, lights out until released, keeps its bow on the pilot, crippled at 60% hull) — friendly; held until released.
+   - Hail, Procyon Packet Station: “Inbound, Procyon. There’s a ship inside our gate, four days now, no lights and no name.”
    - On success → step 3, No lights.
    - On failure, if `dark-ship` has taken damage, which is no failure but the next turn of the story → step 4, Take the loop in.
    - Otherwise on failure → step 5, The loop never arrived.
 3. **No lights**
    - Scene: The dark ship turns to keep you in front of it.
-   - Goal: hold within 500 m of (1134, 40, 1356) in Procyon for 45 s.
+   - Goal: hold within 500 m of (1417, 63, 1453) in Procyon for 45 s, marked “In front of the dark ship”.
    - Panel: “Stay within 500 m of the marker for 45 seconds while the dark ship watches you.”
    - Alert: Its weapon is on you. You can fire, or hold your fire and stay close.
    - Fails if `dark-ship` has taken damage.
-   - Event `go-away`, after 5 s of holding the place: hail, Unknown ship: “Go away. I have a great many weapons.”
-   - Event `one-weapon`, after 14 s of holding the place: hail, Unknown ship: “I have one weapon. I am pointing it at you.”
-   - Event `brokers-men`, after 23 s of holding the place: hail, Unknown ship: “Men come here every day and ask me where the mages went.”
-   - Event `from-edda`, after 32 s of holding the place: hail, Unknown ship: “You’ve got a heating loop aboard.”
-   - Event `idris`, after 41 s of holding the place: hail, Idris: “I’m Idris.”
+   - Named on the screen: `dark-ship`.
+   - Event `go-away`, after 4 s of holding the place: camera on `dark-ship` (6 s, framed shot, seen from ahead, with a name label), Unknown ship: “Go away. I have a great many weapons.”
+   - Event `one-weapon`, after 12 s of holding the place: hail, Unknown ship: “I have one weapon. I am pointing it at you.”
+   - Event `brokers-men`, after 19 s of holding the place: hail, Unknown ship: “Men come here every day and ask me where the mages went.”
+   - Event `from-edda`, after 27 s of holding the place: hail, Unknown ship: “You’ve got a heating loop aboard.”
+   - Event `idris`, after 36 s of holding the place: camera on `dark-ship` (8.5 s, framed shot, seen from ahead), Idris: “I’m Idris.”
+   - Event `lights`, after 38 s of holding the place: release `dark-ship`.
    - On success → step 6, Take the loop in.
    - On failure, if `dark-ship` has taken damage, which is no failure but the next turn of the story → step 4, Take the loop in.
    - Otherwise on failure → step 5, The loop never arrived.
@@ -8548,7 +8745,7 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Scene: The dark ship is gone. Dock at the Procyon Packet Station with the heating loop.
    - Goal: the carrier docks at Procyon Packet Station (Procyon) with `heating-loop`.
    - Panel: “Dock at Procyon Packet Station with the heating loop.”
-   - Alert: If the loop is lost, the technician goes without.
+   - Alert: If the loop is lost, the family goes without.
    - On entry: `side.kindnessShot` = true.
    - On entry: send home `dark-ship`.
    - Hail, Unknown ship [urgent]: “Please don’t. Please, I’ll go.”
@@ -8561,19 +8758,21 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Scene: Dock at the Procyon Packet Station with the heating loop.
    - Goal: the carrier docks at Procyon Packet Station (Procyon) with `heating-loop`.
    - Panel: “Dock at Procyon Packet Station with the heating loop.”
-   - Alert: If the loop is lost, the technician goes without.
+   - Alert: If the loop is lost, the family goes without.
+   - Named on the screen: `dark-ship`.
    - On entry: move `dark-ship` to (-156, 60, 992) at 120 m/s.
+   - Hail, Idris [when a pilot is within 1300 m of `farpoint_relay-port`]: “I’m right behind you, Captain.”
    - On success → step 8, For the family, or for you.
    - On failure → step 5, The loop never arrived.
-7. **For the family, or for you** — Procyon Packet Station (Procyon); parting line
+7. **For the family, or for you** — Procyon Packet Station (Procyon); parting line; The workshop technician face to face
    - Scene: The technician looks past you at the empty berth.
    - Also The last line of the note, if `ch2.navLog` = “kept”: “The pilot who brings this once sold the road we left by.”
-   - Option [◇] “Leave the drive part with the Procyon family” → ending S1 (success). The family sells the drive part to buy a home. Effects: `side.kindness` = “family”; grants the haven permit on success, or pays 200 cr to a pilot who already holds it; Edda Pell +; Civilian standing +8.
+   - Option [◇] “Leave the drive part with the Procyon family” → ending S1 (success). The family sells the drive part to buy a home. Effects: `side.kindness` = “family”; grants the haven permit on success; Edda Pell +; Civilian standing +8.
    - Option [◆] “Claim the drive part for your ship” → ending S2 (success). You get one part from the workshop’s list, drawn by chance. Effects: `side.kindness` = “kept”; Edda Pell +.
-8. **For the family, or for you** — Procyon Packet Station (Procyon); parting line
+8. **For the family, or for you** — Procyon Packet Station (Procyon); parting line; The workshop technician face to face
    - Scene: Idris is nineteen, and he is holding the family’s youngest as if she might go off.
    - Also The last line of the note, as in step 7.
-   - Option [◇] “Leave the drive part with the Procyon family” → ending S3 (success). The family sells the drive part to buy a home. Effects: `side.kindness` = “family”; grants the haven permit on success, or pays 200 cr to a pilot who already holds it; Edda Pell +; Civilian standing +8.
+   - Option [◇] “Leave the drive part with the Procyon family” → ending S3 (success). The family sells the drive part to buy a home. Effects: `side.kindness` = “family”; grants the haven permit on success; Edda Pell +; Civilian standing +8.
    - Option [◆] “Claim the drive part for your ship” → ending S4 (success). You get one part from the workshop’s list, drawn by chance. Effects: `side.kindness` = “kept”; Edda Pell +.
 - **Endings**
    - Every success is paid on docking at Procyon Packet Station (Procyon), or at Babylon 5 (Epsilon) if that is unavailable.
@@ -8729,7 +8928,7 @@ This appendix is generated from the mission definitions by `node tools/reports/w
 - **Requires:** 2.3 The Long, Twilight Struggle ended, as a success or a failure; year 2260.
 - **Situation:** Martial law, Nightwatch on every deck, and word that Earth is sending ships to “restore order”.
 - **Card:** Job: Clear the clinic transfer lane for Franklin’s ward ship, then join Babylon 5’s defense. Success: Keep Babylon 5’s defense grid online until relief arrives, then return to the station. Failure: The defense grid goes offline before relief arrives. Advice: Combat-capable ship recommended. Tags: Armed opposition possible, Escort can be lost, Contested space, Choices with lasting consequences and Faction standing at stake.
-- **Speakers:** Dr. Stephen Franklin (Babylon 5 chief medical officer); Gwen; Tomas Rusk (by message); Cutter Vigil; ISN; Captain John Sheridan (Babylon 5); Commander Susan Ivanova (Alpha Leader); Lieutenant Corwin (Babylon 5 C&C); Captain Dexter Smith (EAS Agrippa); Ada (Open Hand); EAS Churchill; Earthforce reinforcement commander; Earthforce task force commander; Delenn (on the open channel); Earthforce destroyer; Babylon 5 Dock Control; A docker at the ramp; Garibaldi; A Narn guard at the ramp. All hails play in Epsilon.
+- **Speakers:** Dr. Stephen Franklin (Babylon 5 chief medical officer); Gwen; Tomas Rusk (by message); Cutter Vigil; ISN; Commander Susan Ivanova (Alpha Leader); Captain John Sheridan (Babylon 5); Lieutenant Corwin (Babylon 5 C&C); Captain Dexter Smith (EAS Agrippa); Ada (Open Hand); EAS Churchill; Earthforce reinforcement commander; Earthforce task force commander; Delenn (on the open channel); Earthforce destroyer; Babylon 5 Dock Control; A docker at the ramp; Garibaldi; A Narn guard at the ramp. All hails play in Epsilon.
 - **Steps**
 1. **Get the patients off the station** — Babylon 5 (Epsilon); parting line; shown on the offer card, where Accept gives the answer
    - Scene: Outside the Red Sector clinic, Ada, the ward nurse, ticks names off a list as the beds roll past her toward the dock.
@@ -8737,14 +8936,14 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Also Gwen, if `ch1.report` = “company”: “You. I’m Gwen.”
    - Option “Fly cover” → step 2, The cutter at the clinic lane. Launch and hold the clinic transfer lane.
 2. **The cutter at the clinic lane** — Babylon 5 (Epsilon)
-   - Scene: You are barely clear of the docking bay when a Nightwatch cutter swings across the transfer lane, where the last clinic shuttle is carrying patients out to Open Hand.
+   - Scene: Before you can launch, a Nightwatch cutter swings across the transfer lane outside, where the last clinic shuttle is carrying patients out to Open Hand.
    - Also Tomas Rusk, if `ch1.ruskHidden` = false: “Captain, it’s Tomas Rusk, from Tau Ceti customs.”
    - Also Tomas Rusk, if `ch1.ruskHidden`: “Captain, it’s Tomas Rusk.”
    - Also Cutter Vigil, if `side.pier` = “held”: “…That’s the pilot who blocked the pier at New Harbor with the dockers.”
    - Also Cutter Vigil, if (the pilot solved the case `who-writes` AND NOT the pilot gave a wrong answer to the case `who-writes`) AND NOT `side.pier` = “held”: “Unknown ship, you’re not on our sheet.”
    - Also Cutter Vigil, if the pilot gave a wrong answer to the case `who-writes`: “We have your name, Captain.”
    - Spawn `clinic-shuttle` at (687, 60, 386) in Epsilon: Clinic shuttle (cargo, freighter) — friendly.
-   - Spawn `vigil-cutter` at (2095, 120, 1285) in Epsilon: Nightwatch cutter Vigil (salt-jackal, green) — hostile; held until released; holds post (1343, 180, 343).
+   - Spawn `vigil-cutter` at (2095, 120, 1285) in Epsilon: Nightwatch cutter Vigil (salt-jackal, green, earth) — hostile; held until released; holds post (1343, 180, 343).
    - Option [◇] “Disable it and hand the crew to security” → step 3, Disable the Nightwatch cutter. Knock out its drive and guns. Security arrests the crew, and Garibaldi gets the cutter’s files: its orders, and who signed them. Effects: `ch3.cutter` = “disabled”; Tomas Rusk +; Civilian standing +4.
    - Option [◆] “Destroy it and take its strongbox” → step 4, Destroy the Nightwatch cutter. You get 150 cr from its strongbox. Effects: `ch3.cutter` = “destroyed”; +150 cr; Tomas Rusk −; Earth standing −3 (reason shown: “Earth lost a Nightwatch cutter and her crew to you.”)
 3. **Disable the Nightwatch cutter**
@@ -8758,7 +8957,7 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Event `vigil-engage`, at once, if NOT `side.pier` = “held” AND NOT (the pilot solved the case `who-writes` AND NOT the pilot gave a wrong answer to the case `who-writes`): release `vigil-cutter`.
    - Event `vigil-lookup`, after 6 s of flying, if (the pilot solved the case `who-writes` AND NOT the pilot gave a wrong answer to the case `who-writes`) AND NOT `side.pier` = “held”: release `vigil-cutter`.
    - Event `vigil-hesitate`, after 10 s of flying, if `side.pier` = “held”: release `vigil-cutter`.
-   - On success → step 5, Defend Babylon 5.
+   - On success → step 5, Babylon 5 leaves Earth.
    - On failure → step 6, The archive is ash.
 4. **Destroy the Nightwatch cutter**
    - Scene: Destroy Cutter Vigil. Its strongbox will drift free when it breaks up.
@@ -8769,14 +8968,27 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Event `vigil-engage`, as in step 3.
    - Event `vigil-lookup`, as in step 3.
    - Event `vigil-hesitate`, as in step 3.
-   - On success → step 5, Defend Babylon 5.
-5. **Defend Babylon 5**
+   - On success → step 5, Babylon 5 leaves Earth.
+5. **Babylon 5 leaves Earth**
+   - Scene: Captain Sheridan is calling every ship that can fight to Babylon 5’s side.
+   - Goal: wait 1 s, and until every line said in turn has been heard and read.
+   - Panel: “Stay close to Babylon 5 and wait for Captain Sheridan’s order.”
+   - Hail, Commander Susan Ivanova [if `ch3.cutter` = “disabled”; in turn]: “Vigil’s dead in space, and her crew’s still breathing.”
+   - Hail, Captain John Sheridan [in turn]: “This is Captain Sheridan, Babylon 5, to all available ships.”
+   - On success → step 7, Defend Babylon 5.
+6. **The archive is ash** — by radio in flight, continues by itself
+   - Scene: Cutter Vigil came apart before its drive went dark.
+   - Option “Back to Open Hand” → step 5, Babylon 5 leaves Earth. The cutter is gone, with its crew and its archive. Effects: `ch3.cutter` = “destroyed”.
+7. **Defend Babylon 5**
    - Scene: Earthforce ships are coming through the gate, so Open Hand can’t leave that way.
-   - Goal: defend the area within 2450 m of (660, 120, 1010) in Epsilon; enemies: `ef-destroyer`, `ef-pair`, `ef-pair-b`, `earth-destroyers`, `ef-line-b`, `ef-line-c`, `ef-furies`, `ef-second`, `ef-second-b`, `ef-third`, `ef-third-b` and `ef-third-c`; fighting any enemy that is attacking `open-hand` also counts as contribution; “B5 Defense Grid”: Babylon 5 has 844 integrity, reduced only by those enemies; their hits count 1.35 times until the crew’s combined contribution is 60; done when event `jump-points` has fired, 166 s have passed and integrity is above 0, and event `minbari-clear` has fired; failed if integrity reaches 0 before `jump-points` fires (the failure is applied once event `minbari-clear` has fired); bonus +150 cr for each eligible pilot if, at the moment `jump-points` fires, integrity is above 0 and the crew’s combined contribution is 60 or more (each shot drawn is worth 2, at most 30 in all). It is paid only if the mission succeeds, and missing it does not fail the step.
+   - Goal: defend the area within 2450 m of (660, 120, 1010) in Epsilon; enemies: `ef-destroyer`, `ef-pair`, `ef-pair-b`, `earth-destroyers`, `ef-line-b`, `ef-line-c`, `ef-furies`, `ef-second`, `ef-second-b`, `ef-third`, `ef-third-b` and `ef-third-c`; fighting any enemy that is attacking `open-hand` also counts as contribution; “B5 Defense Grid”: Babylon 5 has 844 integrity, reduced only by those enemies; their hits count 1.35 times until the crew’s combined contribution is 60; done when event `jump-points` has fired, 152 s have passed and integrity is above 0, and event `minbari-clear` has fired; failed if integrity reaches 0 before `jump-points` fires (the failure is applied once event `minbari-clear` has fired); bonus +150 cr for each eligible pilot if, at the moment `jump-points` fires, integrity is above 0 and the crew’s combined contribution is 60 or more (each shot drawn is worth 2, at most 30 in all). It is paid only if the mission succeeds, and missing it does not fail the step.
    - Panel: “Keep Babylon 5’s defense grid online: stop the Earthforce ships or draw their fire.”
-   - Alert: Stop the destroyers firing on Babylon 5. Shoot out a siege destroyer’s turrets to turn the grid on it. If the grid goes down before help comes, you lose the fee. Hit attackers for the bonus.
+   - Panel, if NOT event `grid-opens` has fired: “Take your place off the station and hold your fire until the order comes.”
+   - Panel, if event `jump-points` has fired: “Hold your fire and stay with the station while the ships withdraw.”
+   - Alert: If Babylon 5’s defense grid goes down before help comes, you lose the fee. Hits on the attackers earn the bonus. Shoot out a siege destroyer’s turrets to turn the grid on it.
    - Optional goal “Scan the abandoned Starfury for salvage (100 cr)”, within 110 s: scan Abandoned Earthforce Starfury (`prize`) in Epsilon for 8 s within 300 m at 25 m/s or less.
    - Time limit: 170 s, counted from event `grid-opens`.
+   - Named on the screen: `churchill`.
    - On entry: `canon.b5Secession` = true.
    - Spawn `open-hand` at (121, 40, 250) in Epsilon: Ward carrier Open Hand (bulk-freighter, freighter, friends cannot hurt it) — friendly; flies to (-1200, 250, 1800), on its own, leaves the system there.
    - Spawn `ef-destroyer` at (2017, 0, 2675) in Epsilon: Earthforce destroyer (omega, earth, cannot be disabled) — hostile; arrives through the gate; held until released; friendly until then and protected; intercept pattern; holds post (-701, 880, 1020).
@@ -8784,74 +8996,77 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Spawn `b5-wing` at (400, 110, 410) in Epsilon: 3× Babylon 5 Starfury (starfury, support, earth) — friendly; hunts `ef-furies`; returns to Babylon 5.
    - Spawn `ef-furies` at (2017, 0, 2675) in Epsilon: Earthforce Starfury (starfury, earth, cannot be disabled); Earthforce Starfury (starfury, green, earth, cannot be disabled) — hostile; launched from `ef-destroyer`; awake at once; hunts `b5-wing`.
    - Spawn `prize` at (-610, 180, 900) in Epsilon: Abandoned Earthforce Starfury (starfury, freighter, earth, starts disabled) — friendly.
-   - Hail, Captain John Sheridan [urgent]: “Babylon 5 to all available ships.”
    - Hail, Commander Susan Ivanova [if the station’s defense grid is gone AND NOT event `ivanova-hit` has fired; slot grid-gone; urgent]: “We’ve lost the defense grid.”
    - Hail, Lieutenant Corwin [if the station’s defense grid is gone AND event `ivanova-hit` has fired; slot grid-gone; urgent]: “C&C to all ships. The defense grid is down, and I can’t bring it back.”
    - Event `destroyer`, when `ef-destroyer` starts to come through the gate: camera on `ef-destroyer` (7 s, arrival shot, critical music cue, part of sequence “ultimatum”), Captain Dexter Smith: “Babylon 5, Captain Dexter Smith of the Agrippa.” (also a hail, urgent, comms log only).
-   - Event `illegal-orders`, as soon as the camera moment of `destroyer` ends: camera on `b5-wing` (6 s, looking at (0, 0, -110), part of sequence “ultimatum”), Captain John Sheridan: “Captain Smith, those orders are illegal.” (also a hail, urgent, comms log only).
-   - Event `stand-down`, as soon as the camera moment of `illegal-orders` ends: camera on `ef-destroyer` (3 s, part of sequence “ultimatum”), Captain Dexter Smith: “You have my orders, Captain.” (also a hail, urgent, comms log only).
-   - Event `refusal`, as soon as the camera moment of `stand-down` ends: camera on `b5-wing` (3 s, looking at (0, 0, -110), part of sequence “ultimatum”), Captain John Sheridan: “No. Mr. Corwin, bring the defense grid online.” (also a hail, urgent, comms log only).
-   - Event `weapons-free`, as soon as the camera moment of `refusal` ends: camera on `b5-wing` (3 s, looking at (0, 0, -110), part of sequence “ultimatum”), Commander Susan Ivanova: “Alpha Leader to all squadrons.” (also a hail, urgent, comms log only).
+   - Event `illegal-orders`, as soon as the camera moment of `destroyer` ends: camera on `b5-wing` (6 s, framed shot, with 600 m around (0, 0, -110), part of sequence “ultimatum”), Captain John Sheridan: “Captain Smith, those orders are illegal.” (also a hail, urgent, comms log only).
+   - Event `stand-down`, as soon as the camera moment of `illegal-orders` ends: camera on `ef-destroyer` (3 s, framed shot, seen from ahead, part of sequence “ultimatum”), Captain Dexter Smith: “You have my orders, Captain.” (also a hail, urgent, comms log only).
+   - Event `refusal`, as soon as the camera moment of `stand-down` ends: camera on `b5-wing` (3 s, framed shot, with 600 m around (0, 0, -110), part of sequence “ultimatum”), Captain John Sheridan: “No. Mr. Corwin, bring the defense grid online.” (also a hail, urgent, comms log only).
+   - Event `weapons-free`, as soon as the camera moment of `refusal` ends: camera on `b5-wing` (3 s, framed shot, with 600 m around (0, 0, -110), part of sequence “ultimatum”), Commander Susan Ivanova: “Alpha Leader to all squadrons.” (also a hail, urgent, comms log only).
    - Event `grid-opens`, as soon as the camera moment of `weapons-free` ends, when `ef-destroyer` is out of the gate: release `ef-destroyer`; Babylon 5 fires on `ef-destroyer`; spawn `churchill` at (274, 170, 685) in Epsilon: EAS Churchill (omega, support, earth, cannot be disabled, crippled at 30% hull) — friendly; arrives by its own jump point; held until released; anchored; hunts `ef-destroyer`.
    - Event `ward-clear`, 4 s after `grid-opens`, if a ship of `open-hand` has left: hail, Ada: “Open Hand to our escort.”
    - Event `churchill-joins`, 12 s after `grid-opens`, if NOT all of `churchill` destroyed or disabled: release `churchill`; hail, EAS Churchill: “Civilian to our port side, this is Churchill.”
    - Event `second-launch`, 45 s after `grid-opens`: spawn `ef-pair` at (2017, 0, 2675) in Epsilon: Earthforce siege destroyer (omega, earth, cannot be disabled) — hostile; arrives through the gate; intercept pattern; holds post (-100, 80, 1350); `ef-pair` fires on Babylon 5, aimed at (0, 0, 100) (kept up beside the orders of other groups); spawn `ef-pair-b` at (2017, 0, 2675) in Epsilon: EAS Roanoke (omega, earth, cannot be disabled) — hostile; arrives through the gate; intercept pattern; holds post (257, 80, 1261); spawn `ef-second` at (2017, 0, 2675) in Epsilon: Earthforce Starfury (starfury, earth, cannot be disabled); Earthforce Starfury (starfury, green, earth, cannot be disabled) — hostile; launched from `ef-pair`; awake at once; spawn `ef-second-b` at (2017, 0, 2675) in Epsilon: Earthforce Starfury (starfury, green, earth, cannot be disabled); Earthforce Starfury (starfury, green, earth, cannot be disabled) — hostile; launched from `ef-pair-b`; awake at once.
-   - Event `second-wave`, when `ef-pair` starts to come through the gate, unless `third-wave` has fired: camera on `ef-pair` (3 s, critical music cue, part of sequence “reinforcements”), Earthforce reinforcement commander: “We’ll take the grid.” (also a hail, urgent, comms log only).
-   - Event `siege-warning`, as soon as the camera moment of `second-wave` ends: camera on `ef-pair` (5 s, part of sequence “reinforcements”), Commander Susan Ivanova: “Two more. That siege destroyer’s lining up on the grid.” (also a hail, urgent, comms log only).
-   - Event `ef-pair-exposed`, when a ship of `ef-pair` has its turrets shot out, if NOT the station’s defense grid is gone AND NOT event `ivanova-hit` has fired, unless `jump-points` has fired: Babylon 5 fires on `ef-pair`; hail, Commander Susan Ivanova [urgent]: “His turrets are dark.”
-   - Event `ef-pair-exposed-late`, when a ship of `ef-pair` has its turrets shot out, if NOT the station’s defense grid is gone AND event `ivanova-hit` has fired AND NOT event `ef-pair-exposed` has fired, unless `jump-points` has fired: Babylon 5 fires on `ef-pair`; hail, Lieutenant Corwin [urgent]: “C&C to all ships.”
-   - Event `earth-destroyers-exposed`, when a ship of `earth-destroyers` has its turrets shot out, if NOT the station’s defense grid is gone, unless `jump-points` has fired: Babylon 5 fires on `earth-destroyers`; hail, Lieutenant Corwin [urgent]: “Turrets are down on a siege destroyer, sir.”
-   - Event `ef-line-b-exposed`, when a ship of `ef-line-b` has its turrets shot out, if NOT the station’s defense grid is gone, unless `jump-points` has fired: Babylon 5 fires on `ef-line-b`; hail, Lieutenant Corwin [urgent]: “C&C. Turrets out on a siege destroyer.”
+   - Event `second-wave`, when `ef-pair` starts to come through the gate, unless `third-wave` has fired: camera on `ef-pair` (3 s, framed shot, seen from ahead, critical music cue, part of sequence “reinforcements”), Earthforce reinforcement commander: “We’ll take the grid.” (also a hail, urgent, comms log only).
+   - Event `siege-warning`, as soon as the camera moment of `second-wave` ends: hail, Commander Susan Ivanova [urgent]: “Two more. That siege destroyer’s lining up on the grid.”
+   - Event `ef-pair-exposed`, when a ship of `ef-pair` has its turrets shot out, if NOT the station’s defense grid is gone AND NOT event `ivanova-hit` has fired, unless `relief-near` has fired: Babylon 5 fires on `ef-pair`; hail, Commander Susan Ivanova [urgent]: “His turrets are dark.”
+   - Event `ef-pair-exposed-late`, when a ship of `ef-pair` has its turrets shot out, if NOT the station’s defense grid is gone AND event `ivanova-hit` has fired AND NOT event `ef-pair-exposed` has fired, unless `relief-near` has fired: Babylon 5 fires on `ef-pair`; hail, Lieutenant Corwin [urgent]: “C&C to all ships.”
+   - Event `earth-destroyers-exposed`, when a ship of `earth-destroyers` has its turrets shot out, if NOT the station’s defense grid is gone, unless `relief-near` has fired: Babylon 5 fires on `earth-destroyers`; hail, Lieutenant Corwin [urgent]: “Turrets are down on a siege destroyer, sir.”
+   - Event `ef-line-b-exposed`, when a ship of `ef-line-b` has its turrets shot out, if NOT the station’s defense grid is gone, unless `relief-near` has fired: Babylon 5 fires on `ef-line-b`; hail, Lieutenant Corwin [urgent]: “C&C. Turrets out on a siege destroyer.”
+   - Event `relief-near`, 101 s after `grid-opens`: marker only.
+   - Event `ef-pair-exposed-silent`, when a ship of `ef-pair` has its turrets shot out, if NOT the station’s defense grid is gone AND event `relief-near` has fired AND NOT event `ef-pair-exposed` has fired AND NOT event `ef-pair-exposed-late` has fired, unless `jump-points` has fired: Babylon 5 fires on `ef-pair`.
+   - Event `earth-destroyers-exposed-silent`, when a ship of `earth-destroyers` has its turrets shot out, if NOT the station’s defense grid is gone AND event `relief-near` has fired AND NOT event `earth-destroyers-exposed` has fired, unless `jump-points` has fired: Babylon 5 fires on `earth-destroyers`.
+   - Event `ef-line-b-exposed-silent`, when a ship of `ef-line-b` has its turrets shot out, if NOT the station’s defense grid is gone AND event `relief-near` has fired AND NOT event `ef-line-b-exposed` has fired, unless `jump-points` has fired: Babylon 5 fires on `ef-line-b`.
    - Event `screen-second`, 45 s after `grid-opens`: order `b5-wing` onto `ef-second-b`; order `ef-second` onto `b5-wing`.
    - Event `grid-answers`, 53 s after `grid-opens`, when `ef-pair` is out of the gate, if NOT the station’s defense grid is gone AND NOT event `ef-pair-exposed` has fired, unless `jump-points` has fired: Babylon 5 fires on `ef-pair-b`; hail, Lieutenant Corwin: “Batteries are on the destroyers.”
    - Event `churchill-hit`, 56 s after `grid-opens`, if NOT all of `churchill` destroyed or disabled: scar `churchill` with a beam from `ef-pair-b`; cease fire: `churchill`; hail, EAS Churchill [urgent]: “Churchill. Forward guns are gone.”
    - Event `churchill-ordered`, 60 s after `grid-opens`, if NOT all of `churchill` destroyed or disabled: hail, Captain John Sheridan [urgent]: “Churchill, get out of there.”
-   - Event `churchill-stays`, 63 s after `grid-opens`, if NOT all of `churchill` destroyed or disabled: move `churchill` to (257, 80, 1261) at 60 m/s; hail, EAS Churchill [urgent]: “No, sir. Not yet.”
-   - Event `churchill-runs`, 66 s after `grid-opens`, if NOT all of `churchill` destroyed or disabled AND NOT all of `ef-pair-b` destroyed or disabled, unless `jump-points` has fired: camera on `churchill` (6 s, critical music cue).
-   - Event `churchill-rams`, right after `churchill-runs`, when `churchill` is within 285 m of `ef-pair-b`: the closest ships of `churchill` and `ef-pair-b` collide; both are destroyed and nobody gets the kill.
-   - Event `churchill-lost`, 66 s after `grid-opens`, if all of `churchill` destroyed or disabled OR all of `ef-pair-b` destroyed or disabled, unless `churchill-rams` has fired: destroy `churchill`.
-   - Event `churchill-gone`, 73 s after `grid-opens`, if event `churchill-rams` has fired: hail, Lieutenant Corwin [urgent]: “Churchill is off my board.”
-   - Event `churchill-gone-alone`, 73 s after `grid-opens`, if event `churchill-lost` has fired: hail, Lieutenant Corwin [urgent]: “Churchill is off my board.”
+   - Event `roanoke-near`, 45 s after `grid-opens`, when `ef-pair-b` is within 900 m of `churchill`, unless `roanoke-late` has fired: marker only.
+   - Event `roanoke-late`, 94 s after `grid-opens`, unless `roanoke-near` has fired: marker only.
+   - Event `churchill-watched`, 63 s after `grid-opens`, if event `roanoke-near` has fired OR all of `ef-pair-b` destroyed or disabled: marker only. Waits until a pilot is in flight in the system of `churchill`, at most 30 s.
+   - Event `churchill-stays`, right after `churchill-watched`, if NOT all of `churchill` destroyed or disabled: move `churchill` to (257, 80, 1261) at 60 m/s; hail, EAS Churchill [urgent]: “No, sir. Not yet.”
+   - Event `churchill-runs`, 3 s after `churchill-stays`, if NOT all of `churchill` destroyed or disabled AND NOT all of `ef-pair-b` destroyed or disabled, unless `jump-points` has fired: camera on `churchill` (5 s, framed shot, together with `ef-pair-b`, seen from the side, with a name label, critical music cue).
+   - Event `churchill-rams`, right after `churchill-runs`, when `churchill` is within 305 m of `ef-pair-b`: the closest ships of `churchill` and `ef-pair-b` collide; both are destroyed and nobody gets the kill.
+   - Event `churchill-lost`, 66 s after `grid-opens`, if all of `churchill` destroyed or disabled OR event `roanoke-late` has fired OR (all of `ef-pair-b` destroyed or disabled AND event `churchill-watched` has fired), unless `churchill-rams` has fired: destroy `churchill`.
+   - Event `churchill-gone`, 1 s after `churchill-rams`: hail, Lieutenant Corwin [urgent]: “Churchill is off my board.”
+   - Event `churchill-gone-alone`, 1 s after `churchill-lost`: hail, Lieutenant Corwin [urgent]: “Churchill is off my board.”
    - Event `third-wave`, 75 s after `grid-opens`: spawn `earth-destroyers` at (2017, 0, 2675) in Epsilon: Earthforce siege destroyer (omega, earth, cannot be disabled) — hostile; arrives through the gate; intercept pattern; holds post (745, -480, 1169); `earth-destroyers` fires on Babylon 5, aimed at (0, 0, 100) (kept up beside the orders of other groups); spawn `ef-line-b` at (2017, 0, 2675) in Epsilon: Earthforce siege destroyer (omega, earth, cannot be disabled) — hostile; arrives through the gate; intercept pattern; holds post (1037, -480, 949); `ef-line-b` fires on Babylon 5, aimed at (0, 0, 100) (kept up beside the orders of other groups); spawn `ef-line-c` at (2017, 0, 2675) in Epsilon: Earthforce destroyer (omega, earth, cannot be disabled) — hostile; arrives through the gate; intercept pattern; holds post (1827, -480, 253); spawn `ef-third` at (2017, 0, 2675) in Epsilon: Earthforce Starfury (starfury, green, earth, cannot be disabled) — hostile; launched from `earth-destroyers`; awake at once; spawn `ef-third-b` at (2017, 0, 2675) in Epsilon: Earthforce Starfury (starfury, green, earth, cannot be disabled) — hostile; launched from `ef-line-b`; awake at once; spawn `ef-third-c` at (2017, 0, 2675) in Epsilon: Earthforce Starfury (starfury, green, earth, cannot be disabled) — hostile; launched from `ef-line-c`; awake at once.
-   - Event `third-arrival`, when `earth-destroyers` starts to come through the gate, unless `jump-points` has fired: camera on `earth-destroyers` (3 s, critical music cue, part of sequence “task-force”), Earthforce task force commander: “Concentrate fire on Babylon 5.” (also a hail, urgent, comms log only).
-   - Event `three-more`, as soon as the camera moment of `third-arrival` ends: camera on `earth-destroyers` (6 s, part of sequence “task-force”), Lieutenant Corwin: “Three more destroyers at the gate, Captain.” (also a hail, urgent, comms log only).
+   - Event `third-arrival`, 78 s after `grid-opens`, when `earth-destroyers` starts to come through the gate, unless `jump-points` has fired: camera on `earth-destroyers` (3 s, framed shot, seen from ahead, critical music cue, part of sequence “task-force”), Earthforce task force commander: “Concentrate fire on Babylon 5.” (also a hail, urgent, comms log only).
+   - Event `three-more`, as soon as the camera moment of `third-arrival` ends: hail, Lieutenant Corwin [urgent]: “Three more destroyers at the gate, Captain.”
    - Event `screen-third`, 75 s after `grid-opens`: order `b5-wing` onto `ef-third`; order `ef-third` onto `b5-wing`.
-   - Event `ivanova-hit`, 87 s after `grid-opens`: hail, Commander Susan Ivanova [urgent]: “Alpha Leader. I’m hit, I’m spinning, and I’ve got no thrusters.”
-   - Event `ivanova-ejects`, 90 s after `grid-opens`: hail, Captain John Sheridan [urgent]: “Ivanova, get out of there!”
+   - Event `ivanova-hit`, 88 s after `grid-opens`: hail, Commander Susan Ivanova [urgent]: “Alpha Leader. I’m hit, I’m spinning, and I’ve got no thrusters.”
+   - Event `ivanova-ejects`, 91 s after `grid-opens`: hail, Captain John Sheridan [urgent]: “Ivanova, get out of there!”
    - Event `we-hold`, 98 s after `grid-opens`: hail, Captain John Sheridan [urgent]: “All ships, stay with us.”
    - Event `wings-hold`, 110 s after `grid-opens`: cease fire: `ef-furies`, `ef-second`, `ef-second-b`, `ef-third`, `ef-third-b`, `ef-third-c` and `b5-wing`.
-   - Event `jump-points`, 110 s after `grid-opens`: spawn `minbari-fleet` at (0, 330, 250) in Epsilon: White Star (white-star, support, minbari, invulnerable) — friendly; arrives by its own jump point; held until released; spawn `minbari-high-port` at (-310, 590, -210) in Epsilon: Minbari war cruiser (sharlin, support, minbari, invulnerable) — friendly; arrives by its own jump point; held until released; spawn `minbari-high-starboard` at (310, 590, -210) in Epsilon: Minbari war cruiser (sharlin, support, minbari, invulnerable) — friendly; arrives by its own jump point; held until released; spawn `minbari-port` at (-570, 155, -50) in Epsilon: Minbari war cruiser (sharlin, support, minbari, invulnerable) — friendly; arrives by its own jump point; held until released; spawn `minbari-starboard` at (570, 155, -50) in Epsilon: Minbari war cruiser (sharlin, support, minbari, invulnerable) — friendly; arrives by its own jump point; held until released; spawn `minbari-low-port` at (-430, -290, -70) in Epsilon: Minbari war cruiser (sharlin, support, minbari, invulnerable) — friendly; arrives by its own jump point; held until released; spawn `minbari-low-starboard` at (430, -290, -70) in Epsilon: Minbari war cruiser (sharlin, support, minbari, invulnerable) — friendly; arrives by its own jump point; held until released; cease fire: `ef-destroyer`, `ef-pair`, `ef-pair-b`, `earth-destroyers`, `ef-line-b` and `ef-line-c`; camera on `minbari-fleet` (4 s, triumph music cue), Lieutenant Corwin: “Captain, I’m reading seven new jump points.”
-   - Event `more-earthforce`, as soon as the camera moment of `jump-points` ends: camera on `minbari-fleet` (3 s), Captain John Sheridan: “More Earthforce?”
-   - Event `minbari`, as soon as the camera moment of `more-earthforce` ends: camera on `minbari-fleet` (3 s), Lieutenant Corwin: “Negative. Minbari.”
-   - Event `delenn`, as soon as the camera moment of `minbari` ends: camera on `minbari-fleet` (4 s), Delenn: “Babylon 5 is under Minbari protection.”
-   - Event `earth-reply`, as soon as the camera moment of `delenn` ends: camera on `minbari-fleet` (5 s), Earthforce destroyer: “Ambassador, this is Earth Alliance territory.”
-   - Event `black-star`, as soon as the camera moment of `earth-reply` ends: camera on `minbari-fleet` (5 s), Delenn: “Only one Earth captain faced our fleet and lived to tell of it.”
-   - Event `somewhere-else`, as soon as the camera moment of `black-star` ends: camera on `minbari-fleet` (6 s), Delenn: a series line.
+   - Event `jump-points`, 110 s after `grid-opens`: spawn `minbari-fleet` at (0, 330, 250) in Epsilon: White Star (white-star, support, minbari, invulnerable) — friendly; arrives by its own jump point; held until released; spawn `minbari-high-port` at (-310, 590, -210) in Epsilon: Minbari war cruiser (sharlin, support, minbari, invulnerable) — friendly; arrives by its own jump point; held until released; spawn `minbari-high-starboard` at (310, 590, -210) in Epsilon: Minbari war cruiser (sharlin, support, minbari, invulnerable) — friendly; arrives by its own jump point; held until released; spawn `minbari-port` at (-570, 155, -50) in Epsilon: Minbari war cruiser (sharlin, support, minbari, invulnerable) — friendly; arrives by its own jump point; held until released; spawn `minbari-starboard` at (570, 155, -50) in Epsilon: Minbari war cruiser (sharlin, support, minbari, invulnerable) — friendly; arrives by its own jump point; held until released; spawn `minbari-low-port` at (-430, -290, -70) in Epsilon: Minbari war cruiser (sharlin, support, minbari, invulnerable) — friendly; arrives by its own jump point; held until released; spawn `minbari-low-starboard` at (430, -290, -70) in Epsilon: Minbari war cruiser (sharlin, support, minbari, invulnerable) — friendly; arrives by its own jump point; held until released; cease fire: `ef-destroyer`, `ef-pair`, `ef-pair-b`, `earth-destroyers`, `ef-line-b` and `ef-line-c`; camera on `minbari-fleet` (4 s, framed shot, with 750 m around (0, 0, -110), seen from ahead, triumph music cue), Lieutenant Corwin: “Captain, I’m reading seven new jump points.”
+   - Event `more-earthforce`, as soon as the camera moment of `jump-points` ends: camera on `minbari-fleet` (3 s, framed shot, with 750 m around (0, 0, -110), seen from ahead), Captain John Sheridan: “More Earthforce?”
+   - Event `minbari`, as soon as the camera moment of `more-earthforce` ends: camera on `minbari-fleet` (3 s, framed shot, with 750 m around (0, 0, -110), seen from ahead), Lieutenant Corwin: “Negative. Minbari.”
+   - Event `delenn`, as soon as the camera moment of `minbari` ends: camera on `minbari-fleet` (4 s, framed shot, with 750 m around (0, 0, -110), seen from ahead), Delenn: “Babylon 5 is under Minbari protection.”
+   - Event `earth-reply`, as soon as the camera moment of `delenn` ends: camera on `minbari-fleet` (5 s, framed shot, with 750 m around (0, 0, -110), seen from ahead), Earthforce destroyer: “Ambassador, this is Earth Alliance territory.”
+   - Event `black-star`, as soon as the camera moment of `earth-reply` ends: camera on `minbari-fleet` (5 s, framed shot, with 750 m around (0, 0, -110), seen from ahead), Delenn: “Only one Earth captain faced our fleet and lived to tell of it.”
+   - Event `somewhere-else`, as soon as the camera moment of `black-star` ends: camera on `minbari-fleet` (6 s, framed shot, with 750 m around (0, 0, -110), seen from ahead), Delenn: a series line.
    - Event `withdraw`, as soon as the camera moment of `somewhere-else` ends: send home `ef-destroyer`, `ef-pair`, `ef-pair-b`, `earth-destroyers`, `ef-line-b`, `ef-line-c`, `ef-furies`, `ef-second`, `ef-second-b`, `ef-third`, `ef-third-b` and `ef-third-c`; hail, Earthforce destroyer: “All Earthforce ships, cease fire.”
-   - Event `minbari-withdraw`, 19 s after `withdraw`: send home `minbari-fleet`, `minbari-high-port`, `minbari-high-starboard`, `minbari-port`, `minbari-starboard`, `minbari-low-port` and `minbari-low-starboard`; camera on `minbari-fleet` (4 s), Captain John Sheridan: “White Star, this is Babylon 5.”
+   - Event `minbari-withdraw`, 8 s after `withdraw`: send home `minbari-fleet`, `minbari-high-port`, `minbari-high-starboard`, `minbari-port`, `minbari-starboard`, `minbari-low-port` and `minbari-low-starboard`; camera on `minbari-fleet` (4 s, framed shot, with 750 m around (0, 0, -110), seen from ahead), Captain John Sheridan: “White Star, this is Babylon 5.”
    - Event `minbari-clear`, as soon as the camera moment of `minbari-withdraw` ends, when the ships of `minbari-fleet` are clear of each other: marker only.
-   - On success, if the optional objective is complete → step 7, Return to Babylon 5. Effects: `ch3.lane` = “boarded”; +100 cr.
-   - On success, if NOT the optional objective is complete → step 7, Return to Babylon 5. Effects: `ch3.lane` = “held”.
-   - Otherwise on success → step 7, Return to Babylon 5.
-   - On failure → step 8, Babylon 5 held.
-6. **The archive is ash** — by radio in flight, waits for an answer
-   - Scene: Cutter Vigil came apart before its drive went dark.
-   - Option “Back to Open Hand” → step 5, Defend Babylon 5. The cutter is gone, with its crew and its archive. Effects: `ch3.cutter` = “destroyed”.
-7. **Return to Babylon 5**
+   - On success, if the optional objective is complete → step 8, Return to Babylon 5. Effects: `ch3.lane` = “boarded”; +100 cr.
+   - On success, if NOT the optional objective is complete → step 8, Return to Babylon 5. Effects: `ch3.lane` = “held”.
+   - Otherwise on success → step 8, Return to Babylon 5.
+   - On failure → step 9, Babylon 5 held.
+8. **Return to Babylon 5**
    - Scene: The defense grid held until Delenn’s Minbari cruisers came, and the Earthforce ships are pulling out.
    - Goal: dock at Babylon 5 (Epsilon), as a fresh arrival.
    - Panel: “Dock at Babylon 5 and report to Franklin.”
    - Fails if all of `open-hand` destroyed.
    - Hail, Commander Susan Ivanova: “They fished me out, in case you wondered.”
    - Event `clinic-dock`, at 32 s: hail, Babylon 5 Dock Control: “Clinic flight, you’re cleared to dock.”
-   - On success, if `ch1.ruskRecord` = “copy” → step 10, The copy you kept.
-   - Otherwise on success → step 9, Security has the docks back.
-   - On failure → step 11, Open Hand did not make it.
-8. **Babylon 5 held** — debrief at Babylon 5 (Epsilon)
+   - On success, if `ch1.ruskRecord` = “copy” → step 11, The copy you kept.
+   - Otherwise on success → step 10, Security has the docks back.
+   - On failure → step 12, Open Hand did not make it.
+9. **Babylon 5 held** — debrief at Babylon 5 (Epsilon)
    - Scene: Delenn’s warning drove the Earthforce ships away.
    - No retry.
    - Option “Acknowledge C&C” → ending F1 (failure). No defense fee.
-9. **Security has the docks back** — Babylon 5 (Epsilon); parting line
+10. **Security has the docks back** — Babylon 5 (Epsilon); parting line
    - Scene: At a folding table by the transport ramp, security officers tag surrendered PPGs and black Nightwatch armbands.
    - Also A docker at the ramp, if the pilot solved the case `who-writes` AND NOT the pilot gave a wrong answer to the case `who-writes`: “Nightwatch had a box of lists in their office.”
    - Also A docker at the ramp, if the pilot gave a wrong answer to the case `who-writes`: “They had a box of lists in their office.”
@@ -8859,23 +9074,23 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Also Ada, if `ch3.lane` = “boarded”: “I heard you found something in that old Starfury.”
    - Also A Narn guard at the ramp, if `ch2.sanctuaryCruiser` = “escaped” AND NOT `ch2.sanctuaryBounty` = “taken”: “You flew cover when a Narn ship ran for Babylon 5.”
    - Option “Close out the defense report” → ending S1 (success). C&C confirms your wing’s contribution. Effects: Minbari standing +3; Earth standing −2; Dr. Stephen Franklin +.
-10. **The copy you kept** — Babylon 5 (Epsilon); parting line
+11. **The copy you kept** — Babylon 5 (Epsilon); parting line
    - Scene: Garibaldi stops you on the dock before you can find Franklin.
    - Also Garibaldi, if NOT `ch1.ruskShift`: “It’s got Tomas Rusk’s name on it.”
    - Also Garibaldi, if `ch1.ruskShift`: “There’s a shift number on this, and no name.”
-   - Option “Give him your copy” → step 9, Security has the docks back. Station security pays you 150 cr for it. Effects: +150 cr; Michael Garibaldi +.
-11. **Open Hand did not make it** — debrief at Babylon 5 (Epsilon)
+   - Option “Give him your copy” → step 10, Security has the docks back. Station security pays you 150 cr for it. Effects: +150 cr; Michael Garibaldi +.
+12. **Open Hand did not make it** — debrief at Babylon 5 (Epsilon)
    - Scene: Open Hand’s transponder has gone silent.
    - No retry.
    - Option “Go to Franklin” → ending F2 (failure). No fee. Effects: `canon.b5Secession` = true.
 - **Endings**
    - Every success is paid on docking at Babylon 5 (Epsilon), or at Weather Station Kilo (Epsilon) if that is unavailable.
-   - F1, from step 8. Epilogue: Delenn’s fleet secured Babylon 5. The defense grid went down before help arrived, so C&C withheld the defense fee.
-   - S1, from step 9. Epilogue: Your wing helped defend an independent Babylon 5.
-   - F2, from step 11. Epilogue: The evacuation failed. The Minbari secured Babylon 5, and Franklin is still waiting for a report from Open Hand.
+   - F1, from step 9. Epilogue: Delenn’s fleet secured Babylon 5. The defense grid went down before help arrived, so C&C withheld the defense fee.
+   - S1, from step 10. Epilogue: Your wing helped defend an independent Babylon 5.
+   - F2, from step 12. Epilogue: The evacuation failed. The Minbari secured Babylon 5, and Franklin is still waiting for a report from Open Hand.
 - **Rewards**
    - Success: 600 cr for each eligible pilot, plus any credits in the effects along the way.
-   - Failure: no mission pay, but these credits are still paid if they were earned first: +100 cr from step 5 (branch); +150 cr from step 2, “Destroy it and take its strongbox”.
+   - Failure: no mission pay, but these credits are still paid if they were earned first: +100 cr from step 7 (branch); +150 cr from step 2, “Destroy it and take its strongbox”.
    - Prize list on success (from Dr. Franklin): one entry drawn for each pilot, 30% Rare Guardian point-defense laser (`defenseLaser`), 25% Rare House twin fusion core (`houseReactor`), 20% Rare Crystal-lattice shield generator (`latticeShield`), 25% Rare Regime boarding squad (`regimeMarines`); 182 cr when nothing on it is left for the pilot.
 - **Flags read later:** `ch3.cutter` by 3.2 and Holding the Pier; `ch3.lane` by 4.4.
 
@@ -8898,12 +9113,13 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Scene: Take the gate course to Sector 14. Ledger Nine is running for a pickup beyond the shipping lane, with two hired escorts.
    - Goal: board Courier Ledger Nine (`ledger-nine`).
    - Panel: “Jump to Sector 14, disable the courier Ledger Nine and board her for the manifest.”
-   - Alert: If the courier is destroyed or reaches its pickup, the manifest is lost. Report at Cutter Anchorage for partial pay.
+   - Panel, if event `ledger-stopped` has fired: “Stay beside Ledger Nine and send your team (Shift+B). The clock has started afresh.”
+   - Alert: If the courier is destroyed or reaches its pickup, the manifest is lost.
    - Optional goal “Record Ledger Nine’s transponder signal”: scan Courier Ledger Nine (`ledger-nine`) in Sector 14 for 4 s within 800 m at 320 m/s or less.
    - Starts when a member arrives in Sector 14.
-   - Time limit: 420 s.
-   - Spawn `ledger-nine` at (1784, 0, -2503) in Sector 14: Courier Ledger Nine (sentri, green, boarding can be retried) — hostile; flies to (11830, 0, -13709) at 28 m/s, on its own, leaves the system there.
-   - Spawn `narn-wing` at (2149, 60, -1801) in Sector 14: Narn security wing (frazi, support, narn) — friendly; circles `undefined` once it is down.
+   - Time limit: 140 s, counted from event `ledger-stopped`.
+   - Spawn `ledger-nine` at (1784, 0, -2503) in Sector 14: Courier Ledger Nine (sentri, green, boarding can be retried) — hostile; flies to (11830, 0, -13709) at 85 m/s, on its own, leaves the system there.
+   - Spawn `narn-wing` at (2149, 60, -1801) in Sector 14: Narn security wing (frazi, support, narn) — friendly; circles the ships it is sent at once they are down.
    - Spawn `hired-guns` at (1964, 40, -2521) in Sector 14: Hired escort (sentri, green) — hostile; hunts `narn-wing`.
    - Spawn `hired-second` at (1951, 90, -2347) in Sector 14: Hired escort (sentri, green) — hostile; awake at once.
    - Spawn `security-fury` at (1923, 120, -1695) in Sector 14: Babylon 5 security Starfury (starfury, support, earth) — friendly; circles `hired-second` once it is down; hunts `hired-second`; defends `narn-wing`, only from enemies within 600 m of it; only if `ch3.cutter` = “disabled”.
@@ -8911,14 +9127,18 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Hail, Garibaldi [Epsilon; if `ch1.raiderLog` = “garibaldi”]: “Two years ago Londo offered you money for a flight recorder, and you gave it to me.”
    - Hail, Garibaldi [Epsilon; if `ch1.raiderLog` = “londo”]: “Back in ’58 I needed that raider log, and you sold it to Londo Mollari.”
    - Hail, Garibaldi [Epsilon; if `ch3.cutter` = “disabled”]: “Remember the Nightwatch cutter you stopped?”
-   - Hail, Narn security wing [Epsilon]: “Captain, Ledger Nine was sighted at Sector 14.”
    - Hail, Narn security wing [Sector 14]: “We’ll draw one escort.”
    - Hail, Babylon 5 security Starfury [Sector 14; if `ch3.cutter` = “disabled”]: “Security flight to inbound.”
+   - Event `narn-ahead`, at 14 s, unless `ledger-stopped` has fired: hail, Narn security wing [Epsilon]: “Captain, Ledger Nine was sighted at Sector 14.”
    - Event `second-runs`, when a pilot is within 3000 m of `hired-second`, if `ch3.cutter` = “destroyed”: send home `hired-second`; hail, Hired escort [Sector 14]: “I know that ship. That’s the one that blew Vigil apart with her crew aboard.”
    - Event `ledger-yields`, when the weakest ship of `ledger-nine` is at 55% health or less: cripple `ledger-nine`, shown at 55% hull.
-   - Event `ledger-disabled`, when all of `ledger-nine` are disabled, if NOT all of `ledger-nine` destroyed: hail, Narn security wing [Sector 14]: “Ledger Nine is dead in space.”
-   - Event `security-done`, when all of `hired-second` are destroyed or disabled, if `ch3.cutter` = “disabled”: hail, Babylon 5 security Starfury [Sector 14]: “Security flight. That’s my man, and he’s not going anywhere.”
-   - Event `ledger-boarding`, 40 s after `ledger-disabled`: hail, Sector 14 traffic [Sector 14]: “Captain, Ledger Nine is drifting.”
+   - Event `ledger-stopped`, when all of `ledger-nine` are disabled: marker only.
+   - Event `ledger-disabled-recorded`, 4 s after `ledger-stopped`, if NOT all of `ledger-nine` destroyed AND the optional objective is complete, unless `ledger-disabled` has fired: hail, Narn security wing [Sector 14]: “Ledger Nine is dead in space.”
+   - Event `ledger-disabled`, 4 s after `ledger-stopped`, if NOT all of `ledger-nine` destroyed, unless `ledger-disabled-recorded` has fired: hail, Narn security wing [Sector 14]: “Ledger Nine is dead in space.”
+   - Event `late-escorts`, 10 s after `ledger-stopped`: spawn `hired-late` at (11830, 0, -13709) in Sector 14: 2× Hired escort (sentri, green) — hostile; they appear (4200, 350, 1050) m from where the group ledger-nine is at that moment; awake at once; hail, Narn security wing [Sector 14] [urgent]: “Two more hired ships, coming from the pickup.”
+   - Event `narn-turn`, 1 s after `late-escorts`: order `narn-wing` onto `hired-late`.
+   - Event `security-done`, from 13 s, when all of `hired-second` are destroyed or disabled, if `ch3.cutter` = “disabled”: hail, Babylon 5 security Starfury [Sector 14]: “Security flight.”
+   - Event `ledger-boarding`, 40 s after `ledger-disabled`, if NOT the optional objective is complete: hail, Sector 14 traffic [Sector 14]: “Captain, Ledger Nine is drifting.”
    - On success → step 3, People in the hold.
    - On failure → step 4, Report the loss.
 3. **People in the hold** — by radio in flight, continues by itself
@@ -8929,38 +9149,42 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Goal: dock at Cutter Anchorage (Tau Ceti).
    - Panel: “Dock at Cutter Anchorage in Tau Ceti and report to Garibaldi.”
    - No retry.
+   - Hail, Garibaldi [Sector 14]: “So there’s no manifest.”
    - On success → step 6, The manifest is lost.
 5. **Home to Babylon 5**
    - Scene: Take the gate course to Epsilon. Dock at Babylon 5 with the manifest.
    - Goal: dock at Babylon 5 (Epsilon).
    - Panel: “Jump to Epsilon and dock at Babylon 5 with the manifest.”
-   - Hail, Garibaldi [Epsilon]: “Franklin’s been in the cold room all night.”
    - Hail, Garibaldi [Epsilon]: “I’ve read your copy of the list.”
    - Hail, Babylon 5 control [Epsilon]: “Inbound, Babylon 5 control.”
+   - Event `cold-room`, at 30 s: hail, Garibaldi [in whichever system the pilots are]: “Franklin’s still in the cold room.”
+   - Event `transponder-used`, at 46 s, if the optional objective `ledger-signal` was completed: hail, Garibaldi [in whichever system the pilots are]: “That transponder you recorded?”
    - On success → step 7, Who gets the manifest?.
 6. **The manifest is lost** — Cutter Anchorage (Tau Ceti)
    - Scene: Garibaldi hears you out over the secure relay, rubs his eyes and authorises half the fee for the intercept.
-   - Option “Report to Garibaldi” → ending F1 (failure). 325 cr for each eligible pilot. Effects: +325 cr.
+   - Option “Report to Garibaldi” → ending F1 (failure). 325 cr for each eligible pilot. Effects: +325 cr; `canon.koshDead` = true.
 7. **Who gets the manifest?** — Babylon 5 (Epsilon); parting line
    - Scene: A thin woman in Corps black is waiting by your airlock, gloves on, a Psi Corps badge at her collar.
    - Also Nella Orr, if One missing person ended: “That sealed list is the only proof the Corps ever sold its own.”
    - Also Nella Orr, if NOT One missing person ended: “Captain, you don’t know me.”
    - Also Nella Orr, if `side.missing` = “fixer” AND One missing person succeeded: “You helped me find my friend Sera, and you never let the Corps know we were looking.”
    - On entry: Narn standing +2.
-   - Option [◆] “Give Bester the sealed manifest” → ending S1 (success). The Corps learns every sleeper’s name and can claim them when they wake. Effects: `ch3.manifest` = “bester”; +150 cr; Alfred Bester +; Psi Corps attention −3 (reason shown: “You handed the sleeper manifest to the Corps”).
-   - Option [◇] “Keep it out of the Corps’ hands” → ending S2 (success). Bester gets nothing. The sealed original goes to Nella, who will hide it from the Corps. Effects: `ch3.manifest` = “kept”; Nella Orr +; Psi Corps attention +13, in full wherever the mission ends (reason shown: “You kept the sleeper manifest from the Corps”).
-   - Option [◇ if the pilot has heard `seal-count-sender`] “Give Roke a legal copy, with the sleepers’ names cut out” → ending S3 (success). Bester learns who sold the sleepers, and how many there were. Effects: `ch3.manifest` = “kept”; `ch3.manifestCut` = true; Nella Orr +; Psi Corps attention +13, in full wherever the mission ends (reason shown: “You cut the sleepers’ names out of the Corps’ copy of the manifest”). When locked it shows: The relay technician at Procyon Packet Station knows what a manifest must show to be legal, and what it need not.
+   - Option [◆] “Give Bester the sealed manifest” → ending S1 (success). The Corps learns every sleeper’s name and can claim them when they wake. Effects: `canon.koshDead` = true; `ch3.manifest` = “bester”; +150 cr; Alfred Bester +; Psi Corps attention −3 (reason shown: “You handed the sleeper manifest to the Corps”).
+   - Option [◇] “Keep it out of the Corps’ hands” → ending S2 (success). Bester gets nothing. The sealed original goes to Nella, who will hide it from the Corps. Effects: `canon.koshDead` = true; `ch3.manifest` = “kept”; Nella Orr +; Psi Corps attention +13, in full wherever the mission ends (reason shown: “You kept the sleeper manifest from the Corps”).
+   - Option [◇ if the pilot has heard `seal-count-sender`] “Give Roke a legal copy, with the sleepers’ names cut out” → ending S3 (success). Bester learns who sold the sleepers, and how many there were. Effects: `canon.koshDead` = true; `ch3.manifest` = “kept”; `ch3.manifestCut` = true; Nella Orr +; Psi Corps attention +13, in full wherever the mission ends (reason shown: “You cut the sleepers’ names out of the Corps’ copy of the manifest”). When locked it shows: The relay technician at Procyon Packet Station knows what a manifest must show to be legal, and what it need not.
 - **Endings**
    - Every success is paid on docking at Babylon 5 (Epsilon), or at Weather Station Kilo (Epsilon) if that is unavailable.
    - F1, from step 6. Pays 325 cr for each eligible pilot. Epilogue: Garibaldi records the failed intercept. Bester gets no manifest.
    - S1, from step 7, “Give Bester the sealed manifest”. Epilogue: The sleepers are in Medlab’s cold room on Babylon 5.
-   - S2, from step 7, “Keep it out of the Corps’ hands”. Epilogue: The sleepers are on Babylon 5, in Medlab’s cold room.
+   - S2, from step 7, “Keep it out of the Corps’ hands”. Epilogue: Tamsin Roke: “Then I shall write ‘declined’, Captain.”
    - S3, from step 7, “Give Roke a legal copy, with the sleepers’ names cut out”. Epilogue: The sleepers are on Babylon 5, in Medlab’s cold room.
 - **Rewards**
    - Success: 650 cr for each eligible pilot, plus any credits in the effects along the way.
    - Failure: no mission pay, but these credits are still paid if they were earned first: +325 cr from step 6, “Report to Garibaldi”.
+   - 100 cr more if the optional objective `ledger-signal` was completed (“Garibaldi can use the transponder you recorded.”).
+   - 100 cr on failure if the optional objective `ledger-signal` was completed (“Garibaldi can use the transponder you recorded.”).
    - Prize list on success (from Garibaldi, off the books): one entry drawn for each pilot, 15% Rare Tungsten railgun (`railgun`), 30% Rare Kestrel Gimbal Cluster (`gimbalJets`), 25% Rare Emitter focus sleeve (`focus`), 20% Unique Silent Umbrella (`defenseLaser`), 10% an order for a Thunderbolt (`thunderbolt`); 288 cr when nothing on it is left for the pilot.
-- **Flags read later:** `ch3.manifest` by 4.5, 5.1 and He Left on Tuesday.
+- **Flags read later:** `canon.koshDead` by Who are you?, Breaking the Vorlon compact, A message for you and An answer to carry; `ch3.manifest` by 4.5, 5.1 and He Left on Tuesday.
 
 ### 3.3 · Shadow Dancing (`ch3-shadow-dancing`)
 - **Kind:** campaign mission, chapter 3. Run key `campaign`. The Minbari navy is on the pilot’s side and helps in the fights. When it ends, the year becomes 2261.
@@ -8968,12 +9192,11 @@ This appendix is generated from the mission definitions by `node tools/reports/w
 - **Offered by:** John Sheridan at Babylon 5 (Epsilon), Blue Sector at Babylon 5, in person.
 - **Requires:** 3.2 Ship of Tears ended, as a success or a failure; year 2260.
 - **Situation:** The war is about to come out into the open. Everyone with a stake in it has a job for a captain like you, and the call you get depends on who you have promised yourself to.
-- **Card:** Job: Answer the call you were given and fly where it sends you. Success: You secure the route and bring back the people or cargo you went for. Failure: You lose them or fail to clear the route. Advice: Combat-capable ship recommended. Tags: Armed opposition possible, Escort can be lost, Contested space and Choices with lasting consequences.
-- **Speakers:** John Sheridan (Babylon 5 commanding officer); Garibaldi (by message); Ambassador Delenn (by message); Lieutenant Corwin (Babylon 5 C&C); Drazi Sun-Hawk (on the lane ahead); Ivanova (fleet relay); Neris Quill (by message); Captain John Sheridan (Babylon 5); Delenn (fleet channel); Your sensor log; Morden (Private contact); Captain Veshal (Neshara); Lirenn (Neshara boat deck); Sheridan (fleet channel); Third Mercy; Drazi captain (open channel); Captain of the Alavar; Sector 83 watch keeper (Minbari watch platform); Hadrik Sorel (Courier for Morden’s associates); Neshara lifeboat; Sector 83 watch platform; Gorash Control; Resolute; Sorel; Michael Garibaldi (Babylon 5 security chief).
+- **Card:** Job: The fleet is going out to meet the Shadows. Somebody will ask you to be there. Success: You do what you were asked to do, and you come back. Failure: You fail to hold your place, or you lose the ship you were sent to look after. Advice: Combat-capable ship recommended. Tags: Armed opposition possible, Escort can be lost, Contested space and Choices with lasting consequences.
+- **Speakers:** John Sheridan (Babylon 5 commanding officer); Ambassador Delenn (by message); Lieutenant Corwin (Babylon 5 C&C); Drazi Sun-Hawk (on the lane ahead); Ivanova (fleet relay); Neris Quill (by message); Captain John Sheridan (Babylon 5); Your sensor log; Morden (Private contact); Captain Veshal (Neshara); Lirenn (Neshara boat deck); Delenn (fleet channel); Sheridan (fleet channel); Garibaldi (by message); Third Mercy; Drazi captain (open channel); Captain of the Alavar; Sector 83 watch keeper (Minbari watch platform); Hadrik Sorel (Courier for Morden’s associates); Neshara lifeboat; Sector 83 watch platform; Gorash Control; Resolute; Sorel; Michael Garibaldi (Babylon 5 security chief).
 - **Steps**
 1. **Answer the call**
    - Scene: Be at Babylon 5. The call will find you there.
-   - Also Garibaldi: “Off the record: Kosh is dead.”
    - Goal: dock at Babylon 5 (Epsilon).
    - Panel: “Dock at Babylon 5. The call will find you there.”
    - On entry: `canon.koshDead` = true.
@@ -9008,7 +9231,7 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Hail, Lieutenant Corwin [Epsilon]: “That’s everybody, Captain.”
    - Hail, Drazi Sun-Hawk [Ross 128]: “Small ship. You are behind us.”
    - Hail, Ivanova [Tau Ceti]: “White Star to all ships.”
-   - Event `battle-seen`, once a pilot is flying: camera on `shadow-held` (6 s, critical music cue).
+   - Event `battle-seen`, once a pilot is flying: camera on `shadow-held` (5 s, framed shot, together with `army`, seen from the side, critical music cue).
    - Event `arrival`, after 1 s of flying: hail, Ivanova [Sector 83]: “Civilian at the gate, don’t stop to look at it.”
    - On success → step 8, Time for the boats.
    - On failure by the time limit, which is no failure but the next turn of the story → step 8, Time for the boats.
@@ -9020,17 +9243,22 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Starts when a member arrives in Sector 83.
    - A battle seen far away, towards (3532, 928, 12145) in Sector 83, spread 50°, busy 0.9, beams shadow and minbari.
    - Spawn `army` at (1220, 118, 951) in Sector 83: Minbari war cruiser (sharlin, support, minbari, invulnerable); Minbari cruiser Alavar (sharlin, support, minbari, invulnerable) — friendly; line abreast; anchored; hunts `shadow-line`.
-   - Spawn `shadow-line` at (-554, 341, 1629) in Sector 83: 2× Shadow battlecrab (shadow-vessel, green, shadow, tries to jump out at 34%) — hostile; line abreast; hunts `army`.
+   - Spawn `shadow-line` at (-554, 341, 1629) in Sector 83: Shadow battlecrab (shadow-vessel, green, shadow, tries to jump out at 34%) — hostile; hunts `army`.
+   - Spawn `shadow-line` at (-128, 341, 1296) in Sector 83: Shadow battlecrab (shadow-vessel, green, shadow, tries to jump out at 34%) — joins the group; hostile; anchored; hunts `army`.
    - Spawn `army-wing` at (940, 118, 917) in Sector 83: White Star (Ivanova) (white-star, support, minbari, invulnerable); 2× White Star (white-star, support, minbari, invulnerable) — friendly; line abreast; hunts `shadow-line`.
+   - Spawn `league` at (-749, 200, 2001) in Sector 83: Drazi Sun-Hawk (sun-hawk, support, drazi, cannot be disabled, friends cannot hurt it, crippled at 30% hull) — friendly; hunts `shadow-line`.
    - Spawn `neshara` at (1047, 28, 3370) in Sector 83: Minbari cruiser Neshara (sharlin, support, minbari, starts disabled, cargo 0, credits 0, scarred 0.8, friends cannot hurt it) — friendly.
    - Spawn `pods` at (865, -32, 3125) in Sector 83: Neshara lifeboat (cargo, passenger-ferry, friends cannot hurt it) — friendly; flies to (-120, 32, 900) at 20 m/s, on its own.
    - Spawn `boat-guard` at (1100, 108, 3014) in Sector 83: White Star (white-star, support, minbari, invulnerable) — friendly; defends `pods`.
    - Hail, Neris Quill [Epsilon]: “You’re on your way. Good.”
    - Hail, Captain John Sheridan [Epsilon]: “Captain, it’s Sheridan.”
    - Hail, Ivanova [Sector 83]: “Civilian at the gate, don’t stop to look at it.”
-   - Hail, Delenn [Sector 83]: “There are telepaths aboard our cruisers.”
    - Hail, Your sensor log [Sector 83; if `ch1.shadowGlimpse`]: “Contact matches a log entry from the last night of 2258: a black ship with no lights, seen outside Babylon 5 as you left for Tau Ceti.”
-   - Event `shadow-line-seen`, when a pilot is within 4000 m of `shadow-line`: camera on `shadow-line` (6 s, critical music cue).
+   - Event `neshara-burns`, after 10 s of flying: hail, Ivanova [Sector 83]: “The cruiser burning on your scope is the Neshara.”
+   - Event `own-side-army`, when a pilot keeps firing on `army` and has cost it 5% of its hull, if NOT (event `own-side-army-wing` has fired OR event `own-side-league` has fired): hail, Ivanova [Sector 83]: “Civilian, that’s one of ours.”
+   - Event `own-side-army-wing`, when a pilot keeps firing on `army-wing` and has cost it 5% of its hull, if NOT (event `own-side-army` has fired OR event `own-side-league` has fired): hail, Ivanova [Sector 83]: “Civilian, that’s one of ours.”
+   - Event `own-side-league`, when a pilot keeps firing on `league` and has cost it 5% of its hull, if NOT (event `own-side-army` has fired OR event `own-side-army-wing` has fired): hail, Ivanova [Sector 83]: “Civilian, that’s one of ours.”
+   - Event `shadow-line-seen`, when a pilot is within 4000 m of `shadow-line`: camera on `shadow-line` (5 s, framed shot, seen from ahead, critical music cue).
    - On success → step 9, The line holds or the line breaks.
 7. **A private favour** — Babylon 5 (Epsilon); parting line
    - Scene: A private message draws you aside after Sheridan’s briefing.
@@ -9070,9 +9298,11 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - On failure by the time limit, which is no failure but the next turn of the story → step 12, Neshara.
    - Otherwise on failure → step 12, Neshara.
 9. **The line holds or the line breaks** — by radio in flight, waits for an answer
-   - Scene: Fire crosses the line. A League hospital ship, Third Mercy, starts to burn off your flank.
+   - Scene: A League hospital ship, Third Mercy, starts to burn off your flank.
    - A battle seen far away, towards (3532, 928, 12145) in Sector 83, spread 50°, busy 0.9, beams shadow and minbari.
    - On entry: `canon.shadowsRevealed` = true.
+   - Spawn `third-mercy` at (1049, 28, 4282) in Sector 83: League hospital ship Third Mercy (bulk-freighter, freighter, cargo 0, credits 0, scarred 0.6, friends cannot hurt it) — friendly; held until released; flies to (-120, 32, 900) at 48 m/s.
+   - Event `mercy-burns`, at once: camera on `third-mercy` (5 s, framed shot, seen from the side, with a name label, critical music cue).
    - Option [◇] “Hold the line, as Ivanova orders” → step 13, Hold the place you were given. Keep the ships behind you covered. Effects: `ch3.patronRoute` = “formation”; Neris Quill +; Ranger standing +8; Civilian standing −3 (reason shown: “Third Mercy’s crew know nobody came.”)
    - Option [◆] “Break formation to help Third Mercy” → step 14, Bring Third Mercy out. Try to escort the hospital ship to the watch platform. Effects: `ch3.patronRoute` = “broke”; Civilian standing +8; Ranger standing −3 (reason shown: “The Rangers know who left the line.”)
 10. **The case for Gorash** — Babylon 5 (Epsilon)
@@ -9101,10 +9331,12 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Panel: “Stay on the marked line and fire on the two battlecrabs until both are stopped.”
    - Alert: The line breaks if nobody in your wing fights from it, or if the battlecrabs are still fighting when time runs out.
    - Time limit: 90 s.
-   - Battle strength: allies `army` and `army-wing`; enemies `shadow-line`.
+   - Battle strength: allies `army`, `army-wing` and `league`; enemies `shadow-line`.
    - A battle seen far away, towards (3532, 928, 12145) in Sector 83, spread 50°, busy 0.9, beams shadow and minbari.
-   - Spawn `third-mercy-burning` at (494, 8, 1646) in Sector 83: League hospital ship Third Mercy (bulk-freighter, freighter, starts disabled) — friendly.
-   - Event `mercy-call`, from 12 s, when a pilot is within 8000 m of `third-mercy-burning`: hail, Third Mercy [Sector 83]: “This is the hospital ship Third Mercy.”; camera on `third-mercy-burning` (5 s, critical music cue). Waits until a pilot is within 3000 m of `third-mercy-burning`, at most 30 s.
+   - On entry: cripple `third-mercy`, shown at 15% hull.
+   - Event `league-lost`, after 3 s of flying, if NOT all of `league` destroyed or disabled: destroy `league` with a beam from `shadow-line`; camera on `league` (4 s, framed shot, seen from the side, with a name label, critical music cue).
+   - Event `mercy-call`, at 12 s: hail, Third Mercy [Sector 83]: “This is the hospital ship Third Mercy.” Waits until a pilot is within 4800 m of `third-mercy`, at most 30 s.
+   - Event `telepaths`, at 24 s: hail, Delenn [Sector 83]: “There are telepaths aboard our cruisers.”
    - On success → step 18, They leave.
    - On failure → step 19, The line moved on.
 14. **Bring Third Mercy out**
@@ -9113,12 +9345,13 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Panel: “Protect the hospital ship Third Mercy until she reaches the Sector 83 watch platform.”
    - Alert: If Third Mercy is lost, or does not reach the platform within six minutes, the rescue fails.
    - Time limit: 360 s.
-   - Battle strength: allies `army` and `army-wing`; enemies `shadow-line`.
+   - Battle strength: allies `army`, `army-wing` and `league`; enemies `shadow-line`.
    - A battle seen far away, towards (3532, 928, 12145) in Sector 83, spread 50°, busy 0.9, beams shadow and minbari.
-   - Spawn `third-mercy` at (1049, 28, 4282) in Sector 83: League hospital ship Third Mercy (bulk-freighter, freighter) — friendly; flies to (-120, 32, 900) at 48 m/s.
+   - On entry: release `third-mercy`.
    - Spawn `mercy-hunters` at (-888, 150, 1770) in Sector 83: 2× Shadow scout (shadow-scout, green, shadow) — hostile; hunts `third-mercy`; 4 s before it attacks escorts.
    - Hail, Third Mercy [Sector 83]: “Third Mercy to the ship beside us.”
    - Hail, Third Mercy [Sector 83; when a pilot is within 3000 m of `mercy-hunters`; urgent]: “Two small ones broke off the Shadow line.”
+   - Event `league-lost`, as in step 13.
    - Event `scouts-close`, at once: order `mercy-hunters` onto `third-mercy`, standing off 500 m, after 4 s of held fire.
    - Event `second-pair`, from 14 s, when a pilot is within 2500 m of `third-mercy`: spawn `mercy-hunters-2` at (-291, 228, 3159) in Sector 83: 2× Shadow scout (shadow-scout, green, shadow) — hostile; hunts `third-mercy`; hail, Third Mercy [Sector 83]: “There are two more, ahead of us.”
    - Event `second-pair-closes`, 1 s after `second-pair`: order `mercy-hunters-2` onto `third-mercy`, standing off 500 m.
@@ -9142,15 +9375,16 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - A battle seen far away, towards (3532, 928, 12145) in Sector 83, spread 50°, busy 0.9, beams shadow and minbari.
    - Spawn `shadow-wreck` at (2883, -32, 3277) in Sector 83: Shadow ship wreckage (shadow-wreck, freighter, shadow, starts disabled, cargo 0, credits 0, friends cannot hurt it) — friendly.
    - Event `league-lost`, at 1 s: destroy `league` with a beam from `shadow-rover`.
-   - Option [◇] “Bring in the boats” → step 24, Under the battle. Stay with Neshara’s boats all the way to the platform. Effects: `ch3.patronRoute` = “rescue”; Captain John Sheridan +; Minbari standing +8.
+   - Option [◇] “Bring in the boats” → step 24, Under the battle. Stay with Neshara’s boats all the way to the platform. Effects: `ch3.patronRoute` = “rescue”; John Sheridan +; Minbari standing +8.
    - Option [◆] “Scan the Shadow wreck for the Drazi” → step 25, Where it is soft. Scan the wreck and drive off its guards. Effects: `ch3.patronRoute` = “salvage”; +200 cr; Susan Ivanova −; Drazi standing +8; Minbari standing −3 (reason shown: “The Minbari in the boats saw you turn away.”)
 18. **They leave**
    - Scene: The guns have stopped. Stay with the fleet until every ship has answered.
    - Goal: wait 42 s.
    - Panel: “Stay with the fleet until every ship has answered.”
    - Music: calm.
-   - Event `shadows-go`, at once, if NOT (`ch3.patronRoute` = “formation” OR `ch3.patronRoute` = “broke”): cease fire: `boat-hunters` and `boat-hunters-2`; jump out `shadow-held`, `shadow-rover`, `boat-hunters`, `boat-hunters-2`, `shadow-line`, `wreck-guard`, `mercy-hunters` and `mercy-hunters-2`; camera on `shadow-held` (5 s).
-   - Event `line-goes`, at once, if `ch3.patronRoute` = “formation” OR `ch3.patronRoute` = “broke”: cease fire: `boat-hunters` and `boat-hunters-2`; jump out `shadow-held`, `shadow-rover`, `boat-hunters`, `boat-hunters-2`, `shadow-line`, `wreck-guard`, `mercy-hunters` and `mercy-hunters-2`; camera on `shadow-line` (5 s).
+   - Event `shadows-go`, at once, if NOT (`ch3.patronRoute` = “formation” OR `ch3.patronRoute` = “broke”): camera on `shadow-held` (5 s, framed shot, seen from the side).
+   - Event `line-goes`, at once, if `ch3.patronRoute` = “formation” OR `ch3.patronRoute` = “broke”: camera on `shadow-line` (5 s, framed shot, seen from the side).
+   - Event `they-go`, at 1 s: cease fire: `boat-hunters` and `boat-hunters-2`; jump out `shadow-held`, `shadow-rover`, `boat-hunters`, `boat-hunters-2`, `shadow-line`, `wreck-guard`, `mercy-hunters` and `mercy-hunters-2`.
    - Event `pods-under-way`, at once: reroute `pods` to (-120, 32, 900) at 20 m/s, 90 m apart.
    - Event `last-boat-under-way`, at once, if `ch3.neshara` = 4: reroute `last-boat` to (30, 32, 860) at 20 m/s, 90 m apart.
    - Event `guns-quiet`, at 1 s: cease fire: `army`, `alavar` and `army-wing`.
@@ -9211,7 +9445,7 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Event `boat-lost`, when at least 1 of `pods` are destroyed or disabled, if NOT all of `pods` destroyed or disabled: hail, Neshara lifeboat [Sector 83]: “The boat behind us is gone.”
    - Event `lirenn-lost`, when all of `last-boat` are destroyed, if `ch3.neshara` = 4: `ch3.lirenn` = “lost”.
    - Event `then-the-rest`, when all of `last-boat` are destroyed, if `ch3.neshara` = 4: order `boat-hunters-2` onto `pods`.
-   - Event `big-one`, at 50 s: move `shadow-rover` to (1552, 288, 4790) at 150 m/s; hail, Sheridan [Sector 83]: “Captain, one of the big ones has turned toward your boats.”; camera on `shadow-rover` (6 s, critical music cue).
+   - Event `big-one`, at 50 s: move `shadow-rover` to (1552, 288, 4790) at 150 m/s; hail, Sheridan [Sector 83]: “Captain, one of the big ones has turned toward your boats.”; camera on `shadow-rover` (5 s, framed shot, seen from ahead, critical music cue).
    - Event `alavar-moves`, at 58 s: move `alavar` to (982, 118, 3091) at 150 m/s; hail, Captain of the Alavar [Sector 83]: “Alavar to the lifeboats.”
    - Event `alavar-hit`, at 68 s: cripple `alavar` with a beam from `shadow-rover`, shown at 40% hull.
    - Event `alavar-holds`, at 74 s: release `shadow-rover`, back into the fight they were in; hail, Captain of the Alavar [Sector 83]: “Alavar. We are holding.”
@@ -9351,9 +9585,9 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - On success, if NOT step `mordenRefusal` was entered → step 42, Black Glass gets clear. Effects: +400 cr.
    - Otherwise on success → step 42, Black Glass gets clear.
 38. **Recover the case**
-   - Scene: Black Glass is disabled. Approach the courier, slow to boarding speed and hold position while Sorel hands over the sealed case.
+   - Scene: Black Glass is disabled. Select the courier, come within 150 m at 12 m/s or less and press Recover shipment (Shift+B).
    - Goal: board the disabled Sorel’s courier Black Glass (`sorel-courier`) and take `sorel-recovered-case` “Sorel’s sealed case and codes” (1 hold unit).
-   - Panel: “Come alongside Black Glass, slow down and hold there while Sorel hands over the case.”
+   - Panel: “Select Black Glass. Within 150 m, at 12 m/s or less, press Recover shipment (Shift+B).”
    - Alert: Recover the case before Black Glass is destroyed.
    - Hail, Resolute [Gorash]: “Black Glass is disabled.”
    - On success → step 43, Deliver the recovered case.
@@ -9460,17 +9694,18 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Hail, Plain Count [Tau Ceti; when a pilot nears the scan range of `names-cutter`]: “Reading your hold now.”
    - Hail, Teodora Marsh [Tau Ceti; when a pilot is within 1100 m of `wayfarer-port`, out of sight of `names-cutter`]: “I can see you, Captain.”
    - Event `drawn-off`, at 2 s, if the pilot solved the case `who-writes` AND NOT the pilot gave a wrong answer to the case `who-writes`: move `names-cutter` to (1712, 40, 781) at 120 m/s.
-   - Event `go-round`, at 12 s: hail, Joss Harrow [Tau Ceti]: “They’ve no right to stop you out there, pilot, and they know it.”
+   - Event `go-round`, at 4 s: hail, Joss Harrow [Tau Ceti]: “They’ve no right to stop you out there, pilot, and they know it.”
    - On success → step 4, Co-signed and filed.
    - On failure → step 5, The petition was lost.
 3. **Out to the pier mouth**
    - Scene: Undock and take station at the pier mouth, inside the marked ring, with the dockers’ tugs.
    - Goal: fly within 300 m of (1626, 0, 624) in Ross 128.
    - Panel: “Undock and fly into the marked ring at the pier mouth.”
+   - Spawn `pier-tugs` at (1811, 30, 695) in Ross 128: Dock tug First Shift (cargo, set-piece, civilian, invulnerable); Dock tug Low Tide (cargo, set-piece, civilian, invulnerable); Dock tug Paid Friday (cargo, set-piece, civilian, invulnerable) — friendly.
    - On success → step 6, A long minute.
 4. **Co-signed and filed** — Cutter Anchorage (Tau Ceti); parting line
    - Scene: Teodora Marsh reads every name before she signs under them.
-   - Option “Back to New Harbor” → step 7, The pier is still the pier’s. Joss Harrow is waiting for the vote. Effects: Teodora Marsh +.
+   - Option “Back to New Harbor” → step 7, The count at the pier. Joss Harrow is waiting for the vote. Effects: Teodora Marsh +.
 5. **The petition was lost** — debrief at New Harbor Exchange (Ross 128)
    - Scene: Plain Count finished its scan. Nightwatch had every name before the petition was filed.
    - Option “Tell Joss Harrow” → ending F1 (failure). No fee.
@@ -9478,6 +9713,7 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Scene: A Nightwatch cutter comes in from the gate and holds station across the pier mouth, guns cold.
    - Goal: hold within 300 m of (1626, 0, 624) in Ross 128 for 60 s.
    - Panel: “Stay inside the marked ring at the pier mouth for 60 seconds.”
+   - Still there: `pier-tugs`.
    - Spawn `plain-count` at (2258, 60, 652) in Ross 128: Nightwatch cutter Plain Count (artemis, inspector, earth) — friendly.
    - Event `clear-mouth`, at 17 s: hail, Plain Count [Ross 128]: “Tugs at the pier mouth, clear the channel.”
    - Event `you-stopped-vigil`, at 27 s, if (`ch3.cutter` = “disabled” OR `ch3.cutter` = “destroyed”) AND NOT the pilot gave a wrong answer to the case `who-writes`: hail, Plain Count [Ross 128]: “The ship with the tugs.”
@@ -9486,19 +9722,19 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Event `tugs-hold`, at 39 s: hail, Joss Harrow [Ross 128]: “They’ve asked for every name on the pier.”
    - Event `last-warning`, after 46 s of holding the place: move `plain-count` to (2004, 60, 640) at 40 m/s; hail, Plain Count [Ross 128]: “Last warning. We are coming in.”
    - Event `she-turns`, after 55 s of holding the place: send home `plain-count`; hail, Plain Count [Ross 128]: “All stop. … Not with this many people watching.”
-   - On success → step 7, The pier is still the pier’s.
-7. **The pier is still the pier’s** — New Harbor Exchange (Ross 128); parting line
+   - On success → step 7, The count at the pier.
+7. **The count at the pier** — New Harbor Exchange (Ross 128); parting line
    - Scene: The leaseholders have voted: sign Nightwatch’s paper, or keep the leases as they are.
    - Also Joss Harrow, if `side.pier` = “held”: “Every tug we own was sitting in front of that cutter.”
    - Also Joss Harrow, if `side.pier` = “petition” AND NOT `side.pierList`: “Tau Ceti filed it. While the board chews it over, our crews stay on the leases.”
    - Also Joss Harrow, if `side.pierList`: “Nine thousand names, all filed and stamped.”
    - Also Pia Costa, if the pilot solved the case `who-writes` AND `side.pier` = “held”: “I had the tug on the left, right at the front.”
    - Also Len Tarrow, if Len Tarrow remembers the pilot badly: “Good evening, Captain.”
-   - Option “Stay for the count” → ending S1 (success). The pier keeps its leases. Effects: Civilian standing +2.
+   - Option “Stay for the count” → ending S1 (success). Joss Harrow has kept you a place on the steps. Effects: Civilian standing +2.
 - **Endings**
    - Every success is paid on docking at New Harbor Exchange (Ross 128), or at New Harbor (Ross 128) if that is unavailable.
    - F1, from step 5. Epilogue: The petition was lost. The leases were signed over by morning.
-   - S1, from step 7. Epilogue: Nobody signed Nightwatch’s paper, and the dockers keep their leases.
+   - S1, from step 7. Epilogue: Nobody voted to sign Nightwatch’s paper, and the dockers keep their leases.
 - **Rewards**
    - Success: 260 cr for each eligible pilot, plus any credits in the effects along the way.
    - Failure: no mission pay, and no other credits.
@@ -9524,28 +9760,28 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - On success → step 3, Twelve trainees and a pilot.
 3. **Twelve trainees and a pilot** — Optics Guild Transfer (Sigma Draconis); parting line
    - Scene: At the Sigma Draconis dock, the transport Tirrhan Ve sits low on its clamps.
-   - Option “Undock with the transport” → step 4, The lane to the gate. Escort Tirrhan Ve toward the Sigma Draconis gate.
-4. **The lane to the gate**
-   - Scene: Stay with Tirrhan Ve as it takes the Rangers’ own route to the Sigma Draconis gate: far out, away from the lane, and then back in.
+   - Option “Undock with the transport” → step 4, The long way to the gate. Escort Tirrhan Ve toward the Sigma Draconis gate.
+4. **The long way to the gate**
+   - Scene: Stay with Tirrhan Ve as it takes the Rangers’ own route to the Sigma Draconis gate: far out to a turning point, away from the lane, and then back in.
    - Goal: escort Minbari transport Tirrhan Ve (`quiet-transport`) to within 300 m of (3910, 70, -7120) in Sigma Draconis; at least 1 must arrive.
-   - Panel: “Protect the transport Tirrhan Ve until it reaches the Sigma Draconis gate.”
+   - Panel: “Protect the transport Tirrhan Ve on its way out to the turning point.”
    - Alert: If the transport is lost, the trainees are lost with it.
-   - Time limit: 240 s.
+   - Time limit: 240 s, counted from lifting off.
    - Spawn `quiet-transport` at (-93, 11, 337) in Sigma Draconis: Minbari transport Tirrhan Ve (bulk-freighter, freighter, minbari) — friendly; flies to (3910, 70, -7120).
    - Hail, Sarenn [Sigma Draconis]: “Tirrhan Ve to escort.”
    - On success → step 5, A private channel.
    - On failure → step 6, Tirrhan Ve is gone.
 5. **A private channel** — by radio in flight, waits for an answer; Adrian Kell by message
    - Scene: A private channel opens on a frequency your ship does not publish.
-   - Option [◆] “Take Kell’s credits and drift off the lane” → step 7, Somewhere else. 400 cr from Kell. Tirrhan Ve flies on alone, and arrives late. Effects: `rangers.quietCargo` = “sold”; +400 cr; Ranger standing −3 (reason shown: “The Rangers know the transport flew on alone.”)
-   - Option [◇] “Refuse and stay with the transport” → step 8, Kell’s answer. Kell will have to try something else. Effects: `rangers.quietCargo` = “held”; Ranger standing +8.
+   - Option [◆] “Take Kell’s credits and leave the transport” → step 7, Somewhere else. 1,200 cr in all: 400 from Kell and the Rangers’ 800, but no part from the Ranger stores. Effects: `rangers.quietCargo` = “sold”; +400 cr; Ranger standing −3 (reason shown: “The Rangers know the transport flew on alone.”)
+   - Option [◇] “Refuse and stay with the transport” → step 8, Kell’s answer. 800 cr from the Rangers, and a rare part from their stores, once Tirrhan Ve is safe at Minbar. Effects: `rangers.quietCargo` = “held”.
 6. **Tirrhan Ve is gone** — debrief at Babylon 5 (Epsilon)
    - Scene: Tirrhan Ve’s transponder stopped short of Minbar.
    - Option “Tell Marcus” → ending F1 (failure). No fee.
 7. **Somewhere else**
-   - Scene: Turn off the lane and fly to the marked point.
+   - Scene: Leave the transport and fly to the marked point.
    - Goal: fly within 300 m of (5410, 130, -9120) in Sigma Draconis.
-   - Panel: “Turn off the lane and fly to the marker.”
+   - Panel: “Leave the transport and fly to the marker.”
    - Hail, Adrian Kell [Sigma Draconis]: “Thank you, Captain. The credits will be waiting when you land.”
    - On success → step 9, An hour.
 8. **Kell’s answer**
@@ -9554,10 +9790,13 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Panel: “Keep the corsairs off Tirrhan Ve until it reaches the gate, then jump to Minbar with it.”
    - Alert: If Tirrhan Ve is lost, the trainees are lost with it.
    - Time limit: 300 s.
-   - On entry: reroute `quiet-transport` to (-2889, 0, -391) by way of the turning point (-3686, 60, -7727).
-   - Spawn `kell-raiders` at (-449, -16, -1895) in Sigma Draconis: Hired corsair (salt-jackal); Hired corsair (salt-jackal, green) — hostile; awake at once; hunts `quiet-transport`; 4 s before it attacks escorts.
+   - On entry: reroute `quiet-transport` to (-2889, 0, -391) by way of the second turning point (-3950, 60, -8462).
+   - Spawn `kell-raiders` at (-449, -16, -1895) in Sigma Draconis: Hired corsair (salt-jackal) — hostile; awake at once; hunts `quiet-transport`; 4 s before it attacks escorts.
+   - Spawn `kell-second` at (-4694, 140, -7882) in Sigma Draconis: Hired corsair (salt-jackal, green) — hostile; held until released; friendly until then; hunts `quiet-transport`; 4 s before it attacks escorts.
    - Hail, Adrian Kell [Sigma Draconis]: “A pity. I did ask nicely.”
-   - Hail, Sarenn [Sigma Draconis; if `quiet-transport` has taken damage]: “Two ships on our flank.”
+   - Event `one-down`, when all of `kell-raiders` are destroyed or disabled: marker only.
+   - Event `flank`, at 12 s, unless `one-down` has fired: hail, Sarenn [Sigma Draconis]: “A ship on our flank.”
+   - Event `second-comes`, when `kell-second` is within 2200 m of `quiet-transport`: release `kell-second`; hail, Sarenn [Sigma Draconis]: “There is a second ship at this turning point.”
    - On success → step 10, Minbar.
    - On failure → step 6, Tirrhan Ve is gone.
 9. **An hour**
@@ -9565,7 +9804,7 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Goal: wait 45 s.
    - Panel: “Wait here for 45 seconds, until the hour Kell asked for is up.”
    - Event `sarenn-refused`, at once: hail, Sarenn [Sigma Draconis]: “The gate has refused us, and will not say why.”
-   - Event `black-ship`, at 6 s: spawn `black-ship` at (3490, 230, -7380) in Sigma Draconis: Unknown contact (shadow-vessel, set-piece, shadow, invulnerable) — friendly; arrives by its own jump point; camera on `black-ship` (6 s, critical music cue).
+   - Event `black-ship`, at 6 s: spawn `black-ship` at (3490, 230, -7380) in Sigma Draconis: Unknown contact (shadow-vessel, set-piece, shadow, invulnerable) — friendly; arrives by its own jump point; camera on `black-ship` (6 s, framed shot, together with `quiet-transport`, critical music cue).
    - Event `sarenn-beside`, at 14 s: hail, Sarenn [Sigma Draconis]: “Something is beside us.”
    - Event `kell-reading`, at 24 s: hail, Adrian Kell [Sigma Draconis]: “Do stay where you are, Captain.”
    - Event `black-ship-gone`, at 34 s: jump out `black-ship`; send home `quiet-transport`.
@@ -9595,17 +9834,24 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Option “Close the channel” → ending S1 (success). The Rangers pay the fee, and Kell’s 400 cr comes with it.
 14. **Every one of them** — Yedor Delegation Anchorage (Minbar)
    - Scene: On the Minbar dock, the trainees file off Tirrhan Ve in pairs, several of them looking back at your ship.
-   - Option “Close the channel” → ending S2 (success). The Rangers pay the fee. Effects: Minbari standing +2.
+   - Option “Tell him about Kell” → step 15, The channel to Babylon 5. You tell Marcus about the private channel, the four hundred credits and the man who offered them. Effects: `rangers.kell` = “named”.
+   - Option “Leave the call out of it” → step 15, The channel to Babylon 5. Marcus doesn’t hear about the private channel. Effects: `rangers.kell` = “unnamed”.
+15. **The channel to Babylon 5** — Yedor Delegation Anchorage (Minbar)
+   - Scene: Marcus is quiet for a moment. Behind you, the last of the trainees is waving at your ship.
+   - Also Marcus Cole, if `rangers.kell` = “named” AND NOT `canon.marcusDied`: “Kell. Pleasant, was he?”
+   - Also Marcus Cole, if `rangers.kell` = “named” AND NOT `canon.marcusDied`: “The knights in the old stories always knew when they were being followed.”
+   - Also Marcus Cole, if NOT `rangers.kell` = “named” AND NOT `canon.marcusDied`: “The knights in the old stories always knew when they were being followed.”
+   - Option “Close the channel” → ending S2 (success). The Rangers pay the fee. Effects: Ranger standing +8; Minbari standing +2.
 - **Endings**
    - Every success is paid on docking at Yedor Delegation Anchorage (Minbar), or at Babylon 5 (Epsilon) if that is unavailable.
    - F1, from step 6. Epilogue: Tirrhan Ve never reached Minbar. Marcus Cole heard the whole report without interrupting, and thanked you at the end.
    - S1, from step 13. Epilogue: Tirrhan Ve reached Minbar an hour late. The trainees never knew why.
-   - S2, from step 14. Epilogue: Tirrhan Ve reached Minbar with every trainee aboard.
+   - S2, from step 15. Epilogue: Tirrhan Ve reached Minbar with every trainee aboard.
 - **Rewards**
    - Success: 800 cr for each eligible pilot, plus any credits in the effects along the way.
    - Failure: no mission pay, and no other credits.
-   - Prize list on success (from the Ranger stores): one entry drawn for each pilot, 35% Rare Deep-watch listening array (`listeningArray`), 30% Rare Rapier cycling head (`houseEmitter`), 35% Rare Kestrel Gimbal Cluster (`gimbalJets`); 170 cr when nothing on it is left for the pilot.
-- **Flags read later:** `rangers.quietCargo` by The Long Watch.
+   - Prize list on success, only if `rangers.quietCargo` = “held” (from the Ranger stores): one entry drawn for each pilot, 35% Rare Deep-watch listening array (`listeningArray`), 30% Rare Rapier cycling head (`houseEmitter`), 35% Rare Kestrel Gimbal Cluster (`gimbalJets`); 170 cr when nothing on it is left for the pilot.
+- **Flags read later:** `rangers.quietCargo` by The Long Watch; `rangers.kell` by The Long Watch.
 
 ### The Long Watch (`ranger-long-watch`)
 - **Kind:** side story, chapter 3. Run key `work`. Passing navies stay out of its fights.
@@ -9613,13 +9859,14 @@ This appendix is generated from the mission definitions by `node tools/reports/w
 - **Offered by:** Marcus Cole at Babylon 5 (Epsilon), in the venue.
 - **Requires:** Quiet Cargo succeeded; year 2260–2261; NOT the pilot holds the Shadow compact AND NOT `canon.marcusDied` AND NOT `canon.ancientsDeparted` AND (the pilot holds the Vorlon compact OR ◇ pull leads or ties).
 - **Situation:** Marcus Cole wants a second ship beside a new White Star at Psi Draconis, carrying a second copy of the Rangers’ records.
-- **Card:** Job: Cover a Ranger White Star at Psi Draconis while her jump engine charges, then take a copy of the Rangers’ records out through the jumpgate. Success: You jump clear of Psi Draconis with the records. Failure: You do not get through the jumpgate in time. Advice: Veteran combat ship recommended: a hard fight. Tags: Armed opposition possible, Time pressure, Contested space, Choices with lasting consequences and Faction standing at stake.
-- **Speakers:** Marcus Cole (Ranger); Ranger Tiriel (White Star Arashan); Adrian Kell (Private channel); Psi Draconis Control; Delenn (Minbari ambassador, Babylon 5). All hails play in Psi Draconis.
+- **Card:** Job: Join a Ranger White Star at Psi Draconis, then take a copy of the Rangers’ records out through the jumpgate. Success: You jump clear of Psi Draconis with the records. Failure: You do not get through the jumpgate in time. Advice: Veteran combat ship recommended: a hard fight. Tags: Armed opposition possible, Time pressure, Contested space, Choices with lasting consequences and Faction standing at stake.
+- **Speakers:** Marcus Cole (Ranger); Ranger Tiriel (White Star Arashan); Adrian Kell (Private channel); Psi Draconis Control; Delenn (Minbari ambassador, Babylon 5); Ranger relay (Sigma Draconis).
 - **Steps**
 1. **Marcus has a job for you** — Babylon 5 (Epsilon); parting line; shown on the offer card, where Accept gives the answer
    - Scene: Marcus Cole is waiting at the end of Sera Imani’s counter, cloak folded beside him, with two cups of tea.
    - Also Marcus Cole, if `rangers.quietCargo` = “sold” AND NOT `canon.marcusDied`: “You left our trainees to fly on alone at Sigma Draconis, and somebody paid you for it.”
-   - Also Marcus Cole, if `rangers.quietCargo` = “held” AND NOT `canon.marcusDied`: “The man who hired those corsairs has a name now: Kell.”
+   - Also Marcus Cole, if `rangers.quietCargo` = “held” AND NOT `rangers.kell` = “named” AND NOT `canon.marcusDied`: “The man who hired those corsairs has a name now: Kell.”
+   - Also Marcus Cole, if `rangers.quietCargo` = “held” AND `rangers.kell` = “named” AND NOT `canon.marcusDied`: “Kell, the man who hired those corsairs, has been asking about you.”
    - Also Marcus Cole, if 3.3 ended AND NOT 4.1 ended AND NOT `canon.marcusDied`: “Captain Sheridan is still missing, and the fleet is flying without him.”
    - Option “Fly her wing” → step 2, To Psi Draconis. Meet the White Star at Psi Draconis.
 2. **To Psi Draconis**
@@ -9629,73 +9876,102 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - On success → step 3, Something grown, not built.
 3. **Something grown, not built** — Teshar Liaison Pier (Psi Draconis); parting line
    - Scene: White Star Arashan sits at the Psi Draconis dock like something grown rather than built.
-   - Option “Launch with Arashan” → step 4, Past the lane. Meet White Star Arashan at the rendezvous past the lane.
+   - Option “Follow Arashan out” → step 4, Past the lane. Meet White Star Arashan at the rendezvous past the lane.
 4. **Past the lane**
    - Scene: Arashan has gone ahead to charge her jump engine out past the lane, away from the jumpgate.
-   - Goal: fly within 600 m of (2281, 40, -4240) in Psi Draconis.
+   - Goal: fly within 600 m of (2166, 38, -4018) in Psi Draconis, marked “Beside White Star Arashan”.
    - Panel: “Fly past the lane to the marker and join the White Star Arashan.”
    - Spawn `arashan` at (2281, 40, -4240) in Psi Draconis: White Star Arashan (white-star, freighter, minbari) — friendly.
-   - Hail, Ranger Tiriel: “Arashan to escort. The engine is charging.”
-   - On success → step 5, Something between you and the gate.
-5. **Something between you and the gate** — by radio in flight, waits for an answer; Adrian Kell by message
-   - Scene: You are a hundred metres off Arashan’s wing when space tears open between you and the jumpgate.
+   - Hail, Ranger Tiriel [Psi Draconis]: “Arashan to escort. The engine is charging.”
+   - On success → step 5, Keeping watch.
+5. **Keeping watch**
+   - Scene: Arashan’s jump engine is charging. Keep her company until her jump point opens.
+   - Goal: hold within 1250 m of (2166, 38, -4018) in Psi Draconis for 28 s, marked “Beside White Star Arashan”.
+   - Panel: “Stay within 1,250 m of the marker while the White Star Arashan’s jump engine charges.”
+   - Event `half-a-minute`, at 3 s: hail, Ranger Tiriel [Psi Draconis]: “There you are. It is only half a minute more, Captain.”
+   - Event `what-a-watch-is`, at 13 s: hail, Ranger Tiriel [Psi Draconis]: “When I was a trainee, they told us what a watch is.”
+   - On success → step 6, Something between you and the gate.
+6. **Something between you and the gate**
+   - Scene: Space tears open between you and the jumpgate.
+   - Goal: wait 1 s, and until event `gone` has fired.
+   - Panel: “Wait for the White Star Arashan to jump.”
    - Spawn `shadow-vessel` at (3167, 150, -2327) in Psi Draconis: Unknown contact (shadow-vessel, set-piece, shadow, invulnerable) — friendly; arrives by its own jump point; flies to (3071, 150, 1399) at 10 m/s, on its own.
-   - On entry: jump out `arashan`.
-   - Option [◇] “Do as Tiriel said: run for the gate” → step 6, Run for the gate. Kell gets away. Make the jumpgate before the black ship does. Effects: `rangers.longWatch` = “held”; Ranger standing +8.
-   - Option [◆] “Run Kell down first” → step 7, Run Kell down. A 500 cr price on Kell. The black ship keeps moving while you chase him. Effects: `rangers.longWatch` = “hunted”.
-6. **Run for the gate**
+   - Event `black-ship`, at 1 s: camera on `shadow-vessel` (5 s, framed shot, seen from ahead), Ranger Tiriel: “We cannot fight that.”
+   - Event `not-alone`, at 7 s: hail, Ranger Tiriel [Psi Draconis]: “Arashan is going now.”
+   - Event `she-goes`, at 15 s: jump out `arashan`.
+   - Event `gone`, at 21 s: marker only.
+   - On success → step 7, A call from Adrian Kell.
+7. **A call from Adrian Kell** — by radio in flight, waits for an answer; Adrian Kell by message
+   - Scene: The White Star is gone, and the black ship is between you and the jumpgate.
+   - Option [◇] “Do as Tiriel said: run for the gate” → step 8, Run for the gate. Kell gets away. Make the jumpgate before the black ship does. Effects: `rangers.longWatch` = “held”; Ranger standing +8.
+   - Option [◆] “Run Kell down first” → step 9, Run Kell down. A 500 cr price on Kell. The black ship keeps moving while you chase him. Effects: `rangers.longWatch` = “hunted”.
+8. **Run for the gate**
    - Scene: The black ship is moving toward the jumpgate, and Kell’s corsairs are waiting on the gate approach.
    - Goal: fly within 1500 m of (-2263, 0, -823) in Sigma Draconis.
    - Panel: “Reach the jumpgate and jump to Sigma Draconis before the black ship gets there.”
    - Alert: The black ship cannot be fought. Get past Kell’s corsairs and jump within six minutes.
    - Time limit: 360 s.
    - Spawn `kell-corsairs` at (2254, 40, 79) in Psi Draconis: 2× Kell’s corsair (salt-jackal, green) — hostile; awake at once.
-   - Hail, Adrian Kell: “Running. Very sensible.”
-   - Event `corsairs`, at once: camera on `kell-corsairs` (5 s, critical music cue), Psi Draconis Control: “Two armed ships on the gate approach, Captain.”
-   - Event `black-ship-looks`, from 6 s, when a pilot is within 1600 m of `shadow-vessel`: camera on `shadow-vessel` (4 s).
-   - Event `level-with-you`, 8 s after `black-ship-looks`: hail, Psi Draconis Control: “It’s level with you, Captain.”
-   - On success → step 8, A White Star with your name on it.
-   - On failure → step 9, The gate is closed to you.
-7. **Run Kell down**
+   - Event `corsairs`, at once: hail, Psi Draconis Control [Psi Draconis]: “Two armed ships on the gate approach, Captain.”; camera on `kell-corsairs` (5 s, framed shot, seen from ahead, critical music cue).
+   - Event `kell-gone`, at 9 s: hail, Adrian Kell [Psi Draconis]: “Running. Very sensible.”
+   - Event `black-ship-looks`, from 6 s, when a pilot is within 1600 m of `shadow-vessel`: camera on `shadow-vessel` (4 s, framed shot, seen from ahead).
+   - Event `level-with-you`, 1 s after `black-ship-looks`: hail, Psi Draconis Control [Psi Draconis]: “It’s level with you, Captain.”
+   - On success → step 10, Report to Babylon 5.
+   - On failure → step 11, The gate is closed to you.
+9. **Run Kell down**
    - Scene: Kell’s yacht Courtesy is running for the outer marker.
    - Goal: destroy or disable Kell’s yacht Courtesy (`kell-courtesy`).
    - Panel: “Stop Kell’s yacht Courtesy before it reaches the outer marker.”
    - Alert: The black ship keeps moving toward the jumpgate while you chase Kell.
    - Time limit: 180 s.
-   - Spawn `kell-courtesy` at (2856, 60, -4940) in Psi Draconis: Kell’s yacht Courtesy (salt-jackal, green) — hostile; awake at once.
-   - Hail, Adrian Kell: “You are chasing me? Now?”
-   - On success → step 10, Run for the gate.
-   - On failure → step 9, The gate is closed to you.
-8. **A White Star with your name on it** — Babylon 5 (Epsilon); Delenn face to face
-   - Scene: The vortex lets go of you at Sigma Draconis, the crystal still in its cradle and nothing black behind you.
+   - Fails if a ship of `kell-courtesy` has left.
+   - Spawn `kell-courtesy` at (2856, 60, -4940) in Psi Draconis: Kell’s yacht Courtesy (salt-jackal, green) — hostile; flies to (4684, 180, -19792) at 72 m/s, on its own, leaves the system there.
+   - Hail, Adrian Kell [Psi Draconis]: “You are chasing me? Now?”
+   - On success → step 12, Run for the gate.
+   - On failure → step 13, Run for the gate.
+10. **Report to Babylon 5** — Babylon 5 (Epsilon); Delenn face to face
+   - Scene: Delenn is waiting by the Blue Sector window, with Marcus Cole a respectful step behind her.
    - Also Delenn, if `rangers.quietCargo` = “sold”: “You were paid once to let our trainees fly on alone.”
    - Also Delenn, if `rangers.longWatch` = “hunted”: “Ranger Tiriel told you to run, and you went hunting first.”
    - Also Delenn, if `rangers.longWatch` = “held”: “Ranger Tiriel told you to run, and you ran.”
    - Only a member docked at that berth can answer.
+   - Hail, Ranger relay [Sigma Draconis]: “You are through, Captain, and the Shadow ship has not followed you.”
    - Option “Accept the commission” → ending S1 (success). Claim your White Star at the Minbar Shipyard. Effects: Minbari standing +3; Delenn +.
-9. **The gate is closed to you** — debrief at Babylon 5 (Epsilon)
+11. **The gate is closed to you** — debrief at Babylon 5 (Epsilon)
    - Scene: The black ship reached the jumpgate ahead of you and sat across it like a closed door.
    - Option “Tell Marcus” → ending F1 (failure). No fee.
-10. **Run for the gate**
+12. **Run for the gate**
    - Scene: Kell’s yacht is dead in space, and his corsairs are still waiting on the gate approach.
    - Goal: fly within 1500 m of (-2263, 0, -823) in Sigma Draconis.
    - Panel: “Get past the corsairs to the jumpgate and jump to Sigma Draconis.”
    - Alert: The black ship cannot be fought. Get past Kell’s corsairs and jump within five and a quarter minutes.
    - Time limit: 315 s.
    - On entry: +500 cr.
-   - Spawn `kell-corsairs`, as in step 6.
-   - Event `corsairs`, as in step 6.
-   - Event `black-ship-looks`, as in step 6.
-   - Event `level-with-you`, as in step 6.
-   - On success → step 8, A White Star with your name on it.
-   - On failure → step 9, The gate is closed to you.
+   - Spawn `kell-corsairs`, as in step 8.
+   - Event `corsairs`, as in step 8.
+   - Event `black-ship-looks`, as in step 8.
+   - Event `level-with-you`, as in step 8.
+   - On success → step 10, Report to Babylon 5.
+   - On failure → step 11, The gate is closed to you.
+13. **Run for the gate**
+   - Scene: Kell’s yacht has passed the outer marker, and nobody will catch it now.
+   - Goal: fly within 1500 m of (-2263, 0, -823) in Sigma Draconis.
+   - Panel: “Get past the corsairs to the jumpgate and jump to Sigma Draconis.”
+   - Alert: The black ship cannot be fought. Get past Kell’s corsairs and jump within five and a quarter minutes.
+   - Time limit: 315 s.
+   - Spawn `kell-corsairs`, as in step 8.
+   - Event `corsairs`, as in step 8.
+   - Event `black-ship-looks`, as in step 8.
+   - Event `level-with-you`, as in step 8.
+   - On success → step 10, Report to Babylon 5.
+   - On failure → step 11, The gate is closed to you.
 - **Endings**
    - Every success is paid on docking at Babylon 5 (Epsilon), or at Weather Station Kilo (Epsilon) if that is unavailable.
-   - S1, from step 8. Epilogue: Both copies of the Rangers’ records reached the fleet: one aboard Arashan, one aboard your ship.
-   - F1, from step 9. Epilogue: Arashan reached the fleet alone, days late and half blind from her ragged jump.
+   - S1, from step 10. Epilogue: Both copies of the Rangers’ records reached the fleet: one aboard Arashan, one aboard your ship.
+   - F1, from step 11. Epilogue: Arashan reached the fleet alone, days late and half blind from her ragged jump.
 - **Rewards**
    - Success: 1200 cr for each eligible pilot, plus any credits in the effects along the way.
-   - Failure: no mission pay, but these credits are still paid if they were earned first: +500 cr from step 10.
+   - Failure: no mission pay, but these credits are still paid if they were earned first: +500 cr from step 12.
 
 ### Under the Keel (`side-quiet-road`)
 - **Kind:** side story, chapter 3. Run key `side`.
@@ -9714,18 +9990,20 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Option “Take them aboard” → step 2, The space under the keel. They will be on your ship until the other one comes. Effects: loads `nine-passengers` “Nine passengers” (no hold space, contraband).
 2. **The space under the keel**
    - Scene: Fly under Evening Round’s hull and stay there until she reaches the meeting place.
-   - Goal: the carrier flies within 300 m of (-1839, 253, -7684) in Procyon with `nine-passengers`; it stays open until event `turn` has fired; hidden from the scan within 150 m of the hull of `evening-round`, under its keel, at no more than 40 m/s against it; a scan takes 8 s; detector `watcher`, shown as “Corps ship”, radius 1250 m; it listens and is not the law: the meter reads “He is reading your hold”, and when it is full Corps pilot says “Good evening, Captain.” and no offence is recorded.
+   - Goal: the carrier flies within 300 m of (-1839, 253, -7684) in Procyon with `nine-passengers`; it stays open until event `turn` has fired; hidden from the scan within 150 m of the hull of `evening-round`, under its keel, at no more than 40 m/s against it; its loss is told as “You lost the nine people aboard”; a scan takes 5 s; detector `watcher`, shown as “Corps ship”, radius 1500 m; it listens and is not the law: the meter reads “He is reading your hold”, and when it is full Corps pilot says “Good evening, Captain.” and no offence is recorded.
    - Panel: “Stay under Evening Round, within 150 m of her hull, until she reaches the meeting place.”
+   - Panel, if event `turn` has fired: “Fly to the meeting place.”
    - Alert: Out in the open, the Corps ship will look you over. If it finishes, it will know who is aboard.
    - Music: tension.
    - Spawn `evening-round` at (-254, 16, 83) in Procyon: Supply boat Evening Round (bulk-freighter, set-piece, invulnerable) — friendly; held until released; flies to (-2279, 319, -9838) at 60 m/s, on its own, leaves the system there.
    - Spawn `watcher` at (-527, 148, -3004) in Procyon: Psi Corps ship (psi-starfury, earth) — hostile; held until released; friendly until then and protected.
    - Hail, Evening Round: “Evening Round to Procyon, outbound and empty.”
-   - Hail, Isa [when `watcher` has completed 10% of a scan]: “He’s stopped thinking about his coffee.”
+   - Hail, Isa [when `watcher` has completed 10% of a scan; if event `coffee` has fired AND NOT event `past-him` has fired]: “He’s stopped thinking about his coffee.”
+   - Hail, Isa [when a pilot is first under cover of `evening-round`; if event `past-him` has fired AND NOT a scan of `nine-passengers` was finished]: “He’s looking straight at the supply boat, and he’s thinking about his dinner.”
    - Event `sail`, after 1 s of flying: release `evening-round`.
-   - Event `coffee`, after 14 s of flying: hail, Isa: “There’s somebody ahead.”
+   - Event `coffee`, after 14 s of flying, if NOT a scan of `nine-passengers` was finished: hail, Isa: “There’s somebody ahead.”
    - Event `abeam`, when `evening-round` is within 500 m of `watcher`, if NOT a scan of `nine-passengers` was finished: marker only.
-   - Event `dinner`, 12 s after `abeam`, if NOT a scan of `nine-passengers` was finished: hail, Isa: “He’s looking straight at the supply boat, and he’s thinking about his dinner.”
+   - Event `past-him`, 12 s after `abeam`: marker only.
    - Event `outer-lane`, after 85 s of flying: hail, Evening Round: “Evening Round. We turn for the outer lane in twenty seconds.”
    - Event `turn`, 20 s after `outer-lane`: marker only.
    - Event `seen`, at once, if a scan of `nine-passengers` was finished: release `watcher`.
@@ -9735,15 +10013,16 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - On failure → step 6, They only wanted the nine.
 3. **Where there is no gate**
    - Scene: The ship you were waiting for is opening her own jump point.
-   - Goal: hold within 250 m of (-2019, 280, -8565) in Procyon for 4 s, and until event `no-names` has fired.
-   - Panel: “Fly to the ship that is coming through and stay within 250 m of her.”
+   - Goal: hold within 250 m of (-1983, 275, -8389) in Procyon for 4 s, and until event `asked` has fired, marked “Beside the Minbari ship”.
+   - Panel: “Fly to the marker beside the ship that is coming through and stop there.”
    - Spawn `minbari` at (-2019, 280, -8565) in Procyon: Minbari ship Unasked Name (torotha, set-piece, minbari, invulnerable) — friendly; arrives by its own jump point; held until released.
-   - Event `arrival`, at 2 s: hail, Captain Sherann: “I am Captain Sherann.”; camera on `minbari` (5 s).
+   - Event `arrival`, at 2 s: hail, Captain Sherann: “I am Captain Sherann.”; camera on `minbari` (5 s, framed shot, seen from ahead).
    - Event `no-names`, 7 s after `arrival`: hail, Captain Sherann: “Please come alongside.”
+   - Event `asked`, 12 s after `no-names`: marker only.
    - On success → step 7, Eight, and one more.
 4. **Somebody was waiting**
    - Scene: Two Psi Corps ships are waiting beyond the meeting place.
-   - Goal: all of these: (1) destroy or disable Psi Corps ship (`pair`); (2) the carrier flies within 2500 m of (-1839, 253, -7684) in Procyon with `nine-passengers`; a scan takes 8 s; detector `watcher`, shown as “Corps ship”, radius 1250 m; it listens and is not the law: the meter reads “He is reading your hold”, and when it is full Corps pilot says “Good evening, Captain.” and no offence is recorded.
+   - Goal: all of these: (1) destroy or disable Psi Corps ship (`pair`); (2) the carrier flies within 2500 m of (-1839, 253, -7684) in Procyon with `nine-passengers`; its loss is told as “You lost the nine people aboard”; a scan takes 5 s; detector `watcher`, shown as “Corps ship”, radius 1500 m; it listens and is not the law: the meter reads “He is reading your hold”, and when it is full Corps pilot says “Good evening, Captain.” and no offence is recorded.
    - Panel: “Stop the two Psi Corps ships waiting beyond the meeting place.”
    - Music: battle.
    - Spawn `pair` at (-2279, 319, -9838) in Procyon: 2× Psi Corps ship (psi-starfury, earth, lights out until released) — hostile; held until released; awake at once.
@@ -9756,7 +10035,7 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - On failure → step 6, They only wanted the nine.
 5. **One left**
    - Scene: The Corps ship knows who is aboard, and it won’t go home without them.
-   - Goal: all of these: (1) destroy or disable Psi Corps ship (`watcher`); (2) the carrier flies within 2500 m of (-1839, 253, -7684) in Procyon with `nine-passengers`; a scan takes 8 s; detector `watcher`, shown as “Corps ship”, radius 1250 m; it listens and is not the law: the meter reads “He is reading your hold”, and when it is full Corps pilot says “Good evening, Captain.” and no offence is recorded.
+   - Goal: all of these: (1) destroy or disable Psi Corps ship (`watcher`); (2) the carrier flies within 2500 m of (-1839, 253, -7684) in Procyon with `nine-passengers`; its loss is told as “You lost the nine people aboard”; a scan takes 5 s; detector `watcher`, shown as “Corps ship”, radius 1500 m; it listens and is not the law: the meter reads “He is reading your hold”, and when it is full Corps pilot says “Good evening, Captain.” and no offence is recorded.
    - Panel: “Stop the Corps ship, then come back to the meeting place.”
    - Music: battle.
    - Hail, Isa [if NOT all of `watcher` destroyed or disabled]: “He’s still behind us, and he’s frightened of going home without us.”
@@ -9774,6 +10053,7 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Scene: Fly back to Procyon and dock. Colm Ridley will want to know.
    - Goal: dock at Procyon Packet Station (Procyon).
    - Panel: “Fly back to Procyon Packet Station and dock.”
+   - Event `inbound`, at 12 s: hail, Evening Round: “Evening Round to Procyon, inbound and empty.”
    - On success → step 9, An empty space.
 9. **An empty space** — Procyon Packet Station (Procyon)
    - Scene: Colm Ridley has pushed the rack back against the wall.
@@ -9837,7 +10117,7 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Option “Fly to Ventari” → step 3, The Ventari Cooperative. Take the gate course to Ventari Cooperative.
 6. **Sheridan’s list** — Ventari Belt Cooperative (Ventari); parting line
    - Scene: Kel’Rosh is the cooperative’s weighmaster, and he can speak to every shift at once over the shift channel.
-   - Option [◇] “Board by Sheridan’s list” → step 9, Over the lift lane. The list boards in order, slowly. Effects: `ch4.colony` = “listed”; `ch4.coopSurvivors` = “full”; Captain John Sheridan +; Narn standing +8.
+   - Option [◇] “Board by Sheridan’s list” → step 9, Over the lift lane. The list boards in order, slowly. Effects: `ch4.colony` = “listed”; `ch4.coopSurvivors` = “full”; John Sheridan +; Narn standing +8.
    - Option [◆] “Paying passengers first” → step 9, Over the lift lane. Paying crews board fast and quietly. Effects: `ch4.colony` = “paying”; `ch4.coopSurvivors` = “half”; +300 cr; Kel’Rosh +; Narn standing −3 (reason shown: “Families without the fare were left on the dock.”)
    - Option [◇ if the pilot has heard `leak-drill`] “Ask Kel’Rosh to call a leak drill” → step 9, Over the lift lane. The whole colony walks to the ships with a bag each, as it does every month. Effects: `ch4.colony` = “drill”; `ch4.coopSurvivors` = “full”; `ch4.leakDrill` = true; Kel’Rosh +; Narn standing +8. When locked it shows: The clinic runner at G’Thar Relief Platform in Quadrant 14, one jump from Ventari, has emptied a Narn dock without raising an alarm.
 7. **Do you warn the colony?** — Ventari Belt Cooperative (Ventari); parting line
@@ -9863,19 +10143,19 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Panel: “Keep the looters off the three transports until the last one jumps.”
    - Alert: If all three transports are lost, the evacuation fails.
    - Time limit: 60 s.
-   - Clock shown: “Time to get clear”, 140 s; after it, the time limit.
+   - Clock shown: “Debris reaches lane in”, 134 s; after it, the time limit.
    - Fails if all of `coop-long-tare` destroyed or disabled AND all of `coop-second-shift` destroyed or disabled AND all of `coop-night-scale` destroyed or disabled.
    - Spawn `coop-long-tare` at (9382, 32, 8603) in Ventari: Cooperative transport Long Tare (cargo, passenger-ferry, narn) — friendly; flies to (2752, 0, 988), on its own, leaves by the gate.
    - Spawn `coop-second-shift` at (12849, 32, 10600) in Ventari: Cooperative transport Second Shift (cargo, passenger-ferry, narn) — friendly; flies to (2752, 0, 988), on its own, leaves by the gate.
-   - Spawn `coop-night-scale` at (14149, 1832, 11348) in Ventari: Cooperative transport Night Scale (cargo, passenger-ferry, narn) — friendly; flies to (2752, 0, 988), on its own, leaves by the gate.
+   - Spawn `coop-night-scale` at (12069, 1832, 10150) in Ventari: Cooperative transport Night Scale (cargo, passenger-ferry, narn) — friendly; flies to (2752, 0, 988), on its own, leaves by the gate.
    - Spawn `looters` at (7097, 420, 4206) in Ventari: 2× Belt looter (salt-jackal) — hostile; hunts `coop-long-tare`; 15 s before it attacks escorts.
    - Hail, Kel’Rosh [Ventari; if NOT (`ch4.colony` = “silent” OR `ch4.colony` = “jammed” OR `ch4.colony` = “paying”)]: “Long Tare’s up. Three hundred and eleven aboard.”
    - Hail, Kel’Rosh [Ventari; if `ch4.colony` = “silent” OR `ch4.colony` = “jammed” OR `ch4.colony` = “paying”]: “Long Tare’s up. A hundred and fifty-five aboard, and half her bunks empty.”
-   - Event `contacts`, at 10 s: hail, Ventari traffic [Ventari]: “Escort, traffic. Two contacts off the belt, low, not squawking.”
+   - Event `contacts`, at 1 s: hail, Ventari traffic [Ventari]: “Escort, traffic. Two contacts off the belt, low, not squawking.”
    - Event `long-tare-departed`, when a ship of `coop-long-tare` has left: order `looters` onto `coop-second-shift`.
    - Event `long-tare-destroyed`, when all of `coop-long-tare` are destroyed or disabled: order `looters` onto `coop-second-shift`.
-   - Event `long-tare-lost`, when all of `coop-long-tare` are destroyed or disabled: `ch4.coopSurvivors` = “half”.
-   - Event `second-shift-lost`, when all of `coop-second-shift` are destroyed or disabled: `ch4.coopSurvivors` = “half”.
+   - Event `long-tare-lost`, when all of `coop-long-tare` are destroyed or disabled: `ch4.coopSurvivors` = “half”; hail, Ventari traffic [Ventari]: “Escort, traffic. The looters got Long Tare.”
+   - Event `second-shift-lost`, when all of `coop-second-shift` are destroyed or disabled: `ch4.coopSurvivors` = “half”; hail, Ventari traffic [Ventari]: “Second Shift’s stopped answering.”
    - Event `second-shift-departed`, when a ship of `coop-second-shift` has left: order `looters` onto `coop-night-scale`.
    - Event `second-shift-destroyed`, when all of `coop-second-shift` are destroyed or disabled: order `looters` onto `coop-night-scale`.
    - Event `night-scale-destroyed`, when all of `coop-night-scale` are destroyed or disabled: `ch4.coopSurvivors` = “half”.
@@ -9883,17 +10163,20 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - On failure → step 12, None of them cleared the belt.
 11. **Hold the lane**
    - Scene: Something has come out of nowhere above Ventari.
-   - Goal: wait 90 s, and until `coop-night-scale` is gone.
-   - Panel: “Keep the looters off the transports until the last one jumps.”
+   - Goal: wait 84 s, and until `coop-long-tare`, `coop-second-shift` and `coop-night-scale` are each gone OR event `debris` has fired.
+   - Panel: “Stay with the transports until the last one jumps.”
+   - Panel, if event `drive-out` has fired AND NOT `coop-night-scale` is gone: “Tow Night Scale to the gate: stay within 350 m of her, and keep the looters off.”
+   - Panel, if NOT all of `looters` destroyed or disabled OR ((`ch4.colony` = “warned” OR `ch4.colony` = “relayed” OR `ch4.colony` = “listed”) AND NOT all of `looters2` destroyed or disabled): “Keep the looters off the transports until the last one jumps.”
    - Alert: If all three transports are lost, the evacuation fails.
-   - Time limit: 120 s.
-   - Clock shown: “Time to get clear”, 110 s; after it, the time limit.
+   - Time limit: 114 s.
+   - Clock shown: “Debris reaches lane in”, 104 s; after it, the time limit.
    - Fails if all of `coop-long-tare` destroyed or disabled AND all of `coop-second-shift` destroyed or disabled AND all of `coop-night-scale` destroyed or disabled.
+   - Named on the screen: `pk`.
    - Spawn `pk` at (-7300, -800, -1900) in Ventari: Vorlon planet-killer (vorlon-planet-killer, set-piece, vorlon, invulnerable) — friendly; arrives by its own jump point; flies to (-5714, -1709, 750) at 32 m/s, on its own.
-   - Hail, Ventari traffic [Ventari]: “Something just came through a jump point of its own, right above us.”
-   - Hail, Kel’Rosh [Ventari]: “Keep climbing. Don’t look at it.”
    - Hail, Kel’Rosh [Ventari; if a ship of `coop-long-tare` has left]: “Long Tare’s through.”
    - Hail, Kel’Rosh [Ventari; if a ship of `coop-second-shift` has left AND NOT `coop-night-scale` is gone]: “Second Shift’s through.”
+   - Event `pk-arrive`, at 1 s: camera on `pk` (5 s, framed shot, seen from the direction (0, 0, -1), with a name label, critical music cue), Ventari traffic: “Something just came through a jump point of its own, right above us.” (also a hail in Ventari, comms log only).
+   - Event `pk-climb`, at 8 s: hail, Kel’Rosh [Ventari]: “Keep climbing. Don’t look at it.”
    - Event `long-tare-departed`, as in step 10.
    - Event `long-tare-destroyed`, as in step 10.
    - Event `long-tare-lost`, as in step 10.
@@ -9902,14 +10185,15 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Event `second-shift-destroyed`, as in step 10.
    - Event `night-scale-destroyed`, as in step 10.
    - Event `night-scale-departed`, when a ship of `coop-night-scale` has left: hail, Kel’Rosh [Ventari]: “Night Scale’s through.”
-   - Event `looters-two`, at 15 s, if `ch4.colony` = “warned” OR `ch4.colony` = “relayed” OR `ch4.colony` = “listed”: spawn `looters2` at (7498, 900, 6338) in Ventari: 2× Belt looter (salt-jackal) — hostile; hunts `coop-night-scale`; 15 s before it attacks escorts; hail, Ventari traffic [Ventari]: “Two more. They heard the beacon too.”
+   - Event `looters-two`, at 20 s, if `ch4.colony` = “warned” OR `ch4.colony` = “relayed” OR `ch4.colony` = “listed”: spawn `looters2` at (7498, 900, 6338) in Ventari: 2× Belt looter (salt-jackal) — hostile; hunts `coop-night-scale`; 15 s before it attacks escorts; hail, Ventari traffic [Ventari]: “Two more. They heard the beacon too.”
    - Event `strike`, at 50 s: planet destroyed in Ventari by `pk` after a 14 s charge; sets `canon.karDeshDestroyed` = true; hail, Ventari traffic [Ventari]: “It’s stopped over the planet.”
-   - Event `drive-out`, at 24 s, if NOT `coop-night-scale` is gone: reroute `coop-night-scale` to (2752, 0, 988) at 150 m/s, moves only while a pilot tows it from within 350 m (says when taken “We feel you. Slowly.”) (says when let go “We’ve lost you! Come back, come back!”); hail, Kel’Rosh [Ventari] [urgent]: “Night Scale’s stopped.”
-   - Event `line-on`, from 24 s, when a pilot is within 350 m of `coop-night-scale`, if event `drive-out` has fired: marker only.
+   - Event `drive-out`, at 12 s, if NOT `coop-night-scale` is gone: reroute `coop-night-scale` to (2752, 0, 988) at 150 m/s, moves only while a pilot tows it from within 350 m (says when taken “We feel you. Slowly.”) (says when let go “We’ve lost you! Come back, come back!”); hail, Kel’Rosh [Ventari] [urgent]: “Night Scale’s stopped.”
+   - Event `line-on`, from 12 s, when a pilot is within 350 m of `coop-night-scale`, if event `drive-out` has fired: marker only.
    - Event `light-behind`, 15 s after `line-on`, if event `strike` has fired AND NOT `coop-night-scale` is gone, unless `ventari-breaks` has fired: hail, Cooperative transport Night Scale [Ventari]: “There’s a light on the windows.”
    - Event `ventari-breaks`, at 64 s: marker only.
    - Event `light-gone`, at 79 s, if NOT `coop-night-scale` is gone: hail, Cooperative transport Night Scale [Ventari]: “The light’s stopped.”
-   - Event `left-behind`, at 110 s, if NOT `coop-night-scale` is gone: destroy `coop-night-scale`; `ch4.coopSurvivors` = “half”.
+   - Event `debris`, at 104 s: marker only.
+   - Event `left-behind`, at 104 s, if NOT `coop-night-scale` is gone: destroy `coop-night-scale`; `ch4.coopSurvivors` = “half”.
    - On success → step 13, Ventari is gone.
    - On failure → step 12, None of them cleared the belt.
 12. **None of them cleared the belt** — debrief at Babylon 5 (Epsilon)
@@ -9919,10 +10203,12 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Scene: The thing that killed Ventari turns, slowly, opens a hole in space, and goes.
    - Goal: wait 20 s.
    - Panel: “Stay clear until the thing that destroyed Ventari has gone.”
-   - On entry: jump out `pk`.
+   - Named on the screen: `pk`.
+   - Event `pk-goes`, at 12 s: jump out `pk`.
    - Event `count`, at 6 s, if NOT ((`ch4.colony` = “silent” OR `ch4.colony` = “jammed” OR `ch4.colony` = “paying”) OR all of `coop-night-scale` destroyed or disabled): hail, Kel’Rosh [Ventari]: “…two hundred and six.”
    - Event `count-half`, at 6 s, if (`ch4.colony` = “silent” OR `ch4.colony` = “jammed” OR `ch4.colony` = “paying”) AND NOT all of `coop-night-scale` destroyed or disabled: hail, Kel’Rosh [Ventari]: “…a hundred and three.”
-   - Event `count-lost`, at 6 s, if all of `coop-night-scale` destroyed or disabled: hail, Kel’Rosh [Ventari]: “We’ve lost Night Scale and everyone aboard her.”
+   - Event `count-lost`, at 6 s, if NOT (`ch4.colony` = “silent” OR `ch4.colony` = “jammed” OR `ch4.colony` = “paying”) AND all of `coop-night-scale` destroyed or disabled: hail, Kel’Rosh [Ventari]: “We’ve lost Night Scale.”
+   - Event `count-lost-half`, at 6 s, if (`ch4.colony` = “silent” OR `ch4.colony` = “jammed” OR `ch4.colony` = “paying”) AND all of `coop-night-scale` destroyed or disabled: hail, Kel’Rosh [Ventari]: “We’ve lost Night Scale.”
    - On success → step 14, Home.
 14. **Home**
    - Scene: The relief cutters are meeting the transports at Tau Ceti.
@@ -9936,7 +10222,9 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Hail, Hadrik Sorel [Ross 128; if the pilot holds the Shadow compact AND NOT `ch3.blackGlassLost`]: “The Vorlons have burned a whole world.”
    - Hail, Gorash relay [Ross 128; if the pilot holds the Shadow compact AND `ch3.blackGlassLost`]: “Recorded message from Hadrik Sorel.”
    - Hail, Sheridan [Ross 128; if (`ch4.colony` = “listed” OR `ch4.colony` = “paying”) OR (`ch4.colony` = “drill” AND NOT the pilot holds the Vorlon compact AND NOT the pilot holds the Shadow compact)]: “Captain, I hear you got people off that colony.”
-   - Event `kel-rosh-leaves`, at 12 s: hail, Kel’Rosh [Ventari]: “I got off on the last cutter, pilot.”
+   - Event `kel-rosh-leaves`, at 12 s, if NOT `ch4.colony` = “silent”: hail, Kel’Rosh [Ventari]: “I got off on the last cutter, pilot.”
+   - Event `kel-rosh-knows`, at 12 s, if `ch4.colony` = “silent”: hail, Kel’Rosh [Ventari]: “I got off on the last cutter, pilot.”
+   - Event `station-stands`, at 25 s: hail, Kel’Rosh [Ventari]: “The station’s still up.”
    - On success → step 15, The count.
 15. **The count** — Babylon 5 (Epsilon); parting line
    - Scene: The Tau Ceti relief manifest is on the dock board.
@@ -9952,7 +10240,7 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Also Manifest (one of `coop-night-scale`), if all of `coop-night-scale` destroyed or disabled: “Two hundred and six aboard.”
    - Also Manifest (one of `coop-night-scale`), if `ch4.colony` = “silent” OR `ch4.colony` = “jammed” OR `ch4.colony` = “paying”: “A hundred and three aboard.”
    - Also Manifest (one of `coop-night-scale`): “Two hundred and six aboard.”
-   - Option “Read the manifest” → ending S1 (success). The transports reached Tau Ceti.
+   - Option “Read the manifest” → ending S1 (success). See who landed.
 - **Endings**
    - Every success is paid on docking at Babylon 5 (Epsilon), or at Weather Station Kilo (Epsilon) if that is unavailable.
    - F1, from step 12. Epilogue: None of the transports cleared the belt. The cooperative’s beacon kept calling after there was nobody left to answer it.
@@ -9960,17 +10248,18 @@ This appendix is generated from the mission definitions by `node tools/reports/w
 - **Rewards**
    - Success: 720 cr for each eligible pilot, plus any credits in the effects along the way.
    - Failure: no mission pay, but these credits are still paid if they were earned first: +240 cr from step 7, “Keep silent, as Quill ordered”; +250 cr from step 8, “Jam the beacon, as Sorel ordered”; +300 cr from step 6, “Paying passengers first”; +100 cr from step 2 (branch).
-   - Prize list on success (from Captain Sheridan): one entry drawn for each pilot, 30% Rare Regime laminated armor (`regimePlating`), 20% Rare Regime boarding squad (`regimeMarines`), 25% Unique Red Hill Carapace (`regimePlating`), 25% Rare Tungsten railgun (`railgun`); 269 cr when nothing on it is left for the pilot.
-- **Flags read later:** `secret.ch4.probeScanned` by 5.5; `ch4.colony` by Sleeping in Light; `ch4.coopSurvivors` by The Long Night and 5.6.
+   - Nothing random comes after the pilot on the way home once the work is done.
+   - Prize list on success (from Babylon 5 Command): one entry drawn for each pilot, 30% Rare Regime laminated armor (`regimePlating`), 20% Rare Regime boarding squad (`regimeMarines`), 25% Unique Red Hill Carapace (`regimePlating`), 25% Rare Tungsten railgun (`railgun`); 269 cr when nothing on it is left for the pilot.
+- **Flags read later:** `secret.ch4.probeScanned` by 5.5; `ch4.colony` by Sleeping in Light; `ch4.coopSurvivors` by The Long Night, 5.6 and A place at the remembrance.
 
 ### The Long Night (`ch4-long-night`)
 - **Kind:** side story, chapter 4. Run key `work`. The Narn navy is on the pilot’s side and helps in the fights.
 - **Canon:** Emperor Cartagia dies on Narn, where he has come to watch G’Kar executed; the occupation forces withdraw and Narn is free. Episode: The Long Night (2261).
 - **Offered by:** Ha’Rin at Mokafa Station (Mokafa), in the venue.
 - **Requires:** 4.1 Falling Toward Apotheosis ended, as a success or a failure; year 2261; NOT `canon.narnFreed` AND NOT `canon.ancientsDeparted`.
-- **Situation:** The occupation has banned the clinic’s medicine on Narn. Ha’Rin has a crate at Mokafa and needs them on the ground.
+- **Situation:** The occupation has banned the clinic’s medicine on Narn. Ha’Rin has a crate at Mokafa and needs it on the ground.
 - **Card:** Job: Get the clinic’s medicine down to Narn without being stopped. Success: The crate reaches the clinic. Failure: The crate is seized. Tags: Cargo inspection, Legal exposure, Contested space, Choices with lasting consequences and Faction standing at stake.
-- **Speakers:** Ha’Rin (Clinic organiser); Cooperative buoy (by relay); Dar’Keth (resistance band); Occupation Sentri; Narn resistance (by band); Narn traffic control; Narn Frazi; Pale Coin; Vir Cotto (on a borrowed channel).
+- **Speakers:** Ha’Rin (Clinic organiser); Cooperative buoy (by relay); Dar’Keth (resistance band); Occupation Sentri; Narn resistance (by band); Narn traffic control; Narn Frazi; Pale Coin; Registrar Vasca (Centauri registry clerk); Vir Cotto (on a borrowed channel).
 - **Steps**
 1. **One crate** — Mokafa Station (Mokafa); parting line; shown on the offer card, where Accept gives the answer
    - Scene: Ha’Rin has a crate under the canteen table and her boots on it.
@@ -9989,12 +10278,14 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Alert: If the picket completes a scan, the crate is seized.
    - Optional goal “Follow Dar’Keth down the night side” (first waypoint): fly within 300 m of (-514, -150, -1123) in Narn.
    - Starts when a member arrives in Narn.
-   - Spawn `picket` at (-1607, 28, -554) in Narn: 2× Occupation Sentri (sentri, customs-checkpoint, centauri, cargo 0, credits 0); Occupation cruiser (octurion, customs-checkpoint, centauri, invulnerable, cargo 0, credits 0) — friendly.
+   - Spawn `picket` at (-1420, 28, 568) in Narn: Occupation cruiser (octurion, customs-checkpoint, centauri, invulnerable, cargo 0, credits 0); 2× Occupation Sentri (sentri, customs-checkpoint, centauri, cargo 0, credits 0) — friendly.
+   - Spawn `picket` at (-859, 28, 609) in Narn: Occupation Sentri (sentri, customs-checkpoint, centauri, cargo 0, credits 0) — joins the group; friendly.
    - Spawn `darketh-guide` at (-2474, 72, -1249) in Narn: Resistance Frazi (frazi, support, narn) — friendly; flies to (-514, -150, -1123) at 60 m/s, on its own.
-   - Hail, Cooperative buoy [Mokafa; if `canon.karDeshDestroyed` AND NOT `ch4.coopSurvivors` = “none”]: “Ventari Cooperative.”
-   - Hail, Cooperative buoy [Mokafa; if `canon.karDeshDestroyed` AND `ch4.coopSurvivors` = “none”]: “This is the Ventari Cooperative, colony registry K-D-four-one-one.”
+   - Hail, Ha’Rin [Mokafa; in turn]: “I go ahead on the relief boat, with empty hands.”
+   - Hail, Cooperative buoy [Mokafa; if `canon.karDeshDestroyed` AND NOT `ch4.coopSurvivors` = “none”; in turn]: “Ventari Cooperative.”
+   - Hail, Cooperative buoy [Mokafa; if `canon.karDeshDestroyed` AND `ch4.coopSurvivors` = “none”; in turn]: “This is the Ventari Cooperative, colony registry K-D-four-one-one.”
    - Hail, Dar’Keth [Narn]: “Human, I am Dar’Keth.”
-   - Hail, Occupation Sentri [Narn; when a pilot nears the scan range of `picket`]: “Inbound freighter, transmit manifest.”
+   - Hail, Occupation Sentri [Narn; when a pilot nears the scan range of `picket`]: “Inbound ship, transmit manifest.”
    - On success → step 6, The back room.
    - On failure → step 7, The picket took the crate.
 3. **Past the occupation picket**
@@ -10003,9 +10294,11 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Panel: “Jump to Narn, stay outside the picket’s scan rings and dock at the Relief Anchorage.”
    - Alert: If the picket completes a scan, the crate is seized.
    - Starts when a member arrives in Narn.
-   - Spawn `picket` at (-1607, 28, -554) in Narn: 3× Occupation Sentri (sentri, customs-checkpoint, centauri, cargo 0, credits 0); Occupation cruiser (octurion, customs-checkpoint, centauri, invulnerable, cargo 0, credits 0) — friendly.
-   - Hail, Cooperative buoy [Mokafa; if `canon.karDeshDestroyed` AND NOT `ch4.coopSurvivors` = “none”]: “Ventari Cooperative.”
-   - Hail, Cooperative buoy [Mokafa; if `canon.karDeshDestroyed` AND `ch4.coopSurvivors` = “none”]: “This is the Ventari Cooperative, colony registry K-D-four-one-one.”
+   - Spawn `picket` at (-1263, 28, 727) in Narn: Occupation cruiser (octurion, customs-checkpoint, centauri, invulnerable, cargo 0, credits 0); 3× Occupation Sentri (sentri, customs-checkpoint, centauri, cargo 0, credits 0) — friendly.
+   - Spawn `picket` at (-1069, 28, 536) in Narn: Occupation Sentri (sentri, customs-checkpoint, centauri, cargo 0, credits 0) — joins the group; friendly.
+   - Hail, Ha’Rin [Mokafa; in turn]: “I go ahead on the relief boat, with empty hands.”
+   - Hail, Cooperative buoy [Mokafa; if `canon.karDeshDestroyed` AND NOT `ch4.coopSurvivors` = “none”; in turn]: “Ventari Cooperative.”
+   - Hail, Cooperative buoy [Mokafa; if `canon.karDeshDestroyed` AND `ch4.coopSurvivors` = “none”; in turn]: “This is the Ventari Cooperative, colony registry K-D-four-one-one.”
    - Hail, Narn resistance [Narn]: “Picket’s doubled since the last run.”
    - Hail, Occupation Sentri, as in step 2.
    - On success → step 6, The back room.
@@ -10016,9 +10309,11 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Panel: “Jump to Narn, stay outside the picket’s scan rings and dock at the Relief Anchorage.”
    - Alert: If the picket completes a scan, the crate is seized.
    - Starts when a member arrives in Narn.
-   - Spawn `picket`, as in step 3.
-   - Hail, Cooperative buoy [Mokafa; if `canon.karDeshDestroyed` AND NOT `ch4.coopSurvivors` = “none”]: “Ventari Cooperative.”
-   - Hail, Cooperative buoy [Mokafa; if `canon.karDeshDestroyed` AND `ch4.coopSurvivors` = “none”]: “This is the Ventari Cooperative, colony registry K-D-four-one-one.”
+   - Spawn `picket` at (-1420, 28, 568) in Narn: Occupation cruiser (octurion, customs-checkpoint, centauri, invulnerable, cargo 0, credits 0); 3× Occupation Sentri (sentri, customs-checkpoint, centauri, cargo 0, credits 0) — friendly.
+   - Spawn `picket` at (-859, 28, 609) in Narn: Occupation Sentri (sentri, customs-checkpoint, centauri, cargo 0, credits 0) — joins the group; friendly.
+   - Hail, Ha’Rin [Mokafa; in turn]: “I go ahead on the relief boat, with empty hands.”
+   - Hail, Cooperative buoy [Mokafa; if `canon.karDeshDestroyed` AND NOT `ch4.coopSurvivors` = “none”; in turn]: “Ventari Cooperative.”
+   - Hail, Cooperative buoy [Mokafa; if `canon.karDeshDestroyed` AND `ch4.coopSurvivors` = “none”; in turn]: “This is the Ventari Cooperative, colony registry K-D-four-one-one.”
    - Hail, Narn resistance [Narn]: “Picket’s doubled since the last run.”
    - Hail, Occupation Sentri, as in step 2.
    - On success → step 6, The back room.
@@ -10030,10 +10325,12 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Alert: If the picket completes a scan, the crate is seized.
    - Optional goal “Follow Dar’Keth down the night side”, as in step 2.
    - Starts when a member arrives in Narn.
-   - Spawn `picket`, as in step 2.
+   - Spawn `picket` at (-1263, 28, 727) in Narn: Occupation cruiser (octurion, customs-checkpoint, centauri, invulnerable, cargo 0, credits 0); 2× Occupation Sentri (sentri, customs-checkpoint, centauri, cargo 0, credits 0) — friendly.
+   - Spawn `picket` at (-1069, 28, 536) in Narn: Occupation Sentri (sentri, customs-checkpoint, centauri, cargo 0, credits 0) — joins the group; friendly.
    - Spawn `darketh-guide`, as in step 2.
-   - Hail, Cooperative buoy [Mokafa; if `canon.karDeshDestroyed` AND NOT `ch4.coopSurvivors` = “none”]: “Ventari Cooperative.”
-   - Hail, Cooperative buoy [Mokafa; if `canon.karDeshDestroyed` AND `ch4.coopSurvivors` = “none”]: “This is the Ventari Cooperative, colony registry K-D-four-one-one.”
+   - Hail, Ha’Rin [Mokafa; in turn]: “I go ahead on the relief boat, with empty hands.”
+   - Hail, Cooperative buoy [Mokafa; if `canon.karDeshDestroyed` AND NOT `ch4.coopSurvivors` = “none”; in turn]: “Ventari Cooperative.”
+   - Hail, Cooperative buoy [Mokafa; if `canon.karDeshDestroyed` AND `ch4.coopSurvivors` = “none”; in turn]: “This is the Ventari Cooperative, colony registry K-D-four-one-one.”
    - Hail, Dar’Keth [Narn]: “Human, I am Dar’Keth.”
    - Hail, Occupation Sentri, as in step 2.
    - On success → step 6, The back room.
@@ -10042,64 +10339,82 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Scene: Ha’Rin checks the crate twice. Someone runs past the door shouting in Narn.
    - Also Ha’Rin, if the pilot told `gkar-in-chains` to Keth’Var: “They brought me eleven people from the anchorage this morning.”
    - Also Ha’Rin, if the pilot told `gkar-in-chains` to Mar’Tesh AND NOT the pilot told `gkar-in-chains` to Keth’Var: “The anchorage hasn’t sent me anyone today.”
-   - Option “Go and look” → step 8, Narn traffic control. Undock into Narn orbit. Effects: Ha’Rin + (confidence +24).
+   - On entry: move `picket` to (-1614, 182, 719) at 140 m/s.
+   - Option “Go and look” → step 8, Go and look. Undock into Narn orbit. Effects: Ha’Rin + (confidence +24).
 7. **The picket took the crate** — debrief at Mokafa Station (Mokafa)
    - Scene: The picket matched your manifest and took the crate off you at the anchorage.
    - On entry: `canon.narnFreed` = true.
    - Option “Tell Ha’Rin” → ending F1 (failure). No fee.
-8. **Narn traffic control**
+8. **Go and look**
+   - Scene: Undock into Narn orbit.
+   - Goal: fly within 2500 m of (0, 32, 640) in Narn.
+   - Panel: “Undock into Narn orbit.”
+   - On success → step 9, Narn traffic control.
+9. **Narn traffic control**
    - Scene: The picket stops scanning. Then it turns and goes home.
-   - Goal: wait 40 s.
+   - Goal: wait 25 s.
    - Panel: “Hold in orbit over Narn and listen to the channel.”
    - On entry: `canon.narnFreed` = true.
-   - Spawn `narn-rising` at (-343, -200, 839) in Narn: 3× Narn Frazi (frazi, support, narn) — friendly; flies to (-2848, 368, 288) at 70 m/s, on its own.
-   - Hail, Narn traffic control [Narn]: “All vessels, this is Narn traffic control.”
-   - Event `again`, at 15 s: hail, Narn traffic control [Narn]: “Say it again for the log.”
-   - Event `frazi`, at 30 s: hail, Narn Frazi [Narn]: “Frazi wing, climbing.”
-   - On success → step 9, Pale Coin.
-9. **Pale Coin**
-   - Scene: A Centauri shuttle is drifting four kilometres off the port with its drive out, and the Frazi are circling it.
-   - Goal: board Centauri shuttle Pale Coin (`shuttle`).
-   - Panel: “Come alongside the drifting Centauri shuttle Pale Coin, slow down and board it.”
+   - Spawn `narn-rising` at (-1735, -18, 284) in Narn: 3× Narn Frazi (frazi, support, narn) — friendly; flies to (-1864, 1482, 339) at 45 m/s, on its own.
+   - Event `control`, at 3 s: camera on a place in Narn (10 s, framed shot, with 300 m around (-1614, 182, 719), seen from the direction (0, 0, -1), triumph music cue), Narn traffic control: “All vessels, this is Narn traffic control.” (also a hail in Narn, comms log only).
+   - Event `picket-goes`, at 5 s: send home `picket`.
+   - Event `again`, at 14 s: hail, Narn traffic control [Narn]: “Say it again for the log.”
+   - Event `frazi`, at 19 s: hail, Narn Frazi [Narn]: “Frazi wing, climbing.”
+   - On success → step 10, Pale Coin.
+10. **Pale Coin**
+   - Scene: A Centauri shuttle is drifting four kilometres off the port with its drive out.
+   - Goal: board Centauri shuttle Pale Coin (`shuttle`), as a rescue: no attack, no loot, and it always works.
+   - Panel: “Reach Pale Coin before the Narn Frazi fire on it. Come alongside, slow down and board it.”
    - Time limit: 150 s.
+   - Clock shown: “The Frazi fire in”, 145 s; after it, the time limit.
    - Spawn `shuttle` at (-3615, 300, 2357) in Narn: Centauri shuttle Pale Coin (cargo, freighter, centauri, starts disabled, boarding can be retried) — friendly.
-   - Hail, Pale Coin [Narn]: “Freighter! Human freighter.”
-   - Event `pale-coin-frazi`, at 15 s: hail, Pale Coin [Narn]: “One of the Frazi just went past close enough to read my name.”
-   - Event `pale-coin-case`, at 35 s: hail, Pale Coin [Narn]: “There is a case aboard.”
-   - Event `pale-coin-hatch`, at 60 s: hail, Pale Coin [Narn]: “The hatch is on the dorsal side.”
-   - On success → step 10, The registrar.
-   - On failure by the time limit, if all of `shuttle` disabled → step 10, The registrar.
-   - Otherwise on failure → step 11, The names we have.
-10. **The registrar** — by radio in flight, waits for an answer
-   - Scene: A thin Centauri in a clerk’s coat, hair half pinned up, holds a data case as if it might bite.
+   - Spawn `coin-watch` at (-3082, 332, 2097) in Narn: 3× Narn Frazi (frazi, support, narn) — friendly; circles `shuttle` once it is down, from 600 m out to 120 m over 120 s; hunts `shuttle`.
+   - Hail, Pale Coin [Narn]: “You! The human ship!”
+   - Event `coin-circled`, at 1 s: camera on `shuttle` (5 s, framed shot, together with `coin-watch`, seen from the side, with a name label, critical music cue).
+   - Event `pale-coin-case`, at 25 s: hail, Pale Coin [Narn]: “There is a case aboard.”
+   - Event `pale-coin-hatch`, at 50 s: hail, Pale Coin [Narn]: “The hatch is on the dorsal side.”
+   - Event `pale-coin-frazi`, at 80 s: hail, Pale Coin [Narn]: “One of the Frazi just went past close enough to read my name.”
+   - Event `alongside`, when a pilot is within 1000 m of `shuttle`: marker only.
+   - Event `frazi-warn`, at 115 s, unless `alongside` has fired: hail, Narn Frazi [Narn]: “Centauri shuttle, this is Frazi wing.”
+   - Event `coin-lost`, at 145 s, unless `alongside` has fired: destroy `shuttle` with a beam from `coin-watch`.
+   - Event `pale-coin-crosses`, at 138 s, if event `alongside` has fired: hail, Pale Coin [Narn] [urgent]: “You are close enough, so I am coming to you.”
+   - On success → step 11, The registrar.
+   - On failure by the time limit, if all of `shuttle` disabled → step 11, The registrar.
+   - Otherwise on failure → step 12, The names we have.
+11. **The registrar** — Narn Relief Anchorage (Narn); parting line; Registrar Vasca aboard the pilot’s ship on the way there, then face to face
+   - Scene: You are docked at the anchorage with the hatch shut.
    - Also Vir Cotto: “Captain? It’s, um. It’s Vir.”
    - Also Dar’Keth, if `secret.ch2.deserterSpared`: “The Centauri took my brother to a labour camp.”
-   - Option [◇] “Hand him and his registry to the Narn council” → step 12, The council. The registry starts finding people. Effects: `ch4.longNight` = “council”; Ha’Rin + (confidence +24); Narn standing +12; Centauri standing −5 (reason shown: “Centauri Prime heard who handed Vasca over.”)
-   - Option [◆] “Take his fee and fly him to the Centauri line” → step 13, The Centauri line. Vasca lives, as Vir asked. The registry goes to Centauri Prime with him. Effects: `ch4.longNight` = “fee”; +200 cr; Tullio Vasca +; Centauri standing +12; Narn standing −5 (reason shown: “The Narn council knows who took the registry away.”)
-11. **The names we have** — debrief at Mokafa Station (Mokafa)
+   - Option [◇] “Hand him and his registry to the Narn council” → step 13, The council. The registry starts finding people. Effects: `ch4.longNight` = “council”; Ha’Rin + (confidence +24); Narn standing +12; Centauri standing −5 (reason shown: “Centauri Prime heard who handed Vasca over.”)
+   - Option [◆] “Take his fee and fly him to the Centauri line” → step 14, The Centauri line. Vasca lives, as Vir asked. The registry goes to Centauri Prime with him. Effects: `ch4.longNight` = “fee”; +200 cr; Tullio Vasca +; Centauri standing +12; Narn standing −5 (reason shown: “The Narn council knows who took the registry away.”)
+12. **The names we have** — debrief at Mokafa Station (Mokafa)
    - Scene: Ha’Rin lays the clinic receipt on the table.
    - Option “File the clinic receipt” → ending S1 (success). The medicine reached the clinic.
-12. **The council**
+13. **The council**
    - Scene: Take Vasca and his case down to Narn.
    - Goal: dock at Narn (Narn).
    - Panel: “Land on the planet Narn, not at the anchorage in orbit. The council is meeting there.”
-   - On success → step 14, Read aloud.
-13. **The Centauri line**
+   - Radio: earlier lines leave the screen as the step begins, and no route chatter is heard.
+   - On success → step 15, Read aloud.
+14. **The Centauri line**
    - Scene: Fly Vasca to the Narn jump gate. A Centauri transport is holding just inside it for whoever got out.
-   - Goal: fly within 800 m of (-2741, 0, -944) in Narn.
+   - Goal: fly within 800 m of (-2682, 60, -374) in Narn.
    - Panel: “Fly Vasca to the marker by the Narn jumpgate, where a Centauri transport is waiting.”
-   - On success → step 15, Vasca goes home.
-14. **Read aloud** — Narn (Narn); parting line
+   - Radio: earlier lines leave the screen as the step begins, and no route chatter is heard.
+   - Spawn `line-transport` at (-2682, 60, -374) in Narn: Centauri transport (bulk-freighter, set-piece, centauri, invulnerable) — friendly.
+   - On success → step 16, Vasca goes home.
+15. **Read aloud** — Narn (Narn); parting line
    - Scene: Two council guards lead Vasca away, not roughly.
    - Option “Leave them to it” → ending S2 (success). The crate reached the clinic.
-15. **Vasca goes home** — debrief at Mokafa Station (Mokafa)
+16. **Vasca goes home** — debrief at Mokafa Station (Mokafa)
    - Scene: Vasca crosses to the Centauri transport with the case under his coat.
+   - Still there: `line-transport`.
    - Option “Turn for home” → ending S3 (success). The crate reached the clinic.
 - **Endings**
    - F1, from step 7. Epilogue: The picket took the crate. By morning the occupation had gone home and Narn was free.
-   - S1, from step 11. Paid on docking at Mokafa Station (Mokafa), or at Babylon 5 (Epsilon) if that is unavailable. Epilogue: Narn is free. The clinic got its medicine. With the registry lost aboard Pale Coin, families began putting the list together one name at a time.
-   - S2, from step 14. Paid on docking at Narn (Narn), or at Babylon 5 (Epsilon) if that is unavailable. Epilogue: Narn is free. The occupation went home in the night, and the clinic got its crate.
-   - S3, from step 15. Paid on docking at Mokafa Station (Mokafa), or at Babylon 5 (Epsilon) if that is unavailable. Epilogue: Narn is free. The occupation went home in the night, and the clinic got its crate.
+   - S1, from step 12. Paid on docking at Mokafa Station (Mokafa), or at Babylon 5 (Epsilon) if that is unavailable. Epilogue: Narn is free. The clinic got its medicine. With the registry lost aboard Pale Coin, families began putting the list together one name at a time.
+   - S2, from step 15. Paid on docking at Narn (Narn), or at Babylon 5 (Epsilon) if that is unavailable. Epilogue: Narn is free. The occupation went home in the night, and the clinic got its crate.
+   - S3, from step 16. Paid on docking at Mokafa Station (Mokafa), or at Babylon 5 (Epsilon) if that is unavailable. Epilogue: Narn is free. The occupation went home in the night, and the clinic got its crate.
 - **Rewards**
    - Success: 760 cr for each eligible pilot, plus any credits in the effects along the way.
    - Failure: no mission pay, and no other credits.
@@ -10113,7 +10428,7 @@ This appendix is generated from the mission definitions by `node tools/reports/w
 - **Requires:** 4.1 Falling Toward Apotheosis ended, as a success or a failure; year 2261.
 - **Situation:** Sheridan is taking the Army of Light to Coriana VI. Ves’Tara has one place left in his escort.
 - **Card:** Job: Join the fleet at Coriana VI and defend Sheridan’s flagship. Success: Stop the leaders of the flights sent after Sheridan. Keep the flagship above 20% hull for 150 seconds. Failure: The flagship falls to 20% hull, or a flight leader is still attacking after 200 seconds. Advice: Bring an upgraded combat ship. Tags: Armed opposition possible, Escort can be lost, Contested space, Choices with lasting consequences, Faction standing at stake and Time pressure.
-- **Speakers:** Ves’Tara (Relief convoy organiser); Tavenn (Minbari Nial); Drazi Sun-Hawk (Hard Skin); Ivanova (fleet channel); Sheridan (White Star 2); Delenn (White Star 2); Minbari Sharlin (fleet channel); Lorien (open channel); Vega traffic.
+- **Speakers:** Ves’Tara (Relief convoy organiser); Tavenn (Minbari Nial); Drazi Sun-Hawk (Hard Skin); Ivanova (fleet channel); Sheridan (White Star 2); Neris Quill; Delenn (White Star 2); Minbari Sharlin (fleet channel); Lorien (open channel); Vega traffic.
 - **Steps**
 1. **One place left** — Mokafa Station (Mokafa); parting line; shown on the offer card, where Accept gives the answer
    - Scene: Ves’Tara’s list covers both sides of a sheet of paper.
@@ -10123,6 +10438,21 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Scene: Take the gate course to Coriana VI.
    - Goal: fly within 1000 m of (1121, 3800, 429) in Coriana.
    - Panel: “Jump to Coriana VI and fly to the marked rendezvous with the fleet.”
+   - Starts when a member arrives in Coriana.
+   - Spawn `white-two` at (-466, 3800, -180) in Coriana: White Star 2 (white-star, support, elite, minbari, cannot be disabled, toughness 4, crippled at 20% hull) — friendly; held until released; anchored; hunts `shadow-fighters`.
+   - Spawn `fleet` at (-233, 4300, -91) in Coriana: 4× White Star (white-star, support, minbari, cannot be disabled) — friendly; line abreast; held until released; hunts `shadow-fighters`.
+   - Spawn `minbari` at (467, 4700, -1215) in Coriana: 2× Minbari Sharlin (sharlin, support, minbari, cannot be disabled) — friendly; line abreast; held until released; hunts `shadow-fighters`.
+   - Spawn `narn` at (-362, 4500, 1360) in Coriana: 2× Narn G’Quan (gquan, support, narn, cannot be disabled) — friendly; line abreast; held until released; hunts `shadow-fighters`.
+   - Spawn `sunhawks` at (-333, 3300, 728) in Coriana: 2× Drazi Sun-Hawk (sun-hawk, support, drazi, cannot be disabled) — friendly; line abreast; held until released; hunts `shadow-fighters`.
+   - Spawn `sunhawks` at (-633, 3300, 728) in Coriana: Drazi Sun-Hawk (sun-hawk, support, drazi, cannot be disabled) — joins the group; friendly; held until released; hunts `shadow-fighters`; only if NOT (3.3 succeeded AND `ch3.patronRoute` = “salvage” AND (`ch3.neshara` = 1 OR `ch3.neshara` = 2 OR `ch3.neshara` = 3 OR `ch3.neshara` = 4)).
+   - Spawn `hard-skin` at (-633, 3300, 728) in Coriana: Drazi Sun-Hawk (Hard Skin) (sun-hawk, support, drazi, cannot be disabled) — friendly; held until released; defends `white-two` against fighters only; only if 3.3 succeeded AND `ch3.patronRoute` = “salvage” AND (`ch3.neshara` = 1 OR `ch3.neshara` = 2 OR `ch3.neshara` = 3 OR `ch3.neshara` = 4).
+   - Spawn `nials` at (158, 3400, -690) in Coriana: 2× Minbari Nial (nial, support, minbari, cannot be disabled) — friendly; line abreast; held until released; hunts `shadow-fighters`.
+   - Spawn `nials` at (8, 3400, -690) in Coriana: Minbari Nial (nial, support, minbari, cannot be disabled) — joins the group; friendly; held until released; hunts `shadow-fighters`; only if NOT (3.3 succeeded AND `ch3.patronRoute` = “rescue” AND (`ch3.neshara` = 1 OR `ch3.neshara` = 2 OR `ch3.neshara` = 3 OR `ch3.neshara` = 4)).
+   - Spawn `tavenn` at (8, 3400, -690) in Coriana: Nial (Tavenn) (nial, support, minbari, cannot be disabled) — friendly; held until released; defends `white-two` against fighters only; only if 3.3 succeeded AND `ch3.patronRoute` = “rescue” AND (`ch3.neshara` = 1 OR `ch3.neshara` = 2 OR `ch3.neshara` = 3 OR `ch3.neshara` = 4).
+   - Spawn `frazi` at (-552, 3950, 322) in Coriana: 2× Narn Frazi (frazi, support, narn, cannot be disabled) — friendly; line abreast; held until released; hunts `shadow-fighters`.
+   - Spawn `drazi` at (-71, 2800, 1578) in Coriana: Drazi Sun-Hawk (sun-hawk, support, drazi, cannot be disabled) — friendly; held until released; hunts `shadow-fighters`.
+   - Spawn `interceptor` at (1005, 2600, -1222) in Coriana: Minbari Sharlin (sharlin, support, minbari, cannot be disabled) — friendly; held until released; hunts `shadow-fighters`.
+   - Spawn `taren-tug` at (-305, 4000, -600) in Coriana: Ta’Ren’s tug escort (frazi, support, narn, cannot be disabled) — friendly; held until released; defends `white-two`; only if `ch2.reliefSurvived`.
    - On success, if the pilot holds the Vorlon compact → step 4, The Vorlon flank.
    - On success, if the pilot holds the Shadow compact → step 5, The Shadow flank.
    - Otherwise on success → step 3, The open slot.
@@ -10140,21 +10470,21 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Option [◇] “Stay with Ivanova’s close escort” → step 6, Join White Star 2. You start beside White Star 2, close to the ship you must protect. Effects: `ch4.coriana` = “close”; `ch4.patronAnswer` = “defied”; Susan Ivanova +; Minbari standing +8.
 6. **Join White Star 2**
    - Scene: Join White Star 2 at the marked position.
-   - Goal: fly within 650 m of (-746, 3950, -288) in Coriana.
+   - Goal: fly within 650 m of (-93, 3950, -37) in Coriana.
    - Panel: “Fly to the marker beside White Star 2. Hold fire until Sheridan gives the order.”
    - Hail, Tavenn [Coriana; if 3.3 succeeded AND `ch3.patronRoute` = “rescue” AND (`ch3.neshara` = 1 OR `ch3.neshara` = 2 OR `ch3.neshara` = 3 OR `ch3.neshara` = 4)]: “I am Tavenn. I was in one of Neshara’s boats.”
    - Hail, Drazi Sun-Hawk [Coriana; if 3.3 succeeded AND `ch3.patronRoute` = “salvage” AND (`ch3.neshara` = 1 OR `ch3.neshara` = 2 OR `ch3.neshara` = 3 OR `ch3.neshara` = 4)]: “You scanned a piece of a Shadow ship for us at Sector 83.”
    - On success → step 9, Between two fires.
 7. **Form up on the Shadow flank**
    - Scene: Take your place on the Shadow side, two kilometres from White Star 2.
-   - Goal: fly within 650 m of (-1535, 3950, 1766) in Coriana.
+   - Goal: fly within 650 m of (-882, 3950, 2017) in Coriana.
    - Panel: “Fly to the marker two kilometres from White Star 2, on the Shadow side. Hold fire.”
    - Hail, Tavenn, as in step 6.
    - Hail, Drazi Sun-Hawk, as in step 6.
    - On success → step 9, Between two fires.
 8. **Form up on the Vorlon flank**
    - Scene: Take your place on the Vorlon side, two kilometres from White Star 2.
-   - Goal: fly within 650 m of (43, 3950, -2342) in Coriana.
+   - Goal: fly within 650 m of (696, 3950, -2091) in Coriana.
    - Panel: “Fly to the marker two kilometres from White Star 2, on the Vorlon side. Hold fire.”
    - Hail, Tavenn, as in step 6.
    - Hail, Drazi Sun-Hawk, as in step 6.
@@ -10164,20 +10494,6 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Goal: wait 12 s, and until event `second-blast` has fired OR event `second-blast-fallback` has fired.
    - Panel: “Hold your place in the fleet and hold your fire.”
    - Music: tension.
-   - Spawn `white-two` at (-466, 3800, -180) in Coriana: White Star 2 (white-star, support, elite, minbari, cannot be disabled, toughness 4, crippled at 20% hull) — friendly; held until released; anchored; hunts `shadow-fighters`.
-   - Spawn `fleet` at (-233, 4300, -91) in Coriana: 4× White Star (white-star, support, minbari, cannot be disabled) — friendly; line abreast; held until released; hunts `shadow-fighters`.
-   - Spawn `minbari` at (467, 4700, -1215) in Coriana: 2× Minbari Sharlin (sharlin, support, minbari, cannot be disabled) — friendly; line abreast; held until released; hunts `shadow-fighters`.
-   - Spawn `narn` at (-362, 4500, 1360) in Coriana: 2× Narn G’Quan (gquan, support, narn, cannot be disabled) — friendly; line abreast; held until released; hunts `shadow-fighters`.
-   - Spawn `sunhawks` at (-333, 3300, 728) in Coriana: 2× Drazi Sun-Hawk (sun-hawk, support, drazi, cannot be disabled) — friendly; line abreast; held until released; hunts `shadow-fighters`.
-   - Spawn `sunhawks` at (-633, 3300, 728) in Coriana: Drazi Sun-Hawk (sun-hawk, support, drazi, cannot be disabled) — joins the group; friendly; held until released; hunts `shadow-fighters`; only if NOT (3.3 succeeded AND `ch3.patronRoute` = “salvage” AND (`ch3.neshara` = 1 OR `ch3.neshara` = 2 OR `ch3.neshara` = 3 OR `ch3.neshara` = 4)).
-   - Spawn `hard-skin` at (-633, 3300, 728) in Coriana: Drazi Sun-Hawk (Hard Skin) (sun-hawk, support, drazi, cannot be disabled) — friendly; held until released; defends `white-two` against fighters only; only if 3.3 succeeded AND `ch3.patronRoute` = “salvage” AND (`ch3.neshara` = 1 OR `ch3.neshara` = 2 OR `ch3.neshara` = 3 OR `ch3.neshara` = 4).
-   - Spawn `nials` at (158, 3400, -690) in Coriana: 2× Minbari Nial (nial, support, minbari, cannot be disabled) — friendly; line abreast; held until released; hunts `shadow-fighters`.
-   - Spawn `nials` at (8, 3400, -690) in Coriana: Minbari Nial (nial, support, minbari, cannot be disabled) — joins the group; friendly; held until released; hunts `shadow-fighters`; only if NOT (3.3 succeeded AND `ch3.patronRoute` = “rescue” AND (`ch3.neshara` = 1 OR `ch3.neshara` = 2 OR `ch3.neshara` = 3 OR `ch3.neshara` = 4)).
-   - Spawn `tavenn` at (8, 3400, -690) in Coriana: Nial (Tavenn) (nial, support, minbari, cannot be disabled) — friendly; held until released; defends `white-two` against fighters only; only if 3.3 succeeded AND `ch3.patronRoute` = “rescue” AND (`ch3.neshara` = 1 OR `ch3.neshara` = 2 OR `ch3.neshara` = 3 OR `ch3.neshara` = 4).
-   - Spawn `frazi` at (-552, 3950, 322) in Coriana: 2× Narn Frazi (frazi, support, narn, cannot be disabled) — friendly; line abreast; held until released; hunts `shadow-fighters`.
-   - Spawn `drazi` at (-71, 2800, 1578) in Coriana: Drazi Sun-Hawk (sun-hawk, support, drazi, cannot be disabled) — friendly; held until released; hunts `shadow-fighters`.
-   - Spawn `interceptor` at (1005, 2600, -1222) in Coriana: Minbari Sharlin (sharlin, support, minbari, cannot be disabled) — friendly; held until released; hunts `shadow-fighters`.
-   - Spawn `taren-tug` at (-305, 4000, -600) in Coriana: Ta’Ren’s tug escort (frazi, support, narn, cannot be disabled) — friendly; held until released; defends `white-two`; only if `ch2.reliefSurvived`.
    - Spawn `shadow-killer` at (-9113, 4600, 12567) in Coriana: Shadow Death Cloud (shadow-planet-killer, set-piece, shadow, invulnerable, cannot be disabled) — friendly; arrives by its own jump point; held until released.
    - Spawn `vorlon-killer` at (1646, 4600, -15438) in Coriana: Vorlon planet-killer (vorlon-planet-killer, set-piece, vorlon, invulnerable, cannot be disabled) — friendly; arrives by its own jump point; held until released.
    - Spawn `shadow-fleet` at (-5620, 3800, 2500) in Coriana: 5× Shadow battlecrab (shadow-vessel, shadow, cannot be disabled) — hostile; line abreast; arrives by its own jump point; held until released; friendly until then.
@@ -10193,8 +10509,10 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - On entry: order `shadow-fleet`, `shadow-fighters`, `shadow-strike` and `shadow-lead` to attack only `vorlon-fleet`, `vorlon-fighters`, `vorlon-vanguard` or `vorlon-strike`.
    - On entry: order `vorlon-fleet`, `vorlon-fighters`, `vorlon-vanguard`, `vorlon-strike` and `vorlon-lead` to attack only `shadow-fleet`, `shadow-fighters` or `shadow-strike`.
    - On entry: move `shadow-vanguard` to (-3754, 3800, 1128) at 250 m/s; move `white-two` to (-2473, 3800, -951) at 160 m/s; move `fleet` to (-2707, 4300, -1041) at 180 m/s; move `minbari` to (-2090, 4700, -2090) at 150 m/s; move `narn` to (-2857, 4500, 187) at 150 m/s; move `sunhawks` to (-2656, 3300, -57) at 180 m/s; move `frazi` to (-3051, 4000, -423) at 180 m/s; move `nials` to (-2549, 3400, -1730) at 180 m/s.
-   - Event `arrival`, at 1 s: hail, Ivanova [Coriana]: “All wings, hold fire.”; camera on `shadow-killer` (4 s, critical music cue).
-   - Event `mines`, at 7 s: hail, Sheridan [Coriana]: “See those asteroids?”
+   - Event `arrival`, at 4 s: hail, Ivanova [Coriana]: “All wings, hold fire.”; camera on `shadow-killer` (4 s, framed shot, seen from the direction (-1, 0, 1), critical music cue).
+   - Event `mines`, at 8 s: hail, Sheridan [Coriana]: “See those asteroids?”
+   - Event `rocks-in-view`, from 6 s, when `shadow-vanguard` is within 3900 m of `white-two`, unless `fallback` has fired: camera on `shadow-vanguard` (8 s, framed shot, with 1700 m around (-3897, 3800, 1501), seen from the direction (0, 1, -1), critical music cue).
+   - Event `rocks-in-view-late`, at 28 s, unless `rocks-in-view` has fired: camera on `shadow-vanguard` (8 s, framed shot, with 1700 m around (-3897, 3800, 1501), seen from the direction (0, 1, -1), critical music cue).
    - Event `detonate`, from 8 s, when `shadow-vanguard` is within 3000 m of `white-two`, unless `fallback` has fired: 1 rock at (-4023, 3650, 1828) explodes: 10000 damage to `shadow-vanguard` within 850 m; hail, Sheridan [Coriana]: “They’re over the first rock.”
    - Event `fallback`, at 30 s, unless `detonate` has fired: 1 rock at (-4023, 3650, 1828) explodes: 10000 damage to `shadow-vanguard` within 850 m; hail, Sheridan [Coriana]: “Set off the first charge.”
    - Event `second-blast`, 4 s after `detonate`: 1 rock at (-3772, 3950, 1174) explodes: 10000 damage to `shadow-vanguard` within 1050 m.
@@ -10202,7 +10520,7 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - On success → step 10, Defend White Star 2.
 10. **Defend White Star 2**
    - Scene: Two flights have broken through for Sheridan, one Shadow and one Vorlon.
-   - Goal: all of these: (1) destroy or disable Shadow flight leader (`shadow-lead`); (2) destroy or disable Vorlon flight leader (`vorlon-lead`); (3) wait 150 s.
+   - Goal: all of these: (1) destroy or disable Shadow flight leader (`shadow-lead`); (2) destroy or disable Vorlon flight leader (`vorlon-lead`); (3) wait 150 s (“Keep White Star 2 flying”).
    - Panel: “Stop both flight leaders within 200 seconds. Keep White Star 2 alive for 150 seconds.”
    - Alert: Only your wing has a shot at the flight leaders. Destroy both within 200 seconds. Hold at least 20% allied strength for a 200 cr bonus.
    - Time limit, shown as “Stop the leaders in”: 200 s.
@@ -10215,12 +10533,15 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - On entry: order `shadow-lead`, `vorlon-lead`, `shadow-strike` and `vorlon-strike` onto `white-two`.
    - On entry: order `shadow-fleet`, `shadow-fighters` and `shadow-vanguard` to attack only `fleet`, `minbari`, `narn`, `sunhawks`, `nials`, `frazi`, `tavenn`, `hard-skin`, `vorlon-fleet`, `vorlon-fighters`, `vorlon-vanguard` or `vorlon-strike`.
    - On entry: order `vorlon-fleet`, `vorlon-fighters` and `vorlon-vanguard` to attack only `fleet`, `minbari`, `narn`, `sunhawks`, `nials`, `frazi`, `tavenn`, `hard-skin`, `shadow-fleet`, `shadow-fighters`, `shadow-vanguard` or `shadow-strike`.
-   - On entry: order `white-two`, `fleet` and `frazi` to attack only `shadow-strike`, `vorlon-strike`, `shadow-fighters` or `vorlon-fighters`.
+   - On entry: order `fleet` and `frazi` to attack only `shadow-strike`, `vorlon-strike`, `shadow-fighters` or `vorlon-fighters`.
+   - On entry: order `white-two` to attack only `shadow-strike`, `vorlon-strike`, `shadow-fighters`, `vorlon-fighters`, `shadow-lead` or `vorlon-lead`.
    - On entry: order `minbari`, `narn`, `sunhawks` and `nials` to attack only `shadow-fleet`, `shadow-fighters`, `shadow-vanguard`, `shadow-strike`, `vorlon-fleet`, `vorlon-fighters`, `vorlon-vanguard` or `vorlon-strike`.
    - On entry: `ch4.screenOutcome` = “absent”.
    - Event `turn`, at once: hail, Ivanova [Coriana]: “Now we have their attention.”
    - Event `one-leader`, when all of `shadow-lead` are destroyed or disabled, if NOT all of `vorlon-lead` destroyed or disabled: hail, Ivanova [Coriana]: “Shadow leader’s gone.”
    - Event `other-leader`, when all of `vorlon-lead` are destroyed or disabled, if NOT all of `shadow-lead` destroyed or disabled: hail, Ivanova [Coriana]: “That’s the Vorlon leader.”
+   - Event `vorlon-leader-falls`, when all of `vorlon-lead` are destroyed or disabled, if `ch4.coriana` = “vorlonFlank”: marker only.
+   - Event `quill-flank`, 6 s after `vorlon-leader-falls`: hail, Neris Quill [Coriana]: “You were asked to stop the Shadows, Captain.”
    - Event `defend`, at 32 s: hail, Sheridan [Coriana]: “Keep that screen tight.”
    - Event `cover-me`, from 5 s, when at least 1 of `shadow-fleet`, `shadow-fighters`, `shadow-vanguard`, `shadow-strike`, `vorlon-fleet`, `vorlon-fighters`, `vorlon-vanguard`, `vorlon-strike`, `shadow-lead` and `vorlon-lead` are attacking `white-two` from within 3000 m, if `white-two` has taken damage: hail, Sheridan [Coriana] [urgent]: “Captain, I’ve got company on my six.”
    - Event `shadow-fighters`, from 20 s, when at most 1 of `shadow-fleet`, `shadow-fighters`, `shadow-vanguard`, `shadow-strike`, `vorlon-fleet`, `vorlon-fighters`, `vorlon-vanguard`, `vorlon-strike`, `shadow-lead` and `vorlon-lead` are attacking `white-two` from within 3000 m, unless `vorlon-fighters` has fired: order `shadow-fighters` to attack only `white-two`.
@@ -10228,6 +10549,9 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Event `warn`, at 55 s: hail, Ivanova [Coriana]: “Ninety-five seconds.”
    - Event `half`, at 75 s: hail, Delenn [Coriana]: “There are other races as old as the Vorlons, Captain.”
    - Event `last-minute`, at 90 s: hail, Ivanova [Coriana]: “One minute. Check your six.”
+   - Event `transports-turn`, at 110 s, if NOT (all of `shadow-lead` destroyed or disabled OR all of `vorlon-lead` destroyed or disabled): order `vorlon-vanguard` to attack only `white-two`; hail, Ivanova [Coriana]: “Three Vorlon transports just turned on White Star Two.”
+   - Event `transports-back-shadow-lead`, when all of `shadow-lead` are destroyed or disabled, if event `transports-turn` has fired: order `vorlon-vanguard` to attack only `fleet`, `minbari`, `narn`, `sunhawks`, `nials`, `frazi`, `tavenn`, `hard-skin`, `shadow-fleet`, `shadow-fighters`, `shadow-vanguard` or `shadow-strike`.
+   - Event `transports-back-vorlon-lead`, when all of `vorlon-lead` are destroyed or disabled, if event `transports-turn` has fired: order `vorlon-vanguard` to attack only `fleet`, `minbari`, `narn`, `sunhawks`, `nials`, `frazi`, `tavenn`, `hard-skin`, `shadow-fleet`, `shadow-fighters`, `shadow-vanguard` or `shadow-strike`.
    - Event `last-pass`, at 122 s: hail, Sheridan [Coriana]: “Just a little longer.”
    - Event `ten`, at 140 s, if all of `shadow-lead` destroyed or disabled AND all of `vorlon-lead` destroyed or disabled: hail, Ivanova [Coriana]: “Ten seconds. All wings, close up!”
    - Event `overtime`, at 150 s, if NOT (all of `shadow-lead` destroyed or disabled AND all of `vorlon-lead` destroyed or disabled): hail, Ivanova [Coriana]: “Sheridan can’t talk with a flight leader on his tail.”
@@ -10238,38 +10562,42 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - On failure → step 11, Both of you.
 11. **Both of you**
    - Scene: The fleets break off. Sheridan and Delenn open a channel to both sides.
-   - Goal: wait 110 s, and until `shadow-fleet`, `shadow-fighters`, `shadow-vanguard`, `shadow-strike`, `vorlon-fleet`, `vorlon-fighters`, `vorlon-vanguard`, `vorlon-strike`, `shadow-lead`, `vorlon-lead`, `shadow-killer` and `vorlon-killer` are each gone.
-   - Panel: “Stay with the fleet while Sheridan and Delenn talk to both sides.”
-   - Optional goal “Clear the way for the Drazi ship”, within 52 s: destroy Shadow fighter (`shadow-holdouts`).
+   - Goal: be within 600 m of (-2010, 3900, -1041) in Coriana; nothing depends on it, the step ends when `shadow-fleet`, `shadow-fighters`, `shadow-vanguard`, `shadow-strike`, `shadow-lead`, `shadow-killer`, `vorlon-fleet`, `vorlon-fighters`, `vorlon-vanguard`, `vorlon-strike`, `vorlon-lead` and `vorlon-killer` are each gone; the panel says “Stand by with White Star 2”, and “Stand by” once the instruction has changed, marked “Beside White Star 2”.
+   - Panel: “Stay at the marker beside White Star 2 while Sheridan and Delenn talk to both sides.”
+   - Optional goal “Clear the way for the Drazi ship”, within 52 s: destroy Shadow fighter (`shadow-holdouts`). Shown once event `holdouts-loose` has fired.
    - No retry.
    - Music: critical.
    - Spawn `shadow-holdouts` at (-4012, 4300, 2635) in Coriana: 2× Shadow fighter (shadow-fighter, green, shadow, cannot be disabled, only pilots and allies ordered onto it can hurt it) — hostile; held until released; friendly until then; hunts `drazi`.
    - On entry: cease fire: `white-two`, `fleet`, `minbari`, `narn`, `sunhawks`, `nials`, `frazi`, `taren-tug`, `tavenn`, `hard-skin`, `drazi` and `interceptor`.
-   - On entry: cease fire: `shadow-fleet`, `shadow-fighters`, `shadow-vanguard`, `shadow-strike`, `vorlon-fleet`, `vorlon-fighters`, `vorlon-vanguard`, `vorlon-strike`, `shadow-lead`, `vorlon-lead`, `shadow-killer` and `vorlon-killer`.
+   - On entry: cease fire: `shadow-fleet`, `shadow-fighters`, `shadow-vanguard`, `shadow-strike`, `shadow-lead`, `shadow-killer`, `vorlon-fleet`, `vorlon-fighters`, `vorlon-vanguard`, `vorlon-strike`, `vorlon-lead` and `vorlon-killer`.
    - Event `rescue`, at once, if all of `white-two` destroyed or disabled: `ch4.screenOutcome` = “relieved”; hail, Ivanova [Coriana]: “White Star Two’s disabled.”
    - Event `leader-left`, at once, if `ch4.screenOutcome` = “absent” AND NOT all of `white-two` destroyed or disabled: hail, Ivanova [Coriana]: “Time’s up, Civilian, and there’s still a flight leader on Sheridan.”
-   - Event `killer-charge`, at 3 s: on-screen charge clock of 5 s on `vorlon-killer`; camera on `vorlon-killer` (5 s, critical music cue), Ivanova: “The Vorlon planet-killer’s charging.” (also a hail in Coriana, comms log only).
+   - Event `killer-charge`, at 3 s, if `ch4.screenOutcome` = “held”: on-screen charge clock of 5 s on `vorlon-killer`; camera on `vorlon-killer` (5 s, framed shot, seen from the direction (1, 0, -1), critical music cue), Ivanova: “Cease fire, all wings.” (also a hail in Coriana, comms log only).
+   - Event `killer-charge-quiet`, at 3 s, if NOT `ch4.screenOutcome` = “held”: on-screen charge clock of 5 s on `vorlon-killer`; hail, Ivanova [Coriana]: “Cease fire, all wings.”
    - Event `killer-strike`, at 8 s: scripted ancient beam from (3021, 7600, -23479) destroys one ship of `vorlon-killer` in 2 s of windup and 2 s; camera on `vorlon-killer` (12 s, impact shot, critical music cue), Sheridan: “Look, where the stars are bending!” (also a hail in Coriana, comms log only).
    - Event `death-cloud-warning`, at 21 s: release `shadow-holdouts`; hail, Ivanova [Coriana]: “The Shadows’ planet-killer, the Death Cloud, has a missile lock on White Star Two.”
    - Event `holdouts-turn`, at 21 s, if all of `drazi` destroyed or disabled AND NOT all of `sunhawks` destroyed or disabled: order `shadow-holdouts` to attack only `sunhawks`.
-   - Event `drazi-volunteer`, at 25 s, if NOT (all of `drazi` destroyed or disabled AND all of `sunhawks` destroyed or disabled): hail, Drazi Sun-Hawk [Coriana]: “White Star, keep your course.”
+   - Event `drazi-volunteer`, at 25 s, if NOT (all of `drazi` destroyed or disabled AND all of `sunhawks` destroyed or disabled): hail, Drazi Sun-Hawk [Coriana] [said by `drazi`, ends if they are destroyed]: “White Star, keep your course.”
    - Event `holdouts-loose`, at 29 s, if NOT ((all of `drazi` destroyed or disabled AND all of `sunhawks` destroyed or disabled) OR all of `shadow-holdouts` destroyed or disabled): hail, Ivanova [Coriana]: “Two of them don’t care for the cease-fire.”
-   - Event `road-clear`, from 29 s, when all of `shadow-holdouts` are destroyed or disabled, if NOT (all of `drazi` destroyed or disabled AND all of `sunhawks` destroyed or disabled), unless `road-burning` has fired: `ch4.sunhawkCleared` = true; hail, Drazi Sun-Hawk [Coriana]: “The fighters are gone.”
+   - Event `road-clear`, from 29 s, when all of `shadow-holdouts` are destroyed or disabled, if NOT (all of `drazi` destroyed or disabled AND all of `sunhawks` destroyed or disabled), unless `road-burning` has fired: `ch4.sunhawkCleared` = true; hail, Drazi Sun-Hawk [Coriana] [said by `drazi`, ends if they are destroyed]: “The fighters are gone.”
    - Event `taking-sides`, at 36 s: hail, Sheridan [Coriana]: “Vorlons, Shadows, listen to me.”
    - Event `neither`, at 44 s: hail, Delenn [Coriana]: “One of you demands that we obey.”
-   - Event `road-burning`, at 52 s, if NOT (all of `drazi` destroyed or disabled AND all of `sunhawks` destroyed or disabled), unless `road-clear` has fired: hail, Drazi Sun-Hawk [Coriana]: “Our engine is burning.”
+   - Event `road-burning`, at 52 s, if (`drazi` has taken damage AND NOT all of `drazi` destroyed or disabled) OR (all of `drazi` destroyed or disabled AND `sunhawks` has taken damage AND NOT all of `sunhawks` destroyed or disabled), unless `road-clear` has fired: hail, Drazi Sun-Hawk [Coriana] [said by `drazi`, ends if they are destroyed]: “Our engine is burning.”
    - Event `death-cloud`, at 54 s, if NOT all of `drazi` destroyed or disabled: scripted missile from `shadow-killer` destroys one ship of `drazi` in 4 s; until then the victim flies at `white-two`; camera on `drazi` (12 s, impact shot, critical music cue), Ivanova: “Missile away! The Drazi crew are putting their ship in front of it.” (also a hail in Coriana, comms log only).
    - Event `death-cloud-reserve`, at 54 s, if all of `drazi` destroyed or disabled AND NOT all of `sunhawks` destroyed or disabled, unless `death-cloud` has fired: scripted missile from `shadow-killer` destroys one ship of `sunhawks` in 4 s; until then the victim flies at `white-two`; camera on `sunhawks` (12 s, impact shot, critical music cue), Ivanova: “Missile away! The Drazi crew are putting their ship in front of it.” (also a hail in Coriana, comms log only).
    - Event `holdouts-spent`, at 54 s: cease fire: `shadow-holdouts`.
    - Event `holdouts-caught`, at 58 s, if NOT all of `shadow-holdouts` destroyed or disabled: destroy `shadow-holdouts`.
-   - Event `minbari-volunteer`, at 67 s, if NOT (all of `interceptor` destroyed or disabled AND all of `minbari` destroyed or disabled): hail, Minbari Sharlin [Coriana]: “The Cloud prepares another launch.”
+   - Event `minbari-volunteer`, at 67 s, if NOT (all of `interceptor` destroyed or disabled AND all of `minbari` destroyed or disabled): hail, Minbari Sharlin [Coriana] [said by `interceptor`, ends if they are destroyed]: “The Cloud prepares another launch.”
    - Event `second-missile`, at 72 s, if NOT all of `interceptor` destroyed or disabled: scripted missile from `shadow-killer` destroys one ship of `interceptor` in 4 s; until then the victim flies at `white-two`; camera on `interceptor` (12 s, impact shot, critical music cue), Ivanova: “Second missile. The Minbari cruiser is crossing the line.” (also a hail in Coriana, comms log only).
    - Event `second-missile-reserve`, at 72 s, if all of `interceptor` destroyed or disabled AND NOT all of `minbari` destroyed or disabled, unless `second-missile` has fired: scripted missile from `shadow-killer` destroys one ship of `minbari` in 4 s; until then the victim flies at `white-two`; camera on `minbari` (12 s, impact shot, critical music cue), Ivanova: “Second missile. The Minbari cruiser is crossing the line.” (also a hail in Coriana, comms log only).
    - Event `witness`, at 85 s: hail, Delenn [Coriana]: “The Drazi. The Minbari.”
    - Event `questions`, at 91 s: hail, Sheridan [Coriana]: “The Vorlons keep asking us who we are.”
-   - Event `sheridan-pivot`, at 97 s: hail, Sheridan [Coriana]: a series line; camera on `white-two` (5 s, critical music cue).
+   - Event `sheridan-pivot`, at 97 s: hail, Sheridan [Coriana]: a series line; camera on `white-two` (5 s, framed shot, seen from the direction (0, 0, -1), critical music cue).
    - Event `lorien`, at 103 s: hail, Lorien [Coriana]: “You are afraid to leave, because you think that you must go alone.”
-   - Event `ancients-leave`, at 110 s: jump out `shadow-fleet`, `shadow-fighters`, `shadow-vanguard`, `shadow-strike`, `vorlon-fleet`, `vorlon-fighters`, `vorlon-vanguard`, `vorlon-strike`, `shadow-lead`, `vorlon-lead`, `shadow-killer` and `vorlon-killer`; camera on `shadow-killer` (6 s, triumph music cue).
+   - Event `shadows-seen`, at 110 s: camera on `shadow-killer` (6.5 s, framed shot, seen from the direction (0, 1, -1), with a name label, triumph music cue).
+   - Event `shadows-leave`, at 111.5 s: jump out `shadow-fleet`, `shadow-fighters`, `shadow-vanguard`, `shadow-strike`, `shadow-lead` and `shadow-killer`.
+   - Event `vorlons-seen`, at 116.5 s: camera on `vorlon-killer` (7 s, framed shot, seen from the direction (0, 1, -1), with a name label).
+   - Event `ancients-leave`, at 118 s: jump out `vorlon-fleet`, `vorlon-fighters`, `vorlon-vanguard`, `vorlon-strike`, `vorlon-lead` and `vorlon-killer`.
    - On success, if `ch4.screenOutcome` = “held” → step 13, The empty sky.
    - Otherwise on success → step 12, Relieved of duty.
 12. **Relieved of duty** — debrief at Mokafa Station (Mokafa)
@@ -10296,9 +10624,10 @@ This appendix is generated from the mission definitions by `node tools/reports/w
 - **Rewards**
    - Success: 900 cr for each eligible pilot, plus any credits in the effects along the way.
    - Failure: no mission pay, but these credits are still paid if they were earned first: +200 cr from step 10 (branch); +200 cr from step 4, “Cover the Vorlon flank for Quill”; +200 cr from step 5, “Cover the Shadow flank for Sorel”; +100 cr from step 3, “Sell the Drazi my combat footage”.
+   - Nothing random comes after the pilot on the way home once the work is done.
    - Gear on success, only if `ch4.patronAnswer` = “obeyed”: one item of the Equipment family (Regular 0%, Rare 0%, Unique 100%); with the Vorlon compact it is always Harmonic crystal core (`crystalReactor`); with the Shadow compact it is always Veil phase drive (`phaseDrive`).
    - Prize list on success, when the condition above does not hold (from Ves’Tara): one entry drawn for each pilot, 30% Rare House twin fusion core (`houseReactor`), 20% Rare Regime boarding squad (`regimeMarines`), 25% Unique Mothwing Crown (`gimbalJets`), 25% Rare House transit drive (`houseDrive`); 270 cr when nothing on it is left for the pilot.
-- **Flags read later:** `ch4.coriana` by Sleeping in Light; `ch4.patronAnswer` by 5.5; `canon.narnFreed` by The Long Night; `canon.ancientsDeparted` by Who are you?, A message for you, What do you want?, Quiet Cargo, The Long Watch, 4.1 and The Long Night.
+- **Flags read later:** `ch4.coriana` by Sleeping in Light; `ch4.patronAnswer` by 5.5; `canon.narnFreed` by The Long Night; `canon.ancientsDeparted` by Who are you?, A message for you, What do you want?, Quiet Cargo, The Long Watch, 4.1 and The Long Night; `canon.zagrosBlockadeLifted` by Cargo for the Front: preserved food for Zagros.
 
 ### 4.3 · No Surrender, No Retreat (`side-proxima`)
 - **Kind:** campaign mission, chapter 4. Run key `campaign`. Passing navies stay out of its fights.
@@ -10307,7 +10636,7 @@ This appendix is generated from the mission definitions by `node tools/reports/w
 - **Requires:** 4.2 Into the Fire ended, as a success or a failure; year 2261.
 - **Situation:** Clark has shut off food and water to Proxima III. Sheridan is taking the White Stars in, and Ivanova wants you on the rear screen.
 - **Card:** Job: Fly rear screen with Alpha Wing, then escort the rescue cutter at Proxima. Success: The cutter makes a pickup and clears the fight. Dock at Proxima. Failure: The rear screen isn’t clear in time, the cutter is lost, or nobody is recovered. Advice: Combat-capable ship recommended. Tags: Armed opposition possible, Contested space, Choices with lasting consequences and Faction standing at stake.
-- **Speakers:** Susan Ivanova (Babylon 5 executive officer); Narn (open band); Sheridan (fleet channel); Alpha 7; Proxima fleet relay; Mercy Bell; Heracles bridge; Lt. Cmdr. Okafor; Ivanova (Voice of the Resistance); Proxima dock; Tamsin Roke (by message).
+- **Speakers:** Susan Ivanova (Babylon 5 executive officer); Ivanova (Babylon 5 command); Narn (open band); Sheridan (fleet channel); Alpha 7; Proxima fleet relay; Mercy Bell; Heracles bridge; Lt. Cmdr. Okafor; Proxima dock; Tamsin Roke (by message).
 - **Steps**
 1. **The blockade of Proxima** — Babylon 5 (Epsilon); parting line; shown on the offer card, where Accept gives the answer
    - Scene: President Clark’s censors decide what Earth hears, so Babylon 5 has begun its own news broadcast, the Voice of the Resistance.
@@ -10321,46 +10650,52 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Starts when a member arrives in Proxima.
    - Time limit, shown as “Cutter can wait”: 220 s, counted from a member’s arrival in the goal’s system. If it runs out: The rescue cutter couldn’t wait any longer for you to clear the rear screen.
    - Spawn `whitestars` at (-544, 345, 2752) in Proxima: 2× White Star (white-star, set-piece, minbari, invulnerable) — friendly; line abreast; arrives by its own jump point; held until released; hunts `heracles`.
-   - Spawn `heracles` at (-32, 280, 1311) in Proxima: EAS Heracles (omega, set-piece, earth, invulnerable, a part shot out works again after 45 s) — hostile; held until released; awake at once; hunts `whitestars`.
+   - Spawn `heracles` at (-32, 280, 1311) in Proxima: EAS Heracles (omega, set-piece, earth, invulnerable, a part shot out works again after 45 s) — hostile; held until released; awake at once; anchored; hunts `whitestars`.
    - Spawn `pollux` at (369, 450, -1094) in Proxima: EAS Pollux (omega, set-piece, earth, invulnerable, a part shot out works again after 45 s) — hostile; held until released; awake at once; anchored; hunts `whitestars`.
    - Spawn `nemesis` at (913, 150, -1654) in Proxima: EAS Nemesis (omega, set-piece, earth, invulnerable, a part shot out works again after 45 s) — hostile; held until released; awake at once; hunts `whitestars`.
    - Spawn `vesta` at (694, 450, 1999) in Proxima: EAS Vesta (omega, set-piece, earth, invulnerable, a part shot out works again after 45 s) — hostile; held until released; awake at once; hunts `whitestars`.
    - Spawn `juno` at (1255, 640, 834) in Proxima: EAS Juno (omega, set-piece, earth, invulnerable) — friendly; held until released.
    - Spawn `furies` at (1899, 160, 2084) in Proxima: EAS Furies (omega, set-piece, earth, invulnerable) — friendly; held until released.
+   - Hail, Ivanova [Epsilon]: “Go, Civilian. Alpha would appreciate some company that shoots back.”
    - Hail, Narn [Vega]: “This is Narn, on every band.”
    - Event `flank-arrival`, at 5 s: spawn `whitestars-flank` at (455, 420, -2863) in Proxima: 2× White Star (white-star, set-piece, minbari, invulnerable) — friendly; line abreast; arrives by its own jump point; held until released; hunts `pollux`.
    - Event `stand-down-hail`, at 11 s: hail, Sheridan [Proxima]: “Earthforce destroyers, clear the Proxima lane.”
    - Event `heracles-opens-fire`, at 17 s: release `heracles`; hail, Alpha 7 [Proxima]: “Heracles is firing. I have contacts warming up in her bays.”
-   - Event `fleet-returns-fire`, at 19 s: release `whitestars`, `whitestars-flank`, `pollux`, `nemesis` and `vesta`; order `nemesis` onto `whitestars-flank`; spawn `loyal` at (-354, 190, 1214) in Proxima: 2× Clark-loyal Starfury (starfury, green, earth) — hostile; launched from `heracles`; line abreast; spawn `alpha` at (-1510, 120, 159) in Proxima: Alpha 7 (starfury, set-piece, earth, invulnerable) — friendly; hunts `loyal`; hail, Sheridan [Proxima]: “Return fire. Alpha, keep the rear clear.”
+   - Event `fleet-returns-fire`, at 19 s: release `whitestars`, `whitestars-flank`, `pollux`, `nemesis` and `vesta`; order `nemesis` onto `whitestars-flank`; spawn `loyal` at (-354, 190, 1214) in Proxima: 2× Clark-loyal Starfury (starfury, green, earth) — hostile; launched from `heracles`; line abreast; spawn `alpha` at (-1510, 120, 159) in Proxima: Alpha 7 (starfury, set-piece, earth, invulnerable) — friendly; circles `loyal` once it is down; hunts `loyal`; hail, Sheridan [Proxima]: “Return fire. Alpha, keep the rear clear.”
    - Event `pollux-launch`, at 26 s: spawn `loyal-reinforcements` at (111, 350, -966) in Proxima: 2× Clark-loyal Starfury (starfury, green, earth) — hostile; launched from `pollux`; line abreast; awake at once; hunts `alpha`; hail, Alpha 7 [Proxima]: “Second launch from Pollux.”
    - Event `heracles-silenced`, when a ship of `heracles` has its launchers shot out: order `whitestars` onto `heracles`, standing off 400 m; hail, Sheridan [Proxima]: “Heracles’ launchers are out.”
    - Event `alpha-turns`, from 26 s, when all of `loyal` are destroyed or disabled, unless `pollux-impact` has fired: order `alpha` onto `loyal-reinforcements`.
+   - Event `alpha-spares`, from 60 s, when the weakest ship of `loyal` is at 35% health or less, unless `first-wing-down` has fired: hail, Alpha 7 [Proxima]: “He’s hurt and he’s yours, Civilian.”
    - Event `furies-neutral`, at 31 s: hail, Sheridan [Proxima]: “Furies is holding her fire.”
    - Event `collision-approach`, at 33 s: spawn `whitestar-hit` at (238, 450, -2337) in Proxima: White Star, damaged (white-star, set-piece, minbari, invulnerable) — friendly; flies to (435, 450, -467) at 180 m/s, on its own, leaves the system there.
-   - Event `vesta-stands-down`, at 38 s: cease fire: `vesta`; hail, Proxima fleet relay [Proxima]: “Vesta’s crew has retaken the bridge.”
-   - Event `juno-withdraws`, at 42 s: send home `juno`; hail, Alpha 7 [Proxima]: “Juno’s heading for the gate.”
-   - Event `white-star-crippled`, when `whitestar-hit` is within 430 m of `pollux`: cripple `whitestar-hit` with a beam from `pollux`, shown at 15% hull; camera on `whitestar-hit` (7 s, critical music cue), Alpha 7: “White Star’s drive is out.”
-   - Event `pollux-impact`, right after `white-star-crippled`, when `whitestar-hit` is within 285 m of `pollux`: the closest ships of `whitestar-hit` and `pollux` collide; both are destroyed and nobody gets the kill; hail, Alpha 7 [Proxima]: “Pollux and the White Star are gone.”
+   - Event `vesta-stands-down`, at 48 s: cease fire: `vesta`; hail, Proxima fleet relay [Proxima]: “Vesta’s crew has retaken the bridge.”
+   - Event `juno-withdraws`, at 52 s: send home `juno`; hail, Alpha 7 [Proxima]: “Juno’s heading for the gate.”
+   - Event `white-star-crippled`, when `whitestar-hit` is within 430 m of `pollux`: cripple `whitestar-hit` with a beam from `pollux`, shown at 15% hull; camera on `whitestar-hit` (5 s, framed shot, together with `pollux`, seen from the side, with a name label, critical music cue), Alpha 7: “White Star’s drive is out.”
+   - Event `pollux-impact`, right after `white-star-crippled`, when `whitestar-hit` is within 285 m of `pollux`: the closest ships of `whitestar-hit` and `pollux` collide; both are destroyed and nobody gets the kill; hail, Alpha 7 [Proxima] [urgent]: “Pollux and the White Star are gone.”
    - Event `flank-turns`, right after `pollux-impact`, unless `nemesis-surrenders` has fired: order `whitestars-flank` onto `nemesis`.
-   - Event `nemesis-surrenders`, at 54 s: cripple `nemesis` with a beam from `whitestars-flank`, shown at 15% hull; order `whitestars-flank` onto `heracles`; hail, Proxima fleet relay [Proxima]: “Nemesis has lost her drive and is signaling surrender.”
+   - Event `nemesis-surrenders`, at 57 s: cripple `nemesis` with a beam from `whitestars-flank`, shown at 15% hull; cease fire: `nemesis`; order `whitestars-flank` onto `heracles`; hail, Proxima fleet relay [Proxima]: “Nemesis has lost her drive and is signaling surrender.”
    - Event `first-wing-down`, from 26 s, when all of `loyal` are destroyed or disabled: marker only.
    - Event `wings-down`, 24 s after `pollux-impact`, if event `first-wing-down` has fired: hail, Alpha 7 [Proxima]: “That’s both wings. Don’t relax, Civilian.”
    - Event `last-launch`, 4 s after `wings-down`: spawn `loyal-last` at (145, 260, 1272) in Proxima: 2× Clark-loyal Starfury (starfury, green, earth, only pilots and allies ordered onto it can hurt it) — hostile; line abreast; awake at once; hunts `alpha`; hail, Alpha 7 [Proxima]: “And here it is, coming round her stern.”
-   - Event `cutter-waiting`, at 160 s: hail, Mercy Bell [Proxima]: “Civilian, this is the rescue cutter.”
+   - Event `cutter-calls`, at 105 s: hail, Mercy Bell [Proxima]: “Civilian, Mercy Bell.”
+   - Event `cutter-waiting`, at 160 s: hail, Mercy Bell [Proxima]: “Civilian, Mercy Bell again.”
    - On success, if event `heracles-silenced` has fired → step 3, Heracles stands down. Effects: +100 cr.
    - Otherwise on success → step 3, Heracles stands down.
    - On failure by the time limit, if all of `pollux` destroyed → step 4, The fleet has moved on.
    - Otherwise on failure → step 5, Driven off.
 3. **Heracles stands down**
    - Scene: The rear screen held, and Heracles has nobody left behind her.
-   - Goal: wait 13 s.
+   - Goal: wait 18 s.
    - Panel: “Hold your position while Sheridan calls on Heracles to surrender.”
    - On entry: cease fire: `whitestars`, `whitestars-flank`, `heracles` and `alpha`.
    - Hail, Sheridan [Proxima]: “Heracles, the lane is lost.”
-   - Event `heracles-recalls`, at 6 s: send home `loyal`, `loyal-reinforcements` and `loyal-last`; hail, Heracles bridge [Proxima]: “Commander Levitt has relieved Captain Hall.”
+   - Event `heracles-recalls`, at 11 s: send home `loyal`, `loyal-reinforcements` and `loyal-last`; hail, Heracles bridge [Proxima]: “Commander Levitt has relieved Captain Hall.”
    - On success → step 6, Mercy Bell.
 4. **The fleet has moved on** — debrief at Babylon 5 (Epsilon)
-   - Scene: Mercy Bell, on the fleet channel: “That’s time.”
+   - Scene: Ivanova is calling from Babylon 5.
+   - Also Ivanova, if all of `loyal` destroyed or disabled: “Mercy Bell went in with somebody else.”
+   - Also Ivanova, if NOT all of `loyal` destroyed or disabled: “Mercy Bell went in with somebody else.”
+   - Hail, Mercy Bell [Proxima; urgent]: “That’s time. I can’t leave them out there any longer.”
    - Option “Head home” → ending F1 (failure). No fee.
 5. **Driven off** — debrief at Babylon 5 (Epsilon)
    - Scene: The rear screen closed before you could finish the assignment.
@@ -10389,7 +10724,7 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Panel: “Disable Marrow Point before she reaches the colony lane. Don’t destroy her.”
    - Alert: If Marrow Point breaks up, there is nobody left to surrender.
    - Time limit: 300 s.
-   - Spawn `stray` at (1221, 120, 797) in Proxima: Earthforce frigate Marrow Point (artemis, green, earth, boarding can be retried, only pilots and allies ordered onto it can hurt it) — hostile; flies to (3211, 120, 116) at 50 m/s, on its own, leaves the system there.
+   - Spawn `stray` at (1221, 120, 797) in Proxima: Earthforce frigate Marrow Point (artemis, green, earth, boarding can be retried, only pilots and allies ordered onto it can hurt it) — hostile; nobody aboard resists boarding; flies to (3211, 120, 116) at 50 m/s, on its own, leaves the system there.
    - Hail, Sheridan [Proxima]: “Civilian, Mercy Bell is clear.”
    - On success → step 9, Marrow Point surrenders.
    - On failure → step 10, Marrow Point is gone.
@@ -10398,7 +10733,7 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Option “File the loss” → ending F3 (failure). No rescue fee.
 9. **Marrow Point surrenders** — by radio in flight, waits for an answer
    - Scene: Lt. Cmdr. Okafor, on an open channel: “This is the executive officer of Marrow Point.”
-   - Option [◇] “Accept the surrender, as Sheridan orders” → step 11, Her crew choose. Her crew choose to fly home. Sheridan logs your hull. Effects: `side.proxima` = “surrendered”; Captain John Sheridan +; Earth standing +8.
+   - Option [◇] “Accept the surrender, as Sheridan orders” → step 11, Her crew choose. Her crew choose to fly home. Sheridan logs your hull. Effects: `side.proxima` = “surrendered”; John Sheridan +; Earth standing +8.
    - Option [◆] “Claim her as a prize” → step 12, Board Marrow Point. Board Marrow Point for one of her weapons and 200 cr of salvage. Effects: Dana Okafor −; Earth standing −3 (reason shown: “Marrow Point had already surrendered when you took her.”)
 10. **Marrow Point is gone** — by radio in flight, continues by itself
    - Scene: Marrow Point has dropped off the plot.
@@ -10449,22 +10784,25 @@ This appendix is generated from the mission definitions by `node tools/reports/w
 - **Requires:** 4.3 No Surrender, No Retreat ended, as a success or a failure; year 2261.
 - **Situation:** The Mars Resistance is moving to free Sheridan. Clark has set an ambush for the fleet advancing on Earth, and Ivanova is taking the White Stars to Sol to hit it first.
 - **Card:** Job: Hold a scan lock on a destroyer for six seconds to mark it for the fleet. Then cover Ivanova’s flagship on its way out. Success: The enemy line breaks and Ivanova’s ship jumps clear. Failure: The fleet line breaks or Ivanova’s ship comes under too much fire. Advice: Combat-capable ship recommended. Tags: Armed opposition possible, Contested space, Choices with lasting consequences and Faction standing at stake.
-- **Speakers:** Susan Ivanova (Babylon 5 executive officer); Ivanova (open channel); Franklin (by message from Mars); Marcus (fleet channel); Lt. Cmdr. Okafor; Bester (by Corps relay); Sheridan (by message); Medlab orderly (by message); Dock clerk.
+- **Speakers:** Susan Ivanova (Babylon 5 executive officer); Ivanova (open channel); Franklin (by message from Mars); Marcus (fleet channel); Lt. Cmdr. Okafor; Your boarding team; Bester (by Corps relay); Sheridan (by message); Medlab orderly (by message); Dock clerk.
 - **Steps**
-1. **Clark’s ambush** — Babylon 5 (Epsilon); parting line; shown on the offer card, where Accept gives the answer
-   - Scene: The chart in C&C has two pins. One is on Mars.
-   - Also Ivanova, if `ch3.lane` = “held” AND NOT `canon.ivanovaWounded`: “You held the line with us when Earth attacked Babylon 5.”
+1. **The man who called** — Babylon 5 (Epsilon); parting line; shown on the offer card, where Accept gives the answer
+   - Scene: The big screen in C&C is showing Earth’s news with the sound off.
    - Also Ivanova, if the pilot told `light-message` to Susan Ivanova AND NOT `canon.ivanovaWounded`: “You told me Garibaldi got a message that was nothing but coloured lights, the day before he quit.”
    - Also Franklin, if the pilot told `light-message` to Dr. Stephen Franklin AND NOT the pilot told `light-message` to Susan Ivanova: “You told me Michael got a message that was only coloured lights, and then forgot it.”
+   - Option “Ask her what happens now” → step 2, Clark’s ambush. She has a chart of Sol up on the table.
+2. **Clark’s ambush** — Babylon 5 (Epsilon); parting line
+   - Scene: The chart in C&C has two pins. One is on Mars.
+   - Also Ivanova, if `ch3.lane` = “held” AND NOT `canon.ivanovaWounded`: “You held the line with us when Earth attacked Babylon 5.”
    - Also Ivanova, if NOT `canon.ivanovaWounded`: “Today, actually. Fuel up, Civilian.”
-   - Option “Fly with the fleet” → step 2, The staging point. The gate course to Sol, then out past the gate to the staging point.
-2. **The staging point**
-   - Scene: Take the gate course to Sol and fly out past the gate to the staging marker, where the White Stars are forming up.
+   - Option “Fly with the fleet” → step 3, The staging point. The gate course to Sol, then out past the gate to the staging point.
+3. **The staging point**
+   - Scene: Take the gate course to Sol and fly out past the gate to the staging marker.
    - Goal: fly within 1500 m of (10186, 400, -715) in Sol.
-   - Panel: “Jump to Sol and fly to the staging marker, where the White Stars are forming up.”
+   - Panel: “Jump to Sol and fly to the staging marker. The White Stars will join you there.”
    - Hail, Marcus [Sol]: “Captain, welcome aboard, in the loose sense.”
-   - On success → step 3, Mark the lead destroyers.
-3. **Mark the lead destroyers**
+   - On success → step 4, Mark the lead destroyers.
+4. **Mark the lead destroyers**
    - Scene: The White Stars intercept the fighters first, then turn on the destroyers.
    - Goal: all of these: (1) destroy or disable EAS Dauntless, EAS Marathon (`hybrids`); (2) wait 10 s.
    - Panel: “Mark a destroyer: keep it ahead of you within 2.5 km for 6 seconds. Stop both lead ships.”
@@ -10481,7 +10819,7 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Spawn `wing` at (13115, 800, -1823) in Sol: 3× Clark-loyal Thunderbolt (starfury, green, earth) — hostile; held until released; awake at once; hunts `fleet`.
    - Spawn `support` at (10422, 350, -1634) in Sol: Earthforce frigate Marrow Point (artemis, support, veteran, earth) — friendly; arrives through the gate; held until released; defends `flagship` against fighters only; only if `side.proxima` = “surrendered”.
    - Hail, Lt. Cmdr. Okafor [Sol; if `side.proxima` = “surrendered”]: “Marrow Point. You let us go home.”
-   - Event `hybrid-reveal`, at once: camera on `hybrids` (8 s, critical music cue), Ivanova: a series line.
+   - Event `hybrid-reveal`, at once: camera on `hybrids` (8 s, framed shot, seen from ahead, with a name label, critical music cue), Ivanova: a series line.
    - Event `opening-shot`, 8 s after `hybrid-reveal`: release `hybrids`, `wing`, `fleet`, `flagship` and `support`; destroy `screen` with a beam from `hybrids`; hail, Marcus [Sol]: “White Star Six is gone.”
    - Event `screen-clear`, from 8 s, when all of `wing` are destroyed or disabled: order `fleet` onto `hybrids`.
    - Event `marked`, from 8 s, when a pilot has marked `hybrids`: order `fleet` onto `hybrids`; hail, Ivanova [Sol]: “I have your mark. White Stars, in pairs.”
@@ -10489,97 +10827,117 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Event `second-wing`, at 90 s: spawn `wing2` at (13562, 900, 251) in Sol: 3× Clark-loyal Thunderbolt (starfury, green, earth) — hostile; awake at once; hunts `flagship`; hail, Marcus [Sol]: “Three more fighters off the buoy.”
    - Event `burning`, at once, if allied battle strength below 75%: hail, Marcus [Sol]: “The line’s taking hits.”
    - Event `losing`, at once, if allied battle strength below 50%: hail, Ivanova [Sol]: “We’re losing hulls. Mark faster, Civilian, or I start taking it personally.”
-   - On success → step 4, Commander’s down.
-   - On failure → step 5, The line broke.
-4. **Commander’s down**
+   - On success → step 5, Commander’s down.
+   - On failure → step 6, The line broke.
+5. **Commander’s down**
    - Scene: Three fighters are going for Ivanova’s ship.
-   - Goal: all of these: (1) destroy or disable Clark-loyal wing leader (`wing3-lead`); (2) destroy or disable Earthforce destroyer (`rear`); (3) disable Earthforce destroyer (`spine`) without destroying it; (4) wait 10 s.
-   - Panel: “Stop the wing leader and the destroyer that hit Ivanova. Disable the other destroyer.”
-   - Alert: Keep flagship strain below 100% and fleet strength at or above 30%.
+   - Goal: all of these: (1) destroy or disable Clark-loyal wing leader (`wing3-lead`); (2) destroy or disable EAS Ajax (`rear`); (3) disable EAS Cadiz (`spine`) without destroying it; (4) wait 10 s.
+   - Panel: “Stop the wing leader and the Ajax, which hit Ivanova. Disable the Cadiz, don’t destroy it.”
+   - Alert: Only you can hurt the wing leader. Mark the destroyers from beyond 1.5 km: closer in, they fire on you. Keep flagship strain below 100% and fleet strength at or above 30%.
    - Time limit: 300 s.
    - Fails if allied battle strength below 30% OR strain on `flagship` at its limit.
    - Battle strength: allies `fleet`, `flagship`, `screen` and `support`; enemies `hybrids`, `rear`, `spine`, `wing`, `wing2`, `wing3` and `wing3-lead`.
    - Ward under strain: `flagship`, limit 5000.
    - Designation of `rear` and `spine`: lock 6 s, mark 25 s, allied damage ×2.5.
    - Music: battle.
-   - Spawn `rear` at (14113, 700, -1893) in Sol: Earthforce destroyer (omega-hybrid, earth, only pilots can hurt it, and the fleet while a pilot’s mark is on it) — hostile; held until released; awake at once; hunts `flagship`.
-   - Spawn `spine` at (14402, 650, 793) in Sol: Earthforce destroyer (omega-hybrid, earth, only pilots can hurt it, and the fleet while a pilot’s mark is on it) — hostile; held until released; awake at once; hunts `fleet`.
+   - Spawn `rear` at (14113, 700, -1893) in Sol: EAS Ajax (omega-hybrid, earth, only pilots can hurt it, and the fleet while a pilot’s mark is on it) — hostile; held until released; awake at once; hunts `flagship`.
+   - Spawn `spine` at (14402, 650, 793) in Sol: EAS Cadiz (omega-hybrid, earth, cannot be boarded, only pilots can hurt it, and the fleet while a pilot’s mark is on it) — hostile; held until released; awake at once; hunts `fleet`.
    - On entry: release `fleet`, `flagship` and `support`.
-   - On entry: cripple `flagship` with a beam from `rear`, shown at 15% hull.
    - On entry: `canon.ivanovaWounded` = true; `ch4.flagshipCovered` = “clean”.
    - Spawn `wing3-lead` at (12942, 900, -7) in Sol: Clark-loyal wing leader (starfury, earth, only pilots and allies ordered onto it can hurt it) — hostile; held until released; awake at once; hunts `flagship`.
    - Spawn `wing3` at (12942, 900, -7) in Sol: 2× Clark-loyal Thunderbolt (starfury, earth) — hostile; held until released; awake at once; hunts `flagship`.
-   - Event `flagship-hit`, at once: camera on `flagship` (6 s, critical music cue), Marcus: “The Commander’s down.”
-   - Event `they-come`, 6 s after `flagship-hit`: release `rear`, `spine`, `wing3` and `wing3-lead`.
+   - Event `flagship-hit`, at once: cripple `flagship` with a beam from `rear`, shown at 15% hull; camera on `flagship` (5 s, framed shot, seen from the side, with a name label, critical music cue), Marcus: “The Commander’s down.”
+   - Event `they-come`, 6 s after `flagship-hit`: release `rear`, `spine`, `wing3` and `wing3-lead`; hail, Marcus [Sol]: “Their leader slips everything we fire at him, Captain.”
    - Event `wing-turns`, at once: order `wing` onto `flagship`.
    - Event `fleet-on-rear`, at once: order `fleet` to attack only `rear` or `spine`.
-   - Event `rear-down`, when all of `rear` are destroyed or disabled: order `fleet` onto `spine`; hail, Marcus [Sol]: “That’s the one that shot her.”
-   - Event `spine-dead`, when the weakest ship of `spine` is at 35% health or less: cripple `spine`, shown at 20% hull; hail, Marcus [Sol]: “That one’s dead in the water.”
+   - Event `rear-down`, when all of `rear` are destroyed or disabled, if NOT all of `spine` destroyed or disabled: order `fleet` onto `spine`; hail, Marcus [Sol]: “That was the Ajax, Captain, the destroyer that hit Ivanova’s ship.”
+   - Event `rear-down-last`, when all of `rear` are destroyed or disabled, if all of `spine` destroyed or disabled, unless `rear-down` has fired: hail, Marcus [Sol]: “That was the Ajax, Captain, the destroyer that hit Ivanova’s ship.”
+   - Event `spine-dead`, when the weakest ship of `spine` is at 35% health or less: cripple `spine`, shown at 20% hull; hail, Marcus [Sol]: “The Cadiz is dead in the water.”
    - Event `close`, at once, if strain on `flagship` at 50% of its limit: `ch4.flagshipCovered` = “close”; hail, Marcus [Sol]: “Captain, they’re inside our guns.”
-   - On success → step 6, Cover Ivanova’s withdrawal.
-   - On failure by the “Fails if” rule, if strain on `flagship` at its limit → step 7, The flagship’s screen broke.
-   - Otherwise on failure → step 5, The line broke.
-5. **The line broke** — debrief at Babylon 5 (Epsilon)
+   - On success → step 7, Cover Ivanova’s withdrawal.
+   - On failure by the “Fails if” rule, if strain on `flagship` at its limit → step 8, The flagship’s screen broke.
+   - Otherwise on failure → step 6, The line broke.
+6. **The line broke** — debrief at Babylon 5 (Epsilon)
    - Scene: The White Star line broke. What is left of the fleet is running for the gate.
    - Option “Run with them” → ending F1 (failure). No fee.
-6. **Cover Ivanova’s withdrawal**
+7. **Cover Ivanova’s withdrawal**
    - Scene: Break up the Thunderbolts attacking Ivanova’s White Star.
-   - Goal: all of these: (1) destroy or disable Clark-loyal Thunderbolt (`wing3`); (2) wait until all of `flagship` left by jump point.
+   - Goal: all of these: (1) destroy or disable Clark-loyal Thunderbolt (`wing4`); (2) wait until all of `flagship` left by jump point.
    - Panel: “Stop the two Thunderbolts attacking Ivanova’s White Star so that she can jump away.”
    - Alert: Stop the last wave of Thunderbolts. Keep flagship strain below 100% until Ivanova jumps.
    - Time limit: 240 s.
    - Fails if strain on `flagship` at its limit.
-   - Battle strength: allies `fleet`, `flagship`, `screen` and `support`; enemies `wing`, `wing2` and `wing3`.
+   - Battle strength: allies `fleet`, `flagship`, `screen` and `support`; enemies `wing`, `wing2` and `wing4`.
    - Ward under strain: `flagship`, limit 5000.
-   - On entry: order `fleet` onto `wing3`.
+   - Spawn `wing4` at (12942, 900, -7) in Sol: Clark-loyal Thunderbolt (starfury, earth, only pilots and allies ordered onto it can hurt it); Clark-loyal Thunderbolt (starfury, earth) — hostile; they appear (1500, 500, 2100) m from where the group flagship is at that moment; awake at once; hunts `flagship`.
+   - On entry: send home `wing3`.
    - Hail, Marcus [Sol]: “Captain, clear the fighters off us.”
-   - Event `jump-clear`, when all of `wing3` are destroyed or disabled: jump out `fleet` and `flagship`; send home `support`; camera on `flagship` (4 s), Marcus: “Jump drives on. Stay on my wing.”
+   - Event `jump-clear`, when all of `wing4` are destroyed or disabled: send home `support`; camera on `flagship` (6 s, framed shot, seen from the side, with a name label), Marcus: “Jump drives on. Stay on my wing.”
+   - Event `jump-away`, 2 s after `jump-clear`: jump out `fleet` and `flagship`.
    - Event `close`, at once, if strain on `flagship` at 50% of its limit: `ch4.flagshipCovered` = “close”.
-   - On success → step 8, The woman in the spine.
-   - On failure by the “Fails if” rule, if strain on `flagship` at its limit → step 7, The flagship’s screen broke.
-   - Otherwise on failure → step 5, The line broke.
-7. **The flagship’s screen broke** — debrief at Babylon 5 (Epsilon)
+   - On success → step 9, Alive in the wreck.
+   - On failure by the “Fails if” rule, if strain on `flagship` at its limit → step 8, The flagship’s screen broke.
+   - Otherwise on failure → step 6, The line broke.
+8. **The flagship’s screen broke** — debrief at Babylon 5 (Epsilon)
    - Scene: Too much fire got through to Ivanova’s ship.
    - Option “Withdraw” → ending F2 (failure). No fee.
-8. **The woman in the spine** — by radio in flight, waits for an answer
-   - Scene: The White Stars have jumped. The last destroyer drifts with its guns cold.
+9. **Alive in the wreck**
+   - Scene: The White Stars have jumped. The Cadiz drifts with its guns cold, and your scanner still reads one life sign, deep in the ship’s spine.
+   - Goal: scan EAS Cadiz (`spine`) in Sol for 15 s within 400 m at 60 m/s or less; a scan that stops keeps its seconds; no scan but work beside it: “Get the survivor out of the EAS Cadiz”, shown as “Boarding team at work”.
+   - Panel: “Fly to the wreck of the Cadiz. Hold within 400 m while your boarding team goes in.”
+   - Alert: Don’t fire on the wreck. Somebody is alive in there.
+   - Radio: earlier lines leave the screen as the step begins, and no route chatter is heard.
+   - On entry: send home `wing`, `wing2` and `wing3`.
+   - Hail, Your boarding team [Sol]: “One life sign, Captain, right in the middle of that destroyer.”
+   - Event `cadiz`, at once: camera on `spine` (4 s, framed shot, seen from the side, with a name label). Waits until a pilot is within 1800 m of `spine`, at most 120 s.
+   - Event `inside`, when a pilot has held a scan on `spine` for 1 s: hail, Your boarding team [Sol]: “We’re in. The walls are black and warm, Captain.”
+   - Event `found`, when a pilot has held a scan on `spine` for 6 s: hail, Your boarding team [Sol]: “It’s a woman. They’ve wired her into the ship, by her arms and the back of her neck.”
+   - On success → step 10, The woman in the spine.
+   - On failure → step 11, The Cadiz breaks up.
+10. **The woman in the spine** — by radio in flight, waits for an answer
+   - Scene: Your boarding team brings her across in a rescue pod, with the cut cables still in her arms.
    - Also Bester: “That is a Corps telepath, Captain.”
    - Also Franklin: “Get her to Medlab. I’ll be on the next transport.”
-   - Option [◇] “Get her to Medlab, as Franklin asks” → step 9, Medlab. The pod goes into your tow. Dock at Babylon 5; she chooses for herself when she wakes. Effects: `ch4.darkness` = “franklin”; Dr. Stephen Franklin +; Civilian standing +8.
-   - Option [◆] “Hand her to Bester’s transport” → step 10, The Corps takes her. A Corps transport jumps in and takes the pod. Effects: `ch4.darkness` = “corps”; +300 cr; Alfred Bester +.
-9. **Medlab**
-   - Scene: Fly home to Babylon 5 with the pod in tow and dock.
+   - Radio: earlier lines leave the screen as the step begins, and no route chatter is heard.
+   - Option [◇] “Get her to Medlab, as Franklin asks” → step 12, Medlab. You keep her aboard. Dock at Babylon 5; she chooses for herself when she wakes. Effects: `ch4.darkness` = “franklin”; Dr. Stephen Franklin +; Civilian standing +8.
+   - Option [◆] “Hand her to Bester’s transport” → step 13, The Corps takes her. A Corps transport jumps in and takes the pod. Effects: `ch4.darkness` = “corps”; +300 cr; Alfred Bester +.
+11. **The Cadiz breaks up** — by radio in flight, continues by itself
+   - Scene: The Cadiz breaks up, and the life sign goes off your scanner.
+   - Radio: earlier lines leave the screen as the step begins, and no route chatter is heard.
+   - Option “Fly home” → step 14, Home. The fleet is on its way to Babylon 5.
+12. **Medlab**
+   - Scene: Fly home to Babylon 5 with the pod aboard and dock.
    - Goal: dock at Babylon 5 (Epsilon).
    - Panel: “Dock at Babylon 5 with the pod. Medlab has a team waiting.”
    - Hail, Sheridan [Proxima]: “I’m out, Captain. Garibaldi, Franklin and Lyta walked into Clark’s prison and got me.”
-   - Hail, Medlab orderly [Ross 128]: “Bay six, Captain. We’ve got a cutting team and a gurney.”
+   - Hail, Medlab orderly [Ross 128]: “Bay six, Captain. We’ve got a surgical team and a gurney.”
    - Event `marcus-vigil`, at 35 s, if NOT `canon.marcusDied`: hail, Marcus [Sol]: “The Commander’s alive.”
-   - On success → step 11, Fewer than they left.
-10. **The Corps takes her**
+   - On success → step 15, Fewer than they left.
+13. **The Corps takes her**
    - Scene: A Corps transport comes out of the gate, takes the pod aboard with a tractor beam and turns for home.
    - Goal: wait until all of `corpsShip` left through the gate.
    - Panel: “Wait while the Corps transport takes the pod and leaves through the gate.”
    - Spawn `corpsShip` at (10989, 500, 732) in Sol: Psi Corps transport Ninth Hour (hyperion, support, earth, invulnerable) — friendly; arrives through the gate.
    - Event `ninth-arrives`, when `corpsShip` is out of the gate: marker only.
    - Event `handoff`, 5 s after `ninth-arrives`: send home `corpsShip`; hail, Bester [Sol]: “Ninth Hour has her, Captain.”
-   - On success → step 12, Home.
-11. **Fewer than they left** — Babylon 5 (Epsilon); parting line
-   - Scene: The White Stars broke Clark’s ambush at Sol.
-   - Also Medlab orderly, if `ch4.darkness` = “franklin”: “The telepath you pulled from the hybrid destroyer is in Medlab.”
-   - Also Dock clerk, if `ch4.darkness` = “corps”: “The Psi Corps transport Ninth Hour left Sol with the telepath from the hybrid destroyer.”
-   - Option “Stand down” → ending S1 (success). The fleet is home. Effects: Minbari standing +3; Earth standing +2.
-12. **Home**
+   - On success → step 14, Home.
+14. **Home**
    - Scene: Fly home to Babylon 5 and dock.
    - Goal: dock at Babylon 5 (Epsilon).
    - Panel: “Fly home to Babylon 5 and dock.”
-   - Hail, Sheridan, as in step 9.
-   - Event `marcus-vigil`, as in step 9.
-   - On success → step 11, Fewer than they left.
+   - Hail, Sheridan, as in step 12.
+   - Event `marcus-vigil`, as in step 12.
+   - On success → step 15, Fewer than they left.
+15. **Fewer than they left** — Babylon 5 (Epsilon); parting line
+   - Scene: The White Stars broke Clark’s ambush at Sol.
+   - Also Medlab orderly, if `ch4.darkness` = “franklin”: “The telepath you cut out of the Cadiz is in Medlab.”
+   - Also Dock clerk, if `ch4.darkness` = “corps”: “The Psi Corps transport Ninth Hour left Sol with the telepath from the hybrid destroyer.”
+   - Option “Stand down” → ending S1 (success). The fleet is home. Effects: Minbari standing +3; Earth standing +2.
 - **Endings**
    - Every success is paid on docking at Babylon 5 (Epsilon), or at Weather Station Kilo (Epsilon) if that is unavailable.
-   - F1, from step 5. Epilogue: The White Star line broke. The fleet ran for the gate, and Clark’s destroyers own the sky.
-   - F2, from step 7. Epilogue: The White Stars had to break formation to cover Ivanova’s escape.
-   - S1, from step 11. Epilogue: if `ch4.flagshipCovered` = “close”: Loyalist fighters nearly cut off the flagship’s escape. / otherwise: The destroyers are broken. Marcus brought the flagship home.
+   - F1, from step 6. Epilogue: The White Star line broke. The fleet ran for the gate, and Clark’s destroyers own the sky.
+   - F2, from step 8. Epilogue: The White Stars had to break formation to cover Ivanova’s escape.
+   - S1, from step 15. Epilogue: if `ch4.flagshipCovered` = “close”: Loyalist fighters nearly cut off the flagship’s escape. / otherwise: The destroyers are broken. Marcus brought the flagship home.
 - **Rewards**
    - Success: 1000 cr for each eligible pilot, plus any credits in the effects along the way.
    - Failure: no mission pay, and no other credits.
@@ -10593,7 +10951,7 @@ This appendix is generated from the mission definitions by `node tools/reports/w
 - **Requires:** 4.4 Between the Darkness and the Light ended, as a success or a failure; year 2261.
 - **Situation:** The fleet is going home to Earth, by way of Mars. Delenn would like you with it.
 - **Card:** Job: Fly with Sheridan’s fleet to Mars, then on to Earth. Success: The fleet reaches Earth and Earth is safe. Failure: You are driven off at Mars, or the fleet fails at Earth. Advice: Combat-capable ship recommended. Tags: Armed opposition possible, Escort can be lost, Contested space, Choices with lasting consequences and Faction standing at stake.
-- **Speakers:** Delenn (Minbari ambassador); Tu’Rel (Narn volunteer); Garibaldi (resistance channel); Lyta (by message); Franklin (resistance channel); Bester (by Corps relay); Nella Orr (aboard the Late Shift); Dot Kowalczyk (Long Handle); Reyes (Second Bell); Telepath transport channel; Nightwatch paymaster (Clean Ledger); Number One (Mars resistance); Sheridan (EAS Agamemnon); Senator Crosby (EarthDome); Centre wing; Fleet control; General Lefcourt (EAS Apollo).
+- **Speakers:** Delenn (Minbari ambassador); Tu’Rel (Narn volunteer); Garibaldi (resistance channel); Lyta (by message); Franklin (resistance channel); Bester (by Corps relay); Nella Orr (aboard the Late Shift); Dot Kowalczyk (Long Handle); Reyes (Second Bell); Telepath transport channel; Nightwatch paymaster (Clean Ledger); Number One (Mars resistance); Sheridan (EAS Agamemnon); Senator Crosby (EarthDome); Centre wing; Fleet control; General Lefcourt (EAS Apollo); Dr. Stephen Franklin (Medlab).
 - **Steps**
 1. **The fleet leaves for Earth** — Babylon 5 (Epsilon); parting line; shown on the offer card, where Accept gives the answer
    - Scene: The fleet is leaving. Delenn stands at the window with her hands folded, watching the White Stars go out one at a time.
@@ -10604,6 +10962,7 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Scene: Take the gate course to Sol and fly out to the marker on the approach to Mars, far out in the system.
    - Goal: fly within 1500 m of (-13646, 1385, -2924) in Sol.
    - Panel: “Jump to Sol and fly to the marker on the approach to Mars.”
+   - Named on the screen: `mars-hybrids`.
    - Spawn `mars-hybrids` at (-20508, 1990, -11525) in Sol: 2× Loyalist destroyer · Lyta’s target (omega-hybrid, set-piece, earth, invulnerable) — friendly; line abreast.
    - Hail, Garibaldi [Sol]: “Captain, Garibaldi. You’re late, everybody’s late, Mars is used to it.”
    - Hail, Lyta [Sol]: “Captain, there are frozen telepaths on two transports.”
@@ -10614,6 +10973,7 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Panel: “Stop the lead Nightwatch Starfury and get at least one transport to the marked point.”
    - Alert: Four minutes to stop the lead interceptor and get one transport through. If both transports go down, the mission is lost.
    - Time limit: 240 s.
+   - Named on the screen: `mars-hybrids`.
    - Spawn `chorus` at (-13420, 1369, -2530) in Sol: Telepath transport Long Quiet (cargo, passenger-ferry); Telepath transport Open Hand (cargo, passenger-ferry) — friendly; flies to (-17947, 1689, -10421).
    - Spawn `mars-lead` at (-16233, 1789, -7225) in Sol: Nightwatch lead interceptor (starfury, green, earth, only pilots and allies ordered onto it can hurt it) — hostile; held until released; friendly until then; hunts `chorus`; 12 s before it attacks escorts.
    - Spawn `mars-wing` at (-16513, 1889, -7674) in Sol: 2× Nightwatch Starfury (starfury, green, earth) — hostile; held until released; friendly until then; hunts `chorus`; 12 s before it attacks escorts.
@@ -10623,58 +10983,66 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Spawn `second-bell` at (-13442, 1309, -2849) in Sol: Second Bell (salt-jackal, support, green, civilian) — friendly; defends `chorus`; only if Air for Mars succeeded.
    - Spawn `long-handle` at (-13356, 1465, -2205) in Sol: Long Handle (salt-jackal, support, green, civilian) — friendly; defends `chorus`; only if Air for Mars succeeded AND `side.marsAir` = “told”.
    - Hail, Franklin [Sol; if `ch4.darkness` = “franklin”]: “Captain, the woman you brought to Medlab woke up.”
-   - Hail, Garibaldi [Sol]: “Nightwatch fighters, coming for the transports.”
-   - Event `nightwatch-break`, at 6 s: release `mars-lead`, `mars-wing` and `mars-third`.
+   - Event `nightwatch-break`, at 6 s: release `mars-lead`, `mars-wing` and `mars-third`; hail, Garibaldi [Sol]: “Nightwatch fighters, coming for the transports.”
    - Event `corps-recall`, at 12 s, if `ch4.darkness` = “corps”: cease fire: `mars-third`; send home `mars-third`; hail, Bester [Sol]: “One of the pilots in front of you belongs to the Corps, Captain.”
    - Event `nella`, at 21 s, if `ch3.manifest` = “kept”: hail, Nella Orr [Sol]: “Captain, it’s Nella Orr.”
    - Event `both-boats`, at 27 s, if Air for Mars succeeded AND `side.marsAir` = “told”: hail, Dot Kowalczyk [Sol]: “Long Handle and Second Bell, on your left.”
    - Event `one-boat`, at 27 s, if Air for Mars succeeded AND `side.marsAir` = “dropped”: hail, Reyes [Sol]: “Second Bell. It’s just me.”
    - Event `halfway`, at 33 s: hail, Telepath transport channel [Sol]: “Cargo’s steady. Thirty people, and the only sound is the coolers.”
-   - On success → step 4, Clean Ledger.
+   - On success → step 4, The sleepers wake.
    - On failure → step 5, Mars is still dark.
-4. **Clean Ledger** — by radio in flight, waits for an answer
+4. **The sleepers wake**
    - Scene: On Mars, Lyta reaches out, and the sleepers wake all at once.
+   - Goal: wait until event `dark` has fired.
+   - Panel: “Watch the destroyers. Lyta is waking the telepaths.”
+   - Event `reaches-out`, at once: camera on `mars-hybrids` (5 s, framed shot, seen from the side, with a name label, triumph music cue).
+   - Event `lights-out`, at 1 s: cripple `mars-hybrids`, shown at 15% hull; hail, Lyta [Sol]: “The destroyers have stopped, Captain.”
+   - Event `dark`, at 6 s: marker only.
+   - On success → step 6, Clean Ledger.
+5. **Mars is still dark** — debrief at Babylon 5 (Epsilon)
+   - Scene: The telepaths missed their chance. The destroyers still hold the sky over the domes.
+   - Option “Head home” → ending F1 (failure). No fee. Effects: `canon.marsFreed` = true; `canon.earthLiberated` = true; `canon.clarkDead` = true; `canon.marcusDied` = true.
+6. **Clean Ledger** — by radio in flight, waits for an answer
+   - Scene: The destroyers hang dark over Mars, and their guns are cold.
    - Also Nightwatch paymaster: “Pilot. I’ve got the Mars payroll in this hull.”
    - Also Garibaldi: “That guy signed off on every family on Mars that got a knock on the door.”
    - Also Number One, if Air for Mars succeeded AND `side.marsAir` = “told”: “There are four hundred filters running down here with your name on them.”
    - Also Number One, if Air for Mars succeeded AND `side.marsAir` = “dropped”: “There was a bomb in with those filters, and I found it with four minutes left on it.”
-   - On entry: cripple `mars-hybrids`, shown at 15% hull.
    - On entry: `canon.marsFreed` = true.
    - Spawn `shuttle` at (-17665, 1713, -11118) in Sol: Nightwatch shuttle Clean Ledger (starfury, freighter, earth, starts disabled) — friendly.
-   - Hail, Lyta [Sol]: “The destroyers have stopped, Captain.”
-   - Option [◇] “Hold the shuttle for Garibaldi’s people” → step 6, Form up off Earth. Resistance marines take him. His list goes to the Mars provisional council, and every family on it will hear who kept it. Effects: `ch4.mars` = “held”; Michael Garibaldi +; Civilian standing +8.
-   - Option [◆] “Take half the payroll and look away” → step 6, Form up off Earth. The paymaster erases the list. Effects: `ch4.mars` = “payroll”; +400 cr; Civilian standing −3 (reason shown: “Mars found the list gone and half the pay missing.”)
-5. **Mars is still dark** — debrief at Babylon 5 (Epsilon)
-   - Scene: The telepaths missed their chance. The destroyers still hold the sky over the domes.
-   - Option “Head home” → ending F1 (failure). No fee. Effects: `canon.marsFreed` = true; `canon.earthLiberated` = true; `canon.clarkDead` = true; `canon.marcusDied` = true.
-6. **Form up off Earth**
+   - Option [◇] “Hold the shuttle for Garibaldi’s people” → step 7, Form up off Earth. Resistance marines take him. His list goes to the Mars provisional council, and every family on it will hear who kept it. Effects: `ch4.mars` = “held”; Michael Garibaldi +; Civilian standing +8.
+   - Option [◆] “Take half the payroll and look away” → step 7, Form up off Earth. The paymaster erases the list. Effects: `ch4.mars` = “payroll”; +400 cr; Civilian standing −3 (reason shown: “Mars found the list gone and half the pay missing.”)
+7. **Form up off Earth**
    - Scene: Fly to the marked approach off Earth.
    - Goal: fly within 1050 m of (17, 13, -50) in Sol.
    - Panel: “Fly to the marker off Earth and form up on the White Stars.”
+   - On entry: send home `chorus`, `mars-wing`, `mars-third`, `mars-fury`, `late-shift`, `second-bell` and `long-handle`.
    - Hail, Sheridan [Sol]: “All wings, hold to your assigned sector.”
-   - On success → step 7, Earth’s defence grid.
-7. **Earth’s defence grid**
+   - On success → step 8, Earth’s defence grid.
+8. **Earth’s defence grid**
    - Scene: Break the incoming salvos or cover the White Stars against the fighter screen.
    - Goal: all of these: (1) destroy or disable Centre defence platform (`grid`); (2) wait until event `scorched-earth` has fired AND all of `grid-west` destroyed or disabled AND all of `grid-east` destroyed or disabled.
-   - Panel: “Protect the White Stars. When the order comes, attack the two centre defence platforms.”
-   - Alert: Hit or mark a centre platform to lead the White Stars. Clear both centre platforms before time runs out.
+   - Panel: “Attack the two centre defence platforms and protect the White Stars.”
+   - Alert: Hit a centre platform, or hold it in your sights for four seconds. Clear both before time runs out.
    - Time limit: 160 s. If it runs out: Your wing ran out of time. The defence grid fired on Earth. Orbital beams struck residential districts and killed civilians.
    - Battle strength: allies `alliance`, `defectors`, `earth-screen` and `flagship`; enemies `grid`, `grid-west`, `grid-east`, `grid-final`, `grid-wing`, `west-screen` and `north-screen`.
    - Designation of `grid`: lock 4 s, mark 25 s, allied damage ×1.6.
    - Music: critical.
+   - Guarded on the panel: `alliance`.
+   - Named on the screen: `flagship`.
    - Spawn `alliance` at (236, -232, 1118) in Sol: 3× Centre wing White Star (white-star, support, veteran, minbari) — friendly; line abreast; hunts `grid-wing`.
    - Spawn `defectors` at (3775, -590, 3909) in Sol: 2× West wing Earthforce destroyer (omega, support, veteran, earth); 2× West wing Starfury (starfury, support, earth) — friendly; line abreast; hunts `west-screen`.
    - Spawn `earth-screen` at (-5404, -610, 912) in Sol: 5× North America wing Starfury (starfury, support, elite, earth); 2× North America wing White Star (white-star, support, veteran, minbari) — friendly; line abreast; hunts `north-screen`.
    - Spawn `flagship` at (-3394, -256, 3) in Sol: EAS Agamemnon (omega, support, earth, invulnerable) — friendly; anchored; hunts `north-screen`.
-   - Spawn `grid` at (-728, -538, 2164) in Sol: 2× Centre defence platform (grid-satellite, platform, earth, only pilots and allies ordered onto it can hurt it) — hostile; line abreast; hunts `alliance`.
-   - Spawn `grid-west` at (2026, -784, 4192) in Sol: 2× West defence platform (grid-satellite, platform, earth) — hostile; line abreast; hunts `defectors`.
-   - Spawn `grid-east` at (-3886, -759, 2089) in Sol: North America outer platform (grid-satellite, platform, earth) — hostile; hunts `earth-screen`.
-   - Spawn `grid-final` at (-3081, -676, 1985) in Sol: North America inner platform · Fleet finish (grid-satellite, platform, earth, cannot be disabled, only pilots and allies ordered onto it can hurt it, crippled at 10% hull) — hostile; hunts `flagship`.
+   - Spawn `grid` at (-728, -538, 2164) in Sol: 2× Centre defence platform (grid-satellite, platform, earth, cannot be boarded, only pilots and allies ordered onto it can hurt it) — hostile; line abreast; hunts `alliance`.
+   - Spawn `grid-west` at (2026, -784, 4192) in Sol: 2× West defence platform (grid-satellite, platform, earth, cannot be boarded) — hostile; line abreast; hunts `defectors`.
+   - Spawn `grid-east` at (-3886, -759, 2089) in Sol: North America outer platform (grid-satellite, platform, earth, cannot be boarded) — hostile; hunts `earth-screen`.
+   - Spawn `grid-final` at (-3081, -676, 1985) in Sol: North America inner platform · Fleet finish (grid-satellite, platform, earth, cannot be disabled, cannot be boarded, only pilots and allies ordered onto it can hurt it, crippled at 10% hull) — hostile; hunts `flagship`.
    - Spawn `grid-wing` at (-1000, -311, 1056) in Sol: 3× Loyalist Starfury (starfury, support, earth) — hostile; line abreast; awake at once; hunts `alliance`.
    - Spawn `west-screen` at (2660, -665, 3869) in Sol: 2× Loyalist Starfury (starfury, support, earth) — hostile; line abreast; awake at once; hunts `defectors`.
    - Spawn `north-screen` at (-4182, -623, 1379) in Sol: 2× Loyalist Starfury (starfury, support, earth) — hostile; line abreast; awake at once; hunts `earth-screen`.
    - Hail, Sheridan [Sol; urgent]: “Missiles up from the grid.”
-   - Event `scorched-earth`, at 18 s: on-screen charge clock of 142 s on `grid`; on-screen charge clock of 142 s on `grid-west`; on-screen charge clock of 142 s on `grid-east`; on-screen charge clock of 142 s on `grid-final`; hail, Senator Crosby [Sol] [urgent]: “Captain Sheridan, Clark is dead.”; camera on `grid` (5 s, critical music cue).
+   - Event `scorched-earth`, at 18 s: on-screen charge clock of 142 s on `grid`; on-screen charge clock of 142 s on `grid-west`; on-screen charge clock of 142 s on `grid-east`; on-screen charge clock of 142 s on `grid-final`; hail, Senator Crosby [Sol] [urgent]: “Captain Sheridan, Clark is dead.”; camera on `grid` (5 s, framed shot, seen from the direction (8, 4, -9), with a name label, critical music cue).
    - Event `west-engage`, right after `scorched-earth`: order `defectors` onto `grid-west`.
    - Event `north-engage`, right after `scorched-earth`: order `earth-screen` onto `grid-east`.
    - Event `centre-fire`, when a pilot has marked `grid`, if event `scorched-earth` has fired: order `alliance` onto `grid`, standing off 900 m; hail, Centre wing [Sol]: “We have your mark. White Stars, take that platform.”
@@ -10684,28 +11052,33 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Event `north-outer-dark`, when all of `grid-east` are destroyed or disabled, if event `scorched-earth` has fired: order `earth-screen` onto `grid-final`, standing off 900 m; hail, Fleet control [Sol]: “North America outer platform is down.”
    - Event `inner-disabled`, when all of `grid-final` are destroyed or disabled, if event `scorched-earth` has fired: hail, Fleet control [Sol]: “Inner platform disabled.”
    - Event `break-contact`, at 159.5 s, if NOT (all of `grid` destroyed or disabled AND all of `grid-west` destroyed or disabled AND all of `grid-east` destroyed or disabled): cease fire: `grid`, `grid-west`, `grid-east`, `grid-final`, `grid-wing`, `west-screen` and `north-screen`; hail, Fleet control [Sol]: “Centre wing, break off.”
-   - On success → step 8, The last platform.
-   - On failure → step 9, Earth took the hit.
-8. **The last platform**
+   - On success → step 9, The last platform.
+   - On failure → step 10, Earth took the hit.
+9. **The last platform**
    - Scene: All three wings have cleared their sectors.
    - Goal: wait until event `grid-dark` has fired.
    - Panel: “Keep the fighters off the Agamemnon until the last platform is down.”
    - Alert: Keep the fighters off the Agamemnon. Break off before she hits. If the platform fires, the eastern seaboard is lost.
    - Optional goal “Keep the fighters off the Agamemnon”: destroy Loyalist Starfury (`ram-wing`).
-   - Time limit: 65 s. If it runs out: The last platform fired on Earth before the fleet could silence it. Civilians on the ground were killed.
-   - Battle strength: as in step 7.
-   - Spawn `ram-wing` at (-2966, -499, 1234) in Sol: 3× Loyalist Starfury (starfury, green, earth, cannot be disabled, only pilots and allies ordered onto it can hurt it) — hostile; awake at once; hunts `flagship`.
+   - Time limit, shown as “Last platform fires in”: 65 s. If it runs out: The last platform fired on Earth before the fleet could silence it. Civilians on the ground were killed.
+   - Clock shown: “Last platform fires in”, 42 s; after it, the time limit.
+   - Battle strength: as in step 8.
+   - Guarded on the panel: `flagship`.
+   - Spawn `ram-wing` at (-2966, -499, 1234) in Sol: 2× Loyalist Starfury (starfury, green, earth, cannot be disabled, only pilots and allies ordered onto it can hurt it) — hostile; awake at once; hunts `flagship`.
+   - Spawn `ram-wing` at (-3480, -554, 1306) in Sol: 2× Loyalist Starfury (starfury, green, earth, cannot be disabled, only pilots and allies ordered onto it can hurt it) — joins the group; hostile; held until released; awake at once; hunts `flagship`.
    - Event `last-charge`, at once: on-screen charge clock of 42 s on `grid-final`.
-   - Event `ramming`, at 1 s: move `flagship` to (-3028, -747, 2324) at 42 m/s; hail, Sheridan [Sol]: “Our forward guns are gone.”; camera on `flagship` (5 s, critical music cue).
-   - Event `engines-needed`, at 8 s, if NOT all of `ram-wing` destroyed or disabled: hail, Sheridan [Sol]: “Civilian, they’re going for my engines.”
+   - Event `ramming`, at 1 s: move `flagship` to (-3028, -747, 2324) at 42 m/s; hail, Sheridan [Sol]: “Our forward guns are gone.”; camera on `flagship` (5 s, framed shot, seen from behind, with a name label, critical music cue).
+   - Event `engines-needed`, at 10 s, if NOT all of `ram-wing` destroyed or disabled: hail, Sheridan [Sol]: “Captain, they’re going for my engines.”
+   - Event `second-pair`, at 10 s, if NOT all of `ram-wing` destroyed or disabled: release `ram-wing`.
+   - Event `second-pair-called`, at 17 s, if NOT all of `ram-wing` destroyed or disabled: hail, Fleet control [Sol]: “Two more fighters, on the Agamemnon’s other side.”
    - Event `engines-holding`, from 8 s, when all of `ram-wing` are destroyed or disabled, unless `engine-lost` has fired: hail, Sheridan [Sol]: “Engines are holding.”
-   - Event `engine-lost`, at 19 s, unless `engines-holding` has fired: hail, Sheridan [Sol]: “We’ve lost one. Keep her straight.”
-   - Event `apollo-arrives`, 25 s after `ramming`: spawn `apollo` at (-4000, -461, 716) in Sol: EAS Apollo (omega, support, earth, invulnerable) — friendly; hunts `grid-final`; hail, General Lefcourt [Sol]: “Agamemnon, get clear.”
-   - Event `apollo-shot`, 5 s after `apollo-arrives`: destroy `grid-final` with a beam from `apollo`; camera on `grid-final` (5 s, triumph music cue).
+   - Event `engine-lost`, at 22 s, unless `engines-holding` has fired: hail, Sheridan [Sol]: “We’ve lost one. Keep her straight.”
+   - Event `apollo-arrives`, 25 s after `ramming`: spawn `apollo` at (-4000, -461, 716) in Sol: EAS Apollo (omega, support, earth, invulnerable) — friendly; hunts `grid-final`; hail, General Lefcourt [Sol]: “Agamemnon, get clear.”; camera on `apollo` (5 s, framed shot, seen from the side, with a name label).
+   - Event `apollo-shot`, 5 s after `apollo-arrives`: destroy `grid-final` with a beam from `apollo`; camera on `grid-final` (5 s, framed shot, together with `flagship`, seen from the side, triumph music cue).
    - Event `grid-dark`, 5 s after `apollo-shot`: hail, General Lefcourt [Sol]: “Clear shot. The platform is gone.”
-   - On success → step 10, Grid’s dark.
-   - On failure → step 9, Earth took the hit.
-9. **Earth took the hit** — debrief at Babylon 5 (Epsilon)
+   - On success → step 11, Grid’s dark.
+   - On failure → step 10, Earth took the hit.
+10. **Earth took the hit** — debrief at Babylon 5 (Epsilon)
    - Scene: The first calls from Earth come in while the grid is still firing.
    - On entry: cease fire: `grid`, `grid-west`, `grid-east`, `grid-final`, `grid-wing`, `west-screen`, `north-screen`, `alliance`, `defectors`, `earth-screen`, `flagship` and `apollo`.
    - On entry: cease fire: `ram-wing`.
@@ -10715,22 +11088,22 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - On entry: destroy `grid-east`.
    - On entry: destroy `grid-final`.
    - Option “Head home” → ending F2 (failure). You left Earth orbit while rescue crews searched the ruins. Effects: `canon.earthLiberated` = true; `canon.clarkDead` = true; `canon.marcusDied` = true.
-10. **Grid’s dark** — by radio in flight, continues by itself
+11. **Grid’s dark** — by radio in flight, continues by itself
    - Scene: The Apollo’s shot ends the grid attack.
    - Also Sheridan: “We did it. Clark is gone, and we’re home.”
    - On entry: cease fire: `grid`, `grid-west`, `grid-east`, `grid-final`, `grid-wing`, `west-screen`, `north-screen`, `alliance`, `defectors`, `earth-screen`, `flagship` and `apollo`.
    - On entry: cease fire: `ram-wing`.
    - On entry: send home `grid-wing`, `west-screen`, `north-screen` and `ram-wing`.
    - On entry: `canon.earthLiberated` = true; `canon.clarkDead` = true.
-   - Option “Fly home” → step 11, Return to Babylon 5. Back to Babylon 5.
-11. **Return to Babylon 5**
+   - Option “Fly home” → step 12, Return to Babylon 5. Back to Babylon 5.
+12. **Return to Babylon 5**
    - Scene: Dock at Babylon 5 for the fleet debrief.
    - Goal: dock at Babylon 5 (Epsilon).
    - Panel: “Dock at Babylon 5 for the fleet debrief.”
    - Hail, Delenn [Proxima]: “General Lefcourt, who commands the Apollo, was John’s teacher at the Academy.”
    - Event `mars-report`, at 20 s: hail, Garibaldi [Sol]: “We took the bunkers.”
-   - On success → step 12, After the fleet came home.
-12. **After the fleet came home** — Babylon 5 (Epsilon); parting line
+   - On success → step 13, After the fleet came home.
+13. **After the fleet came home** — Babylon 5 (Epsilon); parting line; Dr. Stephen Franklin by message
    - Scene: The report from EarthDome says that Clark took his own life before he could be arrested.
    - Also Franklin: “He was with the fleet, Captain.”
    - Also Franklin: “There’s an alien machine on the station that moves life out of one person and into another.”
@@ -10738,11 +11111,11 @@ This appendix is generated from the mission definitions by `node tools/reports/w
 - **Endings**
    - Every success is paid on docking at Babylon 5 (Epsilon), or at Weather Station Kilo (Epsilon) if that is unavailable.
    - F1, from step 5. Epilogue: The window over Mars closed. Garibaldi’s people found another way, and Mars rose anyway.
-   - F2, from step 9. Epilogue: By the time Apollo destroyed the last platform, whole apartment blocks on Earth had collapsed.
-   - S1, from step 12. Epilogue: Mars is free. Earth is free. Clark is dead, and the grid is dark.
+   - F2, from step 10. Epilogue: By the time Apollo destroyed the last platform, whole apartment blocks on Earth had collapsed.
+   - S1, from step 13. Epilogue: Mars is free. Earth is free. Clark is dead, and the grid is dark.
 - **Rewards**
    - Success: 1200 cr for each eligible pilot, plus any credits in the effects along the way.
-   - Failure: no mission pay, but these credits are still paid if they were earned first: +400 cr from step 4, “Take half the payroll and look away”.
+   - Failure: no mission pay, but these credits are still paid if they were earned first: +400 cr from step 6, “Take half the payroll and look away”.
    - Prize list on success (from the Mars resistance): one entry drawn for each pilot, 35% Unique Choir of Nine (`listeningArray`), 35% Rare House transit drive (`houseDrive`), 30% Unique G’Kar’s Last Watch (`regimeMarines`); 323 cr when nothing on it is left for the pilot.
 - **Flags read later:** `ch4.mars` by 5.3; `canon.marcusDied` by Quiet Cargo, The Long Watch and 4.4.
 
@@ -10756,44 +11129,49 @@ This appendix is generated from the mission definitions by `node tools/reports/w
 - **Speakers:** Ruth Paredes (Crane shop steward); Dot Kowalczyk (Long Handle); Reyes (Second Bell); Number One (Mars resistance); Nightwatch patrol; Dr. Franklin (by message). All hails play in Sol.
 - **Steps**
 1. **Ruth’s request** — Io Transfer Point (Sol); parting line; shown on the offer card, where Accept gives the answer
-   - Scene: The union hall is empty. Ruth Paredes has asked everybody to go and stand somewhere else for ten minutes, and they have.
+   - Scene: The union hall is at its tea when you come in.
    - Also Ruth Paredes, if the pilot gave a wrong answer to the case `word-for-mars`: “There’s a second patrol out since last week.”
    - Option “Launch” → step 2, Same as any load. Two ore boats are waiting off the crane deck.
 2. **Same as any load**
    - Scene: Stay with the two ore boats and keep the Nightwatch off them until they reach the night side of Mars.
-   - Goal: any one of these: (1) escort Ore boat Long Handle (`long-handle`) to within 700 m of (-20070, 2050, -13525) in Sol; at least 1 must arrive; (2) escort Ore boat Second Bell (`second-bell`) to within 700 m of (-20220, 2050, -13313) in Sol; at least 1 must arrive.
+   - Goal: any one of these: (1) escort Ore boat Long Handle (`long-handle`) to within 700 m of (-22130, 775, -10867) in Sol; at least 1 must arrive; (2) escort Ore boat Second Bell (`second-bell`) to within 700 m of (-22250, 775, -10637) in Sol; at least 1 must arrive.
    - Panel: “Keep the Nightwatch off the two ore boats until they reach the night side of Mars.”
    - Alert: The boats aren’t armed. At least one must get there.
    - Starts when a member arrives in Sol.
    - Time limit: 240 s.
-   - Spawn `long-handle` at (-809, 106, 18) in Sol: Ore boat Long Handle (cargo, freighter, civilian) — friendly; flies to (-20070, 2050, -13525), without its stock lines.
-   - Spawn `second-bell` at (-959, 106, 230) in Sol: Ore boat Second Bell (cargo, freighter, civilian) — friendly; flies to (-20220, 2050, -13313), without its stock lines.
-   - Spawn `patrol` at (-6873, 940, -3660) in Sol: 2× Nightwatch Starfury (starfury, green, earth) — hostile; held until released; friendly until then; hunts `long-handle`; 12 s before it attacks escorts.
-   - Spawn `second` at (-12178, 1516, -8245) in Sol: 2× Nightwatch Starfury (starfury, green, earth) — hostile; held until released; friendly until then; hunts `second-bell`; 12 s before it attacks escorts.
+   - Spawn `long-handle` at (-889, 59, 111) in Sol: Ore boat Long Handle (cargo, freighter, civilian) — friendly; flies to (-22130, 775, -10867), without its stock lines.
+   - Spawn `second-bell` at (-1009, 59, 342) in Sol: Ore boat Second Bell (cargo, freighter, civilian) — friendly; flies to (-22250, 775, -10637), without its stock lines.
+   - Spawn `patrol` at (-7414, 521, -2721) in Sol: 2× Nightwatch Starfury (starfury, green, earth) — hostile; held until released; friendly until then; hunts `long-handle`; 12 s before it attacks escorts.
    - Hail, Dot Kowalczyk: “Dot Kowalczyk, on the Long Handle.”
    - Hail, Reyes: “Reyes, on Second Bell.”
-   - Hail, Number One [when a pilot is within 5000 m of (-20145, 2050, -13419)]: “This is Mars. You’re late, and you’ve brought the Nightwatch to my front door.”
+   - Hail, Number One [when a pilot is within 5000 m of (-22190, 775, -10752)]: “This is Mars. You’re late, and you’ve brought the Nightwatch to my front door.”
    - Event `halt`, at 20 s: hail, Nightwatch patrol: “Ore boats, this is the Nightwatch.”
    - Event `patrol-out`, at 23 s: release `patrol`.
    - Event `keep-on`, at 34 s: hail, Ruth Paredes: “Don’t any of you stop.”
-   - Event `extra-out`, at 46 s, if the pilot gave a wrong answer to the case `word-for-mars` AND NOT all of `second-bell` destroyed or disabled: spawn `extra` at (-10230, 1054, -3391) in Sol: 2× Nightwatch Starfury (starfury, green, earth) — hostile; awake at once; hunts `second-bell`; 12 s before it attacks escorts; hail, Reyes: “There’s two more! On the right!”
+   - Event `extra-out`, at 46 s, if the pilot gave a wrong answer to the case `word-for-mars` AND NOT all of `second-bell` destroyed or disabled: spawn `extra` at (-10710, 499, -2004) in Sol: 2× Nightwatch Starfury (starfury, green, earth) — hostile; awake at once; hunts `second-bell`; 12 s before it attacks escorts; hail, Reyes: “There’s two more! On the right!”
    - Event `swinging`, at 58 s, if NOT all of `long-handle` destroyed or disabled: hail, Dot Kowalczyk: “I’ve a crate swinging in the hold.”
-   - Event `second-out`, at 72 s: release `second`; hail, Nightwatch patrol: “Patrol, forget the boarding.”
    - Event `eighty`, at 88 s, if NOT all of `second-bell` destroyed or disabled: hail, Reyes: “Eighty per cent. That’s the engine.”
    - Event `patrol-turns`, when all of `long-handle` are destroyed or disabled: order `patrol` onto `second-bell`.
    - Event `extra-turns`, when all of `second-bell` are destroyed or disabled, if event `extra-out` has fired: order `extra` onto `long-handle`.
-   - Event `second-turns`, from 73 s, when all of `second-bell` are destroyed or disabled: order `second` onto `long-handle`.
    - On success → step 3, Night side.
    - On failure → step 4, Wet towels.
 3. **Night side**
-   - Scene: Stay with the boats while they drop their crates.
-   - Goal: hold within 1500 m of (-20145, 2050, -13419) in Sol for 30 s.
-   - Panel: “Stay within 1,500 m of the marker while the boats drop their crates.”
+   - Scene: The boats lie still while they drop their crates.
+   - Goal: all of these: (1) destroy or disable Nightwatch Starfury (`second`); (2) wait 1 s, and until event `stopped` has fired.
+   - Panel: “Keep the Nightwatch off the boats while they drop their crates.”
    - Fails if all of `long-handle` destroyed or disabled AND all of `second-bell` destroyed or disabled.
+   - Spawn `second` at (-19606, 997, -10092) in Sol: 2× Nightwatch Starfury (starfury, green, earth) — hostile; awake at once; hunts `second-bell`; 12 s before it attacks escorts.
    - Hail, Number One: “We see you. Drop it on the lights and don’t hang about up there.”
-   - Event `waving`, at 10 s, if NOT all of `second-bell` destroyed or disabled: hail, Reyes: “Crates away. Four, five.”
-   - Event `heavy`, at 22 s, if NOT all of `long-handle` destroyed or disabled: hail, Dot Kowalczyk: “Stop. I’ve one here marked filters, and it’s half as heavy again as the rest.”
-   - Event `heavy-reyes`, at 22 s, if all of `long-handle` destroyed or disabled: hail, Reyes: “This one won’t shift.”
+   - Event `second-out`, at 1 s: hail, Nightwatch patrol: “Patrol, forget the boarding.”
+   - Event `second-turns`, when all of `second-bell` are destroyed or disabled: order `second` onto `long-handle`.
+   - Event `second-beaten`, when all of `second` are destroyed or disabled: marker only.
+   - Event `bell-drops`, 1 s after `second-beaten`, if NOT all of `second-bell` destroyed or disabled: spawn `falling-bell` at (-22139, 784, -10607) in Sol: Crate of filters (cargo-crate, set-piece, civilian, invulnerable) — friendly; flies to (-22370, 999, -11187) at 45 m/s, on its own, leaves the system there; spawn `falling-bell` at (-22155, 799, -10647) in Sol: Crate of filters (cargo-crate, set-piece, civilian, invulnerable) — joins the group; friendly; flies to (-22370, 999, -11187) at 53 m/s, on its own, leaves the system there; spawn `falling-bell` at (-22171, 813, -10686) in Sol: Crate of filters (cargo-crate, set-piece, civilian, invulnerable) — joins the group; friendly; flies to (-22370, 999, -11187) at 61 m/s, on its own, leaves the system there; spawn `falling-bell` at (-22186, 828, -10726) in Sol: Crate of filters (cargo-crate, set-piece, civilian, invulnerable) — joins the group; friendly; flies to (-22370, 999, -11187) at 69 m/s, on its own, leaves the system there; spawn `falling-bell` at (-22202, 843, -10765) in Sol: Crate of filters (cargo-crate, set-piece, civilian, invulnerable) — joins the group; friendly; flies to (-22370, 999, -11187) at 77 m/s, on its own, leaves the system there; camera on `second-bell` (8 s, framed shot, with 70 m around (-22157, 800, -10651), seen from the direction (0, -1, 1)).
+   - Event `handle-drops`, 1 s after `second-beaten`, if NOT all of `long-handle` destroyed or disabled: spawn `falling-handle` at (-22020, 784, -10838) in Sol: Crate of filters (cargo-crate, set-piece, civilian, invulnerable) — friendly; flies to (-22251, 999, -11418) at 45 m/s, on its own, leaves the system there; spawn `falling-handle` at (-22036, 799, -10878) in Sol: Crate of filters (cargo-crate, set-piece, civilian, invulnerable) — joins the group; friendly; flies to (-22251, 999, -11418) at 53 m/s, on its own, leaves the system there.
+   - Event `handle-watched`, 1 s after `second-beaten`, if all of `second-bell` destroyed or disabled: camera on `long-handle` (8 s, framed shot, with 70 m around (-22038, 800, -10882), seen from the direction (0, -1, 1)).
+   - Event `waving`, 3 s after `second-beaten`, if NOT all of `second-bell` destroyed or disabled: hail, Reyes: “Crates away. Four, five.”
+   - Event `heavy`, 12 s after `second-beaten`, if NOT all of `long-handle` destroyed or disabled: hail, Dot Kowalczyk: “Stop. I’ve one here marked filters, and it’s half as heavy again as the rest.”
+   - Event `heavy-reyes`, 12 s after `second-beaten`, if all of `long-handle` destroyed or disabled: hail, Reyes: “This one won’t shift.”
+   - Event `stopped`, 20 s after `second-beaten`: marker only.
    - On success → step 5, The heavy crate.
    - On failure → step 4, Wet towels.
 4. **Wet towels** — debrief at Io Transfer Point (Sol)
@@ -10804,8 +11182,8 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Also Dr. Franklin: “I know that kind of charge.”
    - On entry: cease fire: `patrol`, `second` and `extra`.
    - On entry: send home `patrol`, `second` and `extra`.
-   - Option [◇] “Tell Number One what is in it” → step 6, Back to Io. Civilian +8. Both boats will fly beside you at Mars, when the fleet comes. Effects: `side.marsAir` = “told”; Civilian standing +8.
-   - Option [◆] “Drop it with the others, and take his money” → step 7, Back to Io. +400 cr. You don’t tell her. One boat will fly beside you when the fleet comes. Effects: `side.marsAir` = “dropped”; +400 cr; Civilian standing −3 (reason shown: “Mars found a bomb in the filters you brought.”)
+   - Option [◇] “Tell Number One what is in it” → step 6, Back to Io. Civilian +8. Effects: `side.marsAir` = “told”; Civilian standing +8.
+   - Option [◆] “Drop it with the others, and take his money” → step 7, Back to Io. +400 cr. You don’t tell her. Civilian −3. Effects: `side.marsAir` = “dropped”; +400 cr; Civilian standing −3 (reason shown: “Mars found a bomb in the filters you brought.”)
 6. **Back to Io**
    - Scene: Fly back to Io and dock.
    - Goal: dock at Io Transfer Point (Sol).
@@ -10824,9 +11202,11 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Event `said-so-reyes`, at 16 s, if all of `long-handle` destroyed or disabled: hail, Reyes: “I told you it wouldn’t shift.”
    - On success → step 8, Lifts completed.
 8. **Lifts completed** — Io Transfer Point (Sol); parting line
-   - Scene: Somebody has chalked two boats on the shift board, under Lifts completed.
-   - Also Dot Kowalczyk, if `side.marsAir` = “told”: “Forty years, and I’ve never set a load down on a person.”
-   - Also Reyes, if `side.marsAir` = “dropped”: “Dot’s gone home. She won’t fly with you again.”
+   - Scene: Somebody has chalked your flight on the shift board, under Lifts completed.
+   - Also Dot Kowalczyk, if `side.marsAir` = “told” AND NOT all of `long-handle` destroyed or disabled: “Forty years on the cranes, and I’ve never hurt anybody with a load.”
+   - Also Dot Kowalczyk, if `side.marsAir` = “told” AND all of `long-handle` destroyed or disabled: “Forty years on the cranes, and that’s the first load I’ve lost.”
+   - Also Reyes, if `side.marsAir` = “dropped” AND NOT all of `second-bell` destroyed or disabled: “Dot’s gone home. She won’t fly with you again.”
+   - Also Reyes, if `side.marsAir` = “dropped” AND all of `second-bell` destroyed or disabled: “Dot’s gone home. She won’t fly with you again.”
    - Option “Sit down with them” → ending S1 (success). The low tunnels have air.
 - **Endings**
    - Every success is paid on docking at Io Transfer Point (Sol), or at Babylon 5 (Epsilon) if that is unavailable.
@@ -10847,7 +11227,7 @@ This appendix is generated from the mission definitions by `node tools/reports/w
 - **Requires:** 4.5 Endgame ended, as a success or a failure; year 2261.
 - **Situation:** Strangers with a large fleet are looking for somewhere weak to invade. Babylon 5 has a new commander, and she has asked the dock office for a list of every armed ship in its bays.
 - **Card:** Job: Launch from Babylon 5 and help defend it, close to the hull. Success: The station holds, and no enemy ship gets home. Failure: A ship escapes through the gate, or too many boarders get inside. Advice: Combat-capable ship recommended. Tags: Armed opposition possible, Contested space, Time pressure, Choices with lasting consequences and Faction standing at stake.
-- **Speakers:** Mara Venn (Red Sector dock coordinator); Lt. Corwin (Babylon 5 control); Bo (on the handset); Captain Lochley (on the wall screen); Mack (on the handset); Zack Allan (on the handset); White Star leader; Your boarding team. All hails play in Epsilon.
+- **Speakers:** Mara Venn (Red Sector dock coordinator); Lt. Corwin (Babylon 5 control); Mack (on the handset); Captain Lochley (on the wall screen); Bo (on the handset); Zack Allan (on the handset); White Star leader; Your boarding team. All hails play in Epsilon.
 - **Steps**
 1. **Your ramp** — Babylon 5 (Epsilon); parting line; shown on the offer card, where Accept gives the answer
    - Scene: The year turns: 2262.
@@ -10857,24 +11237,24 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Scene: Two of the scouts are attacking. The third is flying along the hull and reading it.
    - Goal: all of these: (1) destroy or disable Third alien scout (`looker`); (2) destroy or disable Alien scout (`noisy`); (3) wait 1 s, and until event `gone` has fired.
    - Panel: “Stop all three alien scouts. Take the one flying along the station’s hull first.”
-   - Alert: If the third scout reaches the gate, their whole fleet will have the codes for the station’s guns.
+   - Alert, while NOT all of `looker` destroyed or disabled: If the third scout reaches the gate, their whole fleet will have the codes for the station’s guns.
    - Fails if event `away` has fired.
    - Music: battle.
    - Spawn `b5-wing` at (150, 120, 490) in Epsilon: 3× Babylon 5 Starfury (starfury, support, earth) — friendly; returns to Babylon 5.
    - Spawn `noisy` at (1500, 150, 1890) in Epsilon: 2× Alien scout (gallery-scout) — hostile; arrives through the gate; hunts `b5-wing`; split pattern.
    - On entry: order `b5-wing` onto `noisy`.
    - On entry: Babylon 5 fires on `noisy`, from 15 s on.
-   - Spawn `looker` at (1500, 0, 1890) in Epsilon: Third alien scout (gallery-scout, cannot be disabled, toughness 2, only pilots and allies ordered onto it can hurt it, crippled at 20% hull) — hostile; arrives through the gate; held until released.
+   - Spawn `looker` at (328, 0, -810) in Epsilon: Third alien scout (gallery-scout, cannot be disabled, toughness 2, only pilots and allies ordered onto it can hurt it, crippled at 20% hull) — hostile; held until released.
    - Hail, Lt. Corwin: “Babylon 5 control to all armed civilians.”
-   - Hail, Bo: “Captain? It’s Bo. My handset’s in the pail, next to the spoo.”
-   - Event `comes-in`, once a pilot is flying: move `looker` to (328, 0, -510) at 90 m/s, still an attacker.
+   - Hail, Mack: “I’m in Command. The backup gun console has crawlers in it.”
+   - Event `comes-in`, once a pilot is flying: move `looker` to (328, 0, -1310) at 45 m/s, still an attacker.
    - Event `third`, after 20 s of flying, unless `stopped` has fired: hail, Lt. Corwin: “Two of them are shooting.”
    - Event `reads`, after 38 s of flying, unless `stopped` has fired: move `looker` to (313, 0, -2260) at 45 m/s, still an attacker; hail, Captain Lochley: “The other two came to make noise.”
-   - Event `crawlers`, after 50 s of flying, unless `stopped` has fired: hail, Mack: “I’m in Command. The backup gun console has crawlers in it.”
    - Event `runs`, after 72 s of flying, unless `stopped` has fired: move `looker` to (2167, 0, 2875) at 75 m/s, still an attacker; hail, Lt. Corwin: “It’s finished. It’s running for the gate, and the backup guns are still down.”
    - Event `stopped`, when all of `looker` are destroyed or disabled: hail, Captain Lochley: “That’s stopped it. Leave it there, Captain, right in front of my guns.”
    - Event `now`, 8 s after `stopped`: Babylon 5 fires on `looker`; hail, Mack: “Try it now. … Take your foot off the cable, son.”
    - Event `gone`, 5 s after `now`: destroy `looker`; hail, Lt. Corwin: “Third scout destroyed.”
+   - Event `pail`, 7 s after `gone`: hail, Bo: “Captain? It’s Bo. My handset’s in the pail, next to the spoo.”
    - Event `away`, right after `runs`, when `looker` is within 300 m of the gate, unless `stopped` has fired: marker only.
    - On success → step 3, Back to the bay.
    - On failure → step 4, Through the gate.
@@ -10882,6 +11262,7 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Scene: Dock at Babylon 5. The dock crews will rearm you.
    - Goal: dock at Babylon 5 (Epsilon).
    - Panel: “Dock at Babylon 5 to rearm.”
+   - Hail, Bo [if NOT the hail `pail` was heard]: “Captain? It’s Bo. My handset’s in the pail, next to the spoo.”
    - Hail, Bo: “I’m in Medlab. Doc Franklin had me fix a room so it holds any kind of air.”
    - On success → step 5, Eleven hours.
 4. **Through the gate** — debrief at Babylon 5 (Epsilon)
@@ -10899,29 +11280,33 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Music: battle.
    - Count `boarders` shown: “Boarders inside”, of 80, from 20.
    - Spawn `big-one` at (1500, 300, 1990) in Epsilon: Alien warship (gallery-carrier, cannot be disabled, toughness 40, crippled at 30% hull) — hostile; arrives through the gate; holds post (1965, 655, 262).
-   - Spawn `big-two` at (2300, 300, 1790) in Epsilon: Alien warship (gallery-carrier, cannot be disabled, toughness 2.6, only pilots and allies ordered onto it can hurt it) — hostile; arrives through the gate; held until released; friendly until then and protected; holds post (2576, 826, -2602).
+   - Spawn `big-two` at (2300, 300, 1790) in Epsilon: Alien warship (gallery-carrier, cannot be disabled, toughness 2.6, only pilots and allies ordered onto it can hurt it, crippled at 30% hull) — hostile; arrives through the gate; held until released; holds post (2856, 916, -2663).
    - On entry: `big-one` fires on Babylon 5, aimed at (0, 0, -1200).
    - On entry: Babylon 5 fires on `big-one`.
-   - Spawn `c1` at (2924, 358, 1639) in Epsilon: Boarding craft (nose) (gallery-breacher, cannot be disabled, only pilots and allies ordered onto it can hurt it) — hostile.
+   - Spawn `c1` at (2958, 378, 1719) in Epsilon: Boarding craft (nose) (gallery-breacher, cannot be disabled, only pilots and allies ordered onto it can hurt it) — hostile.
    - Spawn `c2` at (-5247, 605, 767) in Epsilon: Boarding craft (tail) (gallery-breacher, cannot be disabled, only pilots and allies ordered onto it can hurt it) — hostile.
    - Spawn `c3` at (666, 5880, 2619) in Epsilon: Boarding craft (docking arm) (gallery-breacher, cannot be disabled, only pilots and allies ordered onto it can hurt it) — hostile.
-   - Spawn `c4` at (1789, -7667, 2482) in Epsilon: Boarding craft (underside) (gallery-breacher, cannot be disabled, only pilots and allies ordered onto it can hurt it) — hostile.
+   - Spawn `c4` at (1794, -7684, 2667) in Epsilon: Boarding craft (underside) (gallery-breacher, cannot be disabled, only pilots and allies ordered onto it can hurt it) — hostile.
    - On entry: `ch5.liftNine` = true.
    - Spawn `escort` at (1300, 250, 1790) in Epsilon: 2× Alien fighter (gallery-scout) — hostile; awake at once; intercept pattern.
    - Spawn `hull-wing` at (150, 120, 490) in Epsilon: 3× Babylon 5 Starfury (starfury, support, earth) — friendly; hunts `escort`; returns to Babylon 5.
    - Hail, Lt. Corwin: “They’re through the gate.”
-   - Event `landing`, once a pilot is flying: move `c1` to (58, 0, -510) at 90 m/s, to within 2 m, nose towards (-1, 0, 0), still an attacker; move `c2` to (-102, 0, -2260) at 90 m/s, to within 2 m, nose towards (1, 0, 0), still an attacker; move `c3` to (0, 220, -710) at 90 m/s, to within 2 m, nose towards (0, -1, 0), still an attacker; move `c4` to (0, -64, -1990) at 90 m/s, to within 2 m, nose towards (0, 1, 0), still an attacker.
+   - Event `landing`, once a pilot is flying: move `c1` to (93, 20, -430) at 90 m/s, to within 2 m, nose towards (-1, 0, 0), cutting into the hull there for 35 s, still an attacker; move `c2` to (-102, 0, -2260) at 90 m/s, to within 2 m, nose towards (1, 0, 0), cutting into the hull there for 35 s, still an attacker; move `c3` to (0, 220, -710) at 90 m/s, to within 2 m, nose towards (0, -1, 0), cutting into the hull there for 35 s, still an attacker; move `c4` to (5, -81, -1805) at 90 m/s, to within 2 m, nose towards (0, 1, 0), cutting into the hull there for 35 s, still an attacker.
    - Event `drum`, after 12 s of flying: hail, Mack: “They’ll go for the parts that don’t turn, Captain.”
    - Event `desk`, after 23 s of flying: hail, Mack: “Maintenance desk, this is Mack.”
    - Event `picked-up`, after 33 s of flying: hail, Bo: “They’re all in the shelters, Mack.”
-   - Event `cutting`, when a ship of `c1` has held its post for 1 s: hail, Lt. Corwin: “There’s one on the nose.”
-   - Event `off`, when all of `c1` are destroyed or disabled: hail, Lt. Corwin: “First one’s off the hull.”
-   - Event `one-each`, after 45 s of flying: hail, Captain Lochley: “Two more, Captain, one for my tail and one for my docking arm.”
+   - Event `cutting`, when a ship of `c1` has held its post for 1 s: hail, Lt. Corwin: “There’s one on the nose.”; camera on `c1` (3 s, framed shot, seen from the side).
+   - Event `off`, when all of `c1` are destroyed or disabled: hail, Lt. Corwin: “The nose is clear. Thank you.”
+   - Event `one-each`, after 45 s of flying, if NOT (all of `c2` destroyed or disabled OR all of `c3` destroyed or disabled): hail, Captain Lochley: “Captain, there’s one for my tail and one for my docking arm.”
    - Event `wing-free`, when all of `escort` are destroyed or disabled: order `hull-wing` onto `big-one`.
-   - Event `star`, after 57 s of flying: spawn `star` at (2656, 951, 756) in Epsilon: White Star (white-star, support, minbari, invulnerable) — friendly; arrives by its own jump point; circles `big-one` once it is down; hunts `big-one`; hail, Lt. Corwin: “A White Star, sir! One.”
-   - Event `underside`, after 68 s of flying: hail, Lt. Corwin: “There’s a fourth. It’s going in underneath us, by Brown Sector.”
+   - Event `star`, after 57 s of flying: spawn `star` at (2656, 951, 756) in Epsilon: White Star (white-star, support, minbari, invulnerable) — friendly; arrives by its own jump point; circles `big-one` once it is down; hunts `big-one`.
+   - Event `star-one`, after 57 s of flying, if NOT the pilot flies a White Star: hail, Lt. Corwin: “A White Star, sir! One.”
+   - Event `star-another`, after 57 s of flying, if the pilot flies a White Star: hail, Lt. Corwin: “A White Star, sir! Another one, I mean.”
+   - Event `underside`, after 68 s of flying, if NOT all of `c4` destroyed or disabled: hail, Lt. Corwin: “There’s one going in underneath us, by Brown Sector.”
    - Event `let-in`, after 80 s of flying: hail, Bo: “Mr. Allan sent us back here, and there’s people living here.”
    - Event `lunch`, after 93 s of flying: hail, Mack: “They’re telepaths. One of them told me my lunch is safe.”
+   - Event `slower`, once a pilot is flying, if event `one-each` has fired AND ((event `in-2` has fired AND NOT event `in-3` has fired AND all of `c3` destroyed or disabled) OR (event `in-3` has fired AND NOT event `in-2` has fired AND all of `c2` destroyed or disabled)): marker only.
+   - Event `picked`, 4 s after `slower`: hail, Captain Lochley: “That’s twenty of them on my decks.”
    - Event `in-1`, when a ship of `c1` has held its post for 35 s: count `boarders` +20; hail, Zack Allan: “They’re through the nose!”
    - Event `in-2`, when a ship of `c2` has held its post for 35 s: count `boarders` +20; hail, Zack Allan: “Tail section! They’re in the tail!”
    - Event `in-3`, when a ship of `c3` has held its post for 35 s: count `boarders` +20; hail, Zack Allan: “They’re coming down the arm!”
@@ -10930,7 +11315,7 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - On failure → step 8, Eighty.
 7. **Thirty windows**
    - Scene: You can’t stop the wreck. Keep hitting it: each time something big gives way, it swings further off its line.
-   - Goal: destroy or disable Alien warship (`big-two`).
+   - Goal: destroy or disable Alien warship (`big-two`), on the panel "Push the Alien warship off its line".
    - Panel: “Keep hitting the wrecked alien warship until it swings past the station’s windows.”
    - Alert: There are about sixty people behind those windows.
    - Fails if `ch5.windows` = “dark”.
@@ -10945,14 +11330,14 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Spawn `bots` at (230, 0, -1525) in Epsilon: Repair drone (cargo-crate, set-piece, invulnerable) — friendly; held until released.
    - Spawn `bots` at (230, 0, -1475) in Epsilon: Repair drone (cargo-crate, set-piece, invulnerable) — joins the group; friendly; held until released.
    - Hail, Captain Lochley: “My guns have killed that ship and it’s still coming.”
-   - Event `falls`, once a pilot is flying: release `big-two`; cease fire: `big-one` and `big-two`; scar `big-two`; move `big-two` to (59, 14, -2061) at 40 m/s, still an attacker, turning aside for nothing.
+   - Event `falls`, once a pilot is flying: make a falling wreck of `big-two`, shown at 30% hull; release `big-two`; cease fire: `big-one` and `big-two`; move `big-two` to (59, 14, -2061) at 40 m/s, still an attacker, turning aside for nothing.
    - Event `tanks`, after 9 s of flying: hail, Lt. Corwin: “Keep hitting her, please.”
-   - Event `kick-1`, when the weakest ship of `big-two` is at 80% health or less: move `big-two` to (85, 11, -1923) at 40 m/s, still an attacker, turning aside for nothing; count `windows` +10.
+   - Event `kick-1`, when the weakest ship of `big-two` is at 24% health or less: move `big-two` to (85, 11, -1923) at 40 m/s, still an attacker, turning aside for nothing; count `windows` +10; camera on `big-two` (3 s, framed shot, seen from the direction (0, 0, 1)).
    - Event `row`, after 18 s of flying: lights `outer-lock-lamp` on Babylon 5: 3 flashes; hail, Bo: “There’s a big row of windows here, Captain, thirty of them.”
-   - Event `kick-2`, when the weakest ship of `big-two` is at 60% health or less: move `big-two` to (104, 8, -1825) at 40 m/s, still an attacker, turning aside for nothing; count `windows` +10; hail, Lt. Corwin: “She’s swinging! That’s ten windows now, not thirty.”
+   - Event `kick-2`, when the weakest ship of `big-two` is at 18% health or less: move `big-two` to (104, 8, -1825) at 40 m/s, still an attacker, turning aside for nothing; count `windows` +10; hail, Lt. Corwin: “She’s swinging! That’s ten windows now, not thirty.”; camera on `big-two` (3 s, framed shot, seen from the direction (0, 0, 1)).
    - Event `door`, after 34 s of flying, unless `clear` has fired: hail, Mack: “There’s an inner door.”
-   - Event `clear`, when the weakest ship of `big-two` is at 40% health or less, unless `struck` has fired: move `big-two` to (165, 0, -1500) at 40 m/s, still an attacker, turning aside for nothing; count `windows` +10; hail, Lt. Corwin: “All thirty clear! She’ll come down on Red One.”
-   - Event `struck`, when `big-two` is within 150 m of `cart`, unless `clear` has fired: `ch5.windows` = “dark”; lights `outer-lock-windows` on Babylon 5: dark; destroy `big-two`; hail, Bo: “The windows are gone.”
+   - Event `clear`, when the weakest ship of `big-two` is at 12% health or less, unless `struck` has fired: move `big-two` to (165, 0, -1500) at 40 m/s, still an attacker, turning aside for nothing; count `windows` +10; hail, Lt. Corwin: “All thirty clear! She’ll come down on Red One.”; camera on `big-two` (3 s, framed shot, seen from the direction (0, 0, 1)).
+   - Event `struck`, when `big-two` is within 150 m of `cart`, unless `clear` has fired: `ch5.windows` = “dark”; destroy `big-two`; hail, Bo: “The windows are gone.”; camera on `big-two` (4 s, framed shot, with 60 m around (59, 14, -2061), seen from the direction (0, 0, 1)).
    - Event `burns`, right after `clear`, when `big-two` is within 150 m of `bots`: destroy `big-two`; hail, Mack: “Felt that one in my teeth.”
    - On success → step 9, Nobody goes home.
    - On failure → step 9, Nobody goes home.
@@ -10974,22 +11359,23 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Spawn `r1` at (0, 320, -700) in Epsilon: Alien scout (gallery-scout, only pilots and allies ordered onto it can hurt it) — hostile; held until released; flies to (2506, 0, 2294) at 65 m/s, on its own, leaves by the gate, paced.
    - Spawn `last` at (100, -330, -910) in Epsilon: Last boarding craft (gallery-breacher, cargo 0, credits 100, boarding can be retried, only pilots and allies ordered onto it can hurt it) — hostile; held until released; flies to (2506, 0, 2294) at 36 m/s, on its own, leaves by the gate, paced.
    - Hail, Lt. Corwin: “Jump points! Three. Four.”
+   - Event `windows-dark`, at 1 s, if `ch5.windows` = “dark”: lights `outer-lock-windows` on Babylon 5: dark.
    - Event `they-run`, once a pilot is flying: release `r1` and `last`; release `big-one`, back into the fight they were in.
-   - Event `home`, after 8 s of flying: hail, Captain Lochley: “Two of them are running.”
-   - Event `leader`, after 16 s of flying: hail, White Star leader: “We will finish the warship, Captain.”
+   - Event `home`, after 13 s of flying: hail, Captain Lochley: “Two of them are running.”
+   - Event `leader`, after 22 s of flying: hail, White Star leader: “We will finish the warship, Captain.”
    - Event `finished`, after 34 s of flying, if NOT all of `big-one` destroyed: destroy `big-one`; hail, White Star leader: “Their warship is destroyed, Captain.”
    - Event `metres`, when `r1` is within 1200 m of the gate: hail, Lt. Corwin: “The scout’s twelve hundred metres from the gate.”
    - Event `look`, after 50 s of flying, if `ch5.windows` = “lit”: hail, Bo: “I can see all of them from here!”
    - Event `look-dark`, after 50 s of flying, if `ch5.windows` = “dark”: hail, Bo: “We can’t see out any more.”
    - Event `piece`, after 66 s of flying: hail, Lt. Corwin: “The slow one’s a boarding craft.”
-   - Event `nobody`, when all of `last` are destroyed or disabled, if all of `r1` destroyed or disabled: hail, Lt. Corwin: “That’s both of them.”
    - On success, if all of `last` destroyed → step 11, Plenty of room. Effects: `ch5.gallery` = “burned”.
    - Otherwise on success → step 10, Four square metres.
    - On failure → step 12, One got through.
-10. **Four square metres** — by radio in flight, waits for an answer
+10. **Four square metres** — by radio in flight, waits for an answer, marker on `last`
    - Scene: The White Stars have destroyed the alien warship.
    - Still there: `big-one`, `star` and `relief`.
    - On entry: destroy `big-one`.
+   - Event `plate-seen`, at once: camera on `last` (4 s, framed shot, seen from ahead, with a name label).
    - Option [◇] “Destroy it now, as Lochley asks” → step 13, Leave nothing. Earth +8. Nobody will ever know what was aboard. Effects: `ch5.gallery` = “burned”; Earth standing +8.
    - Option [◆] “Board it first” → step 14, Five minutes. About 250 cr of salvage, and any equipment you can unbolt. Effects: `ch5.gallery` = “boarded”; Earth standing −3 (reason shown: “You boarded the last alien ship after Captain Lochley told you to destroy it.”)
 11. **Plenty of room**
@@ -10998,6 +11384,7 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Panel: “Dock at Babylon 5.”
    - Still there: `star` and `relief`.
    - On entry: destroy `big-one`.
+   - Hail, Lt. Corwin: “That’s both of them.”
    - Hail, White Star leader: “Babylon 5, the warships are destroyed.”
    - Hail, Lt. Corwin [when a pilot is within 1500 m of `station`]: “Come in whenever you like, Captain.”
    - On success → step 15, Fifteen credits an ounce.
@@ -11058,6 +11445,7 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Success: 900 cr for each eligible pilot, plus any credits in the effects along the way.
    - Failure: no mission pay, and no other credits.
    - 150 cr more if `ch5.windows` = “lit” (“Thirty windows, none broken.”).
+   - A line without pay if `ch5.windows` = “dark” (“Thirty windows, broken. No bonus.”).
    - Prize list on success (from the station armory, on Lochley’s signature): one entry drawn for each pilot, 35% Unique Convoy Lantern shield generator (`escortScreen`), 25% Unique Grey Council Aegis shield generator (`latticeShield`), 25% Unique Orion Night Bus (`fusionReactor`), 15% Rare Tungsten railgun (`railgun`); 276 cr when nothing on it is left for the pilot.
 - **Flags read later:** `ch5.gallery` by 5.1; `ch5.liftNine` by 5.1.
 
@@ -11068,7 +11456,7 @@ This appendix is generated from the mission definitions by `node tools/reports/w
 - **Requires:** 4.5 Endgame ended, as a success or a failure; year 2261–2262; 5.0 ended OR year 2262 or later.
 - **Situation:** Telepaths have sealed themselves into Brown Sector and asked for a world of their own. The station’s new commander wants them fed tonight.
 - **Card:** Job: Bring a crate of food from Mokafa to the people sealed in Brown Sector. Success: The food reaches Brown Sector. Failure: The food is lost. Advice: Combat-ready ship with one free hold unit. Tags: Psi Corps attention, Armed opposition possible and Choices with lasting consequences.
-- **Speakers:** Mara Venn (Red Sector dock coordinator); Iona Vale (by message); Bo (by message); Captain Lochley; Zack Allan (station security); Mokafa traffic; Nella Orr; Black Omega Flight; Jory Tamm (in the hold); Sera (in the hold); Your ship; Byron (security band); Lyta Alexander; Bester (security band); Lieutenant Corwin (Command); Captain Elizabeth Lochley (Babylon 5 command); Freighter Patient Margin; Cutter Anchorage traffic; Black Omega Three; Black Omega Lead.
+- **Speakers:** Mara Venn (Red Sector dock coordinator); Iona Vale (by message); Bo (by message); Captain Lochley; Zack Allan (station security); Mokafa traffic; Nella Orr; Black Omega Flight; Jory Tamm (in the hold); Sera (in the hold); Your ship; Byron (Telepath, Brown Sector); Lyta Alexander; Bester (security band); Lieutenant Corwin (Command); Captain Elizabeth Lochley (Babylon 5 command); Freighter Patient Margin; Cutter Anchorage traffic; Black Omega Lead; Kessa Dorn (Rescue dispatch); Black Omega Three.
 - **Steps**
 1. **Supper for sixty** — Babylon 5 (Epsilon); parting line; shown on the offer card, where Accept gives the answer
    - Scene: It is 2262. Up in Command, the woman who has his old job doesn’t sit down.
@@ -11097,36 +11485,37 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Option “Leave for Babylon 5” → step 4, Onions. Take the crate home.
 4. **Onions**
    - Scene: Take the crate to Babylon 5 and dock.
-   - Goal: the carrier docks at Babylon 5 (Epsilon) with `brown-food`; a scan takes 5 s; detector `listeners`, shown as “Black Omega fighters”, radius 500 m; it starts to pursue at 1.5× that radius; it listens and is not the law: the meter reads “They can hear you”, and when it is full Black Omega Flight says “Thank you, Captain. That’s all we wanted to know.” and no offence is recorded.
+   - Goal: the carrier docks at Babylon 5 (Epsilon) with `brown-food`; a scan takes 4 s; detector `listeners`, shown as “Black Omega fighters”, radius 500 m; it starts to pursue at 1.5× that radius; it listens and is not the law: the meter reads “They can hear you”, and when it is full Black Omega Flight says “Thank you, Captain. That’s all we wanted to know.” and no offence is recorded.
    - Panel: “Take the crate to Babylon 5 and dock. Keep 500 m away from the Black Omega fighters.”
    - Alert: If the crate is lost, Brown Sector goes hungry.
    - On entry: `ch5.crateHeard` = false.
-   - Spawn `listeners` at (765, 20, 2179) in Epsilon: 2× Black Omega fighter (psi-starfury, customs-checkpoint, earth, invulnerable) — friendly; line abreast; held until released; flies to (2043, 20, 1215) at 72 m/s, on its own.
-   - Hail, Black Omega Flight [Epsilon; when `listeners` has completed 25% of a scan]: “Civilian. Somebody aboard you is very frightened.”
+   - Spawn `listeners` at (824, 20, 1758) in Epsilon: 2× Black Omega fighter (psi-starfury, customs-checkpoint, earth, invulnerable) — friendly; line abreast; held until released; flies to (1463, 20, 1277) at 36 m/s, on its own.
+   - Hail, Black Omega Flight [Epsilon; when `listeners` has completed 25% of a scan; urgent]: “Civilian. Somebody aboard you is very frightened.”
    - Hail, Jory Tamm [Epsilon; when `listeners` has completed 60% of a scan; if `side.sera` = “lawful” OR (`side.sera` = “fled” AND One missing person ended AND NOT One missing person succeeded); slot loud]: “Onions. Onions. Onions.”
    - Hail, Sera [Epsilon; when `listeners` has completed 60% of a scan; if NOT (`side.sera` = “lawful” OR (`side.sera` = “fled” AND One missing person ended AND NOT One missing person succeeded)); slot loud]: “Onions. Onions. Onions.”
-   - Hail, Jory Tamm [Epsilon; when a pilot is within 1500 m of `station`, out of sight of `listeners`; if NOT a scan of `brown-food` was finished AND (`side.sera` = “lawful” OR (`side.sera` = “fled” AND One missing person ended AND NOT One missing person succeeded))]: “They’ve stopped listening.”
-   - Hail, Sera [Epsilon; when a pilot is within 1500 m of `station`, out of sight of `listeners`; if NOT a scan of `brown-food` was finished AND NOT `side.sera` = “lawful” AND NOT (`side.sera` = “fled” AND One missing person ended AND NOT One missing person succeeded)]: “They’ve stopped listening.”
+   - Hail, Jory Tamm [Epsilon; when a pilot is within 1500 m of `station`, out of sight of `listeners`; if event `round-read` has fired AND NOT a scan of `brown-food` was finished AND (`side.sera` = “lawful” OR (`side.sera` = “fled” AND One missing person ended AND NOT One missing person succeeded))]: “They’ve stopped listening.”
+   - Hail, Sera [Epsilon; when a pilot is within 1500 m of `station`, out of sight of `listeners`; if event `round-read` has fired AND NOT a scan of `brown-food` was finished AND NOT `side.sera` = “lawful” AND NOT (`side.sera` = “fled” AND One missing person ended AND NOT One missing person succeeded)]: “They’ve stopped listening.”
    - Event `knock`, after 4 s of flying: hail, Your ship [Mokafa]: “Three knocks. They came from inside the crate.”
    - Event `sera-again`, after 10 s of flying, if `side.sera` = “fled” AND NOT (`side.sera` = “fled” AND One missing person ended AND NOT One missing person succeeded): hail, Sera [Mokafa]: “Captain? It’s Sera. Please don’t stop.”
    - Event `sera-new`, after 10 s of flying, if NOT (`side.sera` = “fled” OR `side.sera` = “lawful”): hail, Sera [Mokafa]: “Hello? I’m Sera. I’m in with the onions.”
    - Event `jory`, after 10 s of flying, if `side.sera` = “lawful” OR (`side.sera` = “fled” AND One missing person ended AND NOT One missing person succeeded): hail, Jory Tamm [Mokafa]: “Um. Hello. Jory Tamm.”
    - Event `omega`, when a pilot is within 10000 m of `listeners`: release `listeners`; hail, Black Omega Flight [Epsilon]: “All inbound ships, this is the Psi Corps.”
-   - Event `round-jory`, 4 s after `omega`, if `side.sera` = “lawful” OR (`side.sera` = “fled” AND One missing person ended AND NOT One missing person succeeded): hail, Jory Tamm [Epsilon]: “They’re like me. If they get close they’ll hear me being scared.”
-   - Event `round-sera`, 4 s after `omega`, if NOT (`side.sera` = “lawful” OR (`side.sera` = “fled” AND One missing person ended AND NOT One missing person succeeded)): hail, Sera [Epsilon]: “They’re like me. If they get close they’ll hear me being scared.”
-   - Event `sweep-1`, 23 s after `omega`: reroute `listeners` to (606, 20, 2299) at 72 m/s.
-   - Event `sweep-2`, 50 s after `omega`: reroute `listeners` to (2043, 20, 1215) at 72 m/s.
-   - Event `sweep-3`, 77 s after `omega`: reroute `listeners` to (606, 20, 2299) at 72 m/s.
-   - Event `sweep-4`, 104 s after `omega`: reroute `listeners` to (2043, 20, 1215) at 72 m/s.
-   - Event `sweep-5`, 131 s after `omega`: reroute `listeners` to (606, 20, 2299) at 72 m/s.
-   - Event `sweep-6`, 158 s after `omega`: reroute `listeners` to (2043, 20, 1215) at 72 m/s.
-   - Event `sweep-7`, 185 s after `omega`: reroute `listeners` to (606, 20, 2299) at 72 m/s.
-   - Event `sweep-8`, 212 s after `omega`: reroute `listeners` to (2043, 20, 1215) at 72 m/s.
+   - Event `round-jory`, 1 s after `omega`, if `side.sera` = “lawful” OR (`side.sera` = “fled” AND One missing person ended AND NOT One missing person succeeded): hail, Jory Tamm [Epsilon]: “They’re like me. If they get close they’ll hear me being scared.”
+   - Event `round-sera`, 1 s after `omega`, if NOT (`side.sera` = “lawful” OR (`side.sera` = “fled” AND One missing person ended AND NOT One missing person succeeded)): hail, Sera [Epsilon]: “They’re like me. If they get close they’ll hear me being scared.”
+   - Event `round-read`, 11 s after `omega`: marker only.
+   - Event `sweep-1`, 23 s after `omega`: reroute `listeners` to (824, 20, 1758) at 36 m/s.
+   - Event `sweep-2`, 50 s after `omega`: reroute `listeners` to (1734, 20, 1636) at 36 m/s.
+   - Event `sweep-3`, 77 s after `omega`: reroute `listeners` to (1095, 20, 2118) at 36 m/s.
+   - Event `sweep-4`, 104 s after `omega`: reroute `listeners` to (1734, 20, 1636) at 36 m/s.
+   - Event `sweep-5`, 131 s after `omega`: reroute `listeners` to (1095, 20, 2118) at 36 m/s.
+   - Event `sweep-6`, 158 s after `omega`: reroute `listeners` to (1734, 20, 1636) at 36 m/s.
+   - Event `sweep-7`, 185 s after `omega`: reroute `listeners` to (1095, 20, 2118) at 36 m/s.
+   - Event `sweep-8`, 212 s after `omega`: reroute `listeners` to (1734, 20, 1636) at 36 m/s.
    - Event `heard`, at once, if a scan of `brown-food` was finished: `ch5.crateHeard` = true.
    - Event `form`, 5 s after `heard`: hail, Captain Lochley [Epsilon]: “Black Omega, that ship is on station business, and it docks.”
    - On success → step 5, Brown Sector.
    - On failure → step 6, The crate is lost.
-5. **Brown Sector** — Babylon 5 (Epsilon); parting line
+5. **Brown Sector** — Babylon 5 (Epsilon); parting line; Byron face to face
    - Scene: Zack Allan is waiting by a hatch with a screwdriver behind one ear.
    - Also Byron, if `ch3.manifest` = “kept” AND year 2262 or later: “I am told that Bester once asked you for a list of telepaths, the ones the Corps had sold and frozen, and you would not give it to him.”
    - Also Byron, if `ch4.darkness` = “franklin” AND year 2262 or later: “You found one of us wired into an Earthforce destroyer, and you took her to a doctor, and not to the Corps.”
@@ -11143,38 +11532,46 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - On entry: lights `outer-lock-windows` on Babylon 5: on, warm.
    - On entry: lights `outer-lock-lamp` on Babylon 5: on, amber.
    - Event `first`, after 1 s of flying: hail, Captain Lochley [Epsilon]: “Captain, some of his people took hostages in Medlab.”
+   - Event `trip`, after 9 s of flying: hail, Zack Allan [Epsilon]: “Outer lock, it’s Zack.”
+   - Event `good-one-jory`, after 16 s of flying, if `side.sera` = “lawful” OR (`side.sera` = “fled” AND One missing person ended AND NOT One missing person succeeded): hail, Jory Tamm [Epsilon]: “Captain, it’s me. Byron says we’re all getting on ships.”
+   - Event `good-one-sera`, after 16 s of flying, if NOT (`side.sera` = “lawful” OR (`side.sera` = “fled” AND One missing person ended AND NOT One missing person succeeded)): hail, Sera [Epsilon]: “Captain, it’s me. Byron says we’re all getting on ships.”
    - On success → step 8, The outer lock.
 8. **The outer lock**
    - Scene: Hold beside the lock with your door open.
    - Goal: be within 300 m of (416, -8, -2061) in Epsilon; nothing depends on it, the step ends when event `dark` has fired.
    - Panel: “Stay within 300 m of the outer lock for about a minute, until the lamp turns green.”
    - Music: tension.
-   - Event `trip`, at 3 s: hail, Zack Allan [Epsilon]: “Outer lock, it’s Zack.”
-   - Event `good-one-jory`, at 16 s, if `side.sera` = “lawful” OR (`side.sera` = “fled” AND One missing person ended AND NOT One missing person succeeded): hail, Jory Tamm [Epsilon]: “Captain, it’s me. Byron says we’re all getting on ships.”
-   - Event `good-one-sera`, at 16 s, if NOT (`side.sera` = “lawful” OR (`side.sera` = “fled” AND One missing person ended AND NOT One missing person succeeded)): hail, Sera [Epsilon]: “Captain, it’s me. Byron says we’re all getting on ships.”
-   - Event `family`, at 30 s: hail, Bester [Epsilon]: “Captain Lochley, you tell me I have no jurisdiction here.”
-   - Event `back`, at 39 s: hail, Zack Allan [Epsilon]: “Hey. Hey! Bester, you’re not supposed to be— Will you get back behind the line?”
-   - Event `fuel`, at 46 s: hail, Zack Allan [Epsilon]: “Hold your fire! There’s a fuel line open.”
-   - Event `promise`, at 56 s: hail, Byron [Epsilon]: “Lyta. You promised to go when I asked you.”
-   - Event `lit`, at 65 s: hail, Zack Allan [Epsilon]: “Byron’s got a gun, and he’s pointing it at the fuel.”
-   - Event `dark`, at 71 s: marker only.
+   - Event `look`, at 1 s: camera on `listeners` (6 s, looking at (66, -8, -2061)).
+   - Event `trip`, at 2 s, if NOT the hail `trip` was heard: hail, Zack Allan [Epsilon]: “Outer lock, it’s Zack.”
+   - Event `lined-up`, at once, if the hail `trip` was heard AND NOT (the hail `good-one-jory` was heard OR the hail `good-one-sera` was heard): marker only.
+   - Event `good-one-jory`, 7 s after `lined-up`, if `side.sera` = “lawful” OR (`side.sera` = “fled” AND One missing person ended AND NOT One missing person succeeded): hail, Jory Tamm [Epsilon]: “Captain, it’s me. Byron says we’re all getting on ships.”
+   - Event `good-one-sera`, 7 s after `lined-up`, if NOT (`side.sera` = “lawful” OR (`side.sera` = “fled” AND One missing person ended AND NOT One missing person succeeded)): hail, Sera [Epsilon]: “Captain, it’s me. Byron says we’re all getting on ships.”
+   - Event `aboard-soon`, at once, if the hail `good-one-jory` was heard OR the hail `good-one-sera` was heard: marker only.
+   - Event `family`, 5 s after `aboard-soon`: hail, Bester [Epsilon]: “Captain Lochley, you tell me I have no jurisdiction here.”
+   - Event `back`, 14 s after `aboard-soon`: hail, Zack Allan [Epsilon]: “Hey. Hey! Bester, you’re not supposed to be— Will you get back behind the line?”
+   - Event `fuel`, 21 s after `aboard-soon`: hail, Zack Allan [Epsilon]: “Hold your fire! There’s a fuel line open.”
+   - Event `promise`, 31 s after `aboard-soon`: hail, Byron [Epsilon]: “Lyta. You promised to go when I asked you.”
+   - Event `lit`, 40 s after `aboard-soon`: hail, Zack Allan [Epsilon]: “Byron’s got a gun, and he’s pointing it at the fuel.”
+   - Event `dark`, 46 s after `aboard-soon`: marker only.
    - On success → step 9, Red light.
 9. **Red light**
    - Scene: The lamp over the lock is red.
-   - Goal: wait until event `close` has fired.
+   - Goal: wait until event `closed` has fired.
    - Panel: “Wait at the outer lock for a few seconds. The lamp over it is red.”
    - Music: silent.
+   - Quiet view: the HUD fades and the view holds (66, -8, -2061) in Epsilon.
    - Radio: earlier lines leave the screen as the step begins, and no route chatter is heard.
    - On entry: lights `outer-lock-windows` on Babylon 5: a white flash runs along the row and leaves it dark (4 s).
    - On entry: lights `outer-lock-lamp` on Babylon 5: on, red.
    - Event `close`, at 14 s: hail, Captain Lochley [Epsilon]: “Captain. … Close your door.”
+   - Event `closed`, at 20 s: marker only.
    - On success → step 10, Close your door.
 10. **Close your door**
    - Scene: Dock at Babylon 5.
    - Goal: dock at Babylon 5 (Epsilon).
    - Panel: “Dock at Babylon 5.”
    - Music: silent.
-   - Event `bays`, at 12 s: hail, Lieutenant Corwin [Epsilon]: “All ships, Babylon 5 control.”
+   - Event `bays`, at 4 s: hail, Lieutenant Corwin [Epsilon]: “All ships, Babylon 5 control.”
    - On success, if `side.sera` = “lawful” OR (`side.sera` = “fled” AND One missing person ended AND NOT One missing person succeeded) → step 12, One who isn’t on the list.
    - Otherwise on success → step 11, One who isn’t on the list.
 11. **One who isn’t on the list** — Babylon 5 (Epsilon); parting line
@@ -11182,20 +11579,20 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Also Sera: “I was only in there four hours.”
    - Also Bester, if `ch1.ionaRegistered` = false AND `side.sera` = “fled” AND year 2262 or later: “First you hid Iona Vale from me, and then Sera Tal.”
    - Also Bester, if `ch5.byron` = “dossier” AND year 2262 or later: “And you’ve been running errands for Byron.”
-   - Option [◇] “Take Sera to the door at Tau Ceti” → step 13, Run for the gate. The Psi Corps will chase you to Tau Ceti and remember your ship. Effects: `ch5.sera` = “hidden”; Sera +; Psi Corps attention +13, in full wherever the mission ends (reason shown: “You hid a runaway telepath from the Corps”).
+   - Option [◇] “Take Sera to the door at Tau Ceti” → step 13, Run for the gate. The Psi Corps will chase you to Tau Ceti and remember your ship. Effects: `ch5.sera` = “hidden”; Psi Corps attention +13, in full wherever the mission ends (reason shown: “You hid a runaway telepath from the Corps”). The answer shows that Sera will remember the captain.
    - Option [◆] “Let Bester take Sera” → step 14, One, at least. +150 cr. The Corps keeps her for good and pays less attention to you. Effects: `ch5.sera` = “corps”; +150 cr; Alfred Bester +; Psi Corps attention −2 (reason shown: “You handed a runaway telepath to the Corps”).
-   - Option [◇ if the pilot has heard `sixty-days`] “Ask Lochley to sign Sera into quarantine” → step 15, Sixty days. You pay the ward 40 cr. Lochley signs, and by Earth’s own law the Corps must wait sixty days. Effects: `ch5.sera` = “hidden”; `ch5.quarantine` = true; −40 cr; Sera +; Psi Corps attention +13, in full wherever the mission ends (reason shown: “You used the quarantine rule against the Corps”). When locked it shows: The common stores keeper at Mokafa Station, who packed the food, knows how Lochley once sent the Corps home empty-handed.
+   - Option [◇ if the pilot has heard `sixty-days`] “Ask Lochley to sign Sera into quarantine” → step 15, Sixty days. You pay the ward 40 cr. Lochley signs, and by Earth’s own law the Corps must wait sixty days. Effects: `ch5.sera` = “hidden”; `ch5.quarantine` = true; −40 cr; Psi Corps attention +13, in full wherever the mission ends (reason shown: “You used the quarantine rule against the Corps”). The answer shows that Sera will remember the captain. When locked it shows: The common stores keeper at Mokafa Station, who packed the food, knows how Lochley once sent the Corps home empty-handed.
 12. **One who isn’t on the list** — Babylon 5 (Epsilon); parting line
    - Scene: as in step 11.
    - Also Jory Tamm: “He did say it. He said a telepath can be anybody.”
    - Also Sera, if `side.sera` = “lawful”: “Hello, Captain. It’s better than it sounds.”
    - Also Bester, if `ch1.ionaRegistered` = false AND `side.sera` = “fled” AND year 2262 or later: “First you hid Iona Vale from me, and then Sera Tal.”
    - Also Bester, if `ch5.byron` = “dossier” AND year 2262 or later: “And you’ve been running errands for Byron.”
-   - Option [◇] “Take Jory to the door at Tau Ceti” → step 13, Run for the gate. The Psi Corps will chase you to Tau Ceti and remember your ship. Effects: `ch5.sera` = “hidden”; Jory Tamm +; Psi Corps attention +13, in full wherever the mission ends (reason shown: “You hid a runaway telepath from the Corps”).
+   - Option [◇] “Take Jory to the door at Tau Ceti” → step 13, Run for the gate. The Psi Corps will chase you to Tau Ceti and remember your ship. Effects: `ch5.sera` = “hidden”; Psi Corps attention +13, in full wherever the mission ends (reason shown: “You hid a runaway telepath from the Corps”). The answer shows that Jory Tamm will remember the captain.
    - Option [◆] “Let Bester take Jory” → step 14, One, at least. +150 cr. The Corps keeps him for good and pays less attention to you. Effects: `ch5.sera` = “corps”; +150 cr; Alfred Bester +; Psi Corps attention −2 (reason shown: “You handed a runaway telepath to the Corps”).
-   - Option [◇ if the pilot has heard `sixty-days`] “Ask Lochley to sign Jory into quarantine” → step 15, Sixty days. You pay the ward 40 cr. Lochley signs, and by Earth’s own law the Corps must wait sixty days. Effects: `ch5.sera` = “hidden”; `ch5.quarantine` = true; −40 cr; Jory Tamm +; Psi Corps attention +13, in full wherever the mission ends (reason shown: “You used the quarantine rule against the Corps”). When locked it shows: The common stores keeper at Mokafa Station, who packed the food, knows how Lochley once sent the Corps home empty-handed.
+   - Option [◇ if the pilot has heard `sixty-days`] “Ask Lochley to sign Jory into quarantine” → step 15, Sixty days. You pay the ward 40 cr. Lochley signs, and by Earth’s own law the Corps must wait sixty days. Effects: `ch5.sera` = “hidden”; `ch5.quarantine` = true; −40 cr; Psi Corps attention +13, in full wherever the mission ends (reason shown: “You used the quarantine rule against the Corps”). The answer shows that Jory Tamm will remember the captain. When locked it shows: The common stores keeper at Mokafa Station, who packed the food, knows how Lochley once sent the Corps home empty-handed.
 13. **Run for the gate**
-   - Scene: Undock, get past Black Omega to the jumpgate, and take the course by New Harbor to Tau Ceti.
+   - Scene: Undock, get past Black Omega to the jumpgate, and take the course by Ross 128 to Tau Ceti.
    - Goal: fly within 1500 m of (1649, 0, 1897) in Tau Ceti; it must be the ship they had when the step began.
    - Panel: “Undock, get past Black Omega to the jumpgate and fly by Ross 128 to Tau Ceti.”
    - Alert: Reach Tau Ceti within three minutes, in this ship. If you are late or shot down, the Corps takes your passenger.
@@ -11207,7 +11604,8 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Event `black-omega`, once a pilot is flying: spawn `departure-flight` at (1503, 135, 1247) in Epsilon: 2× Black Omega Lightning (psi-starfury, veteran, earth) — hostile; awake at once.
    - Event `third`, once a pilot is flying, if `ch5.crateHeard`: spawn `departure-third` at (784, 135, 1788) in Epsilon: Black Omega Lightning (psi-starfury, veteran, earth) — hostile; awake at once.
    - Event `thrust`, after 2 s of flying: hail, Black Omega Flight [Epsilon]: “Civilian vessel, cut thrust.”
-   - Event `steering`, after 5 s of flying, if trust with the hidden road +1 or more: move `margin` to (658, 40, 1571) at 45 m/s; cease fire: `departure-flight` and `departure-third`; hail, Freighter Patient Margin [Epsilon]: “Oh dear. My steering’s gone.”
+   - Event `steering`, after 5 s of flying, if trust with the hidden road +1 or more: move `margin` to (658, 40, 1571) at 45 m/s; cease fire: `departure-flight` and `departure-third`.
+   - Event `steering-gone`, after 10.5 s of flying, if trust with the hidden road +1 or more: hail, Freighter Patient Margin [Epsilon]: “Oh dear. My steering’s gone.”
    - Event `round-her`, 15 s after `steering`: release `departure-flight` and `departure-third`, back into the fight they were in.
    - Event `worst-jory`, after 8 s of flying, if trust with the hidden road +0 or less AND step `cadet` was entered: hail, Jory Tamm [Epsilon]: “They’re not angry. I can hear them.”
    - Event `worst-sera`, after 8 s of flying, if trust with the hidden road +0 or less AND NOT step `cadet` was entered: hail, Sera [Epsilon]: “They’re not angry. I can hear them.”
@@ -11224,23 +11622,24 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Hail, Captain Elizabeth Lochley [Epsilon]: “Mr. Bester, you remember the rule.”
    - Hail, Bester [Ross 128]: “How could I forget, Captain?”
    - Hail, Cutter Anchorage traffic [Tau Ceti]: “Inbound, we have the order.”
-   - On success → step 19, The first of sixty.
+   - On success, if step `cadet` was entered → step 19, The first of sixty. Effects: Jory Tamm +.
+   - On success, if NOT step `cadet` was entered → step 19, The first of sixty. Effects: Sera +.
+   - Otherwise on success → step 19, The first of sixty.
 16. **Break through to Cutter Anchorage**
-   - Scene: Get within 500 m of Cutter Anchorage.
-   - Goal: fly within 500 m of (75, -32, 544) in Tau Ceti; it must be the ship they had when the step began.
-   - Panel: “Get within 500 m of Cutter Anchorage. Go wide around the Corps carrier.”
+   - Scene: A Corps carrier is across the straight course to Cutter Anchorage, and Black Omega fighters are already on the lane.
+   - Goal: any one of these: (1) fly within 900 m of (-1106, 168, 2234) in Tau Ceti; it must be the ship they had when the step began, marked “Round the Corps carrier”; (2) fly within 500 m of (75, -32, 544) in Tau Ceti; it must be the ship they had when the step began, marked “Straight to Cutter Anchorage”.
+   - Panel: “Fly round the Corps carrier to the marker, then turn for Cutter Anchorage.”
    - Alert: Get within 500 m of Cutter Anchorage before the Corps cuts you off. If you are shot down, it takes your passenger.
    - Time limit: 55 s.
    - Spawn `pursuit-carrier` at (929, 3, 1259) in Tau Ceti: Psi Corps pursuit carrier Quiet Authority (hyperion, veteran, earth) — hostile; awake at once.
-   - Spawn `hounds` at (1679, 48, 407) in Tau Ceti: 3× Black Omega Lightning (psi-starfury, elite, earth) — hostile; awake at once.
-   - Spawn `marsh` at (1766, 48, 385) in Tau Ceti: Black Omega Three (psi-starfury, elite, earth) — hostile; awake at once.
-   - Hail, Cutter Anchorage traffic [Tau Ceti]: “Inbound, cleared to approach.”
-   - Event `habits`, at once, if `ch1.ionaRegistered` = false AND `side.sera` = “fled”: spawn `habits` at (1707, 78, 317) in Tau Ceti: Black Omega Lightning (psi-starfury, elite, earth) — hostile; awake at once.
-   - Event `marsh-named-jory`, at 1 s, if `ch5.byron` = “dossier” AND NOT all of `marsh` destroyed or disabled AND step `cadet` was entered: hail, Jory Tamm [Tau Ceti]: “Black Omega Three. I have Byron’s crystal, and you’re on it.”
-   - Event `marsh-named-sera`, at 1 s, if `ch5.byron` = “dossier” AND NOT all of `marsh` destroyed or disabled AND NOT step `cadet` was entered: hail, Sera [Tau Ceti]: “Black Omega Three. I have Byron’s crystal, and you’re on it.”
-   - Event `marsh-home`, at 4 s, if `ch5.byron` = “dossier” AND NOT all of `marsh` destroyed or disabled: cease fire: `marsh`; send home `marsh`; hail, Black Omega Three [Tau Ceti]: “… Lead, this is Three.”
+   - Spawn `hounds` at (2660, 48, -446) in Tau Ceti: 3× Black Omega Lightning (psi-starfury, elite, earth) — hostile; awake at once.
+   - Spawn `marsh` at (2747, 48, -468) in Tau Ceti: Black Omega Three (psi-starfury, elite, earth) — hostile; awake at once.
+   - Hail, Cutter Anchorage traffic [Tau Ceti; if NOT (`ch5.byron` = “dossier” AND NOT all of `marsh` destroyed or disabled)]: “Inbound, cleared to approach.”
+   - Event `habits`, at once, if `ch1.ionaRegistered` = false AND `side.sera` = “fled”: spawn `habits` at (2714, 78, -506) in Tau Ceti: Black Omega Lightning (psi-starfury, elite, earth) — hostile; awake at once.
+   - Event `marsh-named-jory`, at 0.5 s, if (`ch5.byron` = “dossier” AND NOT all of `marsh` destroyed or disabled) AND step `cadet` was entered: hail, Jory Tamm [Tau Ceti]: “Black Omega Three. I have Byron’s crystal, and you’re on it.”
+   - Event `marsh-named-sera`, at 0.5 s, if (`ch5.byron` = “dossier” AND NOT all of `marsh` destroyed or disabled) AND NOT step `cadet` was entered: hail, Sera [Tau Ceti]: “Black Omega Three. I have Byron’s crystal, and you’re on it.”
    - Event `four`, at 1 s, if `ch5.byron` = “terms”: hail, Black Omega Lead [Tau Ceti]: “Four of us, one of you, and nobody has to be hurt.”
-   - On success → step 20, Tau Ceti.
+   - On success → step 20, Turn for the Anchorage.
    - On failure by the goal → step 17, Shot down.
    - Otherwise on failure → step 21, Cut off.
 17. **Shot down** — debrief at Babylon 5 (Epsilon)
@@ -11253,33 +11652,47 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - On entry: cease fire: `departure-flight` and `departure-third`.
    - On entry: send home `departure-flight` and `departure-third`.
    - Option “Let them go” → ending S3 (success). Brown Sector was fed. The runaway went with the Corps. Effects: `ch5.sera` = “corps”.
-19. **The first of sixty** — Cutter Anchorage (Tau Ceti)
+19. **The first of sixty** — Cutter Anchorage (Tau Ceti); Kessa Dorn face to face
    - Scene: The isolation ward is one room at the end of the dock, with a green lamp over the door.
    - Also Sera, if NOT step `cadet` was entered: “Someone had a song going, when we were in the queue.”
    - Also Jory Tamm, if step `cadet` was entered: “They had a song going, in the queue.”
    - Option “See them settled in” → ending S4 (success). The runaway is in isolation at Tau Ceti.
-20. **Tau Ceti**
-   - Scene: You’re clear. Dock at Cutter Anchorage.
-   - Goal: dock at Cutter Anchorage (Tau Ceti).
-   - Panel: “Dock at Cutter Anchorage.”
-   - On entry: cease fire: `departure-flight`, `departure-third`, `hounds`, `marsh`, `habits` and `pursuit-carrier`.
-   - On entry: send home `departure-flight`, `departure-third` and `habits`.
-   - On entry: send home `hounds` and `marsh` to land on `pursuit-carrier`.
-   - Hail, Cutter Anchorage traffic [Tau Ceti]: “Black Omega, break off.”
-   - Event `lamp-jory`, at 3 s, if step `cadet` was entered: hail, Jory Tamm [Tau Ceti]: “I can see the lamp. It’s really there.”
-   - Event `lamp-sera`, at 3 s, if NOT step `cadet` was entered: hail, Sera [Tau Ceti]: “I can see the lamp. It’s really there.”
-   - On success → step 22, A green lamp.
+20. **Turn for the Anchorage**
+   - Scene: Get within 500 m of Cutter Anchorage.
+   - Goal: fly within 500 m of (75, -32, 544) in Tau Ceti; it must be the ship they had when the step began.
+   - Panel: “Get within 500 m of Cutter Anchorage.”
+   - Alert: Get within 500 m of Cutter Anchorage before the Corps cuts you off. If you are shot down, it takes your passenger.
+   - Time limit: 55 s.
+   - Event `marsh-home`, at 2.5 s, if `ch5.byron` = “dossier” AND NOT all of `marsh` destroyed or disabled: cease fire: `marsh`; send home `marsh`; hail, Black Omega Three [Tau Ceti] [urgent]: “… Lead, this is Three.”
+   - On success → step 22, Tau Ceti.
+   - On failure by the goal → step 17, Shot down.
+   - Otherwise on failure → step 21, Cut off.
 21. **Cut off** — debrief at Babylon 5 (Epsilon)
    - Scene: Black Omega calls off the attack. When the Corps team comes aboard, your passenger is already standing.
    - On entry: cease fire: `departure-flight`, `departure-third`, `hounds`, `marsh`, `habits` and `pursuit-carrier`.
    - On entry: send home `departure-flight`, `departure-third` and `habits`.
    - On entry: send home `hounds` and `marsh` to land on `pursuit-carrier`.
    - Option “Let them go” → ending S5 (success). Brown Sector was fed. The runaway went with the Corps. Effects: `ch5.sera` = “corps”.
-22. **A green lamp** — Cutter Anchorage (Tau Ceti)
+22. **Tau Ceti**
+   - Scene: You’re clear. Dock at Cutter Anchorage.
+   - Goal: dock at Cutter Anchorage (Tau Ceti).
+   - Panel: “Dock at Cutter Anchorage.”
+   - On entry: cease fire: `departure-flight`, `departure-third`, `hounds`, `marsh`, `habits` and `pursuit-carrier`.
+   - On entry: send home `departure-flight`, `departure-third` and `habits`.
+   - On entry: send home `hounds` and `marsh` to land on `pursuit-carrier`.
+   - Hail, Cutter Anchorage traffic [Tau Ceti; if NOT (`ch5.byron` = “dossier” AND NOT all of `marsh` destroyed or disabled)]: “Black Omega, break off.”
+   - Event `marsh-home`, at 0.5 s, if (`ch5.byron` = “dossier” AND NOT all of `marsh` destroyed or disabled) AND NOT the hail `marsh-home` was heard: hail, Black Omega Three [Tau Ceti]: “… Lead, this is Three.”
+   - Event `breakoff-after`, at 5 s, if `ch5.byron` = “dossier” AND NOT all of `marsh` destroyed or disabled: hail, Cutter Anchorage traffic [Tau Ceti]: “Black Omega, break off.”
+   - Event `lamp-jory`, at 3 s, if step `cadet` was entered: hail, Jory Tamm [Tau Ceti]: “I can see the lamp. It’s really there.”
+   - Event `lamp-sera`, at 3 s, if NOT step `cadet` was entered: hail, Sera [Tau Ceti]: “I can see the lamp. It’s really there.”
+   - On success, if step `cadet` was entered → step 23, A green lamp. Effects: Jory Tamm +.
+   - On success, if NOT step `cadet` was entered → step 23, A green lamp. Effects: Sera +.
+   - Otherwise on success → step 23, A green lamp.
+23. **A green lamp** — Cutter Anchorage (Tau Ceti); Kessa Dorn face to face
    - Scene: There is a green lamp over a door at the end of the dock.
    - Also Sera, as in step 19.
    - Also Jory Tamm, if step `cadet` was entered: “They had a song going, in the queue.”
-   - Option “See them to the door” → ending S6 (success). The runaway is ashore at Tau Ceti.
+   - Option “See your passenger to the door” → ending S6 (success). The runaway is ashore at Tau Ceti.
 - **Endings**
    - F1, from step 6. Epilogue: A rescue tug found the stowaway alive in the wreck.
    - S1, from step 14. Paid on docking at Babylon 5 (Epsilon), or at Weather Station Kilo (Epsilon) if that is unavailable. Epilogue: Brown Sector was fed for one night, and Byron died there before morning.
@@ -11287,7 +11700,7 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - S3, from step 18. Paid on docking at Babylon 5 (Epsilon), or at Weather Station Kilo (Epsilon) if that is unavailable. Epilogue: Brown Sector was fed for one night, and Byron died there before morning.
    - S4, from step 19. Paid on docking at Cutter Anchorage (Tau Ceti), or at Babylon 5 (Epsilon) if that is unavailable. Epilogue: Brown Sector was fed for one night, and Byron died there before morning.
    - S5, from step 21. Paid on docking at Babylon 5 (Epsilon), or at Weather Station Kilo (Epsilon) if that is unavailable. Epilogue: Brown Sector was fed for one night, and Byron died there before morning.
-   - S6, from step 22. Paid on docking at Cutter Anchorage (Tau Ceti), or at Babylon 5 (Epsilon) if that is unavailable. Epilogue: Brown Sector was fed for one night, and Byron died there before morning.
+   - S6, from step 23. Paid on docking at Cutter Anchorage (Tau Ceti), or at Babylon 5 (Epsilon) if that is unavailable. Epilogue: Brown Sector was fed for one night, and Byron died there before morning.
 - **Rewards**
    - Success: 950 cr for each eligible pilot, plus any credits in the effects along the way.
    - Failure: no mission pay, and no other credits.
@@ -11314,9 +11727,9 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Pickup berth: Babylon 5 (Epsilon).
    - Option “Take them aboard” → step 2, A merchant of fruit. Fly Garibaldi and G’Kar to Zagros. Effects: loads `passengers` “Garibaldi and G’Kar (passengers)” (1 hold unit).
 2. **A merchant of fruit**
-   - Scene: Fly to Zagros, by New Harbor, Vega and Coriana, and dock at the Shuttle Head.
+   - Scene: Fly to Zagros, by Ross 128, Vega and Coriana, and dock at the Shuttle Head.
    - Goal: dock at Zagros VII Shuttle Head (Zagros).
-   - Panel: “Fly to Zagros by New Harbor, Vega and Coriana, and dock at the Shuttle Head.”
+   - Panel: “Fly to Zagros by Ross 128, Vega and Coriana, and dock at the Shuttle Head.”
    - On entry: lights `hotel-windows` on Zagros VII Shuttle Head: on, warm.
    - On entry: lights `pier-lamp` on Zagros VII Shuttle Head: dark.
    - Hail, Garibaldi [Ross 128]: “Tafiq used to cheat me at cards and then give the money back.”
@@ -11330,7 +11743,7 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Scene: Fly to the marker off the long pier and wait.
    - Goal: wait until event `return` has fired.
    - Panel: “Wait at the marker off the long pier and watch for the lamp.”
-   - Optional goal “Wait at the marker off the long pier” (first waypoint): fly within 200 m of (1200, 60, 500) in Zagros.
+   - Optional goal “Wait at the marker off the long pier” (first waypoint): fly within 120 m of (270, 60, 500) in Zagros.
    - Starts when a member arrives in Zagros.
    - Music: tension.
    - On entry: lights `hotel-windows` on Zagros VII Shuttle Head: on, warm.
@@ -11340,15 +11753,13 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Event `loiter`, at 14 s: hail, Zagros traffic (Drazi) [Zagros]: “Civilian. You are loitering.”
    - Event `admire`, at 20 s: hail, G’Kar [Zagros]: “Tell him we are admiring his pier.”
    - Event `lit`, at 28 s: lights `pier-lamp` on Zagros VII Shuttle Head: on, white.
-   - Event `first`, at 32 s: lights `pier-lamp` on Zagros VII Shuttle Head: 3 flashes.
+   - Event `first`, at 32 s: lights `pier-lamp` on Zagros VII Shuttle Head: 3 flashes; camera on a place in Zagros (7 s, framed shot, with 40 m around (225, -6, 764)).
    - Event `three`, at 35 s: hail, G’Kar [Zagros]: “There. Three. Now Mr. Garibaldi goes down to the street.”
-   - Event `second`, at 48 s: lights `pier-lamp` on Zagros VII Shuttle Head: 3 flashes.
-   - Event `again`, at 51 s: hail, G’Kar [Zagros]: “Again. He has seen it, surely.”
-   - Event `call`, at 62 s: hail, G’Kar [Zagros]: “Mr. Garibaldi, this is G’Kar.”
-   - Event `third`, at 72 s: lights `pier-lamp` on Zagros VII Shuttle Head: 9 flashes, uneven (0.6 s each).
-   - Event `counting`, at 78 s: hail, G’Kar [Zagros]: “That is not the signal.”
-   - Event `out`, at 84 s: lights `pier-lamp` on Zagros VII Shuttle Head: dark.
-   - Event `return`, at 90 s: hail, G’Kar [Zagros]: “Take us back, Captain.”
+   - Event `call`, at 46 s: hail, G’Kar [Zagros]: “Mr. Garibaldi, this is G’Kar.”
+   - Event `third`, at 56 s: lights `pier-lamp` on Zagros VII Shuttle Head: 9 flashes, uneven (0.6 s each); camera on a place in Zagros (14 s, framed shot, with 40 m around (225, -6, 764)).
+   - Event `counting`, at 62 s: hail, G’Kar [Zagros]: “That is not the signal.”
+   - Event `out`, at 68 s: lights `pier-lamp` on Zagros VII Shuttle Head: dark.
+   - Event `return`, at 74 s: hail, G’Kar [Zagros]: “Take us back, Captain.”
    - On success → step 5, No lamp.
 5. **No lamp**
    - Scene: Dock at the Shuttle Head.
@@ -11374,18 +11785,19 @@ This appendix is generated from the mission definitions by `node tools/reports/w
 8. **No answer to hails**
    - Scene: Stop the three Centauri warships and their fighters before they reach Green Ninth.
    - Goal: all of these: (1) destroy or disable Centauri raider (`raiders`); (2) destroy or disable Raider wing (`drones`).
-   - Panel: “Stop the three warships and their fighters before Green Ninth is lost.”
+   - Panel: “Mark a warship: keep it ahead within 2.5 km for 5 s. Stop all three and their fighters.”
    - Alert: Protect Green Ninth. Keep allied strength at 30% or higher and clear the route within seven minutes.
+   - Optional goal “Uncover the unresolved contact: keep it ahead for 8 s, within 2.5 km”: wait until event `resolved` has fired.
    - Time limit: 420 s.
    - Fails if all of `freighter` destroyed OR allied battle strength below 30%.
    - Battle strength: allies `rangers` and `freighter`; enemies `raiders`, `drones` and `dark`.
    - Designation of `raiders` and `dark`: lock 5 s, mark 20 s, allied damage ×1.6, shrouded ships take 1.5× the lock time.
    - Music: battle.
    - On entry: `ch5.convoy` = “clean”.
-   - Spawn `raiders` at (8514, 80, 3605) in Zagros: Centauri raider (vorchan, centauri) — hostile; awake at once; hunts `freighter`; 25 s before it attacks escorts.
-   - Spawn `raiders` at (13416, 200, -8261) in Zagros: Centauri raider (vorchan, centauri) — joins the group; hostile; awake at once; hunts `freighter`; 12 s before it attacks escorts.
-   - Spawn `raiders` at (5712, 300, 17099) in Zagros: Centauri raider (vorchan, centauri) — joins the group; hostile; awake at once; hunts `freighter`; 12 s before it attacks escorts.
-   - Spawn `drones` at (9262, 120, 2271) in Zagros: 3× Raider wing (sentri, green, centauri) — hostile; awake at once; hunts `rangers`; split pattern.
+   - Spawn `raiders` at (8514, 80, 3605) in Zagros: Centauri raider (vorchan, centauri) — hostile; awake at once; nobody aboard resists boarding; hunts `freighter`; 25 s before it attacks escorts.
+   - Spawn `raiders` at (13416, 200, -8261) in Zagros: Centauri raider (vorchan, centauri) — joins the group; hostile; awake at once; nobody aboard resists boarding; hunts `freighter`; 12 s before it attacks escorts.
+   - Spawn `raiders` at (5712, 300, 17099) in Zagros: Centauri raider (vorchan, centauri) — joins the group; hostile; awake at once; nobody aboard resists boarding; hunts `freighter`; 12 s before it attacks escorts.
+   - Spawn `drones` at (9262, 120, 2271) in Zagros: 3× Raider wing (sentri, green, centauri) — hostile; awake at once; nobody aboard resists boarding; hunts `rangers`; split pattern.
    - Spawn `dark` at (11424, 200, 3708) in Zagros: Unresolved contact (dark-ship, shrouded, withdraws at 50%) — hostile; anchored; hunts `rangers`.
    - On entry: order `rangers` onto `raiders`.
    - Event `hails`, at 3 s: hail, Anla’shok Teral [Zagros]: “Raiders. No answer to hails.”
@@ -11397,7 +11809,7 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Event `slow`, at 115 s: hail, Green Ninth master [Zagros]: “Green Ninth is slow.”
    - Event `close`, when the weakest ship of `freighter` is at 50% health or less: `ch5.convoy` = “close”; hail, Green Ninth master [Zagros]: “Hull is open. Grain is everywhere.”
    - Event `fled`, when a ship of `dark` has left: cripple `raiders`, shown at 25% hull; cripple `drones`, shown at 25% hull; hail, Garibaldi [Zagros]: “Did you see that? That dark ship runs, and every one of ’em quits, same second.”
-   - On success, if a ship of `dark` has left AND NOT all of `raiders` destroyed → step 10, What he was going to say.
+   - On success, if NOT all of `raiders` destroyed → step 10, What he was going to say.
    - Otherwise on success → step 9, Home.
    - On failure by the “Fails if” rule, if all of `freighter` destroyed → step 11, Green Ninth.
    - On failure by the time limit → step 12, Seven minutes.
@@ -11407,17 +11819,20 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Goal: dock at Babylon 5 (Epsilon).
    - Panel: “Fly Garibaldi and G’Kar home to Babylon 5 and dock.”
    - On entry: jump out `dark`.
-   - Hail, Anla’shok Teral [Zagros; if NOT step `look` was entered]: “We have searched the wrecks.”
-   - Hail, G’Kar [Coriana]: “Last year two very old peoples came to this world to burn it.”
+   - Hail, G’Kar [Coriana]: “We are passing Coriana, Captain.”
    - Hail, Garibaldi [Ross 128]: “Tafiq gave me the room by the stairs, so I’d hear him if there was trouble.”
+   - Event `searched`, at 18 s, if NOT step `look` was entered: hail, Anla’shok Teral [Zagros]: “We have searched the wrecks.”
+   - Event `never-seen`, at 8 s, if NOT step `look` was entered AND NOT the optional objective `uncover` was completed: hail, Anla’shok Teral [Zagros]: “There was one more ship behind them, Captain.”
    - Event `rangers-leave`, at 25 s: jump out `rangers`.
    - On success → step 14, A friend in his coat.
 10. **What he was going to say**
    - Scene: Fly within 200 m of the nearest raider and look in at the bridge.
-   - Goal: any one of these: (1) scan Centauri raider (`raiders`) in Zagros for 12 s within 200 m at 80 m/s or less; a scan that stops keeps its seconds; (2) wait until event `saw` has fired OR event `searched` has fired.
+   - Goal: any one of these: (1) scan Centauri raider (`raiders`) in Zagros for 12 s within 200 m at 80 m/s or less; a scan that stops keeps its seconds; no scan but work beside it: “Look in at the nearest raider”, shown as “Looking in”; (2) wait until event `saw` has fired OR event `searched` has fired.
    - Panel: “Fly within 200 m of the nearest raider, slow down, and hold there to look in.”
    - Music: silent.
+   - On entry: jump out `dark`.
    - Event `ask`, at 3 s: hail, Anla’shok Teral [Zagros]: “They do not surrender.”
+   - Event `never-seen`, at 11 s, if NOT the optional objective `uncover` was completed: hail, Anla’shok Teral [Zagros]: “There was one more ship behind them, Captain.”
    - Event `seats`, when a pilot has held a scan on `raiders` for 1 s: hail, Garibaldi [Zagros]: “Panels are lit. Nobody home.”
    - Event `saw`, 8 s after `seats`: hail, Garibaldi [Zagros]: “That’s what our witness saw.”
    - Event `searched`, at 60 s, unless `seats` has fired: hail, Anla’shok Teral [Zagros]: “We have searched the wrecks.”
@@ -11434,9 +11849,9 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Option “Take them home” → ending F4 (failure). No fee. Effects: `ch5.convoy` = “scattered”.
 14. **A friend in his coat** — Babylon 5 (Epsilon)
    - Scene: Garibaldi is asleep in the passenger couch, or wants you to think so.
-   - Option [◇] “Tell President Sheridan that Garibaldi is drinking” → step 15, Two days later. Somebody else will answer his calls on the nights when he can’t. Effects: `ch5.flask` = “told”; Captain John Sheridan +; Ranger standing +8.
+   - Option [◇] “Tell President Sheridan that Garibaldi is drinking” → step 15, Two days later. Somebody else will answer his calls on the nights when he can’t. Effects: `ch5.flask` = “told”; John Sheridan +; Ranger standing +8.
    - Option [◆] “Take Garibaldi’s 500 cr and keep his secret” → step 15, Two days later. Nobody else will know that he is drinking. Effects: `ch5.flask` = “kept”; +500 cr.
-15. **Two days later** — Babylon 5 (Epsilon)
+15. **Two days later** — Babylon 5 (Epsilon); Michael Garibaldi face to face
    - Scene: Garibaldi has shaved. The bruises have gone yellow.
    - Also Sheridan, if `ch5.flask` = “told”: “Thank you for telling me that Michael’s drinking again, Captain.”
    - Also Garibaldi, if `ch5.flask` = “kept”: “Thanks for not saying anything to Sheridan about the flask.”
@@ -11498,23 +11913,23 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Option [if the pilot solved the case `it-isnt-them`] “Show him a rivet like the ones in the raiders” → step 5, The road for the dead. Somebody riveted a black skin inside the raiders. When locked it shows: You have no such rivet yet. People in bars are arguing about whether the Shadows are back, and some have seen pieces of a raider.
 4. **The breakers’ yard**
    - Scene: Ten dead Centauri warships lie in two rows behind the port, and the Drazi are blowing them up one after another.
-   - Goal: hold within 350 m of (60, -60, -2480) in Zhabar for 3 s, below 80 m/s.
+   - Goal: hold within 350 m of (60, -60, -2780) in Zhabar for 3 s, below 80 m/s.
    - Panel: “Fly down the row to Writ of Ash and stop beside her before the explosions reach her.”
    - Alert: If nobody reaches Writ of Ash in time, she goes up with the rest.
    - Time limit, shown as “Charges reach her”: 75 s, counted from event `charge-1`.
    - Music: battle.
-   - Spawn `moored` at (-190, -20, -600) in Zhabar: Moored Centauri warship (octurion, set-piece, centauri, invulnerable, lights out until released) — friendly; held until released.
-   - Spawn `moored` at (190, 20, -600) in Zhabar: Moored Centauri warship (octurion, set-piece, centauri, invulnerable, lights out until released) — joins the group; friendly; held until released.
-   - Spawn `moored` at (-190, -20, -1030) in Zhabar: Moored Centauri warship (octurion, set-piece, centauri, invulnerable, lights out until released) — joins the group; friendly; held until released.
-   - Spawn `moored` at (190, 20, -1030) in Zhabar: Moored Centauri warship (octurion, set-piece, centauri, invulnerable, lights out until released) — joins the group; friendly; held until released.
-   - Spawn `moored` at (-190, -20, -1460) in Zhabar: Moored Centauri warship (octurion, set-piece, centauri, invulnerable, lights out until released) — joins the group; friendly; held until released.
-   - Spawn `moored` at (190, 20, -1460) in Zhabar: Moored Centauri warship (octurion, set-piece, centauri, invulnerable, lights out until released) — joins the group; friendly; held until released.
-   - Spawn `moored` at (-190, -20, -1890) in Zhabar: Moored Centauri warship (octurion, set-piece, centauri, invulnerable, lights out until released) — joins the group; friendly; held until released.
-   - Spawn `moored` at (190, 20, -1890) in Zhabar: Moored Centauri warship (octurion, set-piece, centauri, invulnerable, lights out until released) — joins the group; friendly; held until released.
-   - Spawn `moored` at (-190, -20, -2320) in Zhabar: Moored Centauri warship (octurion, set-piece, centauri, invulnerable, lights out until released) — joins the group; friendly; held until released.
-   - Spawn `moored` at (-190, -20, -2750) in Zhabar: Moored Centauri warship (octurion, set-piece, centauri, invulnerable, lights out until released) — joins the group; friendly; held until released.
-   - Spawn `writ` at (190, 20, -2642) in Zhabar: Writ of Ash (vorchan, green, centauri, toughness 9, lights out until released) — hostile; held until released; friendly until then and protected; flies to (2904, 0, 614) at 30 m/s, on its own, leaves by the gate, paced.
-   - Spawn `writ-wing` at (420, 90, -2760) in Zhabar: 2× Crewless fighter (sentri, green, centauri, lights out until released) — hostile; held until released; friendly until then and protected.
+   - Spawn `moored` at (-190, -20, -1330) in Zhabar: Moored Centauri warship (octurion, set-piece, centauri, invulnerable, lights out until released) — friendly; held until released.
+   - Spawn `moored` at (190, 20, -1330) in Zhabar: Moored Centauri warship (octurion, set-piece, centauri, invulnerable, lights out until released) — joins the group; friendly; held until released.
+   - Spawn `moored` at (-190, -20, -1760) in Zhabar: Moored Centauri warship (octurion, set-piece, centauri, invulnerable, lights out until released) — joins the group; friendly; held until released.
+   - Spawn `moored` at (190, 20, -1760) in Zhabar: Moored Centauri warship (octurion, set-piece, centauri, invulnerable, lights out until released) — joins the group; friendly; held until released.
+   - Spawn `moored` at (-190, -20, -2190) in Zhabar: Moored Centauri warship (octurion, set-piece, centauri, invulnerable, lights out until released) — joins the group; friendly; held until released.
+   - Spawn `moored` at (190, 20, -2190) in Zhabar: Moored Centauri warship (octurion, set-piece, centauri, invulnerable, lights out until released) — joins the group; friendly; held until released.
+   - Spawn `moored` at (-190, -20, -900) in Zhabar: Moored Centauri warship (octurion, set-piece, centauri, invulnerable, lights out until released) — joins the group; friendly; held until released.
+   - Spawn `moored` at (190, 20, -900) in Zhabar: Moored Centauri warship (octurion, set-piece, centauri, invulnerable, lights out until released) — joins the group; friendly; held until released.
+   - Spawn `moored` at (-190, -20, -2620) in Zhabar: Moored Centauri warship (octurion, set-piece, centauri, invulnerable, lights out until released) — joins the group; friendly; held until released.
+   - Spawn `moored` at (-190, -20, -3050) in Zhabar: Moored Centauri warship (octurion, set-piece, centauri, invulnerable, lights out until released) — joins the group; friendly; held until released.
+   - Spawn `writ` at (190, 20, -2942) in Zhabar: Writ of Ash (vorchan, green, centauri, toughness 9, lights out until released) — hostile; held until released; friendly until then and protected; flies to (2904, 0, 614) at 30 m/s, on its own, leaves by the gate, paced.
+   - Spawn `writ-wing` at (420, 90, -3060) in Zhabar: 2× Crewless fighter (sentri, green, centauri, lights out until released) — hostile; held until released; friendly until then and protected.
    - Hail, Your scanner [Zhabar; when a pilot is within 600 m of `writ`; if `secret.ch1.lowEmber`]: “The hull’s transponder is sending the name Low Ember.”
    - Event `charge-1`, after 0.3 s of flying: one ship of `moored` is destroyed by a blast inside it in undefined s; hail, Zhabar traffic [Zhabar]: “Yard is closed. Civilian ships, stay away from yard.”
    - Event `charge-2`, after 1.2 s of flying: one ship of `moored` is destroyed by a blast inside it in undefined s.
@@ -11527,19 +11942,19 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - On failure → step 7, An accident.
 5. **The road for the dead**
    - Scene: He looks at the rivet for a long time.
-   - Goal: hold within 350 m of (60, -60, -2480) in Zhabar for 3 s, below 80 m/s.
+   - Goal: hold within 350 m of (60, -60, -2780) in Zhabar for 3 s, below 80 m/s.
    - Panel: “Follow the row of lamps down the yard and stop beside Writ of Ash.”
    - Music: tension.
-   - Spawn `moored` at (-190, -20, -600) in Zhabar: Moored Centauri warship (octurion, set-piece, centauri, invulnerable, lights out until released) — friendly; held until released.
-   - Spawn `moored` at (190, 20, -600) in Zhabar: Moored Centauri warship (octurion, set-piece, centauri, invulnerable, lights out until released) — joins the group; friendly; held until released.
-   - Spawn `moored` at (-190, -20, -1030) in Zhabar: Moored Centauri warship (octurion, set-piece, centauri, invulnerable, lights out until released) — joins the group; friendly; held until released.
-   - Spawn `moored` at (190, 20, -1030) in Zhabar: Moored Centauri warship (octurion, set-piece, centauri, invulnerable, lights out until released) — joins the group; friendly; held until released.
-   - Spawn `moored` at (-190, -20, -1460) in Zhabar: Moored Centauri warship (octurion, set-piece, centauri, invulnerable, lights out until released) — joins the group; friendly; held until released.
-   - Spawn `moored` at (190, 20, -1460) in Zhabar: Moored Centauri warship (octurion, set-piece, centauri, invulnerable, lights out until released) — joins the group; friendly; held until released.
-   - Spawn `moored` at (-190, -20, -1890) in Zhabar: Moored Centauri warship (octurion, set-piece, centauri, invulnerable, lights out until released) — joins the group; friendly; held until released.
-   - Spawn `moored` at (190, 20, -1890) in Zhabar: Moored Centauri warship (octurion, set-piece, centauri, invulnerable, lights out until released) — joins the group; friendly; held until released.
-   - Spawn `moored` at (-190, -20, -2320) in Zhabar: Moored Centauri warship (octurion, set-piece, centauri, invulnerable, lights out until released) — joins the group; friendly; held until released.
-   - Spawn `moored` at (-190, -20, -2750) in Zhabar: Moored Centauri warship (octurion, set-piece, centauri, invulnerable, lights out until released) — joins the group; friendly; held until released.
+   - Spawn `moored` at (-190, -20, -1330) in Zhabar: Moored Centauri warship (octurion, set-piece, centauri, invulnerable, lights out until released) — friendly; held until released.
+   - Spawn `moored` at (190, 20, -1330) in Zhabar: Moored Centauri warship (octurion, set-piece, centauri, invulnerable, lights out until released) — joins the group; friendly; held until released.
+   - Spawn `moored` at (-190, -20, -1760) in Zhabar: Moored Centauri warship (octurion, set-piece, centauri, invulnerable, lights out until released) — joins the group; friendly; held until released.
+   - Spawn `moored` at (190, 20, -1760) in Zhabar: Moored Centauri warship (octurion, set-piece, centauri, invulnerable, lights out until released) — joins the group; friendly; held until released.
+   - Spawn `moored` at (-190, -20, -2190) in Zhabar: Moored Centauri warship (octurion, set-piece, centauri, invulnerable, lights out until released) — joins the group; friendly; held until released.
+   - Spawn `moored` at (190, 20, -2190) in Zhabar: Moored Centauri warship (octurion, set-piece, centauri, invulnerable, lights out until released) — joins the group; friendly; held until released.
+   - Spawn `moored` at (-190, -20, -900) in Zhabar: Moored Centauri warship (octurion, set-piece, centauri, invulnerable, lights out until released) — joins the group; friendly; held until released.
+   - Spawn `moored` at (190, 20, -900) in Zhabar: Moored Centauri warship (octurion, set-piece, centauri, invulnerable, lights out until released) — joins the group; friendly; held until released.
+   - Spawn `moored` at (-190, -20, -2620) in Zhabar: Moored Centauri warship (octurion, set-piece, centauri, invulnerable, lights out until released) — joins the group; friendly; held until released.
+   - Spawn `moored` at (-190, -20, -3050) in Zhabar: Moored Centauri warship (octurion, set-piece, centauri, invulnerable, lights out until released) — joins the group; friendly; held until released.
    - Spawn `writ`, as in step 4.
    - Spawn `writ-wing`, as in step 4.
    - Hail, Your scanner, as in step 4.
@@ -11549,12 +11964,13 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - On success → step 6, The thing in the wall.
 6. **The thing in the wall**
    - Scene: Franklin and Lyta are aboard Writ of Ash, looking for whatever flies her.
-   - Goal: all of these: (1) destroy or disable Drazi demolition cutter (`cutters`); (2) wait 26 s.
+   - Goal: all of these: (1) destroy or disable Drazi demolition cutter (`cutters`); (2) wait 26 s (“Franklin and Lyta are aboard”).
    - Panel: “Shoot down the Drazi crews before they fix charges to Writ of Ash.”
    - Alert: A crew that is left alone on her hull blows her up, and the proof goes with her.
    - Fails if all of `writ` destroyed.
    - Music: battle.
-   - Spawn `cutters` at (1500, 420, -1500) in Zhabar: Drazi demolition cutter (sun-hawk, green, drazi) — hostile; awake at once; holds post (-20, 0, -2560).
+   - On entry: `ch5.piece` = “none”.
+   - Spawn `cutters` at (1500, 420, -1800) in Zhabar: Drazi demolition cutter (sun-hawk, green, drazi) — hostile; awake at once; holds post (-20, 0, -2860).
    - Event `charge-6`, at 1 s, if NOT step `service` was entered: one ship of `moored` is destroyed by a blast inside it in undefined s.
    - Event `charge-7`, at 4 s, if NOT step `service` was entered: one ship of `moored` is destroyed by a blast inside it in undefined s.
    - Event `charge-8`, at 7.5 s, if NOT step `service` was entered: one ship of `moored` is destroyed by a blast inside it in undefined s.
@@ -11570,9 +11986,9 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Event `condemned`, at 4 s, if NOT step `service` was entered: hail, Drazi demolition captain [Zhabar]: “Civilian ship, stand away.”
    - Event `key`, at 4 s, if step `service` was entered: hail, Drazi doctor [Zhabar]: “They have found another key.”
    - Event `wall`, at 7.5 s: hail, Franklin [Zhabar]: “We’re behind the bridge.”
-   - Event `second`, at 9 s, if NOT step `service` was entered: spawn `cutters` at (-1700, 520, -1700) in Zhabar: Drazi demolition cutter (sun-hawk, green, drazi) — joins the group; hostile; awake at once; holds post (-20, 0, -2560).
+   - Event `second`, at 9 s, if NOT step `service` was entered: spawn `cutters` at (-1700, 520, -2000) in Zhabar: Drazi demolition cutter (sun-hawk, green, drazi) — joins the group; hostile; awake at once; holds post (-20, 0, -2860).
    - Event `felt`, at 15 s: hail, Lyta [Zhabar]: “It felt me. It’s waiting to be told what to do, and it can hear that I’m not them.”
-   - Event `cut`, at 21.5 s: hail, Franklin [Zhabar]: “I’ve got a piece of it!”
+   - Event `cut`, at 21.5 s: `ch5.piece` = “cut”; hail, Franklin [Zhabar]: “I’ve got a piece of it!”
    - Event `out`, at 26 s: hail, Lyta [Zhabar]: “We’re off her. We’re back with you.”
    - Event `charges-fixed`, when a ship of `cutters` has held its post for 20 s: one ship of `writ` is destroyed by a blast inside it in 3 s; hail, Drazi demolition captain [Zhabar]: “Charges are fixed. All ships, stand back.”
    - On success → step 8, Catch it, don’t kill it.
@@ -11584,11 +12000,11 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Scene: Writ of Ash has torn loose from her moorings with nobody aboard, and she is running for the gate.
    - Goal: disable Writ of Ash (`writ`) without destroying it.
    - Panel: “Disable Writ of Ash before she reaches the gate. Don’t destroy her.”
-   - Alert: Do most of the damage yourself: then she stops in one piece. If the Drazi do most of it, she breaks up. Leave the Drazi ships alone.
+   - Alert: Do most of the damage yourself: then she stops in one piece. If the Drazi do most of it, she breaks up. You can’t hurt the two Drazi warships, so don’t waste a shot on them.
    - Fails if all of `writ` left through the gate OR all of `writ` destroyed.
    - Music: battle.
    - On entry: release `writ` and `writ-wing`.
-   - Spawn `hawks` at (-1100, 300, -3500) in Zhabar: 2× Drazi Sun-Hawk (sun-hawk, support, drazi, invulnerable, shoots to destroy) — friendly; hunts `writ`.
+   - Spawn `hawks` at (-1100, 300, -3800) in Zhabar: 2× Drazi Sun-Hawk (sun-hawk, support, drazi, invulnerable, shoots to destroy) — friendly; hunts `writ`.
    - Event `property`, at 3 s: hail, Drazi captain [Zhabar]: “Civilian! Stand away from that ship!”
    - Event `chairs`, at 9 s: hail, Franklin [Zhabar]: “There’s nobody in it!”
    - Event `silence`, at 17 s: hail, Drazi captain [Zhabar]: “For a hundred years the Centauri have taken our trade.”
@@ -11620,11 +12036,12 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Panel: “Fly to the gate and jump to Zagros before the Drazi close it.”
    - Music: tension.
    - On entry: cease fire: `hawks`, `cutters`, `writ-wing` and `moored`.
-   - Spawn `gate-guard` at (1896, 120, 1304) in Zhabar: 2× Drazi gate picket (sun-hawk, set-piece, drazi, invulnerable) — friendly; line abreast; held until released; flies to (-605, 500, 3233) at 60 m/s, on its own.
+   - Spawn `gate-guard` at (2353, 140, 1113) in Zhabar: 2× Drazi gate picket (sun-hawk, set-piece, drazi, invulnerable) — friendly; line abreast; its ships face (2889, 0, 1286) when they appear; held until released; flies to (-605, 500, 3233) at 60 m/s, on its own.
    - Hail, Drazi captain [Zhabar]: “They have been inside that ship?”
    - Event `calling`, as in step 9.
    - Event `running`, at 5 s: hail, Zack Allan [Zhabar]: “Intelligence, Zack Allan.”
-   - Event `door`, at 8 s: spawn `rangers` at (3517, -20, 1106) in Zhabar: Ranger White Star (white-star, set-piece, minbari, invulnerable) — friendly; arrives by its own jump point; held until released; release `gate-guard`; hail, Ranger White Star [Zhabar]: “Captain, Mr. Allan says you have a door that is closing.”
+   - Event `door`, at 8 s: spawn `rangers` at (2670, 120, 1188) in Zhabar: Ranger White Star (white-star, set-piece, minbari, invulnerable) — friendly; arrives by its own jump point; its ships face (2042, 140, 975) when they appear; held until released; hail, Ranger White Star [Zhabar]: “Captain, Mr. Allan says you have a door that is closing.”; camera on `rangers` (7 s, framed shot, together with `gate-guard`, seen from the direction (-3, 1, -7), with a name label).
+   - Event `backs-away`, 3 s after `door`: release `gate-guard`.
    - Event `fleet`, at 16 s: hail, Franklin [Zhabar]: “They’re already moving.”
    - On success → step 12, Still warm.
    - On failure → step 13, Glass and salt.
@@ -11645,7 +12062,9 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Scene: Vega is the last port before Centauri space.
    - Also Lyta Alexander, if `secret.ch4.probeScanned`: “You logged a Shadow probe in the belt at Ventari last year.”
    - Also Varo Senn, if `ch2.berths` = “varo”: “You once gave my clients the bunks that G’Kar wanted for his refugees, and I paid for your fuel.”
-   - Also Varo Senn, if `centauri-deeds-filed` OR `centauri-deeds-filed` = false OR `centauri-dependents` = “released” OR `centauri-dependents` = “reciprocal” OR `centauri-dependents` = “assigned” OR `centauri-dependents` = “bounded”: “You once handled my house’s debts, Captain, its deeds and its servants’ contracts.”
+   - Also Varo Senn, if NOT `centauri-deeds-filed` = false AND NOT `centauri-dependents` = “released” AND (`centauri-deeds-filed` OR `centauri-dependents` = “reciprocal” OR `centauri-dependents` = “assigned” OR `centauri-dependents` = “bounded”): “You once handled my house’s debts, Captain, its deeds and its servants’ contracts.”
+   - Also Varo Senn, if `centauri-dependents` = “released” AND NOT `centauri-deeds-filed` = false: “You let my servants go, Captain.”
+   - Also Varo Senn, if `centauri-deeds-filed` = false: “You once carried my house’s deeds, Captain.”
    - Pickup berth: Vega Drillworks (Vega).
    - On entry: puts `doctors` ashore.
    - Option [◇] “Let Franklin take it to the Alliance inquiry” → step 15, Every door open. The proof clears the Centauri people. Effects: `ch5.pod` = “inquiry”; Dr. Stephen Franklin +; Centauri standing +8; loads `vir-message` “Vir Cotto’s message for Londo Mollari” (1 hold unit).
@@ -11653,18 +12072,18 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Option [◇ if the pilot has heard `first-to-declare`] “Have Varo sign for it himself, as a witness” → step 15, Every door open. The inquiry still gets it, and Lyta’s help comes with it. Effects: `ch5.pod` = “inquiry”; `ch5.varoWitness` = true; Dr. Stephen Franklin +; Varo Senn +; Centauri standing +8; loads `vir-message` “Vir Cotto’s message for Londo Mollari” (1 hold unit). When locked it shows: The insurance clerk at Brakiri Clearing Station, in Brakir, knows how a guilty house gets to be a witness instead.
 15. **Every door open**
    - Scene: Fly to Centauri Prime, by Beta Hydri and Delta Pavonis, and go to the marked approach.
-   - Goal: fly within 500 m of (-666, 1481, 2124) in Centauri Prime.
+   - Goal: fly within 500 m of (-666, 1481, 2124) in Centauri Prime, marked “Approach above the palace”.
    - Panel: “Fly to Centauri Prime and take the marked approach above the palace.”
    - Starts when a member arrives in Centauri Prime.
    - Spawn `guard-fleet` at (1437, 170, 1109) in Centauri Prime: 3× Centauri battleship (octurion, set-piece, centauri, invulnerable); 4× Centauri warship (vorchan, set-piece, centauri, invulnerable) — friendly; flies to (6389, 900, 5743) at 110 m/s, on its own, leaves the system there.
    - Spawn `holdout-1` at (-806, 1535, 2575) in Centauri Prime: Centauri battleship, Captain Dessi (octurion, support, centauri, only the mission’s own events can hurt it) — friendly; held until released.
    - Spawn `holdout-2` at (-1889, 1831, 2903) in Centauri Prime: Centauri battleship (octurion, support, centauri, only the mission’s own events can hurt it) — friendly; held until released.
    - Event `lane`, at 1 s: hail, Centauri fleet captain [Centauri Prime]: “Out of the lane, civilian.”
-   - Event `doors`, at 9 s: hail, Centauri fleet captain [Centauri Prime]: “All of us. That leaves nobody to guard the planet, not one ship.”
+   - Event `doors`, at 4 s: hail, Centauri fleet captain [Centauri Prime]: “All of us. That leaves nobody to guard the planet, not one ship.”
    - On success → step 16, The family ships.
 16. **The family ships**
    - Scene: The Narn and the Drazi have come to burn the city, and nobody can stop their cruisers.
-   - Goal: be within 1200 m of (-211, 2142, 3958) in Centauri Prime; nothing depends on it, the step ends when event `over` has fired AND the count `families` is at least 3.
+   - Goal: be within 1200 m of (-211, 2142, 3958) in Centauri Prime; nothing depends on it, the step ends when event `over` has fired AND the count `families` is at least 3; the panel says “Keep the fighters off the family ships”, and “Stand by” once the instruction has changed.
    - Panel: “Stay with the family ships and shoot down the Drazi fighters that come for them.”
    - Alert: At least three of the six family ships must get away. Leave the cruisers alone: you can’t hurt them.
    - Fails if event `lost` has fired.
@@ -11679,25 +12098,29 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Spawn `families` at (-1462, 1754, 5031) in Centauri Prime: Centauri family ship (cargo, freighter, centauri, cannot be disabled) — joins the group; friendly; held until released; flies to (1599, 2497, 2527) at 60 m/s, on its own, leaves the system there.
    - Spawn `families` at (-1104, 1654, 4974) in Centauri Prime: Centauri family ship (cargo, freighter, centauri, cannot be disabled) — joins the group; friendly; held until released; flies to (1387, 2536, 2258) at 60 m/s, on its own, leaves the system there.
    - Event `code`, at 1 s: hail, Centauri Prime approach [Centauri Prime]: “Code accepted. That is Vir Cotto’s own.”
-   - Event `grid`, at 6 s: hail, Centauri Prime approach [Centauri Prime]: “How strange. The defence grid has just gone off.”
+   - Event `grid`, at 8.5 s: hail, Centauri Prime approach [Centauri Prime]: “How strange. The defence grid has just gone off.”
    - Event `fleets-early`, at 4 s, if `ch5.columnLog` = “nakesh”: spawn `narn-1` at (217, 1149, 483) in Centauri Prime: Narn cruiser G’Sorra (gquan, set-piece, narn, invulnerable) — friendly; arrives by its own jump point; held until released; spawn `narn-2` at (-260, 1072, -200) in Centauri Prime: Narn heavy cruiser (gquan, set-piece, narn, invulnerable) — friendly; arrives by its own jump point; held until released; spawn `narn-3` at (-897, 1164, 447) in Centauri Prime: Narn heavy cruiser (gquan, set-piece, narn, invulnerable) — friendly; arrives by its own jump point; held until released; spawn `narn-4` at (-1382, 1118, -197) in Centauri Prime: Narn heavy cruiser (gquan, set-piece, narn, invulnerable) — friendly; arrives by its own jump point; held until released; spawn `drazi-1` at (592, 1039, 907) in Centauri Prime: 2× Drazi Sun-Hawk (sun-hawk, set-piece, drazi, invulnerable) — friendly; arrives by its own jump point; held until released; spawn `drazi-2` at (-1950, 938, 359) in Centauri Prime: 2× Drazi Sun-Hawk (sun-hawk, set-piece, drazi, invulnerable) — friendly; arrives by its own jump point; held until released; spawn `fighters-1` at (-769, 1117, 575) in Centauri Prime: 3× Drazi fighter (sun-hawk, veteran, drazi) — hostile; arrives by its own jump point; held until released; friendly until then and protected; hunts `families`; spawn `fighters-2` at (-1230, 993, 326) in Centauri Prime: 3× Drazi fighter (sun-hawk, veteran, drazi) — hostile; arrives by its own jump point; held until released; friendly until then and protected; hunts `families`.
    - Event `fleets`, at 7 s, if NOT `ch5.columnLog` = “nakesh”: spawn `narn-1` at (217, 1149, 483) in Centauri Prime: Narn cruiser G’Sorra (gquan, set-piece, narn, invulnerable) — friendly; arrives by its own jump point; held until released; spawn `narn-2` at (-260, 1072, -200) in Centauri Prime: Narn heavy cruiser (gquan, set-piece, narn, invulnerable) — friendly; arrives by its own jump point; held until released; spawn `narn-3` at (-897, 1164, 447) in Centauri Prime: Narn heavy cruiser (gquan, set-piece, narn, invulnerable) — friendly; arrives by its own jump point; held until released; spawn `narn-4` at (-1382, 1118, -197) in Centauri Prime: Narn heavy cruiser (gquan, set-piece, narn, invulnerable) — friendly; arrives by its own jump point; held until released; spawn `drazi-1` at (592, 1039, 907) in Centauri Prime: 2× Drazi Sun-Hawk (sun-hawk, set-piece, drazi, invulnerable) — friendly; arrives by its own jump point; held until released; spawn `drazi-2` at (-1950, 938, 359) in Centauri Prime: 2× Drazi Sun-Hawk (sun-hawk, set-piece, drazi, invulnerable) — friendly; arrives by its own jump point; held until released; spawn `fighters-1` at (-769, 1117, 575) in Centauri Prime: 3× Drazi fighter (sun-hawk, veteran, drazi) — hostile; arrives by its own jump point; held until released; friendly until then and protected; hunts `families`; spawn `fighters-2` at (-1230, 993, 326) in Centauri Prime: 3× Drazi fighter (sun-hawk, veteran, drazi) — hostile; arrives by its own jump point; held until released; friendly until then and protected; hunts `families`.
-   - Event `field`, at 10.5 s: hail, Centauri Prime approach [Centauri Prime]: “I am sending the family ships up now, two at a time.”
-   - Event `pair-1`, at 8 s: release the next 2 ships of `families`.
+   - Event `pair-1`, at 25 s: release the next 2 ships of `families`.
    - Event `under-way`, at 10 s: move `narn-1` to (-737, 2628, 3004) at 200 m/s, to within 60 m; move `narn-2` to (-1185, 2504, 2430) at 200 m/s, to within 60 m; move `narn-3` to (-1812, 2643, 2976) at 200 m/s, to within 60 m; move `narn-4` to (-2202, 2545, 2366) at 200 m/s, to within 60 m; move `drazi-1` to (-792, 2019, 3801) at 200 m/s, to within 60 m; move `drazi-2` to (-2390, 2419, 4048) at 200 m/s, to within 60 m; `narn-1` fires on `holdout-1` in Centauri Prime, 1.2 s a beam, after 3 s; `narn-2` fires on `holdout-2` in Centauri Prime, 1.2 s a beam, after 3.7 s; `narn-3` fires on `holdout-1` in Centauri Prime, 1.2 s a beam, after 4.4 s; `narn-4` fires on `holdout-2` in Centauri Prime, 1.2 s a beam, after 5.1 s; `holdout-1` fires on `narn-1` in Centauri Prime, 1.2 s a beam, after 3 s; `holdout-2` fires on `narn-2` in Centauri Prime, 1.2 s a beam, after 3 s.
-   - Event `stayed`, at 14 s: move `holdout-1` to (-378, 1442, 2213) at 35 m/s; move `holdout-2` to (-1554, 1777, 2492) at 35 m/s; hail, Captain Dessi [Centauri Prime]: “We were ordered to the border with the others.”
+   - Event `stayed`, at 13 s: move `holdout-1` to (-378, 1442, 2213) at 35 m/s; move `holdout-2` to (-1554, 1777, 2492) at 35 m/s; hail, Captain Dessi [Centauri Prime]: “We were ordered to the border with the others.”
+   - Event `field`, at 19 s: hail, Centauri Prime approach [Centauri Prime]: “I am sending the family ships up now, two at a time.”
    - Event `quadrant`, at 28 s: hail, Warleader Na’Kesh [Centauri Prime]: “Centauri Prime. You gave our colony at Quadrant 14 no warning, and no time to run.”
    - Event `first-falls`, at 22 s: destroy `holdout-1` with a beam from `narn-1`.
+   - Event `dessi`, 1.5 s after `first-falls`: hail, Centauri Prime approach [Centauri Prime]: “Captain Dessi? … Captain Dessi, please answer.”
    - Event `second-falls`, at 28 s: destroy `holdout-2` with a beam from `narn-3`.
-   - Event `yards`, at 32 s, if `ch5.columnLog` = “nakesh”: `narn-1` fires on Centauri Prime, walking its shots over (-1483, 165, 619), (-1658, 13, 465) and (-1616, 217, 806) from the berth, bow first, 1.8 s a beam; `narn-2` fires on Centauri Prime, walking its shots over (-1483, 165, 619), (-1658, 13, 465) and (-1616, 217, 806) from the berth, bow first, 1.8 s a beam, after 1.1 s; `narn-3` fires on Centauri Prime, walking its shots over (-1483, 165, 619), (-1658, 13, 465) and (-1616, 217, 806) from the berth, bow first, 1.8 s a beam, after 2.2 s; `narn-4` fires on Centauri Prime, walking its shots over (-1483, 165, 619), (-1658, 13, 465) and (-1616, 217, 806) from the berth, bow first, 1.8 s a beam, after 3.3000000000000003 s; `drazi-1` fires on Centauri Prime, walking its shots over (334, -176, 13), (415, -144, 68) and (287, -225, -60) from the berth, bow first; `drazi-2` fires on Centauri Prime, walking its shots over (-374, -224, -172), (-443, -261, -233) and (-301, -280, -229) from the berth, bow first, after 0.8 s; hail, Warleader Na’Kesh [Centauri Prime]: “The shipyards first.”
+   - Event `yards`, at 31 s, if `ch5.columnLog` = “nakesh”: `narn-1` fires on Centauri Prime, walking its shots over (-1483, 165, 619), (-1658, 13, 465) and (-1616, 217, 806) from the berth, bow first, 1.8 s a beam; `narn-2` fires on Centauri Prime, walking its shots over (-1483, 165, 619), (-1658, 13, 465) and (-1616, 217, 806) from the berth, bow first, 1.8 s a beam, after 1.1 s; `narn-3` fires on Centauri Prime, walking its shots over (-1483, 165, 619), (-1658, 13, 465) and (-1616, 217, 806) from the berth, bow first, 1.8 s a beam, after 2.2 s; `narn-4` fires on Centauri Prime, walking its shots over (-1483, 165, 619), (-1658, 13, 465) and (-1616, 217, 806) from the berth, bow first, 1.8 s a beam, after 3.3000000000000003 s; `drazi-1` fires on Centauri Prime, walking its shots over (334, -176, 13), (415, -144, 68) and (287, -225, -60) from the berth, bow first; `drazi-2` fires on Centauri Prime, walking its shots over (-374, -224, -172), (-443, -261, -233) and (-301, -280, -229) from the berth, bow first, after 0.8 s; hail, Warleader Na’Kesh [Centauri Prime]: “The shipyards first.”
    - Event `then-the-palace`, 20 s after `yards`: `narn-1` fires on Centauri Prime, walking its shots over (-34, 33, 113), (399, -201, -6), (28, 58, 157) and (-418, -242, -205) from the berth, bow first, 1.8 s a beam; `narn-2` fires on Centauri Prime, walking its shots over (-342, -193, -126), (-101, 64, 139), (334, -176, 13) and (-58, 89, 180) from the berth, bow first, 1.8 s a beam, after 1.1 s; `narn-3` fires on Centauri Prime, walking its shots over (-63, 70, 155), (-374, -224, -172), (284, -132, 59) and (-34, 33, 113) from the berth, bow first, 1.8 s a beam, after 2.2 s; `narn-4` fires on Centauri Prime, walking its shots over (274, -213, -47), (3, 82, 184), (-449, -199, -155) and (-106, 45, 115) from the berth, bow first, 1.8 s a beam, after 3.3000000000000003 s.
-   - Event `guns-down`, at 32 s, if NOT `ch5.columnLog` = “nakesh”: `narn-1` fires on Centauri Prime, walking its shots over (-34, 33, 113), (399, -201, -6), (28, 58, 157) and (-418, -242, -205) from the berth, bow first, 1.8 s a beam; `narn-2` fires on Centauri Prime, walking its shots over (-342, -193, -126), (-101, 64, 139), (334, -176, 13) and (-58, 89, 180) from the berth, bow first, 1.8 s a beam, after 1.1 s; `narn-3` fires on Centauri Prime, walking its shots over (-63, 70, 155), (-374, -224, -172), (284, -132, 59) and (-34, 33, 113) from the berth, bow first, 1.8 s a beam, after 2.2 s; `narn-4` fires on Centauri Prime, walking its shots over (274, -213, -47), (3, 82, 184), (-449, -199, -155) and (-106, 45, 115) from the berth, bow first, 1.8 s a beam, after 3.3000000000000003 s; `drazi-1` fires on Centauri Prime, walking its shots over (334, -176, 13), (415, -144, 68) and (287, -225, -60) from the berth, bow first; `drazi-2` fires on Centauri Prime, walking its shots over (-374, -224, -172), (-443, -261, -233) and (-301, -280, -229) from the berth, bow first, after 0.8 s.
-   - Event `break-off`, at 21 s: release `fighters-1`; hail, Drazi fighter leader [Centauri Prime]: “Ships are running. Nobody gave us time to run.”
-   - Event `pair-2`, at 22 s: release the next 2 ships of `families`.
-   - Event `alight`, at 39 s: `ch5.palace` = “burning”.
-   - Event `straight-down`, at 40 s: hail, Centauri Prime approach [Centauri Prime]: “They’re firing on the palace.”
-   - Event `pair-3`, at 36 s: release the next 2 ships of `families`.
-   - Event `second-wave`, at 48 s: release `fighters-2`; hail, Drazi fighter leader [Centauri Prime]: “Second flight, go! Leave the armed one.”
+   - Event `guns-down`, at 31 s, if NOT `ch5.columnLog` = “nakesh”: `narn-1` fires on Centauri Prime, walking its shots over (-34, 33, 113), (399, -201, -6), (28, 58, 157) and (-418, -242, -205) from the berth, bow first, 1.8 s a beam; `narn-2` fires on Centauri Prime, walking its shots over (-342, -193, -126), (-101, 64, 139), (334, -176, 13) and (-58, 89, 180) from the berth, bow first, 1.8 s a beam, after 1.1 s; `narn-3` fires on Centauri Prime, walking its shots over (-63, 70, 155), (-374, -224, -172), (284, -132, 59) and (-34, 33, 113) from the berth, bow first, 1.8 s a beam, after 2.2 s; `narn-4` fires on Centauri Prime, walking its shots over (274, -213, -47), (3, 82, 184), (-449, -199, -155) and (-106, 45, 115) from the berth, bow first, 1.8 s a beam, after 3.3000000000000003 s; `drazi-1` fires on Centauri Prime, walking its shots over (334, -176, 13), (415, -144, 68) and (287, -225, -60) from the berth, bow first; `drazi-2` fires on Centauri Prime, walking its shots over (-374, -224, -172), (-443, -261, -233) and (-301, -280, -229) from the berth, bow first, after 0.8 s.
+   - Event `bows-down`, at 32.5 s, if NOT `ch5.columnLog` = “nakesh”: camera on `narn-1` (8 s, framed shot, with 350 m around (-1844, 1336, 4487), together with `narn-2`, `narn-3`, `narn-4`, seen from the direction (0, 0, -1)).
+   - Event `bows-down-yards`, at 32.5 s, if `ch5.columnLog` = “nakesh”: camera on `narn-1` (8 s, framed shot, with 300 m around (-3443, 1460, 5103), together with `narn-2`, `narn-3`, `narn-4`, seen from the direction (0, 0, -1)).
+   - Event `break-off`, at 40 s: release `fighters-1`; hail, Drazi fighter leader [Centauri Prime]: “Ships are running. Nobody gave us time to run.”
+   - Event `pair-2`, at 39 s: release the next 2 ships of `families`.
+   - Event `alight`, at 38 s: `ch5.palace` = “burning”.
+   - Event `straight-down`, at 39.5 s, if NOT `ch5.columnLog` = “nakesh”: hail, Centauri Prime approach [Centauri Prime]: “They’re firing on the palace.”
+   - Event `straight-down-late`, 2 s after `then-the-palace`: hail, Centauri Prime approach [Centauri Prime]: “They’re firing on the palace now.”
+   - Event `pair-3`, at 53 s: release the next 2 ships of `families`.
+   - Event `second-wave`, at 67 s: release `fighters-2`; hail, Drazi fighter leader [Centauri Prime]: “Second flight, go! Leave the armed one.”
    - Event `first-lost`, when at least 1 of `families` are destroyed or disabled: hail, Centauri Prime approach [Centauri Prime]: “They’ve hit one of the family ships.”
    - Event `third-lost`, when at least 3 of `families` are destroyed or disabled: hail, Centauri Prime approach [Centauri Prime]: “That’s three of them gone, Captain.”
    - Event `lost`, when at least 4 of `families` are destroyed or disabled: marker only.
@@ -11707,7 +12130,7 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - On success, if the count `families` is at least 4 → step 17, Land at the palace. Effects: `ch5.families` = 4.
    - On success, if the count `families` is at least 3 → step 17, Land at the palace. Effects: `ch5.families` = 3.
    - Otherwise on success → step 17, Land at the palace.
-   - On failure → step 18, Nobody to go with them.
+   - On failure → step 18, Four ships.
 17. **Land at the palace**
    - Scene: The cruisers are still firing on the palace.
    - Goal: the carrier docks at Centauri Prime (Centauri Prime) with `vir-message`.
@@ -11722,15 +12145,23 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - On entry: `drazi-1` fires on Centauri Prime, walking its shots over (334, -176, 13), (415, -144, 68) and (287, -225, -60) from the berth, bow first.
    - On entry: `drazi-2` fires on Centauri Prime, walking its shots over (-374, -224, -172), (-443, -261, -233) and (-301, -280, -229) from the berth, bow first, after 0.8 s.
    - On entry: move `fighters-1` to (-769, 1117, 575) at 160 m/s; move `fighters-2` to (-1230, 993, 326) at 160 m/s.
-   - Event `children`, at 1 s: hail, Warleader Na’Kesh [Centauri Prime]: “Fighters, let the rest of them go.”
-   - Event `lamps`, at 8 s: hail, A voice on every channel [Centauri Prime]: “Is anybody there? This is the Street of Lamps.”
-   - Event `bridge`, at 14 s: hail, Another voice [Centauri Prime]: “Third bridge. The third bridge is down.”
-   - Event `sixty`, at 19 s: hail, Centauri Prime approach [Centauri Prime]: “I have sixty calls. I’m one person.”
+   - Event `last-away`, at 0.5 s: hail, Centauri Prime approach [Centauri Prime]: “That’s the last of the family ships, Captain.”
+   - Event `children`, at 7 s: hail, Warleader Na’Kesh [Centauri Prime]: “Fighters, let the rest of them go.”
+   - Event `lamps`, at 19 s: hail, A voice on every channel [Centauri Prime]: “Is anybody there? This is the Street of Lamps.”
+   - Event `bridge`, at 26 s: hail, Another voice [Centauri Prime]: “Third bridge. The third bridge is down.”
+   - Event `sixty`, at 32 s: hail, Centauri Prime approach [Centauri Prime]: “I have sixty calls. I’m one person.”
    - On success, if `ch4.patronAnswer` = “obeyed” AND (`ch3.patronRoute` = “delivered” OR `ch3.patronRoute` = “turned”) → step 19, The doors are locked. Effects: `ch5.remnant` = true.
    - Otherwise on success → step 19, The doors are locked.
    - On failure → step 20, Glass on the deck.
-18. **Nobody to go with them** — debrief at Babylon 5 (Epsilon)
-   - Scene: The Drazi fighters go down the line of family ships from one end to the other.
+18. **Four ships** — debrief at Babylon 5 (Epsilon)
+   - Scene: Four of the six family ships are gone.
+   - On entry: `narn-1` fires on Centauri Prime, walking its shots over (-34, 33, 113), (399, -201, -6), (28, 58, 157) and (-418, -242, -205) from the berth, bow first, 1.8 s a beam.
+   - On entry: `narn-2` fires on Centauri Prime, walking its shots over (-342, -193, -126), (-101, 64, 139), (334, -176, 13) and (-58, 89, 180) from the berth, bow first, 1.8 s a beam, after 1.1 s.
+   - On entry: `narn-3` fires on Centauri Prime, walking its shots over (-63, 70, 155), (-374, -224, -172), (284, -132, 59) and (-34, 33, 113) from the berth, bow first, 1.8 s a beam, after 2.2 s.
+   - On entry: `narn-4` fires on Centauri Prime, walking its shots over (274, -213, -47), (3, 82, 184), (-449, -199, -155) and (-106, 45, 115) from the berth, bow first, 1.8 s a beam, after 3.3000000000000003 s.
+   - On entry: `drazi-1` fires on Centauri Prime, walking its shots over (334, -176, 13), (415, -144, 68) and (287, -225, -60) from the berth, bow first.
+   - On entry: `drazi-2` fires on Centauri Prime, walking its shots over (-374, -224, -172), (-443, -261, -233) and (-301, -280, -229) from the berth, bow first, after 0.8 s.
+   - Hail, Centauri Prime approach [Centauri Prime; urgent]: “That’s four ships gone.”
    - Option “Tell Vir” → ending F4 (failure). No fee.
 19. **The doors are locked** — Centauri Prime (Centauri Prime); parting line; Lieutenant Drusil face to face
    - Scene: Half the court is on fire. Lieutenant Drusil of the Palace Guard comes down the long stair at a run, with one sleeve burnt away to the elbow.
@@ -11786,10 +12217,10 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Option “See them off” → ending S2 (success). The register is in the Alliance’s hands.
 - **Endings**
    - Every success is paid on docking at Selari Auction Ring (Delta Pavonis), or at Babylon 5 (Epsilon) if that is unavailable.
-   - F1, from step 7. Epilogue: The ship was destroyed before anyone else could look inside it.
+   - F1, from step 7. Epilogue: if `ch5.piece` = “cut”: The piece in Franklin’s coat died with the ship. / if NOT step `aboard` was entered: The ship was destroyed before anyone could look inside it. / otherwise: The ship was destroyed before anyone else could look inside it.
    - F2, from step 11. Epilogue: The ship got away. The Drazi cleared the yard that night.
    - F3, from step 13. Epilogue: The ship was destroyed before anyone else could look inside it.
-   - F4, from step 18. Epilogue: Franklin went home with what he had seen, and nobody listened in time.
+   - F4, from step 18. Epilogue: The President believes Franklin, six hours too late.
    - F5, from step 20. Epilogue: The raider was caught, and Franklin went home with what he had seen.
    - S1, from step 22. Epilogue: The raiders had no crews. Somebody grew a thing to steer them and set three peoples at each other’s throats with it.
    - S2, from step 23. Epilogue: The raiders had no crews. Somebody grew a thing to steer them and set three peoples at each other’s throats with it.
@@ -11806,7 +12237,7 @@ This appendix is generated from the mission definitions by `node tools/reports/w
 - **Requires:** 5.5 Movements of Fire and Shadow ended, as a success or a failure; year 2262.
 - **Situation:** The Narn and the Drazi are bombing Centauri Prime. The President’s wife, Delenn, is missing somewhere near the border, and he has to go and stop a war instead of looking for her.
 - **Card:** Job: Fly with the President’s fleet to Centauri Prime, stop whatever is attacking the fleet, and see the President’s ship down safely. Success: Get the President’s ship to the descent corridor. Failure: If the line breaks, return to Babylon 5 for reduced pay. The campaign continues. Advice: Combat-capable ship recommended. Tags: Armed opposition possible, Escort can be lost, Contested space, Choices with lasting consequences and Faction standing at stake.
-- **Speakers:** John Sheridan (Interstellar Alliance President); Sheridan (fleet channel); Garibaldi; Vir Cotto (by message); Ranger escort; Settled Account (House Senn); Warleader Na’Kesh (Narn heavy cruiser G’Sorra); White Star Nine; White Star bridge (fleet channel); Lyta Alexander (by relay from Babylon 5); Warleader Ghorvat (Drazi Sun-Hawk); Your scanner; Captain Vorro (Centauri fleet); Green Ninth’s escort; Captain Vessani (Centauri warship); Drazi lifepod crew (now on the line); Londo Mollari (on every channel); Your log; G’Kar (at his table); The café; Teodor Mavelli (court attaché); Shaal; Delenn’s party; Captain Lochley (Babylon 5 command); Mara Venn (dock tug); Kel’Rosh (ore barge); Captain of the Green Ninth; Drazi escort; Ves’Tara (Common Ground); Varo Senn (liner Quiet Cousin); A ship with no name; Psi Corps courier; A plain Starfury; Ha’Rin (clinic ship); White Star Seven; Delenn (White Star channel); Lennier (White Star bridge); Babylon 5 traffic; ISN (on the desk screen).
+- **Speakers:** John Sheridan (Interstellar Alliance President); Sheridan (fleet channel); Garibaldi; Vir Cotto (by message); Ranger escort; Settled Account (House Senn); Warleader Na’Kesh (Narn heavy cruiser G’Sorra); White Star Nine; White Star bridge (fleet channel); Lyta Alexander (by relay from Babylon 5); Warleader Ghorvat (Drazi Sun-Hawk); Your scanner; Captain Vorro (Centauri fleet); Green Ninth’s escort; Captain Vessani (Centauri warship); Drazi lifepod crew (now on the line); Londo Mollari (on every channel); Your log; G’Kar (at his table); The café; Shaal; Delenn’s party; Teodor Mavelli (court attaché); Captain Lochley (Babylon 5 command); Mara Venn (dock tug); Kel’Rosh (ore barge); Captain of the Green Ninth; Drazi escort; Ves’Tara (Common Ground); Varo Senn (liner Quiet Cousin); A ship with no name; Psi Corps courier; A plain Starfury; Ha’Rin (clinic ship); White Star Seven; Delenn (White Star channel); Lennier (White Star bridge); Babylon 5 traffic; ISN (on the desk screen).
 - **Steps**
 1. **Six hours** — Babylon 5 (Epsilon); parting line; shown on the offer card, where Accept gives the answer
    - Scene: Sheridan has a star chart on the desk, held flat by a cold cup of coffee and a Minbari paperweight.
@@ -11824,12 +12255,12 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Option [◆] “Take the court’s conduct and its fee” → step 3, Centauri Prime. You fly alone. If the Centauri fleet comes home, it will take your ship for a friend’s. Effects: `ch5.conduct` = “court”; +150 cr; Centauri standing +8; Ranger standing −3 (reason shown: “Delenn’s Rangers saw whose papers you carried.”)
 3. **Centauri Prime**
    - Scene: Three jumps to Centauri Prime, by Beta Hydri and Delta Pavonis.
-   - Goal: fly within 1500 m of (3852, 350, 4932) in Centauri Prime.
+   - Goal: all of these: (1) fly within 1500 m of (3852, 350, 4932) in Centauri Prime; (2) wait 1 s, and until every line said in turn has been heard and read.
    - Panel: “Fly to Centauri Prime and join the President’s fleet at its marker.”
-   - Spawn `flagship` at (3764, 350, 4494) in Centauri Prime: White Star (the President) (white-star, support, minbari, invulnerable) — friendly; held until released; flies to (-915, -676, 2717) at 120 m/s, on its own.
+   - Spawn `flagship` at (3764, 350, 4494) in Centauri Prime: White Star (the President) (white-star, support, minbari, invulnerable) — friendly; held until released; flies to (-915, -676, 2717) at 120 m/s, on its own; returns to Centauri Prime.
    - Spawn `fleet` at (3801, 400, 5354) in Centauri Prime: 4× White Star (white-star, support, veteran, minbari) — friendly; line abreast.
-   - Spawn `bombardment` at (4005, 200, 6590) in Centauri Prime: 2× Narn heavy cruiser (gquan, support, narn) — friendly; line abreast.
-   - Spawn `drazi` at (3409, 150, 6801) in Centauri Prime: 2× Drazi Sun-Hawk (sun-hawk, support, drazi) — friendly; line abreast.
+   - Spawn `bombardment` at (4005, 200, 6590) in Centauri Prime: 2× Narn heavy cruiser (gquan, support, narn, never speaks) — friendly; line abreast.
+   - Spawn `drazi` at (3409, 150, 6801) in Centauri Prime: 2× Drazi Sun-Hawk (sun-hawk, support, drazi, never speaks) — friendly; line abreast.
    - On entry: fires burn in Centauri Prime, in the city towards (1, 0, 0).
    - On entry: `bombardment` fires on Centauri Prime, walking its shots over (2921, -1328, 2434), (2894, -1275, 2344), (2940, -1373, 2544), (2978, -1445, 2395) and (2864, -1222, 2493) from the berth, bow first, 1.8 s a beam.
    - On entry: `drazi` fires on Centauri Prime, walking its shots over (2939, -1365, 2285), (2850, -1195, 2463) and (2899, -1293, 2574) from the berth, bow first, after 1 s.
@@ -11837,13 +12268,13 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Spawn `ninth` at (3441, 300, 5381) in Centauri Prime: Green Ninth’s escort (sun-hawk, support, veteran, drazi) — friendly; defends `bombardment`; only if `ch5.convoy` = “clean”.
    - Spawn `senn` at (4365, 320, 4532) in Centauri Prime: House Senn warship Settled Account (vorchan, support, veteran, centauri) — friendly; defends `flagship`; only if `ch5.pod` = “varo”.
    - Spawn `watcher` at (4570, 340, 4308) in Centauri Prime: White Star Nine (white-star, support, veteran, minbari) — friendly; defends `fleet`; only if `ch5.columnLog` = “delenn”.
-   - Hail, Sheridan [Centauri Prime]: “Captain, I’ve asked the Narn and the Drazi to stop firing.”
-   - Hail, Ranger escort [Centauri Prime; when a pilot is within 2000 m of `wingmate`; if `ch5.conduct` = “rangers”]: “Captain, I am on your wing.”
-   - Hail, Settled Account [Centauri Prime; when a pilot is within 3000 m of `senn`; if `ch5.pod` = “varo”]: “Hold your fire, Captain.”
-   - Hail, Warleader Na’Kesh [Centauri Prime; when a pilot is within 4000 m of `bombardment`; if NOT (`ch5.columnLog` = “nakesh” OR `ch5.veil` = “safe” OR `ch5.veil` = “caught”)]: “Alliance fleet. We have waited a hundred years to fire on this world.”
-   - Hail, Warleader Na’Kesh [Centauri Prime; when a pilot is within 4000 m of `bombardment`; if (`ch5.veil` = “safe” OR `ch5.veil` = “caught”) AND NOT `ch5.columnLog` = “nakesh”]: “I know your ship.”
-   - Hail, Warleader Na’Kesh [Centauri Prime; when a pilot is within 4000 m of `bombardment`; if `ch5.columnLog` = “nakesh”]: “Captain. I know your voice, and I have the log you sold me on my table.”
-   - Hail, White Star Nine [Centauri Prime; when a pilot is within 2500 m of `watcher`; if `ch5.columnLog` = “delenn”]: “White Star Nine, Captain.”
+   - Hail, Sheridan [Centauri Prime; in turn]: “Captain, I’ve asked the Narn and the Drazi to stop firing.”
+   - Hail, Ranger escort [Centauri Prime; if `ch5.conduct` = “rangers”; in turn]: “Captain, I am on your wing.”
+   - Hail, Settled Account [Centauri Prime; if `ch5.pod` = “varo”; in turn]: “Hold your fire, Captain.”
+   - Hail, Warleader Na’Kesh [Centauri Prime; when a pilot is within 4000 m of `bombardment`; if NOT (`ch5.columnLog` = “nakesh” OR `ch5.veil` = “safe” OR `ch5.veil` = “caught”); in turn]: “Alliance fleet. We have waited a hundred years to fire on this world.”
+   - Hail, Warleader Na’Kesh [Centauri Prime; when a pilot is within 4000 m of `bombardment`; if (`ch5.veil` = “safe” OR `ch5.veil` = “caught”) AND NOT `ch5.columnLog` = “nakesh”; in turn]: “I know your ship.”
+   - Hail, Warleader Na’Kesh [Centauri Prime; when a pilot is within 4000 m of `bombardment`; if `ch5.columnLog` = “nakesh”; in turn]: “Captain. I know your voice, and I have the log you sold me on my table.”
+   - Hail, White Star Nine [Centauri Prime; if `ch5.columnLog` = “delenn”; in turn]: “White Star Nine, Captain.”
    - Hail, Vir Cotto [Beta Hydri]: “Captain, it’s Vir. I’m still on the station.”
    - Hail, Vir Cotto [Delta Pavonis; if `ch5.families` = 6]: “The six family ships that got out are here at Delta Pavonis, Captain.”
    - Hail, Vir Cotto [Delta Pavonis; if `ch5.families` = 4 OR `ch5.families` = 5]: “The family ships that got out are here at Delta Pavonis, Captain.”
@@ -11853,7 +12284,7 @@ This appendix is generated from the mission definitions by `node tools/reports/w
 4. **Nobody aboard**
    - Scene: Centauri warships rise into the light.
    - Goal: all of these: (1) destroy or disable Centauri warship (`crewless`); (2) destroy or disable Centauri warship (`raiders`); (3) destroy or disable Crewless wing (`drones`); (4) destroy or disable Crewless wing leader (`drone-lead`).
-   - Panel: “Mark Centauri warships for the fleet, and shoot down the fighters.”
+   - Panel: “Select a warship within 2.5 km, keep it ahead 6 seconds to mark it. Shoot the fighters.”
    - Alert: Keep allied strength at 30% or higher. Keep fighters off the President’s White Star. If its strain meter fills, the line breaks.
    - Time limit: 720 s.
    - Fails if allied battle strength below 30% OR strain on `flagship` at its limit.
@@ -11861,7 +12292,7 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Ward under strain: `flagship`, limit 5000.
    - Designation of `crewless`, `raiders` and `dark`: lock 6 s, mark 25 s, allied damage ×1.6, shrouded ships take 1.5× the lock time.
    - Music: battle.
-   - On entry: `ch5.presidentCovered` = “clean”.
+   - On entry: `ch5.presidentCovered` = “clean”; `ch5.sender` = “hidden”.
    - On entry: fires burn in Centauri Prime, in the city towards (1, 0, 0).
    - Spawn `crewless` at (5489, 500, 7841) in Centauri Prime: 2× Centauri warship (octurion, centauri); Centauri warship (vorchan, centauri) — hostile; line abreast; awake at once; anchored; hunts `fleet`.
    - Spawn `raiders` at (7341, 400, 8425) in Centauri Prime: 2× Centauri warship (vorchan, centauri) — hostile; line abreast; awake at once; hunts `bombardment`.
@@ -11870,7 +12301,7 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - On entry: order `fleet` onto `crewless`.
    - On entry: order `bombardment` onto `raiders`.
    - Event `order`, at 2 s: hail, Sheridan [Centauri Prime]: “All ships, this is Sheridan.”
-   - Event `unmasked`, when a pilot has marked `dark`: hail, Sheridan [Centauri Prime]: “That’s no Centauri ship.”; camera on `dark` (5 s, critical music cue).
+   - Event `unmasked`, when a pilot has marked `dark`: `ch5.sender` = “seen”; hail, Sheridan [Centauri Prime]: “That’s no Centauri ship.”; camera on `dark` (5 s, framed shot, seen from the side, critical music cue).
    - Event `mark`, at 12 s, unless `unmasked` has fired: hail, White Star bridge [Centauri Prime]: “Captain, the President asks that you mark targets for the fleet.”
    - Event `one-channel`, at 32 s, if `ch5.pod` = “inquiry”: cripple `drones`, shown at 25% hull; hail, Lyta Alexander [Centauri Prime]: “Captain, that thing you gave the inquiry takes its orders on one channel.”
    - Event `channel-closed`, 7 s after `one-channel`: hail, Lyta Alexander [Centauri Prime]: “It felt me. It has moved to another channel.”
@@ -11881,10 +12312,26 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Event `lost`, when the weakest ship of `fleet` is at 40% health or less: hail, White Star bridge [Centauri Prime]: “White Star Seven is hit hard.”
    - Event `bleeding`, at once, if allied battle strength below 50%: hail, Sheridan [Centauri Prime]: “Captain, we’re losing too many ships.”
    - Event `close`, at once, if strain on `flagship` at 50% of its limit: `ch5.presidentCovered` = “close”; hail, White Star bridge [Centauri Prime]: “Captain, they are inside our guns.”
-   - Event `fled`, when a ship of `dark` has left: cripple `crewless`, shown at 25% hull; cripple `raiders`, shown at 25% hull; cripple `drones`, shown at 25% hull; cripple `drone-lead`, shown at 25% hull; cripple `drones2`, shown at 25% hull; cripple `drones3`, shown at 25% hull; burst of calls in Centauri Prime, one every 1.5 s: Narn heavy cruiser “They’ve stopped!”; Drazi Sun-Hawk “Dead! All dead! Nobody shot them!”; White Star Three “Confirm, no power on any hull.”; Narn heavy cruiser “What did that?”; hail, Sheridan [Centauri Prime]: “Hold your fire. Hold your fire.”; camera on `crewless` (6 s, triumph music cue).
-   - On success → step 5, Nobody fires.
-   - On failure → step 6, The line broke.
-5. **Nobody fires**
+   - Event `fled`, when a ship of `dark` has left: `ch5.sender` = “gone”; cripple `crewless`, shown at 25% hull; cripple `raiders`, shown at 25% hull; cripple `drones`, shown at 25% hull; cripple `drone-lead`, shown at 25% hull; cripple `drones2`, shown at 25% hull; cripple `drones3`, shown at 25% hull; burst of calls in Centauri Prime, one every 1.5 s: Narn heavy cruiser “They’ve stopped!”; Drazi Sun-Hawk “Dead! All dead! Nobody shot them!”; White Star Three “Confirm, no power on any hull.”; Narn heavy cruiser “What did that?”; hail, Sheridan [Centauri Prime]: “Hold your fire. Hold your fire.”; camera on `crewless` (6 s, framed shot, triumph music cue).
+   - On success, if `ch5.sender` = “gone” → step 6, Nobody fires.
+   - Otherwise on success → step 5, Nobody aboard.
+   - On failure → step 7, The line broke.
+5. **Nobody aboard**
+   - Scene: The raiders are finished. The ship that sent them has come out of the moon’s shadow, and it is running.
+   - Goal: wait until event `quiet` has fired OR event `late` has fired.
+   - Panel: “Look toward the moon. The ship that sent the raiders is running.”
+   - Music: battle.
+   - On entry: fires burn in Centauri Prime, in the city towards (1, 0, 0).
+   - Spawn `dark` at (2980, 3225, 5850) in Centauri Prime: Unresolved contact (dark-ship, shrouded, withdraws at 45%) — hostile; anchored; hunts `fleet`.
+   - On entry: `dark` is unmasked for good.
+   - On entry: order `fleet` onto `dark`.
+   - Event `shown`, at 1 s, if NOT `ch5.sender` = “seen”: hail, Sheridan [Centauri Prime]: “That’s no Centauri ship.”; camera on `dark` (5 s, framed shot, seen from the side, critical music cue).
+   - Event `runs`, at 9 s: jump out `dark`.
+   - Event `gone`, when a ship of `dark` has left: cripple `drones2`, shown at 25% hull; cripple `drones3`, shown at 25% hull; hail, Sheridan [Centauri Prime]: “Hold your fire. Hold your fire.”
+   - Event `quiet`, 4 s after `gone`: marker only.
+   - Event `late`, at 40 s: marker only.
+   - On success → step 6, Nobody fires.
+6. **Nobody fires**
    - Scene: Every Centauri hull in orbit is dead.
    - Goal: wait until the standoff has broken OR event `settled` has fired.
    - Panel: “Fly in front of any ship whose guns light up, and don’t fire.”
@@ -11895,14 +12342,14 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - On entry: cease fire: `crewless`, `raiders`, `drones`, `drone-lead`, `drones2` and `drones3`.
    - On entry: jump out `dark`.
    - On entry: cease fire: `fleet`, `bombardment`, `drazi`, `wingmate`, `ninth`, `senn` and `watcher`.
-   - Spawn `gsorra` at (3504, 330, 6029) in Centauri Prime: Narn heavy cruiser G’Sorra (gquan, support, narn, invulnerable) — friendly; held until released.
-   - Spawn `ghorvat` at (4796, 330, 5084) in Centauri Prime: Drazi Sun-Hawk, Ghorvat (sun-hawk, support, drazi, invulnerable) — friendly; held until released.
-   - Spawn `seven` at (4042, 430, 5419) in Centauri Prime: White Star Seven (white-star, support, minbari, invulnerable) — friendly; held until released.
-   - Spawn `vorro` at (5514, 360, 7060) in Centauri Prime: Centauri battleship, Captain Vorro (octurion, support, centauri, invulnerable) — friendly; arrives by its own jump point; held until released.
-   - Spawn `home2` at (5056, 320, 7481) in Centauri Prime: Centauri warship (vorchan, support, centauri, invulnerable) — friendly; arrives by its own jump point; held until released.
-   - Spawn `home3` at (6017, 400, 6795) in Centauri Prime: Centauri warship (vorchan, support, centauri, invulnerable) — friendly; arrives by its own jump point; held until released.
-   - Spawn `home4` at (5704, 520, 7547) in Centauri Prime: Centauri battleship (octurion, support, centauri, invulnerable) — friendly; arrives by its own jump point; held until released.
-   - Event `who-did-it`, at 2 s: hail, Captain Vorro [Centauri Prime]: “This is Captain Vorro.”; camera on `vorro` (5 s).
+   - Spawn `gsorra` at (3504, 330, 6029) in Centauri Prime: Narn heavy cruiser G’Sorra (gquan, support, narn, invulnerable, never speaks) — friendly; its ships face (4680, 350, 6317) when they appear; held until released.
+   - Spawn `ghorvat` at (4796, 330, 5084) in Centauri Prime: Drazi Sun-Hawk, Ghorvat (sun-hawk, support, drazi, invulnerable, never speaks) — friendly; its ships face (4680, 350, 6317) when they appear; held until released.
+   - Spawn `seven` at (4042, 430, 5419) in Centauri Prime: White Star Seven (white-star, support, minbari, invulnerable, never speaks) — friendly; its ships face (4680, 350, 6317) when they appear; held until released.
+   - Spawn `vorro` at (5514, 360, 7060) in Centauri Prime: Centauri battleship, Captain Vorro (octurion, support, centauri, invulnerable, never speaks) — friendly; arrives by its own jump point; its ships face (4680, 350, 6317) when they appear; held until released.
+   - Spawn `home2` at (5056, 320, 7481) in Centauri Prime: Centauri warship (vorchan, support, centauri, invulnerable, never speaks) — friendly; arrives by its own jump point; its ships face (4680, 350, 6317) when they appear; held until released.
+   - Spawn `home3` at (6017, 400, 6795) in Centauri Prime: Centauri warship (vorchan, support, centauri, invulnerable, never speaks) — friendly; arrives by its own jump point; its ships face (4680, 350, 6317) when they appear; held until released.
+   - Spawn `home4` at (5704, 520, 7547) in Centauri Prime: Centauri battleship (octurion, support, centauri, invulnerable, never speaks) — friendly; arrives by its own jump point; its ships face (4680, 350, 6317) when they appear; held until released.
+   - Event `who-did-it`, at 2 s: hail, Captain Vorro [Centauri Prime]: “This is Captain Vorro.”; camera on `vorro` (5 s, framed shot, together with `home2`, `home3`, `home4`, seen from ahead).
    - Event `hold`, at 9 s: hail, Sheridan [Centauri Prime]: “Everybody hold. Nobody fires.”
    - Event `both-sides`, at 17 s: hail, Warleader Na’Kesh [Centauri Prime]: “Sheridan. When those crews have seen their city, they will not ask which of us burned it.”
    - Event `nineteen`, at once, if 1 calling ship has been calmed: hail, Warleader Na’Kesh [Centauri Prime]: “… My gunner is nineteen.”
@@ -11916,12 +12363,12 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Event `stand-in`, at 66 s, if `ch5.conduct` = “rangers”: the standoff meter falls by 20; move `wingmate` to (5189, 420, 6807) at 180 m/s; hail, Ranger escort [Centauri Prime]: “Captain, I will stand where you cannot.”
    - Event `her-name`, at once, if 3 calling ships have been calmed: hail, Captain Vorro [Centauri Prime]: “… My wife would have asked your name before she shouted at you.”
    - Event `settled`, 6 s after `her-name`: marker only.
-   - On success, if the standoff has broken → step 8, Somebody fired.
-   - Otherwise on success → step 7, Nobody fires.
-6. **The line broke** — by radio in flight, continues by itself
+   - On success, if the standoff has broken → step 9, Somebody fired.
+   - Otherwise on success → step 8, Nobody fires.
+7. **The line broke** — by radio in flight, continues by itself
    - Scene: The Alliance line breaks over Centauri Prime.
-   - Option “Fly home” → step 9, Months. The Alliance pays 500 cr for your service on the line. Effects: `canon.centauriWithdrawn` = true; `canon.londoEmperor` = true; `ch5.lineBroken` = true; −1000 cr.
-7. **Nobody fires**
+   - Option “Fly home” → step 10, The way home. The Alliance pays 500 cr for your service on the line. Effects: `canon.centauriWithdrawn` = true; `canon.londoEmperor` = true; `ch5.lineBroken` = true; −1000 cr.
+8. **Nobody fires**
    - Scene: Every channel falls silent together, and one voice speaks.
    - Goal: wait 17 s.
    - Panel: “Hold your fire while the fleets stand down.”
@@ -11930,14 +12377,14 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - On entry: cease fire: `vorro`, `home2`, `home3`, `home4`, `gsorra`, `ghorvat` and `seven`.
    - On entry: move `seven` to (5271, 440, 6895) at 220 m/s.
    - Event `surrender`, at 1 s: hail, Londo Mollari [Centauri Prime]: “This is Londo Mollari, Prime Minister of the Centauri Republic.”
-   - Event `hands`, at 7 s: hail, Captain Vorro [Centauri Prime]: “Vorro to all ships. You heard the Prime Minister.”
-   - Event `dark-1`, at 8.5 s: `home4` puts its lights out and stands down; camera on `home4` (4 s).
+   - Event `hands`, at 7 s: hail, Captain Vorro [Centauri Prime]: “Vorro to all ships. You heard the Prime Minister.”; camera on `vorro` (6 s, framed shot, together with `home2`, `home3`, `home4`, seen from ahead).
+   - Event `dark-1`, at 8.5 s: `home4` puts its lights out and stands down.
    - Event `dark-2`, at 9.5 s: `home3` puts its lights out and stands down.
-   - Event `dark-3`, at 11 s: `home2` puts its lights out and stands down.
-   - Event `dark-4`, at 12.5 s: `vorro` puts its lights out and stands down.
+   - Event `dark-3`, at 10.75 s: `home2` puts its lights out and stands down.
+   - Event `dark-4`, at 12 s: `vorro` puts its lights out and stands down.
    - Event `parking`, at 13 s: hail, Sheridan [Centauri Prime]: “All ships, stand down.”
-   - On success → step 10, The corridor.
-8. **Somebody fired**
+   - On success → step 11, The corridor.
+9. **Somebody fired**
    - Scene: It lasts four seconds. White Star Seven is hit and drifts.
    - Goal: wait 17 s.
    - Panel: “Hold your fire while the White Stars go to the burning ship.”
@@ -11953,17 +12400,17 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Event `dark-2`, at 11.5 s: `home2` puts its lights out and stands down.
    - Event `dark-3`, at 12.5 s: `vorro` puts its lights out and stands down.
    - Event `over`, at 13.5 s: hail, Sheridan [Centauri Prime]: “All ships, stand down.”
-   - On success → step 10, The corridor.
-9. **Months**
-   - Scene: Months later, Babylon 5 calls you home.
+   - On success → step 11, The corridor.
+10. **The way home**
+   - Scene: Centauri Prime is behind you. Fly home to Babylon 5 and dock.
    - Also Your log, if `ch5.lineBroken`: “The line broke over Centauri Prime, and history went on without it.”
    - Goal: dock at Babylon 5 (Epsilon).
    - Panel: “Fly home and dock at Babylon 5.”
    - Hail, Warleader Na’Kesh [Delta Pavonis; if NOT `ch5.standoff` = “held”]: “My ships are going home, Captain.”
    - Hail, Warleader Na’Kesh [Delta Pavonis; if `ch5.standoff` = “held”]: “My ships are going home, Captain.”
-   - On success, if `ch5.forward` = “who” OR `ch5.forward` = “want” → step 12, You were there for that.
-   - Otherwise on success → step 11, The last week.
-10. **The corridor**
+   - On success, if `ch5.forward` = “who” OR `ch5.forward` = “want” → step 13, You were there for that.
+   - Otherwise on success → step 12, The last week.
+11. **The corridor**
    - Scene: It is over. The President’s White Star is moving toward the planet.
    - Goal: escort White Star (the President) (`flagship`) to within 1200 m of (-915, -676, 2717) in Centauri Prime; at least 1 must arrive.
    - Panel: “Fly beside the President’s White Star to the descent corridor.”
@@ -11973,100 +12420,107 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Event `nervous`, at 3 s: hail, Sheridan [Centauri Prime]: “Londo’s people found her, Captain.”
    - Event `nothing`, at 12 s: hail, Warleader Na’Kesh [Centauri Prime]: “Go down, President. We will still be here.”
    - Event `corridor`, at 20 s: hail, White Star bridge [Centauri Prime]: “Corridor in sight. Marked.”
-   - On success → step 13, In white.
+   - On success → step 14, Down through the smoke.
    - On failure → ending F1 (failure).
-11. **The last week** — Babylon 5 (Epsilon)
-   - Scene: Since Centauri Prime, the station is emptying of people you know.
-   - Also G’Kar, if NOT (`side.tuesday` = “clear” OR `side.tuesday` = “read”): “Captain. Before you go up.”
+12. **The last week** — Babylon 5 (Epsilon)
+   - Scene: Months after Centauri Prime, the station is emptying of people you know.
+   - Also G’Kar, if NOT ((`side.tuesday` = “clear” OR `side.tuesday` = “read”) OR `side.tuesday` = “asked”): “Captain. Before you go up.”
    - Also The café, if `side.tuesday` = “clear” OR `side.tuesday` = “read”: “G’Kar’s table has a book on it and nobody at it.”
    - Also Garibaldi, if `ch5.pod` = “inquiry”: “That thing out of the empty ship is in a locked room downstairs.”
    - Also Garibaldi, if `ch5.pod` = “varo”: “Varo’s settlement went through.”
    - Also Garibaldi, if `ch5.flask` = “told”: “You told Sheridan I was drinking.”
    - Also Garibaldi, if `ch5.flask` = “kept”: “Lise says no more secrets.”
-   - Option “Go up to Blue Sector” → step 14, Read it after we have gone. Delenn is waiting.
-12. **You were there for that** — Babylon 5 (Epsilon)
+   - Option “Go up to Blue Sector” → step 15, Read it after we have gone. Delenn is waiting.
+13. **You were there for that** — Babylon 5 (Epsilon)
    - Scene: Months later, the station empties and the President leaves for Minbar.
    - Option “Stand down” → ending S1 (success). The log was already written. Effects: cease fire: `wingmate`, `ninth`, `senn` and `watcher`.
-13. **In white** — by radio in flight, waits for an answer
-   - Scene: The next day, Sheridan’s shuttle climbs out of the smoke with Delenn and Lennier aboard.
-   - Also Teodor Mavelli, if `ch5.conduct` = “court”: “Your fee, Captain, as agreed.”
-   - On entry: `canon.centauriWithdrawn` = true; `canon.londoEmperor` = true.
-   - On entry: jump out `flagship`.
-   - On entry: jump out `fleet` together with `bombardment` and `drazi`.
-   - Option “Fly home” → step 9, Months. Back to Babylon 5. Effects: Minbari standing +1.
-   - Instead, if `ch5.standoff` = “held” → step 9, Months. Effects: Narn standing +2; Drazi standing +2; Minbari standing +2; Centauri standing +4.
-   - Instead, if NOT `ch5.standoff` = “fired” → step 9, Months. Effects: Narn standing +2; Drazi standing +2; Minbari standing +2.
-14. **Read it after we have gone** — Babylon 5 (Epsilon); parting line
+14. **Down through the smoke**
+   - Scene: The President’s White Star is going down to the palace.
+   - Goal: dock at Centauri Prime (Centauri Prime).
+   - Panel: “Follow the President’s White Star down and land at the palace court.”
+   - On entry: fires burn in Centauri Prime, in the city towards (1, 0, 0).
+   - On entry: send home `flagship`.
+   - On success → step 16, In white.
+15. **Read it after we have gone** — Babylon 5 (Epsilon); parting line
    - Scene: Delenn: “We leave for Minbar tomorrow.”
    - Also Shaal, if `side.body` = “rite”: “I go to Minbar with the Entil’Zha’s household.”
    - Also Delenn’s party, if `side.body` = “claim”: “Shaal is among them.”
-   - Option “Fly in the same direction” → step 15, The same direction. Launch and take your place beside the President’s ship.
-15. **The same direction**
+   - Option “Fly in the same direction” → step 17, The same direction. Launch and take your place beside the President’s ship.
+16. **In white** — Centauri Prime (Centauri Prime); Londo Mollari by message
+   - Scene: The next day, Sheridan comes back across the landing court with Delenn and Lennier beside him.
+   - Also Teodor Mavelli, if `ch5.conduct` = “court”: “Your fee, Captain, as agreed.”
+   - On entry: `canon.centauriWithdrawn` = true; `canon.londoEmperor` = true.
+   - On entry: jump out `fleet` together with `bombardment` and `drazi`.
+   - Option “Fly home” → step 10, The way home. Back to Babylon 5. Effects: Minbari standing +1.
+   - Instead, if `ch5.standoff` = “held” → step 10, The way home. Effects: Narn standing +2; Drazi standing +2; Minbari standing +2; Centauri standing +4.
+   - Instead, if NOT `ch5.standoff` = “fired” → step 10, The way home. Effects: Narn standing +2; Drazi standing +2; Minbari standing +2.
+17. **The same direction**
    - Scene: Fly beside the President’s White Star to her jump point.
-   - Goal: escort White Star (`whitestar`) to within 200 m of (7300, 300, -2200) in Epsilon; at least 1 must arrive.
+   - Goal: escort White Star (`whitestar`) to within 200 m of (4919, 213, -1434) in Epsilon; at least 1 must arrive.
    - Panel: “Stay beside the President’s White Star until it jumps for Minbar.”
+   - Named on the screen: `mara`, `barge`, `ninth-home`, `ninth-guard`, `windows`, `cousin`, `noname`, `courier`, `marsh`, `clinic` and `seven-home`.
    - On entry: lights `outer-lock-windows` on Babylon 5: on, warm.
    - On entry: lights `outer-lock-lamp` on Babylon 5: on, warm.
-   - Spawn `whitestar` at (157, 40, 98) in Epsilon: White Star (white-star, support, minbari, invulnerable) — friendly; flies to (7300, 300, -2200) at 60 m/s, without its stock lines.
-   - Spawn `mara` at (1123, 50, 260) in Epsilon: Dock tug, Mara Venn (cargo, set-piece, civilian, invulnerable) — friendly; held until released; defends `whitestar`, flying (267, -12, 114) from it.
-   - Spawn `barge` at (1385, 62, -948) in Epsilon: Ore barge, Kel’Rosh (bulk-freighter, set-piece, narn, invulnerable) — friendly; held until released; defends `whitestar`, flying (-25, -27, -370) from it; only if `ch4.coopSurvivors` = “full” OR `ch4.coopSurvivors` = “half”.
-   - Spawn `ninth-home` at (2471, 107, 47) in Epsilon: Green Ninth (bulk-freighter, set-piece, drazi, invulnerable) — friendly; held until released; defends `whitestar`, flying (189, -8, 359) from it; only if NOT `ch5.convoy` = “lost”.
-   - Spawn `ninth-guard` at (2520, 107, 199) in Epsilon: Drazi escort, beside an empty place (sun-hawk, set-piece, drazi, invulnerable) — friendly; held until released; defends `whitestar`, flying (238, -8, 512) from it; only if `ch5.convoy` = “lost”.
-   - Spawn `windows` at (2598, 148, -1549) in Epsilon: Common Ground (bulk-freighter, set-piece, narn, invulnerable) — friendly; held until released; defends `whitestar`, flying (-238, 8, -512) from it; only if `ch5.restitution` = “public”.
-   - Spawn `cousin` at (2598, 148, -1549) in Epsilon: Liner Quiet Cousin (bulk-freighter, set-piece, centauri, invulnerable) — friendly; held until released; defends `whitestar`, flying (-238, 8, -512) from it; only if `ch5.restitution` = “family”.
-   - Spawn `noname` at (3745, 205, -531) in Epsilon: A ship with no name (cargo, set-piece, civilian, invulnerable) — friendly; held until released; defends `whitestar`, flying (35, 39, 241) from it; only if `ch5.sera` = “hidden”.
-   - Spawn `courier` at (3745, 205, -531) in Epsilon: Psi Corps courier (psi-starfury, set-piece, earth, invulnerable) — friendly; held until released; defends `whitestar`, flying (35, 39, 241) from it; only if `ch5.sera` = “corps”.
-   - Spawn `marsh` at (3899, 231, -1600) in Epsilon: Starfury, Daniel Marsh (starfury, set-piece, civilian, invulnerable) — friendly; held until released; defends `whitestar`, flying (-7, 52, -218) from it; only if `ch5.byron` = “dossier” AND (`ch5.quarantine` OR `ch5.sera` = “corps”).
-   - Spawn `clinic` at (4442, 207, -419) in Epsilon: Clinic ship, Ha’Rin (cargo, set-piece, narn, invulnerable) — friendly; held until released; defends `whitestar`, flying (19, 14, 582) from it; only if `ch4.longNight` = “council”.
-   - Spawn `seven-home` at (4538, 294, -1753) in Epsilon: White Star Seven (white-star, set-piece, minbari, invulnerable) — friendly; held until released; defends `whitestar`, flying (-247, 81, 80) from it; only if NOT `ch5.standoff` = “fired”.
-   - Spawn `lamp` at (1385, 62, -948) in Epsilon: A lamp, for Kel’Rosh’s people (cargo-crate, set-piece, narn, invulnerable) — friendly; held until released; only if `ch4.coopSurvivors` = “none”.
-   - Event `cleared`, after 2 s of flying: hail, Captain Lochley [Epsilon]: “White Star, you are cleared.”
-   - Event `mara`, after 12 s of flying: release `mara`; hail, Mara Venn [Epsilon]: “Five years on that dock and I’ve never been outside.”
-   - Event `barge-full`, after 22 s of flying, if `ch4.coopSurvivors` = “full”: release `barge`; hail, Kel’Rosh [Epsilon]: “You got every one of us away from Ventari, Captain, and all of us are here.”
-   - Event `barge-half`, after 22 s of flying, if `ch4.coopSurvivors` = “half”: release `barge`; hail, Kel’Rosh [Epsilon]: “Not all of us got away from Ventari, Captain.”
-   - Event `ninth-home`, after 32 s of flying, if NOT `ch5.convoy` = “lost”: release `ninth-home`; hail, Captain of the Green Ninth [Epsilon]: “Green Ninth is here!”
-   - Event `ninth-guard`, after 32 s of flying, if `ch5.convoy` = “lost”: release `ninth-guard`; hail, Drazi escort [Epsilon]: “This is the place of the freighter Green Ninth.”
-   - Event `windows`, after 42 s of flying, if `ch5.restitution` = “public”: release `windows`; hail, Ves’Tara [Epsilon]: “Captain. Every one of mine is working again.”
-   - Event `cousin`, after 42 s of flying, if `ch5.restitution` = “family”: release `cousin`; hail, Varo Senn [Epsilon]: “My daughter is waving.”
-   - Event `noname`, after 52 s of flying, if `ch5.sera` = “hidden”: release `noname`; hail, A ship with no name [Epsilon]: “No name, please. You carried me in a crate once.”
-   - Event `courier`, after 52 s of flying, if `ch5.sera` = “corps”: release `courier`; hail, Psi Corps courier [Epsilon]: “Courtesy flight. … Captain?”
-   - Event `marsh`, after 57 s of flying, if `ch5.byron` = “dossier” AND (`ch5.quarantine` OR `ch5.sera` = “corps”): release `marsh`; hail, A plain Starfury [Epsilon]: “Daniel Marsh. The Corps called me Black Omega Three.”
-   - Event `clinic`, after 62 s of flying, if `ch4.longNight` = “council”: release `clinic`; hail, Ha’Rin [Epsilon]: “You gave our council the list of everyone in the labour camps.”
-   - Event `seven-home`, after 70 s of flying, if NOT `ch5.standoff` = “fired”: release `seven-home`; hail, White Star Seven [Epsilon]: “White Star Seven. All hands present.”
-   - Event `job`, after 78 s of flying: hail, Sheridan [Epsilon]: “I spent four years thinking my job was to win wars.”
-   - Event `found`, after 86 s of flying: hail, Delenn [Epsilon]: “You will expect a word from me, Captain, and Minbari has none for this.”
-   - Event `forming`, after 94 s of flying: hail, Lennier [Epsilon]: “The jump point is forming.”
-   - On success → step 16, Where you may be found.
+   - Spawn `whitestar` at (157, 40, 98) in Epsilon: White Star (white-star, support, minbari, invulnerable) — friendly; flies to (4919, 213, -1434) at 60 m/s, without its stock lines.
+   - Spawn `mara` at (720, 36, 348) in Epsilon: Dock tug, Mara Venn (cargo, set-piece, civilian, invulnerable) — friendly; held until released; defends `whitestar`, flying (293, -11, 63) from it.
+   - Spawn `barge` at (761, 28, -653) in Epsilon: Ore barge, Kel’Rosh (bulk-freighter, set-piece, narn, invulnerable) — friendly; held until released; defends `whitestar`, flying (136, -32, -327) from it; only if `ch4.coopSurvivors` = “full” OR `ch4.coopSurvivors` = “half”.
+   - Spawn `ninth-home` at (1683, 99, 206) in Epsilon: Green Ninth (bulk-freighter, set-piece, drazi, invulnerable) — friendly; held until released; defends `whitestar`, flying (399, 21, 197) from it; only if NOT `ch5.convoy` = “lost”.
+   - Spawn `ninth-guard` at (1719, 99, 320) in Epsilon: Drazi escort, beside an empty place (sun-hawk, set-piece, drazi, invulnerable) — friendly; held until released; defends `whitestar`, flying (436, 21, 311) from it; only if `ch5.convoy` = “lost”.
+   - Spawn `windows` at (1657, 122, -1130) in Epsilon: Common Ground (bulk-freighter, set-piece, narn, invulnerable) — friendly; held until released; defends `whitestar`, flying (176, 31, -529) from it; only if `ch5.restitution` = “public”.
+   - Spawn `cousin` at (1657, 122, -1130) in Epsilon: Liner Quiet Cousin (bulk-freighter, set-piece, centauri, invulnerable) — friendly; held until released; defends `whitestar`, flying (176, 31, -529) from it; only if `ch5.restitution` = “family”.
+   - Spawn `noname` at (2156, 158, -83) in Epsilon: A ship with no name (cargo, set-piece, civilian, invulnerable) — friendly; held until released; defends `whitestar`, flying (160, 54, 138) from it; only if `ch5.sera` = “hidden”.
+   - Spawn `courier` at (2156, 158, -83) in Epsilon: Psi Corps courier (psi-starfury, set-piece, earth, invulnerable) — friendly; held until released; defends `whitestar`, flying (160, 54, 138) from it; only if `ch5.sera` = “corps”.
+   - Spawn `marsh` at (2334, 184, -1033) in Epsilon: Starfury, Daniel Marsh (starfury, set-piece, civilian, invulnerable) — friendly; held until released; defends `whitestar`, flying (68, 64, -180) from it; only if `ch5.byron` = “dossier” AND (`ch5.quarantine` OR `ch5.sera` = “corps”).
+   - Spawn `clinic` at (3081, 168, -97) in Epsilon: Clinic ship, Ha’Rin (cargo, set-piece, narn, invulnerable) — friendly; held until released; defends `whitestar`, flying (300, 36, 376) from it; only if `ch4.longNight` = “council”.
+   - Spawn `seven-home` at (3120, 282, -1297) in Epsilon: White Star Seven (white-star, set-piece, minbari, invulnerable) — friendly; held until released; defends `whitestar`, flying (190, 137, -61) from it; only if NOT `ch5.standoff` = “fired”.
+   - Spawn `lamp` at (761, 28, -653) in Epsilon: A lamp, for Kel’Rosh’s people (cargo-crate, set-piece, narn, invulnerable) — friendly; held until released; only if `ch4.coopSurvivors` = “none”.
+   - Event `cleared`, after 1 s of flying: hail, Captain Lochley [Epsilon]: “White Star, you are cleared.”
+   - Event `mara`, after 6 s of flying: release `mara`; hail, Mara Venn [Epsilon]: “Five years on that dock and I’ve never been outside.”
+   - Event `barge-full`, after 11 s of flying, if `ch4.coopSurvivors` = “full”: release `barge`; hail, Kel’Rosh [Epsilon]: “You got every one of us away from Ventari, Captain, and all of us are here.”
+   - Event `barge-half`, after 11 s of flying, if `ch4.coopSurvivors` = “half”: release `barge`; hail, Kel’Rosh [Epsilon]: “Not all of us got away from Ventari, Captain.”
+   - Event `ninth-home`, after 18 s of flying, if NOT `ch5.convoy` = “lost”: release `ninth-home`; hail, Captain of the Green Ninth [Epsilon]: “Green Ninth is here!”
+   - Event `ninth-guard`, after 18 s of flying, if `ch5.convoy` = “lost”: release `ninth-guard`; hail, Drazi escort [Epsilon]: “This is the place of the freighter Green Ninth.”
+   - Event `windows`, after 23 s of flying, if `ch5.restitution` = “public”: release `windows`; hail, Ves’Tara [Epsilon]: “Captain. Every one of mine is working again.”
+   - Event `cousin`, after 23 s of flying, if `ch5.restitution` = “family”: release `cousin`; hail, Varo Senn [Epsilon]: “My daughter is waving.”
+   - Event `noname`, after 28 s of flying, if `ch5.sera` = “hidden”: release `noname`; hail, A ship with no name [Epsilon]: “No name, please. You carried me in a crate once.”
+   - Event `courier`, after 28 s of flying, if `ch5.sera` = “corps”: release `courier`; hail, Psi Corps courier [Epsilon]: “Courtesy flight. … Captain?”
+   - Event `marsh`, after 34 s of flying, if `ch5.byron` = “dossier” AND (`ch5.quarantine` OR `ch5.sera` = “corps”): release `marsh`; hail, A plain Starfury [Epsilon]: “Daniel Marsh. The Corps called me Black Omega Three.”
+   - Event `clinic`, after 39 s of flying, if `ch4.longNight` = “council”: release `clinic`; hail, Ha’Rin [Epsilon]: “You gave our council the list of everyone in the labour camps.”
+   - Event `seven-home`, after 44 s of flying, if NOT `ch5.standoff` = “fired”: release `seven-home`; hail, White Star Seven [Epsilon]: “White Star Seven. All hands present.”
+   - Event `job`, after 48 s of flying: hail, Sheridan [Epsilon]: “I spent four years thinking my job was to win wars.”; camera on `whitestar` (7 s, framed shot, together with `ninth-home`, `ninth-guard`, `windows`, `cousin`, seen from ahead, with the pilot’s ship).
+   - Event `found`, after 55 s of flying: hail, Delenn [Epsilon]: “You will expect a word from me, Captain, and Minbari has none for this.”
+   - Event `forming`, after 61 s of flying: hail, Lennier [Epsilon]: “The jump point is forming.”
+   - On success → step 18, Where you may be found.
    - On failure → ending F2 (failure).
-16. **Where you may be found**
+18. **Where you may be found**
    - Scene: The White Star’s jump point opens. Stay clear of it.
    - Goal: wait 16 s.
    - Panel: “Stay clear of the White Star’s jump point until it has gone.”
    - On entry: jump out `whitestar`.
    - On entry: cease fire: `mara`, `barge`, `ninth-home`, `ninth-guard`, `windows`, `cousin`, `noname`, `courier`, `marsh`, `clinic` and `seven-home`.
    - Event `resumes`, at 12 s: hail, Captain Lochley [Epsilon]: “All right. Traffic resumes.”
-   - On success → step 17, Back to the station.
-17. **Back to the station**
+   - On success → step 19, Back to the station.
+19. **Back to the station**
    - Scene: The White Star is gone. Dock at Babylon 5.
    - Goal: dock at Babylon 5 (Epsilon).
    - Panel: “Dock at Babylon 5.”
    - Hail, Babylon 5 traffic [Epsilon]: “Welcome back, Captain.”
-   - On success → step 18, Delenn’s slate.
-18. **Delenn’s slate** — Babylon 5 (Epsilon)
+   - On success → step 20, Delenn’s slate.
+20. **Delenn’s slate** — Babylon 5 (Epsilon)
    - Scene: You read it at the Red Sector dock desk, where you started.
    - Page “Delenn’s slate” (`delenns-slate`, headed “In a small, careful hand. The name, and what became of them.”), kept in the Journal: `jessa-claim` (if `ch1.report`) “Gwen, New Harbor docks.”; `jessa-none` (if `ch1.report` = “company”) “Gwen, New Harbor docks.”; `iona-corps` (if `ch1.ionaRegistered` AND NOT `ch1.ionaFate` = “ferry-failed”) “Iona Vale. Teaches for the Corps.”; `iona-free` (if `ch1.ionaRegistered` = false AND NOT `ch1.ionaFate` = “ferry-failed”) “Iona Vale. You told the Corps you had never heard of her, and she got away.”; `rusk-told` (if `ch4.testimony` = “full” OR (`ch1.ruskHidden` AND NOT `ch4.testimony` = “sanitized”)) “Tomas Rusk, customs officer.”; `rusk-cleaned` (if `ch4.testimony` = “sanitized” OR (`ch1.ruskHidden` = false AND NOT `ch4.testimony` = “full”)) “Tomas Rusk, customs officer.”; `edda-kept` (if `side.kindness` = “kept”) “Edda Pell. Still fixing pumps.”; `edda-family` (if `side.kindness` = “family”) “Edda Pell. Her children have the box now.”; `oren-posted` (if `side.foundry` = “posted”) “Oren Pell. Kilo’s prices are still posted on the foundry door.”; `oren-shortage` (if `side.foundry` = “shortage”) “Oren Pell. The foundry came through the shortage.”; `joss-held` (if `side.pier` = “held”) “Joss Harrow. The lamp still buzzes.”; `joss-petition` (if `side.pier` = “petition”) “Joss Harrow. The lamp still buzzes.”; `neris` (if `ch3.patronRoute` = “formation” OR `ch3.patronRoute` = “broke”) “Neris Quill. Runs the relief office at Valen’s Passage under her own name now.”; `hadrik` (if (`ch3.patronRoute` = “delivered” OR `ch3.patronRoute` = “turned”) AND NOT `ch3.blackGlassLost`) “Hadrik Sorel. Selling ships at Gorash.”; `last-light` (if `ch3.lastLightLost`) “Last Light. Everyone aboard.”; `third-mercy` (if `ch3.patronRoute` = “formation”) “Third Mercy. The wounded who did not get off the hospital ship.”; `marcus` “Marcus Cole. A Ranger.”; `mine-full` (if `ch4.coopSurvivors` = “full”) “Kel’Rosh’s people. All of them out.”; `mine-half` (if `ch4.coopSurvivors` = “half”) “Kel’Rosh’s people. Not all of them.”; `mine-none` (if `ch4.coopSurvivors` = “none”) “Kel’Rosh’s people. None of them came out of the mine.”; `harin-council` (if `ch4.longNight` = “council”) “Ha’Rin. The council read Vasca’s registry aloud for three days.”; `harin-fee` (if `ch4.longNight` = “fee”) “Ha’Rin. The registry went to Centauri Prime with Vasca.”; `spine-free` (if `ch4.darkness` = “franklin”) “The woman from the spine.”; `spine-corps` (if `ch4.darkness` = “corps”) “The woman from the spine.”; `byron-crystal` (if `ch5.byron` = “dossier”) “Byron. His crystal is somewhere the Corps can’t reach.”; `byron-terms` (if `ch5.byron` = “terms”) “Byron. You signed Lochley’s statement, and it is on the record.”; `runaway-hidden` (if `ch5.sera` = “hidden”) “The runaway. At Tau Ceti under a name they picked themselves.”; `runaway-corps` (if `ch5.sera` = “corps”) “The runaway. Wears a Corps badge now.”; `natoth-safe` (if `ch5.veil` = “safe”) “Na’Toth of Narn. Awake, walking, and very rude to her doctors.”; `natoth-caught` (if `ch5.veil` = “caught”) “Na’Toth of Narn. Awake and walking.”; `vestara-public` (if `ch5.restitution` = “public”) “Ves’Tara. Common Ground’s crew were paid in public.”; `vestara-quiet` (if `ch5.restitution` = “family”) “Ves’Tara. Common Ground’s crew were paid quietly.”; `varo` (if `ch5.restitution` = “family”) “Varo Senn. His house got through the year.”; `varo-witness` (if `ch5.varoWitness` AND `ch5.restitution` = “public”) “Varo Senn. He signed as a witness before anyone accused him, and he still has his name.”; `gate-held` (if `ch5.gate` = “held”) “Ragesh. Three freighters of flour reached Ragesh the day the war began.”; `lyta-read` (if `side.tuesday` = “read”) “Lyta Alexander. Lyta has changed ships.”; `gkar-gone` (if NOT (`side.tuesday` = “clear” OR `side.tuesday` = “read”)) “G’Kar. G’Kar left on Tuesday, with Lyta.”; `unsigned` (if `ch5.remnant`) “Unsigned. Someone in a hood still knows your hull.”; `palace` (if `ch5.conduct` = “court”) “The palace. Someone in the palace still has your name.”; `garibaldi-told` (if `ch5.flask` = “told”) “Michael Garibaldi. John sat him down after Centauri Prime.”; `garibaldi-kept` (if `ch5.flask` = “kept”) “Michael Garibaldi. Michael was sober at the wedding.”; `list-whole` (if `side.remembrance` = “rite”) “In a different hand, Leth Oran’s list.”; `list-missing` (if `side.remembrance` = “sold”) “In a different hand, Leth Oran’s list.”; `you` “You. You answered. Not always well, and not always in time.”
-   - Option “Put it in your jacket” → step 19, Two sets of papers. You can read it again in your Journal. Not listed under “What you chose”.
-   - Instead, if the pilot has a White Star, or has earned one → step 20, Two sets of papers.
-19. **Two sets of papers** — Babylon 5 (Epsilon); parting line
+   - Option “Put it in your jacket” → step 21, Two sets of papers. You can read it again in your Journal. Not listed under “What you chose”.
+   - Instead, if the pilot has a White Star, or has earned one → step 22, Two sets of papers.
+21. **Two sets of papers** — Babylon 5 (Epsilon); parting line
    - Scene: Mara Venn: “Two sets of papers came for you.”
    - Also Mara Venn, if the pilot can no longer have a White Star: “The sealed one was for a White Star.”
-   - Option [◇ if NOT the pilot can no longer have a White Star] “Who I am.” A White Star” → step 21, That night, the dock desk. Delenn’s commission. A White Star is yours at the Minbar shipyard, and the Rangers may ask for you. Effects: `ch5.forward` = “who”; Delenn +; Ranger standing +8. When locked it shows: Delenn’s offer is closed to you. You signed with the Shadows, and she will not give a White Star to someone who did.
-   - Option [◆] “What I want.” An order for 7,200 cr” → step 21, That night, the dock desk. One cruiser at any navy’s yard, up to 7,200 cr. Effects: `ch5.forward` = “want”; on success, an order for a ship worth up to 7200 cr (T'Loth assault ship, Hyperion cruiser, Vorchan warship, Tinashi frigate), with the change; Mara Venn + (confidence +24).
-20. **Two sets of papers** — Babylon 5 (Epsilon); parting line
+   - Option [◇ if NOT the pilot can no longer have a White Star] “Who I am.” A White Star” → step 23, That night, the dock desk. Delenn’s commission. A White Star is yours at the Minbar shipyard, and the Rangers may ask for you. Effects: `ch5.forward` = “who”; Delenn +; Ranger standing +8. When locked it shows: Delenn’s offer is closed to you. You signed with the Shadows, and she will not give a White Star to someone who did.
+   - Option [◆] “What I want.” An order for 7,200 cr” → step 23, That night, the dock desk. One cruiser at any navy’s yard, up to 7,200 cr. Effects: `ch5.forward` = “want”; on success, an order for a ship worth up to 7200 cr (T'Loth assault ship, Hyperion cruiser, Vorchan warship, Tinashi frigate), with the change; Mara Venn + (confidence +24).
+22. **Two sets of papers** — Babylon 5 (Epsilon); parting line
    - Scene: Mara Venn: “Two sets of papers came for you.”
-   - Option [◇] “Who I am.” The Rangers’ stores” → step 21, That night, the dock desk. You already have the ship. The Rangers open their stores to you and pay to keep her flying, and they may ask for you. Effects: `ch5.forward` = “who”; on success, Unique Choir of Nine (`listeningArray`), Unique Mothwing Crown (`gimbalJets`) and Unique Red Hill Carapace (`regimePlating`); +6100 cr; Delenn +; Ranger standing +8.
-   - Option [◆] “What I want.” An order for 7,200 cr” → step 21, That night, the dock desk. One cruiser at any navy’s yard, up to 7,200 cr. Effects: `ch5.forward` = “want”; on success, an order for a ship worth up to 7200 cr (T'Loth assault ship, Hyperion cruiser, Vorchan warship, Tinashi frigate), with the change; Mara Venn + (confidence +24).
-21. **That night, the dock desk** — Babylon 5 (Epsilon)
+   - Option [◇] “Who I am.” The Rangers’ stores” → step 23, That night, the dock desk. You already have the ship. The Rangers open their stores to you and pay to keep her flying, and they may ask for you. Effects: `ch5.forward` = “who”; on success, Unique Choir of Nine (`listeningArray`) (if owned, the first one lacked of `focus`, `capacitor`, `regulator`), Unique Mothwing Crown (`gimbalJets`) (if owned, the first one lacked of `focus`, `capacitor`, `regulator`) and Unique Red Hill Carapace (`regimePlating`) (if owned, the first one lacked of `focus`, `capacitor`, `regulator`); +6100 cr; Delenn +; Ranger standing +8.
+   - Option [◆] “What I want.” An order for 7,200 cr” → step 23, That night, the dock desk. One cruiser at any navy’s yard, up to 7,200 cr. Effects: `ch5.forward` = “want”; on success, an order for a ship worth up to 7200 cr (T'Loth assault ship, Hyperion cruiser, Vorchan warship, Tinashi frigate), with the change; Mara Venn + (confidence +24).
+23. **That night, the dock desk** — Babylon 5 (Epsilon)
    - Scene: 2262. That night, at the dock desk.
    - Also Mara Venn, if `ch1.report`: “You told the truth about that loader.”
    - Also Mara Venn, if `ch1.report` = “company”: “You signed the company’s version.”
@@ -12074,10 +12528,10 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Option “Good night, Mara” → ending S2 (success). You go back to your ship. Not listed under “What you chose”.
 - **Endings**
    - Every success is paid on docking at Babylon 5 (Epsilon), or at Weather Station Kilo (Epsilon) if that is unavailable.
-   - F1, from step 10.
-   - S1, from step 12. Epilogue: The President brought Delenn home from Centauri Prime.
-   - F2, from step 15.
-   - S2, from step 21. Epilogue: if `ch5.standoff` = “held”: The President brought Delenn home from Centauri Prime. / otherwise: The President brought Delenn home from Centauri Prime.
+   - F1, from step 11.
+   - S1, from step 13. Epilogue: The President brought Delenn home from Centauri Prime.
+   - F2, from step 17.
+   - S2, from step 23. Epilogue: if `ch5.standoff` = “held”: The President brought Delenn home from Centauri Prime. / otherwise: The President brought Delenn home from Centauri Prime.
 - **Rewards**
    - Success: 1500 cr for each eligible pilot, plus any credits in the effects along the way.
    - Failure: no mission pay, but these credits are still paid if they were earned first: +150 cr from step 2, “Take the court’s conduct and its fee”.
@@ -12089,9 +12543,9 @@ This appendix is generated from the mission definitions by `node tools/reports/w
 - **Canon:** The Brakiri Day of the Dead on Babylon 5. Episode: Day of the Dead (2262).
 - **Offered by:** Leth Oran at Babylon 5 (Epsilon), Red Sector at Babylon 5, in person.
 - **Requires:** year 2262.
-- **Situation:** The Brakiri have bought a piece of the station for one night, and on that night the dead come back to visit.
+- **Situation:** The Brakiri, one of the Alliance’s peoples, believe that their dead come back for one night every two hundred years.
 - **Card:** Job: Bring Leth Oran’s late father’s tool case from Mokafa for the remembrance. Success: The case arrives before the night begins. Failure: The case is lost. Tags: Armed opposition possible and Choices with lasting consequences.
-- **Speakers:** Leth Oran (Brakiri mourner); Grave-goods thief; Your names; The list. All hails play in Mokafa.
+- **Speakers:** Leth Oran (Brakiri mourner); Shift engineer (Mokafa Station); Grave-goods thief; Your names; The list. All hails play in Mokafa.
 - **Steps**
 1. **One night** — Babylon 5 (Epsilon); parting line; shown on the offer card, where Accept gives the answer
    - Scene: Leth Oran is sitting on an upturned crate at the edge of the Zócalo with a list in her lap.
@@ -12100,45 +12554,49 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Scene: Fly to Mokafa, one jump, and dock. The workshop is holding the case at the receiving berth.
    - Goal: dock at Mokafa Station (Mokafa).
    - Panel: “Fly to Mokafa, one jump away, and dock at Mokafa Station to pick up the tool case.”
-   - On success → step 3, Grave-goods thieves.
-3. **Grave-goods thieves**
+   - On success → step 3, The left catch.
+3. **The left catch** — Mokafa Station (Mokafa); parting line; Shift engineer face to face
+   - Scene: The tool case is on a hand truck at the foot of your ramp.
+   - Option “Sign for the case” → step 4, Grave-goods thieves. Then home, to Babylon 5.
+4. **Grave-goods thieves**
+   - Scene: Two thieves took the case off the dock while you signed for it.
+   - Goal: destroy or disable Thief with the tool case (`runner`).
+   - Panel: “Stop the thief who has the case before his ship reaches the jumpgate.”
+   - Alert: If the case goes through the gate, the remembrance goes ahead without it.
+   - Fails if event `away` has fired.
+   - Spawn `runner` at (-331, 262, 35) in Mokafa: Thief with the tool case (salt-jackal, green, only pilots and allies ordered onto it can hurt it, a hit that disables it cannot destroy it) — hostile; held until released; flies to (2436, 0, 1938) at 30 m/s, on its own, leaves by the gate, paced.
+   - Spawn `thieves` at (2680, 28, 627) in Mokafa: Grave-goods thief (salt-jackal, green) — hostile.
+   - Hail, Grave-goods thief [when a pilot is within 3000 m of `thieves`]: “It’s a nice old case, and it’s ours now.”
+   - Event `runs`, after 4 s of flying: release `runner`.
+   - Event `away`, when `runner` is within 300 m of the gate: marker only.
+   - On success → step 5, Bring it home.
+   - On failure → step 6, The case was taken.
+5. **Bring it home**
    - Scene: The case is aboard. It is heavier than it looks.
-   - Goal: destroy Grave-goods thief (`thieves`).
-   - Panel: “Destroy the two thieves waiting outside the berth.”
-   - Alert: If the case is lost, the remembrance goes ahead without it.
-   - Time limit: 240 s.
-   - Pickup berth: Mokafa Station (Mokafa).
-   - On entry: loads `tool-case` “Old Oran’s tool case” (1 hold unit).
-   - Spawn `thieves` at (2680, 28, 627) in Mokafa: 2× Grave-goods thief (salt-jackal, green) — hostile.
-   - Hail, Grave-goods thief [when a pilot is within 3000 m of `thieves`]: “Nice case. Old Brakiri tools fetch good money this week.”
-   - On success → step 4, Bring it home.
-   - On failure → step 5, The case was taken.
-4. **Bring it home**
-   - Scene: Fly the case back to Babylon 5 and dock.
-   - Goal: the carrier docks at Babylon 5 (Epsilon) with `tool-case`.
+   - Goal: dock at Babylon 5 (Epsilon).
    - Panel: “Fly the tool case back to Babylon 5 and dock.”
-   - Alert: If the case is lost, the remembrance goes ahead without it.
-   - On success → step 6, The list.
-   - On failure → step 5, The case was taken.
-5. **The case was taken** — debrief at Babylon 5 (Epsilon)
+   - Hail, Grave-goods thief [if NOT all of `runner` destroyed]: “All right, all right!”
+   - On success → step 7, The list.
+6. **The case was taken** — debrief at Babylon 5 (Epsilon)
    - Scene: The tool case never reached the station.
    - Option “Tell Leth Oran” → ending F1 (failure). No fee.
-6. **The list** — Babylon 5 (Epsilon); parting line
+7. **The list** — Babylon 5 (Epsilon); parting line
    - Scene: The case is on the table. The remembrance list is short and full.
-   - Also Your names, if `ch3.lastLightLost`: “Last Light, and everyone aboard.”
-   - Also Your names, if `ch3.patronRoute` = “formation”: “Third Mercy’s crew, the ones who didn’t get off.”
-   - Also Your names, if `canon.karDeshDestroyed`: “Ventari. All of it.”
-   - Option [◇] “Keep the list as the rite asks” → step 7, He opens the case. Your dead go on the list, by name. Effects: `side.remembrance` = “rite”; Leth Oran +; Civilian standing +4.
-   - Option [◆] “Sell a name’s place to the mourner” → step 7, He opens the case. +180 cr. One of your names comes off. Effects: `side.remembrance` = “sold”; +180 cr; Leth Oran −; Civilian standing −3 (reason shown: “Leth Oran saw a name missing from the list.”)
-7. **He opens the case** — Babylon 5 (Epsilon); parting line
+   - Also Your names, if `ch3.lastLightLost`: “The families on the ferry Last Light, who never got out of Gorash.”
+   - Also Your names, if `ch3.patronRoute` = “formation”: “The crew of the hospital ship Third Mercy, the ones who didn’t get off before she burned.”
+   - Also Your names, if `ch3.patronRoute` = “rescue”: “Veshal, of the Neshara, who sent the boats away first.”
+   - Also Your names, if `canon.karDeshDestroyed` AND NOT `ch4.coopSurvivors` = “full”: “The people who were still on Ventari when the Vorlons destroyed it.”
+   - Option [◇] “Keep the list as the rite asks” → step 8, He opens the case. Your dead go on the list, by name. Effects: `side.remembrance` = “rite”; Leth Oran +; Civilian standing +4.
+   - Option [◆] “Sell a name’s place to the mourner” → step 8, He opens the case. +180 cr. One of your names comes off. Effects: `side.remembrance` = “sold”; +180 cr; Leth Oran −; Civilian standing −3 (reason shown: “Leth Oran saw a name missing from the list.”)
+8. **He opens the case** — Babylon 5 (Epsilon); parting line
    - Scene: The lights go down in the part of the station that the Brakiri have bought.
    - Also The list, if `side.remembrance` = “rite”: “Leth has read it aloud, your dead with hers.”
    - Also The list, if `side.remembrance` = “sold”: “Leth has read it aloud, and she stopped where one of your dead should have been.”
    - Option “Leave them to it” → ending S1 (success). He is showing her the next one.
 - **Endings**
    - Every success is paid on docking at Babylon 5 (Epsilon), or at Weather Station Kilo (Epsilon) if that is unavailable.
-   - F1, from step 5. Epilogue: The case was taken. Leth set an empty space on the table where it should have been.
-   - S1, from step 7. Epilogue: if `side.remembrance` = “sold”: The case is on the table. The night is long, and some of it is kind. / otherwise: The case is on the table. The night is long, and some of it is kind.
+   - F1, from step 6. Epilogue: The case was taken. Leth set an empty space on the table where it should have been.
+   - S1, from step 8. Epilogue: if `side.remembrance` = “sold”: The case is on the table. The night is long, and some of it is kind. / otherwise: The case is on the table. The night is long, and some of it is kind.
 - **Rewards**
    - Success: 260 cr for each eligible pilot, plus any credits in the effects along the way.
    - Failure: no mission pay, and no other credits.
@@ -12153,7 +12611,7 @@ This appendix is generated from the mission definitions by `node tools/reports/w
 - **Requires:** 5.3 The Ragged Edge ended, as a success or a failure; year 2262; NOT 5.5 ended.
 - **Situation:** The raiders that burn Alliance freighters are Centauri warships, so the Interstellar Alliance blames the Centauri Republic.
 - **Card:** Job: Go to the Delta Pavonis gate, where four Drazi warships are waiting, and stay where both sides can see you. Success: You bring the survivors in. The longer you keep the peace at the gate, the more ships get through it. Failure: This mission cannot fail, but ships can be lost. Advice: A ship that turns well and can fight. Tags: Armed opposition possible, Contested space, Time pressure, Choices with lasting consequences and Faction standing at stake.
-- **Speakers:** Zack Allan (Babylon 5 chief of security); Captain Vrashek (Drazi warship Winter Teeth); Freighter Amber Road; Brakiri trader Fair Weight; Anla’shok Teral (White Star Five); Lt. Corwin (Babylon 5 control); Open channel; Captain Vessani (Centauri warship Valerian); Centauri freighter Dovinia’s Gift; Anla’shok Merrin (White Star Twelve); Centauri freighter Patient Wife; Drazi lifepod; Centauri lifepod; Centauri gunner (cargo deck); Centauri Prime traffic.
+- **Speakers:** Zack Allan (Babylon 5 chief of security); Captain Vrashek (Drazi warship Winter Teeth); Freighter Amber Road; Brakiri trader Fair Weight; Anla’shok Teral (White Star Five); Lt. Corwin (Babylon 5 control); Open channel; Captain Vessani (Centauri warship Valerian); Centauri freighter Dovinia’s Gift; Centauri freighter Patient Wife; Anla’shok Merrin (White Star Twelve); Drazi lifepod; Centauri lifepod; Centauri gunner (cargo deck); Centauri Prime traffic.
 - **Steps**
 1. **A ship both sides can see** — Babylon 5 (Epsilon); parting line; shown on the offer card, where Accept gives the answer
    - Scene: The screen on the security office wall has its sound off.
@@ -12200,11 +12658,12 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Goal: all of these: (1) fly within 400 m of (32, 140, 262) in Delta Pavonis; (2) wait until event `anybody` has fired.
    - Panel: “Fly to the marker where the Centauri convoy will come out.”
    - Alert: The convoy comes through whether anybody answers or not.
-   - Time limit, shown as “Convoy in”: 45 s.
-   - Event `teral-again`, at 1 s: hail, Anla’shok Teral [Delta Pavonis]: “Mr. Garibaldi, this is Teral.”
-   - Event `running`, at 11 s, if `ch5.flask` = “told”: hail, Lt. Corwin [Delta Pavonis]: “White Star Five, still ringing.”
-   - Event `ringing`, at 11 s, if NOT `ch5.flask` = “told”: hail, Lt. Corwin [Delta Pavonis]: “White Star Five, still ringing.”
-   - Event `anybody`, at 20 s: hail, Anla’shok Teral [Delta Pavonis]: “Their jump engines are charging.”
+   - Time limit, shown as “Convoy in”: 54 s.
+   - Event `away`, at 0.5 s: hail, Brakiri trader Fair Weight [Delta Pavonis]: “I am through. Nine days late, and with all my wool.”
+   - Event `teral-again`, at 10 s: hail, Anla’shok Teral [Delta Pavonis]: “Mr. Garibaldi, this is Teral.”
+   - Event `running`, at 20 s, if `ch5.flask` = “told”: hail, Lt. Corwin [Delta Pavonis]: “White Star Five, still ringing.”
+   - Event `ringing`, at 20 s, if NOT `ch5.flask` = “told”: hail, Lt. Corwin [Delta Pavonis]: “White Star Five, still ringing.”
+   - Event `anybody`, at 29 s: hail, Anla’shok Teral [Delta Pavonis]: “Their jump engines are charging.”
    - On success → step 7, Between them.
    - On failure → step 7, Between them.
 6. **The call**
@@ -12215,157 +12674,167 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Time limit, shown as “Convoy in”: 54 s.
    - On entry: destroy `fair` with a beam from `knife`.
    - Event `wool`, at 1 s: hail, Captain Vrashek [Delta Pavonis]: “Red Knife has killed the Brakiri.”
-   - Event `teral-again`, at 10 s: hail, Anla’shok Teral [Delta Pavonis]: “Mr. Garibaldi, this is Teral.”
-   - Event `running`, at 20 s, if `ch5.flask` = “told”: hail, Lt. Corwin [Delta Pavonis]: “White Star Five, still ringing.”
-   - Event `ringing`, at 20 s, if NOT `ch5.flask` = “told”: hail, Lt. Corwin [Delta Pavonis]: “White Star Five, still ringing.”
-   - Event `anybody`, at 29 s: hail, Anla’shok Teral [Delta Pavonis]: “Their jump engines are charging.”
+   - Event `teral-again`, as in step 5.
+   - Event `running`, as in step 5.
+   - Event `ringing`, as in step 5.
+   - Event `anybody`, as in step 5.
    - On success → step 7, Between them.
    - On failure → step 7, Between them.
 7. **Between them**
    - Scene: Three Centauri freighters have to pass the Drazi line to reach the gate.
-   - Goal: wait until (a ship of `third` has left AND (the standoff has broken OR event `late` has fired)) OR event `shot` has fired.
+   - Goal: wait until a ship of `third` has left.
    - Panel: “Fly in front of each ship that is about to fire, until three freighters are through.”
+   - Alert: If the peace runs out, somebody fires.
    - Fails if (the standoff has broken OR event `late` has fired) AND NOT a ship of `third` has left.
-   - Standoff “Peace at the gate”: `knife` at `cassian` (Drazi warship Red Knife: “Centauri has a lock on us! Drazi lock back!”); `cassian` at `memory` (Centauri warship Cassian: “That Drazi has turned her guns on me. Half my crew are boys, sir. Move her, or I shall have to.”); `memory` at `valerian` (Drazi warship Long Memory: “My brother burned in a grain ship. Do not tell me to wait.”); `valerian` at `winter` (Captain Vessani, Centauri warship Valerian: “You have parked in front of my guns. I’m told that is courage. I’ll give you a moment to reconsider it, and myself as well.”); `stone` at `cassian` (Drazi warship Stone Hand: “Their gun moved! You saw it move!”); `cassian` at `stone` (Centauri warship Cassian: “They’re singing at us on the open band. My gunners can hear it. What are they singing?”); `winter` at `valerian` (Captain Vrashek, Drazi warship Winter Teeth: “Get out of the way, small ship. Drazi like you. Get out of the way.”), in this order, over and over. The meter breaks after 55 s with nobody in the way. In the way: within 260 m of a point 230 m from the calling ship, on the line between them. A ship gives up after 5 s of that: the meter falls by 15, and the next calls after 3 s. Each pilot shot adds 50, at most once a second. The guns glow, full after 10 s.
+   - Standoff “Peace at the gate”: `knife` at `cassian` (Drazi warship Red Knife: “Centauri has a lock on us! Drazi lock back!”); `cassian` at `memory` (Centauri warship Cassian: “That Drazi has turned her guns on me. Half my crew are boys, sir. Move her, or I shall have to.”); `memory` at `valerian` (Drazi warship Long Memory: “My brother burned in a grain ship. Do not tell me to wait.”); `valerian` at `winter` (Captain Vessani, Centauri warship Valerian: “You have parked in front of my guns. I’m told that is courage. I’ll give you a moment to reconsider it, and myself as well.”); `stone` at `cassian` (Drazi warship Stone Hand: “Their gun moved! You saw it move!”); `cassian` at `stone` (Centauri warship Cassian: “They’re singing at us on the open band. My gunners can hear it. What are they singing?”); `winter` at `valerian` (Captain Vrashek, Drazi warship Winter Teeth: “Get out of the way, small ship. Drazi like you. Get out of the way.”), in this order, over and over. The meter breaks after 55 s with nobody in the way. In the way: within 260 m of a point 230 m from the calling ship, on the line between them. A ship gives up after 5 s of that: the meter falls by 10, and the next calls after 3 s. Each pilot shot adds 50, at most once a second. The guns glow, full after 10 s.
    - Spawn `valerian` at (-751, 60, 619) in Delta Pavonis: Centauri warship Valerian (vorchan, centauri, cannot be disabled, crippled at 30% hull) — hostile; arrives by its own jump point; held until released; friendly until then and protected; background traffic.
    - Spawn `cassian` at (-1338, -20, 495) in Delta Pavonis: Centauri warship Cassian (vorchan, centauri, cannot be disabled, crippled at 30% hull) — hostile; arrives by its own jump point; held until released; friendly until then and protected; background traffic.
-   - Spawn `first` at (-1596, 0, -269) in Delta Pavonis: Centauri freighter Early Harvest (cargo, freighter, centauri) — friendly; arrives by its own jump point; flies to (-3061, 0, -595) at 24 m/s, on its own, leaves by the gate, paced.
-   - Spawn `second` at (-452, -10, -128) in Delta Pavonis: Centauri freighter Dovinia’s Gift (cargo, freighter, centauri) — friendly; arrives by its own jump point; flies to (-3061, 0, -595) at 24 m/s, on its own, leaves by the gate, paced.
-   - Spawn `third` at (612, 0, 161) in Delta Pavonis: Centauri freighter Patient Wife (cargo, freighter, centauri) — friendly; arrives by its own jump point; flies to (-3061, 0, -595) at 24 m/s, on its own, leaves by the gate, paced.
+   - Spawn `first` at (-1400, 0, -231) in Delta Pavonis: Centauri freighter Early Harvest (cargo, freighter, centauri) — friendly; arrives by its own jump point; flies to (-3061, 0, -595) at 32 m/s, on its own, leaves by the gate, paced.
+   - Spawn `second` at (-158, -10, -70) in Delta Pavonis: Centauri freighter Dovinia’s Gift (cargo, freighter, centauri) — friendly; arrives by its own jump point; flies to (-3061, 0, -595) at 32 m/s, on its own, leaves by the gate, paced.
+   - Spawn `third` at (612, 0, 161) in Delta Pavonis: Centauri freighter Patient Wife (cargo, freighter, centauri) — friendly; arrives by its own jump point; flies to (-3061, 0, -595) at 32 m/s, on its own, leaves by the gate, paced.
    - Spawn `nine` at (-18, 190, -2) in Delta Pavonis: White Star Five (white-star, support, veteran, minbari, cannot be disabled, toughness 2) — friendly; arrives by its own jump point; held until released.
-   - Event `vessani`, at 1 s: hail, Captain Vessani [Delta Pavonis]: “This is Captain Vessani of the Valerian.”
-   - Event `stranger`, at 9 s: hail, Anla’shok Teral [Delta Pavonis]: “I hear you, Captain.”
+   - Event `vessani`, at 8.3 s: hail, Captain Vessani [Delta Pavonis]: “This is Captain Vessani of the Valerian.”
+   - Event `stranger`, at 14.5 s: hail, Anla’shok Teral [Delta Pavonis]: “I hear you, Captain.”
    - Event `one`, when a ship of `first` has left: hail, Anla’shok Teral [Delta Pavonis]: “The first is through the gate.”
    - Event `two`, when a ship of `second` has left: hail, Centauri freighter Dovinia’s Gift [Delta Pavonis]: “We’re through! Look after the last one, she’s slow.”
-   - Event `three`, when a ship of `third` has left: hail, Anla’shok Teral [Delta Pavonis]: “All three are away. Now, if everyone will only go home.”
-   - Event `shot`, 8 s after `three`: marker only.
    - Event `late`, at 200 s: marker only.
-   - On success, if a ship of `third` has left → step 8, It starts anyway. Effects: `ch5.gate` = “held”.
-   - Otherwise on success → step 8, It starts anyway.
+   - On success → step 8, Between them.
    - On failure → step 9, It starts anyway.
-8. **It starts anyway**
-   - Scene: Somebody fired, and each side says it was the other.
+8. **Between them**
+   - Scene: All three freighters are through the gate.
+   - Goal: wait 10 s.
+   - Panel: “Hold your fire. All three freighters are through.”
+   - On entry: `ch5.gate` = “held”.
+   - Spawn `container` at (-2178, 60, -423) in Delta Pavonis: Loose container (cargo-crate, set-piece, civilian, invulnerable) — friendly; held until released.
+   - Hail, Anla’shok Teral [Delta Pavonis]: “All three are away. Now, if everyone will only go home.”
+   - Event `first-shot`, at 6 s: one ship of `container` is destroyed by a blast inside it in 2 s.
+   - Event `container-bursts`, at 7.5 s: camera on a place in Delta Pavonis (5 s, framed shot, with 30 m around (-2178, 60, -423), seen from the direction (-1, 0, 0)).
+   - On success → step 10, It starts anyway.
+9. **It starts anyway**
+   - Scene: A shot has burst a loose container between the two lines, with freighters still in the lane.
    - Goal: all of these: (1) destroy or disable Centauri fighter (`fighters`); (2) destroy or disable Drazi warship Stone Hand (`stone`).
    - Panel: “Stop Stone Hand and the three Centauri fighters before White Star Five is lost.”
-   - Alert: White Star Five cannot last long between them. Stop the ships that are firing on her within four minutes.
+   - Alert: White Star Five cannot last long between them. Stop the ships that are firing on her within three minutes.
    - Time limit: 240 s.
+   - Clock shown: “White Star Five can hold”, 205 s; after it, the time limit.
    - Fails if all of `nine` destroyed.
    - Battle strength: allies `nine`; enemies `stone` and `fighters`.
-   - On entry: release `winter`, `knife`, `memory`, `stone`, `valerian`, `cassian` and `nine`.
-   - Spawn `fighters` at (-922, 220, 453) in Delta Pavonis: 3× Centauri fighter (sentri, centauri) — hostile; hunts `nine`.
-   - On entry: order `winter` and `knife` to attack only `valerian` or `cassian`.
-   - On entry: order `memory` to attack only `cassian` or `valerian`.
-   - On entry: order `valerian` to attack only `knife`, `winter` or `memory`.
-   - On entry: order `cassian` to attack only `memory`, `winter` or `knife`.
-   - On entry: order `stone` onto `nine`.
-   - On entry: order `nine` to attack only `fighters` or `stone`.
-   - Event `drazi-say`, at 1 s: hail, Captain Vrashek [Delta Pavonis]: “They fired first! Every Drazi here saw it!”
-   - Event `centauri-say`, at 6 s: hail, Captain Vessani [Delta Pavonis]: “The Drazi fired on us.”
-   - Event `teral-says`, at 12 s: hail, Anla’shok Teral [Delta Pavonis]: “I did not see who. I was watching, and I did not see.”
-   - Event `twelve`, at 20 s, if `ch5.flask` = “told”: spawn `twelve` at (315, 260, -141) in Delta Pavonis: White Star Twelve (white-star, support, minbari, cannot be disabled) — friendly; arrives by its own jump point; hunts `fighters`; hail, Anla’shok Merrin [Delta Pavonis]: “White Star Five, this is Twelve.”
-   - Event `twelve-turns`, 6 s after `twelve`, if `ch5.flask` = “told”: order `twelve` to attack only `fighters` or `knife`.
-   - Event `nobody`, at 20 s, if NOT `ch5.flask` = “told”: hail, Lt. Corwin [Delta Pavonis]: “White Star Five, nobody’s come to the door.”
-   - Event `valerian-lost`, at 48 s: destroy `valerian` with a beam from `winter`; hail, Captain Vessani [Delta Pavonis]: “Valerian to all ships.”
-   - Event `hold-on`, at 78 s: hail, Anla’shok Teral [Delta Pavonis]: “They are fewer now. Do not stop, Captain.”
-   - Event `engines`, at 145 s: cripple `nine` with a beam from `stone`, shown at 35% hull; hail, Anla’shok Teral [Delta Pavonis]: “Our engines are gone.”
-   - Event `five-lost`, at 190 s: destroy `nine` with a beam from `stone`; hail, Anla’shok Teral [Delta Pavonis]: “We gave them time. It was not enough.”
-   - On success → step 10, Nobody won.
-   - On failure by the time limit → step 10, Nobody won.
-   - Otherwise on failure → step 11, Nobody won.
-9. **It starts anyway**
-   - Scene: Somebody fired, and there are still freighters in the lane.
-   - Goal: as in step 8.
-   - Panel: “Stop Stone Hand and the three Centauri fighters before White Star Five is lost.”
-   - Alert: White Star Five cannot last long between them. Stop the ships that are firing on her within four minutes.
-   - Time limit: 240 s.
-   - Fails if all of `nine` destroyed.
-   - Battle strength: allies `nine`; enemies `stone` and `fighters`.
-   - On entry: release `winter`, `knife`, `memory`, `stone`, `valerian`, `cassian` and `nine`.
-   - Spawn `fighters`, as in step 8.
-   - On entry: order `winter` and `knife` to attack only `valerian` or `cassian`.
-   - On entry: order `memory` to attack only `cassian` or `valerian`.
-   - On entry: order `valerian` to attack only `knife`, `winter` or `memory`.
-   - On entry: order `cassian` to attack only `memory`, `winter` or `knife`.
-   - On entry: order `stone` onto `nine`.
-   - On entry: order `nine` to attack only `fighters` or `stone`.
-   - Event `drazi-say`, as in step 8.
-   - Event `third-burns`, at 7 s, if NOT a ship of `third` has left: destroy `third` with a beam from `knife`; hail, Centauri freighter Patient Wife [Delta Pavonis]: “We’re hit! We’re only carrying flour!”
-   - Event `second-burns`, at 14 s, if NOT a ship of `second` has left: destroy `second` with a beam from `knife`; hail, Centauri freighter Dovinia’s Gift [Delta Pavonis]: “They’re shooting at us!”
+   - Spawn `container`, as in step 8.
+   - Spawn `fighters` at (-922, 220, 453) in Delta Pavonis: 3× Centauri fighter (sentri, centauri) — hostile; held until released; hunts `nine`.
+   - Event `first-shot`, at once: one ship of `container` is destroyed by a blast inside it in 2 s.
+   - Event `container-bursts`, at 1.5 s: camera on a place in Delta Pavonis (5 s, framed shot, with 30 m around (-2178, 60, -423), seen from the direction (-1, 0, 0)).
+   - Event `guns`, at 5.3 s: release `winter`, `knife`, `memory`, `stone`, `valerian`, `cassian`, `nine` and `fighters`; order `winter` and `knife` to attack only `valerian` or `cassian`; order `memory` to attack only `cassian` or `valerian`; order `valerian` to attack only `knife`, `winter` or `memory`; order `cassian` to attack only `memory`, `winter` or `knife`; order `stone` onto `nine`; order `nine` to attack only `fighters` or `stone`.
+   - Event `drazi-say`, at 5.6 s: hail, Captain Vrashek [Delta Pavonis]: “They fired first! Every Drazi here saw it!”
+   - Event `second-burns`, at 8.5 s, if NOT a ship of `second` has left: destroy `second` with a beam from `knife`; hail, Centauri freighter Dovinia’s Gift [Delta Pavonis]: “They’re shooting at us!”
+   - Event `third-burns`, at 14 s, if NOT a ship of `third` has left: destroy `third` with a beam from `knife`; hail, Centauri freighter Patient Wife [Delta Pavonis]: “We’re hit! We’re only carrying flour!”
    - Event `centauri-say`, at 21 s: hail, Captain Vessani [Delta Pavonis]: “The Drazi fired on us.”
    - Event `teral-says`, at 28 s: hail, Anla’shok Teral [Delta Pavonis]: “I did not see who. I was watching, and I did not see.”
    - Event `twelve`, at 36 s, if `ch5.flask` = “told”: spawn `twelve` at (315, 260, -141) in Delta Pavonis: White Star Twelve (white-star, support, minbari, cannot be disabled) — friendly; arrives by its own jump point; hunts `fighters`; hail, Anla’shok Merrin [Delta Pavonis]: “White Star Five, this is Twelve.”
-   - Event `twelve-turns`, as in step 8.
+   - Event `twelve-turns`, 6 s after `twelve`, if `ch5.flask` = “told”: order `twelve` to attack only `fighters` or `knife`.
    - Event `nobody`, at 36 s, if NOT `ch5.flask` = “told”: hail, Lt. Corwin [Delta Pavonis]: “White Star Five, nobody’s come to the door.”
-   - Event `valerian-lost`, as in step 8.
-   - Event `hold-on`, as in step 8.
+   - Event `valerian-lost`, at 48 s: destroy `valerian` with a beam from `winter`; hail, Captain Vessani [Delta Pavonis]: “Valerian to all ships.”
+   - Event `valerian-seen`, at 45 s: camera on `valerian` (9 s, framed shot, seen from the side, with a name label).
+   - Event `hold-on`, at 78 s: hail, Anla’shok Teral [Delta Pavonis]: “They are fewer now. Do not stop, Captain.”
+   - Event `five-hit-45`, at 60 s, if NOT all of `stone` destroyed or disabled: scar `nine` with a beam from `stone`, her hull down to 80% at most.
+   - Event `five-hit-90`, at 105 s, if NOT all of `stone` destroyed or disabled: scar `nine` with a beam from `stone`, her hull down to 60% at most.
    - Event `engines`, at 160 s: cripple `nine` with a beam from `stone`, shown at 35% hull; hail, Anla’shok Teral [Delta Pavonis]: “Our engines are gone.”
    - Event `five-lost`, at 205 s: destroy `nine` with a beam from `stone`; hail, Anla’shok Teral [Delta Pavonis]: “We gave them time. It was not enough.”
-   - On success → step 10, Nobody won.
-   - On failure by the time limit → step 10, Nobody won.
-   - Otherwise on failure → step 11, Nobody won.
-10. **Nobody won**
+   - On success → step 11, Nobody won.
+   - On failure by the time limit → step 11, Nobody won.
+   - Otherwise on failure → step 12, Nobody won.
+10. **It starts anyway**
+   - Scene: A shot has burst a loose container between the two lines.
+   - Goal: as in step 9.
+   - Panel: “Stop Stone Hand and the three Centauri fighters before White Star Five is lost.”
+   - Alert: White Star Five cannot last long between them. Stop the ships that are firing on her within three minutes.
+   - Time limit: 240 s.
+   - Clock shown: “White Star Five can hold”, 190 s; after it, the time limit.
+   - Fails if all of `nine` destroyed.
+   - Battle strength: allies `nine`; enemies `stone` and `fighters`.
+   - Spawn `fighters`, as in step 9.
+   - Event `guns`, at 0.8 s: release `winter`, `knife`, `memory`, `stone`, `valerian`, `cassian`, `nine` and `fighters`; order `winter` and `knife` to attack only `valerian` or `cassian`; order `memory` to attack only `cassian` or `valerian`; order `valerian` to attack only `knife`, `winter` or `memory`; order `cassian` to attack only `memory`, `winter` or `knife`; order `stone` onto `nine`; order `nine` to attack only `fighters` or `stone`.
+   - Event `drazi-say`, at 1.1 s: hail, Captain Vrashek [Delta Pavonis]: “They fired first! Every Drazi here saw it!”
+   - Event `centauri-say`, at 6 s: hail, Captain Vessani [Delta Pavonis]: “The Drazi fired on us.”
+   - Event `teral-says`, at 13 s: hail, Anla’shok Teral [Delta Pavonis]: “I did not see who. I was watching, and I did not see.”
+   - Event `twelve`, at 24 s, if `ch5.flask` = “told”: spawn `twelve` at (315, 260, -141) in Delta Pavonis: White Star Twelve (white-star, support, minbari, cannot be disabled) — friendly; arrives by its own jump point; hunts `fighters`; hail, Anla’shok Merrin [Delta Pavonis]: “White Star Five, this is Twelve.”
+   - Event `twelve-turns`, as in step 9.
+   - Event `nobody`, at 24 s, if NOT `ch5.flask` = “told”: hail, Lt. Corwin [Delta Pavonis]: “White Star Five, nobody’s come to the door.”
+   - Event `valerian-lost`, as in step 9.
+   - Event `valerian-seen`, as in step 9.
+   - Event `hold-on`, as in step 9.
+   - Event `five-hit-45`, at 45 s, if NOT all of `stone` destroyed or disabled: scar `nine` with a beam from `stone`, her hull down to 80% at most.
+   - Event `five-hit-90`, at 90 s, if NOT all of `stone` destroyed or disabled: scar `nine` with a beam from `stone`, her hull down to 60% at most.
+   - Event `engines`, at 145 s: cripple `nine` with a beam from `stone`, shown at 35% hull; hail, Anla’shok Teral [Delta Pavonis]: “Our engines are gone.”
+   - Event `five-lost`, at 190 s: destroy `nine` with a beam from `stone`; hail, Anla’shok Teral [Delta Pavonis]: “We gave them time. It was not enough.”
+   - On success → step 11, Nobody won.
+   - On failure by the time limit → step 11, Nobody won.
+   - Otherwise on failure → step 12, Nobody won.
+11. **Nobody won**
    - Scene: Both sides have stopped, and the ships that can still fly are leaving.
-   - Goal: fly within 300 m of (-668, -110, -68) in Delta Pavonis.
-   - Panel: “Fly to the marker and take both lifepods aboard.”
+   - Goal: hold within 300 m of (-668, -110, -68) in Delta Pavonis for 8 s.
+   - Panel: “Fly to the marker and stay beside the two lifepods until both are aboard.”
    - On entry: cease fire: `winter`, `knife`, `memory`, `stone`, `valerian` and `cassian`.
    - On entry: send home `winter`, `knife`, `memory`, `stone`, `valerian` and `cassian`.
-   - Spawn `drazipod` at (-668, -110, -68) in Delta Pavonis: Drazi lifepod (cargo, passenger-ferry, cargo 0, credits 0) — friendly; held until released.
-   - Spawn `centauripod` at (-652, -125, -19) in Delta Pavonis: Centauri lifepod (cargo, passenger-ferry, cargo 0, credits 0) — friendly; held until released.
+   - On entry: jump out `nine` and `twelve`.
+   - Spawn `drazipod` at (-668, -110, -68) in Delta Pavonis: Drazi lifepod (cargo-crate, passenger-ferry, cargo 0, credits 0) — friendly; held until released.
+   - Spawn `centauripod` at (-664, -112, -53) in Delta Pavonis: Centauri lifepod (cargo-crate, passenger-ferry, cargo 0, credits 0) — friendly; held until released.
    - Hail, Drazi lifepod [Delta Pavonis]: “Pod. Eleven Drazi, four hurt.”
    - Hail, Centauri lifepod [Delta Pavonis]: “Please, we’re nineteen in a pod for ten.”
    - Event `stop`, at 1 s: hail, Captain Vrashek [Delta Pavonis]: “Nobody wants to be the last one dead.”
-   - On success → step 12, Two calls.
-11. **Nobody won**
+   - On success → step 13, Two calls.
+12. **Nobody won**
    - Scene: Both sides have stopped, and the ships that can still fly are leaving.
-   - Goal: fly within 300 m of (-668, -110, -68) in Delta Pavonis.
-   - Panel: “Fly to the marker and take both lifepods aboard.”
+   - Goal: hold within 300 m of (-668, -110, -68) in Delta Pavonis for 8 s.
+   - Panel: “Fly to the marker and stay beside the two lifepods until both are aboard.”
    - On entry: cease fire: `winter`, `knife`, `memory`, `stone`, `valerian` and `cassian`.
    - On entry: send home `winter`, `knife`, `memory`, `stone`, `valerian` and `cassian`.
-   - Spawn `drazipod`, as in step 10.
-   - Spawn `centauripod`, as in step 10.
+   - On entry: jump out `nine` and `twelve`.
+   - Spawn `drazipod`, as in step 11.
+   - Spawn `centauripod`, as in step 11.
    - Hail, Drazi lifepod [Delta Pavonis]: “Pod. Eleven Drazi, four hurt.”
    - Hail, Centauri lifepod [Delta Pavonis]: “Please, we’re nineteen in a pod for ten.”
    - Event `middle`, at 1 s: hail, Captain Vrashek [Delta Pavonis]: “The White Star is gone.”
-   - On success → step 12, Two calls.
-12. **Two calls** — by radio in flight, waits for an answer
+   - On success → step 13, Two calls.
+13. **Two calls** — by radio in flight, waits for an answer
    - Scene: Thirty people are sitting on your cargo deck, Drazi along one wall and Centauri along the other.
    - On entry: the pilot takes `drazipod` aboard.
    - On entry: the pilot takes `centauripod` aboard.
-   - Option [◇] “Everybody to Babylon 5” → step 13, Two jumps to Medlab. Both sides are treated together. Effects: `ch5.gatePods` = “medlab”; Civilian standing +4; Drazi standing +4.
-   - Option [◆] “Take the Centauri home” → step 14, One jump to Centauri Prime. +100 cr from his family. The Drazi wait for their own ships, where there’s no surgeon. Effects: `ch5.gatePods` = “home”; +100 cr; Centauri standing +8; Drazi standing −3 (reason shown: “You left the Drazi wounded to wait and flew the Centauri home.”)
-13. **Two jumps to Medlab**
+   - Option [◇] “Everybody to Babylon 5” → step 14, Two jumps to Medlab. Both sides are treated together. Effects: `ch5.gatePods` = “medlab”; Civilian standing +4; Drazi standing +4.
+   - Option [◆] “Take the Centauri home” → step 15, One jump to Centauri Prime. +100 cr from his family. The Drazi wait for their own ships, where there’s no surgeon. Effects: `ch5.gatePods` = “home”; +100 cr; Centauri standing +8; Drazi standing −3 (reason shown: “You left the Drazi wounded to wait and flew the Centauri home.”)
+14. **Two jumps to Medlab**
    - Scene: Take both crews to Babylon 5, two jumps, and dock.
    - Goal: dock at Babylon 5 (Epsilon).
    - Panel: “Fly both crews to Babylon 5 and dock.”
    - Hail, Anla’shok Teral [Delta Pavonis; if NOT step `ninelost` was entered]: “I must take my dead home.”
    - Hail, Centauri gunner [Delta Pavonis]: “The Drazi gave me his water.”
-   - On success → step 15, Nine minutes.
-14. **One jump to Centauri Prime**
+   - On success → step 16, Nobody picked up.
+15. **One jump to Centauri Prime**
    - Scene: Take Captain Vessani and his crew to Centauri Prime, one jump, and dock.
    - Goal: dock at Imperial Civil Arrivals (Centauri Prime).
    - Panel: “Fly Captain Vessani and his crew to the Centauri Prime station and dock.”
-   - Hail, Anla’shok Teral, as in step 13.
+   - Hail, Anla’shok Teral, as in step 14.
    - Hail, Centauri Prime traffic [Centauri Prime]: “Neutral vessel, you’re carrying our wounded.”
-   - On success → step 16, The Vessani house.
-15. **Nine minutes** — Babylon 5 (Epsilon)
+   - On success → step 17, The Vessani house.
+16. **Nobody picked up** — Babylon 5 (Epsilon)
    - Scene: Stretchers go past in both directions.
-   - Also Zack Allan, if `ch5.flask` = “told”: “I could hear your call ringing through Mr. Garibaldi’s door.”
+   - Also Zack Allan, if `ch5.flask` = “told”: “I ran down to Mr. Garibaldi’s quarters.”
    - Also Zack Allan, if NOT `ch5.flask` = “told”: “Mr. Garibaldi told the President it’s a big operation, and these things happen.”
    - Also Zack Allan, if `ch5.gate` = “held”: “Three freighters got through that gate because of you.”
    - Also Zack Allan, if step `traderLost` was entered: “The Brakiri ambassador came by about that trader.”
    - Option “Tell him what you saw” → ending S1 (success). Your log goes in with his.
-16. **The Vessani house** — Imperial Civil Arrivals (Centauri Prime)
+17. **The Vessani house** — Imperial Civil Arrivals (Centauri Prime)
    - Scene: A surgeon and four servants are waiting at the berth, with a woman in a travelling cloak who has plainly run part of the way.
    - Also Zack Allan: “They’re cutting every channel between us and Centauri Prime, so I’ve got about a minute.”
    - Also Captain Vessani, if `ch5.gate` = “held”: “Three freighters of flour got through that gate, because you would not get out of the way of our guns.”
    - Option “Go back to your ship” → ending S2 (success). The Vessanis take him home.
 - **Endings**
    - F1, from step 3.
-   - S1, from step 15. Paid on docking at Babylon 5 (Epsilon), or at Weather Station Kilo (Epsilon) if that is unavailable. Epilogue: The war with the Centauri Republic began at Delta Pavonis.
-   - S2, from step 16. Paid on docking at Imperial Civil Arrivals (Centauri Prime), or at Babylon 5 (Epsilon) if that is unavailable. Epilogue: The war with the Centauri Republic began at Delta Pavonis.
+   - S1, from step 16. Paid on docking at Babylon 5 (Epsilon), or at Weather Station Kilo (Epsilon) if that is unavailable. Epilogue: The war with the Centauri Republic began at Delta Pavonis.
+   - S2, from step 17. Paid on docking at Imperial Civil Arrivals (Centauri Prime), or at Babylon 5 (Epsilon) if that is unavailable. Epilogue: The war with the Centauri Republic began at Delta Pavonis.
 - **Rewards**
    - Success: 750 cr for each eligible pilot, plus any credits in the effects along the way.
    - Failure: no mission pay, and no other credits.
+   - That system’s standing patrols circle (4301, 0, 839) in Delta Pavonis meanwhile.
    - 150 cr more if `ch5.gate` = “held” (“All three freighters reached the gate.”).
    - 150 cr more if NOT step `ninelost` was entered (“White Star Five came home.”).
    - Prize list on success (from Zack, from the evidence lockers): one entry drawn for each pilot, 30% Unique Cunningham Rescue Section (`portMarines`), 25% Unique The Last Hundred Metres (`defenseMinigun`), 25% Unique Double Sunrise (`pulseHead`), 20% Rare Twin-grid tracking turret (`gridTurret`); 176 cr when nothing on it is left for the pilot.
@@ -12382,7 +12851,7 @@ This appendix is generated from the mission definitions by `node tools/reports/w
 - **Steps**
 1. **An empty chair** — Babylon 5 (Epsilon); parting line; shown on the offer card, where Accept gives the answer
    - Scene: G’Kar was the Narn ambassador here.
-   - Option “Say you’ll fly with him” → step 2, The docking bay. Meet him in the docking bay.
+   - Option “Say you’ll fly with him” → step 2, The docking bay. Meet him in the docking bay. Effects: `side.tuesday` = “asked”.
 2. **The docking bay** — Babylon 5 (Epsilon)
    - Scene: Two guards bring Lyta to the foot of the ramp in handcuffs.
    - Also Lyta Alexander, if NOT `ch5.sera` = “corps” AND (`ch5.sera` = “hidden” OR `ch1.ionaRegistered` = false OR `side.sera` = “fled” OR `side.missing` = “fixer” OR `ch3.manifest` = “kept” OR `ch4.darkness` = “franklin” OR trust with the hidden road +3 or more): “They told me about you.”
@@ -12394,12 +12863,13 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Scene: Fly beside G’Kar’s ship to the jumpgate.
    - Goal: escort Survey ship Open Question (`survey`) to within 1200 m of (2167, 0, 2875) in Epsilon; at least 1 must leave by the gate.
    - Panel: “Stay between G’Kar’s ship and the Psi Corps ship until she reaches the jumpgate.”
-   - Starts when a member arrives in Epsilon.
+   - Starts when a member arrives in Epsilon, and not during another story mission’s flight there.
+   - Named on the screen: `fair-hearing`.
    - Standoff “Engines still unread”: `fair-hearing` at `survey`, in this order, over and over. The meter breaks after 50 s with nobody in the way. In the way: within 230 m of a point 190 m from the target, on the line between them. It ends when event `unread` has fired.
    - Spawn `survey` at (181, 60, 130) in Epsilon: Survey ship Open Question (cargo, freighter, narn, invulnerable) — friendly; flies to (2167, 0, 2875) at 27 m/s, on its own, leaves by the gate, paced.
    - Spawn `fair-hearing` at (1915, 83, 1468) in Epsilon: Psi Corps ship Fair Hearing (hyperion, support, earth, invulnerable) — friendly; held until released.
    - Event `instinct`, at 3 s: hail, G’Kar: “We are away. I have found the lights and the heating.”
-   - Event `routine`, at 13 s: hail, Psi Corps ship Fair Hearing: “Good afternoon. Fair Hearing, on a routine stop.”
+   - Event `routine`, at 13 s: hail, Psi Corps ship Fair Hearing: “Good afternoon. Fair Hearing, on a routine stop.”; camera on `fair-hearing` (4 s, framed shot, seen from ahead, with a name label).
    - Event `help`, at 28 s, if `ch5.sera` = “corps” OR (NOT (`ch5.sera` = “hidden” OR `ch1.ionaRegistered` = false OR `side.sera` = “fled” OR `side.missing` = “fixer” OR `ch3.manifest` = “kept” OR `ch4.darkness` = “franklin” OR trust with the hidden road +3 or more) AND (`ch1.ionaRegistered` OR `side.sera` = “lawful” OR `side.missing` = “liaison” OR `ch3.manifest` = “bester” OR `ch4.darkness` = “corps”)): hail, Psi Corps ship Fair Hearing: “And you, Captain. You’ve been a help to us before.”
    - Event `note`, at 28 s, if NOT `ch5.sera` = “corps” AND NOT (`ch5.sera` = “hidden” OR `ch1.ionaRegistered` = false OR `side.sera` = “fled” OR `side.missing` = “fixer” OR `ch3.manifest` = “kept” OR `ch4.darkness` = “franklin” OR trust with the hidden road +3 or more) AND NOT (`ch1.ionaRegistered` OR `side.sera` = “lawful” OR `side.missing` = “liaison” OR `ch3.manifest` = “bester” OR `ch4.darkness` = “corps”): hail, Psi Corps ship Fair Hearing: “You’re in our way, Captain.”
    - Event `means-it`, at 44 s, if `ch5.sera` = “corps” OR (NOT (`ch5.sera` = “hidden” OR `ch1.ionaRegistered` = false OR `side.sera` = “fled” OR `side.missing` = “fixer” OR `ch3.manifest` = “kept” OR `ch4.darkness` = “franklin” OR trust with the hidden road +3 or more) AND (`ch1.ionaRegistered` OR `side.sera` = “lawful” OR `side.missing` = “liaison” OR `ch3.manifest` = “bester” OR `ch4.darkness` = “corps”)): hail, Lyta Alexander: “He means it. You could.”
@@ -12415,19 +12885,21 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Scene: Fly beside G’Kar’s ship to the jumpgate.
    - Goal: as in step 3.
    - Panel: “Stay between G’Kar’s ship and the Psi Corps ship until she reaches the jumpgate.”
-   - Starts when a member arrives in Epsilon.
+   - Panel, if event `aside` has fired: “Fly with G’Kar’s ship to the jumpgate. The Psi Corps ship has moved off.”
+   - Starts when a member arrives in Epsilon, and not during another story mission’s flight there.
+   - Named on the screen: `fair-hearing`.
    - Standoff “Engines still unread”: `fair-hearing` at `survey`, in this order, over and over. The meter breaks after 50 s with nobody in the way. In the way: within 230 m of a point 190 m from the target, on the line between them. It ends when event `aside` has fired.
    - Spawn `survey`, as in step 3.
    - Spawn `fair-hearing`, as in step 3.
    - Event `instinct`, as in step 3.
    - Event `routine`, as in step 3.
-   - Event `quiet-one`, at 24 s: spawn `quiet-one` at (594, 125, 1588) in Epsilon: Small ship, no name given (salt-jackal, support, civilian, invulnerable) — friendly; defends `survey`.
+   - Event `quiet-one`, at 24 s: spawn `quiet-one` at (594, 125, 1588) in Epsilon: Small ship, no name given (salt-jackal, set-piece, civilian, invulnerable) — friendly; defends `survey`, flying (-135, 40, 172) from it.
    - Event `friend`, at 30 s: hail, G’Kar: “Captain, is that a friend of yours?”
-   - Event `quiet-two`, at 35 s: spawn `quiet-two` at (1662, -53, 1358) in Epsilon: Small ship, no name given (cargo, support, civilian, invulnerable) — friendly; defends `survey`.
+   - Event `quiet-two`, at 35 s: spawn `quiet-two` at (933, -273, 1886) in Epsilon: Small ship, no name given (cargo, set-piece, civilian, invulnerable) — friendly; defends `survey`, flying (-92, -170, -8) from it.
    - Event `quiet`, at 44 s: hail, Lyta Alexander: “Don’t call them. They’ve spent their whole lives being quiet.”
-   - Event `quiet-three`, at 46 s: spawn `quiet-three` at (1143, 160, 2194) in Epsilon: Small ship, no name given (frazi, support, civilian, invulnerable) — friendly; defends `survey`.
-   - Event `quiet-four`, at 52 s: spawn `quiet-four` at (1984, -103, 1837) in Epsilon: Small ship, no name given (salt-jackal, support, civilian, invulnerable) — friendly; defends `survey`.
-   - Event `identify`, at 54 s: hail, Psi Corps ship Fair Hearing: “Fair Hearing to the small craft ahead.”
+   - Event `quiet-three`, at 46 s: spawn `quiet-three` at (1143, 160, 2194) in Epsilon: Small ship, no name given (frazi, set-piece, civilian, invulnerable) — friendly; defends `survey`, flying (-209, 130, -34) from it.
+   - Event `quiet-four`, at 52 s: spawn `quiet-four` at (1708, 497, 2036) in Epsilon: Small ship, no name given (salt-jackal, set-piece, civilian, invulnerable) — friendly; defends `survey`, flying (56, 200, 9) from it.
+   - Event `identify`, at 54 s: hail, Psi Corps ship Fair Hearing: “Fair Hearing to the small craft ahead.”; camera on `quiet-four` (5 s, framed shot, together with `quiet-one`, `quiet-two`, `quiet-three`, `survey`).
    - Event `aside`, at 60 s: move `fair-hearing` to (2975, 447, 409) at 60 m/s; hail, Psi Corps ship Fair Hearing: “Control, Fair Hearing.”
    - Event `drumming`, at 65 s: hail, G’Kar: “When my people honour someone, there is drumming.”
    - Event `argument`, as in step 3.
@@ -12440,13 +12912,14 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Scene: G’Kar and Lyta are gone. Fly back to Babylon 5 and dock.
    - Goal: dock at Babylon 5 (Epsilon).
    - Panel: “Fly back to Babylon 5 and dock.”
-   - On entry: `side.tuesday` = “clear”.
+   - On entry: `side.tuesday` = “clear”; `side.gkarLeft` = true.
    - Hail, Babylon 5 traffic: “Survey ship’s through the gate, no destination filed.”
    - On success → step 7, Behind the crates.
 6. **The way back**
    - Scene: G’Kar and Lyta are gone. Fly back to Babylon 5 and dock.
    - Goal: dock at Babylon 5 (Epsilon).
    - Panel: “Fly back to Babylon 5 and dock.”
+   - On entry: `side.gkarLeft` = true.
    - Hail, Babylon 5 traffic: “Survey ship’s through the gate, no destination filed.”
    - On success → step 7, Behind the crates.
 7. **Behind the crates** — Babylon 5 (Epsilon)
@@ -12456,7 +12929,7 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Every success is paid on docking at Babylon 5 (Epsilon), or at Weather Station Kilo (Epsilon) if that is unavailable.
    - F1, from step 3.
    - F2, from step 4.
-   - S1, from step 7. Epilogue: if NOT `ch5.sera` = “corps” AND (`ch5.sera` = “hidden” OR `ch1.ionaRegistered` = false OR `side.sera` = “fled” OR `side.missing` = “fixer” OR `ch3.manifest` = “kept” OR `ch4.darkness` = “franklin” OR trust with the hidden road +3 or more): G’Kar left on Tuesday, with Lyta. Four small ships went back to wherever they live. / if `side.tuesday` = “read”: G’Kar left on Tuesday, with Lyta. The Corps knows her engines now, wherever they are. / otherwise: G’Kar left on Tuesday, with Lyta. The Corps has a very good reading of your ship.
+   - S1, from step 7. Epilogue: if `side.tuesday` = “read”: G’Kar left on Tuesday, with Lyta. The Corps knows her engines now, wherever they are. / if NOT `ch5.sera` = “corps” AND (`ch5.sera` = “hidden” OR `ch1.ionaRegistered` = false OR `side.sera` = “fled” OR `side.missing` = “fixer” OR `ch3.manifest` = “kept” OR `ch4.darkness` = “franklin” OR trust with the hidden road +3 or more): G’Kar left on Tuesday, with Lyta. Four small ships went back to wherever they live. / otherwise: G’Kar left on Tuesday, with Lyta. The Corps has a very good reading of your ship.
 - **Rewards**
    - Success: 300 cr for each eligible pilot, plus any credits in the effects along the way.
    - Failure: no mission pay, and no other credits.
@@ -12516,13 +12989,15 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Panel: “Stay under her: fly at her speed and slow when she slows.”
    - Alert: Stay beneath her while the search lights pass. In their light a scan takes 4 seconds.
    - Time limit: 60 s.
+   - Clock shown: “Stay hidden”, 25 s; after it, the time limit.
    - Hail, Na’Toth [Centauri Prime]: “He has lost us. Stay exactly here.”
-   - Hail, Lieutenant Drusil [Centauri Prime; when `cutters` has completed 40% of a scan]: “Vessel from the palace court, I have a passenger on my scope and none on my list.”
+   - Hail, Lieutenant Drusil [Centauri Prime; when `cutters` has completed 40% of a scan; if NOT event `hailing` has fired]: “Vessel from the palace court, I have a passenger on my scope and none on my list.”
    - Event `lights`, after 3.5 s of flying: hail, Lieutenant Drusil [Centauri Prime]: “Cutter Two, lights on.”
-   - Event `slows`, after 8.5 s of flying: reroute `column` to (4350, 250, -1380) at 32 m/s; reroute `escorts` to (4350, 250, -1380) at 32 m/s; hail, Na’Toth [Centauri Prime]: “She is slowing. So must you.”
-   - Event `hailing`, after 11.5 s of flying: hail, Lieutenant Drusil [Centauri Prime]: “Battleship on the gate lane, this is the Palace Guard.”
+   - Event `sails-slow`, after 8.5 s of flying: reroute `column` to (4350, 250, -1380) at 32 m/s; reroute `escorts` to (4350, 250, -1380) at 32 m/s.
+   - Event `slows`, after 8.5 s of flying, if NOT the hail `insist` was heard: hail, Na’Toth [Centauri Prime]: “She is slowing. So must you.”
+   - Event `hailing`, after 11.5 s of flying, if NOT the hail `insist` was heard: hail, Lieutenant Drusil [Centauri Prime]: “Battleship on the gate lane, this is the Palace Guard.”
    - Event `speeds`, after 18 s of flying: reroute `column` to (4350, 250, -1380) at 80 m/s; reroute `escorts` to (4350, 250, -1380) at 80 m/s.
-   - Event `silence`, after 18.5 s of flying: hail, Na’Toth [Centauri Prime]: “They do not answer him.”
+   - Event `silence`, after 18.5 s of flying, if NOT the hail `insist` was heard: hail, Na’Toth [Centauri Prime]: “They do not answer him.”
    - Event `turn`, after 25 s of flying: hail, Na’Toth [Centauri Prime]: “They are turning. Seven ships in the same breath, and I heard no order given.”
    - On success → step 8, Run for the gate.
    - On failure → step 7, A respectable woman.
@@ -12534,22 +13009,19 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Spawn `late-transport` at (-5455, 60, -858) in Delta Pavonis: Narn transport Kha’Mak (cargo, set-piece, narn, invulnerable) — friendly.
    - Hail, Londo Mollari [Centauri Prime]: “Who is that? Who is chasing my lady?”
    - Event `backoff`, after 15 s of flying: hail, Lieutenant Drusil [Centauri Prime]: “Prime Minister! Yes, Prime Minister.”
-   - Event `fee`, after 26 s of flying: hail, Londo Mollari [Centauri Prime]: “So. She is out, and that is the only thing that matters tonight.”
-   - Event `dignity`, after 40 s of flying: hail, Na’Toth [Centauri Prime]: “He was not drunk. I held his hand the whole way down those stairs, and it was shaking.”
    - On success → step 9, Hand her over.
 8. **Run for the gate**
    - Scene: The column has turned away, and your cover went with it.
    - Goal: the carrier flies within 900 m of (-5455, 60, -858) in Delta Pavonis with `lady` undetected; a scan takes 20 s; detector `cutters`, shown as “Palace Guard cutters”, radius 500 m; it pursues 8 s into the flight.
    - Panel: “Run for the gate, jump to Delta Pavonis and reach the Narn transport.”
    - Time limit: 180 s.
-   - On entry: reroute `column` to (-2600, 2300, -9000) at 80 m/s.
-   - On entry: reroute `escorts` to (-1700, 2600, -9000) at 80 m/s.
    - Spawn `transport` at (-5455, 60, -858) in Delta Pavonis: Narn transport Kha’Mak (cargo, set-piece, narn, invulnerable) — friendly.
    - Spawn `fighters` at (-5235, 120, -1018) in Delta Pavonis: 2× Narn fighter (frazi, support, narn, invulnerable) — friendly; line abreast.
    - Hail, Lieutenant Drusil [Centauri Prime; when `cutters` has completed 30% of a scan]: “Captain, please. Cut your engines and give me one name.”
    - Hail, Captain Na’Kesh [Delta Pavonis]: “Unknown vessel. I am Na’Kesh, captain of the Kha’Mak.”
-   - Event `as-one`, at 0.5 s: camera on `column` (5 s).
-   - Event `seen`, after 7 s of flying: hail, Lieutenant Drusil [Centauri Prime]: “There! That’s the vessel from the palace court.”
+   - Event `as-one`, at once: camera on `column` (5 s, framed shot, together with `escorts`, seen from the direction (0, 1, 0)).
+   - Event `turns`, at 1 s: reroute `column` to (-2600, 2300, -9000) at 80 m/s; reroute `escorts` to (-1700, 2600, -9000) at 80 m/s.
+   - Event `seen`, after 7 s of flying, if NOT (the hail `insist` was heard OR the hail `last-chance` was heard): hail, Lieutenant Drusil [Centauri Prime]: “There! That’s the vessel from the palace court.”
    - Event `chase`, after 12 s of flying: hail, Na’Toth [Centauri Prime]: “Two behind us. Do not look at them, look at the gate.”
    - On success → step 10, Hand her over.
    - On failure → step 7, A respectable woman.
@@ -12573,6 +13045,8 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Panel: “Fly home to Babylon 5 and dock.”
    - On entry: puts `lady` ashore.
    - Hail, Vir Cotto [Epsilon]: “Captain, I just had a very long call about you from the Palace Guard.”
+   - Event `dignity`, after 4 s of flying: hail, Na’Toth [in whichever system the pilots are]: “He was not drunk. I held his hand the whole way down those stairs, and it was shaking.”
+   - Event `fee`, after 15 s of flying: hail, Londo Mollari [in whichever system the pilots are]: “So. She is out, and that is the only thing that matters tonight.”
    - On success → step 13, Everybody asks after her.
 12. **The veil**
    - Scene: as in step 11.
@@ -12613,7 +13087,7 @@ This appendix is generated from the mission definitions by `node tools/reports/w
 - **Page on the campaign record, Your log:** The last entry. Your log, if `ch5.forward` = “who” AND ◇ pull leads or ties: “Asked who you are, you answered more often than not, and you meant it.” Your log, if `ch5.forward` = “want” AND ◆ pull leads or ties: “Asked what you want, you answered more often than not, and you got some of it.” Your log, if NOT ((`ch5.forward` = “who” AND ◇ pull leads or ties) OR (`ch5.forward` = “want” AND ◆ pull leads or ties)): “You answered both questions.”
 - **Situation:** 2281. Babylon 5 is closing, and there is a place for you in the line.
 - **Card:** Job: Take your place in the line of ships outside Babylon 5 on its last day. Success: You switch on your running lights when the last ship out has gone past. Failure: You leave before the end. Tags: .
-- **Speakers:** Zack Allan (EarthForce, Babylon 5); Survey boat Second Reading; Iona Vale (Quiet Ash); Tomas Rusk; Clinic ship; Kel’Rosh; Green Ninth; Ivanova (last shuttle); Delenn (last shuttle). All hails play in Epsilon.
+- **Speakers:** Zack Allan (EarthForce, Babylon 5); Iona Vale (Quiet Ash); Tomas Rusk; Clinic ship; Kel’Rosh; Green Ninth; Ivanova (last shuttle); Delenn (last shuttle). All hails play in Epsilon.
 - **Steps**
 1. **Nineteen years later** — Babylon 5 (Epsilon); shown on the offer card, where Accept gives the answer
    - Scene: 2281. A Ranger was waiting at your ship this morning.
@@ -12635,43 +13109,54 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Spawn `ash` at (528, 0, -290) in Epsilon: Quiet Ash (cargo, set-piece, invulnerable) — friendly; only if `ch1.ionaFate` = “free”.
    - Spawn `tug` at (763, 0, -338) in Epsilon: Tomas Rusk’s tug (cargo, set-piece, invulnerable) — friendly; only if `ch1.ruskHidden`.
    - Spawn `clinic` at (998, 0, -386) in Epsilon: Clinic ship (cargo, set-piece, invulnerable) — friendly; only if `ch2.clinicOpen`.
-   - Spawn `mine` at (831, 0, -5) in Epsilon: Kel’Rosh’s ore barge (bulk-freighter, set-piece, invulnerable) — friendly; only if `ch4.colony` = “warned” OR `ch4.colony` = “relayed” OR `ch4.colony` = “drill”.
+   - Spawn `mine` at (831, 0, -5) in Epsilon: Kel’Rosh’s ore barge (bulk-freighter, set-piece, invulnerable) — friendly; only if `ch4.colony` = “warned” OR `ch4.colony` = “relayed” OR `ch4.colony` = “drill” OR `ch4.colony` = “listed”.
    - Spawn `grain` at (1301, 0, -100) in Epsilon: Green Ninth (bulk-freighter, set-piece, invulnerable) — friendly; only if `ch5.convoy` = “clean” OR `ch5.convoy` = “close”.
-   - Hail, Survey boat Second Reading [when a pilot is within 420 m of `survey`]: “We have measured the rift out here from this boat for thirty years, Captain, and we have never stopped for anybody.”
-   - Hail, Iona Vale [when a pilot is within 420 m of `ash`]: “It’s Iona, Captain. You lied to the Psi Corps for me once.”
-   - Hail, Tomas Rusk [when a pilot is within 420 m of `tug`]: “It’s Rusk, from customs.”
-   - Hail, Clinic ship [when a pilot is within 420 m of `clinic`]: “This is the clinic on Narn, Captain.”
-   - Hail, Kel’Rosh [when a pilot is within 420 m of `mine`]: “Captain. You warned us, and we lived.”
-   - Hail, Green Ninth [when a pilot is within 420 m of `grain`]: “Green Ninth. You kept the raiders off us at Zagros.”
-   - On success → step 4, The last shuttle.
-4. **The last shuttle**
+   - Hail, Iona Vale [when a pilot is within 650 m of `ash`; in turn]: “It’s Iona, Captain. You lied to the Psi Corps for me once.”
+   - Hail, Tomas Rusk [when a pilot is within 650 m of `tug`; in turn]: “Rusk, from customs. You hid me from Earthforce.”
+   - Hail, Clinic ship [when a pilot is within 650 m of `clinic`; in turn]: “This is the clinic on Narn, Captain.”
+   - Hail, Kel’Rosh [when a pilot is within 650 m of `mine`; if `ch4.colony` = “listed”; slot mine; in turn]: “It’s Kel’Rosh, Captain, from Ventari.”
+   - Hail, Kel’Rosh [when a pilot is within 650 m of `mine`; slot mine; in turn]: “It’s Kel’Rosh, Captain, from Ventari.”
+   - Hail, Green Ninth [when a pilot is within 650 m of `grain`; in turn]: “Green Ninth is here.”
+   - On success → step 4, Your place in the line.
+4. **Your place in the line**
+   - Scene: Hold your place in the line of ships.
+   - Goal: wait 1 s, and until every line said in turn has been heard and read.
+   - Panel: “Hold your place in the line of ships.”
+   - Music: calm.
+   - A place to stay, “Your place in the line”: within 90 m of (1066, 0, -53) in Epsilon.
+   - On success → step 5, The last shuttle.
+5. **The last shuttle**
    - Scene: Hold your place while the last shuttle goes past.
    - Goal: wait 32 s.
    - Panel: “Hold your place while the last shuttle goes past.”
    - Music: calm.
+   - A place to stay, “Your place in the line”: within 90 m of (1066, 0, -53) in Epsilon.
    - Spawn `shuttle` at (268, 0, -64) in Epsilon: Last shuttle (cargo, set-piece, invulnerable) — friendly; flies to (2992, 0, -617) at 45 m/s, on its own.
    - Event `places`, at 5 s: hail, Zack Allan: “If there’s a space next to you, leave it be.”
-   - Event `order`, at 16 s: hail, Ivanova: “This is Ivanova. I wrote a speech.”
-   - On success → step 5, Running lights.
-5. **Running lights** — by radio in flight, waits for an answer, marker in Epsilon
+   - Event `order`, at 16 s: hail, Ivanova: “This is Ivanova. I wrote a speech.”; camera on `shuttle` (7 s, framed shot, seen from the direction (1, 0, 0)).
+   - On success → step 6, Running lights.
+6. **Running lights** — by radio in flight, waits for an answer, marker in Epsilon
    - Scene: The shuttle has gone by. Behind it, every window on Babylon 5 is still lit.
    - Music: calm.
-   - Option “Switch on your running lights” → step 6, The line answers. The line answers, ship by ship.
-   - Instead, if step `shuttle` was entered → step 6, The line answers.
-6. **The line answers**
+   - A place to stay, “Your place in the line”: within 90 m of (1066, 0, -53) in Epsilon.
+   - Option “Switch on your running lights” → step 7, The line answers. The line answers, ship by ship.
+   - Instead, if step `shuttle` was entered → step 7, The line answers.
+7. **The line answers**
    - Scene: Hold your place.
    - Goal: wait 14 s.
    - Panel: “Hold your place in the line of ships.”
    - Music: the cue `signal`, once.
    - Quiet view: the HUD fades and the view holds (0, 0, -1050) in Epsilon.
+   - A place to stay, “Your place in the line”: within 90 m of (1066, 0, -53) in Epsilon.
    - On entry: running lights in Epsilon, one ship every 1.1 s: `ranger`, `earth`, `narn`, `drazi`, `centauri`, `survey`, `ash`, `tug`, `clinic`, `mine` and `grain`.
-   - On success → step 7, Lights out.
-7. **Lights out**
+   - On success → step 8, Lights out.
+8. **Lights out**
    - Scene: Hold your place.
    - Goal: wait 76.6 s.
    - Panel: “Hold your place in the line of ships.”
    - Music: the cue `farewell`, once, its peak at 40.6 s.
    - Quiet view: the HUD fades and the view holds (0, 0, -1050) in Epsilon.
+   - A place to stay, “Your place in the line”: within 90 m of (1066, 0, -53) in Epsilon.
    - On entry: running lights in Epsilon, one ship every 0.1 s: `ranger`, `earth`, `narn`, `drazi`, `centauri`, `survey`, `ash`, `tug`, `clinic`, `mine` and `grain`.
    - On entry: station in Epsilon goes dark over 12 s, then parts into 8 levels over 26 s, cut free by demolition charges, 10 round each cut, the first 2.6 s after the last light.
    - Event `lights`, at 47.6 s: hail, Delenn: “There were nights on that station when I could not sleep, and I would go and look at the ships.”
@@ -12683,7 +13168,7 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - On success → ending S1 (success).
 - **Endings**
    - Every success is paid at once.
-   - S1, from step 7.
+   - S1, from step 8.
 - **Rewards**
    - Success: 0 cr for each eligible pilot, plus any credits in the effects along the way.
    - Failure: no mission pay, and no other credits.
@@ -12701,48 +13186,49 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Scene: Jora Bellan has his coat on. There is a miner’s lamp on the bench beside him, still warm.
    - Also Jora Bellan, if the pilot told `no-answer` to Jora Bellan: “Nobody came for me, after the last time I counted.”
    - Also Jora Bellan, if the pilot told Gresh Takk a wrong answer to the case `it-isnt-them` OR the pilot told Keth’Var a wrong answer to the case `it-isnt-them` OR the pilot told Jora Bellan a wrong answer to the case `it-isnt-them`: “There are Drazi in Gamma Pavonis since that story went round.”
-   - Option “Launch for Gamma Pavonis” → step 2, The dark side. It’s one jump, and the ships are on the dark side of the planet.
+   - Option “Launch for Gamma Pavonis” → step 2, The dark side. It’s one jump, and the ships are over the dark side of the planet.
 2. **The dark side**
-   - Scene: Find the moored warships behind Gamma Pavonis II, and hold still beside them until your scanner has read the marks.
+   - Scene: Find the moored warships over the dark side of Gamma Pavonis II, and hold still beside them until your scanner has read the marks.
    - Goal: scan Moored Centauri warship (`moored`) in Gamma Pavonis for 12 s within 320 m at 25 m/s or less.
-   - Panel: “Find the moored warships behind Gamma Pavonis II and hold still within 320 m to scan them.”
+   - Panel: “Find the warships moored over the planet’s dark side. Hold still within 320 m to scan.”
    - Alert: The ships show no lights.
    - Starts when a member arrives in Gamma Pavonis.
    - Time limit: 300 s. If it runs out: The boat leaves without the marks.
    - Music: tension.
-   - Spawn `moored` at (-3200, -4493, 3284) in Gamma Pavonis: Moored Centauri warship (vorchan, set-piece, centauri, invulnerable, lights out until released) — friendly; held until released.
-   - Spawn `moored` at (-3403, -4736, 3575) in Gamma Pavonis: Moored Centauri warship (octurion, set-piece, centauri, invulnerable, lights out until released) — joins the group; friendly; held until released.
-   - Spawn `moored` at (-3606, -4979, 3866) in Gamma Pavonis: Moored Centauri warship (vorchan, set-piece, centauri, invulnerable, lights out until released) — joins the group; friendly; held until released.
-   - Spawn `moored` at (-3518, -4293, 3228) in Gamma Pavonis: Moored Centauri warship (octurion, set-piece, centauri, invulnerable, lights out until released) — joins the group; friendly; held until released.
-   - Spawn `moored` at (-3721, -4536, 3519) in Gamma Pavonis: Moored Centauri warship (vorchan, set-piece, centauri, invulnerable, lights out until released) — joins the group; friendly; held until released.
-   - Spawn `leaver` at (-3924, -4779, 3810) in Gamma Pavonis: Moored Centauri warship (vorchan, set-piece, centauri, invulnerable, lights out until released) — friendly; held until released.
-   - Spawn `lighter` at (-3704, -4885, 3876) in Gamma Pavonis: Crestfall lighter Evening Count (cargo, freighter, civilian, toughness 2) — friendly; held until released; flies to (-399, -368, 763) at 44 m/s.
-   - Spawn `wing` at (-3760, -5152, 2830) in Gamma Pavonis: 2× Centauri fighter (sentri, green, centauri, lights out until released) — hostile; held until released; friendly until then and protected; hunts `lighter`.
-   - Spawn `wing-two` at (-4245, -5864, 1007) in Gamma Pavonis: 2× Centauri fighter (sentri, green, centauri, lights out until released) — hostile; held until released; friendly until then and protected; hunts `lighter`.
+   - Spawn `moored` at (1694, 847, 7697) in Gamma Pavonis: Moored Centauri warship (vorchan, set-piece, centauri, invulnerable, lights out until released) — friendly; held until released.
+   - Spawn `moored` at (1610, 771, 8112) in Gamma Pavonis: Moored Centauri warship (octurion, set-piece, centauri, invulnerable, lights out until released) — joins the group; friendly; held until released.
+   - Spawn `moored` at (1526, 696, 8527) in Gamma Pavonis: Moored Centauri warship (vorchan, set-piece, centauri, invulnerable, lights out until released) — joins the group; friendly; held until released.
+   - Spawn `moored` at (1888, 520, 7677) in Gamma Pavonis: Moored Centauri warship (octurion, set-piece, centauri, invulnerable, lights out until released) — joins the group; friendly; held until released.
+   - Spawn `moored` at (1804, 445, 8092) in Gamma Pavonis: Moored Centauri warship (vorchan, set-piece, centauri, invulnerable, lights out until released) — joins the group; friendly; held until released.
+   - Spawn `leaver` at (1720, 369, 8507) in Gamma Pavonis: Moored Centauri warship (vorchan, set-piece, centauri, invulnerable, lights out until released) — friendly; held until released.
+   - Spawn `lighter` at (1559, 565, 8510) in Gamma Pavonis: Crestfall lighter Evening Count (cargo, freighter, civilian, toughness 2) — friendly; held until released; flies to (-43, 5, 980) at 53 m/s.
+   - Spawn `wing` at (2480, 1060, 8237) in Gamma Pavonis: 2× Centauri fighter (sentri, green, centauri, lights out until released, cannot be boarded) — hostile; held until released; friendly until then and protected; hunts `lighter`.
+   - Spawn `wing-two` at (4341, 1825, 8130) in Gamma Pavonis: 2× Centauri fighter (sentri, green, centauri, lights out until released, cannot be boarded) — hostile; held until released; friendly until then and protected; hunts `lighter`.
    - Spawn `pier-cutter` at (-620, -60, 760) in Gamma Pavonis: Crestfall pier cutter (salt-jackal, set-piece, civilian, invulnerable) — friendly; held until released.
    - Hail, Sella Varn: “Is that Jora Bellan’s friend?”
    - Hail, Tavo [when a pilot is within 1500 m of `lighter`]: “Good evening. Are you the crates?”
-   - Event `rib`, when a pilot has held a scan on `moored` for 2 s: hail, Your scanner: “Yard-mark on the third rib: Bellan, Capella.”
+   - Event `rib`, when a pilot has held a scan on `moored` for 2 s: hail, Your scanner: “Builder’s marks on the hulls: the Bellan yard, at Capella.”
    - Event `lining`, when a pilot has held a scan on `moored` for 7 s: hail, Tavo: “We only do the lining.”
    - On success, if event `lining` has fired → step 3, Twelve out, twelve in. Effects: `side.cradles` = “read”.
    - Otherwise on success → step 3, Twelve out, twelve in.
    - On failure → step 3, Twelve out, twelve in.
 3. **Twelve out, twelve in**
    - Scene: Stay with the lighter until it reaches Crestfall Tenant Pier.
-   - Goal: escort Crestfall lighter Evening Count (`lighter`) to within 700 m of (-399, -368, 763) in Gamma Pavonis; at least 1 must arrive.
+   - Goal: escort Crestfall lighter Evening Count (`lighter`) to within 700 m of (-43, 5, 980) in Gamma Pavonis; at least 1 must arrive.
    - Panel: “Protect the lighter Evening Count until it reaches Crestfall Tenant Pier.”
-   - Alert: The fighters want the boat, and they don’t answer.
+   - Alert, while event `engines` has fired: The fighters want the boat, and they don’t answer.
    - Time limit: 240 s.
    - Still there: `moored` and `pier-cutter`.
    - No retry.
    - Music: battle.
    - On entry: release `lighter`.
-   - Event `hammers`, at 3 s: hail, Tavo: “Mr. Bellan said that?”
-   - Event `engines`, at 10 s: release `wing`; hail, Your scanner: “Two of the fighters have started their engines.”
-   - Event `walls`, at 22 s: hail, Tavo: “I did tell them who we were!”
-   - Event `lights`, at 38 s: send home `leaver`; hail, Tavo: “She’s going. The end one, look, she’s put her lights on.”
-   - Event `black-ships`, at 48 s, if the pilot told Gresh Takk a wrong answer to the case `it-isnt-them` OR the pilot told Keth’Var a wrong answer to the case `it-isnt-them` OR the pilot told Jora Bellan a wrong answer to the case `it-isnt-them`: spawn `hunters` at (-1346, -5303, 2467) in Gamma Pavonis: 2× Drazi hunter (frazi, green, drazi) — hostile; awake at once; hunts `lighter`; hail, Drazi hunter: “Centauri boat, coming out from black ships!”
-   - Event `two-more`, at 58 s: release `wing-two`; hail, Your scanner: “Two more fighters are under way.”
+   - Event `hammers`, at 3 s: hail, Tavo: “Mr. Bellan sent you?”
+   - Event `lights`, at 12 s: hail, Tavo: “She’s going. The end one, look, she’s put her lights on.”; camera on `leaver` (4 s, framed shot, seen from ahead).
+   - Event `leaves`, at 13 s: send home `leaver`.
+   - Event `engines`, at 17 s: release `wing`; hail, Your scanner: “Two of the fighters have started their engines.”
+   - Event `walls`, at 29 s: hail, Tavo: “I did tell them who we were!”
+   - Event `black-ships`, at 48 s, if the pilot told Gresh Takk a wrong answer to the case `it-isnt-them` OR the pilot told Keth’Var a wrong answer to the case `it-isnt-them` OR the pilot told Jora Bellan a wrong answer to the case `it-isnt-them`: spawn `hunters` at (1435, 2902, 7014) in Gamma Pavonis: 2× Drazi hunter (frazi, green, drazi) — hostile; awake at once; hunts `lighter`; hail, Drazi hunter: “Centauri boat, coming out from black ships!”
+   - Event `two-more`, at 73 s: release `wing-two`; hail, Your scanner: “Two more fighters are under way.”
    - Event `say-twelve`, when `lighter` is within 2500 m of `pier-cutter`: hail, Sella Varn: “I can see your lamp, Tavo.”
    - Event `twelve`, 4 s after `say-twelve`: hail, Tavo: “Twelve, Sella.”
    - On success → step 4, Crestfall Tenant Pier.
@@ -12777,9 +13263,9 @@ This appendix is generated from the mission definitions by `node tools/reports/w
 - **Kind:** side story. Run key `culture`. The Narn navy is on the pilot’s side and helps in the fights.
 - **Offered by:** Varo Senn at Mokafa Station (Mokafa), in person.
 - **Requires:** Shaal’s brother ended, as a success or a failure; year 2261 or later.
-- **Situation:** A minor Centauri house cannot pay its creditors. Varo Senn can save its title by assigning its dependents’ contracts, but the dependents have found a neutral berth of their own.
+- **Situation:** Bridie Cobb: “Varo Senn’s cook buys her flour here. She paid in coin yesterday, all of it, and asked me what a berth on Babylon 5 costs.”
 - **Card:** Job: Decide on whose terms the house’s deeds are filed, then deliver them to the receiving office that will take them. Success: The deeds reach their receiving office at Babylon 5, and the filing is acknowledged. Failure: The deeds are lost before they are filed, or you abandon the mission. Tags: Choices with lasting consequences and Faction standing at stake.
-- **Speakers:** Varo Senn (Centauri house broker); The creditor’s agent. All hails play in Mokafa.
+- **Speakers:** Varo Senn (Centauri house broker); The cook’s eldest boy (Waiting for news).
 - **Steps**
 1. **A title is not everyone in the house**
    - Scene: The available record is being checked.
@@ -12787,12 +13273,12 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Panel: “Wait while the record is checked.”
    - On success, if `ch1.raiderLog` = “garibaldi” → step 3, A title is not everyone in the house.
    - Otherwise on success → step 2, A title is not everyone in the house.
-2. **A title is not everyone in the house** — by radio in flight, waits for an answer
+2. **A title is not everyone in the house** — Mokafa Station (Mokafa); Varo Senn face to face
    - Scene: Varo Senn’s small Centauri house has borrowed more money than it can pay back.
    - Pickup berth: Mokafa Station (Mokafa).
    - Option “Free the workers to choose a new employer” → step 4, File the protected agreement at Babylon 5. The workers choose their own employer. Effects: loads `house-deeds` “Independent household release deeds” (1 hold unit); `centauri-dependents` = “released”; Civilian standing +8.
    - Option “Set an end date for the debt and name counsel” → step 4, File the protected agreement at Babylon 5. The workers stay until the date in the deed, with a counsel to turn to. Effects: loads `house-deeds` “Bounded household repayment deeds” (1 hold unit); `centauri-dependents` = “bounded”; Centauri standing +8.
-3. **A title is not everyone in the house** — by radio in flight, waits for an answer
+3. **A title is not everyone in the house** — Mokafa Station (Mokafa); Varo Senn face to face
    - Scene: Varo Senn’s small Centauri house has borrowed more money than it can pay back.
    - Pickup berth: Mokafa Station (Mokafa).
    - Option “Free the workers to choose a new employer” → step 4, File the protected agreement at Babylon 5. The workers choose their own employer. Effects: loads `house-deeds` “Independent household release deeds” (1 hold unit); `centauri-dependents` = “released”; Civilian standing +8.
@@ -12801,19 +13287,23 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Scene: Carry the deeds to Babylon 5’s receiving office.
    - Goal: the carrier docks at Babylon 5 (Epsilon) with `house-deeds`.
    - Panel: “Carry the deeds to Babylon 5 and dock.”
-   - Hail, The creditor’s agent: “My dear Captain.”
-   - On success → step 5, What the title cost.
+   - On success → step 5, The receiving office.
    - On failure → step 6, A missing deed protects nobody.
-5. **What the title cost** — Mokafa Station (Mokafa)
-   - Scene: Varo takes the filing receipt and reads it twice, as if it might say something kinder the second time.
-   - Option “Give each affected household a copy of the filed terms” → ending S1 (success). The fee settles. The recorded arrangement remains available to later relief organizers. Effects: `centauri-deeds-filed` = true.
+5. **The receiving office** — Babylon 5 (Epsilon); The cook’s eldest boy face to face
+   - Scene: The clerk in the receiving office reads the deeds, stamps them and gives you a receipt.
+   - Option “Tell him that it’s filed” → step 7, What the title cost. The deeds are filed. Varo Senn needs the receipt at Mokafa.
 6. **A missing deed protects nobody** — debrief at Mokafa Station (Mokafa)
    - Scene: The papers never reached the receiving office.
    - Option “Notify the dependents and both receiving offices” → ending F1 (failure). No charter fee. No protected filing is recorded. Effects: `centauri-deeds-filed` = false.
+7. **What the title cost** — Mokafa Station (Mokafa)
+   - Scene: Varo takes the filing receipt and reads it twice, as if it might say something kinder the second time.
+   - Also Varo Senn, if `centauri-dependents` = “released”: “So. I have a cook who may leave me, and a creditor who certainly will not.”
+   - Also Varo Senn, if NOT `centauri-dependents` = “released”: “So. The house survives.”
+   - Option “Give each affected household a copy of the filed terms” → ending S1 (success). You are paid. Everybody in the house keeps a copy of what was agreed. Effects: `centauri-deeds-filed` = true.
 - **Endings**
    - Every success is paid on docking at Mokafa Station (Mokafa), or at Babylon 5 (Epsilon) if that is unavailable.
-   - S1, from step 5.
    - F1, from step 6.
+   - S1, from step 7.
 - **Rewards**
    - Success: 280 cr for each eligible pilot, plus any credits in the effects along the way.
    - Failure: no mission pay, and no other credits.
@@ -12821,36 +13311,37 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - On success a hull licence, vendor Centauri Prime (`centauri_prime`), level 2.
 - **Flags read later:** `centauri-deeds-filed` by 5.5; `centauri-dependents` by 5.5.
 
-### The Liaison's Ledger: when the wing stands down (`corps-stand-down`)
+### Two Forms (`corps-stand-down`)
 - **Kind:** side story. Run key `work`.
-- **Offered by:** Tamsin Roke at Proxima III Freight Ring (Proxima), in person.
+- **Offered by:** Tamsin Roke at Mokafa Station (Mokafa), in person.
 - **Requires:** 1.2 Mind War ended, as a success or a failure; year 2258 or later; Psi Corps attention 80 or more.
 - **Situation:** Veyre’s Psi Corps wing has orders to pursue you. Tamsin Roke will carry one resolution to her superiors if you give her something she can put on the record.
-- **Card:** Job: Choose a supervised audit or a signed statement of conduct for Tamsin Roke to file. Success: You accept the audit or sign the statement, and the immediate pursuit ends. Failure: You refuse both, or you abandon the mission. Tags: Psi Corps attention, Choices with lasting consequences and Faction standing at stake.
+- **Card:** Job: Choose a supervised audit or a signed statement of conduct for Tamsin Roke to file. Success: You accept the audit or sign the statement, and the immediate pursuit ends. Failure: You refuse both, or you abandon the mission. Roke keeps both forms for you. Tags: Psi Corps attention, Choices with lasting consequences and Faction standing at stake.
 - **Speakers:** Tamsin Roke (Psi Corps liaison); Psi Cop Halden Veyre (Black Vigil Wing); Mr. Bester (Psi Corps, by Corps relay).
 - **Steps**
-1. **Put it in writing** — Proxima III Freight Ring (Proxima); Tamsin Roke face to face
+1. **Put it in writing** — Mokafa Station (Mokafa); Tamsin Roke face to face
    - Scene: Roke sets two forms on the desk and turns them to face you.
    - Also Psi Cop Halden Veyre: “Veyre, Black Vigil.”
    - Also Mr. Bester: “Captain. Mr. Veyre tells me you’ve been hard to find.”
-   - Option “Accept a supervised audit” → ending S1 (success). Costs 150 credits now. Psi Corps heat falls by 30 and Roke's regard rises. Effects: −150 cr (acting pilot) at once; Psi Corps attention −30 (reason shown: “A supervised audit set the pursuit aside”); Tamsin Roke + (trust +4); Tamsin Roke’s own record: `standDownAudit` = true.
-   - Option “Sign a statement of conduct” → ending S2 (success). No fee. Psi Corps heat falls by 30. Effects: Psi Corps attention −30 (reason shown: “A signed statement set the pursuit aside”); Tamsin Roke + (trust +2); Tamsin Roke’s own record: `standDownStatement` = true; Civilian standing −3 (reason shown: “The Corps posted your name as cooperating.”)
+   - Option “Accept a supervised audit” → ending S1 (success). Costs 150 credits now. Psi Corps heat falls by 30 or more, enough to end the pursuit, and Roke's regard rises. Effects: −150 cr (acting pilot) at once; Psi Corps attention −30, and at least down to 59 (reason shown: “A supervised audit set the pursuit aside”); Tamsin Roke + (trust +4); Tamsin Roke’s own record: `standDownAudit` = true.
+   - Option “Sign a statement of conduct” → ending S2 (success). No fee. Psi Corps heat falls by 30 or more, enough to end the pursuit. Effects: Psi Corps attention −30, and at least down to 59 (reason shown: “A signed statement set the pursuit aside”); Tamsin Roke + (trust +2); Tamsin Roke’s own record: `standDownStatement` = true; Civilian standing −3 (reason shown: “The Corps posted your name as cooperating.”)
    - Option “Refuse both” → ending F1 (failure). No change. The pursuit continues.
 - **Endings**
-   - Every success is paid on docking at Proxima III Freight Ring (Proxima), or at Babylon 5 (Epsilon) if that is unavailable.
+   - Every success is paid on docking at Mokafa Station (Mokafa), or at Babylon 5 (Epsilon) if that is unavailable.
    - S1, from step 1, “Accept a supervised audit”. Epilogue: Roke files your agreement to let a supervised clerk inspect your records.
    - S2, from step 1, “Sign a statement of conduct”. Epilogue: Your statement goes up on the public registry in plain type, where the neighbours can read it.
    - F1, from step 1, “Refuse both”. Epilogue: Roke squares both forms and slides them into a drawer.
 - **Rewards**
    - Success: 0 cr for each eligible pilot, plus any credits in the effects along the way.
    - Failure: no mission pay, and no other credits.
+- **Offered again:** until it has been completed; a failure or a refusal does not close it.
 
 ### Cargo for the Front: medicine for the Narn lanes (`convoy-clinic-stock`)
 - **Kind:** side story. Run key `work`.
 - **Offered by:** Renske Vahl at Mokafa Station (Mokafa), in person.
 - **Requires:** year 2258 or later.
-- **Situation:** Narn's clinics are counting bandages by the roll, and every convoy master is quoting war-risk rates.
-- **Card:** Job: Buy 4 units of Medical supplies (about 180 cr at Mokafa’s Trading post), dock at Narn Relief Anchorage within 30 minutes, then return to Vahl for your pay. Success: You dock at Narn Relief Anchorage with all 4 in your own hold. Vahl pays you 260 cr back at Mokafa Station. Failure: The 30 minutes run out, time spent docked included, or you abandon the mission. No pay, but the Medical supplies you bought stay yours. Tags: Time pressure and Contested space.
+- **Situation:** Narn's clinics are counting bandages by the roll, and every convoy master is quoting raider rates.
+- **Card:** Job: Buy 4 units of Medical supplies (about 180 cr at Mokafa’s Trading post), dock at Narn Relief Anchorage within 30 minutes, then return to Vahl for your pay. Success: You dock at Narn Relief Anchorage with all 4 in your own hold. Vahl pays you 340 cr back at Mokafa Station. Failure: The 30 minutes run out, time spent docked included, or you abandon the mission. No pay, but the Medical supplies you bought stay yours. Tags: Time pressure and Contested space.
 - **Speakers:** Renske Vahl (Convoy master); Ambassador G'Kar (relayed from Babylon 5). All hails play in Narn.
 - **Steps**
 1. **Buy 4 Medical supplies and dock at Narn Relief Anchorage** — Renske Vahl by message
@@ -12858,43 +13349,44 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Goal: one docked member holds 4 Medical supplies at Narn Relief Anchorage (Narn).
    - Panel: “Buy 4 units of medical supplies and dock with them at the Narn Relief Anchorage.”
    - Time limit: 1800 s.
-   - Hail, Ambassador G'Kar [if before 2260 AND NOT `canon.narnSurrender`; slot embassy]: “Captain, this is G'Kar.”
-   - On success → step 2, Delivered: collect 260 cr from Renske Vahl.
+   - On success → step 2, Delivered: collect 340 cr from Renske Vahl.
    - On failure → step 3, Too late for the clinics.
-2. **Delivered: collect 260 cr from Renske Vahl** — debrief at Mokafa Station (Mokafa)
+2. **Delivered: collect 340 cr from Renske Vahl** — debrief at Mokafa Station (Mokafa)
    - Scene: All 4 units of Medical supplies are delivered.
-   - Option “Hand Renske Vahl the receipt” → ending S1 (success). Vahl pays you 260 cr and trusts you more. Effects: Renske Vahl + (trust +4).
+   - Hail, Ambassador G'Kar [if before 2260 AND NOT `canon.narnSurrender`; slot embassy]: “Captain, this is G'Kar.”
+   - Option “Hand Renske Vahl the receipt” → ending S1 (success). Vahl pays you 340 cr and trusts you more. Effects: Renske Vahl + (trust +4).
 3. **Too late for the clinics** — debrief at Mokafa Station (Mokafa)
    - Scene: The 30 minutes ran out before all 4 units of Medical supplies reached Narn Relief Anchorage.
    - Option “Tell Renske Vahl you were late” → ending F1 (failure). No fee. Vahl trusts you a little less. Effects: Renske Vahl − (trust −1).
 - **Endings**
    - Every success is paid on docking at Mokafa Station (Mokafa), or at Babylon 5 (Epsilon) if that is unavailable.
-   - S1, from step 2. Epilogue: Vahl checks the quartermaster’s signature and pays you 260 cr.
-   - F1, from step 3. Epilogue: Vahl crosses the order off the chart. “They had to buy at the war rate.”
+   - S1, from step 2. Epilogue: Vahl checks the quartermaster’s signature and pays you 340 cr.
+   - F1, from step 3. Epilogue: Vahl crosses the order off the chart. “They had to buy at the raider rate.”
 - **Rewards**
-   - Success: 260 cr for each eligible pilot, plus any credits in the effects along the way.
+   - Success: 340 cr for each eligible pilot, plus any credits in the effects along the way.
    - Failure: no mission pay, and no other credits.
 
 ### Cargo for the Front: preserved food for Zagros (`convoy-zagros`)
 - **Kind:** side story. Run key `work`.
 - **Offered by:** Renske Vahl at Mokafa Station (Mokafa), in person.
 - **Requires:** Cargo for the Front: medicine for the Narn lanes ended, as a success or a failure; year 2259 or later.
-- **Situation:** Renske Vahl has two unarmed haulers of preserved food waiting at the Zagros lane for a Drazi colony that is running short.
+- **Situation:** Bridie Cobb: “Vahl’s got two haulers of food and nobody to fly beside them.” Renske Vahl has two unarmed haulers of preserved food waiting at the Zagros lane for a Drazi colony that is running short.
 - **Card:** Job: Clear the Zagros lane for Vahl’s two food haulers. Success: Stop the ship blocking the route and escort at least one operational hauler to the marked lane. Failure: Both haulers are lost, the route is not secured in five minutes, or you abandon the mission. Advice: Combat-capable ship recommended. Tags: Armed opposition possible, Escort can be lost, Time pressure, Contested space and Faction standing at stake.
-- **Speakers:** Renske Vahl (Convoy master); Convoy hauler Quiet Margin. All hails play in Zagros.
+- **Speakers:** Renske Vahl (Convoy master); Convoy hauler Quiet Margin.
 - **Steps**
 1. **Reach the Zagros lane**
    - Scene: Fly to the Zagros departure lane where the haulers are holding.
    - Goal: fly within 700 m of (450, 80, 1050) in Zagros.
    - Panel: “Fly to Zagros and meet the two haulers at the marked departure lane.”
-   - Hail, Renske Vahl: “Vahl.”
+   - Hail, Renske Vahl [Mokafa]: “Zagros is running out of food, Captain.”
+   - Hail, Renske Vahl [Zagros]: “There they are. Quiet Margin, Late Tide.”
    - On success → step 2, Two haulers, one lane.
 2. **Two haulers, one lane** — Renske Vahl by message
    - Scene: Quiet Margin and Late Tide pull away from the departure lane.
    - Goal: wait 1 s.
    - Panel: “Stay with Quiet Margin and Late Tide.”
-   - Spawn `zagros-haulers` at (450, 80, 1050) in Zagros: Convoy hauler Quiet Margin (cargo, convoy); Convoy hauler Late Tide (cargo, convoy) — friendly; flies to (5651, 90, -6849).
-   - Hail, Convoy hauler Quiet Margin [when a pilot is within 1800 m of `zagros-haulers`]: “Escort, Quiet Margin.”
+   - Spawn `zagros-haulers` at (450, 80, 1050) in Zagros: Convoy hauler Quiet Margin (cargo, convoy); Convoy hauler Late Tide (cargo, convoy) — friendly; flies to (5651, 90, -6849); flies on to the colony at (8512, 96, -11193) when its part is over.
+   - Hail, Convoy hauler Quiet Margin [Zagros; when a pilot is within 1800 m of `zagros-haulers`]: “Escort, Quiet Margin.”
    - On success → step 3, Clear the Zagros lane.
 3. **Clear the Zagros lane**
    - Scene: Disable or destroy the lead raider blocking the route.
@@ -12904,35 +13396,35 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Time limit: 300 s.
    - Spawn `zagros-lane-raiders` at (1892, 165, -2003) in Zagros: Lane raider (frazi, green) — hostile; hunts `zagros-haulers`.
    - Spawn `zagros-lead` at (3228, 185, -1811) in Zagros: Lead raider (frazi, green) — hostile.
-   - Hail, Renske Vahl [if before 2261]: “Vahl. I asked the Centauri embassy to call off those patrols.”
-   - Hail, Renske Vahl [if year 2261 or later AND before 2262]: “Vahl. Every crew on this lane has the same recording tonight.”
+   - Hail, Renske Vahl [Zagros; if before 2261 AND NOT `canon.zagrosBlockadeLifted`]: “Vahl. I asked the Centauri embassy to call off the patrols here.”
+   - Hail, Renske Vahl [Zagros; if (year 2261 or later AND before 2262) AND 4.4 ended]: “Vahl. Every crew on this lane has the same recording tonight.”
    - On success → step 4, The food is through.
    - On failure → step 5, The convoy did not get through.
-4. **The food is through** — debrief at Mokafa Station (Mokafa)
-   - Scene: The food comes off the hoist at the depot in front of a line of Drazi colonists at the rail.
+4. **The food is through** — debrief at Mokafa Station (Mokafa); Renske Vahl by message
+   - Scene: “Depot’s counted it twice and signed.”
    - Option “Log the convoy with Vahl” → ending S1 (success). The food reaches the colony. Renske Vahl trusts you more. Effects: Renske Vahl + (trust +4).
 5. **The convoy did not get through** — debrief at Mokafa Station (Mokafa)
    - Scene: The colony never received the food.
    - Option “Record the loss” → ending F1 (failure). No fee. Vahl trusts you less. Effects: Renske Vahl − (trust −3).
 - **Endings**
    - Every success is paid on docking at Mokafa Station (Mokafa), or at Babylon 5 (Epsilon) if that is unavailable.
-   - S1, from step 4. Epilogue: Vahl checks the convoy’s arrival reports against the departure list and files the depot receipt.
+   - S1, from step 4. Epilogue: if `canon.zagrosBlockadeLifted`: Vahl checks the convoy’s arrival reports against the departure list and files the depot receipt. / otherwise: Vahl checks the convoy’s arrival reports against the departure list and files the depot receipt.
    - F1, from step 5. Epilogue: Vahl writes the missed delivery in her log and asks the depot to keep listening.
 - **Rewards**
    - Success: 260 cr for each eligible pilot, plus any credits in the effects along the way.
    - Failure: no mission pay, and no other credits.
+   - Nothing random comes after the pilot on the way home once the work is done.
 
 ### Cargo for the Front: a ledger for the Valen’s Passage office (`convoy-valens-ledger`)
 - **Kind:** side story. Run key `work`.
 - **Offered by:** Renske Vahl at Mokafa Station (Mokafa), in person.
 - **Requires:** Cargo for the Front: preserved food for Zagros ended, as a success or a failure; year 2259 or later.
 - **Situation:** A relief office at Valen’s Passage keeps a ledger of what every convoy brought to the front.
-- **Card:** Job: Carry Vahl's sealed convoy ledger from Mokafa Station to the relief office at Valen’s Passage. Success: The ledger reaches the Valen’s Passage relief office. Failure: You leave the ledger for the packet, it is lost, or you abandon the mission. Tags: Faction standing at stake.
-- **Speakers:** Renske Vahl (Convoy master); Michael Garibaldi (Babylon 5 security); Oswin Teague (Relief ledger clerk).
+- **Card:** Job: Carry Vahl's sealed convoy ledger from Mokafa Station to the relief office at Valen’s Passage, then report back to her. Success: The ledger reaches the Valen’s Passage relief office, and Vahl gets her answer. Failure: You leave the ledger for the packet, it is lost, or you abandon the mission. Tags: Faction standing at stake.
+- **Speakers:** Renske Vahl (Convoy master); Michael Garibaldi (Babylon 5 security); Oswin Teague (Relief ledger clerk). All hails play in Tau Ceti.
 - **Steps**
 1. **A ledger to carry** — Mokafa Station (Mokafa); Renske Vahl face to face
    - Scene: Vahl has Mokafa Station's copy of the convoy ledger bound and sealed, the cord knotted twice and her stamp pressed into the wax.
-   - Also Michael Garibaldi, if before 2261: “Garibaldi, security.”
    - Pickup berth: Mokafa Station (Mokafa).
    - Option “Carry the ledger to Valen’s Passage” → step 2, Deliver the ledger. Carried aboard; it takes no hold space. Effects: loads `convoy-ledger` “Convoy relief ledger” (no hold space).
    - Option “Leave it for the packet” → ending F1 (failure). No cargo and no payment.
@@ -12940,19 +13432,30 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Scene: Dock at Valen’s Passage and hand the ledger to Oswin Teague at the relief office.
    - Goal: the carrier docks at Passage Survey Shelter (Valen's Passage) with `convoy-ledger`.
    - Panel: “Fly to Valen’s Passage and dock at the Passage Survey Shelter with the ledger.”
+   - Hail, Michael Garibaldi [if before 2261; slot security]: “Garibaldi, security.”
    - On success → step 3, The office and its books.
    - On failure → step 4, The ledger was lost.
 3. **The office and its books** — Passage Survey Shelter (Valen's Passage); Oswin Teague face to face
    - Scene: Teague reads the ledger against a second, thicker book and doesn’t say what it is.
-   - Option “Take the receipt” → ending S1 (success). You collect the receipt. 180 cr. Effects: Renske Vahl + (trust +2).
+   - Option “Take the receipt” → step 5, Back to Vahl. You collect the receipt. Vahl is waiting to hear why his books are clean.
 4. **The ledger was lost** — debrief at Mokafa Station (Mokafa)
    - Scene: The sealed ledger never reached the relief office.
    - Option “Tell Vahl” → ending F2 (failure). No fee. Effects: Renske Vahl − (trust −1).
+5. **Back to Vahl**
+   - Scene: Vahl wants to know why the clerk’s books are so clean.
+   - Goal: dock at Mokafa Station (Mokafa).
+   - Panel: “Fly back to Mokafa Station and dock.”
+   - On success → step 6, Vahl’s question.
+6. **Vahl’s question** — Mokafa Station (Mokafa); Renske Vahl face to face
+   - Scene: Vahl checks the receipt, and puts it down.
+   - Option [◇] “A third of it is paid by a patron with no name.” → ending S1 (success). You tell her what is in the second book. Effects: Renske Vahl + (trust +2).
+   - Option [◆] “They just are.” → ending S2 (success). You keep the patron with no name to yourself.
 - **Endings**
-   - Every success is paid on docking at Passage Survey Shelter (Valen's Passage), or at Babylon 5 (Epsilon) if that is unavailable.
+   - Every success is paid on docking at Mokafa Station (Mokafa), or at Babylon 5 (Epsilon) if that is unavailable.
    - F1, from step 1. Epilogue: Vahl hands the sealed ledger to the packet clerk with the cord still knotted twice.
-   - S1, from step 3. Epilogue: You take the receipt and say nothing, and the office says nothing back.
    - F2, from step 4. Epilogue: Vahl enters the missing ledger in her book without a word.
+   - S1, from step 6, “A third of it is paid by a patron with no name.”. Epilogue: Vahl: “With no name. And that’s who feeds my crews.”
+   - S2, from step 6, “They just are.”. Epilogue: Vahl: “Nobody’s are. All right. Keep it. I would.”
 - **Rewards**
    - Success: 180 cr for each eligible pilot, plus any credits in the effects along the way.
    - Failure: no mission pay, and no other credits.
@@ -13516,7 +14019,7 @@ When the pilot holds every piece of a chapter, the whole chapter can be told onc
 | Chapter | What it is about | Who wants it and what they give |
 |---|---|---|
 | 1 | Ships are vanishing with no distress call and no wreckage. Three people near Babylon 5 have each noticed something, and none of them knows about the others. | **Michael Garibaldi** [2258]: Chief of security on Babylon 5. Gives: 100 cr, Earth standing +1, Michael Garibaldi +<br>**Morden** [2258]: A courteous man in a dark suit at the Babylon 5 bar. Gives: 200 cr, leak: Civilian standing −2 (The three people who told you will be pressed to stop asking, and the docks will hear that it started with you.)<br>**Delenn** [2259]: Speaks for the Minbari on Babylon 5. Gives: Minbari standing +2, Delenn + |
-| 2 | The war gets the blame for every ship that vanishes now. Three people have noticed something the war does not explain, and one of them has news of Wren Addy, a parts pilot missing since 2258. | **John Sheridan** [2259–2260]: Commands Babylon 5. He wants proof that somebody other than the Centauri is taking these ships. Gives: 100 cr, Earth standing +1, Captain John Sheridan +<br>**Commodore Tavio Rell** [2259–2260]: Naval liaison on Centauri Prime. Gives: 220 cr, Centauri standing +1, leak: Narn standing −2 (The Narn will not be warned that somebody else is taking their ships, and they will learn who sold the proof.) |
+| 2 | The war gets the blame for every ship that vanishes now. Three people have noticed something the war does not explain, and one of them has news of Wren Addy, a parts pilot missing since 2258. | **John Sheridan** [2259–2260]: Commands Babylon 5. He wants proof that somebody other than the Centauri is taking these ships. Gives: 100 cr, Earth standing +1, John Sheridan +<br>**Commodore Tavio Rell** [2259–2260]: Naval liaison on Centauri Prime. Gives: 220 cr, Centauri standing +1, leak: Narn standing −2 (The Narn will not be warned that somebody else is taking their ships, and they will learn who sold the proof.) |
 | 3 | Whoever takes the ships leaves the cargo behind. Three people have seen what is kept, and one of them has found a ship that Wren Addy was looking for when she disappeared in 2258. | **Dr. Stephen Franklin** [2260–2262]: Chief doctor on Babylon 5. He is treating telepaths who were found frozen in the hold of a ship. Gives: Civilian standing +2, Dr. Stephen Franklin +<br>**Mova Kur** [2260–2262]: Insurance clerk at Brakir, buying for a client. Gives: 240 cr, leak: Psi Corps attention +3 (The Psi Corps will learn that you know its telepaths are being taken, and it will watch you more closely.) |
 | 4 | Lost ships are coming home with nobody in them. One belongs to Wren Addy. In 2258 she told a polite stranger that she wanted two rival ships gone. They vanished, and then she did. | **Luz Havel** [2261–2262]: Packer at Proxima III. Her sister Inez flew the Penny Plain, one of the two ships Wren Addy wished away. Gives: Civilian standing +2<br>**Vesk Nor** [2261–2262]: Dispatcher for the Drazi tow crews at Krindar. Gives: 200 cr, Drazi standing +1, leak: Civilian standing −2 (The rescue crews at Tau Ceti will hear that there was a log, and that you had it.) |
 | 5 | Freighters are vanishing the way ships did in 2258, and people say the Shadows are back. Three people have each noticed something that doesn’t fit. | **Delenn** [2262; until `ch5.forward` = “who” OR `ch5.forward` = “want”]: Minbari ambassador and wife of the Alliance’s president. Gives: Minbari standing +2, Delenn +<br>**Captain Elizabeth Lochley** [2262]: Commander of Babylon 5. She will warn every crew that docks, tonight, without asking the Alliance first. Gives: Earth standing +2, Captain Elizabeth Lochley +<br>**Keth’Var**: Liaison for the Narn relief fleet. Gives: 220 cr, Narn standing +1, leak: Centauri standing −2 (The proof that the Centauri are being framed will be buried, and Centauri crews will hear that you sold it.) |
@@ -13721,6 +14224,15 @@ What a person says about the pilot’s past. Among the reactions of one person t
    - 3.3 succeeded AND `ch3.patronRoute` = “turned” AND before 2262: “A child on Last Light drew you a picture, and the purser sent it here.”
 - **Keth’Var**
    - `ch2.sanctuaryCruiser` = “stranded” AND before 2261: “Captain Na’Kal waited at that gate for hours with two engines and no escort, and then he went through alone.”
+- **Edda Pell**
+   - `side.kindnessLoop` AND NOT A heater for Procyon ended: “It’s crated. Mind the fittings.”
+   - A heater for Procyon succeeded AND `side.kindness` = “family” AND before 2261: “They sold the drive part.”
+   - Len Tarrow remembers the pilot badly AND before 2261: “We bring our own sandwiches now.”
+   - The pilot solved the case `who-writes` AND before 2261: “It was Pia. I’d never have …”
+   - Holding the Pier succeeded AND `side.pier` = “held” AND before 2262: “My youngest has drawn all the tugs across the pier mouth, with you in the middle.”
+   - Holding the Pier succeeded AND `side.pier` = “petition” AND NOT `side.pierList` AND before 2262: “Our petition’s gone to a second committee.”
+   - Holding the Pier succeeded AND `side.pierList` AND before 2262: “Two fellows with armbands came looking for my gran.”
+   - Holding the Pier failed AND before 2262: “There’s a Nightwatch man on the pier gate now, and he’s learned all our names.”
 - **Colm Ridley**
    - A heater for Procyon succeeded AND `side.kindness` = “family” AND before 2261: “That family you helped has taken rooms on the warm side.”
    - A heater for Procyon succeeded AND `side.kindness` = “kept” AND before 2261: “The old technician’s still got five people sleeping in his workshop, but it’s warm in there, since your heating loop went in.”
@@ -13741,13 +14253,6 @@ What a person says about the pilot’s past. Among the reactions of one person t
    - `canon.narnSurrender` AND the pilot told `burial-cloth` to Dr. Stephen Franklin: “We shut our doors the day after you came.”
    - `canon.narnSurrender` AND the pilot told `burial-cloth` to Bridie Cobb: “The freeport would not let our crew in.”
    - `canon.narnSurrender` AND NOT (the pilot told `burial-cloth` to Dr. Stephen Franklin OR the pilot told `burial-cloth` to Bridie Cobb): “We are twelve, at this end.”
-- **Edda Pell**
-   - Len Tarrow remembers the pilot badly AND before 2261: “We bring our own sandwiches now.”
-   - The pilot solved the case `who-writes` AND before 2261: “It was Pia. I’d never have …”
-   - Holding the Pier succeeded AND `side.pier` = “held” AND before 2262: “My youngest has drawn all the tugs across the pier mouth, with you in the middle.”
-   - Holding the Pier succeeded AND `side.pier` = “petition” AND NOT `side.pierList` AND before 2262: “Our petition’s gone to a second committee.”
-   - Holding the Pier succeeded AND `side.pierList` AND before 2262: “Two fellows with armbands came looking for my gran.”
-   - Holding the Pier failed AND before 2262: “There’s a Nightwatch man on the pier gate now, and he’s learned all our names.”
 - **Irell**
    - 3.3 succeeded AND `ch3.patronRoute` = “formation” AND before 2262: “I heard the battle as a wall of sound, and your engine was one steady note in it.”
    - 3.3 succeeded AND `ch3.patronRoute` = “broke” AND before 2262: “One engine left the line, and I thought, that one is afraid.”

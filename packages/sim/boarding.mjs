@@ -5,6 +5,7 @@ import {lootStat} from './loot-items.mjs';
 import {resolvePilotLoadoutSafe as resolvePilotLoadout} from './flight-content.mjs';
 import {prizeChampions} from './prize-champions.mjs';
 import {combatRecord,commendLocalService,creditRaiderDefeat} from './pilot-record.mjs';
+import {systemNavy} from './npc-engagement.mjs';
 import {enqueueShipBlast,shipBlastProfile} from './ship-blast.mjs';
 import {reportCivilianAssault} from './npc-captains.mjs';
 import {traitPrizeCrew,traitRescueSection,traitSurveyBonus,traitSurveyScan} from './unique-traits.mjs';
@@ -62,6 +63,7 @@ export function boardingBaseChance(target,pilot) {
 }
 
 export function boardingChance(target,pilot) {
+  if(target.unopposed)return 1; // nobody aboard to hold the hatch
   if(target.boardingState==='boarding' && Number.isFinite(target.breachChance))return target.breachChance;
   const chance=boardingOdds(boardingBaseChance(target,pilot),pilot?.account?.training?.ranks??pilot?.training?.ranks).loot;
   return target.scuttleMs===undefined?chance:Math.min(BOARDING_MAX_PERCENT/100,chance+BREACHED_BONUS_POINTS/100);
@@ -214,8 +216,11 @@ export function restorePrizeRunners(authored,stored) {
   return [...restored,...prizes.values()];
 }
 
+// The pilot's own side cannot hurt a guarded friend (named-killer.mjs), and cannot plunder it either, unless an objective wants it taken.
+// A mission ship with `noBoarding` is a plain wreck once it is stopped: it never offers its hatch.
+const closedToBoarders=ship=>!!ship.noBoarding || !!ship.friendGuard && !ship.takeAlive;
 export function boardingTargets(world) {
-  return [...world.targets,...world.traffic,...(world.ambientTraffic ?? [])].filter(ship=>ship.boardable && !ship.account);
+  return [...world.targets,...world.traffic,...(world.ambientTraffic ?? [])].filter(ship=>ship.boardable && !ship.account && !closedToBoarders(ship));
 }
 
 // True when only NPCs damaged this ship: it has a damage record (hit-credit.mjs) and no pilot in it. Story ships (missionEntity), prize runners,
@@ -365,15 +370,16 @@ export function advanceBoarding(world,commit,now=worldClockMs(world),context) {
     let blast;
     try {
       const random=world.randomPrize ?? simRandom(world);
-      const success=random()<boardingChance(target,pilot);
+      const welcome=rescueAboard(world,target),success=welcome||random()<boardingChance(target,pilot);
       target.boardingAttempts=(target.boardingAttempts ?? 0)+1; // mission-spawned ships start without the counter
       releaseChannel(target);
-      reportCivilianAssault(world,target,pilot);
-      if (success) {
+      if(!welcome)reportCivilianAssault(world,target,pilot);
+      if(welcome)bringAcross(target,pilot);
+      else if (success) {
         plunder(world,target,wing,sapperSalvage(pilot,target));
         delete target.scuttleMs;delete target.scuttleBy; // the team holds the ship: the charges are safed (after plunder, which counts the loss)
         traitPrizeCrew(world,target,pilot); // unique-traits hook (G'Kar's Last Watch)
-        const standingGain=creditRaiderDefeat(world,pilot.account,target); // a raider disabled and taken: the navy that owns this space notices
+        const standingGain=target.missionEntity&&target.faction===systemNavy(world)?'':creditRaiderDefeat(world,pilot.account,target); // a raider disabled and taken: the navy that owns this space notices
         if(standingGain)pilot.account.receipt=(pilot.account.receipt ?? '')+standingGain;
         if(target.frontierRole==='smuggler' || target.legalRole==='smuggler'){
           const citation=commendLocalService(pilot.account,world.systemId,'Smuggler seized');
@@ -527,20 +533,33 @@ function plunder(world,target,wing,sappers) {
   }
 }
 
+// A ship whose people asked to be fetched (the running step's board objective says `rescue`): they open the hatch themselves, so the team always
+// gets in, nothing is taken and nobody reports an attack.
+export function rescueAboard(world,ship){
+  if(!ship.missionEntity||ship.missionHostile)return false;
+  const run=worldRegions.get(world)?.missionGraph?.runs.find(entry=>entry.id===ship.missionRun&&entry.stage==='active');
+  const item=run?.definitionSnapshot?.nodes?.[run.node]?.objective;
+  return item?.type==='board'&&item.rescue===true&&item.group===ship.missionGroup;
+}
+function bringAcross(target,pilot){
+  Object.assign(target,{plundered:true,rescued:true,boardingState:'plundered',boardingRetryAt:0,creditStock:0,cargoStock:0,stock:0});
+  pilot.account.lawNotice=pilot.account.receipt=goodNews('Your team is back from '+target.name+'.');
+}
+
 export function boardingFields(ship,now,world){
-  if(!ship.boardable)return {};
+  if(!ship.boardable||closedToBoarders(ship))return {};
   now??=worldClockMs(world);
   const {boardable,boardingState,boardingPilotId,hatchBearings,prizeManifest,prizeDestination,breachChance}=ship;
   const recovery=world&&recoveryContext(worldRegions.get(world),world,ship);
-  return {boardable,...(recovery&&!recovery.pending&&{cooperativeRecovery:true}),salvageRole:salvageRole(ship),salvageFaction:ship.fleetFaction??ship.faction,disabled:ship.disabled,boardingState,boardingPilotId,boardingAttempts:ship.boardingAttempts ?? 0,hatchBearings,prizeManifest,prizeDestination,breachChance,lootManifest:ship.lootManifest,
+  return {boardable,...(recovery&&!recovery.pending&&{cooperativeRecovery:true}),...(world&&rescueAboard(world,ship)&&{rescueAboard:true}),...(ship.rescued&&{rescued:true}),salvageRole:salvageRole(ship),salvageFaction:ship.fleetFaction??ship.faction,disabled:ship.disabled,boardingState,boardingPilotId,boardingAttempts:ship.boardingAttempts ?? 0,hatchBearings,prizeManifest,prizeDestination,breachChance,lootManifest:ship.lootManifest,
     ...(ship.boardingMode==='hijack' && {boardingMode:'hijack'}),
     ...breachFields(ship,now),boardingRemainingMs:Math.min(5500,Math.max(0,(ship.boardingEndsAt || 0)-now))};
 }
 
-// What the card needs about failure: the pause, the story exemption and the countdown (whole seconds, so it changes once a second).
+// What the card needs about failure: the pause, the story exemptions and the countdown (whole seconds, so it changes once a second).
 function breachFields(ship,now){
   return {boardingRetryMs:Math.min(BOARDING_REPEL_MS,Math.max(0,(ship.boardingRetryAt || 0)-now)),
-    ...(ship.boardingRetry===true&&{boardingRetry:true}),
+    ...(ship.boardingRetry===true&&{boardingRetry:true}),...(ship.unopposed&&{unopposed:true}),
     ...(Number.isFinite(ship.scuttleMs)&&{scuttleMs:Math.ceil(ship.scuttleMs/1000)*1000})};
 }
 

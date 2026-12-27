@@ -1,6 +1,6 @@
 # 4.5 · Endgame
 
-Built in `content/missions/chapter4.mjs` (version 26, 2026-12-25) from the design card in `docs/plans/chapters/ch4-civil-war.md`. The card below is the design. The **Build notes** say where the build differs and why.
+Built in `content/missions/chapter4.mjs` (version 29, 2026-12-25) from the design card in `docs/plans/chapters/ch4-civil-war.md`. The card below is the design. The **Build notes** say where the build differs and why.
 
 ## Build notes
 

@@ -1,6 +1,6 @@
 import {standingShortLabel} from '../../packages/sim/mission-standing-effects.mjs';
 // The facts of an answer: credits, the pull marker, the standing it moves, the one person who will remember it, and for an answer about a
-// telepath the Psi Corps attention and the hidden road's trust. Each is an element or null, so the hail, the departure catch, the offer
+// telepath the Psi Corps attention and the trust of the people who hide telepaths. Each is an element or null, so the hail, the departure catch, the offer
 // card and the docked scene lay out the same facts their own way.
 const fact=(text,className)=>{
   const node=document.createElement('span');
@@ -39,8 +39,8 @@ export function choiceFactParts(action){
   }
   if(action.road){
     const up=action.road>0;
-    road=fact('The hidden road: trust '+(up?'+':'−')+Math.abs(action.road),'road '+(up?'gain':'loss'));
-    road.title='The hidden road: people who hide telepaths from the Psi Corps.';
+    road=fact('People who hide telepaths: trust '+(up?'+':'−')+Math.abs(action.road),'road '+(up?'gain':'loss'));
+    road.title='Your standing with the hidden road, which hides telepaths from the Psi Corps.';
   }
   // A permit that pays credits instead to a pilot who already holds it (effect `permit` with orCredits).
   let permit=null;

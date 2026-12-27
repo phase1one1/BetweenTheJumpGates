@@ -67,7 +67,7 @@ export function resultSections(result,{pullHints={},items,pendingLoot}={}){
   if(goals.length)sections.push({id:'optional',title:'Side goals',rows:goals.map(({label,done})=>({text:label,mark:done?'✓':'–',note:done?'Done':'Not done',tone:done?'gain':'plain'}))});
   const local=result.effects?.filter(text=>!text.startsWith('Standing · ')&&!storedGoal.test(text));
   if(local?.length)sections.push({id:'effects',title:'Local effect',rows:local.map(text=>({text,tone:win?'gain':'loss'}))});
-  if(result.pull)sections.push({id:'pull',title:'Pull',rows:['order','ambition'].filter(side=>result.pull[side]>0).map(side=>({glyph:pullGlyph[side],text:pullName[side],delta:'+'+result.pull[side],hint:pullHints[side]||(side==='order'?'Who are you?':'What do you want?'),tone:'pull-'+side}))});
+  if(result.pull)sections.push({id:'pull',title:!win&&result.pull.order>0&&result.pull.ambition>0?'Pull · after a failure, one for each side':'Pull',rows:['order','ambition'].filter(side=>result.pull[side]>0).map(side=>({glyph:pullGlyph[side],text:pullName[side],delta:'+'+result.pull[side],hint:pullHints[side]||(side==='order'?'Who are you?':'What do you want?'),tone:'pull-'+side}))});
   const relationships=Array.isArray(result.relationships)?result.relationships.filter(row=>row?.name&&row.text):[];
   if(relationships.length)sections.push({id:'relationships',title:'Contact relationships',rows:relationships.map(row=>({text:row.name,note:row.text}))});
   const memories=result.remembers?.filter(row=>!relationships.some(change=>change.contactId===row.contactId||change.name===row.name));
@@ -170,11 +170,34 @@ function drawLevel(box,progress){
   if(progress.points)add(box,'small',progress.points+' skill point'+(progress.points===1?'':'s')+' waiting · Pilot → Skills','mission-result-note');
 }
 
+// "How was it?": optional, one row above Continue. A press sends the whole answer again, so the last one sent is what counts.
+// Pressing the chosen difficulty again takes it back. A click never takes the focus from Continue.
+export const FELT_DIFFICULTY=[['easy','Too easy'],['right','About right'],['hard','Too hard']];
+export const FELT_FLAGS=[['dull','Dull'],['confusing','Confusing']];
+function drawFelt(host,runId,send){
+  const row=add(host,'div',undefined,'mission-result-felt');row.setAttribute('role','group');row.setAttribute('aria-label','How was it? Optional');
+  add(row,'span','How was it?');
+  const answer={difficulty:null,dull:false,confusing:false},buttons=[];
+  const press=change=>{
+    Object.assign(answer,change);
+    for(const [node,on] of buttons)node.setAttribute('aria-pressed',String(on()));
+    send({runId,...answer});
+  };
+  const button=(text,on,change,className)=>{
+    const node=add(row,'button',text,className);node.type='button';node.setAttribute('aria-pressed','false');
+    node.onmousedown=event=>event.preventDefault();node.onclick=()=>press(change());
+    buttons.push([node,on]);
+  };
+  for(const [id,text] of FELT_DIFFICULTY)button(text,()=>answer.difficulty===id,()=>({difficulty:answer.difficulty===id?null:id}));
+  FELT_FLAGS.forEach(([id,text],index)=>button(text,()=>answer[id],()=>({[id]:!answer[id]}),index?undefined:'mission-result-felt-apart'));
+}
+
 // Builds the summary into `root`. compact: the Journal history entry (every section in one list, choices folded away).
 // banner(host,file,{wide}): draws the outcome plate (mission-art-banner.js); results without art, and the compact history entry, get none.
 // prize(host,item): opens a drawn prize or a chapter's unique in place of its row (mission-prize-reveal.js). Without it the row names the item.
+// felt(answer): sends the "How was it?" answer; without it (the host keeps no play log) there is no row.
 // training: the pilot's training record, for the level line. leads: the Journal's leads, for the next step (setResultNext keeps it current).
-export function renderMissionResult(root,result,{compact=false,pullHints={},items,pendingLoot,onContinue,banner,prize,training,leads}={}){
+export function renderMissionResult(root,result,{compact=false,pullHints={},items,pendingLoot,onContinue,banner,prize,training,leads,felt}={}){
   const {sections}=resultSections(result,{pullHints,items,pendingLoot});
   const card=add(root,'article',undefined,'mission-result-card'+(compact?' compact':' full'));
   card.dataset.outcome=result.outcome;card.dataset.runId=result.runId;
@@ -227,6 +250,7 @@ export function renderMissionResult(root,result,{compact=false,pullHints={},item
   for(const id of detailOrder){const section=byId.get(id);if(section)drawSection(details,section,{compact,prize});}
   if(onContinue){
     const footer=add(card,'div',undefined,'mission-result-footer');
+    if(felt&&!result.compact)drawFelt(footer,result.runId,felt);
     add(footer,'p',resultNextStep(leads),'mission-result-next');
     const done=add(footer,'button',undefined,'mission-result-continue');done.type='button';done.onclick=onContinue;
     add(done,'span','Continue');add(done,'kbd','Enter').setAttribute('aria-hidden','true');

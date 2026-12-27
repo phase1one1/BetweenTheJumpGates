@@ -14,10 +14,10 @@ Built 2026-12-25, version 4, from `docs/plans/scripts/ch5-cheap-seats.md` (accep
 | Node | Flying | What it decides |
 |---|---|---|
 | `berth` | — | Two maintenance men, a lunch pail and an open handset stay on your ramp |
-| `scouts` | Leave the two that shoot; stop the third, which reads the hull | Whether it is still in front of the guns when Mack has mended them. Lost at about 127 s |
+| `scouts` | Leave the two that shoot; stop the third, which is beside the hull and reads it | Whether it is still in front of the guns when Mack has mended them. Lost at about 127 s |
 | `rearm`, `lull` | Dock; eleven hours | — |
 | `hull` | Shoot or scrape four boarding craft off the nose, the tail, the docking arm and the underside. The second and third land at opposite ends almost together | Which end you go to first, and which holes get cut: 35 s on the hull puts 20 soldiers inside, and 80 inside loses the step |
-| `wreck` | Keep hitting a warship that is coming down on thirty lit windows. The checklist counts the windows out of her path | Where it lands. Three stages push it to Red One. The mission goes on either way |
+| `wreck` | Keep hitting a warship that is coming down on thirty lit windows. The checklist counts the windows out of her path | Where it lands. Three stages push it to Red One. Each swing, and the windows going dark, is shown from the side for 3 to 4 s. The mission goes on either way |
 | `runners` | A scout and a boarding craft run for the gate | The order. The slow one can wait |
 | `adrift` | The fork, by radio | Destroy the last craft, or board it |
 | `burn`, or `board` → `clear` or `outOfTime` | About 10 s, or five minutes at most | — |

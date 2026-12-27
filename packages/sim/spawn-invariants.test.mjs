@@ -24,6 +24,7 @@ import {spawnSite} from './hyperspace-site-ships.mjs';
 import {placeAtSlot} from './gate-test-support.mjs';
 import {fleetFits,commissionNpcRoutes,member,convoyUnderFire} from './faction-fleet.mjs';
 import {shipBoxes} from './ship-boxes.mjs';
+import {earthWreckIds} from './earth-wreck.mjs';
 import {hullBound} from './compound-sweep.mjs';
 import {planetKillerEmitters,planetKillerFingers,planetKillerSpines} from './shadow-planet-killer.mjs';
 import {shipSales} from './flight-content.mjs';
@@ -153,6 +154,26 @@ test('Vorlon set-piece hulls spawned by a mission, invulnerable and ordinary (vo
   assertValid(ships,'Vorlon mission spawns');
   assert.deepEqual(ships.filter(s=>s.missionGroup==='canon').map(s=>[s.hullId,s.invulnerable,s.boardable]),hulls.map(id=>[id,true,false]));
   assert.ok(ships.filter(s=>s.missionGroup==='wing').every(s=>!s.invulnerable&&s.hull>0));
+});
+
+test('torn Earth hull sections spawn as valid scenery, and a pilot who flies into one is stopped by it (earth-wreck.mjs)',()=>{
+  const region=createRegion(),world=region.get('epsilon'),run={id:'run-wreck',groups:{},receipts:[],members:[]};
+  const place=i=>[6000+i*400,3000,6000];
+  earthWreckIds.forEach((hullId,i)=>applyMissionEffect(region,{flags:{},year:2259},run,{type:'spawn',group:hullId,systemId:'epsilon',position:place(i),
+    ships:[{hullId,name:'Wreckage',role:'set-piece',invulnerable:true,silent:true}],hostile:false,hold:true,chance:1},hullId));
+  const pieces=earthWreckIds.map(hullId=>world.traffic.find(ship=>ship.hullId===hullId));
+  assertValid(pieces,'torn hull sections');
+  addPilot(world,'pilot','Pilot');const pilot=world.pilots.get('pilot');
+  for(const piece of pieces){
+    const boxes=shipBoxes(piece),top=Math.max(...boxes.map(b=>b.y+b.hy)),long=Math.max(...['x','z'].map(k=>Math.max(...boxes.map(b=>b[k]+b['h'+k]))-Math.min(...boxes.map(b=>b[k]-b['h'+k]))));
+    assert.ok(long>=40&&long<=70,piece.hullId+' is '+long.toFixed(0)+' m long');
+    // Down onto the thickest box.
+    const main=boxes.reduce((a,b)=>b.hx*b.hy*b.hz>a.hx*a.hy*a.hz?b:a),health=piece.hull;
+    Object.assign(pilot,{docked:false,portId:null,x:piece.x+main.x,y:piece.y+top+30,z:piece.z+main.z,yaw:0,pitch:-Math.PI/2,roll:0,vx:0,vy:-60,vz:0,speed:60,lastCollision:undefined});
+    for(let i=0;i<30;i++)tickRegion(region,1/30);
+    assert.equal(pilot.lastCollision?.name,'Wreckage',piece.hullId+' has a solid hull');
+    assert.ok(pilot.y>piece.y+main.y,piece.hullId+' was not flown through');assert.equal(piece.hull,health);
+  }
 });
 
 // A shrouded hostile (mission-shroud.mjs, chapter 5): a mortal ship that is masked until a designation unmasks it; never boardable, never invulnerable.

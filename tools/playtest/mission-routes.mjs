@@ -11,7 +11,7 @@ export function edgesOf(definition,name){
   const node=definition.nodes[name];if(!node)return [];
   const branch=row=>({to:row.next,when:row.when??(row.cause?{cause:row.cause}:undefined)});
   return [...(node.choices??[]).map(choice=>({to:choice.next,label:choice.label,id:choice.id,when:choice.when})),...(node.onSuccess?[{to:node.onSuccess}]:[]),...(node.branches??[]).map(branch),
-    ...(node.failureBranches??[]).map(branch),...(node.onFailure?[{to:node.onFailure}]:[])];
+    ...(node.onDisabled?[{to:node.onDisabled}]:[]),...(node.failureBranches??[]).map(branch),...(node.onFailure?[{to:node.onFailure}]:[])];
 }
 /** The condition in words, for the evidence page. */
 export function say(test){

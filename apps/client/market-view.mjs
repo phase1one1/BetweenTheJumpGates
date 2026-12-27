@@ -135,8 +135,12 @@ export function reserveFor(pilot,chosen){
   return crewReserve(pilot,chosen?chosen.hops:1);
 }
 
-// The load table. Quantities come from what the player typed, else from the plan.
-export function loadRows({pilot,rows,chosen,typed}){
+// The goods the pilot's running missions still ask for (supply objectives), whatever they fetch at the next port.
+export const neededGoods=system=>new Set([system?.active,...(system?.activeRuns??[])].filter(run=>run&&run.joined!==false).flatMap(run=>run.objectives??[])
+  .filter(item=>item.commodityId&&item.status==='active').map(item=>item.commodityId));
+
+// The load table. Quantities come from what the player typed, else from the plan. `needed` goods stand apart, first.
+export function loadRows({pilot,rows,chosen,typed,needed=new Set()}){
   // With no known destination this is a plain list to buy from.
   const planned=new Map((chosen?.plan.out.items??[]).map(i=>[i.commodityId,i.quantity]));
   const dest=chosen?destinationWithCargo(pilot,rows,chosen.record.market).rows:[];
@@ -151,9 +155,10 @@ export function loadRows({pilot,rows,chosen,typed}){
     const revenue=sells&&quantity>0?commodityTotal(sells,'sell',quantity):null;
     return {row,there:sells,buyOne,sellOne,unitGain,quantity,cost,profit:cost!==null&&revenue!==null?revenue-cost:null,pays:unitGain!==null&&unitGain>0};
   });
-  if(!chosen)return {pays:out,loses:[]};
-  out.sort((a,b)=>(b.unitGain??-1e9)-(a.unitGain??-1e9));
-  return {pays:out.filter(r=>r.pays),loses:out.filter(r=>!r.pays)};
+  const wanted=out.filter(r=>needed.has(r.row.id)),rest=out.filter(r=>!needed.has(r.row.id));
+  if(!chosen)return {needed:wanted,pays:rest,loses:[]};
+  rest.sort((a,b)=>(b.unitGain??-1e9)-(a.unitGain??-1e9));
+  return {needed:wanted,pays:rest.filter(r=>r.pays),loses:rest.filter(r=>!r.pays)};
 }
 
 // The "Sells there" cell. No bid for even one unit means the port's stock of the good is full.

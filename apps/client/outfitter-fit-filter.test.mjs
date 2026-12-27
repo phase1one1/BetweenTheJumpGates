@@ -67,7 +67,7 @@ test('with the owner\u2019s retrofit setup the Dealer lists every drive for the 
   assert.equal(retro.installed.find(entry=>entry.mountId==='drive').id,'meridianFactoryDrive','the drive slot starts with the factory drive');
   const stock=dealerOutfits(owner,testHangar({}).hangar,'gorash');
   const drives=stock.filter(entry=>compatibleWithOutfitterSlot(retro,owner,entry,'drive'));
-  assert.equal(drives.length,11,'courier, house and phase drives with their grades');
+  assert.equal(drives.length,14,'courier, house and phase drives with their grades, the elite uniques too in test mode');
   for(const family of ['courierDrive','houseDrive','phaseDrive'])assert.ok(drives.some(entry=>entry.id===family),family);
   assert.ok(drives.every(entry=>entry.category==='drive'));
   assert.ok(!drives.some(entry=>entry.id==='meridianFactoryDrive'),'the installed part is not offered again');

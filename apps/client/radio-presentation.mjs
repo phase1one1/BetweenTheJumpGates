@@ -15,6 +15,7 @@ const channels={
   outlaw:['Open frequency','#f0ad75',[330,294],'M6 6 26 26M6 26 26 6M4 16H10M22 16H28'],
   civilian:['Civilian channel','#a0e3d6',[587,740],'M4 13 16 6 28 13 16 20ZM4 19 16 26 28 19'],
   control:['Traffic Control','#99dfed',[660,880],'M16 25V16M11 21H21M10 6Q3 13 10 20M22 6Q29 13 22 20M14 12H18V16H14Z'],
+  aboard:['In your hold','#9de8dd',[600,800],'M5 9H27V25H5ZM5 15H27M16 9V25'],
   open:['Open channel','#9de8dd',[600,800],'M4 16H8L11 9 15 23 19 5 23 19 25 16H28'],
 };
 const svg=(size,body)=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(
@@ -59,7 +60,9 @@ function flightController(speaker,location){
 
 let preference='full',driver;
 export const radioPreference=()=>preference;
-const factionKey=(hail,controller)=>controller?'control':Object.hasOwn(channels,hail.faction)?hail.faction:'open';
+// "Isa, aboard" is a passenger in the pilot's own hold: nobody calls her over a channel.
+const isAboard=hail=>typeof hail.speaker==='string'&&/, aboard$/.test(hail.speaker.trim());
+const factionKey=(hail,controller)=>controller?'control':isAboard(hail)?'aboard':Object.hasOwn(channels,hail.faction)?hail.faction:'open';
 
 export function radioIdentity(hail,options=driver){
   const speaker=typeof hail.speaker==='string'?hail.speaker.trim():'';

@@ -5,27 +5,30 @@ import {gateStop,landmarkPoint} from '../../packages/sim/mission-routes.mjs';
 const flag=(key,value)=>({type:'flag',key,value});
 const remember=mark=>({type:'contact',contactId:'canon_elric',remember:mark});
 const here={systemId:'epsilon',portId:'station'};
-const hunter='Hired hunter, open band',elric='Elric, technomage',ivanova='Commander Susan Ivanova, Babylon 5 C&C',recorded='Elric, recorded';
+const hunter='Hired hunter, open band',spare='Waiting hunter, open band',elric='Elric, technomage',ivanova='Commander Susan Ivanova, Babylon 5 C&C',recorded='Elric, recorded';
 const say=(speaker,text)=>({speaker,text,systemId:'epsilon'});
-// Out past the station, seven kilometres from the gate. Beyond it lies Epsilon III, and a ship behind the planet cannot see the gate at all.
-export const baitPoint=[-3500,150,-1500],huntersPoint=[-5600,250,-2700];
+// Out past the station, seven kilometres from the gate. Beyond it lies Epsilon III, and a ship behind the planet cannot see the gate at all: `behindPoint`
+// is 7.4 km further on, 740 m above the far side and 1.6 km inside the planet’s shadow as the gate sees it. The straight way there clears the surface.
+export const baitPoint=[-3500,150,-1500],huntersPoint=[-5600,250,-2700],behindPoint=[-6450,-1840,5000];
 // Two more were waiting their turn, closer in: whatever the captain has shot down, somebody turns for the gate when the trick ends.
 export const reservePoint=landmarkPoint('epsilon','gate',{across:-3600,up:260,along:-2900});
-// Beside the lane, close to the gate: every ship that leaves passes the pilot who waits here.
-export const watchPoint=landmarkPoint('epsilon','gate',{across:-430,up:110,along:-650});
+// Short of the ships that wait, on the side the pilot comes from after the chase: they and the gate behind them are ahead of him, also when he overshoots.
+export const watchPoint=landmarkPoint('epsilon','gate',{across:-1000,up:110,along:-1800});
 export const queuePoint=landmarkPoint('epsilon','gate',{across:-520,up:60,along:-1500});
 const queue=(across,up,along)=>landmarkPoint('epsilon','gate',{across,up,along});
 const throughGate={destination:gateStop('epsilon'),independent:true,gateDeparture:true};
-const waiting=(group,position,ships)=>({type:'spawn',group,systemId:'epsilon',position,ships,hold:true,route:{...throughGate},formation:'loose',hostile:false});
+const waiting=(group,position,ships)=>({type:'spawn',group,systemId:'epsilon',position,ships,faces:landmarkPoint('epsilon','gate'),hold:true,route:{...throughGate},formation:'loose',hostile:false});
 const mageShip={hullId:'technomage',name:'Mage ship',role:'passenger-ferry',faction:'civilian',friendGuard:true};
 // The last two are the ones the hunters can reach. They can be hurt, never lost: every mage leaves, as in the episode.
 const lastShip={...mageShip,toughness:2.5,scriptedHullFloor:.15,canDisable:false};
+// Elric is gone by the time a lost trick is talked about: his answer is a message.
+const elricMessage={name:'Elric',role:'Technomage',channel:'message'};
 // Three ships leave while the pilot is the bait, the last two when it is over. Every one that goes is counted, whichever step it goes in.
 const bait=['first-mages','second-mages','third-mages'],every=[...bait,'last-mages'];
 const COUNT={id:'mages',label:'Mage ships through the gate',total:every.length+1,departures:{groups:every,each:1}},through=atLeast=>({counter:{id:COUNT.id,atLeast}});
 
 export const geometryOfShadows={
-  id:'ch2-geometry',version:29,kind:'campaign',chapter:2,
+  id:'ch2-geometry',version:31,kind:'campaign',chapter:2,
   canon:{event:'Elric and the technomages leave Babylon 5 through the jumpgate to hide from the coming storm, the week Ivanova is promoted to Commander',episode:'The Geometry of Shadows',year:2259},
   title:'2.1 · The Geometry of Shadows',
   contact:{name:'Elric',role:'Technomage',...here},
@@ -54,8 +57,9 @@ export const geometryOfShadows={
       title:'Let them see you',instruction:'Undock and fly to the marker past the station, away from the jumpgate.',disguise:'Mage transport',
       text:'Undock and fly to the marker, out past the station and away from the jumpgate. Your ship’s own display now says MAGE TRANSPORT, and so does everybody else’s. The real mages are waiting at the gate behind you.',
       alert:'Fly to the marker, away from the jumpgate. The hunters believe you are the mages’ transport, and they will come to you.',
-      hails:[{id:'isn',speaker:'ISN, station news',text:'Earthforce has posted Babylon 5’s first commander, Jeffrey Sinclair, to Minbar as Earth’s ambassador. Captain John Sheridan now runs the station. Susan Ivanova, his second, is promoted to Commander.',systemId:'epsilon',trigger:{kind:'presence'}}],
-      events:[{id:'ivanova',after:9,trigger:{kind:'elapsed',since:'flight'},effects:[],hail:say(ivanova,'Civilian, my board says you’re a transport full of wizards. My eyes disagree. I have Drazi rioting over coloured sashes today, so I’m going to believe the board.')}],
+      // The news goes to the log and not on the radio: it is not about this job, and Ivanova is.
+      events:[{id:'isn',after:0,trigger:{kind:'elapsed',since:'flight'},effects:[],hail:{speaker:'ISN, station news',text:'Earthforce has posted Babylon 5’s first commander, Jeffrey Sinclair, to Minbar as Earth’s ambassador. Captain John Sheridan now runs the station. Susan Ivanova, his second, is promoted to Commander.',systemId:'epsilon',logOnly:true}},
+        {id:'ivanova',after:2,trigger:{kind:'elapsed',since:'flight'},effects:[],hail:say(ivanova,'Civilian, my board says you’re a transport full of wizards. My eyes disagree. I have Drazi rioting over coloured sashes today, so I’m going to believe the board.')}],
       enter:[
         waiting('first-mages',queue(-260,40,-1150),[mageShip]),
         waiting('second-mages',queue(-700,150,-1300),[mageShip]),
@@ -66,26 +70,31 @@ export const geometryOfShadows={
       onSuccess:'bait'
     },
     bait:{
-      title:'Stay where they can see you',instruction:'Keep the hunters after you while the mages leave: stay within 3 km and keep moving.',disguise:'Mage transport',enterOnArrival:'epsilon',
-      text:'Keep the hunters on you while the mages leave. There is one rule: stay where they can see you. If you get three kilometres ahead of them, or sit still, they lose interest and turn for the gate. Go back and they follow you again. Run, fight, or do both. If you beat them all, there is nobody left to hold. Epsilon III is ahead of you, and nobody behind it can see the gate.',
-      alert:'Stay within 3 km of the hunters and keep moving. Run, fight, or both. If they lose sight of you they turn for the gate and the real mages.',
+      title:'Stay where they can see you',instruction:'Lead the hunters behind Epsilon III. Stay within 3 km of them and keep moving.',disguise:'Mage transport',enterOnArrival:'epsilon',
+      text:'Lead the hunters behind the planet, Epsilon III. From there nobody can see the gate, and while you hold them there the mages leave, one ship after another. There is one rule: stay where the hunters can see you. If you get three kilometres ahead of them, or sit still, they lose interest and turn for the gate. Go back and they follow you again. Run, fight, or do both. If you beat them all, there is nobody left to hold.',
+      alert:'Lead the hunters behind Epsilon III. A mage ship leaves each time the planet hides the gate from them. Stay within 3 km of them and keep moving, or they turn for the gate.',
       enter:[
         {type:'spawn',group:'trackers',systemId:'epsilon',position:huntersPoint,ships:[{hullId:'salt-jackal',name:'Hired hunter',role:'attacker',count:3,tier:'green'}],hostile:true,awake:true,formation:'loose'}
       ],
-      lure:{groups:['trackers'],prize:'last-mages',range:3000,patience:5,still:10,replace:{after:7,max:3}},
+      lure:{groups:['trackers'],prize:'last-mages',range:3000,patience:5,still:10,replace:{after:7,max:3},hideGate:true},
       counter:COUNT,
       hails:[{id:'told',speaker:elric,text:'They have seen you, Captain. I am sending my ships the course to the place where we are going. Yours carries our name, so it will receive the course too. Pay it no attention.',systemId:'epsilon',trigger:{kind:'presence'}}],
       events:[
-        // One ship at a time, and never while a hunter is looking at the gate.
-        ...bait.map((group,i)=>({id:group+'-go',after:i?24:6,trigger:{kind:'elapsed'},...(i&&{following:bait[i-1]+'-go'}),when:{lured:true},effects:[{type:'release',groups:[group]}]})),
+        // One ship at a time, and only while the planet hides the gate from every hunter.
+        ...bait.map((group,i)=>({id:group+'-go',after:i?14:6,trigger:{kind:'elapsed'},...(i&&{following:bait[i-1]+'-go'}),when:{gateHidden:true},effects:[{type:'release',groups:[group]}]})),
         {id:'orders',after:13,trigger:{kind:'elapsed'},effects:[],hail:say(hunter,'That’s the transport. The man wants to know where it goes, not what it looks like in pieces. Stay on it. Hurt it if it gets clever.')},
+        {id:'hidden',after:0,following:bait[0]+'-go',trigger:{kind:'elapsed'},effects:[],hail:say(elric,'Now, Captain. The planet stands between them and the gate, and the first of my ships is leaving. Hold their eyes here, and the others will follow it.')},
+        {id:'seen',after:3,following:bait[0]+'-go',trigger:{kind:'elapsed'},when:{all:[{lured:true},{not:{groupDown:'trackers'}},{not:{gateHidden:true}},{not:through(bait.length)}]},effects:[],hail:say(elric,'They can see the gate again, Captain, and no ship of mine will leave while they look. Draw them back behind the planet.')},
+        // The spares have to come from somewhere: said once, when the first of them arrives.
+        {id:'one-down',after:0,trigger:{kind:'down',group:'trackers',losses:1},effects:[]},
+        {id:'spares',after:7,following:'one-down',trigger:{kind:'elapsed'},when:{not:{groupDown:'trackers'}},effects:[],hail:say(hunter,'One of ours is down. Next one in. The man paid for spares.')},
         {id:'board',after:0,trigger:{kind:'elapsed'},when:through(2),effects:[],hail:say(ivanova,'The gate has just opened again, for another ship my board swears isn’t there. I’m Russian, Civilian. We don’t ask a ghost for its flight plan. Carry on.')},
         {id:'doubt',after:25,trigger:{kind:'elapsed'},when:{all:[{lured:true},{not:{groupDown:'trackers'}}]},effects:[],hail:say(hunter,'You ever see a transport fly like that? Twenty old men in robes, and it turns like a fighter.')},
-        {id:'nearly',after:17,trigger:{kind:'elapsed'},following:'second-mages-go',effects:[],hail:say(elric,'The last of us are at the gate. This is where a trick is hardest to hold, Captain: at the end, when the hands want to hurry.')},
+        {id:'nearly',after:9,trigger:{kind:'elapsed'},following:'second-mages-go',effects:[],hail:say(elric,'The last of us are at the gate. This is where a trick is hardest to hold, Captain: at the end, when the hands want to hurry.')},
         {id:'bored',after:6,trigger:{kind:'elapsed'},when:{not:{lured:true}},effects:[],hail:{...say(hunter,'I’ve lost the transport. Forget it. There are ships waiting at that gate, and I want to know whose.'),urgent:true}},
         {id:'burned',after:0,trigger:{kind:'hull',group:'last-mages',fraction:.6},effects:[]}
       ],
-      objective:{type:'wait',seconds:10,until:{any:[through(bait.length),{lureSpent:true}]}},
+      objective:{type:'wait',seconds:0,noHold:true,systemId:'epsilon',position:behindPoint,radius:1200,place:'Behind Epsilon III',until:{any:[through(bait.length),{lureSpent:true}]}},
       failWhen:{eventFired:'burned'},onSuccess:'chase',onFailure:'lost'
     },
     chase:{
@@ -103,12 +112,13 @@ export const geometryOfShadows={
         {type:'spawn',group:'late-trackers',systemId:'epsilon',position:reservePoint,ships:[{hullId:'salt-jackal',name:'Waiting hunter',role:'attacker',count:2,tier:'green'}],hostile:true,awake:true,attackGroup:'last-mages',escortGraceSeconds:15,escortWaitSeconds:120,formation:'loose'}],
       counter:COUNT,
       hails:[
-        {id:'all-down',slot:'turn',when:{groupDown:'trackers'},speaker:hunter,text:'That’s not a transport. That’s one ship, and it’s just had everybody we sent. Leave it. The gate, both of us, while we still can!',systemId:'epsilon',trigger:{kind:'presence'}},
+        {id:'all-down',slot:'turn',when:{groupDown:'trackers'},speaker:spare,text:'That’s not a transport. That’s one ship, and it’s just had everybody we sent. Leave it. The gate, both of us, while we still can!',systemId:'epsilon',trigger:{kind:'presence'}},
         {id:'one-ship',slot:'turn',speaker:hunter,text:'That’s not a transport. That’s one ship. It was always one ship. Turn around. Everybody, the gate. Turn around!',systemId:'epsilon',trigger:{kind:'presence'}}],
       events:[
         {id:'unhurt',after:0,trigger:{kind:'elapsed'},effects:[flag('ch2.lastMages','whole')]},// again after a retry
-        {id:'two-left',after:8,trigger:{kind:'elapsed'},when:through(bait.length),effects:[],hail:say(elric,'Every illusion ends, Captain. This one lasted long enough for three of our ships. Two are still at the gate, and I am in one of them.')},
-        {id:'two-more',after:16,trigger:{kind:'elapsed'},when:{not:{groupDown:'late-trackers'}},effects:[],hail:say(ivanova,'Civilian, two more hunters were sitting near the gate with their engines cold. They have just lit them, and they are going for the last two mage ships.')},
+        {id:'two-left',after:21,trigger:{kind:'elapsed'},when:through(bait.length),effects:[],hail:say(elric,'Every illusion ends, Captain. This one lasted long enough for three of our ships. Two are still at the gate, and I am in one of them.')},
+        // The hunters' own call (9 s) is heard out first.
+        {id:'two-more',after:11,trigger:{kind:'elapsed'},when:{not:{groupDown:'late-trackers'}},effects:[],hail:say(ivanova,'Civilian, two more hunters were sitting near the gate with their engines cold. They have just lit them, and they are going for the last two mage ships.')},
         {id:'hurt',after:0,trigger:{kind:'hull',group:'last-mages',fraction:.6},effects:[flag('ch2.lastMages','hurt')],hail:{...say(ivanova,'Civilian, one of the ships that isn’t on my board is on fire. Get those hunters away from it.'),urgent:true}},
         {id:'burned',after:0,trigger:{kind:'hull',group:'last-mages',fraction:.25},effects:[]}
       ],
@@ -139,19 +149,22 @@ export const geometryOfShadows={
         {id:'watch',slot:'watch',speaker:elric,text:'Stay and watch, Captain. We are dreamers, shapers, singers, and makers. Tonight somebody else did the trick, and we were only the audience. I had forgotten what that is like.',systemId:'epsilon',trigger:{kind:'presence'}}
       ],
       events:[
-        // One ship, then Elric's. The pilot arrives facing any way at all: the camera turns to each as it goes.
-        {id:'they-go',after:3,trigger:{kind:'elapsed'},effects:[{type:'release',groups:['last-mages'],count:1}],beat:{sequence:'departure',focus:'last-mages',seconds:8,cue:null,line:null}},
-        {id:'elric-goes',after:19,trigger:{kind:'elapsed'},when:through(every.length),effects:[{type:'release',groups:['last-mages']}],beat:{sequence:'departure',focus:'last-mages',seconds:8,cue:null,line:null}},
+        // One ship, then Elric's. One picture from behind them holds both and the gate, whichever way the pilot faces.
+        {id:'they-go',after:3,trigger:{kind:'elapsed'},effects:[{type:'release',groups:['last-mages'],count:1}],beat:{camera:'frame',sequence:'departure',focus:'last-mages',from:'behind',seconds:14,line:null}},
+        {id:'elric-goes',after:12,trigger:{kind:'elapsed'},when:through(every.length),effects:[{type:'release',groups:['last-mages']}],beat:{camera:'frame',sequence:'departure',focus:'last-mages',from:'behind',seconds:20,line:null}},
         {id:'farewell',after:0,trigger:{kind:'elapsed'},when:through(every.length),effects:[],hail:say(elric,'Something very old is waking, Captain, and it already knows the name of your station. Ships will vanish first, and then whole colonies. When that begins, do not let anyone tell you that it is chance. Good night.')},
+        // The count stands at five of five for two seconds before the page turns.
+        {id:'all-through',after:0,trigger:{kind:'elapsed'},when:through(COUNT.total),effects:[]},
+        {id:'count-read',after:2,following:'all-through',trigger:{kind:'elapsed'},effects:[]},
         {id:'gone',after:120,trigger:{kind:'elapsed'},effects:[]}
       ],
-      objective:{type:'wait',seconds:10,until:{any:[through(COUNT.total),{eventFired:'gone'}]}},
+      objective:{type:'wait',seconds:10,until:{any:[{eventFired:'count-read'},{eventFired:'gone'}]}},
       onSuccess:'coat'
     },
     coat:{
-      title:'Something on the coat',at:here,
+      title:'Something on the coat',at:here,speaker:{name:'Londo Mollari',role:'Centauri ambassador',channel:'local'},
       departLine:'Londo is back at the bottom of the ramp before you can close the hatch. “Great Maker, Captain, one moment! I ask you one small question about my face, and you walk away from it?”',
-      text:'Londo Mollari, the Centauri ambassador, is at the foot of your ramp in full court dress. Three small winged creatures are hanging on the back of his coat. One of them waves at you.\n\nLondo: “Captain. All the way from the Zócalo, people have been smiling at me. Smiling! Tell me, is there something on my face?”',
+      text:'Londo Mollari, the Centauri ambassador, is at the foot of your ramp in full court dress. He has spent the week asking the technomages for their blessing. Three small winged creatures are hanging on the back of his coat. One of them waves at you.\n\nLondo: “Captain. All the way from the Zócalo, people have been smiling at me. Smiling! Tell me, is there something on my face?”',
       objective:{type:'choice'},
       choices:[{id:'face',label:'No, Ambassador. Nothing on your face.',consequence:'He thanks you with enormous dignity and goes to find somebody else to ask.',next:'box'}]
     },
@@ -195,14 +208,16 @@ export const geometryOfShadows={
       ]
     },
     late:{
-      title:'The last two',
+      title:'The last two',speaker:elricMessage,
+      enter:[{type:'release',groups:every}],// they run for the gate, as the text says
       text:'The hunters reached the last two mage ships before you could stop them all, and the two had to run for the gate under fire. Nobody died. The three ships before them are far away, and nobody saw them go.',
       objective:{type:'choice'},
       choices:[{id:'answer',label:'Read Elric’s message',consequence:'Half the fee, 160 cr. The mages’ haven stays closed to you for now.',next:'failure',
         epilogue:'“Three of our ships left unseen, Captain, because the hunters were watching you. The last two had to run for the gate under fire, and I was in one of them. No one died. You did most of what I asked, and I have paid you for it.” Half the fee comes with the message. The mages’ haven stays closed to you for now.'}]
     },
     lost:{
-      title:'They looked away',
+      title:'They looked away',speaker:elricMessage,
+      enter:[{type:'release',groups:every}],
       text:'The hunters stopped looking at you, and found the gate. The mages left all the same, faster than they meant to, and one of their ships went through trailing fire. Nobody on it died. Elric had asked you for a little time, and it was not quite enough.',
       objective:{type:'choice'},
       choices:[{id:'pity',label:'Read Elric’s message',consequence:'No fee. The mages’ haven stays closed to you for now.',next:'failure',

@@ -9,7 +9,7 @@ import {addPilot} from './flight.mjs';
 import {initializeMissionSystem,missionOrder,missionSystemView,advanceMissionSystem} from './mission-system.mjs';
 import {attachMissionRewardAdapter} from '../../apps/server/mission-reward-adapter.mjs';
 import {portById} from './port-services.mjs';
-import {contractPorts,goodsSoldAt,knownSeller,supplyCost,goodsText,SUPPLY_REACH} from './contract-supply.mjs';
+import {contractPorts,goodsSoldAt,knownSeller,sourceText,supplyCost,goodsText,SUPPLY_REACH} from './contract-supply.mjs';
 import commodities from '../../content/systems/commodities.json' with {type:'json'};
 import {commodityOrder,commodityRows} from './commodity-market.mjs';
 import {effectivePrices} from './war-economy.mjs';
@@ -89,6 +89,24 @@ test('supply delivered at the port completes the order, consumes the goods and p
     assert.equal(c.pilot.account.credits,100+def.rewards.credits);
   }
 });
+test('Vahl’s clinic job: the port the pilot has docked at is named however far it is, with prices, and the offer says when the purse is too small',()=>{
+  const def=authored.find(row=>row.id==='convoy-clinic-stock'),item=def.nodes.load.objective;
+  const needs=(ports,credits,fee=def.rewards.credits)=>{const account={credits,portIntel:Object.fromEntries(ports.map(id=>[id,{}]))};
+    return sourceText(account,item,{year:2258,flags:{}},{},{fee,purse:credits});};
+  const mokafa=portById.get('copper_exchange-port').name,narn=portById.get('narn-port').name;
+  assert.match(needs([],120),/haven’t docked/);
+  const rich=needs(['copper_exchange-port'],5000),short=needs(['copper_exchange-port'],120);
+  assert.ok(rich.includes(mokafa)&&!/You have/.test(rich),rich);assert.ok(short.startsWith(rich)&&/cost about \d+ cr there\. You have 120 cr\.$/.test(short),short);
+  const both=needs(['copper_exchange-port','narn-port'],5000,200);// a fee below the price at Narn
+  assert.ok(both.indexOf(narn)<both.indexOf('more than this job pays')&&both.indexOf('Cheaper: '+mokafa)>0,both);
+  // Seen on the real offer card, at Mokafa, by a new pilot.
+  const region=createRegion(),pilot=(addPilot(region.get('epsilon'),'p','P'),region.get('epsilon').pilots.get('p')),state=initializeMissionSystem(region,authored);
+  region.get('epsilon').pilots.delete('p');region.get('copper_exchange').pilots.set('p',pilot);Object.assign(pilot,{docked:true,portId:'copper_exchange-port'});pilot.account.portIntel={'copper_exchange-port':{}};
+  state.year=2258;pilot.account.credits=120;const card=missionSystemView(region,pilot,authored).offers.find(row=>row.id===def.id);
+  assert.ok(card.needs.some(line=>line.includes(mokafa)&&line.endsWith('You have 120 cr.')),JSON.stringify(card.needs));
+  // G'Kar speaks once the crates are there.
+  assert.equal(def.nodes.load.hails,undefined);assert.equal(def.nodes.receipt.hails[0].id,'gkar-bandages');
+});
 test('every line of a supply order names the amount, and the card names a seller only to a pilot who has docked there',()=>{
   for(const def of supplies){
     const item=def.nodes.supply.objective,order=item.quantity+' units of '+goodsText(item.commodityId),node=def.nodes.supply;
@@ -99,7 +117,7 @@ test('every line of a supply order names the amount, and the card names a seller
     const c=context(def),item=def.nodes.supply.objective,ore=item.commodityId==='ore',lines=()=>{const view=missionSystemView(c.region,c.pilot,c.defs);return [view.activeRuns[0].alert,...view.contracts.concat(view.offers).filter(row=>row.id===def.id).map(row=>row.needs.join(' '))];};
     const sellers=contractPorts.filter(port=>port.id!==item.portId&&goodsSoldAt(port).has(item.commodityId));
     c.pilot.account.portIntel={};
-    for(const line of lines()){assert.equal(/You haven’t docked anywhere near here that sells it/.test(line),!ore,line);for(const port of sellers)assert.ok(!line.includes(port.name),line);}
+    for(const line of lines()){assert.equal(/You haven’t docked anywhere that sells it/.test(line),!ore,line);for(const port of sellers)assert.ok(!line.includes(port.name),line);}
     if(ore)continue;
     const known=knownSeller({portIntel:Object.fromEntries(sellers.map(port=>[port.id,{}]))},portById.get(item.portId),item.commodityId,2258);
     c.pilot.account.portIntel={[known.port.id]:{}};
@@ -195,4 +213,11 @@ test('an accepted emergency order keeps its bid after recovery and observes the 
   assert.equal(have(pilot,item),0);
   assert.equal(receivingStock(c).stock,stockCap);
   assert.deepEqual(reliefOf(c),newIncident);
+});
+
+test('a port that sells what it orders is named as the nearest seller',()=>{
+  const item=authored.find(row=>row.id==='side-foundry').nodes.mine.objective,port=portById.get(item.portId);
+  assert.ok(goodsSoldAt(port).has(item.commodityId));
+  const been={portIntel:{[port.id]:{}}},known=knownSeller(been,port,item.commodityId,2258);assert.equal(known.port.id,port.id);assert.equal(known.jumps,0);
+  assert.equal(knownSeller(been,port,item.commodityId,2258,{soldOut:true}),undefined,'but not while it is sold out');
 });

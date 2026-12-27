@@ -7,6 +7,8 @@ import {instructionIn,panelText,contraryIn} from '../playtest/instruction.mjs';
 import {exitOf,mechanicsOf,paceOf,reachOf,signatureOf} from '../playtest/mechanics.mjs';
 import {neighboursBefore,openTo,ordersOf} from './orders.mjs';
 import {ownerFlights} from './owner-log.mjs';
+import {edgesOf} from '../playtest/mission-routes.mjs';
+import {applyRules} from './ledger.mjs';
 import {beyond,budgets,handsOff,instruction,repeats,world} from './rules.mjs';
 import {sheetScale,sheetsOf,stretches,tokensOfImage,transcript} from './packet-text.mjs';
 import {viewsOf} from './place-views.mjs';
@@ -66,8 +68,21 @@ test('a step that a clock ends and that cannot go wrong',()=>{
   assert.match(saw(given(31)),/whatever the player does/);assert.equal(given(8).blocks.length,0,'a short pause');assert.equal(given(31,{onFailure:'lost'}).blocks.length,0,'it can go wrong');
 });
 test('a step that every pilot who tries fails',()=>{
-  const definition=mission({objective:{type:'smuggle',cargo:'x',detectorGroup:'guards'}}),run=ended=>{const row=three(30,[]);row.steps[1].ended=ended;return row;};
-  assert.match(saw(beyond({definition,runs:[run('failed'),run('failed')]})),/went wrong for every test pilot/);assert.equal(beyond({definition,runs:[run('failed'),run('done')]}).blocks.length,0);
+  const definition=mission({objective:{type:'smuggle',cargo:'x',detectorGroup:'guards'}}),run=(ended,seed,more={})=>{const row=three(30,[],{seed,...more});row.steps[1].ended=ended;return row;},found=(...runs)=>beyond({definition,runs}).blocks.length;
+  assert.match(saw(beyond({definition,runs:[run('failed',1),run('failed',2)]})),/nobody finished it\. Of 2 test pilots who tried, 2 lost it and 0 were left hanging/);assert.equal(found(run('failed',1),run('done',2)),0);
+  assert.equal(found(run('failed',1),run('failed',1)),0,'one flight under two names');assert.equal(found(run('failed',1),run('failed',2,{job:{letFail:['middle']}})),0,'told to let it go wrong');
+});
+test('a step in which every pilot who tries is left hanging blocks, whatever the ledger says',()=>{
+  const definition=mission({objective:{type:'wait',seconds:5}}),stuck=(seed,more={})=>flight([{at:0,node:'out'},{at:20,node:'middle',ended:'open',to:900}],[{at:20,what:'flies to',of:'',seconds:880}],{seed,status:'unfinished',...more});
+  const rules=runs=>applyRules({definition,definitions:[definition],runs,log:[],limits,waivers:[],cardOf:()=>null},[]).flatMap(rule=>rule.blocks.map(row=>row.kind+' '+row.step));
+  assert.deepEqual(rules([stuck(1),stuck(2),stuck(3)]),['not flown home','nobody finished middle']);
+  assert.ok(!rules([stuck(1),stuck(2,{stopped:'it crashed'})]).some(row=>/finished/.test(row)),'a flight that broke off says nothing');
+  assert.match(saw(budgets({definition,runs:[stuck(1)],limits})),/“Middle”: nobody has flown it to its end/);
+});
+test('a ward that is crippled leads on, and the step it leads to is one of the mission',()=>{
+  const lead={title:'Lead',objective:{type:'dock',portId:'station'},onSuccess:'success'},definition=mission({objective:{type:'escort',group:'a'},onDisabled:'lead'},{lead});
+  assert.equal(exitOf(definition,'middle',['lead']),'failed');assert.ok([...reachOf(definition).all].includes('lead'));assert.ok(edgesOf(definition,'middle').some(edge=>edge.to==='lead'));
+  assert.ok([...reachOf(missionDefinitions.find(row=>row.id==='ch3-shadow-dancing')).all].includes('recoverSorelCase'));
 });
 
 // ---- the world, recorded ----
@@ -102,12 +117,16 @@ test('a shot from nobody, from too far away to see, and from a ship in view',()=
 test('ships that the mission holds back may hang still, but not in a bombardment',()=>{
   const fires=shoots('gunner'),fleet=()=>[place('gunner',900),place('held',1500,{missionHold:true})],calm=watched(fleet(),fires);assert.equal(calm.blocks.length,0);assert.match(calm.notes.join(),/holds back/);
   assert.match(saw(watched(fleet(),row=>{fires(row);row.run.fallingFire={node:'middle',shots:[{id:1+Math.floor(row.i/10)}]};},{objective:{type:'wait',seconds:60},fallingFire:{systemId:'here'}})),/\(held\)/);
+  // Fired by a ship in view: nothing is wrong with the shots, and the others hang there all the same.
+  const seen=until=>watched([place('gunner',900,{missionGroup:'guns'}),place('held',1500,{missionHold:true})],row=>{row.run.groups.guns={ids:['gunner'],systemId:'here',config:{ships:[{}]}};fires(row);if(row.time<until)row.run.fallingFire={node:'middle',shots:[{id:1+Math.floor(row.i/10)}]};},{objective:{type:'wait',seconds:60},fallingFire:{systemId:'here',by:'guns'}});
+  assert.match(saw(seen(60)),/^“[^”]*”: 1 armed ship .*\(held\)\.$/);
 });
 test('a line on the radio that another pushes off before it can be read',()=>{
   const words=Array(30).fill('word').join(' '),goodbye='Na’Toth Open channel '+words+' ×',by=(text,radio)=>heard({definition:mission({objective:{type:'wait',seconds:60},hails:[{speaker:'Na’Toth',text}]}),runs:[{player:'fighter',seconds:60,steps:[{at:0,node:'middle'}],radio}],limits}),given=(...radio)=>by(words,radio);
   assert.match(saw(given({at:5,text:goodbye,until:5.6},{at:5.6,text:'Na’Kesh Open channel Come. ×',until:9})),/Na’Toth.*0\.6 s and needs 10 s\. Na’Kesh came over it/);
   assert.equal(given({at:5,text:goodbye,until:16},{at:16,text:'Na’Kesh Open channel Come.',until:20}).blocks.length,0,'long enough');
-  assert.equal(given({at:5,text:goodbye,until:5.6,under:10},{at:5.6,text:'Na’Kesh Open channel Come.',until:20}).blocks.length,0,'it stood under the next one');
+  const under=speaker=>given({at:5,text:goodbye,until:5.6,under:10},{at:5.6,text:speaker+' Open channel Come.',until:20}).blocks.map(row=>row.kind);assert.deepEqual([under('Na’Kesh'),under('Na’Toth')],[['talked over'],[]],'it stood under the next one: another kind, and none when she goes on herself');
+  assert.equal(by('Reading your hold now. Hold still.',[{at:5,text:'Na’Toth Open channel Reading your hold now. Hold still. ×',until:5.3,under:5},{at:5.3,text:'Na’Kesh Open channel Come.',until:20}]).blocks.length,0,'a few words are read under the next line');
   assert.equal(by('Another line.',[{at:5,text:goodbye,until:5.6},{at:5.6,text:'Na’Kesh Open channel Come.',until:20}]).notes.length,1,'a passing ship said it, not the mission');
   assert.equal(given({at:5,text:goodbye,until:5.6},{at:5.6,text:'Na’Kesh Open channel Come.',until:9},{at:9,text:goodbye,until:30}).blocks.length,0,'it came back');
 });
@@ -185,8 +204,8 @@ test('the words keep every line once, and say when nothing is new',()=>{
   assert.match(transcript([row(1,'','a'),row(5,'','a')],5,[{at:2.1,text:'Vir Open channel Short. ×'},{at:2.6,text:'Lyta Open channel Longer.'}]),/0:02 {2}Radio: Vir: Short\.\n0:02 {2}Radio: Lyta: Longer\./);
 });
 test('the judge is told what was the pilot’s own doing',()=>{
-  const told=pilotsOwn({job:{pace:{a:{look:40}}},hands:[{at:70,what:'watches',of:'',seconds:12},{at:90,what:'fights',of:'Raider',seconds:30}],log:[{at:5,what:'turns back to the gate'}]},[{step:'a',title:'The gate',from:0,seconds:60,owner:100}]).join('\n');
-  assert.match(told,/0:00 .*under 90 m\/s for up to 40 s/);assert.match(told,/the owner took 100 s/);assert.match(told,/0:05 .*turns back/);assert.match(told,/1:10 .*12 s it gave no orders/);assert.doesNotMatch(told,/1:30/);
+  const told=pilotsOwn({job:{pace:{a:{look:40}}},hands:[{at:70,what:'watches',of:'',seconds:12},{at:90,what:'fights',of:'Raider',seconds:30}],log:[{at:5,what:'turns back to the gate'},{at:20,what:'turns to look at Unknown ship'}]},[{step:'a',title:'The gate',from:0,seconds:60,owner:100}]).join('\n');
+  assert.match(told,/0:00 .*under 90 m\/s for up to 40 s/);assert.match(told,/the owner took 100 s/);assert.match(told,/0:05 .*turns back/);assert.match(told,/0:20 .*turns to look at Unknown ship/);assert.match(told,/1:10 .*12 s it gave no orders/);assert.doesNotMatch(told,/1:30/);
 });
 test('the reader’s pilot takes the owner’s time',()=>{
   const definition={nodes:{a:{objective:{type:'travel'}},b:{objective:{type:'choice'}},c:{objective:{type:'travel'}}}},run={seconds:100,steps:[{node:'a',at:0,objective:'travel'},{node:'b',at:40,objective:'choice'},{node:'c',at:45,objective:'travel'}]};

@@ -3,7 +3,7 @@
 // The missions, offers, venues, scenes, settlement and reward record are the real shipped ones; nothing is redefined. Staging only:
 // it moves the pilot (dock, near), loads cargo a player would have bought (give), and completes the current fight node by putting the
 // ward at its destination with the pilot beside it (finish). The fights themselves are flown in the sim sweeps
-// (mission-combat-autoplay.test.mjs) with the bot and the human model.
+// (mission-combat-autoplay.test.mjs).
 import {serveStaging} from './lib/host.mjs';
 import {findMissionEntities,wardGateHop} from '../../packages/sim/mission-scenarios.mjs';
 import {leafObjectives} from '../../packages/sim/mission-detection.mjs';

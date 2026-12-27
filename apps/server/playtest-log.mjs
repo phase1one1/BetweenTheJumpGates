@@ -3,6 +3,7 @@
 // A pilot's time is summed up in {kind:'session'} lines (session-lines.mjs).
 // Lines carry no host keys, invites, player names or account ids (the run id is 'mission-<serial>-<definition id>', not a secret); a pilot is a seat number.
 // {kind:'combat'} lines hold one finished fight and {kind:'hail'} lines one pilot's reaction to a mission hail; mission lines have no kind.
+// {kind:'felt'} lines hold what a pilot tapped on a result screen; the last line for a run and seat counts.
 // Turn off with B5_PLAYTEST_LOG=0. B5_PLAYTEST_DIR overrides the folder (default <repo>/logs/playtest).
 import {appendFileSync,mkdirSync,statSync} from 'node:fs';
 import {join} from 'node:path';
@@ -11,10 +12,13 @@ import {createExperienceTracker} from '../../packages/sim/mission-experience.mjs
 import {createCombatTelemetry} from '../../packages/sim/combat-telemetry.mjs';
 import {createSessionLines} from './session-lines.mjs';
 import {createSeatBook,createHailWatch} from '../../packages/sim/playtest-signals.mjs';
+import {missionPilotKey} from '../../packages/sim/mission-entities.mjs';
 
 const repoRoot=fileURLToPath(new URL('../..',import.meta.url));
 export const SAMPLE_SECONDS=1;
 export const HANDS_FILE_LIMIT=60*1024*1024;// over this, fight lines leave their hands rows out
+export const FELT_DIFFICULTIES=['easy','right','hard'];
+export const FELT_LINES_PER_RUN=10,MAX_FELT_RUNS=256;
 
 export function playtestLogPath(env=process.env){
   const name=String(env.B5_DEV_SAVE||'temporary').replace(/[^A-Za-z0-9_-]/g,'_').slice(0,64)||'temporary';
@@ -84,6 +88,25 @@ export function createPlaytestLog({env=process.env,definitions=[],now=()=>new Da
       }
     }
   }
+  // What a pilot tapped on the result screen. The client's message is checked here: the run must be one in this pilot's own results,
+  // and one pilot writes at most FELT_LINES_PER_RUN lines about it.
+  const felt=new Map();// pilot key and run id -> {lines,last}
+  function noteFelt(region,pilot,message){
+    const {runId,difficulty=null,dull=false,confusing=false}=message??{};
+    if(typeof runId!=='string'||difficulty!==null&&!FELT_DIFFICULTIES.includes(difficulty)||typeof dull!=='boolean'||typeof confusing!=='boolean')return false;
+    const result=pilot?.account?.missionResults?.find(row=>row.runId===runId);
+    if(!result)return false;
+    const key=missionPilotKey(pilot)+'\n'+runId,last=[difficulty,dull,confusing].join();
+    const row=felt.get(key)??{lines:0};
+    if(row.last===last||row.lines>=FELT_LINES_PER_RUN)return false;
+    try{
+      const version=region.missionGraph?.runs?.find(run=>run.id===runId)?.definitionVersion??null;
+      append({kind:'felt',time:now().toISOString(),save,missionId:result.missionId,version,runId,difficulty,dull,confusing,seat:seats.of(pilot)});
+    }catch(error){fail(error);return false;}
+    if(!felt.has(key)&&felt.size>=MAX_FELT_RUNS)felt.delete(felt.keys().next().value);
+    felt.set(key,{lines:row.lines+1,last});
+    return true;
+  }
   function tick(region,dt){
     combat(region,dt);
     reactions(region,dt);
@@ -105,5 +128,5 @@ export function createPlaytestLog({env=process.env,definitions=[],now=()=>new Da
       }
     }catch(error){fail(error);}
   }
-  return {tick,enabled:true,file};
+  return {tick,felt:noteFelt,enabled:true,file};
 }

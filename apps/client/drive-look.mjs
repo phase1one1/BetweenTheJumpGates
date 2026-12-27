@@ -12,6 +12,9 @@ export const driveHeft=anchors=>smooth(12,110,anchors.reduce((far,[,,z])=>Math.m
 /** A heavy ship shows more of its flame at low throttle. Off and full thrust stay where they are. */
 export const flameLevel=(level,heft)=>level>0?level**(1-.4*heft):0;
 
+/** A ship that sails dark (traffic field `unlit`) banks its drives: this share of the flame and of its light is left, and no point of light far off. */
+export const DARK_DRIVE=.05;
+
 /** Width of the gas in metres. `flame` comes from flameLevel, `surge` is the overdrive level. */
 export const flameWidth=(diameter,flame,surge,heft)=>diameter*(.95+.55*flame)*(1+.25*surge)*(1+.22*heft);
 

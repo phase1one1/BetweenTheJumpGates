@@ -13,11 +13,11 @@ import {rig,ships,hover} from './fleet-battle-fixture.mjs';
 const real=missionDefinitions.find(d=>d.id==='ch4-darkness-light');
 function battleDefinition(){
   const def=structuredClone(real);def.requirements={};def.start='line';bareMission(def);
-  delete def.nodes.muster;delete def.nodes.leg;
+  delete def.nodes.taken;delete def.nodes.muster;delete def.nodes.leg;
   return def;
 }
 const battleSeconds=real.nodes.line.timeout+real.nodes.cover.timeout+real.nodes.withdraw.timeout;
-const targets={line:['hybrids'],cover:['wing3-lead','wing3','rear','spine'],withdraw:['wing3']};
+const targets={line:['hybrids'],cover:['wing3-lead','wing3','rear','spine'],withdraw:['wing4']};
 // Flies until the battle is decided (the run leaves the withdrawal) or the limit.
 function fly(seed,fights){
   const r=rig(seed,battleDefinition()),at=real.nodes.leg.objective.position;Object.assign(r.p,{x:at[0],y:at[1],z:at[2]});
@@ -32,7 +32,7 @@ function fly(seed,fights){
     }
     r.driver.step([[r.p,command]]);
   }
-  return {won:r.run.node==='pod',node:r.run.node,seconds:Math.round(r.driver.seconds)};
+  return {won:r.run.node==='wreck',node:r.run.node,seconds:Math.round(r.driver.seconds)};
 }
 
 test('4.3 designation balance: an idle pilot loses the White Star line; a pilot placed to mark and fire breaks the destroyers in time',()=>{

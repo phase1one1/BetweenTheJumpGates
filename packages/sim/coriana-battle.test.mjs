@@ -21,11 +21,11 @@ import {fireTrafficWeapon} from './npc-firing.mjs';
 import {weapons} from './flight-content.mjs';
 
 const definition=missionDefinitions.find(d=>d.id==='ch4-into-the-fire');
-function setup(compact){
+function setup(compact,flags={}){
   const region=newRegion(),world=region.get('epsilon');addPilot(world,'p0','Pilot');const pilot=world.pilots.get('p0');
   pilot.legalId='seat-0';region.missionOnline=new Set([pilot.legalId]);
   if(compact)pilot.account.patrons={...(pilot.account.patrons??{}),compact};
-  const state=prepare(region,definition,pilot),contact=definition.contact;
+  const state=prepare(region,definition,pilot),contact=definition.contact;Object.assign(state.flags,flags);
   place(region,pilot,contact.systemId,{portId:contact.portId});
   assert.ok(missionOrder(region,pilot,{action:'accept',missionId:definition.id,offerRevision:state.worldRevision},missionDefinitions),state.notice);
   const run=state.runs.at(-1);
@@ -112,7 +112,7 @@ test('Coriana deploys the Army of Light opposite two complete ancient fleets',()
 });
 
 test('Ta’Ren adds his own escort when the earlier relief convoy survived',()=>{
-  const c=setup();c.state.flags['ch2.reliefSurvived']=true;deploy(c);
+  const c=setup(undefined,{'ch2.reliefSurvived':true});deploy(c);
   const [escort]=group(c,'taren-tug');
   assert.equal(escort?.name,'Ta’Ren’s tug escort');
   assert.equal(escort.missionDefendGroup,'white-two');

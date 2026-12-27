@@ -236,6 +236,11 @@ export function createFlightRoom(hostHash,inviteHash,save,saves,arrivals,inciden
       saves?.observeCheckpoints?.((ms,phases)=>diagLog.checkpoint(ms,phases));
       saves?.observeCommits?.(record=>diagLog.commit(record));
       this.onMessage('clientDiag',(client,records)=>diagLog.clientDiag(records,client.auth?.name,client.sessionId));
+      // Result screen "How was it?" (optional): one play-log line. The log checks the values and that the run is this pilot's.
+      this.onMessage('felt',(client,message)=>{
+        const pilot=locate(this.region,client.sessionId)?.pilots.get(client.sessionId);
+        if(pilot)this.playtestLog.felt?.(this.region,pilot,message);
+      });
       attachBondedStorage(this,checkpoint);
       const applyMomentum=enabled=>{
         this.region.fullMomentum=enabled;
@@ -393,6 +398,7 @@ export function createFlightRoom(hostHash,inviteHash,save,saves,arrivals,inciden
             // A pilot in a hyperspace ambush fight is held by a temporary combat world that is not in the region map.
             const world=locate(this.region,seat.sessionId);
             state.canManageSettings=mayManage(seat);
+            if(this.playtestLog.enabled)state.playLog=true;// the result screen asks only when the answer is kept
             if(replayRoom){
               state.campaignReplay={active:true,runId:this.replayContext.runId};
               if(this.region.emptyPorts)state.emptyPort=true;

@@ -5,8 +5,8 @@ import {readFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 import {read} from './mission-pages.mjs';
 import {missionById} from './mission-start.mjs';
+import {median} from './shared.mjs';
 
-const median=list=>list.toSorted((a,b)=>a-b)[Math.floor(list.length/2)];
 /** [{mission,steps,left,player,log,ratio}] for each mission with flown steps in both. `rows`: the log's lines. */
 export function compareTimes(runs,rows,least=2){
   const found=[];

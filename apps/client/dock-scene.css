@@ -93,6 +93,9 @@ button.dock-answer:hover:not(:disabled){background:#1d3846;border-color:#ffc98a}
 
 /* The notice about an answer stands over the art, so it never covers the next scene's words. */
 body:has(#port[data-view="scene"]:not([hidden])) .mission-aftermath{top:auto;bottom:6.2rem;left:clamp(1rem,3vw,2.6rem);transform:none;width:min(30rem,30vw)}
+/* A dense scene takes more of the width: the notice keeps to what is left of the art, so it never lies over an answer. */
+body:has(#port[data-view="scene"]:not([hidden]) .dock-stage[data-density="dense"]) .mission-aftermath{left:1rem;width:calc(34vw - 4.5rem)}
+body:has(#port[data-view="scene"]:not([hidden]) .dock-stage[data-density="widest"]) .mission-aftermath{left:1rem;width:calc(24vw - 4.5rem)}
 body:has(#port[data-view="scene"][data-scene-art="illustration"]:not([hidden])) .mission-aftermath{bottom:1.2rem}
 
 /* After the answer. */

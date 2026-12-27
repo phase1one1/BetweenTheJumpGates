@@ -80,7 +80,7 @@ test('only a live flyer counts, a hold can await an event and passive waits have
   lead.x+=item.radius;
   step(4);
   assert.equal(run().holdSeconds,item.seconds);
-  assert.match(view().objectives[0].progress,/Waiting for the mission event/);
+  assert.match(view().objectives[0].progress,/Stand by/);
   region.missionGraph.flags['fixture.ready']=true;
   step(1/30);
   assert.equal(run().node,node.onSuccess);

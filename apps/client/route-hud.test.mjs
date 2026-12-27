@@ -14,6 +14,7 @@ test('the route strip names the next gate and the jumps left to the destination'
 
 test('the status line says what the autopilot is doing and that steering takes the helm',()=>{
   assert.equal(routeStatusText(course,{gateStage:{staged:false,armed:true}},false),'Flying to the gate to jump · steer to take the helm');
+  assert.equal(routeStatusText(course,{gateStage:{staged:false,armed:true,waiting:true}},false),'Waiting for traffic at the gate · steer to take the helm');
   assert.equal(routeStatusText(course,{gateStage:{staged:true,armed:true}},false),'Staged · jumping');
   for(const text of [routeStatusText(course,{gateStage:{staged:false}},false),routeStatusText(course,{gateStage:{staged:true}},false),routeStatusText(course,{},false)])
     assert.doesNotMatch(text,/confirm|press X/i,'no confirmation step remains');

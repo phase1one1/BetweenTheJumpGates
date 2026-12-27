@@ -1,6 +1,6 @@
 # After 4.3 · Air for Mars (`side-mars-air`)
 
-Built 2026-12-25, version 3, from `docs/plans/scripts/case-4.md` section 9. Content: `content/missions/side-mars-air.mjs`. Only a pilot who solved the gossip case "The word for Mars" (`word-for-mars`) is offered it.
+Built 2026-12-25, version 5, from `docs/plans/scripts/case-4.md` section 9. Content: `content/missions/side-mars-air.mjs`. Only a pilot who solved the gossip case "The word for Mars" (`word-for-mars`) is offered it.
 
 | Field | Value |
 |---|---|
@@ -18,12 +18,12 @@ You are the ship the Nightwatch has to look at.
 
 | Node | Player does | Threat and owner | Can fail by | Duration |
 |---|---|---|---|---|
-| `hall` | Listens to Ruth in an empty union hall | none | – | – |
-| `crossing` | Escorts the Long Handle and the Second Bell, 24 km at their own 200 m/s | 2 Nightwatch Starfurys at 23 s, 2 more at 72 s, and 2 at 46 s if a wrong answer was ever given in the case. All green. The player's | both boats lost, 240 s | about 120 s |
-| `drop` | Stays with the boats while they drop their crates | whoever is left | both boats lost | 30 s |
+| `hall` | Listens to Ruth in the union hall, which she has cleared | none | – | – |
+| `crossing` | Escorts the Long Handle and the Second Bell, 24 km at their own 200 m/s | 2 Nightwatch Starfurys at 23 s, and 2 at 46 s if a wrong answer was ever given in the case. All green. The player's | both boats lost, 240 s | about 120 s |
+| `drop` | Stays with the boats while they drop their crates | 2 more green Starfurys come up behind the boats while they lie still. The player's. Once they are beaten, crates fall from the boats to the dark ground (five from the Second Bell, two from the Long Handle), and the view watches them for 8 s | both boats lost | about 40 s |
 | `crate` | Decides what to do with a bomb among the filters | none | – | – |
 | `homeTold`, `homeDropped` | Flies back to Io | none | – | about 2 min |
-| `board` | Hears about people breathing | none | – | – |
+| `board` | Hears about people breathing. A driver whose boat was lost speaks of that | none | – | – |
 | `towels` | Both boats lost. Both drivers are safe | – | – | – |
 
 The boats are two groups, so that later lines know which of them was lost. A pair of attackers whose boat is gone turns on the other one.

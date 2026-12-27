@@ -15,7 +15,7 @@ test('a crate that was heard brings a third fighter to the departure lane',()=>{
     assert.equal(s.ships('departure-flight').length,2);assert.equal(s.ships('departure-third').length,heard?1:0);
     assert.equal(s.ships('margin').length,0,'no freighter for a pilot the road does not know');
     assert.ok(s.heard().has('thrust'));
-    s.until(()=>false,12,()=>s.send(s.pilot,{brake:true}));assert.ok(s.heard().has('worst-sera')&&!s.heard().has('steering'));
+    s.until(()=>false,12,()=>s.send(s.pilot,{brake:true}));assert.ok(s.heard().has('worst-sera')&&!s.heard().has('steering-gone'));
   }
 });
 
@@ -26,9 +26,9 @@ test('the road sends a freighter with bad steering: Black Omega holds its fire f
   const [margin]=s.ships('margin');assert.ok(margin&&!margin.missionHostile);
   const patrol=()=>s.ships('departure-flight'),idle=()=>s.send(s.pilot,{brake:true});
   s.until(()=>false,2,idle);assert.equal(firing(patrol()).length,2);
-  s.until(()=>s.heard().has('steering'),8,idle);assert.ok(s.heard().has('steering'));s.until(()=>false,1,idle);
+  s.until(()=>!firing(patrol()).length,8,idle);s.until(()=>false,1,idle);
   assert.equal(firing(patrol()).length,0,'the lane is blocked');const x=margin.x;
-  s.until(()=>false,8,idle);assert.ok(Math.abs(margin.x-x)>50,'she really does drift across');assert.equal(firing(patrol()).length,0);
+  s.until(()=>false,8,idle);assert.ok(Math.abs(margin.x-x)>50,'she really does drift across');assert.ok(s.heard().has('steering-gone'),'and says why');assert.equal(firing(patrol()).length,0);
   s.until(()=>false,8,idle);assert.equal(firing(patrol()).length,2,'they come round her');
   assert.ok(!s.heard().has('worst-sera'),'one voice at a time');
 });
@@ -36,7 +36,8 @@ test('the road sends a freighter with bad steering: Black Omega holds its fire f
 test('at Tau Ceti: Daniel Marsh goes home when the crystal is aboard, and nobody goes home for Lochley’s statement',()=>{
   const crystal=telepathsRun({choices:{runaway:'hide'}});crystal.to('chase');
   assert.equal(crystal.ships('hounds').length+crystal.ships('marsh').length,4);
-  crystal.pilot.invulnerable=true;crystal.until(()=>false,22);
+  crystal.pilot.invulnerable=true;crystal.until(()=>false,3);assert.ok(crystal.heard().has('marsh-named-sera')&&!crystal.heard().has('marsh-home'));crystal.to('cutterRun');
+  crystal.place('wayfarer',[-1100,170,2230]);crystal.until(()=>false,6,()=>crystal.send(crystal.pilot,{brake:true}));assert.equal(crystal.run().node,'cutterRun');
   assert.ok(crystal.heard().has('marsh-named-sera')&&crystal.heard().has('marsh-home')&&!crystal.heard().has('four'));
   assert.equal(firing(crystal.ships('marsh')).length,0);assert.equal(firing(crystal.ships('hounds')).length,3,'the other three stay');
   const terms=telepathsRun({choices:{byron:'terms',runaway:'hide'}});terms.to('chase');

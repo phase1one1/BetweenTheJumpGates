@@ -8,9 +8,10 @@ import {missionSystemView,missionOrder} from './mission-system.mjs';
 import {buildCampaignRecord} from './campaign-record.mjs';
 import {testMissionPredicate} from './mission-predicates.mjs';
 import {trafficSnapshot} from './flight-traffic.mjs';
+import {poolItem} from './reward-pool.mjs';
 
 const from=(start)=>{const def=structuredClone(real('ch5-fall'));def.requirements={};def.start=start;delete def.policyVersion;
-  for(const id of [...(start==='slate'?['escort','crossing','return']:[]),'muster','conduct','approach','line','standoff','silence','exchange','broken','descent','crowning','months','replayEnd','departures','farewell'])if(id!==start)delete def.nodes[id];return def;};
+  for(const id of [...(start==='slate'?['escort','crossing','return']:[]),'muster','conduct','approach','line','sender','standoff','silence','exchange','broken','descent','landing','crowning','months','replayEnd','departures','farewell'])if(id!==start)delete def.nodes[id];return def;};
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
 // The pilot's place, beside and a little behind her. The goal lies ahead of it, so that matching her speed keeps the nose forward.
 const PLACE=[-200,-10,-110],BESIDE=ship=>({x:ship.x+PLACE[0],y:ship.y+PLACE[1],z:ship.z+PLACE[2]});
@@ -83,6 +84,13 @@ test('Delenn’s offer follows the pilot: open, already flown, or closed on the 
   assert.notEqual(closed.card().actions.find(a=>a.choiceId==='who')?.enabled,true,'the Shadows’ pilot cannot take it');
   assert.ok(closed.card().actions.find(a=>a.choiceId==='want').enabled);
   assert.ok((closed.card().voices??[]).some(v=>/isn’t for you/.test(v.text)));
+});
+test('the Rangers’ stores give a pilot who owns one of the three fittings another instead, never a second one',()=>{
+  const finish=items=>{const c=desk({rangerCommissionClaimed:true,items});assert.ok(c.choose('who'));assert.ok(c.choose('on'),c.state.notice);assert.equal(c.run.stage,'success');
+    const {account}=c.p;return [...account.items??[],...(account.rewardLedger?.pending??[]).map(row=>row.item)].filter(item=>item.acquisition).map(item=>item.name);};
+  const usual=finish([]),crown=poolItem({outfit:'gimbalJets',grade:'Unique'},{id:'mine'}),other=finish([crown]);
+  assert.equal(usual.length,3);assert.ok(usual.includes(crown.name));
+  assert.equal(new Set(other).size,3);assert.ok(!other.includes(crown.name),other.join(', '));
 });
 test('what the slate says of the lost agrees with the campaign record',()=>{
   const {entries}=real('ch5-fall').nodes.slate.page,about=(flags,pattern)=>entries.filter(e=>(!e.when||testMissionPredicate(e.when,{flags,resolved:[],completed:[]},{}))&&pattern.test(e.text)).map(e=>e.id);

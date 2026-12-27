@@ -43,7 +43,9 @@ export function fleetTargets(run,record,byId){
 
 // `afterTargets:'circle'` on a friendly spawn: once every ship it was sent for is down (disabled or destroyed), it flies slow circles
 // round the one it was sent for, so it neither freezes nor trails the pilot. The centre is remembered, as a wreck may be cleared away.
-const CIRCLE_RADIUS=180,CIRCLE_SPEED=45,CIRCLE_LEAD=.5;
+// `closesIn:{from,to,seconds}` starts those circles `from` metres out and tightens them to `to` over that time.
+// `'stay'` does the same, and also circles, wider, a ship that is only hurt: one it leaves to the pilot (`spared`, mission-scenarios.mjs).
+const CIRCLE_RADIUS=180,SPARED_RADIUS=420,CIRCLE_SPEED=45,CIRCLE_LEAD=.5;
 function circle(world,ship,[x,y,z],radius,lift,dt,status){
   const angle=Math.atan2(ship.z-z,ship.x-x)+CIRCLE_LEAD;
   const speed=Math.hypot(ship.x-x,ship.y-y,ship.z-z)>radius*2?behaviourSpeed(ship,'closing'):Math.min(CIRCLE_SPEED,behaviourSpeed(ship,'closing'));// back to it first, then slowly round
@@ -62,16 +64,24 @@ function keepWatch(world,ship,dt){
   const [x,y,z,radius]=ship.missionWatch;
   return circle(world,ship,[x,y,z],radius,0,dt,'Standing guard');
 }
-export function circleDowned(world,ship,run,record,byId,dt){
-  if(record.config?.afterTargets!=='circle'||run.stage!=='active'||ship.missionRetiring)return false;
+export function circleDowned(world,ship,run,record,byId,dt,spared){
+  const order=record.config?.afterTargets;
+  if(!['circle','stay'].includes(order)||run.stage!=='active'||ship.missionRetiring)return false;
   const sent=run.groups[record.config.attackGroup];
   if(!sent?.ids?.length||sent.systemId!==record.systemId)return false;
   const ships=sent.ids.map(id=>byId.get(id)).filter(Boolean);
-  if(ships.some(other=>!other.destroyed&&!other.disabled&&other.hull>0&&!other.missionDeparted))return false;
+  const flying=ships.filter(other=>!other.destroyed&&!other.disabled&&other.hull>0&&!other.missionDeparted);
+  if(flying.length){
+    const hurt=order==='stay'&&spared&&flying.every(spared)?flying[0]:null;
+    return !!hurt&&circle(world,ship,[hurt.x,hurt.y,hurt.z],SPARED_RADIUS,60,dt,'Leaving it to you');
+  }
   const down=ships.find(other=>!other.missionDeparted);
   if(down)ship.missionCircle=[down.x,down.y,down.z];
   if(!ship.missionCircle?.every(Number.isFinite))return false;
-  return circle(world,ship,ship.missionCircle,CIRCLE_RADIUS,30,dt,'Standing guard');
+  const closing=record.config.closesIn;
+  if(!closing)return circle(world,ship,ship.missionCircle,CIRCLE_RADIUS,30,dt,'Standing guard');
+  ship.missionCircleSeconds=Math.min(closing.seconds,(ship.missionCircleSeconds??0)+dt);
+  return circle(world,ship,ship.missionCircle,closing.from+(closing.to-closing.from)*ship.missionCircleSeconds/closing.seconds,30,dt,'Closing in');
 }
 
 // Two ships that hunt each other carry the battle away with every pass (a White Star and a Sun-Hawk went 24 km in two minutes), and the pilot

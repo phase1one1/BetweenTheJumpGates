@@ -44,7 +44,7 @@ export function telepathsRun({mission=telepaths,extra=[],flags={},completed=[],r
   // To the start of a step the short way: berths by placing, scenes by their real choices, the night at the lock on the clock.
   const to=node=>{
     for(let i=0;i<4000&&run().node!==node&&run().stage==='active';i++){
-      const now=run().node,step1=run().definitionSnapshot.nodes[now],goal=step1.objective;
+      const now=run().node,step1=run().definitionSnapshot.nodes[now],goal=step1.objective.type==='any'?step1.objective.objectives[0]:step1.objective;
       if(goal.type==='choice'){if(step1.at)for(const each of pilots)place(region,each,step1.at.systemId,{portId:step1.at.portId});choose(picks[now]??step1.choices[0].id);}
       else if(['dock','smuggle'].includes(goal.type)){for(const each of pilots)place(region,each,goal.systemId,{portId:goal.portId});step(.1);}
       else if(goal.type==='travel'){for(const each of pilots)place(region,each,goal.systemId,{position:goal.position});step(.1);}
@@ -55,7 +55,7 @@ export function telepathsRun({mission=telepaths,extra=[],flags={},completed=[],r
   // Out of the jumpgate, on the way in.
   const arrive=(systemId,who=pilot)=>{const at=gateArrival(systemId),gate=region.get(systemId).gate;place(region,who,systemId,{position:at});
     who.yaw=Math.atan2(at[0]-gate.x,at[2]-gate.z);who.pitch=0;step();};
-  return {region,run,pilots,pilot,heard:(who=pilot)=>heard.get(who.id),send,step,choose,launch,fly,until,dock,to,arrive,
+  return {region,run,pilots,pilot,place:(systemId,position,who=pilot)=>place(region,who,systemId,{position}),heard:(who=pilot)=>heard.get(who.id),send,step,choose,launch,fly,until,dock,to,arrive,
     order:(fields,who=pilot)=>order(region,who,fields,run()),flags:()=>region.missionGraph.flags,ships:group=>findMissionEntities(region,run(),group),
     view:(who=pilot)=>missionSystemView(region,who,definitions).active};
 }

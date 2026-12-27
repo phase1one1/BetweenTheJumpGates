@@ -11,6 +11,7 @@ import {findMissionEntities,applyMissionEffect} from './mission-scenarios.mjs';
 import {trafficWeapon} from './flight-traffic.mjs';
 import {stationBodies} from './station-bodies.mjs';
 import {shipBoxes} from './ship-boxes.mjs';
+import {arrivalWaiting} from './mission-gate-queue.mjs';
 import {hullBound,hullDistance} from './compound-sweep.mjs';
 import {createFlightDriver} from './mission-flight-driver.mjs';
 import {seedSimRandom} from './sim-random.mjs';
@@ -22,14 +23,15 @@ import {attachMissionRewardAdapter} from '../../apps/server/mission-reward-adapt
 import {attachRewardLedger} from '../../apps/server/reward-ledger.mjs';
 
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
-function rig(seed=3){
+// `call`: how many seconds the radio call before the battle takes, instead of the time its lines need.
+function rig(seed=3,call){
   const region=createRegion();seedSimRandom(region,seed);attachMissionRewardAdapter(region);attachRewardLedger(region,Buffer.alloc(32,9));region.missionOnline=new Set();
   const home=region.get('epsilon');addPilot(home,'p0','Pilot');const p=home.pilots.get('p0');p.legalId='seat-0';Object.assign(p,{docked:true,portId:'station',x:0,y:0,z:-110});p.account.credits=1000;region.missionOnline.add(p.legalId);
   applyAccessChanges(p.account,[{kind:'access',stationId:'epsilon',zone:'blue',grant:true}]);
   const state=initializeMissionSystem(region,missionDefinitions);state.year=2260;state.resolved=['ch2-twilight'];
   assert.ok(missionOrder(region,p,{action:'accept',missionId:'ch3-severed-dreams',offerRevision:state.worldRevision},missionDefinitions));
   const run=state.runs.at(-1);
-  // transfer > cover > cutter (destroy) > secede
+  // transfer > cover > cutter (destroy) > secession > secede
   for(let i=0;i<40&&run.node!=='secede';i++){
     const node=run.definitionSnapshot.nodes[run.node],o=node.objective;
     if(o.type==='choice'){
@@ -37,6 +39,10 @@ function rig(seed=3){
       const options=missionSystemView(region,p,missionDefinitions).active.actions.filter(a=>a.action==='choose'&&a.enabled);
       const pick=options.find(a=>a.choiceId==='destroy')??options[0];
       assert.ok(missionOrder(region,p,{action:'choose',runId:run.id,runRevision:run.revision,choiceId:pick.choiceId},missionDefinitions));
+    }else if(o.type==='wait'){
+      Object.assign(p,{docked:false,portId:null,x:-120,y:40,z:200});
+      if(call)node.objective={type:'wait',seconds:call};
+      for(let t=0;t<40&&run.definitionSnapshot.nodes[run.node]===node;t+=.1)advanceMissionSystem(region,.1,missionDefinitions);
     }else{
       if(o.type==='travel')Object.assign(p,{docked:false,portId:null,x:o.position[0],y:o.position[1],z:o.position[2]});
       for(const s of ['vigil-cutter'])for(const ship of findMissionEntities(region,run,s)){ship.hull=0;ship.destroyed=true;}
@@ -157,9 +163,10 @@ test('interceptors shoot at the pilot while siege destroyers hit the grid and id
     assert.ok(times['secede:'+reply]>=times['secede:'+arrival]+sdEvent(arrival).beat.seconds);
   }
   assert.ok(ships.every(s=>s.captainTier!=='champion'),'no destroyer is tougher than the others');
-  assert.equal(ships.filter(s=>siege.has(s.id)).length,3);
+  assert.ok(ships.filter(s=>siege.has(s.id)).length>=2,'siege destroyers hit the station; the Roanoke may be rammed before she does');
   for(const ship of ships){
     if(ship.missionGroup==='ef-pair-b')continue;// the Churchill reaches her as she takes up her post
+    if(ship.missionPost)continue;// the last of the third wave can still be on her way when the relief comes
     if(ship.name.includes('siege')){
       assert.ok(siege.has(ship.id),ship.id+' hit the station');
       continue;
@@ -311,7 +318,7 @@ test('the Churchill joins the line, is gutted, and takes the Roanoke with her be
   const at=id=>run.eventTimes['secede:'+id];
   assert.ok(churchill.destroyed&&roanoke.destroyed);
   assert.ok(at('churchill-runs')<at('churchill-rams')&&at('churchill-rams')<at('churchill-runs')+sdEvent('churchill-runs').beat.seconds,'the pilot is watching when they meet');
-  assert.match(spoken(run,'churchill-gone').text,/So is the Roanoke/);
+  assert.match(spoken(run,'churchill-gone').text,/rammed the Roanoke/);
   assert.ok(!at('churchill-lost')&&!at('third-wave'),'over before three more arrive');
   until(ctx,86);
   assert.match(spoken(run,'three-more').speaker,/Corwin/);
@@ -320,10 +327,54 @@ test('the Churchill joins the line, is gutted, and takes the Roanoke with her be
   assert.ok(at('ivanova-hit')<at('ivanova-ejects')&&!at('we-hold'),'she is hit and out before Sheridan calls the ships together');
   assert.equal(run.kills?.length??0,0);
 });
+test('the Churchill waits for a Roanoke that a crowded gate has kept, and is lost alone when she never comes',()=>{
+  for(const free of [70,Infinity]){
+    const ctx=rig(),{region,run}=ctx;park(ctx);until(ctx,40);
+    // Kept waiting: her turn at the gate does not come.
+    const keep=seconds=>{while(run.elapsed-run.clockStart<seconds){for(const ship of findMissionEntities(region,run,'ef-pair-b'))if(ship.missionGateIncoming)ship.missionGateIncoming={phase:'waiting',elapsed:0};ctx.driver.step([[ctx.p,{}]]);}};
+    keep(free<Infinity?free:93);
+    const at=id=>run.eventTimes['secede:'+id];assert.ok(!at('churchill-stays'),'there is nobody to ram yet');
+    until(ctx,free<Infinity?102:98);
+    if(free<Infinity)assert.ok(at('churchill-rams')&&!at('churchill-lost'),'she still takes the Roanoke with her');
+    else{assert.ok(at('churchill-lost')&&!at('churchill-rams'));assert.match(spoken(run,'churchill-gone-alone').text,/off my board/);}
+  }
+});
+test('ships on their own business wait while a mission’s ship is waiting for the gate',()=>{
+  const ship={missionGateIncoming:{phase:'waiting'},hull:10};
+  assert.equal(arrivalWaiting({traffic:[ship]}),true);
+  assert.equal(arrivalWaiting({traffic:[{...ship,destroyed:true},{hull:10}]}),false);
+});
+test('nobody speaks over Corwin while he tells the ships that the Churchill is gone',t=>{
+  const ctx=rig(),{run}=ctx;park(ctx);until(ctx,84);
+  const at=id=>run.eventTimes['secede:'+id];
+  t.diagnostic('blow '+(at('churchill-rams')-run.clockStart).toFixed(1)+' s, his line '+(at('third-arrival')-at('churchill-gone')).toFixed(1)+' s');
+  assert.ok(at('churchill-gone')>at('churchill-rams'));
+  assert.ok(at('third-arrival')-at('churchill-gone')>=5,'time to read it');
+});
+test('the Churchill makes her run when a pilot who was shot down is back in flight, and does not wait for ever',()=>{
+  for(const back of [76,Infinity]){
+    const ctx=rig(),{region,run,p}=ctx;park(ctx);until(ctx,61);
+    Object.assign(p,{docked:true,portId:'station'});
+    const [churchill]=findMissionEntities(region,run,'churchill'),at=id=>run.eventTimes['secede:'+id];
+    until(ctx,75);assert.ok(!churchill.destroyed&&!at('churchill-stays'),'she holds on');
+    if(back<Infinity){const [x,y,z]=battle.objective.position;Object.assign(p,{docked:false,portId:null,x,y:y+1500,z});}
+    until(ctx,107);
+    assert.ok(churchill.destroyed,'she is gone before the relief comes');
+    // Nobody comes: Babylon 5 may have sunk the Roanoke by then, and the Churchill is lost where she stands.
+    if(back<Infinity)assert.ok(at('churchill-rams')>at('churchill-runs')&&at('churchill-stays')-run.clockStart<78);
+  }
+});
 test('turrets shot out before the station answers keep the station’s fire on that ship',()=>{
   const ctx=rig(),{region,run}=ctx;park(ctx);until(ctx,48);
   findMissionEntities(region,run,'ef-pair')[0].partWear={turrets:1};until(ctx,58);
   assert.ok(run.eventTimes['secede:ef-pair-exposed']);assert.equal(run.stationFire.group,'ef-pair');
+});
+test('turrets shot out just before the relief comes turn the station’s fire without a line that Corwin would have to break off',()=>{
+  for(const [second,line] of [[92,true],[104,false]]){
+    const ctx=rig(),{region,run}=ctx;park(ctx);until(ctx,second);
+    findMissionEntities(region,run,'ef-line-b')[0].partWear={turrets:1};until(ctx,second+2);
+    assert.equal(run.stationFire.group,'ef-line-b');assert.equal(!!spoken(run,'ef-line-b-exposed'),line);
+  }
 });
 test('a pilot who comes in close does not stop the Churchill reaching the Roanoke',()=>{
   // The Roanoke turns to face a pilot who is near her, so the two hulls meet bow to bow, far outside the authored distance.
@@ -334,7 +385,7 @@ test('a pilot who comes in close does not stop the Churchill reaching the Roanok
     Object.assign(p,{x:churchill.x+x*along+z*side,y:churchill.y+y*along,z:churchill.z+z*along-x*side,vx:0,vy:0,vz:0,speed:0});
     until(ctx,74);
     assert.ok(churchill.destroyed&&roanoke.destroyed,'the pilot at '+along+','+side);
-    assert.match(spoken(run,'churchill-gone').text,/So is the Roanoke/);
+    assert.match(spoken(run,'churchill-gone').text,/rammed the Roanoke/);
   }
 });
 test('with the Roanoke already sunk, or her own engines gone, the Churchill is lost where she stands',()=>{
@@ -373,43 +424,46 @@ test('Delenn and the Earth captain stay on one shot through the complete exchang
 });
 
 test('Earthforce shares clear departure lanes while Babylon 5 recovers its fighters at the berth',()=>{
-  const ctx=rig(),{region,run,home,driver}=ctx;
-  // Stage a full surviving fleet, then run the regional clock with actual
-  // collision response and gate traffic from the end of Delenn's line.
-  region.measureFocus=true;
-  for(let i=0;i<30*battle.timeout&&!run.eventTimes['secede:withdraw'];i++){
-    run.stationFire=null;
-    advanceMissionSystem(region,1/30,missionDefinitions);
-  }
-  const earth=battle.objective.groups.flatMap(group=>findMissionEntities(region,run,group));
-  const capitals=earth.filter(ship=>ship.hullId==='omega');
-  const locals=findMissionEntities(region,run,'b5-wing'),berth=home.sites.find(site=>site.id==='station');
-  assert.equal(capitals.length,5,'the Churchill took the Roanoke');
-  assert.equal(locals.length,3);
   let parallel=false;
-  for(let frame=0;frame<30*100;frame++){
-    driver.step();
-    const crossing=capitals.filter(ship=>ship.missionGateRun&&!ship.missionDeparted);
-    for(const [i,a] of crossing.entries())for(const b of crossing.slice(i+1)){
-      parallel=true;
-      const one=gateLocal(home.gate,a),two=gateLocal(home.gate,b);
-      assert.ok(Math.hypot(one.x-two.x,one.y-two.y)>100,'separate lanes through the full crossing');
+  // Whether two of them reach the gate together depends on the second at which the battle began.
+  for(const call of [undefined,18]){
+    const ctx=rig(3,call),{region,run,home,driver}=ctx;
+    // Stage a full surviving fleet, then run the regional clock with actual
+    // collision response and gate traffic from the end of Delenn's line.
+    region.measureFocus=true;
+    for(let i=0;i<30*battle.timeout&&!run.eventTimes['secede:withdraw'];i++){
+      run.stationFire=null;
+      advanceMissionSystem(region,1/30,missionDefinitions);
     }
-    if([...earth,...locals].every(ship=>ship.missionDeparted))break;
+    const earth=battle.objective.groups.flatMap(group=>findMissionEntities(region,run,group));
+    const capitals=earth.filter(ship=>ship.hullId==='omega');
+    const locals=findMissionEntities(region,run,'b5-wing'),berth=home.sites.find(site=>site.id==='station');
+    assert.equal(capitals.length,5,'the Churchill took the Roanoke');
+    assert.equal(locals.length,3);
+    for(let frame=0;frame<30*100;frame++){
+      driver.step();
+      const crossing=capitals.filter(ship=>ship.missionGateRun&&!ship.missionDeparted);
+      for(const [i,a] of crossing.entries())for(const b of crossing.slice(i+1)){
+        parallel=true;
+        const one=gateLocal(home.gate,a),two=gateLocal(home.gate,b);
+        assert.ok(Math.hypot(one.x-two.x,one.y-two.y)>100,'separate lanes through the full crossing');
+      }
+      if([...earth,...locals].every(ship=>ship.missionDeparted))break;
+    }
+    assert.ok(capitals.every(ship=>ship.missionGateRun&&ship.missionDeparted),'all surviving carriers cross, none expire in a queue');
+    const furies=earth.filter(ship=>ship.hullId==='starfury');
+    assert.equal(furies.length,7);
+    assert.ok(!furies.some(ship=>ship.missionGroup==='ef-second-b'),'the Roanoke’s fighters left when she was lost');
+    for(const fighter of furies){
+      const parent=capitals.find(s=>s.id===fighter.carrierId);
+      assert.deepEqual(fighter.missionExit,{kind:'carrier',target:parent.missionGroup},fighter.id);
+    }
+    for(const ship of locals){
+      assert.ok(ship.missionDeparted&&dist(ship,berth)<=berth.radius);
+      assert.ok(!ship.missionGateApproach&&!ship.missionGateRun&&!ship.missionVortex);
+    }
   }
   assert.ok(parallel);
-  assert.ok(capitals.every(ship=>ship.missionGateRun&&ship.missionDeparted),'all surviving carriers cross, none expire in a queue');
-  const furies=earth.filter(ship=>ship.hullId==='starfury');
-  assert.equal(furies.length,7);
-  assert.ok(!furies.some(ship=>ship.missionGroup==='ef-second-b'),'the Roanoke’s fighters left when she was lost');
-  for(const fighter of furies){
-    const parent=capitals.find(s=>s.id===fighter.carrierId);
-    assert.deepEqual(fighter.missionExit,{kind:'carrier',target:parent.missionGroup},fighter.id);
-  }
-  for(const ship of locals){
-    assert.ok(ship.missionDeparted&&dist(ship,berth)<=berth.radius);
-    assert.ok(!ship.missionGateApproach&&!ship.missionGateRun&&!ship.missionVortex);
-  }
 });
 
 test('all six Omegas use the gate and launch their wings from the bays before recovering them',()=>{

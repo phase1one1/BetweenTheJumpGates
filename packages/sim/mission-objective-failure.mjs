@@ -27,6 +27,7 @@ function conditionReason(test,state,run){
   if(test.groupDisabled)return subject(run,test.groupDisabled)+' was disabled.';
   if(test.groupDeparted||test.groupExited)return subject(run,test.groupDeparted??test.groupExited.group)+' departed.';
   if(test.groupDamaged)return subject(run,test.groupDamaged)+' took damage.';
+  if(test.cargoLost)return (run.cargo?.[test.cargoLost]?.name??'The shipment')+' was lost with your ship.';
 }
 
 function objectiveReason(item,inspect,state,run,timeout){
@@ -49,7 +50,7 @@ function objectiveReason(item,inspect,state,run,timeout){
   if(item.grid)return item.grid.label+' failed.';
   if(item.sameShip)return 'Your ship was lost on the way.';
   if(item.type==='escort')return subject(run,item.group,'The convoy')+' could no longer complete the escort.';
-  if(item.type==='deliver'||item.type==='smuggle')return inspect(item).detection??'The shipment was lost.';
+  if(item.type==='deliver'||item.type==='smuggle')return inspect(item).detection??(item.carries?'You lost '+item.carries+'.':'The shipment was lost.');
   if(item.type==='recover')return 'Could not recover '+item.cargo.name+' from '+subject(run,item.group,'the carrier')+'.';
   if(record?.skipped)return 'The encounter was unavailable.';
   const outcomes=Object.values(record?.outcomes??{});
@@ -65,7 +66,7 @@ export function failureRecord(node,state,run,cause,inspect){
   return {outcome:'failure',cause,reason:reason.slice(0,160)};
 }
 
-// Preserve a loss through automatic scenes, ending at a retry or new task.
+// Preserve a loss through automatic scenes, ending at a retry or new task. A wait with a place that asks for nothing (noHold) is still a scene.
 export function lossPending(run){
   if(run.stage!=='active')return false;
   const history=run.history??[];
@@ -74,7 +75,7 @@ export function lossPending(run){
     if(!entry.node)continue;
     const objective=run.definitionSnapshot?.nodes?.[entry.node]?.objective;
     if(entry.completed?.outcome==='failure')return entry.node!==run.node;
-    if(!['wait','choice'].includes(objective?.type)||objective.position)return false;
+    if(!['wait','choice'].includes(objective?.type)||objective.position&&!objective.noHold)return false;
   }
   return false;
 }
@@ -105,21 +106,4 @@ export function previousFailure(run){
 export function previousFailureImpact(run,definition){
   const entry=previousFailureEntry(run);
   if(entry?.completed?.cause==='timeout')return (run.definitionSnapshot??definition)?.nodes?.[entry.node]?.timeoutImpact;
-}
-
-// An individual allied ship can be a loss condition alongside a fleet.
-// Never expose an optional, unspawned, hostile or remote contact.
-export function protectedHull(node,run,world){
-  if(!node.battle||node.ward||!world)return;
-  const conditions=node.failWhen?.any??[node.failWhen];
-  for(const condition of conditions){
-    const id=condition?.groupDestroyed??condition?.groupDown;
-    if(!id||!node.battle.allies.includes(id))continue;
-    const record=run.groups[id];
-    if(record?.systemId!==world.systemId||record.ids.length!==1||record.config?.hostile!==false)continue;
-    const ship=world.traffic.find(ship=>ship.id===record.ids[0]&&ship.missionRun===run.id);
-    if(ship?.maxHull>0&&ship.hull>0&&!ship.missionDeparted&&!ship.inTransit)
-      return {name:ship.name,hull:Math.min(100,Math.ceil(100*ship.hull/ship.maxHull)),
-        ...(condition.groupDown&&ship.scriptedHullFloor&&{critical:Math.round(100*ship.scriptedHullFloor)})};
-  }
 }

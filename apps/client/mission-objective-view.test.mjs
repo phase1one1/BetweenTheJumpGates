@@ -135,6 +135,7 @@ test('a target ship says what to do, then that it is done',()=>{
   assert.equal(roleTag({missionRole:'target',missionAction:'Destroy',disabled:true}),'Objective: Destroy');
   assert.equal(roleTag({missionRole:'target'}),'Target','an old ship with no action keeps the plain verb');
   assert.equal(roleTag({missionRole:'protect',missionAction:'Disable'}),'Protect');
+  assert.equal(roleTag({missionRole:'protect',missionAction:'Recover',disabled:true}),'Recover shipment');
   assert.equal(roleTag({missionRole:'toString'}),'');
 });
 
@@ -176,4 +177,10 @@ test('with the flight panel out of sight the banner gives the tracked step, its 
   const back={runId:'t',title:'Order',joined:true,status:'active',next:'Delivered',objectiveType:'choice',contact:{name:'Vahl'},scene:{kind:'landing',systemId:'epsilon',portId:'station',debrief:true,here:false}};
   assert.match(alertView(model(back),{panelHidden:true}).text,/^Order · Delivered\. Report to Vahl at .+\.$/);
   assert.equal(alertView(model({...back,scene:{...back.scene,here:true}}),{panelHidden:true}).text,'','the scene itself is on screen');
+});
+
+test('at the moment of defeat the panel says that there is a second try, and where',()=>{
+  const row={status:'active',failureReason:'The families are gone.',objectives:[],actions:[{action:'retryStep',enabled:true}]};
+  assert.deepEqual(checklistView(row).map(item=>item.text),['The families are gone.','You can try again from the Journal (N)']);
+  assert.equal(checklistView({...row,actions:[]}).length,1);
 });

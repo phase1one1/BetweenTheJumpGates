@@ -4,6 +4,7 @@
 import test from 'node:test';
 import {landWard,satisfyDefense} from './mission-autoplay-support.mjs';
 import assert from 'node:assert/strict';
+import {bulletinsHeld} from './story-quiet.mjs';
 import {missionDefinitions} from '../../content/missions/index.mjs';
 import {testMissionPredicate} from './mission-predicates.mjs';
 import {createRegion,regionalState} from './regional.mjs';
@@ -17,7 +18,8 @@ import {attachRewardLedger} from '../../apps/server/reward-ledger.mjs';
 import {applyAccessChanges} from './consequences.mjs';
 import {boardPirate,advanceBoarding} from './boarding.mjs';
 import {createFlightDriver} from './mission-flight-driver.mjs';
-import {gateEmergence} from './mission-routes.mjs';
+import {gateEmergence,landmarkPoint} from './mission-routes.mjs';
+import {callsHeld} from './story-quiet.mjs';
 import {applyHit,strikeContact} from './combat-strike.mjs';
 import {trafficSnapshot} from './flight-traffic.mjs';
 import {fireTrafficWeapon} from './npc-firing.mjs';
@@ -29,6 +31,7 @@ import {systemBodies} from './system-bodies.mjs';
 import {seedSimRandom} from './sim-random.mjs';
 import {steerToward} from './combat-bot.mjs';
 import {portById} from './port-services.mjs';
+import {leadText} from './mission-venue.mjs';
 
 const chapters123=['ch1-firing-line','ch1-mind-war','ch1-chrysalis','ch2-geometry','ch2-coming-of-shadows','ch2-twilight','ch3-severed-dreams','ch3-ship-of-tears','ch3-shadow-dancing'];
 const after41=[...chapters123,'ch4-apotheosis'],after42=[...after41,'ch4-long-night'],after43=[...after42,'ch4-into-the-fire'];
@@ -49,9 +52,9 @@ const move=(c,pilot,systemId,{portId,position=[0,0,0]}={})=>{for(const w of c.re
 const offer=(c,id)=>missionSystemView(c.region,c.pilot,missionDefinitions).offers.find(row=>row.id===id);
 test('the Ventari count acknowledges the actual fate of Night Scale',()=>{
   const hails=missionDefinitions.find(m=>m.id==='ch4-apotheosis').nodes.strike.events.filter(h=>h.id.startsWith('count'));
-  for(const destroyed of [true,false]){
+  for(const destroyed of [true,false])for(const colony of ['listed','silent']){
     const run={groups:{'coop-night-scale':{ids:['ship'],outcomes:{ship:{destroyed,hull:destroyed?0:10,departed:!destroyed}}}}};
-    assert.deepEqual(hails.filter(h=>testMissionPredicate(h.when,{},run)).map(h=>h.id),[destroyed?'count-lost':'count']);
+    assert.deepEqual(hails.filter(h=>testMissionPredicate(h.when,{flags:{'ch4.colony':colony}},run)).map(h=>h.id),[(destroyed?'count-lost':'count')+(colony==='silent'?'-half':'')]);
   }
 });
 test('the Ventari manifest gives one line for each ship, and its numbers follow the answer at the dock, not the losses on the way',()=>{
@@ -89,6 +92,10 @@ function achieve(c,run,objective){
   if(objective.type==='scan'){const ship=findMissionEntities(c.region,run,objective.group)[0];assert.ok(ship,'scan target '+objective.group+' is in space');
     move(c,pilot,objective.systemId,{position:[ship.x,ship.y,ship.z]});missionOrder(c.region,pilot,{action:'interact',runId:run.id,runRevision:run.revision},missionDefinitions);run.scanElapsed=objective.duration;}
 }
+// A step that only shows something ends with its own last event.
+function showStep(c,run,node,target){
+  for(let i=0;i<40&&run.node!==target&&run.definitionSnapshot.nodes[run.node]===node&&node.objective.until?.eventFired;i++)step(c,.5);
+}
 // Plays the accepted run to its end (node -> choice id, else the first enabled choice; `hooks[node]` replaces the node's objective).
 function play(c,picks={},hooks={}){
   const run=c.state.runs.at(-1),visited=[];
@@ -103,6 +110,7 @@ function play(c,picks={},hooks={}){
     if(node.enterOnArrival&&run.clockStart===undefined){move(c,c.pilot,node.enterOnArrival);step(c);}
     if(hooks[run.node])hooks[run.node](run);else achieve(c,run,node.objective);
     step(c);
+    showStep(c,run,node);
   }
   assert.notEqual(run.stage,'active',run.definitionId+' stuck at '+run.node);
   const claim=run.rewardV2?.frozen?.claims?.[c.pilot.legalId];if(claim?.finish?.kind==='dock')move(c,c.pilot,claim.finish.systemId,{portId:claim.finish.portId});
@@ -155,7 +163,7 @@ test('4.1 every route and fork reaches success and writes its flags; noisy optio
     const c=world({compact,flags:pick==='jam'?{'secret.ch3.blackShipStopped':true}:{}});assert.ok(accept(c,'ch4-apotheosis'),c.state.notice);
     const before=c.pilot.account.credits;
     // Night Scale is brought through on a tow (chapter4-pilot-acts.test.mjs flies it); here she has simply jumped when the climb ends.
-    const {run,visited}=play(c,{[decide]:pick},{burn:run=>{run.elapsed=Math.max(run.elapsed,90);for(const ship of findMissionEntities(c.region,run,'coop-night-scale'))markMissionDeparted(ship);}});
+    const {run,visited}=play(c,{[decide]:pick},{burn:run=>{run.elapsed=Math.max(run.elapsed,90);for(const group of ['coop-long-tare','coop-second-shift','coop-night-scale'])for(const ship of findMissionEntities(c.region,run,group))markMissionDeparted(ship);}});
     assert.equal(run.stage,'success',compact+'/'+pick);assert.ok(visited.indexOf('order')>=0&&visited.indexOf('order')<=visited.indexOf(order)&&visited.includes(decide),visited.join(','));
     assert.equal(c.state.flags['ch4.colony'],colony);assert.equal(c.state.flags['ch4.coopSurvivors'],survivors);
     const extra={jam:250+100,silent:240,paying:300}[pick]??0;// Sorel's fee and prior-service bonus; Quill's money; the fares
@@ -517,6 +525,7 @@ test('No Surrender: nobody surrenders to an idle pilot, and there is somebody le
   assert.ok(!c.run.history.some(row=>row.node==='recall'));
   step(c,80);
   assert.equal(c.run.node,'missedScreen');
+  assert.ok(bulletinsHeld(c.proxima,c.pilot,null),'no report of another battle over the moment of defeat');
   assert.equal(play(c).run.stage,'failure');
 });
 
@@ -527,6 +536,8 @@ test('No Surrender: a late pilot who does their part on the last wing gets the s
   destroyAll(c,c.run,'loyal');destroyAll(c,c.run,'loyal-reinforcements');
   while(seconds()<120)step(c,.25);
   assert.equal(c.run.node,'blockade');
+  assert.ok(bulletinsHeld(c.proxima,c.pilot,null),'other battles are not reported during the screen');
+  assert.equal(missionSystemView(c.region,c.pilot,missionDefinitions).active.area.inside,2500,'the panel says how far inside the screen the pilot is');
   fireOnGroup(c,'loyal-last');step(c,.25);
   assert.equal(c.run.node,'recall');assert.ok(!proximaEvent(c,'heracles-recalls'));
   for(let i=0;i<80&&c.run.node==='recall';i++)step(c,.25);
@@ -579,6 +590,7 @@ function advanceTo(c,target,picks={},hooks={}){
     if(node.enterOnArrival&&run.clockStart===undefined){move(c,c.pilot,node.enterOnArrival);step(c);}
     if(hooks[run.node])hooks[run.node](run);else achieve(c,run,node.objective);
     step(c);
+    showStep(c,run,node,target);
   }
   assert.equal(run.node,target,'reached '+target);
   return run;
@@ -588,7 +600,7 @@ const openLine=c=>run=>{step(c);run.elapsed=10;step(c);};
 const finishLine=c=>run=>{openLine(c)(run);destroyAll(c,run,'hybrids');step(c);};
 // The cover node's work: the destroyer that shot her dies, the one with the telepath is crippled into a derelict (its hull trigger).
 const finishCover=c=>run=>{destroyAll(c,run,'wing3-lead');destroyAll(c,run,'rear');for(const ship of findMissionEntities(c.region,run,'spine')){ship.hull=Math.min(ship.hull,ship.maxHull*.2);ship.shield=0;ship.armor=0;}run.elapsed=10;step(c);};
-const finishWithdrawal=c=>run=>{destroyAll(c,run,'wing3');step(c);step(c,3.1);};
+const finishWithdrawal=c=>run=>{destroyAll(c,run,'wing4');step(c);step(c,3.1);};
 
 test('4.3 both pod forks reach success: Ivanova’s ship is crippled but never hurt, the telepath goes to Franklin or the Corps, Marrow Point flies only if she surrendered',()=>{
   for(const [pick,proxima] of [['franklin','surrendered'],['corps','prize']]){
@@ -709,18 +721,22 @@ test('4.3 frames the ambush, loses a White Star, redirects the fighting fleet on
   const wait=missionSystemView(c.region,c.pilot,missionDefinitions).active.objectives.find(row=>row.objectiveType==='wait');
   assert.match(wait.line,/Ivanova.*jump out/);
   assert.doesNotMatch(wait.text,/Hold position/);
-  assert.ok(group('wing3').some(ship=>ship.id===fleetLead.npcTarget),'survivors cover the withdrawal against the last wave');
+  assert.ok(!group('wing4').some(ship=>ship.id===fleetLead.npcTarget),'nobody sends the fleet after the last two: they are the pilot’s');
+  assert.ok(group('wing4').every(ship=>Math.hypot(ship.x-flagship.x,ship.y-flagship.y,ship.z-flagship.z)<3500),'they start near her, where the pilot can reach them');
+  assert.ok(group('spine').every(ship=>ship.missionAction!=='Scan'));
   const [loyalist]=group('wing');
   assert.ok(loyalist.missionHostile&&loyalist.missionAttackGroup==='flagship'&&loyalist.npcTarget===flagship.id);
-  destroyAll(c,run,'wing3');step(c);
+  destroyAll(c,run,'wing4');step(c);
+  assert.equal(flagship.missionVortex,undefined,'the picture comes first');
+  step(c,2);step(c);
   assert.equal(flagship.missionVortex?.kind,'depart');
   const position=[flagship.x,flagship.y,flagship.z];
   step(c,2);
   assert.notDeepEqual([flagship.x,flagship.y,flagship.z],position,'the hurt ship physically enters the jump point');
   assert.ok(loyalist.missionHostile&&loyalist.npcTarget===flagship.id,'loyalists keep the flagship as their target during departure');
   step(c,1.1);
-  assert.equal(run.node,'pod');
-  assert.ok([flagship,...group('fleet')].every(ship=>ship.missionDeparted),'every surviving White Star jumps before the pod decision');
+  assert.equal(run.node,'wreck');
+  assert.ok([flagship,...group('fleet')].every(ship=>ship.missionDeparted),'every surviving White Star jumps before the pilot turns to the wreck');
   step(c);
   assert.ok(!sol.traffic.some(ship=>ship.missionRun===run.id&&ship.hullId==='white-star'&&alive(ship)),'no surviving White Star stays in Sol');
 });
@@ -744,6 +760,27 @@ test('4.3 the line breaks when the fleet falls, or when the fighters get through
   assert.ok(missionOrder(w.region,w.pilot,{action:'retryStep',runId:r.id,runRevision:r.revision},missionDefinitions),w.state.notice);
   step(w);
   assert.equal(r.node,'cover','the previous attempt’s strain cannot immediately fail a retry');
+});
+
+test('4.4 the woman is cut out of the wreck only while a pilot holds beside it, and shooting it to pieces loses her',()=>{
+  for(const spared of [true,false]){
+    const c=world({resolved:afterProxima});assert.ok(accept(c,'ch4-darkness-light'));
+    const run=advanceTo(c,'wreck',{},{line:finishLine(c),cover:finishCover(c),withdraw:finishWithdrawal(c)});
+    assert.equal(missionBeatsFor(c.region,c.pilot).some(beat=>beat.id.endsWith(':cadiz')),false);
+    const [wreck]=findMissionEntities(c.region,run,'spine'),view=()=>missionSystemView(c.region,c.pilot,missionDefinitions).active;
+    assert.ok(alive(wreck)&&wreck.disabled);
+    Object.assign(c.pilot,{x:wreck.x,y:wreck.y,z:wreck.z-2500,speed:0,vx:0,vy:0,vz:0});step(c,20);
+    assert.equal(run.node,'wreck','nobody fetches her from a distance');
+    if(!spared){destroyAll(c,run,'spine');step(c);step(c);assert.notEqual(run.node,'wreck');assert.notEqual(run.node,'pod');assert.equal(play(c).run.stage,'success');assert.equal(c.state.flags['ch4.darkness'],undefined);continue;}
+    Object.assign(c.pilot,{z:wreck.z-1700});step(c,.5);step(c,.5);
+    assert.ok(missionBeatsFor(c.region,c.pilot).some(beat=>beat.id.endsWith(':cadiz')),'one look at her on the way in');
+    assert.equal(run.scans?.['0']?.elapsed??0,0,'before the hold begins');
+    const beside=()=>Object.assign(c.pilot,{x:wreck.x,y:wreck.y,z:wreck.z-300,speed:0,vx:0,vy:0,vz:0});
+    beside();step(c,.5);step(c,.5);
+    assert.match(view().objectives[0].line,/survivor/);assert.ok(view().scans.some(row=>row.task),'the bar says what is being done');
+    for(let i=0;i<60&&run.node==='wreck';i++){beside();step(c,.5);}
+    assert.equal(run.node,'pod');
+  }
 });
 
 const endgamePlatforms=['grid','grid-west','grid-east','grid-final'];
@@ -786,8 +823,22 @@ test('4.4 Mars needs one transport and a stopped interceptor, in either order',(
       else run.elapsed=run.definitionSnapshot.nodes.chorus.timeout;
       step(c);
     }
-    assert.equal(run.node,outcome==='lost'||outcome==='timeout'?'chorusLost':'paymaster',outcome);
+    assert.equal(run.node,outcome==='lost'||outcome==='timeout'?'chorusLost':'wake',outcome);
+    if(run.node!=='wake')continue;
+    const destroyers=group('mars-hybrids');assert.equal(destroyers.length,2);
+    let shot;for(let i=0;i<16&&run.node==='wake';i++){step(c,.5);shot??=missionBeatsFor(c.region,c.pilot).find(beat=>beat.id.endsWith(':reaches-out'));}
+    assert.deepEqual([...shot.focus.entityIds].sort(),destroyers.map(ship=>ship.id).sort(),'both destroyers are in the picture');
+    assert.equal(run.node,'paymaster','and the paymaster calls after it');assert.ok(destroyers.every(ship=>ship.crippled),'they have gone dark');
   }
+});
+
+test('4.5 over Earth nobody from Mars is left, and the panel guards the White Stars, then the Agamemnon',()=>{
+  const c=world({resolved:afterDarkness,flags:{'ch4.darkness':'franklin','ch3.manifest':'kept'}});assert.ok(accept(c,'ch4-endgame'));
+  const run=advanceTo(c,'earth',{paymaster:'hold'});step(c);
+  for(const name of ['chorus','mars-wing','mars-third','mars-fury','late-shift'])
+    assert.ok(endgameShips(c,run,name).every(ship=>ship.missionDepart||ship.missionRetiring||ship.missionDeparted||ship.destroyed||ship.disabled),name+' goes home');
+  const nodes=run.definitionSnapshot.nodes;assert.deepEqual([nodes.grid.guard,nodes.closing.guard],[['alliance'],['flagship']]);
+  for(const name of ['grid','grid-west','grid-east','grid-final'])assert.ok(nodes.grid.enter.find(effect=>effect.group===name).ships.every(ship=>ship.noBoarding),name+' is no prize');
 });
 
 test('4.3 decides who flies at Mars in 4.4: a Resistance Starfury joins, or one hunter goes home; an idle pilot still loses',()=>{
@@ -1106,4 +1157,95 @@ test('4.4 the clock runs out: the fleet saves Earth and a retry restores the pla
   const w=world({resolved:afterDarkness});assert.ok(accept(w,'ch4-endgame'));
   const {run:lost}=play(w,{paymaster:'payroll'},{grid:run=>{run.elapsed=grid.timeout;}});
   assert.equal(lost.stage,'failure','Head home fails the mission');
+});
+
+test('The Long Night: nothing runs before the pilot undocks; the Frazi really circle Pale Coin; fetching him is a rescue, not a robbery',()=>{
+  const c=world({resolved:after41});seedSimRandom(c.region,11);move(c,c.pilot,'copper_exchange',{portId:'copper_exchange-port'});
+  assert.ok(accept(c,'ch4-long-night'),c.state.notice);const run=c.state.runs.at(-1);
+  const choose=id=>assert.ok(missionOrder(c.region,c.pilot,{action:'choose',runId:run.id,runRevision:run.revision,choiceId:id},missionDefinitions),c.state.notice);
+  choose('load');move(c,c.pilot,'narn');step(c);achieve(c,run,run.definitionSnapshot.nodes[run.node].objective);step(c);assert.equal(run.node,'clinic');
+  choose('look');for(let i=0;i<120;i++)step(c,.5);
+  assert.equal(run.node,'undock','a pilot still in the shops misses nothing');assert.ok(!c.state.flags['canon.narnFreed']);
+  const port=c.region.get('narn').sites.find(site=>site.id==='narn-port');
+  const picket=()=>findMissionEntities(c.region,run,'picket').filter(ship=>!ship.missionDeparted&&!ship.despawned);
+  assert.equal(picket().length,5,'the picket is still there for the pilot who undocks');
+  move(c,c.pilot,'narn',{position:[port.x+300,port.y,port.z]});step(c);step(c);assert.equal(run.node,'rising');
+  for(let i=0;i<90&&run.node==='rising';i++)step(c,.5);
+  assert.ok(run.receipts.some(receipt=>receipt.endsWith(':rising:event:picket-goes')),'and is sent home before his eyes');
+  assert.equal(run.node,'stranded');
+  const [coin]=findMissionEntities(c.region,run,'shuttle'),watch=findMissionEntities(c.region,run,'coin-watch');
+  assert.equal(watch.length,3);c.pilot.invulnerable=true;
+  const driver=createFlightDriver(c.region,missionDefinitions,[c.pilot],{dt:1/30}),pool=()=>coin.hull+coin.armor+coin.shield,before=pool();
+  for(let i=0;i<30*25;i++)driver.step([[c.pilot,{brake:true}]]);
+  const gap=()=>Math.max(...watch.map(ship=>Math.hypot(ship.x-coin.x,ship.y-coin.y,ship.z-coin.z))),early=gap();
+  for(let i=0;i<30*50;i++)driver.step([[c.pilot,{brake:true}]]);
+  assert.ok(gap()<early-100,'closer each time: '+[early,gap()].map(Math.round));
+  assert.equal(pool(),before,'and nobody shoots at him while the clock runs');
+  // Alongside: his own hatch, so no odds, no loot and no report.
+  Object.assign(c.pilot,{x:coin.x+60,y:coin.y,z:coin.z,speed:0,vx:0,vy:0,vz:0});
+  const narn=c.region.get('narn'),row=trafficSnapshot(narn).find(ship=>ship.id===coin.id);assert.equal(row.rescueAboard,true);
+  const credits=c.pilot.account.credits,law=JSON.stringify([c.pilot.account.legalStatus,c.pilot.account.offences,c.pilot.account.heat]);
+  boardPirate(narn,c.pilot,{action:'plunder',targetId:coin.id},0);assert.equal(coin.boardingState,'boarding',c.pilot.account.lawNotice);
+  advanceBoarding(narn,()=>.999,100000);
+  assert.equal(coin.plundered,true,'he lets them in, whatever the dice say');assert.equal(c.pilot.account.credits,credits);
+  assert.equal(JSON.stringify([c.pilot.account.legalStatus,c.pilot.account.offences,c.pilot.account.heat]),law);
+  step(c);assert.equal(run.node,'registry');
+  const talk=()=>missionSystemView(c.region,c.pilot,missionDefinitions).active;
+  assert.equal(talk().speaker?.name,'Registrar Vasca','his face is on the scene, and he waits until the ship is docked');
+  move(c,c.pilot,'narn',{portId:'narn-port'});step(c);choose('fee');
+  move(c,c.pilot,'narn',{position:[port.x+300,port.y,port.z]});step(c);assert.equal(run.node,'lineRun');
+  assert.ok(callsHeld(narn,c.pilot),'and nobody else calls while he is aboard');
+  const [transport]=findMissionEntities(c.region,run,'line-transport'),marker=run.definitionSnapshot.nodes.lineRun.objective.position;
+  assert.ok(Math.hypot(transport.x-marker[0],transport.y-marker[1],transport.z-marker[2])<800,'the transport is at the marker');
+});
+
+test('The Long Night: the Frazi take a shuttle nobody reaches; with a pilot alongside they hold their fire, and he says that he is coming across',()=>{
+  for(const near of [false,true]){
+    const c=world({resolved:after41});move(c,c.pilot,'copper_exchange',{portId:'copper_exchange-port'});assert.ok(accept(c,'ch4-long-night'));
+    const {run,visited}=play(c,{registry:'council'},{stranded:run=>{
+      const [coin]=findMissionEntities(c.region,run,'shuttle'),away=near?300:5000;
+      for(let i=0;i<330&&run.node==='stranded';i++){move(c,c.pilot,'narn',{position:[coin.x+away,coin.y,coin.z]});step(c,.5);}
+    }}),fired=id=>run.receipts.some(receipt=>receipt.endsWith(':stranded:event:'+id));
+    assert.equal(visited.includes('registry'),near);assert.equal(visited.includes('clinicOnly'),!near);
+    assert.equal(fired('coin-lost'),!near);assert.equal(fired('pale-coin-crosses'),near);assert.equal(fired('frazi-warn'),!near,'the pilot who is late is told what comes');
+  }
+});
+
+test('The Long Night: the picket has a second scan ring close to the anchorage, on the straight way in and off the night side',()=>{
+  for(const [spared,count] of [[true,4],[false,5]])for(const lane of ['','warLane']){// the cruiser, its Sentri and the one by the port
+    const c=world({resolved:after41,flags:{'secret.ch2.deserterSpared':spared,'ch2.lane':lane}});move(c,c.pilot,'copper_exchange',{portId:'copper_exchange-port'});assert.ok(accept(c,'ch4-long-night'));
+    const run=c.state.runs.at(-1);assert.ok(missionOrder(c.region,c.pilot,{action:'choose',runId:run.id,runRevision:run.revision,choiceId:'load'},missionDefinitions));
+    const narn=c.region.get('narn'),port=narn.sites.find(site=>site.id==='narn-port'),at=ship=>[ship.x,ship.y,ship.z];
+    move(c,c.pilot,'narn',{position:gateEmergence('narn')});step(c);step(c);
+    const node=run.definitionSnapshot.nodes[run.node],radius=node.objective.detectionRadius,picket=findMissionEntities(c.region,run,'picket');assert.equal(picket.length,count);
+    const inner=picket.reduce((a,b)=>Math.hypot(a.x-port.x,a.z-port.z)<Math.hypot(b.x-port.x,b.z-port.z)?a:b);
+    const off=(point,a,b)=>{const ab=b.map((v,i)=>v-a[i]),t=Math.max(0,Math.min(1,point.reduce((sum,v,i)=>sum+(v-a[i])*ab[i],0)/ab.reduce((sum,v)=>sum+v*v,0)));return Math.hypot(...point.map((v,i)=>v-a[i]-ab[i]*t));};
+    const gate=gateEmergence('narn'),berth=[port.x,port.y,port.z];
+    assert.ok(off(at(inner),gate,berth)<radius,'the straight way in is watched');
+    assert.ok(Math.hypot(...at(inner).map((v,i)=>v-berth[i]))>radius+50,'and the berth is outside it');
+    if(spared){const night=node.optional.objective.position;assert.ok(off(at(inner),gate,night)>radius&&off(at(inner),night,berth)>radius,'Dar’Keth’s way passes both rings');}
+  }
+});
+
+test('The Long Night: a pilot who turns back on arrival gets away from every picket without a scan; one who drifts on is caught',()=>{
+  for(const spared of [true,false])for(const lane of ['','warLane'])for(const away of [true,false]){
+    const c=world({resolved:after41,flags:{'secret.ch2.deserterSpared':spared,'ch2.lane':lane}});move(c,c.pilot,'copper_exchange',{portId:'copper_exchange-port'});assert.ok(accept(c,'ch4-long-night'));
+    const run=c.state.runs.at(-1);assert.ok(missionOrder(c.region,c.pilot,{action:'choose',runId:run.id,runRevision:run.revision,choiceId:'load'},missionDefinitions));
+    // As after the jump: 40 m/s, out of the gate and on.
+    const at=gateEmergence('narn'),gate=landmarkPoint('narn','gate'),out=at.map((v,i)=>v-gate[i]),length=Math.hypot(...out),speed=40;
+    move(c,c.pilot,'narn',{position:at});Object.assign(c.pilot,{yaw:Math.atan2(out[0],out[2]),pitch:0,speed,vx:out[0]/length*speed,vy:0,vz:out[2]/length*speed});
+    const driver=createFlightDriver(c.region,missionDefinitions,[c.pilot]),node=run.node;
+    while(run.node===node&&driver.seconds<25){
+      const back=steerToward(c.pilot,{x:gate[0]-out[0]*200,y:gate[1],z:gate[2]-out[2]*200});
+      driver.step([[c.pilot,away&&driver.seconds>1.5?{turn:back.turn,look:back.look,thrust:back.angle<1?1:0}:{thrust:0}]]);
+    }
+    assert.equal(run.node===node,away,node+(away?': turned back and was scanned anyway':': the picket never scans anybody'));
+    if(!away)assert.ok(driver.seconds>8,node+': time to see it first, '+driver.seconds.toFixed(1)+' s');
+  }
+});
+
+test('4.1 names nobody who is missing: the prize comes from Command, and so does the call',()=>{
+  const definition=missionDefinitions.find(row=>row.id==='ch4-apotheosis');
+  assert.equal(definition.rewards.poolFrom,'Babylon 5 Command');
+  assert.equal(leadText({...definition,contact:{...definition.contact,name:'Somebody else'}}),'Someone in Command at Babylon 5 wants a word.');
 });

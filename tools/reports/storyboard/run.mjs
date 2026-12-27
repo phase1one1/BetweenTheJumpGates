@@ -1,12 +1,12 @@
 // Mission storyboard: one flown pass through a mission with a recorder (tools/reports/mission-storyboard.mjs; format in
 // docs/plans/mission-storyboard.md). Starts docked at the real port, accepts through the real mission order, flies every node that
-// has a fight steering only by the objective marker, and records what happened in 5 s buckets. Not a test file and read-only: it
+// has a fight steering only by the objective marker, and records how it ended and which lines were sent. Not a test file and read-only: it
 // builds its own throwaway region and never touches a host or a save.
 import {confirmRecovery,setInput,withinSiteRange} from '../../../packages/sim/flight.mjs';
 import {addFittedPilot} from '../../../packages/sim/benchmark-loadouts.mjs';
 import {recoveryReadySeconds} from '../../../packages/sim/pilot-defeat.mjs';
 import {locate,tickRegion,requestJump} from '../../../packages/sim/regional.mjs';
-import {missionOrder,advanceMissionSystem,missionSystemView} from '../../../packages/sim/mission-system.mjs';
+import {missionOrder,advanceMissionSystem} from '../../../packages/sim/mission-system.mjs';
 import {sceneOf} from '../../../packages/sim/mission-offers.mjs';
 import {findMissionEntities} from '../../../packages/sim/mission-scenarios.mjs';
 import {ESCORT_ARRIVAL_RANGE,wardGateHop} from '../../../packages/sim/mission-scenarios.mjs';
@@ -15,16 +15,15 @@ import {flyUnderCover,formUp,markFromRange,park,PARK_RANGE,shelterShip} from '..
 import {isCapitalHull} from '../../../packages/sim/capital-hulls.mjs';
 import {boardPirate,advanceBoarding,boardingDistance,BOARDING_RADIUS,BOARDING_SPEED} from '../../../packages/sim/boarding.mjs';
 import {worldClockMs} from '../../../packages/sim/tick-rate.mjs';
-import {createExperienceTracker,CONTACT_RANGE} from '../../../packages/sim/mission-experience.mjs';
+import {createExperienceTracker} from '../../../packages/sim/mission-experience.mjs';
 import {definitions as sweepDefinitions,place,prepare,order,dockAtPickup,newRegion} from '../../../packages/sim/mission-autoplay-support.mjs';
-import {combatLeaves,plan,arrival,navigationPoint,satisfyPlain,clearAim,friendlyShips,lineOfFireClear} from '../../../packages/sim/mission-combat-flight.mjs';
+import {combatLeaves,plan,arrival,navigationPoint,satisfyPlain,clearAim,friendlyShips} from '../../../packages/sim/mission-combat-flight.mjs';
 import {standoffView} from '../../../packages/sim/mission-standoff.mjs';
 import {liveStandoff,standoffPair,standoffSpec} from '../../../packages/sim/standoff-ships.mjs';
 import {leafObjectives} from '../../../packages/sim/mission-detection.mjs';
 import {applyContactChanges} from '../../../packages/sim/consequences.mjs';
 import {seedSimRandom} from '../../../packages/sim/sim-random.mjs';
 import {DESIGNATION_RANGE} from '../../../packages/sim/target-designation.mjs';
-import {routePace} from '../../../packages/sim/route-pace.mjs';
 import {shroudMasked} from '../../../packages/sim/mission-shroud.mjs';
 import {combatRanks} from '../../../packages/sim/pilot-record.mjs';
 import {caseUses} from '../../../packages/sim/venue-word-core.mjs';
@@ -32,7 +31,7 @@ import {wordOf} from '../../../packages/sim/word-state.mjs';
 
 // HYPER_DT: the step while the pilot crosses hyperspace on a flight leg with no fight. Coarser steps (0.25 s) left the bot stuck or
 // destroyed in hyperspace in a trial, so it stays at the flight step until that is understood.
-const DT=1/30,HYPER_DT=1/30,STRIDE=3,BUCKET=5,PATH_TICKS=6,LEG_SECONDS=600;
+const DT=1/30,HYPER_DT=1/30,STRIDE=3,PATH_TICKS=6,LEG_SECONDS=600;
 const MAX_GRID_RECOVERIES=2;
 // Objectives the bot flies by the marker even with no fight (a flight leg); a stealth objective is never flown (the bot does not hide).
 const LEG_TYPES=['travel','dock','deliver','scan'];// a scan is flown to its target and held, like a player does it
@@ -62,8 +61,9 @@ export function flyBoarding(world,pilot,prize){
 // Reaching the marker under pursuit is the encounter. Cross-system gate runs,
 // stealth, battles and objectives with combat leaves keep their own policies.
 export function localEscapeLeg(node){
-  const goal=node.objective;
-  return goal?.type==='travel'&&!!goal.position&&!goal.group&&!goal.mustAvoidDetection&&
+  // A way round and a way straight through are two goals of one escape.
+  const goals=node.objective?.type==='any'?node.objective.objectives:[node.objective],goal=goals[0];
+  return goals.every(item=>item?.type==='travel'&&!!item.position&&!item.group&&!item.mustAvoidDetection)&&
     node.timeout>0&&!!node.onFailure&&!node.battle&&!node.ward&&!node.designation&&!combatLeaves(node).length&&
     (node.enter??[]).some(e=>e.type==='spawn'&&e.systemId===goal.systemId&&e.hostile===true&&e.awake===true);
 }
@@ -87,159 +87,40 @@ export function nodeKind(node){
   if((node.enter??[]).some(effect=>effect.type==='spawn')||objectives.some(leaf=>LEG_TYPES.includes(leaf.type)))return 'leg';
   return 'plain';
 }
-const FRESH_HIT=2;// seconds a hit counts as what brought a ship down
-const SOLO_RANGE=5000,HOLD_FIRE_NOTE='hold fire (friend in the line)';
-const health=ship=>(ship.hull??0)+(ship.armor??0)+(ship.shield??0);
-const fullHealth=ship=>(ship.maxHull??0)+(ship.maxArmor??0)+(ship.maxShield??0)||1;
+const SOLO_RANGE=5000;
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
-const r1=value=>Math.round(value*10)/10;
+const healthShare=ship=>Math.round(100*((ship.hull??0)+(ship.armor??0)+(ship.shield??0))/((ship.maxHull??0)+(ship.maxArmor??0)+(ship.maxShield??0)||1));
 
-/** Plain label for a ship: its mission name, numbered when the group has several of one name. */
-function labeller(){
-  const labels=new Map(),counts=new Map();
-  return ship=>{
-    if(labels.has(ship.id))return labels.get(ship.id);
-    const base=ship.name??ship.id.split(':').at(-1),n=(counts.get(base)??0)+1;counts.set(base,n);
-    const label=base+(n>1?' #'+n:'');labels.set(ship.id,label);return label;
-  };
-}
-
-/** Records who targets and damages whom, kills, ward health, hails and progress text, flushed in 5 s buckets of mission-flown time. */
-export function createRecorder(region,pilot,definition){
-  const label=labeller(),seen=new Set(),recs=new Map(),lastHit=new Map(),buckets=[],firedHails=new Set(),hailLines=[];
-  let announced=new Set(),wardStats=new Map(),lines=[],damage=new Map(),bucketStart=0,clock=0,progress=null,wardShown=new Map(),pilotShown=1,nodeId=null,wardIds=new Set();
-  const byWhom=id=>{const hit=lastHit.get(id);return recs.get(id)?.ship.finisherId??(hit&&clock>=hit.at&&clock-hit.at<=FRESH_HIT?hit.by:undefined);};// a ship ended by the script or a collision long after a stray shot is nobody's kill
-  const nameOf=id=>id===undefined?'surroundings':id===pilot.id?'player':(recs.get(id)?.label??id.split(':').at(-1));
-  const sideOf=id=>id===pilot.id?'player':recs.get(id)?.side??'unknown';
-  const tally={kills:{player:0,friendly:0,hostile:0,unknown:0},disables:{player:0,friendly:0,hostile:0,unknown:0},byGroup:{},downed:{}};
-  // Downs per victim mission group (the first disable or destruction of each ship, credited to the side of its last recorded hit): the card's objectiveDownedBy reads it.
-  const downedShips=new Set(),down=(rec,key)=>{if(downedShips.has(rec.id))return;downedShips.add(rec.id);const group=rec.ship?.missionGroup;if(!group)return;const row=tally.downed[group]??={player:0,friendly:0,hostile:0,unknown:0};row[key]++;};
-  let pilotMin=100;
-  // Hostile kills and disables per attacking mission group (the friendly-helper check reads it).
-  const credit=(by,field)=>{const group=recs.get(by)?.ship?.missionGroup;if(group){const row=tally.byGroup[group]??={kills:0,disables:0};row[field]++;}};
-  const flush=(upTo,force=false)=>{
-    if(!force&&upTo-bucketStart<BUCKET)return;
-    for(const [pair,row] of damage)lines.push(row.attacker+' hits '+row.victim+' for '+Math.round(row.hp)+' hp'+(row.hits?' ('+row.hits+' impacts)':''));
-    damage=new Map();
-    const wards=[];
-    for(const rec of recs.values()){
-      if(!wardIds.has(rec.id)||rec.destroyed)continue;
-      const pct=Math.round(100*health(rec.ship)/fullHealth(rec.ship)),shown=wardShown.get(rec.id);
-      if(shown===undefined||Math.abs(pct-shown)>=2){wardShown.set(rec.id,pct);wards.push(rec.label+' '+pct+'%');}
-    }
-    const mine=Math.round(100*health(pilot)/fullHealth(pilot));
-    if(Math.abs(mine-pilotShown*100)>=5){pilotShown=mine/100;wards.push('player '+mine+'%');}
-    if(wards.length)lines.push('health: '+wards.join(', '));
-    if(lines.length)buckets.push({from:Math.floor(bucketStart/BUCKET)*BUCKET,to:Math.floor(bucketStart/BUCKET)*BUCKET+BUCKET,node:nodeId,lines});
-    lines=[];bucketStart=Math.floor(upTo/BUCKET)*BUCKET;
-  };
+/** Records the radio lines that were sent, and the lowest health (%) of the wards and the pilot in each node (arcs.mjs reads it). */
+export function createRecorder(pilot){
+  const firedHails=new Set();let ships=new Map(),wards={},pilotMin=100;
   return {
-    tally,buckets,firedHails,hailLines,
-    setNode(id,wards){nodeId=id;clock=0;bucketStart=0;progress=null;wardIds=new Set(wards.map(ship=>ship.id));wardShown=new Map();wardStats=new Map();pilotMin=100;},
-    pilotMin:()=>pilotMin,
-    wardNow:()=>Object.fromEntries([...recs.values()].filter(rec=>wardIds.has(rec.id)).map(rec=>[rec.label,rec.ship.destroyed?0:Math.round(100*health(rec.ship)/fullHealth(rec.ship))])),
-    wardStats:()=>Object.fromEntries([...wardStats.values()].map(row=>[row.label,{min:row.min,final:row.final}])),
-    note(text){lines.push(text);},
-    sample(run,t,view,nodeWorld){
-      clock=t;
-      const world=nodeWorld??locate(region,pilot.id);if(!world)return;
-      // Every mission ship in the pilot's system plus any navy ship helping a mission side.
-      for(const ship of world.traffic){
-        if(!ship.missionEntity&&!ship.assistTarget)continue;
-        let rec=recs.get(ship.id);
-        if(!rec){rec={id:ship.id,ship,label:label(ship),side:ship.missionHostile?'hostile':'friendly',target:undefined,destroyed:false,disabled:false,hp:health(ship)};recs.set(ship.id,rec);}
-        rec.ship=ship;
-        // A staged wing can switch sides on release. Resolve allegiance before
-        // tallying impacts, including a disable on the release tick.
-        if(ship.missionEntity)rec.side=ship.missionHostile?'hostile':'friendly';
-      }
-      for(const impact of world.impacts??[]){
-        if(seen.has(impact.id))continue;seen.add(impact.id);
-        if(!['shield','armor','hull'].includes(impact.layer))continue;
-        lastHit.set(impact.targetId,{by:impact.ownerId,at:clock});
-        const key=impact.ownerId+'>'+impact.targetId,row=damage.get(key)??{attacker:nameOf(impact.ownerId),victim:nameOf(impact.targetId),hp:0,hits:0,pending:true};
-        row.hits++;damage.set(key,row);
-      }
-      for(const rec of recs.values()){
-        const ship=rec.ship,now=health(ship),lost=rec.hp-now;
-        if(lost>0.5){
-          // Health lost this interval goes to whoever's impacts landed on the ship in it; the impact rows already hold the count.
-          const rows=[...damage.entries()].filter(([key])=>key.endsWith('>'+rec.id));
-          if(rows.length){const each=lost/rows.length;for(const [,row] of rows)row.hp+=each;}
-          else{const key='?>'+rec.id,row=damage.get(key)??{attacker:'unattributed (collision or blast)',victim:rec.label,hp:0,hits:0};row.hp+=lost;damage.set(key,row);}
-        }
-        rec.hp=now;
-        if(ship.boardingState==='boarding'&&rec.attempt!==(ship.boardingAttempts??0)+1){
-          rec.attempt=(ship.boardingAttempts??0)+1;
-          lines.push('BOARDING '+rec.label+' attempt '+rec.attempt);
-        }
-        if(ship.boardingAttempts>0&&ship.boardingAttempts!==rec.resolved){
-          rec.resolved=ship.boardingAttempts;
-          lines.push('BOARDING '+rec.label+' attempt '+rec.resolved+' '+ship.boardingState);
-        }
-        const target=ship.npcTarget??ship.aggressor??null;
-        if(target!==rec.target&&!ship.destroyed){
-          rec.target=target;
-          const pair=rec.id+'>'+target;
-          if(target&&!announced.has(pair)){announced.add(pair);lines.push(rec.label+' ('+rec.side+') targets '+nameOf(target));}
-        }
-        // A ship that left the world (a released ward or raider reaching the gate, a set piece removed at a node change) is not a kill.
-        if(ship.destroyed&&ship.despawned&&!rec.destroyed){rec.destroyed=true;lines.push('LEAVES '+rec.label+' ('+rec.side+'): left the system, not destroyed');}
-        if(ship.destroyed&&!rec.destroyed){
-          rec.destroyed=true;const by=byWhom(rec.id),cat=by?sideOf(by):'unknown';
-          const key=['player','friendly','hostile'].includes(cat)?cat:'unknown';if(rec.side==='hostile'){tally.kills[key]++;credit(by,'kills');}down(rec,key);
-          lines.push('KILL '+rec.label+' ('+rec.side+') destroyed by '+(by?nameOf(by)+' ('+key+')':'no recorded hit'));
-          if(rec.side!=='hostile')tally.lostFriendly=(tally.lostFriendly??0)+1;
-        }
-        if(ship.disabled&&!rec.disabled&&!ship.destroyed){
-          rec.disabled=true;const by=byWhom(rec.id),cat=by?sideOf(by):'unknown';
-          const key=['player','friendly','hostile'].includes(cat)?cat:'unknown';if(rec.side==='hostile'){tally.disables[key]++;credit(by,'disables');}down(rec,key);
-          lines.push('DISABLED '+rec.label+' ('+rec.side+') by '+(by?nameOf(by)+' ('+key+')':'no recorded hit'));
-        }
-      }
-      for(const event of run.hailEvents??[]){
-        if(firedHails.has(event.id))continue;firedHails.add(event.id);
-        const words=String(event.text).replace(/\s+/g,' ').split(' ').slice(0,10).join(' ');
-        lines.push('HAIL '+event.speaker+': "'+words+(String(event.text).split(/\s+/).length>10?'...':'')+'"');
-        hailLines.push(event.id);
-      }
-      // Distances tick down every second: only a change of the words or the counts is news.
-      const text=view?.objectives?.map(row=>row.progress).filter(Boolean).join(' | ')||null,shape=text&&text.replace(/[\d.]+ ?k?m\b/g,'#m').replace(/\d+ ?s\b/g,'# s');
-      if(shape!==progress){progress=shape;if(text)lines.push('objective: '+text);}
-      for(const rec of recs.values())if(wardIds.has(rec.id)){const pct=Math.round(100*health(rec.ship)/fullHealth(rec.ship)),row=wardStats.get(rec.id)??{label:rec.label,min:100,final:100};row.min=Math.min(row.min,pct);row.final=rec.ship.destroyed&&!rec.ship.despawned?0:pct;wardStats.set(rec.id,row);}
-      pilotMin=Math.min(pilotMin,Math.round(100*health(pilot)/fullHealth(pilot)));
-      flush(t);
-    },
-    finish(t){flush(t,true);}
+    firedHails,pilotMin:()=>pilotMin,wards:()=>wards,
+    setNode(){ships=new Map();wards={};pilotMin=100;},
+    sample(run,liveWards){
+      for(const event of run.hailEvents??[])firedHails.add(event.id);
+      for(const ship of liveWards)ships.set(ship.id,ship);// a ward that is gone since keeps its last state
+      for(const [id,ship] of ships)wards[id]={min:Math.min(wards[id]?.min??100,healthShare(ship))};
+      pilotMin=Math.min(pilotMin,healthShare(pilot));
+    }
   };
 }
 
-/** Geometry snapshot of a node's spawned groups, the player's start and the objective marker (read by geometry.mjs). */
-function snapshotNode(region,pilot,run,definition,nodeId,systemId,marker){
-  const node=definition.nodes[nodeId],groups=[];
-  const spawns=(node.enter??[]).filter(effect=>effect.type==='spawn');
-  const wardGroups=new Set(combatLeaves(node).filter(item=>item.type==='escort').map(item=>item.group));
-  for(const spawn of spawns){
+/** The groups a node brings in as it starts: side, number and strength (arcs.mjs reads the hostile ones). */
+function snapshotNode(region,run,definition,nodeId){
+  const groups=(definition.nodes[nodeId].enter??[]).filter(effect=>effect.type==='spawn').map(spawn=>{
     const ships=findMissionEntities(region,run,spawn.group),first=ships[0];
-    groups.push({group:spawn.group,systemId:spawn.systemId,hullId:spawn.ships?.[0]?.hullId??first?.hullId,name:spawn.ships?.[0]?.name,role:spawn.ships?.[0]?.role,count:ships.length||spawn.ships?.reduce((sum,entry)=>sum+(entry.count??1),0),
-      hostile:!!spawn.hostile,invulnerable:!!spawn.ships?.some(entry=>entry.invulnerable),ward:wardGroups.has(spawn.group),attackGroup:spawn.attackGroup??null,
-      position:spawn.position,
-      route:spawn.route?{destination:spawn.route.destination,speed:Math.round(routePace(spawn.route,spawn.ships))}:null,
-      durability:first?Math.round(first.maxHull+(first.maxArmor??0)+(first.maxShield??0)):null,
-      shipSpeed:first?(first.maxSpeed??first.speedLimit??null):null,faction:spawn.ships?.[0]?.faction??null});
-  }
-  const world=locate(region,pilot.id);
-  return {nodeId,systemId:systemId??world?.systemId,groups,
-    player:{x:Math.round(pilot.x),y:Math.round(pilot.y),z:Math.round(pilot.z),docked:!!pilot.docked,portId:pilot.portId??null,cruise:pilot.speedLimit??null,loadoutId:pilot.loadoutId,range:null},
-    marker:marker?{x:Math.round(marker.x),y:Math.round(marker.y),z:Math.round(marker.z),entity:!!marker.entity}:null};
+    return {group:spawn.group,hostile:!!spawn.hostile,count:ships.length||spawn.ships?.reduce((sum,entry)=>sum+(entry.count??1),0),durability:first?Math.round(first.maxHull+(first.maxArmor??0)+(first.maxShield??0)):null};});
+  return {nodeId,groups};
 }
 
 /**
  * Plays one mission once. Options: definitions (catalog), forced ({nodeId: choiceId}), policy ('solo' | 'nofire'), nofireAt (Set of
- * node ids flown with no fire; with it set, every other node uses `policy`), maxFlownSeconds (sim budget), rngSeed (world RNG seed; null keeps the process seed), startJitter (seconds the world runs before the pilot starts each fight node, for variant replays: the fights draw no random numbers, so the seed alone changes nothing), seed ({'flag:<key>': value,
+ * node ids flown with no fire; with it set, every other node uses `policy`), maxFlownSeconds (sim budget), rngSeed (world RNG seed; null keeps the process seed), startJitter (seconds the world runs before the pilot starts each fight node, for another try: the fights draw few random numbers, so the seed alone changes little), seed ({'flag:<key>': value,
  * 'remembers:<contactId>': '+'|'-'}: what earlier missions decided, written into the world before accepting).
- * Returns {outcome, error, choices:[{nodeId,options,took,idx}], nodes:[node records], fired, flownSeconds, travelSeconds, flagsSet, wallMs,
- * tracker, quiet}. `quiet` is a second tracker that is not advanced while the pilot is in a jump, so its dead air leaves travel out.
+ * Returns {outcome, error, cause, choices:[{nodeId,options,took,idx}], nodes:[node records], fired, hailIds, flownSeconds, flagsSet, wallMs, tracker}.
+ * `cause` says whose fault an error is: 'pilot' (destroyed, or a fight he did not end), 'harness' (what it can't set up or has no time for) or
+ * 'mission' (it did not go on).
  */
 export function playStoryboardRun(definition,{definitions=sweepDefinitions,forced={},policy='solo',nofireAt=null,maxFlownSeconds=1500,seed=null,reuseLegs=null,trace=null,rngSeed=null,startJitter=0,loadout=null,rank=0}={}){
   // loadout: the pilot's fit (null: the starter Meridian); rank: a combat rank index (pilot-record.mjs combatRanks) for the pilot's record.
@@ -258,20 +139,20 @@ export function playStoryboardRun(definition,{definitions=sweepDefinitions,force
   // A mission that a gossip case opens: the pilot has solved it, at the first try.
   for(const {id} of caseUses(definition.requirements?.when))(wordOf(pilot.account).cases??={})[id]={tries:0,hints:[],solved:'right',at:region.missionGraph.year};
   const flagsBefore={...region.missionGraph.flags};
-  const tracker=createExperienceTracker({definitions}),quietTracker=createExperienceTracker({definitions}),graph=()=>region.missionGraph,run=()=>graph().runs.at(-1);
-  const recorder=createRecorder(region,pilot,definition),choices=[],nodes=[],snapshots=new Map();
-  const result={missionId:definition.id,policy,nofireAt:nofireAt?[...nofireAt]:null,seed:seed??{},choices,nodes,snapshots,fired:recorder.firedHails,tracker,flownSeconds:0,travelSeconds:0,jumps:0};
+  const tracker=createExperienceTracker({definitions}),graph=()=>region.missionGraph,run=()=>graph().runs.at(-1);
+  const recorder=createRecorder(pilot),choices=[],nodes=[],snapshots=new Map();
+  const result={missionId:definition.id,policy,nofireAt:nofireAt?[...nofireAt]:null,seed:seed??{},choices,nodes,snapshots,fired:recorder.firedHails,tracker,flownSeconds:0};
+  const fail=(cause,text)=>{result.error=text;result.cause=cause;};
   place(region,pilot,contact.systemId,{portId:contact.portId});
-  if(!missionOrder(region,pilot,{action:'accept',missionId:definition.id,offerRevision:graph().worldRevision},definitions)){result.error='accept refused: '+graph().notice;return finish();}
-  let seq=0,clockAbs=0;const runId=run().id;
+  if(!missionOrder(region,pilot,{action:'accept',missionId:definition.id,offerRevision:graph().worldRevision},definitions)){fail('harness','accept refused: '+graph().notice);return finish();}
+  let seq=0;const runId=run().id;
   function finish(){
     const last=graph()?.runs.find(row=>row.id===runId)??run();
     result.outcome=last?.stage??'none';
-    if(last){tracker.close(last.id,last);quietTracker.close(last.id,last);}
+    if(last)tracker.close(last.id,last);
     result.tracker=tracker.report().find(row=>row.runId===runId)??null;
-    result.quiet=quietTracker.report().find(row=>row.runId===runId)??null;
     result.flagsSet=Object.fromEntries(Object.entries(graph()?.flags??{}).filter(([key,value])=>flagsBefore[key]!==value));
-    result.wallMs=Date.now()-wall;result.buckets=recorder.buckets;result.tally=recorder.tally;result.hailIds=[...recorder.firedHails];
+    result.wallMs=Date.now()-wall;result.hailIds=[...recorder.firedHails];
     return result;
   }
   // Flies one node. Returns when the run leaves it or the node's own time is up. dockAt ({systemId, portId}): fly to and land at that
@@ -287,7 +168,7 @@ export function playStoryboardRun(definition,{definitions=sweepDefinitions,force
     const cap=objective.type==='wait'?objective.until&&run().definitionSnapshot.nodes[nodeId].timeout||Math.max(Number(objective.seconds)||0,lastEvent)+60:Math.max(...scanLeaves.map(leaf=>Number(leaf.duration)||0))+30;
     for(let t=0;t<cap&&run().stage==='active'&&run().node===nodeId;t+=DT){
       if(!pilot.docked){pilot.vx=pilot.vy=pilot.vz=0;pilot.speed=0;}
-      advanceMissionSystem(region,DT,definitions);tickRegion(region,DT);clockAbs+=DT;
+      advanceMissionSystem(region,DT,definitions);tickRegion(region,DT);
     }
   }
   function flyNode(nodeId,{dockAt=null}={}){
@@ -295,34 +176,15 @@ export function playStoryboardRun(definition,{definitions=sweepDefinitions,force
     const leaves=combatLeaves(node),first=leaves[0],systemId=dockAt?.systemId??first?.systemId??run().groups[first?.group]?.systemId??node.objective.systemId??node.enterOnArrival??locate(region,pilot.id)?.systemId;
     const nofire=policy==='nofire'||(nofireAt?.has(nodeId)??false);
     const effective=nofireAt?(nofire?'nofire':policy):policy;
-    const wardLeaf=leaves.find(item=>item.type==='escort');
-    const cur=locate(region,pilot.id);
-    // Start where a player would be: undock from the berth, else carry on from where the last node left the pilot, else arrive at the gate.
-    let snap=null;
-    const away=cur?.systemId!==systemId,from=cur&&{systemId:cur.systemId,portId:pilot.docked?pilot.portId:null};
-    const takeSnap=how=>{
-      const marker=navigationPoint(region,pilot,run,definitions);
-      snap=snapshotNode(region,pilot,run(),definition,nodeId,systemId,marker);snap.policy=effective;snap.flown=true;
-      if(away){
-        // The geometry is measured from where the pilot comes out of the node's gate; the journey there is flown and timed.
-        const gate=arrival(region,systemId,null);Object.assign(snap.player,{x:Math.round(gate.x),y:Math.round(gate.y),z:Math.round(gate.z),docked:false});
-        how='gate (from '+from.systemId+(from.portId?', undocking at '+from.portId:'')+')';
-      }
-      snap.player.how=how;
-      snapshots.set(nodeId,snapshots.get(nodeId)??snap);
-    };
+    if(!snapshots.has(nodeId))snapshots.set(nodeId,snapshotNode(region,run(),definition,nodeId));
     // The pilot starts where the player really is: docked at the previous scene's port (or in flight where the last node left it) and
     // flies to this node, through the jump gate when it is in another system.
-    if(pilot.docked){
-      takeSnap('undocked from '+pilot.portId);
-      for(const interact of [true,false]){setInput(locate(region,pilot.id),pilot.id,{seq:++seq,interact});tickRegion(region,DT);}
-    }else takeSnap('continuing');
+    if(pilot.docked)for(const interact of [true,false]){setInput(locate(region,pilot.id),pilot.id,{seq:++seq,interact});tickRegion(region,DT);}
     pilot.seq=Math.max(pilot.seq??0,seq);seq=pilot.seq;
     const dockSite0=dockAt&&region.get(dockAt.systemId)?.sites.find(site=>site.id===dockAt.portId);
     const goalNow=()=>dockSite0?{systemId:dockAt.systemId,x:dockSite0.x,y:dockSite0.y,z:dockSite0.z}:navigationPoint(region,pilot,run,definitions);
     let goal=goalNow();
-    const {wards}=plan(region,run(),node,systemId);
-    recorder.setNode(nodeId,wards);
+    recorder.setNode();
     const scanLeaf=leafObjectives(node.objective).find(leaf=>leaf.type==='scan');
     const scanTarget=leaf=>{
       if(leaf.position)return {x:leaf.position[0],y:leaf.position[1],z:leaf.position[2]};
@@ -330,16 +192,14 @@ export function playStoryboardRun(definition,{definitions=sweepDefinitions,force
       return ship?{x:ship.x,y:ship.y,z:ship.z,drift:ship.speed??0}:null;
     };
     const escape=!dockAt&&localEscapeLeg(node),fight=leaves.length>0||escape||!!node.lure,boardGroups=new Set(leaves.filter(item=>item.type==='board').map(item=>item.group));
-    const objectiveGroups=[...new Set(leaves.filter(item=>['destroy','disable','down','board'].includes(item.type)).map(item=>item.group))];
-    const rec={nodeId,objectiveGroups,flown:true,leg:!fight,policy:effective,startAbs:clockAbs,enteredSeconds:away?null:0,wardsAtEntry:null,jumpFailures:0,seconds:0,travelSeconds:0,hostiles:0,wards:{},outcome:null,exit:null,jumps:0,friendlyFireHolds:0};
+    const rec={nodeId,flown:true,leg:!fight,policy:effective,jumpFailures:0,seconds:0,hostiles:0,wards:{},outcome:null,exit:null};
     nodes.push(rec);
     const limit=Math.min((node.timeout??(fight?240:LEG_SECONDS))+20,maxFlownSeconds-result.flownSeconds);
-    const before0=JSON.parse(JSON.stringify(recorder.tally));
-    let recovering=false,doneRest=false,untracked=0,sinceSample=0,dt=DT,stuck=0;
+    let recovering=false,doneRest=false,sinceSample=0,dt=DT,stuck=0;
     const dockLeaf=dockAt??leafObjectives(node.objective).find(leaf=>['dock','deliver','smuggle'].includes(leaf.type)&&leaf.portId);
     const dockSite=dockLeaf&&region.get(dockLeaf.systemId)?.sites.find(site=>site.id===dockLeaf.portId);
-    // Variant replays: the pilot reaches each fight a moment later, which shifts every ship's timing the way a real player's would.
-    if(startJitter>0&&fight)for(let t=0;t<startJitter&&run().stage==='active'&&run().node===nodeId;t+=DT){advanceMissionSystem(region,DT,definitions);tickRegion(region,DT);clockAbs+=DT;}
+    // Another try: the pilot reaches each fight a moment later, which shifts every ship's timing the way a real player's would.
+    if(startJitter>0&&fight)for(let t=0;t<startJitter&&run().stage==='active'&&run().node===nodeId;t+=DT){advanceMissionSystem(region,DT,definitions);tickRegion(region,DT);}
     for(let t=0,n=0;t<limit;t+=dt,n++){
       if(run().stage!=='active'||run().node!==nodeId)break;
       dt=rec.leg&&pilot.jump?.phase==='hyperspace'&&!pilot.hyper?.fight?HYPER_DT:DT;
@@ -348,12 +208,9 @@ export function playStoryboardRun(definition,{definitions=sweepDefinitions,force
       const here=hostiles.filter(ship=>(!ship.missionCeased||ship.missionPresses)&&botAlive(ship)&&w===region.get(run().groups[ship.missionGroup]?.systemId)
         &&(!run().groups[ship.missionGroup]?.config?.hostileOnRelease||ship.missionHostile));
       rec.hostiles=Math.max(rec.hostiles,hostiles.length);
-      if(rec.enteredSeconds===null&&w?.systemId===systemId){rec.enteredSeconds=t;rec.wardsAtEntry=recorder.wardNow();rec.jumps++;result.jumps++;recorder.note('PLAYER ENTERS '+systemId+' (after '+Math.round(t)+' s of flying)');}
-      // Time in a jump (gate staging, the vortex, hyperspace) is travel: the quiet tracker does not count it as dead air.
-      if(inTransit(pilot)){rec.travelSeconds+=dt;result.travelSeconds+=dt;}else untracked+=dt;
       sinceSample+=dt;
       if(n%PATH_TICKS===0){
-        tracker.sample(region,sinceSample);quietTracker.sample(region,untracked);untracked=0;sinceSample=0;
+        tracker.sample(region,sinceSample);sinceSample=0;
         goal=goalNow();
         if(escape&&!goal){rec.stalled='missing escape marker';break;}
         trace?.({t,nodeId,pilot,goal,systemId:w?.systemId,region,run:run()});
@@ -361,13 +218,13 @@ export function playStoryboardRun(definition,{definitions=sweepDefinitions,force
         // An explicit traffic hold can last while a fleet clears the slot. It still counts against the leg and contact clocks.
         // Only unexplained stops trigger the 10 s fallback.
         stuck=pilot.gateStage&&!pilot.gateStage.gateHold&&!pilot.gateStage.staged&&!pilot.jump&&pilot.speed<1?stuck+PATH_TICKS*DT:0;
-        if(stuck>10&&goal&&goal.systemId!==w?.systemId){rec.stalled='the gate autopilot stood still short of the '+w.systemId+' gate for 10 s';recorder.note('(gate staging stalled for the bot)');break;}
+        if(stuck>10&&goal&&goal.systemId!==w?.systemId){rec.stalled='the gate autopilot stood still short of the '+w.systemId+' gate for 10 s';break;}
         if(!recovering&&goal&&goal.systemId!==w?.systemId&&!pilot.jump&&!pilot.gateStage&&!pilot.docked&&!inFight(pilot)){
           setInput(w,pilot.id,{seq:++seq});
           requestJump(w,pilot.id,{destination:goal.systemId});
           if(!pilot.gateStage&&!pilot.jump&&++rec.jumpFailures>=5){
             if(escape){rec.stalled='no gate route to the escape marker';break;}
-            const gate=arrival(region,goal.systemId,null);place(region,pilot,goal.systemId,{position:[gate.x,gate.y,gate.z]});pilot.speed=gate.speed;rec.teleported=true;recorder.note('(no gate route for the bot: moved through the gate)');
+            const gate=arrival(region,goal.systemId,null);place(region,pilot,goal.systemId,{position:[gate.x,gate.y,gate.z]});pilot.speed=gate.speed;rec.teleported=true;
           }
         }
       }
@@ -420,9 +277,8 @@ export function playStoryboardRun(definition,{definitions=sweepDefinitions,force
       if(recovering){
         if(pilot.trainingRecoverySeconds===recoveryReadySeconds){
           if(!confirmRecovery(w,pilot.id,pilot.account.shipGeneration??0)){
-            rec.lost=true;result.error='recovery refused at '+nodeId;break;
+            rec.lost=true;fail('mission','recovery refused at '+nodeId);break;
           }
-          recorder.note('PILOT recovered at '+(pilot.docked?pilot.portId:'open space'));
           rec.recoveries=(rec.recoveries??0)+1;
           recovering=false;rec.detour=null;rec.stuckFor=0;goal=goalNow();
           setInput(w,pilot.id,{seq:++seq,interact:pilot.docked});
@@ -467,13 +323,13 @@ export function playStoryboardRun(definition,{definitions=sweepDefinitions,force
         if(!shelter&&(!combatLeaves(node).length||scanPoint||berth)&&!here.length&&!liveWards.length&&!stepped.target&&stepped.thrust>0&&steerGoal&&steerToward(pilot,steerGoal).angle<1.4&&Number.isFinite(stepped.range))stepped.thrust=Math.max(.1,Math.min(1,stepped.range/250));
         if(!fight&&steerGoal&&!formed&&!landing&&!rec.detour&&!here.length&&!near.length&&
           circles(rec,{goal:goalArg?.systemId,gap:dist(pilot,steerGoal),facing:steerToward(pilot,steerGoal).angle,t,hiding:!!shelter})){
-          Object.assign(stepped,{thrust:0,brake:true});if(!rec.circleNoted)recorder.note('PILOT was circling the marker: brakes and turns to face it');rec.circleNoted=true;rec.overshot=true;
+          Object.assign(stepped,{thrust:0,brake:true});rec.overshot=true;
         }
         // A disable or board target near the disable line gets only short bursts, as the human model does (mission-combat-flight.mjs),
         // so the bot does not blow through the narrow disabled window (3.3 `intercept` destroyed Ledger Nine).
         const soft=near.find(ship=>ship.id===stepped.target&&softGroups.has(ship.missionGroup));
         if(soft&&!raced.length&&soft.shield<=0&&soft.armor<=0&&soft.hull<=soft.maxHull*.2)Object.assign(stepped,{fire:t%1<.1&&stepped.fire,kinetic:false});
-        let blocked=aims.get(stepped.target)?.blocked,cmd=blocked?{...stepped,fire:false,kinetic:false}:stepped;
+        let cmd=aims.get(stepped.target)?.blocked?{...stepped,fire:false,kinetic:false}:stepped;
         // Designation (4.3 `line`, 5.2 `raid`, 5.4 `line`): the briefing tells the pilot to hold a scan lock on a warship to mark it and on
         // the unresolved contact to unmask it. A player does it by keeping the contact selected (input.pdTarget) and in front of the nose
         // inside DESIGNATION_RANGE (target-designation.mjs). The bot does what the text says: a shrouded contact of a designation group is
@@ -488,14 +344,12 @@ export function playStoryboardRun(definition,{definitions=sweepDefinitions,force
             cmd={...toward,fire:!masked&&toward.fire,kinetic:!masked&&toward.kinetic,pdTarget:'traffic:'+smear.id};
             // In range it stops and holds the contact ahead, as the scanner's line says. On the throttle it ended on top of the ship and circled there with no lock (5.4 `line`, two minutes).
             if(masked&&dist(pilot,smear)<(spec.range??DESIGNATION_RANGE)*.8)Object.assign(cmd,{thrust:0,brake:true});
-            blocked=false;
           }else if(marked.some(ship=>ship.id===stepped.target))cmd={...cmd,pdTarget:'traffic:'+stepped.target};
           // Under half strength it backs out of the big ships' reach and marks for the fleet, once nothing is left that only a pilot can stop.
           if((pilot.hull+pilot.armor+pilot.shield)<(pilot.maxHull+pilot.maxArmor+pilot.maxShield)/2)rec.hurt=true;
           const ranged=!smear&&rec.hurt&&!here.some(ship=>ship.sectorGuard)&&markFromRange(pilot,marked.filter(ship=>!ship.disabled&&isCapitalHull(ship.hullId)),rec.markTarget,DT);
-          if(ranged){cmd=ranged;rec.markTarget=ranged.target;blocked=false;}
+          if(ranged){cmd=ranged;rec.markTarget=ranged.target;}
         }
-        if(blocked)rec.friendlyFireHolds+=DT;
         // Docking is flown for real: slow inside the port's interaction range and press interact (a pilot under attack may be refused, as in play).
         if(dockSite&&!near.length&&w===region.get(dockLeaf.systemId)&&withinSiteRange(pilot,dockSite)&&!pilot.docked){Object.assign(cmd,{thrust:0,brake:true,fire:false,interact:n%2===0});}
         if(scanPoint&&!near.length&&dist(pilot,scanPoint)<=scanLeaf.radius*.8){
@@ -517,30 +371,25 @@ export function playStoryboardRun(definition,{definitions=sweepDefinitions,force
       tickRegion(region,dt);
       // The server advances a boarding channel every tick outside tickRegion (apps/server/main.mjs); the harness does the same.
       {const held=locate(region,pilot.id);if(held)advanceBoarding(held);}
-      clockAbs+=dt;rec.seconds=t;result.flownSeconds+=dt;
-      if(n%STRIDE===0){const active=run().stage==='active'&&run().node===nodeId?missionSystemView(region,pilot,definitions,{run:run(),raw:true}).active:null;recorder.sample(run(),t,active,region.get(systemId));}
+      rec.seconds=t;result.flownSeconds+=dt;
+      if(n%STRIDE===0)recorder.sample(run(),liveWards);
       if(!recovering&&(pilot.hull<=0||pilot.trainingRecoverySeconds>0)){
         const losses=rec.lossSeconds??=[];
         losses.push(t+dt);
-        recorder.note('PILOT destroyed');
         if(node.objective.type==='defend'&&node.objective.grid&&pilot.trainingRecoverySeconds>0&&losses.length<=MAX_GRID_RECOVERIES){
           recovering=true;
         }else{
-          rec.lost=true;result.error='the pilot was destroyed at '+nodeId+(rec.laneAttackers?.length?' by ships outside the mission that attacked it ('+rec.laneAttackers.slice(0,3).join(', ')+')':'');break;
+          rec.lost=true;fail('pilot','the pilot was destroyed at '+nodeId+(rec.laneAttackers?.length?' by ships outside the mission that attacked it ('+rec.laneAttackers.slice(0,3).join(', ')+')':''));break;
         }
       }
       // Never follow a scene, retry or travel shortcut in a destroyed ship.
       if(recovering&&(run().stage!=='active'||run().node!==nodeId)){
         rec.lost=true;
-        if(run().stage==='active')result.error='defense ended before pilot recovery at '+nodeId;
+        if(run().stage==='active')fail('pilot','defense ended before pilot recovery at '+nodeId);
         break;
       }
     }
-    recorder.finish(rec.seconds);rec.wards=recorder.wardStats();if(rec.wardsAtEntry)rec.wardLossBeforeArrival=Object.fromEntries(Object.entries(rec.wardsAtEntry).map(([name,pct])=>[name,100-pct]));
-    const diff=group=>Object.fromEntries(Object.keys(recorder.tally[group]).map(key=>[key,recorder.tally[group][key]-before0[group][key]]));
-    rec.kills=diff('kills');rec.disables=diff('disables');rec.pilotMin=rec.lossSeconds?.length?0:recorder.pilotMin();
-    rec.downed=Object.fromEntries(Object.entries(recorder.tally.downed).map(([group,row])=>[group,Object.fromEntries(Object.entries(row).map(([key,count])=>[key,count-(before0.downed[group]?.[key]??0)]))]).filter(([,row])=>Object.values(row).some(Boolean)));
-    rec.byGroup=Object.fromEntries(Object.entries(recorder.tally.byGroup).map(([group,row])=>[group,{kills:row.kills-(before0.byGroup[group]?.kills??0),disables:row.disables-(before0.byGroup[group]?.disables??0)}]).filter(([,row])=>row.kills||row.disables));
+    rec.wards=recorder.wards();rec.pilotMin=rec.lossSeconds?.length?0:recorder.pilotMin();
     return rec;
   }
   for(let step=0;step<8000&&run().stage==='active';step++){
@@ -554,7 +403,7 @@ export function playStoryboardRun(definition,{definitions=sweepDefinitions,force
         if(leg.lost)break;
         if(!pilot.docked){leg.fallback='did not land at '+berth.portId+' after '+Math.round(leg.seconds)+' s: moved to the berth';place(region,pilot,berth.systemId,{portId:berth.portId});}
       }
-      if(node.departureChoice&&!order(region,pilot,{action:'requestDeparture'},run())){result.error='departure request refused at '+nodeId;break;}
+      if(node.departureChoice&&!order(region,pilot,{action:'requestDeparture'},run())){fail('mission','departure request refused at '+nodeId);break;}
       const options=node.choices.map(c=>({id:c.id,label:c.label,pull:c.pull??null,consequence:c.consequence??null,flags:(c.effects??[]).filter(e=>e.type==='flag').map(e=>e.key+'='+JSON.stringify(e.value)),next:c.next,epilogue:c.epilogue??null}));
       const preferred=forced[nodeId],ordered=[...options.keys()].sort((a,b)=>(options[a].id===preferred?-1:0)-(options[b].id===preferred?-1:0)||a-b);
       let taken=-1;
@@ -565,7 +414,7 @@ export function playStoryboardRun(definition,{definitions=sweepDefinitions,force
         }
         if(taken>=0)break;
       }
-      if(taken<0){result.error='no choice could be taken at '+nodeId+': '+graph().notice;break;}
+      if(taken<0){fail('mission','no choice could be taken at '+nodeId+': '+graph().notice);break;}
       choices.push({nodeId,title:node.title,options,took:options[taken].id,idx:taken,scene:scene?.kind??null});
       nodes.push({nodeId,flown:false,choice:true});
       continue;
@@ -579,9 +428,9 @@ export function playStoryboardRun(definition,{definitions=sweepDefinitions,force
       // A leg that ends on one of its own timed lines (`until`) was heard on the path that flew it: its flight clock is moved to the last of them.
       if(node.objective.until)run().flightElapsed=Math.max(run().flightElapsed??0,...(node.events??[]).filter(event=>event.trigger?.since==='flight').map(event=>event.after));
       pilot.gateStage=null;delete pilot.jump;
-      for(let k=0;k<2&&run().stage==='active'&&run().node===nodeId;k++){satisfyPlain(region,pilot,run(),node.objective);advanceMissionSystem(region,.5,definitions);clockAbs+=.5;}
+      for(let k=0;k<2&&run().stage==='active'&&run().node===nodeId;k++){satisfyPlain(region,pilot,run(),node.objective);advanceMissionSystem(region,.5,definitions);}
       if(run().stage==='active'&&run().node===nodeId)holdWait(nodeId,node.objective);
-      if(run().stage==='active'&&run().node===nodeId){result.error='reused leg '+nodeId+' did not complete by teleport';break;}
+      if(run().stage==='active'&&run().node===nodeId){fail('harness','reused leg '+nodeId+' did not complete by teleport');break;}
       continue;
     }
     // A dock objective at the berth the pilot is already docked at completes without flying.
@@ -593,13 +442,13 @@ export function playStoryboardRun(definition,{definitions=sweepDefinitions,force
       const before=nodeId,rec=flyNode(nodeId);
       if(rec.lost)break;
       if(run().stage!=='active'||run().node!==before)continue;
-      if(fight){result.error='node '+before+(rec.stalled?' stalled: '+rec.stalled:' still active after '+Math.round(rec.seconds)+' s of flying');rec.outcome='stuck';break;}
+      // A step with a time limit has to end by itself. One without waits for the pilot, who may simply not have won yet.
+      if(fight){fail(rec.stalled||node.timeout&&rec.seconds>node.timeout?'mission':'pilot','node '+before+(rec.stalled?' stalled: '+rec.stalled:' still active after '+Math.round(rec.seconds)+' s of flying'));rec.outcome='stuck';break;}
       // A flight leg the bot could not finish falls back to the sweeps' teleport, with a note in the report.
       fallback=(rec.stalled??'the bot did not finish the leg in '+Math.round(rec.seconds)+' s of flying')+': teleported';rec.fallback=fallback;
-    }else if(flown&&fight){result.error='flown-time budget used at '+nodeId;break;}
+    }else if(flown&&fight){fail('harness','flown-time budget used at '+nodeId);break;}
     else if(flown)fallback='flown-time budget used: teleported';
-    // A node with no fight: the objective is met the way the sweeps do (teleport), after taking a geometry snapshot of its spawns.
-    if((node.enter??[]).some(effect=>effect.type==='spawn')&&!snapshots.has(nodeId))snapshots.set(nodeId,Object.assign(snapshotNode(region,pilot,run(),definition,nodeId,null,null),{flown:false}));
+    // A node with no fight: the objective is met the way the sweeps do (teleport).
     const flownRec=nodes.at(-1)?.nodeId===nodeId&&nodes.at(-1).flown&&nodes.at(-1).fallback?nodes.at(-1):null;
     if(!flownRec)nodes.push({nodeId,flown:false,seconds:0,outcome:null,fallback,stealth:stealth?STEALTH_NOTE:null});
     if(fallback){pilot.gateStage=null;pilot.course=null;delete pilot.jump;}
@@ -610,11 +459,10 @@ export function playStoryboardRun(definition,{definitions=sweepDefinitions,force
     }
     satisfyPlain(region,pilot,run(),node.objective);
     advanceMissionSystem(region,node.objective.type==='wait'||node.objective.type==='scan'?1:.5,definitions);
-    clockAbs+=.5;
     holdWait(nodeId,node.objective);
-    if(run().stage==='active'&&run().node===nodeId){result.error='non-flown node '+nodeId+' did not complete';break;}
+    if(run().stage==='active'&&run().node===nodeId){fail('mission','non-flown node '+nodeId+' did not complete');break;}
   }
-  if(!result.error&&run().stage==='active')result.error='still active at '+run().node;
+  if(!result.error&&run().stage==='active')fail('mission','still active at '+run().node);
   // Node outcomes from the run history (the same record the experience tracker reads).
   const last=graph().runs.find(row=>row.id===runId);
   for(const rec of nodes){

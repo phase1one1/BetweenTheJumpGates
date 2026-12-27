@@ -54,11 +54,12 @@ export function landWard(ship,destination){
   [ship.x,ship.y,ship.z]=destination;
   if(ship.missionRoute?.stop)ship.missionStop={arrived:true,left:0,done:true};
 }
-// A step whose pilot is the bait (mission-lure.mjs): the pilot keeps moving in sight of a hunter until the step is over.
+// A step whose pilot is the bait (mission-lure.mjs): the pilot keeps moving in sight of a hunter until the step is over, at the marked place if there is one.
 export function holdAttention(region,pilot,run,lure){
-  const node=run.node,systemId=run.groups[lure.groups[0]].systemId;
+  const node=run.node,systemId=run.groups[lure.groups[0]].systemId,there=run.definitionSnapshot.nodes[node].objective.position;
   for(let second=0;second<900&&run.stage==='active'&&run.node===node;second++){
-    const hunter=lure.groups.flatMap(group=>findMissionEntities(region,run,group)).find(ship=>!ship.destroyed&&!ship.disabled&&ship.hull>0);
+    const hunters=lure.groups.flatMap(group=>findMissionEntities(region,run,group)).filter(ship=>!ship.destroyed&&!ship.disabled&&ship.hull>0),[hunter]=hunters;
+    if(there)for(const ship of hunters)[ship.x,ship.y,ship.z]=there;// they have followed the pilot to the marked place
     if(hunter)place(region,pilot,systemId,{position:[hunter.x+600,hunter.y,hunter.z]});
     pilot.speed=200;
     advanceMissionSystem(region,1,definitions);

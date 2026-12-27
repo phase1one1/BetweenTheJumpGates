@@ -9,7 +9,7 @@ function battle(){
   // Start at the actual opening engagement, preserving its ships across the node boundary.
   const def=structuredClone(missionDefinitions.find(d=>d.id==='ch4-darkness-light'));
   def.requirements={};def.start='line';bareMission(def);
-  delete def.nodes.muster;delete def.nodes.leg;
+  delete def.nodes.taken;delete def.nodes.muster;delete def.nodes.leg;
   const {region,p,run}=rig(1,def);
   const step=()=>advanceMissionSystem(region,.05,[def]);
   const lose=group=>{for(const ship of ships(region,run,group)){ship.hull=0;ship.destroyed=true;}};

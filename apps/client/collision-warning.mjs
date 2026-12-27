@@ -12,6 +12,7 @@ export const SIDE_REFRESH=.5;
 export const HOLD=.7;              // seconds a warning stays up after the sim stops asking for it
 export const QUIET=2;              // seconds with no warning before a new one may sound its tone again
 export const SLOW_CLOSING=40;      // m/s: below this a bump into a wreck is "too close", not a crash
+const STILL=5;                     // m/s: below this the pilot has nothing left to brake, the other ship is the one that moves
 const EXIT_RED=2;                  // seconds: red turns amber again only above this
 const EXIT_STRETCH=1.3;            // a showing warning survives to 1.3x its entry window
 
@@ -50,10 +51,14 @@ export function viewOf(state) {
 }
 
 // What the line says. The wreck wording is for a slow approach to a disabled ship, where a gentle bump is the harm.
-export function warningText(hit,{brakeKey='B'}={}) {
+// `alongside`: the ship the pilot has to stay with (its tow, or the hull it hides under). Braking there loses it, so the hint says to steer.
+export function warningText(hit,{brakeKey='B',alongside=false,still=false}={}) {
+  if (alongside) return {line:'TOO CLOSE · '+hit.name+' · '+hit.side,hint:'Steer away · keep your speed'};
   if (hit.disabled && hit.closing<SLOW_CLOSING) return {line:'TOO CLOSE · '+Math.max(0,Math.round(hit.gap))+' m',hint:'Brake · '+brakeKey};
-  return {line:'COLLISION · '+hit.seconds.toFixed(1)+' s · '+hit.side,hint:'Brake · '+brakeKey};
+  return {line:'COLLISION · '+hit.seconds.toFixed(1)+' s · '+hit.side,hint:still?hit.name+' is moving at you · fly clear':'Brake · '+brakeKey};
 }
+
+const staysWith=(state,pilot,id)=>state.missionSystem?.active?.detection?.cover?.entityId===id || !!state.traffic?.some(ship=>ship.id===id && ship.towedBy===pilot.id);
 
 export function createCollisionWarning({brakeKey='B',tone=()=>{}}={}) {
   const velocities=createVelocityTracker();
@@ -87,9 +92,9 @@ export function createCollisionWarning({brakeKey='B',tone=()=>{}}={}) {
     if (!shown) {if (at-lastTone>=QUIET) {tone(red?'red':'first');lastTone=at;}}
     else if (red && !wasRed) {tone('red');lastTone=at;}
     shown={id:hit.id,red};
-    const {line,hint}=warningText(hit,{brakeKey});
+    const alongside=staysWith(state,pilot,hit.id),still=Math.hypot(pilot.vx??0,pilot.vy??0,pilot.vz??0)<STILL,{line,hint}=warningText(hit,{brakeKey,alongside,still});
     // The screen reader hears one message per warning and one when it turns red, never the counting seconds.
-    const spoken=(red?'Collision imminent. ':'Collision warning. ')+hit.name+' '+(hit.disabled && hit.closing<SLOW_CLOSING?'too close.':hit.side+'.')+' Brake.';
+    const spoken=(red?'Collision imminent. ':'Collision warning. ')+hit.name+' '+(hit.disabled && hit.closing<SLOW_CLOSING?'too close.':hit.side+'.')+(alongside?' Steer away.':still?' Fly clear.':' Brake.');
     display={visible:true,level:red?'red':'amber',line,hint,name:hit.name,spoken,key:hit.id+'|'+(red?'red':'amber')};
     return display;
   };

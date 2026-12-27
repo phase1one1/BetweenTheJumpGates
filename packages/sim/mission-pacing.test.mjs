@@ -40,8 +40,8 @@ const GATE_OVERHEAD=10,MAX_JUMPS=2,MAX_LEG_SECONDS=360,WAIT=[10,90],TIMEOUT_FACT
 const routes=node=>!!node?.branches?.length&&node.objective.type==='wait'&&node.objective.seconds===0;
 // A fight against a clock the pilot can see, which ends sooner when it goes badly, is a stand and no wait: up to two minutes.
 const stand=(node,item)=>node.clock?.seconds===item.seconds&&!!node.failWhen&&item.seconds<=120;
-// Stopping at a place (a wait there with a speed limit) is an arrival: the seconds only show that the ship has stopped.
-const stopsThere=item=>item.type==='wait'&&!!item.position&&item.maxSpeed>0;
+// Stopping at a place (a wait there with a speed limit, or within 500 m of it) is an arrival: the seconds only show that the ship has stopped.
+const stopsThere=item=>item.type==='wait'&&!!item.position&&(item.maxSpeed>0||item.radius<=500);
 const waitOutsidePacing=item=>item.type==='wait'&&!(item.until&&item.seconds===0)&&!(stopsThere(item)&&item.seconds<WAIT[0])&&(item.seconds<WAIT[0]||item.seconds>WAIT[1]);
 // A wait with an optional fight in it is flown, not waited out.
 const foughtWait=node=>['destroy','disable','down'].includes(node.optional?.objective.type);
@@ -109,6 +109,13 @@ const huntingGround=(definition,effect,fromGate)=>Object.values(definition.nodes
 const alongWard=(definition,effect)=>wardWays(definition,effect.systemId).some(way=>way.slice(1).some((point,i)=>encounterSegmentDistance(effect.position,way[i],point)<=HOSTILE_GATE[1]));
 // A ship ordered to a firing post beside the pilot flies there itself: nobody has to go out and find it.
 const comesToPilot=(effect,staging)=>!!effect.post&&distance(effect.position,effect.post)<=HOSTILE_GATE[1]&&distance(effect.post,staging)<=HOSTILE_GATE[1];
+// A fight around a ship of this mission that stands where it is: the hostiles start beside their mark and within sight of the pilot.
+const atStandingWard=(definition,effect,staging)=>{
+  const ward=effect.attackGroup&&spawnOf(definition,effect.attackGroup);
+  return !!ward&&!ward.hostile&&ward.systemId===effect.systemId&&distance(effect.position,ward.position)<=HOSTILE_GATE[1]&&distance(effect.position,staging)<=HOSTILE_GATE[1];
+};
+// A quarry held at its start until it bolts for the gate: the pilot chases it from beside them, so neither distance applies.
+const quarry=effect=>!!effect.hold&&!!effect.route?.gateDeparture;
 // A run under cover without a place of its own ends beside the ship that hides the pilot.
 // Where the pilot is after a node: its objective's place, its landing scene berth, or (a comms scene) where it already was.
 function placeAfter(definition,id,before){
@@ -210,6 +217,19 @@ test('the reviewed Gorash pacing exceptions do not admit other waits, spawns or 
   assert.equal(gorashReturn(definition,'other',end,end.objective,from,to,path),false);
 });
 
+test('the chase and standing-ward exceptions admit only a held quarry and a fight beside its mark',()=>{
+  const chrysalis=chapters.find(entry=>entry.id==='ch1-chrysalis'),cleaners=chrysalis.nodes.clear.enter.find(effect=>effect.group==='io-cleaners');
+  const near=chrysalis.nodes.wreckage.enter[0].position;
+  assert.ok(atStandingWard(chrysalis,cleaners,near));
+  assert.ok(!atStandingWard(chrysalis,{...cleaners,attackGroup:undefined},near));
+  assert.ok(!atStandingWard(chrysalis,cleaners,landmarkPoint('sol','gate',{along:-9000})),'out of the pilot’s sight');
+  assert.ok(!atStandingWard(chrysalis,{...cleaners,position:landmarkPoint('sol','gate',{along:-9000})},near),'nowhere near its mark');
+  const runner=missionDefinitions.find(entry=>entry.id==='side-remembrance').nodes.thieves.enter.find(effect=>effect.group==='runner');
+  assert.ok(quarry(runner));
+  assert.ok(!quarry({...runner,hold:false}));
+  assert.ok(!quarry({...runner,route:{...runner.route,gateDeparture:false}}));
+});
+
 test('both ancient fleets enter on opposite sides of the Coriana defence area',()=>{
   const {nodes}=chapters.find(entry=>entry.id==='ch4-into-the-fire');
   const {'vorlon-killer':vorlon,'shadow-killer':shadow}=corianaFront.points,center=vorlon.map((x,i)=>(x+shadow[i])/2);
@@ -238,7 +258,7 @@ for(const definition of chapters){
     for(const {id,node,before} of walk(definition)){
       for(const item of leafObjectives(node.objective)){
         // Waits. One that runs beside a fight is the length of the fight, not idle time.
-        if(waitOutsidePacing(item)&&!item.until?.eventFired/* it ends on a cue, so it is no idle time */&&!routes(node)&&!node.battle&&!foughtWait(node)&&!stand(node,item)&&!immediateGorashLaunch(definition,id,node,item))problems.push(id+': wait '+item.seconds+' s outside '+WAIT.join('-')+' s');
+        if(waitOutsidePacing(item)&&!item.until?.eventFired&&!item.until?.heardOut/* it ends on a cue, so it is no idle time */&&!routes(node)&&!node.battle&&!foughtWait(node)&&!stand(node,item)&&!immediateGorashLaunch(definition,id,node,item))problems.push(id+': wait '+item.seconds+' s outside '+WAIT.join('-')+' s');
         // Positions inside the system boundary.
         for(const point of [item.position,item.destination].filter(Boolean))if(Math.hypot(...point)>=SYSTEM_RADIUS)problems.push(id+': objective point outside the system boundary');
         // A landing scene is a leg too: the pilot must reach its berth for the scene to open.
@@ -262,15 +282,15 @@ for(const definition of chapters){
         if(node.timeout!==undefined&&node.timeout<TIMEOUT_FACTOR*timedSeconds)problems.push(id+': timeout '+node.timeout+' s is under '+TIMEOUT_FACTOR+' x the '+timedSeconds.toFixed(0)+' s travel time');
       }
       // Hostile spawns entered at this node, or brought in by one of its encounter events: distance from the gate and from the staging point.
-      for(const batch of [node.enter??[],...(node.events??[]).map(event=>event.effects??[])])for(const effect of batch)if(effect.type==='spawn'&&effect.hostile&&!onTheHull(definition)){
+      for(const batch of [node.enter??[],...(node.events??[]).map(event=>event.effects??[])])for(const effect of batch)if(effect.type==='spawn'&&effect.hostile&&!effect.near/* it appears at a set distance from a ship the pilot is at */&&!onTheHull(definition)){
         const fromGate=distance(effect.position,gateOf(effect.systemId));
         // A gate entrance stages its group at the aperture. A firing post is
         // a destination and can also be reached from an ordinary local spawn.
         const gateArrival=gateEntry(effect,batch);
         const staging=before.systemId===effect.systemId?before.position:gateOf(effect.systemId);
-        if(gateArrival?fromGate>400:fromGate<HOSTILE_GATE[0] || (fromGate>HOSTILE_GATE[1]&&!atEncounterSite(effect)&&!alongWard(definition,effect)&&!comesToPilot(effect,staging)&&!huntingGround(definition,effect,fromGate)&&!gorashBattlecrab(definition,id,effect,fromGate)))problems.push(id+': hostile '+effect.group+' is '+fromGate.toFixed(0)+' m from the gate and outside its placement envelope');
+        if(gateArrival?fromGate>400:fromGate<HOSTILE_GATE[0] || (fromGate>HOSTILE_GATE[1]&&!atEncounterSite(effect)&&!alongWard(definition,effect)&&!comesToPilot(effect,staging)&&!quarry(effect)&&!atStandingWard(definition,effect,staging)&&!huntingGround(definition,effect,fromGate)&&!gorashBattlecrab(definition,id,effect,fromGate)))problems.push(id+': hostile '+effect.group+' is '+fromGate.toFixed(0)+' m from the gate and outside its placement envelope');
         const fromStaging=distance(effect.position,staging);
-        if(fromStaging<HOSTILE_STAGING&&effect.arrival!=='gate')problems.push(id+': hostile '+effect.group+' is '+fromStaging.toFixed(0)+' m from the staging point');
+        if(fromStaging<HOSTILE_STAGING&&effect.arrival!=='gate'&&!quarry(effect))problems.push(id+': hostile '+effect.group+' is '+fromStaging.toFixed(0)+' m from the staging point');
         legs.push(id+' hostile '+effect.group+' '+fromGate.toFixed(0)+' m from gate, '+fromStaging.toFixed(0)+' m from staging');
       }
     }

@@ -453,7 +453,7 @@ const scenarios={
     const s=session('Corpus Io');
     const run=play(s,mission('ch1-chrysalis'),{stopAtNode:'crates'});
     if(run.node!=='crates')throw Error('ch1-chrysalis stopped at '+run.node);
-    const [crate]=findMissionEntities(s.region,run,'io-crates');
+    const [crate]=findMissionEntities(s.region,run,'io-crates-near');
     place(s.region,s.pilot,'sol',{position:[crate.x-200,crate.y,crate.z]});
     simulate(s,20);
     if(s.region.missionGraph.flags['ch1.ioScan']!=='stamp')throw Error('the scan did not begin');
@@ -709,6 +709,7 @@ scenarios['mages-coat']=()=>{
   const s=session('Corpus Boxholder'),run=play(s,mission('ch2-geometry'),{stopAtNode:'bait'});
   for(let t=0;t<900&&run.stage==='active'&&run.node!=='coat';t+=.25){
     const hunters=['trackers','late-trackers'].flatMap(group=>findMissionEntities(s.region,run,group)).filter(ship=>!ship.destroyed&&ship.hull>0),at=hunters[0];
+    if(run.node==='bait'&&at&&run.definitionSnapshot.nodes.bait.objective.position)for(const ship of hunters)[ship.x,ship.y,ship.z]=run.definitionSnapshot.nodes.bait.objective.position;// led behind the planet
     if(run.node==='bait'&&at)Object.assign(s.pilot,{x:at.x+900,y:at.y,z:at.z,speed:200});
     if(run.node==='chase')for(const ship of hunters)Object.assign(ship,{hull:0,destroyed:true});
     if(run.node==='gather')satisfy(s,run,run.definitionSnapshot.nodes.gather.objective);

@@ -8,10 +8,11 @@ import { systemNames } from '../../packages/sim/galaxy-sortie.mjs';
 import { BOARDING_RADIUS, BOARDING_SPEED } from '../../packages/sim/boarding.mjs';
 import {relativeMotionReadout} from './target-motion.mjs';
 import {placeCaption,placeEdgeCue,crowded} from './flight-cue-offset.mjs';
-import {visibleChampions,championRegistration,nextChampion,hostileSide} from './champion-contact.mjs';
+import {visibleChampions,championRegistration,nextChampion,hostileSide,hostileSearchStatus,NO_HOSTILES,flyingFor} from './champion-contact.mjs';
 import {crewBoardingOddsText,crewTierLabel,crewTierShort} from './crew-tier.mjs';
 import {optionalTargets} from './mission-objective-view.mjs';
 import {roleOf,roleTag,scanReadout,wardStateText,wardStateTag} from './mission-roles.mjs';
+import {attackOf,guardSets,hostileTraffic,inFight,markLabel,markTag,trainingDrone} from './flight-labels.mjs';
 import {projectWaypointCue,sameNavigationTarget} from './mission-navigation.mjs';
 import {friendIdsInFlight} from './friend-chips.mjs';
 import {createObserveTracker} from './mission-observe.mjs';
@@ -43,7 +44,7 @@ export function createFlightContactHud(reviewBoarding,onSelection) {
     }
     return roleCues[index];
   }
-  let roleShips=[];
+  let roleShips=[],guard=guardSets(),fight=false;// flight-labels.mjs: who is guarded and attacked, and whether a fight is on
   // One small "+N off-screen" label for the role cues the cap folded away (offscreen-cap.mjs); removed when the HUD is torn down.
   const moreCue=document.createElement('div');moreCue.className='offscreen-more';moreCue.setAttribute('aria-hidden','true');moreCue.hidden=true;
   // Friendly pilots (owner 2026-11-29): a green bracket or edge arrow for every friend in the system, whatever the range, pooled like the
@@ -162,7 +163,7 @@ export function createFlightContactHud(reviewBoarding,onSelection) {
   const status = byId('targetStatus');
   const combat = byId('combatNotice');
   const turrets=byId('turretStatus');
-  let pilot, destination, missionTarget, selected, selection, missile, lastState;
+  let pilot, destination, missionTarget, gateMark, selected, selection, missile, lastState;
   let lastImpact, lastCollision, lastPart, partWorld, noticeUntil = 0, holdNotice = 0;
   let contacts = [];
 
@@ -218,13 +219,14 @@ export function createFlightContactHud(reviewBoarding,onSelection) {
     const {entity, label, hostile} = selected;
     targetCard.dataset.disabled=String(Boolean(entity.disabled));
     name.textContent = entity.name;
-    const legal=entity.storyProtected?'Story protected · Immune to damage':
+    const legal=entity.storyProtected&&!guard.wards.has(entity.id)?(entity.parts?'Hull protected · Its parts can be shot out':'Story protected · Immune to damage'):
       entity.stoodDown?'Holding fire':
+      entity.crippled&&!entity.disabled?'Lights out · Guns down':
       entity.bountyContract?(entity.bountyTargetId===pilot?.id && !entity.withdrawal?'Bounty hunter · Self-defense authorized':'Bounty hunter'):
-      entity.hostileNavy?'Hostile navy · Interception authorized':
-      entity.navyShip?'Navy warship · Unprovoked fire is a crime':
+      entity.hostileNavy&&!flyingFor(pilot?.account,entity)?'Hostile navy · Interception authorized':
+      entity.navyShip?'Navy warship'+(entity.hostileNavy||entity.openFire?'':' · Unprovoked fire is a crime'):
       hostileSide(entity)??
-      ({civilian:'Protected vessel · Unprovoked fire is a crime',pirate:'Pirate · Interception authorized',smuggler:'Confirmed smuggler · Seizure authorized'})[entity.legalRole];
+      ({civilian:entity.openFire?undefined:'Protected vessel · Unprovoked fire is a crime',pirate:'Pirate · Interception authorized',smuggler:'Confirmed smuggler · Seizure authorized'})[entity.legalRole];
     const tier=crewTierLabel(entity),tierBadge=byId('targetTier'); // the tier shows once, as the badge beside the name
     tierBadge.hidden=!tier;tierBadge.textContent=crewTierShort(entity);tierBadge.dataset.tier=crewTierShort(entity);tierBadge.title=tier;
     registry.textContent=legal??'';
@@ -242,12 +244,14 @@ export function createFlightContactHud(reviewBoarding,onSelection) {
     const route = systemNames[entity.originSystemId] && systemNames[entity.destinationSystemId] && entity.originSystemId!==entity.destinationSystemId
       ? ' · '+systemNames[entity.originSystemId]+' → '+systemNames[entity.destinationSystemId]
       : systemNames[entity.destinationSystemId] && entity.phase!=='arriving' ? ' · Bound for '+systemNames[entity.destinationSystemId] : '';
-    const disposition=entity.shrouded?'Unresolved':entity.disabled?'Disabled':entity.withdrawal?'Withdrawing':hostile?'Hostile':entity.frontierRole==='smuggler'?'Wanted':entity.status?.startsWith('Engaging ')?'In combat':'Neutral';
+    const disposition=entity.shrouded?'Unresolved':entity.disabled?'Disabled':entity.crippled?'Adrift':entity.withdrawal?'Withdrawing':hostile?'Hostile':entity.frontierRole==='smuggler'?'Wanted':selected.role==='protect'?'Friendly':entity.status?.startsWith('Engaging ')?'In combat':'Neutral';
     byId('targetDisposition').textContent=disposition+' · '+range(distance(pilot,entity));
     condition.textContent=wardStateText(entity);
     byId('targetDefenses').hidden=Boolean(entity.shrouded);// a shrouded ship (sim mission-shroud.mjs) shows no hull bar until a designation unmasks it
     for(const {key,max,bar,value} of layers){
-      const percent=entity[max]>0 && Number.isFinite(entity[key])?Math.max(0,Math.min(100,Math.round(100*entity[key]/entity[max]))):null;
+      // A ship crippled by the story keeps its numbers in the sim (no hit may hurt it); the card shows the hull that the wreck shows.
+      const crippled=entity.crippled && !entity.disabled && entity.shownHull<1;
+      const percent=crippled?(key==='hull'?Math.round(100*entity.shownHull):0):entity[max]>0 && Number.isFinite(entity[key])?Math.max(0,Math.min(100,Math.round(100*entity[key]/entity[max]))):null;
       bar.value=percent??0;value.textContent=percent===null?'—':percent+'%';
       bar.setAttribute('aria-valuetext',percent===null?'Unavailable':value.textContent);
     }
@@ -268,11 +272,12 @@ export function createFlightContactHud(reviewBoarding,onSelection) {
     if(traitMark)details.textContent+=' · '+(traitMark.by==='listeningArray'?'Marked on radar: unidentified contact':'Marked on radar: champion captain');
     const boardingOdds=crewBoardingOddsText(entity);
     if(boardingOdds)details.textContent+=' · '+boardingOdds;
-    boarding.hidden = !entity.boardable || !entity.disabled;
+    // In a fight the card stays short, unless the mission wants this ship boarded.
+    boarding.hidden = !entity.boardable || !entity.disabled || fight && !['Board','Recover'].includes(entity.missionAction);
     review.hidden = !(entity.disabled && openPrize(entity) && entity.boardingState !== 'boarding');
     if (entity.boardable) {
       const canReview = openPrize(entity) && entity.boardingState !== 'boarding';
-      const role = entity.cooperativeRecovery ? 'Cooperative mission handoff.' :
+      const role = entity.cooperativeRecovery ? 'Cooperative mission handoff.' : entity.rescued ? '' : entity.rescueAboard ? 'They are waiting for your team.' :
         sameNavigationTarget(missionTarget,entity,selected.group) ? 'Wing objective.' : 'Optional boarding for shared cargo.';
       const approach = boardingApproach(pilot,entity);
       const guidance = entity.disabled && entity.missionAction==='Destroy' ? 'Your orders are to destroy it.'
@@ -281,7 +286,7 @@ export function createFlightContactHud(reviewBoarding,onSelection) {
           : 'Cease fire. Close to ' + BOARDING_RADIUS + ' m at ' + BOARDING_SPEED + ' m/s or less.'
         + (chargesText(entity) && ' ' + chargesText(entity) + '.')
         : prizeStatus(entity).replace(/[^.!?]$/,'$&.');
-      boarding.textContent = entity.boardingState==='recovered' ? 'Cooperative handoff complete.' : role + ' ' + guidance + (canReview&&!entity.cooperativeRecovery ? ' ' + hatchSummary(entity,pilot) + '.' : '');
+      boarding.textContent = entity.boardingState==='recovered' ? 'Cooperative handoff complete.' : (role && role + ' ') + guidance + (canReview&&!entity.cooperativeRecovery&&!entity.rescueAboard ? ' ' + hatchSummary(entity,pilot) + '.' : '');
     }
   }
 
@@ -294,7 +299,7 @@ export function createFlightContactHud(reviewBoarding,onSelection) {
     if(changed)onSelection?.(selected?.entity);
   }
 
-  // `short` is the marker-and-distance form a secondary label drops to when the full one would cover another label or a warning.
+  // `short` is the marker-and-distance form a secondary label drops to when the full one would cover another label or a warning; null leaves the mark alone.
   function place(element, point, label, width, height, short) {
     const edge = element.firstElementChild;
     const caption = element.lastElementChild;
@@ -316,10 +321,10 @@ export function createFlightContactHud(reviewBoarding,onSelection) {
     edge.style.setProperty('--direction',`${angle}rad`);
     element.classList.toggle('edge',outside);
     element.style.translate = `${cueX}px ${cueY}px`;
-    if(caption.hidden !== (label===null))caption.hidden=label===null;
+    let text = label===null ? null : behind ? `${label} · Behind` : label;
+    if(text!==null && short!==undefined && crowded({x:cueX,y:cueY+captionGap},text,placedCaptions))text=short;
+    if(caption.hidden !== (text===null))caption.hidden=text===null;
     if(caption.hidden)return;
-    let text = behind ? `${label} · Behind` : label;
-    if(short!==undefined && crowded({x:cueX,y:cueY+captionGap},text,placedCaptions))text=short;
     if(caption.textContent!==text)caption.textContent=text;
     // Only the first appearance of a pooled caption needs a synchronous size.
     if(!captionMetrics.has(caption)){
@@ -348,7 +353,7 @@ export function createFlightContactHud(reviewBoarding,onSelection) {
 
   return {
     siteInteraction(ownsKey){review.textContent=boardingReviewLabel(ownsKey);},
-    update(state, localPilot, nextDestination, nextMissionTarget, minerals=[]) {
+    update(state, localPilot, nextDestination, nextMissionTarget, minerals=[], nextGateMark) {
       lastState=state; // frame() reads the designation marks from the latest snapshot
       pilot = localPilot;
       tick=state?.tick;
@@ -359,15 +364,19 @@ export function createFlightContactHud(reviewBoarding,onSelection) {
         if(lockBanner.textContent!==text)lockBanner.textContent=text;
         lockBanner.hidden=false;lockBanner.toggleAttribute('data-lit',lock.lit);
       }else if(!lockBanner.hidden){lockBanner.hidden=true;lockBanner.removeAttribute('data-lit');}
-      destination = nextDestination;missionTarget=nextMissionTarget;
+      destination = nextDestination;missionTarget=nextMissionTarget;gateMark=nextGateMark;
       contacts = [];
       roleShips=[];friendShips=[];
+      guard=guardSets(state?.missionSystem);fight=inFight(state,pilot,guard);
       const friends=friendIdsInFlight(state?.roster);
       const activeRun=state?.missionSystem?.active;
       // A customs scanner watching the pilot comes first; otherwise the pilot's own observation scan or position hold (mission-observe.mjs).
-      const observeInfo=observeTracker(activeRun?.runId,pilot && !pilot.docked ? activeRun?.scans : null,performance.now());
-      const scanInfo=pilot && !pilot.docked ? scanReadout(activeRun?.detection) ?? observeInfo : null;
-      scanBox.hidden=!scanInfo;
+      const observeInfo=observeTracker(activeRun?.runId,pilot && !pilot.docked ? activeRun?.scans?.filter(row=>!(selected?.hostile&&row.optional&&row.state==='near')) : null,performance.now());
+      const scanInfo=pilot && !pilot.docked ? scanReadout(activeRun?.detection,{atGate:!!(pilot.gateStage||pilot.jump)}) ?? observeInfo : null;
+      // One warning at a time: a collision comes first, and its box stands in the same place. A pilot who hides against a hull is always near it,
+      // and must read whether he is hidden: there both show, the scan's above the sights.
+      const undercover=!!activeRun?.detection?.cover,colliding=!byId('collisionWarning').hidden && !reticle.hidden;
+      scanBox.hidden=!scanInfo || colliding&&!undercover;scanBox.toggleAttribute('data-above',undercover&&colliding);
       if(scanInfo){
         if(scanText.textContent!==scanInfo.text)scanText.textContent=scanInfo.text;
         scanMeter.value=scanInfo.progress;scanBox.dataset.state=scanInfo.state;
@@ -386,20 +395,19 @@ export function createFlightContactHud(reviewBoarding,onSelection) {
           const label = entity.shrouded ? 'Unresolved contact' : entity.kind==='dark-contact' ? 'Unidentified contact' : entity.weaponName || (entity.armed === false ? 'Unarmed transport' :
             ({patrol:'EarthForce patrol',escort:'Visiting escort'})[entity.kind] || 'Civilian craft');
           const role=roleOf(entity);
-          // A protected ship is never drawn in the hostile colour, whatever its flags say.
-          contacts.push({key:`traffic:${entity.id}`,group:'traffic',entity,label,role,hostile:role!=='protect' && !entity.stoodDown && !entity.withdrawal && !entity.disabled && (entity.kind==='raider' || (entity.aggressor===pilot.id && entity.armed))});
-          if(role && !entity.withdrawal)roleShips.push(entity);
+          contacts.push({key:`traffic:${entity.id}`,group:'traffic',entity,label,role,hostile:hostileTraffic(entity,role,pilot)});
+          if((role || guard.tags.has(entity.id)) && !entity.withdrawal)roleShips.push(entity);
         }
         for (const entity of near(state.targets)) {
           if (entity.hp <= 0 || entity.hull <= 0) continue;
-          contacts.push({key:`targets:${entity.id}`,group:'targets',entity,label:entity.escortRaider?'Raider':entity.hullId==='salt-jackal'?'Pirate cargo ship':'Training drone',hostile:!entity.disabled && !entity.withdrawal});
+          contacts.push({key:`targets:${entity.id}`,group:'targets',entity,practice:trainingDrone(entity),label:entity.escortRaider?'Raider':trainingDrone(entity)?'Training drone':'Pirate cargo ship',hostile:!entity.disabled && !entity.withdrawal});
         }
       }
       const prior=selected;
       champions=visibleChampions(contacts,pilot);
       championButton.hidden=champions.length===0;
       if(champions.length){
-        const next=nextChampion(champions,selection),registration=championRegistration(next.entity);
+        const next=nextChampion(champions,selection),registration=championRegistration(next.entity,pilot?.account);
         const cycling=champions.some(item=>item.key===selection);
         championButton.textContent=(cycling?'Next champion · ':'Find champion · ')+next.entity.name+' · '+registration+' · '+range(next.meters)+(champions.length>1?' · '+champions.length+' contacts':'');
         championButton.title='Select '+next.entity.name+' · '+registration+(champions.length>1?' (click again for next champion)':'');
@@ -431,7 +439,8 @@ export function createFlightContactHud(reviewBoarding,onSelection) {
       showImpacts(state);
       if (!selected) selection = undefined;
       updateCard();
-      if (!pilot || pilot.docked) status.textContent = '';
+      const said=!pilot || pilot.docked ? '' : hostileSearchStatus(status.textContent,contacts);
+      if(status.textContent!==said)status.textContent=said;
     },
     nextShip() {
       const ordered=contacts.filter(item=>!item.entity.oreRock && item.group!=='chunks').sort((a,b)=>a.key.localeCompare(b.key));
@@ -442,11 +451,11 @@ export function createFlightContactHud(reviewBoarding,onSelection) {
     closestHostile() {
       let nearest, best = Infinity;
       for (const item of contacts) {
-        if (!item.hostile || item.entity.disabled) continue;
+        if (!item.hostile || item.practice || item.entity.disabled) continue;
         const meters = distance(pilot,item.entity);
         if (meters < best) { nearest = item; best = meters; }
       }
-      status.textContent = nearest ? '' : 'No hostile contacts';
+      status.textContent = nearest ? '' : NO_HOSTILES;
       select(nearest?.key);
     },
     pick(pickContact, x, y) {
@@ -526,16 +535,18 @@ export function createFlightContactHud(reviewBoarding,onSelection) {
       const markerSelected=sameNavigationTarget(marker,selected?.entity,selected?.group);
       const markerRole=marker && roleOf(marker);
       if((objective.dataset.role||'')!==(markerRole||''))objective.dataset.role=markerRole||'';
+      if((objective.dataset.attack||'')!==attackOf(marker,guard))objective.dataset.attack=attackOf(marker,guard);
       objective.classList.toggle('disabled', Boolean(marker?.disabled));
       // A hyperspace transmission (hyper-site-nav.mjs) is an objective marker that reads its own label, and gives way to the ship's own contact once that is selectable.
       const markerShown=Boolean(marker && !markerSelected && !(marker.transmission && contacts.some(item=>distance(item.entity,marker)<=marker.radius+120)));
       const selectedRole=selected?.role||'';
       if((contact.dataset.role||'')!==selectedRole)contact.dataset.role=selectedRole;
+      if((contact.dataset.attack||'')!==attackOf(selected?.entity,guard))contact.dataset.attack=attackOf(selected?.entity,guard);
       contact.classList.toggle('friend', Boolean(selected?.friend));
       contact.classList.toggle('hostile', Boolean(selected?.hostile && !selected.entity.disabled));
       contact.classList.toggle('disabled', Boolean(selected?.entity.disabled));
-      place(contact,lockPoint,selected ? `${selectedRole?roleTag(selected.entity,selectedRole)+' · ':''}${crewTierShort(selected.entity)?crewTierShort(selected.entity)+' · ':''}${selected.entity.name}${wardStateTag(selected.entity)} · ${range(distance(pilot,selected.entity))}` : '',width,height);
-      place(objective,markerShown ? project(marker,marker.group) : null,markerShown ? (markerRole ? roleTag(marker,markerRole)+' · '+marker.name : marker.transmission ? marker.name : 'Mission · '+marker.objectiveLabel)+' · '+range(distance(pilot,marker)) : '',width,height);
+      place(contact,lockPoint,selected ? `${selectedRole?markTag(selected.entity,selectedRole,guard)+' · ':''}${crewTierShort(selected.entity)?crewTierShort(selected.entity)+' · ':''}${selected.entity.name}${wardStateTag(selected.entity)} · ${range(distance(pilot,selected.entity))}` : '',width,height);
+      place(objective,markerShown ? project(marker,marker.group) : null,markerShown ? (markerRole ? markTag(marker,markerRole,guard)+' · '+marker.name : marker.transmission ? marker.name : 'Mission · '+marker.objectiveLabel)+' · '+range(distance(pilot,marker)) : '',width,height);
       const waypointPoint=projectWaypointCue(nav,marker,lockPoint && selected,project);
       place(waypoint,waypointPoint,waypointPoint ? `${nav.name} · ${range(distance(pilot,nav))}` : '',width,height);
       // Every other role ship gets its own bracket (on screen) or edge arrow (off screen) in the role colour.
@@ -547,7 +558,7 @@ export function createFlightContactHud(reviewBoarding,onSelection) {
         for(const ship of roleShips){
           if(sameNavigationTarget(marker,ship,'traffic') || selected?.group==='traffic' && selected.entity.id===ship.id)continue;
           const point=project(ship,'traffic');
-          shown.push({id:ship.id,ship,point,offscreen:isOffscreen(point,width,height),hostile:roleOf(ship)==='target',keep:roleOf(ship)==='protect',meters:distance(pilot,ship)});
+          shown.push({id:ship.id,ship,point,offscreen:isOffscreen(point,width,height),hostile:roleOf(ship)==='target',keep:guard.wards.has(ship.id)||guard.by.has(ship.id)||guard.tags.has(ship.id),meters:distance(pilot,ship)});
         }
         const priority=[marker?.group==='traffic'?marker.id:undefined,selected?.group==='traffic'?selected.entity.id:undefined,
           ...marks.map(mark=>mark.entity.id),...optionalTargets(lastState?.missionSystem?.active)].filter(id=>id!==undefined);
@@ -565,21 +576,27 @@ export function createFlightContactHud(reviewBoarding,onSelection) {
         for(const item of shown){
           if(!pick.show.has(item.id))continue;
           const cue=roleCue(used++),shipRole=roleOf(item.ship);
-          if(cue.dataset.role!==shipRole)cue.dataset.role=shipRole;
+          if(cue.dataset.role!==(shipRole??'named'))cue.dataset.role=shipRole??'named';
           cue.classList.toggle('disabled', Boolean(item.ship.disabled));
-          const tag=roleTag(item.ship,shipRole),secondary=secondaryIds.has(item.id);
+          const secondary=secondaryIds.has(item.id);
           const focused=item===focus;
           // An area defense marks entire fleets "Drive off". Keep the closest
           // label per hull type and brackets on the rest, just like ordinary targets.
-          const important=item.ship.wardState || (item.ship.missionAction && item.ship.missionAction!=='Drive off') || priority.includes(item.id);
+          const singled=priority.includes(item.id) || guard.hit.has(item.id) || guard.by.has(item.id) || guard.tags.has(item.id);
+          const important=singled || item.ship.wardState || (item.ship.missionAction && item.ship.missionAction!=='Drive off');
           const bracket=!item.offscreen && !focused && !important && (minimal || secondary && item.hostile);
           const nearLead=bracket && item.point && !leadPip.hidden &&
             Math.abs(item.point.x-leadPoint.x)<33 && Math.abs(item.point.y-leadPoint.y-6)<36;
           cue.classList.toggle('under-lead',!!nearLead);
-          const name=secondary && !focused && !important ? tag : tag+' · '+item.ship.name+wardStateTag(item.ship);
-          place(cue,item.point,bracket?null:name+' · '+range(item.meters),width,height,
-            priority.includes(item.id)?undefined:range(item.meters));
+          const mark=markLabel(item.ship,shipRole,{guard,named:priority.includes(item.id),secondary:secondary && !focused && (fight || !important),quiet:fight && !focused,distance:range(item.meters),state:wardStateTag(item.ship)});
+          if((cue.dataset.attack||'')!==(mark.attack||''))cue.dataset.attack=mark.attack||'';
+          place(cue,item.point,bracket?null:mark.text,width,height,mark.short);
         }
+      }
+      // The way out beside the fight (flight-marks.mjs), unless the waypoint or the selection already names the gate.
+      if(pilot && !pilot.docked && gateMark && nav?.id!==gateMark.id && !sameNavigationTarget(gateMark,selected?.entity,selected?.group)){
+        const cue=roleCue(used++);cue.dataset.role='named';cue.dataset.attack='';cue.classList.remove('disabled','under-lead');
+        place(cue,project(gateMark,gateMark.group),gateMark.objectiveLabel+' · '+range(distance(pilot,gateMark)),width,height);
       }
       for(let i=used;i<roleCues.length;i++)roleCues[i].hidden=true;
       const moreText=offscreenCountText(hiddenCount);
@@ -591,7 +608,8 @@ export function createFlightContactHud(reviewBoarding,onSelection) {
         if(selected?.group==='pilots' && ship.id===selected.entity.id)continue;
         const cue=friendCue(friendsUsed++),key='pilots:'+ship.id;
         if(cue.dataset.key!==key)cue.dataset.key=key;
-        place(cue,project(ship,'pilots'),ship.name+' · '+range(distance(pilot,ship)),width,height,range(distance(pilot,ship)));
+        const away=range(distance(pilot,ship));
+        place(cue,project(ship,'pilots'),fight?ship.name:ship.name+' · '+away,width,height,fight?null:away);
       }
       for(let i=friendsUsed;i<friendCues.length;i++)friendCues[i].hidden=true;
       let markN=0,lockN=0;

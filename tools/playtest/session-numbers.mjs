@@ -1,8 +1,8 @@
 // What a session was made of, as numbers an hour. They describe; they judge nothing. Compare two builds with them.
 import {isCapitalHull} from '../../packages/sim/capital-hulls.mjs';
+import {median} from './shared.mjs';
 
 const apart=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
-const middle=rows=>rows.length?[...rows].sort((a,b)=>a-b)[rows.length>>1]:null;
 
 export function sessionNumbers(){
   const calls=[],marked=new Set(),bigBattles=new Set(),reached=new Set(),systems=new Set(),quiet=[],seen=new Set();
@@ -41,7 +41,7 @@ export function sessionNumbers(){
       return {hours:Math.round(hours*100)/100,flyingShare:Math.round(100*flown/lastTime),dockedShare:Math.round(100*docked/lastTime),docks,systems:systems.size,deaths,hunters:hunted,standing:{...standing},
         helpCalls:calls.length,helpCallsPerHour:rate(calls.length),repeatedStories:repeats,stories:calls.map(call=>call.story),
         battlesMarkedPerHour:rate(marked.size),battlesReached:reached.size,capitalBattlesReached:bigBattles.size,
-        quietSpells:quiet.length,quietMedian:middle(quiet),quietLongest:Math.max(0,...quiet)};
+        quietSpells:quiet.length,quietMedian:median(quiet),quietLongest:Math.max(0,...quiet)};
     },
   };
 }

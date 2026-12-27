@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {missionDefinitions} from '../../content/missions/index.mjs';
 import {missionNavigationObjective} from './mission-navigation.mjs';
-import {addPilot,interactionPoint,withinSiteRange} from './flight.mjs';
+import {addPilot,confirmRecovery,interactionPoint,withinSiteRange} from './flight.mjs';
 import {missionOrder,advanceMissionSystem,missionSystemView} from './mission-system.mjs';
 import {regionalState} from './regional.mjs';
 import {missionBeatsFor} from './mission-beats.mjs';
@@ -16,6 +16,10 @@ import {createFlightDriver} from './mission-flight-driver.mjs';
 import {createBot,steerToward} from './combat-bot.mjs';
 import {gateLocal,gatePoint,gateYaw} from './gate-frame.mjs';
 import {landmarkPoint} from './mission-routes.mjs';
+import {applyHit,recoverFromNpcDefeat} from './combat-strike.mjs';
+import {hullBound} from './compound-sweep.mjs';
+import {shipBoxes} from './ship-boxes.mjs';
+import {sceneSpeaker} from './departure-catch.mjs';
 
 const definition=missionDefinitions.find(d=>d.id==='ch1-chrysalis'),DT=1/30;
 function start(choice,coop=false){
@@ -37,13 +41,21 @@ function throughGate(c,systemId){
   const gate=c.region.get(systemId).gate,inside=gatePoint(gate,0,0,-23);place(c.region,c.pilot,systemId,{position:[inside.x,inside.y,inside.z]});Object.assign(c.pilot,{yaw:gateYaw(gate,Math.PI),pitch:0,speed:0});
 }
 const still={thrust:0,brake:true};
+const gapTo=(pilot,at)=>Math.hypot(pilot.x-at.x,pilot.y-at.y,pilot.z-at.z);
+/** One tick of flying to the marked thing: at full speed on the way, and under `limit` m/s (when there is one) near it. */
+function towardMarker(c,limit=Infinity){
+  const active=view(c),ship=active.targetId&&c.region.get('sol').traffic.find(row=>row.id===active.targetId),goal=ship??(active.position&&{x:active.position[0],y:active.position[1],z:active.position[2]});
+  if(!goal)return still;
+  const input={...c.bot.step(c.pilot,{goal,dt:DT}),fire:false},near=gapTo(c.pilot,goal)<280+Math.max(0,c.pilot.speed-limit)*1.5;
+  return near&&c.pilot.speed>limit-8?{...input,thrust:0,brake:c.pilot.speed>limit-4}:near&&Number.isFinite(limit)?{...input,thrust:.4,brake:false}:{...input,thrust:1,brake:false};
+}
 /** Flies the marker from the Io gate to the crates. */
 function flyToCrates(c){
   throughGate(c,'sol');
   for(let i=0;i<30*120&&c.run.node==='io';i++){const [x,y,z]=view(c).position;c.driver.step([[c.pilot,c.bot.step(c.pilot,{goal:{x,y,z},dt:DT})]]);}
   assert.equal(c.run.node,'crates','the marker leads from the gate to the crates');
 }
-/** Staged, on the mission clock alone: the crates and the loss are sat out and the unmarked ship counts as driven off. */
+/** Staged, on the mission clock alone: the crates, the loss and the search are sat out. */
 function sitOutIo(c){
   place(c.region,c.pilot,'sol',{position:c.run.definitionSnapshot.nodes.io.objective.position});
   for(let i=0;i<600&&c.run.node!=='clear';i++)advanceMissionSystem(c.region,.5,missionDefinitions);
@@ -67,31 +79,33 @@ function approach(c){
   return findMissionEntities(c.region,c.run,'customs-cutter')[0];
 }
 
-test('Io: holding the scan decides what the pilot has, the ship is lost either way, and each voice has its moment',()=>{
-  for(const [hold,scan] of [[0,undefined],[18,'stamp'],[60,'code']]){
+test('Io: the pairs of crates the pilot scans decide what he has, the ship is lost either way, and each voice has its moment',()=>{
+  for(const [pairs,scan] of [[0,undefined],[2,'stamp'],[3,'code']]){
     const c=start('hide'),flags=c.region.missionGraph.flags;
     throughGate(c,'sol');
     assert.ok(['wayfarer','epsilon'].every(id=>regionalState(c.region,c.pilot.id).routes.some(route=>route.destination===id)),'one jump out, one jump home');
     flyToCrates(c);
     assert.equal(view(c).sky,'io');
-    const crates=()=>findMissionEntities(c.region,c.run,'io-crates').filter(ship=>ship.hull>0),liner=findMissionEntities(c.region,c.run,'earthforce-one')[0];
-    let met=false,held=0,seconds=0,lossAt=null,lastVoice=null,farewell=null,shown=null;const heard=new Set();
-    // Any crate will do, not only the one the marker names.
-    const near=scan==='stamp'?crates().at(-1):crates()[0];
-    for(let i=0;i<30*200&&!(c.run.node==='home'&&c.run.elapsed>8)&&!(scan==='stamp'&&c.run.node==='midnight');i++){
-      const gap=Math.hypot(near.x-c.pilot.x,near.y-c.pilot.y,near.z-c.pilot.z),scanning=c.run.node==='crates'&&held<hold;
-      // Scan: close in and stop. Otherwise turn back for the gate, as Escort One asks.
-      const goal=scanning?gap>330&&near:c.run.node==='crates'&&gap<900&&c.region.get('sol').gate,input=goal?{...c.bot.step(c.pilot,{goal,dt:DT}),fire:false}:still;
+    const liner=findMissionEntities(c.region,c.run,'earthforce-one')[0],read=()=>c.run.definitionSnapshot.nodes.crates.objective.objectives.filter(item=>c.run.eventTimes?.['crates:'+item.group]!==undefined).length;
+    let met=false,seconds=0,lossAt=null,lossGap=null,lastVoice=null,farewell=null,shown=null,done=0,searched=0;const heard=new Set(),panel=new Set(),after=new Set();
+    for(let i=0;i<30*260&&!(c.run.node==='home'&&c.run.elapsed>12)&&!(scan==='stamp'&&c.run.node==='midnight');i++){
+      if(c.run.node==='crates')done=read();
+      if(c.run.node==='wreckage')searched=c.run.elapsed;
+      if(c.run.node==='midnight'&&i%15===0){const row=view(c);(c.run.eventTimes?.['midnight:loss']===undefined?panel:after).add(row.objectives[0].line);assert.equal(row.area,undefined,'he is sent there, so he is not told to go back');}
+      // With all the pairs he wants, he waits for Escort One's minute to run out; with none he does not follow the marker anywhere.
+      const input=!pairs?still:c.run.node==='crates'?(done<pairs?towardMarker(c,80):still):['midnight','wreckage'].includes(c.run.node)?towardMarker(c):still;
       if(c.run.node==='clear'&&c.run.elapsed>5)for(const ship of findMissionEntities(c.region,c.run,'io-cleaners')){met=true;ship.hull=0;ship.destroyed=true;}// stopped as fast as anyone could
       c.driver.step([[c.pilot,input]]);seconds+=DT;c.pilot.hull=c.pilot.maxHull;
-      if(scanning&&gap<=450)held+=DT;
-      if(lossAt===null&&(liner.destroyed||liner.hull<=0))lossAt=seconds;
+      if(lossAt===null&&(liner.destroyed||liner.hull<=0)){lossAt=seconds;lossGap=gapTo(c.pilot,liner);}
       shown??=missionBeatsFor(c.region,c.pilot).find(beat=>beat.camera==='impact')??null;
       for(const line of missionHailsFor(c.region,c.pilot))if(!heard.has(line.id)){heard.add(line.id);if(line.id.includes(':burst:'))lastVoice=seconds;if(/the way it happened/.test(line.text))farewell=seconds;}
     }
-    assert.equal(flags['ch1.ioScan'],scan,'held '+hold+' s');
+    assert.equal(flags['ch1.ioScan'],scan,pairs+' pairs scanned');
     if(scan==='stamp')continue;// the loss is the same scene: seen with nothing and with everything
     assert.ok(lossAt!==null,'Earthforce One is lost, whatever the pilot did');
+    if(pairs)assert.ok(searched<30,'three pieces to fly past: '+searched.toFixed(0)+' s');
+    if(pairs)assert.ok(lossGap<1200&&lossGap>150,'he was on his way to her, and close enough to see: '+Math.round(lossGap)+' m');
+    assert.deepEqual([[...panel],[...after].at(-1)],[['Fly to Earthforce One'],'Stand by'],'the panel says what to do, and stops when she is lost');
     assert.ok(shown&&shown.focus.entityIds.includes(String(liner.id)),'the view turns to her');
     assert.equal([...heard].filter(id=>id.includes(':burst:')).length,6,'every pilot and Station Io are heard');
     // The box empties by the wall clock, which a test outruns: count mission seconds instead.
@@ -101,19 +115,31 @@ test('Io: holding the scan decides what the pilot has, the ship is lost either w
   }
 });
 
+test('Io: the crates can be scanned in any order, and each pair counts its own seconds',()=>{
+  const c=start('hide'),flags=c.region.missionGraph.flags,said=text=>(c.run.hailEvents??[]).some(line=>line.text.includes(text));
+  place(c.region,c.pilot,'sol',{position:c.run.definitionSnapshot.nodes.io.objective.position});advanceMissionSystem(c.region,DT,missionDefinitions);
+  const beside=(group,seconds)=>{const [crate]=findMissionEntities(c.region,c.run,group);place(c.region,c.pilot,'sol',{position:[crate.x+150,crate.y,crate.z]});c.pilot.speed=0;for(let i=0;i<seconds*10;i++)advanceMissionSystem(c.region,.1,missionDefinitions);};
+  beside('io-crates-out',7);
+  assert.equal(flags['ch1.ioScan'],'stamp','the pair farthest out, scanned first, gives the stamp');assert.ok(!said('Second pair'),'one pair is one pair');
+  beside('io-crates-near',3);assert.ok(!said('Second pair'));beside('io-crates-near',4);assert.ok(said('Second pair'));assert.equal(flags['ch1.ioScan'],'stamp');
+  beside('io-crates-far',7);assert.ok(said('Third pair'));assert.equal(flags['ch1.ioScan'],'code');assert.equal(c.run.node,'midnight','all three end the step');
+});
+
 test('the starter comes home from Io to a cutter that really pursues',()=>{
   const c=start('hide'),cutter=approach(c);assert.ok(cutter&&cutter.missionRole==='avoid');
   place(c.region,c.pilot,'epsilon',{position:[cutter.x+600,cutter.y,cutter.z]});
   for(let i=0;i<30*5;i++)c.driver.step([[c.pilot,still]]);
   assert.ok(cutter.missionPursuit?.active,'the scanner really pursues');
-  assert.ok(c.run.hailReceipts.some(id=>id.endsWith(':customs-order')));
+  // Its call to heave to is the only order: a second one told the pilot to keep clear in the same breath.
+  const orders=(c.run.hailEvents??[]).filter(line=>line.speaker==='Earth customs cutter');
+  assert.ok(orders.length&&orders.every(line=>/heave to|closing on our scan range/.test(line.text)),orders.map(line=>line.text).join(' | '));
 });
 
 test('turning Rusk in waives the scan; the unmarked ship at Io knows who has the record',()=>{
   const c=start('turnover');sitOutIo(c);
   for(let i=0;i<30*4;i++)c.driver.step([[c.pilot,still]]);
   assert.ok(missionHailsFor(c.region,c.pilot).some(line=>/courier from the statement/.test(line.text)));
-  const ships=findMissionEntities(c.region,c.run,'io-cleaners');assert.equal(ships.length,1);assert.ok(ships.every(ship=>ship.missionHostile));
+  const ships=findMissionEntities(c.region,c.run,'io-cleaners');assert.equal(ships.length,2);assert.ok(ships.every(ship=>ship.missionHostile));
   // Running for the gate is an answer too: the lane home is still open, and reaching Babylon 5 ends the fight.
   assert.ok(regionalState(c.region,c.pilot.id).routes.some(route=>route.destination==='epsilon'));
   throughGate(c,'epsilon');for(let i=0;i<30;i++)c.driver.step([[c.pilot,still]]);
@@ -165,6 +191,7 @@ test('Rusk reaches Ketra Voss only if he reaches the station, and Ivanova asks a
 
 test('a late wingmate can join, while the cutter tracks and scans the actual record carrier',()=>{
   const c=start('hide',true),cutter=approach(c);
+  for(let i=0;i<30*11;i++)c.driver.step([[c.pilot,still]]);// Rusk leaves the radio to the news first
   place(c.region,c.pilot,'epsilon',{position:[cutter.x+600,cutter.y,cutter.z]});placeWing(c);
   assert.ok(missionOrder(c.region,c.wing,{action:'helpAndTrack',runId:c.run.id,runRevision:c.run.revision},missionDefinitions));
   for(let i=0;i<30*70&&c.run.node==='home';i++)c.driver.step([[c.pilot,{thrust:0,brake:true}],[c.wing,{thrust:0,brake:true}]]);
@@ -189,4 +216,85 @@ for(const coop of [false,true])test('a starter can fly a wide detour to the stat
   assert.ok(ketra,'Rusk says who will take him in');
   assert.equal(c.run.node,'bar','wide route returns safely: '+JSON.stringify({detoured,pursuit,closest:Math.round(closest),node:c.run.node,position:[c.pilot.x,c.pilot.y,c.pilot.z],speed:c.pilot.speed}));
   assert.ok(detoured&&pursuit,'the pilot flew the detour and was pursued: '+JSON.stringify({detoured,pursuit,detourDepth:Math.round(detourDepth),end:Math.round(gateLocal(c.world.gate,c.pilot).z)}));assert.ok(c.pilot.docked);if(coop)assert.ok(c.run.members.some(m=>m.id===c.wing.legalId));
+});
+
+/** Sits out the crates, with nothing scanned; Escort One then sends him across. */
+function acrossToHer(c){
+  place(c.region,c.pilot,'sol',{position:c.run.definitionSnapshot.nodes.io.objective.position});
+  for(let i=0;i<400&&['io','crates'].includes(c.run.node);i++)advanceMissionSystem(c.region,.5,missionDefinitions);
+  assert.equal(c.run.node,'midnight');
+}
+const steps=(c,seconds,input=()=>still)=>{for(let i=0;i<seconds*30;i++)c.driver.step([[c.pilot,input()]]);};
+const fired=(c,id)=>c.run.eventTimes?.[id]!==undefined;
+const losesShip=c=>{c.pilot.shield=c.pilot.armor=0;c.pilot.hull=0;recoverFromNpcDefeat(c.region.get('sol'),c.pilot);};
+/** The defeat screen, the button on it, and a new ship. */
+function newShip(c){
+  steps(c,6);assert.ok(confirmRecovery(c.region.get('sol'),c.pilot.id,c.pilot.account.shipGeneration));steps(c,1);
+}
+const destroyer=c=>c.region.get('sol').fleetWaves.find(wave=>wave.id==='patrol-sol-0')?.members.find(ship=>/Omega/.test(ship.name));
+
+test('Io: bumping the Earthforce destroyer on the way draws a warning, not her guns',()=>{
+  const c=start('hide');acrossToHer(c);
+  steps(c,1);const omega=destroyer(c);assert.ok(omega,'the patrol’s Omega flies here');
+  // He comes at her flank, is thrown off, and touches her again while still beside her.
+  let bumps=0,last;const side=hullBound(shipBoxes(omega));
+  for(let round=0;round<2;round++){
+    for(let i=0;i<30*2.5;i++){Object.assign(c.pilot,{x:omega.x,y:omega.y+side*1.1,z:omega.z,vx:0,vy:0,vz:0,speed:0});c.driver.step([[c.pilot,still]]);}
+    Object.assign(c.pilot,{yaw:0,pitch:-Math.PI/2,roll:0,vx:0,vy:-90,vz:0,speed:90});
+    for(let i=0;i<30*6&&bumps<=round;i++){c.driver.step([[c.pilot,{thrust:1}]]);if(c.pilot.lastCollision?.name===omega.name&&c.pilot.lastCollision.damage>0&&c.pilot.lastCollision.tick!==last){last=c.pilot.lastCollision.tick;bumps++;}}
+  }
+  assert.ok(bumps>=2,'he bumped her twice: '+bumps);
+  assert.notEqual(omega.aggressor,c.pilot.id);assert.ok(c.pilot.hull>0);
+});
+
+test('Io: a pilot who dies before the loss still sees it, unharmed, hears the voices, and has the record',()=>{
+  const c=start('hide');acrossToHer(c);steps(c,1);losesShip(c);
+  const liner=findMissionEntities(c.region,c.run,'earthforce-one')[0];
+  steps(c,30);assert.ok(!c.pilot.account.lawNotice);newShip(c);assert.match(c.pilot.account.lawNotice??'',/with your mission cargo/);steps(c,30);assert.ok(c.pilot.docked);
+  assert.equal(c.run.node,'midnight');assert.ok(!fired(c,'midnight:loss')&&liner.hull>0,'she waits for him');
+  place(c.region,c.pilot,'sol',{position:c.run.definitionSnapshot.nodes.io.objective.position});
+  let hurt=0,shot=false;
+  for(let i=0;i<30*40&&c.run.node==='midnight';i++){
+    c.driver.step([[c.pilot,still]]);
+    if(missionBeatsFor(c.region,c.pilot).some(beat=>beat.camera==='impact')&&c.run.elapsed-c.run.eventTimes['midnight:loss']<7){
+      shot=true;const before=c.pilot.hull+c.pilot.armor+c.pilot.shield;
+      applyHit(c.pilot,{damage:500,damageType:'kinetic',fullRange:900,range:1000,endDamage:1},10,null,{world:c.region.get('sol'),attackerId:'patrol'});
+      hurt+=before-(c.pilot.hull+c.pilot.armor+c.pilot.shield);
+    }
+  }
+  assert.ok(shot&&hurt===0,'nothing touches him during the shot');
+  assert.equal(c.run.node,'wreckage');assert.ok((c.run.hailEvents??[]).some(line=>/came from inside her/.test(line.text)));
+  assert.ok(!c.run.cargo['rusk-record'].lost);
+  for(let i=0;i<600&&c.run.node!=='clear';i++)advanceMissionSystem(c.region,.5,missionDefinitions);
+  for(const ship of findMissionEntities(c.region,c.run,'io-cleaners'))ship.disabled=true;
+  steps(c,1);assert.equal(c.run.node,'home','the record is still aboard');throughGate(c,'epsilon');steps(c,1);assert.equal(c.run.node,'home');
+});
+
+test('Io: a pilot who dies between the loss and the voices hears them when he flies again; one who leaves strands nothing',()=>{
+  const c=start('hide');acrossToHer(c);
+  for(let i=0;i<30*40&&!fired(c,'midnight:loss');i++)c.driver.step([[c.pilot,still]]);
+  losesShip(c);steps(c,20);newShip(c);assert.ok(!fired(c,'midnight:voices'));
+  place(c.region,c.pilot,'sol',{position:c.run.definitionSnapshot.nodes.io.objective.position});steps(c,3);assert.ok(fired(c,'midnight:voices'));
+  const gone=start('hide');acrossToHer(gone);place(gone.region,gone.pilot,'wayfarer',{portId:'wayfarer-port'});
+  for(let i=0;i<200&&gone.run.node==='midnight';i++)advanceMissionSystem(gone.region,.5,missionDefinitions);
+  assert.notEqual(gone.run.node,'midnight');
+});
+
+test('the last fight: the order and the gate say Babylon 5, a lost ship loses the record at once, and trying again gives it back',()=>{
+  const c=start('hide');sitOutIo(c);steps(c,1);
+  assert.ok(view(c).objectives.some(row=>row.line==='Jump to Babylon 5'&&row.place==='Babylon 5'));assert.equal(view(c).jumpTo,'epsilon');
+  losesShip(c);steps(c,1);
+  assert.equal(c.run.node,'seized');const lost=view(c);
+  assert.equal(sceneSpeaker(lost).name,'Susan Ivanova');
+  assert.ok(c.run.history.some(row=>/customs record was lost with your ship/.test(JSON.stringify(row))),'and says why');
+  assert.ok(lost.actions.some(action=>action.id==='retry'));
+  assert.ok(missionOrder(c.region,c.pilot,{action:'retryStep',runId:c.run.id,runRevision:c.run.revision},missionDefinitions),c.region.missionGraph.notice);
+  newShip(c);assert.equal(c.run.node,'clear');assert.ok(!c.run.cargo['rusk-record'].lost);
+  throughGate(c,'epsilon');steps(c,1);assert.equal(c.run.node,'home');
+});
+
+test('a record that customs scanned can be tried again',()=>{
+  const c=start('hide');approach(c);c.pilot.account.missionCargo.detected=true;advanceMissionSystem(c.region,DT,missionDefinitions);assert.equal(c.run.node,'seized');
+  assert.ok(missionOrder(c.region,c.pilot,{action:'retryStep',runId:c.run.id,runRevision:c.run.revision},missionDefinitions),c.region.missionGraph.notice);
+  steps(c,1);assert.equal(c.run.node,'home');
 });

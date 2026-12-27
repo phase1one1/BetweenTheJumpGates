@@ -4,7 +4,9 @@
 // client can frame the showcase (look at the focus group, play a cue, show one line). Presentation only: a beat never changes the sim.
 // A node may also ask for a quiet view, `quiet:{systemId, position}`: one held beat for as long as the run stays on quiet nodes. The HUD and
 // labels fade, hails stay, the camera looks from behind the pilot's ship to `position`, and the pilot can still fly.
-// Wire shape per seat: {id,focus:{entityIds,x,y,z},seconds,cue:'critical'|'triumph'|null,line:{speaker,text}|null,camera?,continues?,hold?,expiresAt}.
+// A framed shot (`camera:'frame'`, rules in node-presentation.mjs) shows every ship of its groups and, if given, a place. `label:true` writes the
+// names of the focus ships beside them while the beat or its line lasts.
+// Wire shape per seat: {id,focus:{entityIds,x,y,z},seconds,cue:'critical'|'triumph'|null,line:{speaker,text}|null,camera?,frame?,label?,continues?,hold?,expiresAt}.
 import {findMissionEntities,missionPilotKey} from './mission-scenarios.mjs';
 import {locate} from './regional.mjs';
 import {sessionDigest} from './mission-hail-post.mjs';
@@ -12,6 +14,7 @@ import {simNow} from './sim-random.mjs';
 
 export const BEAT_CUES=Object.freeze(['critical','triumph']);
 export const BEAT_SECONDS=Object.freeze({min:3,max:8});
+const FRAME_SHIPS=24,LABELS=4;
 const KEEP=4,GRACE_MS=1500;// the beat stays deliverable for its length plus a little slack for a slow packet
 const finite=n=>Number.isFinite(n);
 const HOLD_SECONDS=5;// a held beat is renewed with every packet, and ends this long after the last one
@@ -24,10 +27,17 @@ function centreOf(ships){
 }
 const live=ship=>!ship.destroyed&&ship.hull>0&&!ship.missionDeparted;
 
+// What the camera needs of a framed shot besides the ships.
+const frameOf=beat=>({...(beat.from!==undefined&&{from:beat.from}),...(beat.position&&{place:beat.position,radius:beat.radius}),...(beat.withPilot&&{withPilot:true})});
+const sameView=(a,b)=>a.focus===b.focus&&a.camera===b.camera&&(a.camera!=='frame'||JSON.stringify([a.with,frameOf(a)])===JSON.stringify([b.with,frameOf(b)]));
+
 export function recordMissionBeat(run,eventId,beat,systemId,pilots,region,now=Date.now()){
-  const ships=run.groups?.[beat.focus]?findMissionEntities(region,run,beat.focus):[],at=beat.position??centreOf(ships.filter(live))??centreOf(ships)??[0,0,0];
+  const ships=run.groups?.[beat.focus]?findMissionEntities(region,run,beat.focus):[];
+  // A shot with nothing to say of ships that have all left would frame the empty place where they were.
+  if(!beat.line&&!beat.position&&ships.length&&ships.every(ship=>ship.missionDeparted))return;
+  const at=beat.position??centreOf(ships.filter(live))??centreOf(ships)??[0,0,0];
   const record={id:run.id+':'+run.node+':beat:'+eventId,systemId,focus:beat.focus,seconds:beat.seconds,cue:beat.cue??null,line:beat.line?{speaker:beat.line.speaker,text:beat.line.text}:null,at,
-    ...(beat.position&&{fixed:true}),...(beat.sequence&&{sequence:run.id+':'+run.node+':sequence:'+beat.sequence}),
+    ...(beat.position&&beat.camera!=='frame'&&{fixed:true}),...(beat.camera==='frame'&&{frame:frameOf(beat),...(beat.with&&{with:beat.with})}),...(beat.label&&{label:true}),...(beat.sequence&&{sequence:run.id+':'+run.node+':sequence:'+beat.sequence}),
     ...(beat.camera&&{camera:beat.camera}),expiresAt:now+beat.seconds*1000+GRACE_MS,audience:pilots.map(p=>sessionDigest(p.id))};
   if(beat.camera==='impact'){
     // A reserve group may contain several ships. Track only the actual
@@ -53,14 +63,16 @@ export function missionBeatsFor(region,pilot,now=simNow(region)){
     for(const beat of run.beatEvents){
       if(beat.expiresAt<=now||beat.systemId!==world.systemId||!beat.audience.includes(digest))continue;
       const ships=!beat.fixed&&run.groups?.[beat.focus]?findMissionEntities(region,run,beat.focus).filter(s=>live(s)&&(!beat.victim||s.id===beat.victim)):[];
+      const company=(beat.with??[]).filter(group=>run.groups?.[group]?.systemId===world.systemId).flatMap(group=>findMissionEntities(region,run,group).filter(live));
       const centre=centreOf(ships)??beat.at;
       if(!centre.every(finite))continue;
       // Only an immediate continuation on this same shot can suppress its fade.
-      const continues=run.definitionSnapshot?.nodes?.[run.node]?.events?.some(next=>
+      const events=run.definitionSnapshot?.nodes?.[run.node]?.events,own=events?.find(event=>beat.id===run.id+':'+run.node+':beat:'+event.id);
+      const continues=own?.beat&&events.some(next=>
         next.afterBeat&&next.after===0&&next.trigger.kind==='elapsed'&&!next.stage&&!next.when&&!next.unless&&
-        next.beat?.focus===beat.focus&&next.beat.camera===beat.camera&&beat.id===run.id+':'+run.node+':beat:'+next.following);
-      out.push({id:beat.id,focus:{entityIds:beat.victim?[String(beat.victim)]:ships.map(s=>String(s.id)).slice(0,12),x:centre[0],y:centre[1],z:centre[2]},seconds:beat.seconds,cue:beat.cue,line:beat.line,
-        ...(beat.sequence&&{sequence:beat.sequence}),...(continues&&{continues:true}),...(beat.camera&&{camera:beat.camera}),expiresAt:beat.expiresAt});
+        next.beat&&sameView(next.beat,own.beat)&&next.following===own.id);
+      out.push({id:beat.id,focus:{entityIds:beat.victim?[String(beat.victim)]:ships.map(s=>String(s.id)).slice(0,beat.frame?FRAME_SHIPS:12),x:centre[0],y:centre[1],z:centre[2]},seconds:beat.seconds,cue:beat.cue,line:beat.line,
+        ...(beat.sequence&&{sequence:beat.sequence}),...(continues&&{continues:true}),...(beat.camera&&{camera:beat.camera}),...(beat.frame&&{frame:{...beat.frame,...(company.length&&{company:company.map(s=>String(s.id)).slice(0,Math.max(0,FRAME_SHIPS-ships.length))})}}),...(beat.label&&{label:ships.map(s=>String(s.id)).slice(0,LABELS)}),expiresAt:beat.expiresAt});
     }
   }
   return out.slice(-KEEP);

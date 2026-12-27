@@ -671,9 +671,9 @@ export function cappedCollisionStrength(ship,strength,spent=0) {
   return low;
 }
 
-function applyCollisionDamage(world,ship,strength,other,hostility,rammed,spent) {
-  // A derelict a mission spawned for the pilot to scan or board is a drifting hulk with a few hull points: bumping it must not end the objective.
-  if (ship.missionDerelict && ship.disabled && !ship.account) return 0;
+function applyCollisionDamage(world,ship,strength,other,hostility,rammed,spent,again) {
+  // A mission's stopped ship, spawned so or shot down to it, is a hulk to scan or board: bumping it must not end the objective.
+  if ((ship.missionDerelict || ship.missionRun) && ship.disabled && !ship.account) return 0;
   strength=cappedCollisionStrength(ship,strength,spent);
   if (!(strength>0)) return 0;
   const hullBefore=ship.hull,downBefore=!!ship.disabled || hullBefore<=0;
@@ -688,10 +688,11 @@ function applyCollisionDamage(world,ship,strength,other,hostility,rammed,spent) 
   } else {
     // A pilot who rams a ship has attacked it, by the same rules as a shot (owner 2026-12-05: ramming disabled ships with no hostility):
     // one bump is a stray hit (a warning hail), a second soon after draws that ship's fire, and a ram that disables or destroys it counts in full.
+    // `again`: he has not been clear of her since the last bump, so this one is still part of it.
     const pilot=rammed && other.account && world.pilots.get(other.id)===other ? other : null;
     if(pilot && !downBefore) {
       recordNpcDestruction(world,pilot.account,ship,hullBefore,pilot.legalId ?? pilot.id);
-      if(!('hp' in ship))reactToAttack(world,ship,pilot,before-(ship.shield+ship.armor+ship.hull),ship.disabled||ship.hull<=0,{cause:'collision'});
+      if(!('hp' in ship))reactToAttack(world,ship,pilot,before-(ship.shield+ship.armor+ship.hull),ship.disabled||ship.hull<=0,{cause:'collision',again});
     }
     if (!resolvePrizeDamage(world,ship,hullBefore) && ship.hull<=0 && hullBefore>0) destroyShip(world,ship,pilot?.id ?? null);
   }
@@ -839,7 +840,7 @@ export function snapshot(world) {
       ...boardingFields(world.pilots.get(id),now),autoPower:!!autoPower && !autoPower.manual,driveDamaged:!!driveDamaged,fullMomentum:!!fullMomentum,spin:spin && [...spin],rollVelocity:rollVelocity ?? 0,account:publicStorageAccount(account),portId,lastCollision,orbitHold:!!orbitHold,
       ...(trainingRecoverySeconds>0&&{recoveryDestination:(()=>{const port=recoveryPort(world,world.pilots.get(id));return port?{portId:port.id,name:port.name}:null;})()}),
       jump:jump ? {remaining:jump.remaining,phase:jump.phase,side:jump.side} : null,
-      gateStage:gateStage ? {destination:gateStage.destination,slot:gateStage.slot,target:gateStage.target,approachDistance:gateStage.approachDistance,obstacles:gateStage.obstacles,detour:gateStage.detour,gatePath:gateStage.gatePath,gateHold:gateStage.gateHold,aim:gateStage.aim?.map(v=>Math.round(v*1000)/1000),staged:gateStage.staged,armed:gateStage.armed,wing:gateStage.wing,...(gateStage.gateYaw&&{gateYaw:gateStage.gateYaw})} : null,
+      gateStage:gateStage ? {destination:gateStage.destination,slot:gateStage.slot,target:gateStage.target,approachDistance:gateStage.approachDistance,obstacles:gateStage.obstacles,detour:gateStage.detour,gatePath:gateStage.gatePath,gateHold:gateStage.gateHold,...(gateStage.waiting&&{waiting:true}),aim:gateStage.aim?.map(v=>Math.round(v*1000)/1000),staged:gateStage.staged,armed:gateStage.armed,wing:gateStage.wing,...(gateStage.gateYaw&&{gateYaw:gateStage.gateYaw})} : null,
       yawCommand:yawCommand ?? 0,pitchCommand:pitchCommand ?? 0,
       id, name, x, y, z, yaw, pitch, roll, vx, vy, vz, speed, speedLimit, power, ammo, throttle, brake, capacitor, maxCapacitor, flightAssist: flightAssist!==false,thrustLimit:thrustLimit ?? null,driftHeld:input?.drift===true,
       enginePower, weaponPower, allocation: { ...allocation }, manualPower:power==='manual'?{...manualPower}:undefined, engineDrawJ,

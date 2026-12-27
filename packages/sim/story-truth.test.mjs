@@ -73,14 +73,14 @@ test('2.2 a transport that arrives without its escort says so, never asks for a 
   const words=c.said().filter(line=>line.startsWith(ship().name));
   assert.ok(words.some(line=>/arrived/.test(line)&&/long way off/.test(line)),words.join(' | '));
   assert.ok(!words.some(line=>/[Jj]ump when/.test(line)),words.join(' | '));
-  c.run.elapsed=c.def.nodes.escort.timeout;c.tick();
+  c.run.elapsed=c.run.clockStart+c.def.nodes.escort.timeout;c.tick();// the limit counts from lift-off
   assert.equal(c.run.node,'wentAhead');c.choose('hear');
   assert.equal(c.run.stage,'failure');assert.equal(c.state.flags['ch2.reliefSurvived'],true);
 });
 
 test('2.2 a transport that never arrived is still a loss',()=>{
   const c=open('ch2-coming-of-shadows',{node:'escort',flags:{'ch2.berths':'list'}});
-  c.go('narn',{position:[0,9000,0]});c.run.elapsed=c.def.nodes.escort.timeout;c.tick();
+  c.go('narn',{position:[0,9000,0]});c.tick();c.run.elapsed=c.run.clockStart+c.def.nodes.escort.timeout;c.tick();
   assert.equal(c.run.node,'transportLost');
 });
 
@@ -88,7 +88,7 @@ test('2.2 the way home announces Ka’Dar at Babylon 5 once',()=>{
   const c=open('ch2-coming-of-shadows',{node:'platform'});c.go('narn',{position:[0,9000,0]});c.run.node='reception';
   assert.doesNotMatch(c.def.nodes.reception.text,/has reached Babylon 5/);
   c.go('epsilon',{position:[0,0,4000]});c.tick();
-  assert.equal(c.said().filter(line=>/Ka’Dar is through/.test(line)).length,1);
+  assert.equal(c.said().filter(line=>/Ka’Dar is close behind you/.test(line)).length,1);
 });
 
 test('a pod says it has arrived only when it is safe: under attack it says so and can still be lost',()=>{

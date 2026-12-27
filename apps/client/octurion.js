@@ -79,8 +79,8 @@ export function createOcturion(scene,name){
   function stripe(label,points,radius,role){
     return finish(MeshBuilder.CreateTube(label,{path:points.map(p=>Vector3.FromArray(p)),radius,tessellation:6},scene),role);
   }
-  shell('armored central keel',[[-124,-16,16,6,-9],[-97,-32,32,8,-15],[-45,-35,35,9,-16],
-    [12,-26,26,7,-12],[68,-14,14,5,-7],[86,-10,10,2,-3]],'structure');
+  const keelSections=[[-124,-16,16,6,-9],[-97,-32,32,8,-15],[-45,-35,35,9,-16],[12,-26,26,7,-12],[68,-14,14,5,-7],[86,-10,10,2,-3]];
+  shell('armored central keel',keelSections,'structure');
   shell('imperial dorsal spine',[[-118,-14,14,12,-6],[-87,-19,19,16,-5],[-52,-17,17,15,-4],
     [16,-13,13,12,-3],[62,-10,10,9,-3],[79,-8,8,6,-2]],'armor');
   shell('raised silver command crest',[[-120,-8,8,21,11],[-92,-10,10,24,13],
@@ -94,7 +94,7 @@ export function createOcturion(scene,name){
     // both the leading edge and the cut-back trailing edge, leaving a plum center.
     shell('swept wing surround',octurionWingSections,'trim',s,true);
     shell('imperial wing armor',octurionWingSections.map(([x,a,b,h,k])=>[x,a+Math.min(1.75,(b-a)*.12),
-      b-Math.min(1.75,(b-a)*.12),h+.48,k+.5]),'armor',s,true);
+      b-Math.min(1.75,(b-a)*.12),h+.48,k-.35]),'armor',s,true);// proud of the rim below as well
     for(const edge of [1,2]){
       stripe('perimeter inlay',octurionWingSections.map(row=>[s*row[0],row[3]-.2,row[edge]]),.28,'trim');
     }
@@ -133,8 +133,38 @@ export function createOcturion(scene,name){
       cylinder('drive glow',s*x,-2,-124,8,8,.5,'glow',true);
     }
     for(const z of [-93,-81,-69,-57])
-      box('ventral heat grille',s*12,-13.8,z,8,.9,7,'machined');
+      box('ventral heat grille',s*12,-16.1,z,8,.9,7,'structure');
   }
+  // The belly, which a pilot who sails under her sees: plates in courses with the dark keel in the seams, a gilded line along each edge, hatches
+  // and rows of windows. The windows are the lit material of the hull, so they go dead when she sails dark.
+  const along=(sections,z,k)=>{let i=1;while(i<sections.length-1&&sections[i][0]<z)i++;const a=sections[i-1],b=sections[i];return a[k]+(b[k]-a[k])*Math.max(0,Math.min(1,(z-a[0])/(b[0]-a[0])));};
+  const belly=z=>along(keelSections,z,4),flat=z=>along(keelSections,z,2)*.76,rail=(z,k)=>along(octurionRailSections,z,k);
+  const courses=[-119,-104,-96.5,-52,-45.5,-31,-17,-2,11.5,27,42,56,67.5];
+  for(let i=1;i<courses.length;i++)for(const s of [-1,1]){
+    const z0=courses[i-1]+.45,z1=courses[i]-.45,split=i%2?.5:.62;
+    if(z0<-96&&z1>-97||z1-z0>40)continue;// the grilles stand here
+    for(const [from,to] of [[.035,split-.02],[split+.02,.97]])
+      shell('ventral plate',[z0,z1].map(z=>[z,flat(z)*from,flat(z)*to,belly(z)+.4,belly(z)-.55]),'armor',s);
+  }
+  for(const s of [-1,1]){
+    stripe('ventral gilding',keelSections.slice(0,-1).map(([z])=>[s*flat(z)*1.01,belly(z)-.1,z]),.55,'trim');
+    for(const z of [-94,-85,-76,-67,-58])box('ventral rib',s*21.5,belly(z)-.3,z,7,1.1,1.4,'trim');
+    for(let i=0;i<17;i++){const z=-41+i*5.8;if(i%6!==5)box('ventral windows',s*flat(z)*.8,belly(z)-.65,z,.7,.35,2.4,'light');}
+    // The gun rails: plates, hatches and a line of windows along their undersides.
+    for(let i=0;i<11;i++){
+      const z=-104+i*21;
+      shell('rail plate',[z,z+19.6].map(at=>[at,rail(at,1)+2.6,rail(at,2)-2.6,rail(at,4)+.4,rail(at,4)-.4]),'armor',s);
+      if(i%3===1)box('rail hatch',s*(rail(z+8,1)+rail(z+8,2))/2,rail(z+8,4)-.6,z+8,5,.7,6,'structure');
+      else for(let k=0;k<3;k++)box('rail windows',s*(rail(z+5,2)-4.6),rail(z+5+k*4,4)-.5,z+5+k*4,.6,.3,2,'light');
+    }
+    // Ribs and hatches under the wings.
+    for(const [x,z0,z1] of [[42,-93,9],[56,-86,2],[70,-84,-10],[82,-90,-26]])box('wing rib',s*x,along(octurionWingSections,x,4)-.55,(z0+z1)/2,1,.7,z1-z0,'structure');
+    for(const [x,z] of [[49,-72],[49,-20],[63,-60],[63,-24]])box('wing hatch',s*x,along(octurionWingSections,x,4)-.6,z,6,.6,8,'structure');
+  }
+  // On the centreline: the boat bay with its doors shut, and a round lock ahead of it.
+  box('boat bay frame',0,belly(-24)-.5,-24,15,1.3,24,'trim');
+  for(const s of [-1,1])box('boat bay door',s*3.35,belly(-24)-.9,-24,6.3,1.1,21.5,'structure');
+  cylinder('ventral lock rim',0,belly(18)-.5,18,8.5,8.5,1.3,'trim');cylinder('ventral lock',0,belly(18)-.8,18,6.4,6.4,1.3,'machined');
   for(const [mat,meshes] of batches){
     const mesh=Mesh.MergeMeshes(meshes,true,true);mesh.name=name+' '+mat.name;mesh.parent=root;mesh.isPickable=false;
   }

@@ -1,6 +1,7 @@
 // A job that wants goods the berth does not sell: cut them from an asteroid, or shop for them in another system.
 // Everything comes from the screen: the star chart's own words about a system, the flight actions panel and the ore line.
 import {markRange} from './hands.mjs';
+import {inTransit} from './screen.mjs';
 
 const plain=text=>text.toLowerCase().replace(/[^\p{L} ]/gu,' ');
 /** The words that name the goods: “Tungsten concentrate” is found under “tungsten” as well. */
@@ -11,12 +12,17 @@ export function nextShop(rows,name,visited){
   return rows.filter(row=>row.jumps>0&&!visited.has(row.value)).sort((a,b)=>(says(b)-says(a))*4+a.jumps-b.jumps)[0]??null;
 }
 
+const rockMark=screen=>[screen.marks.waypoint,screen.marks.mission].find(mark=>/ore asteroid|bearing asteroid/i.test(mark?.label??''));
+/** The marker of the job, or the course that was set, stands on an ore asteroid. */
+export const onRock=screen=>!!rockMark(screen);
+
 export function createErrand(hands,note,most=4){
   const me={on:false,visited:new Set(),rows:[],plan:null,name:'',at:-9};let step=0,mined=null,asked=0;
   const pause=(time,seconds)=>{if(time-me.at<seconds)return true;me.at=time;return false;};
-  /** Goods still missing and looked for at a berth: the errand starts. Ends when they are aboard, or after `most` ports. */
-  me.wants=(need,time)=>{
-    const wanted=!!need&&!need.done&&(need.missing?.size>0)&&need.count>0&&me.visited.size<=most&&!me.failed;
+  /** Goods still missing and looked for at a berth, or `rock`: the job's own marker stands on an ore asteroid. The errand starts. It ends when
+   * they are aboard, or after `most` ports. */
+  me.wants=(need,time,rock=false)=>{
+    const wanted=!!need&&!need.done&&(need.missing?.size>0||rock||me.on)&&need.count>0&&me.visited.size<=most&&!me.failed;
     if(wanted&&!me.on){me.on=true;me.name=need.name;me.plan=null;note(time,'goes to look for '+need.name);}
     if(!wanted&&me.on){me.on=false;mined=null;me.back=true;}
     return me.on;
@@ -44,7 +50,7 @@ export function createErrand(hands,note,most=4){
     seat.press('Escape');return true;
   };
   function mine(seat,screen,time){
-    const course=screen.buttons.find(row=>row.id==='oreCourse'),mark=screen.marks.waypoint,chunk=/chunk/i.test(mark?.label??'');
+    const course=screen.buttons.find(row=>row.id==='oreCourse'),mark=/chunk/i.test(screen.marks.waypoint?.label??'')?screen.marks.waypoint:rockMark(screen)??screen.marks.waypoint,chunk=/chunk/i.test(mark?.label??'');
     if(course&&/chunk/i.test(course.text)&&!chunk&&!pause(time,1.5)){seat.click(course);note(time,course.text);return true;}
     if(!mark||mined==='chunk'&&!chunk&&!course){if(!pause(time,3)){mined=null;seat.press('Digit4');}return true;}
     if(chunk)mined='chunk';
@@ -62,13 +68,14 @@ export function createErrand(hands,note,most=4){
       return false;
     }
     if(/\bore\b|concentrate/i.test(me.name)&&mined!=='none'){
+      if(!mined&&onRock(screen))mined='asteroid'; // the job has marked the rock itself: nothing to look up
       if(!mined){if(!pause(time,3))seat.press('Digit4');seat.hold();return true;}
       return mine(seat,screen,time);
     }
     const here=/([A-Z0-9’' -]+) SYSTEM/.exec(screen.line('page'))?.[1]?.trim()??'',there=me.plan&&here===me.plan.name.toUpperCase();
     if(!me.plan){hands.cease(seat);seat.hold();if(!pause(time,3)){seat.press('KeyM');if(++asked>6)me.failed=true;}return true;}
-    if(!there)return screen.line('routeStripText')||screen.line('transitNotice')?false:(pause(time,20)||(me.plan=null),true);
-    if(screen.line('transitNotice')&&!/^Arrived in|^Course complete/.test(screen.line('transitNotice')))return false;
+    if(!there)return screen.line('routeStripText')||inTransit(screen)?false:(pause(time,20)||(me.plan=null),true);
+    if(inTransit(screen))return false;
     // In the right system: picks the port among the waypoints, then the approach key.
     const mark=screen.marks.waypoint,dock=screen.line('dock');
     if(/^Request docking|^Land at/.test(dock)){if(!pause(time,2)){me.visited.add(me.plan.value);me.plan=null;seat.hold();seat.press('KeyX');note(time,dock.split('·')[0].trim());}return true;}

@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {park,real,rig5} from './chapter5-fixture.mjs';
+import {readSeconds} from './hail-turns.mjs';
 import {findMissionEntities} from './mission-scenarios.mjs';
 import {missionSystemView} from './mission-system.mjs';
 import {gap} from '../../content/missions/ch5-standoff.mjs';
@@ -11,7 +12,7 @@ function scene(pilot,flags={},each=()=>{}){
   const def=structuredClone(real('ch5-fall'));def.requirements={};def.start='standoff';delete def.policyVersion;
   // The scene opens where the battle ended, with the allies earlier choices brought.
   def.nodes.standoff.enter=[...def.nodes.approach.enter,...def.nodes.standoff.enter.filter(effect=>effect.group!=='dark'&&!effect.groups?.includes('crewless')&&effect.type!=='bodyStrike')];
-  for(const id of ['muster','conduct','approach','line','broken'])delete def.nodes[id];
+  for(const id of ['muster','conduct','approach','line','sender','broken'])delete def.nodes[id];
   const c=rig5(6,def,{systemId:'centauri_prime',at:[gap[0]+500,gap[1],gap[2]-1500],flags}),heard=[],nodes=[];let seconds=0,meter=0;
   for(;seconds<200&&c.run.stage==='active'&&['standoff','silence','exchange'].includes(c.run.node);seconds+=1/30){
     if(nodes.at(-1)?.node!==c.run.node)nodes.push({node:c.run.node,at:Math.round(seconds)});
@@ -59,4 +60,16 @@ test('the bombardment on the way in comes out of the ships’ own guns and lands
   const owners=new Set([...findMissionEntities(c.region,c.run,'bombardment'),...findMissionEntities(c.region,c.run,'drazi')].map(ship=>ship.id));
   for(const impact of c.region.get('centauri_prime').impacts)if(impact.ground)assert.ok(owners.has(impact.ownerId));
   assert.ok(!def.nodes.line.enter.some(effect=>effect.type==='bombard'),'from the line on nobody fires on the city');
+});
+
+test('5.6: everybody who greets the pilot is heard to the end before the battle begins',()=>{
+  const def=structuredClone(real('ch5-fall'));def.requirements={};def.start='approach';delete def.policyVersion;for(const id of ['muster','conduct'])delete def.nodes[id];
+  const c=rig5(3,def,{systemId:'centauri_prime',at:def.nodes.approach.objective.objectives[0].position,flags:{'ch5.conduct':'rangers','ch5.columnLog':'delenn','ch5.convoy':'clean'}}),said=new Map();
+  let ticks=0;for(;ticks<30*90&&c.run.node==='approach';ticks++){
+    c.driver.step([[c.p,park(c.p,{x:c.p.x,y:c.p.y,z:c.p.z},0)]]);
+    for(const hail of c.run.hailEvents??[])if(!said.has(hail.id))said.set(hail.id,{at:ticks/30,text:hail.text});
+  }
+  assert.equal(c.run.node,'line','the battle begins after '+(ticks/30).toFixed(0)+' s');
+  const lines=[...said.values()].sort((a,b)=>a.at-b.at);assert.ok(lines.length>=4,[...said.keys()].join());
+  lines.forEach((line,i)=>assert.ok((lines[i+1]?.at??ticks/30)-line.at>=readSeconds(line.text)-.2,line.text.slice(0,40)));
 });

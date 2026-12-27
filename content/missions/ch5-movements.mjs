@@ -9,7 +9,9 @@ import {cargo,flag,remember,credits,at,continueTo,is,timed} from './ch5-shared.m
 import {nothingToShow,yardNodes,yardStandsDown} from './ch5-yard.mjs';
 import {burningSky,familiesSaved,palacePort,palaceUnderFire,skyNodes} from './ch5-burning-sky.mjs';
 
-const zhabar='zhabar',vega='meridian_spur',prime='centauri_prime',pavonis='selari_crossing';
+const zhabar='zhabar',vega='meridian_spur',prime='centauri_prime',pavonis='selari_crossing',gatePoint=landmarkPoint(zhabar,'gate',{});
+// The White Star in the mouth of the gate and the two Drazi before her, from the side the Drazi turn away from.
+const doorView=landmarkPoint(zhabar,'gate',{across:500,up:140,along:-520}).map((value,i)=>Math.round(value-gatePoint[i])/100);
 const couch=name=>name+', passenger couch';
 const present=(id,systemId,speaker,text,when)=>({id,speaker,text,systemId,...(when&&{when}),trigger:{kind:'presence'}});
 const spawn=(group,systemId,position,ships,extra={})=>({type:'spawn',group,systemId,position,ships,hostile:false,...extra});
@@ -18,6 +20,7 @@ const spawn=(group,systemId,position,ships,extra={})=>({type:'spawn',group,syste
 const shadowSworn={all:[is('ch4.patronAnswer','obeyed'),{any:[is('ch3.patronRoute','delivered'),is('ch3.patronRoute','turned')]}]};
 const sorelLived={all:[shadowSworn,{not:is('ch3.blackGlassLost',true)}]};
 const sorelNote={speaker:'Hadrik Sorel, by message',text:'You and I both worked for the Shadows once. I heard what was steering that raider. Somebody’s still using their tools, Captain. It isn’t me. I wanted you to know that.',when:sorelLived};
+const servantsFree=is('centauri-dependents','released'),deedsLost=is('centauri-deeds-filed',false);// how The house and its dependents (culture-house) ended
 const told=is('ch5.flask','told'),kept=is('ch5.flask','kept');
 // The pilot picked up survivors at the Delta Pavonis gate in No Answer (`ch5-no-answer`), where Garibaldi never answered a call for ships.
 const atThatGate={any:[is('ch5.gatePods','medlab'),is('ch5.gatePods','home')]};
@@ -31,7 +34,7 @@ const virCounts=[
 const homeEpilogue='The raiders had no crews. Somebody grew a thing to steer them and set three peoples at each other’s throats with it. You carried Vir’s message to the palace of the Centauri, and the doors were locked. Centauri Prime is on fire. And while you were away, Delenn left Babylon 5 with Lennier, and nobody has heard from their ship since.';
 
 export const movements={
-  id:'ch5-movements',version:37,kind:'campaign',chapter:5,
+  id:'ch5-movements',version:40,kind:'campaign',chapter:5,
   canon:{event:'The Drazi hide Centauri warships that have no crews; Franklin and Lyta find out why at the Drazi homeworld; the Regent sends the guard fleet away and switches off the defence grid, and Narn and Drazi fleets begin to bombard Centauri Prime',episode:'Movements of Fire and Shadow',year:2262},
   title:'5.5 · Movements of Fire and Shadow',
   contact:{name:'Vir Cotto',role:'Speaks for the Centauri Republic',systemId:'epsilon',portId:'station'},
@@ -91,7 +94,7 @@ export const movements={
     ...yardNodes('desk',[{when:told,next:'deskTold'}]),
     desk:{
       title:'Priority line',music:'tension',instruction:'Fly to the gate and jump to Zagros before the Drazi close it.',
-      text:'Franklin has a black, wet thing the size of a man’s chest, wrapped in his coat. It is still warm. Leave Zhabar by the gate. The Drazi are closing it.',
+      text:'Franklin has a black, wet thing the size of a man’s chest, wrapped in his coat. It is still warm, and by now it beats without her. Leave Zhabar by the gate. The Drazi are closing it.',
       enter:[yardStandsDown,
         {type:'spawn',group:'picket',systemId:zhabar,position:landmarkPoint(zhabar,'gate',{across:-1300,up:220,along:-1500}),ships:[{hullId:'sun-hawk',name:'Drazi gate picket',role:'attacker',count:3,faction:'drazi',tier:'green'}],hostile:true,awake:true,formation:'loose'}],
       hails:[present('tow',zhabar,'Drazi captain, Sun-Hawk','They have been inside that ship? Close the gate! That civilian does not leave Zhabar!')],
@@ -104,15 +107,18 @@ export const movements={
     },
     deskTold:{
       title:'Priority line',music:'tension',instruction:'Fly to the gate and jump to Zagros before the Drazi close it.',
-      text:'Franklin has a black, wet thing the size of a man’s chest, wrapped in his coat. It is still warm. Leave Zhabar by the gate. The Drazi are closing it.',
+      text:'Franklin has a black, wet thing the size of a man’s chest, wrapped in his coat. It is still warm, and by now it beats without her. Leave Zhabar by the gate. The Drazi are closing it.',
       enter:[yardStandsDown,
-        spawn('gate-guard',zhabar,landmarkPoint(zhabar,'gate',{across:-420,up:120,along:-900}),[{hullId:'sun-hawk',name:'Drazi gate picket',role:'set-piece',count:2,faction:'drazi',invulnerable:true}],{formation:'line',route:{destination:landmarkPoint(zhabar,'gate',{across:-3200,up:500,along:-2400}),speed:60,independent:true},hold:true})],
+        spawn('gate-guard',zhabar,landmarkPoint(zhabar,'gate',{across:-60,up:140,along:-560}),[{hullId:'sun-hawk',name:'Drazi gate picket',role:'set-piece',count:2,faction:'drazi',invulnerable:true}],{formation:'line',route:{destination:landmarkPoint(zhabar,'gate',{across:-3200,up:500,along:-2400}),speed:60,independent:true},hold:true,faces:gatePoint})],
       hails:[present('tow',zhabar,'Drazi captain, Sun-Hawk','They have been inside that ship? Close the gate! That civilian does not leave Zhabar!')],
       // A quick pilot is at the gate in ten seconds and has to see who came: she stands beside it, level, a little behind.
       events:[timed('calling',2,zhabar,'Franklin','I’m calling Alliance Intelligence. If the President sees this tonight, he can stop the war before anybody’s had breakfast. Come on, Michael. Pick up.'),
         timed('running',5,zhabar,'Zack Allan, intelligence desk','Intelligence, Zack Allan. … Say that again, Doc? No, don’t. I’m already running.'),
+        // She comes out of her jump point in the mouth of the gate, between it and the two Drazi, and they turn away from her.
         {...timed('door',8,zhabar,'Ranger White Star','Captain, Mr. Allan says you have a door that is closing. We will hold it open.',[
-          spawn('rangers',zhabar,landmarkPoint(zhabar,'gate',{across:420,up:-20,along:500}),[{hullId:'white-star',name:'Ranger White Star',role:'set-piece',faction:'minbari',invulnerable:true}],{arrival:'vortex',hold:true}),{type:'release',groups:['gate-guard']}])},
+          spawn('rangers',zhabar,landmarkPoint(zhabar,'gate',{across:0,up:120,along:-240}),[{hullId:'white-star',name:'Ranger White Star',role:'set-piece',faction:'minbari',invulnerable:true}],{arrival:'vortex',hold:true,faces:landmarkPoint(zhabar,'gate',{across:-60,up:140,along:-900})})]),
+          beat:{camera:'frame',focus:'rangers',with:['gate-guard'],from:doorView,seconds:7,label:true}},
+        {id:'backs-away',after:3,following:'door',trigger:{kind:'elapsed'},effects:[{type:'release',groups:['gate-guard']}]},
         timed('fleet',16,zhabar,'Franklin','They’re already moving. Listen to the Drazi channel. That’s not a patrol, that’s a fleet.')],
       objective:{type:'travel',systemId:'zagros',position:gateArrival('zagros'),radius:2500,sameShip:true},
       onSuccess:'carry',onFailure:'lostPod'
@@ -137,7 +143,9 @@ export const movements={
       text:'Vega is the last port before Centauri space. A Minbari cruiser is waiting to take Franklin, Lyta and the thing in the coat home to Babylon 5.\n\nVir Cotto is on the dock screen, and he looks as if he has been standing in front of it since you left. “So there was nobody. All those mothers, and there was nobody.” He sits down. “Then whose sons— I mean, who have they been crying for?” After a moment he lifts his chin. “Captain, I need you to take this to Londo Mollari. He’s in the palace, and he’s my friend. Not send. Take. When I send a message, some minister answers it. Very polite. They all say that Londo is fine, and Londo has never been fine in his life. I’ll give you my own landing code. He’ll look at it, if it’s from me.”\n\nA Centauri in a good coat has been waiting for the call to finish. Varo Senn’s house sells papers that let one ship pass for another.\n\nVaro: “The Writ of Ash flew under papers I sold. I was never told that she had no crew. If that thing is shown in public, they will ask who sold her the papers, and my house ends. If it is settled in private, everybody gets paid.”',
       voices:[{speaker:'Lyta Alexander',text:'You logged a Shadow probe in the belt at Ventari last year. This is the same kind of work.',when:is('secret.ch4.probeScanned',true)},
         {speaker:'Varo Senn',text:'You once gave my clients the bunks that G’Kar wanted for his refugees, and I paid for your fuel. We understand each other, Captain.',when:is('ch2.berths','varo')},
-        {speaker:'Varo Senn',text:'You once handled my house’s debts, Captain, its deeds and its servants’ contracts. We have not forgotten how that turned out.',when:{any:[is('centauri-deeds-filed',true),is('centauri-deeds-filed',false),is('centauri-dependents','released'),is('centauri-dependents','reciprocal'),is('centauri-dependents','assigned'),is('centauri-dependents','bounded')]}}],
+        {speaker:'Varo Senn',text:'You once handled my house’s debts, Captain, its deeds and its servants’ contracts. We have not forgotten how that turned out.',when:{all:[{not:deedsLost},{not:servantsFree},{any:[is('centauri-deeds-filed',true),is('centauri-dependents','reciprocal'),is('centauri-dependents','assigned'),is('centauri-dependents','bounded')]}]}},
+        {speaker:'Varo Senn',text:'You let my servants go, Captain. The house still stands. I have learned to pour my own brivari.',when:{all:[servantsFree,{not:deedsLost}]}},
+        {speaker:'Varo Senn',text:'You once carried my house’s deeds, Captain. I am still told that they may turn up.',when:deedsLost}],
       objective:{type:'choice'},
       choices:[
         {id:'inquiry',label:'Let Franklin take it to the Alliance inquiry',pull:'order',consequence:'The proof clears the Centauri people. When the Alliance fleet has to fight these ships, Lyta will know how to shut some of them off.',

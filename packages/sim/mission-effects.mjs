@@ -7,6 +7,7 @@ import {holdForWing,queueWing,stepMissionDecks,transferWing} from './mission-car
 import {commissionCaptain} from './npc-captains.mjs';
 import {applyCampaignZones} from './campaign-era.mjs';
 import {fleetFits,currentHullId} from './faction-fleet.mjs';
+import {unknownHulls} from './fleet-roster.mjs';
 import {formationSlots} from './formations.mjs';
 import {clearFleetSpawn} from './fleet-clearance.mjs';
 import {pilotSystemId} from './regional.mjs';
@@ -29,7 +30,7 @@ import {startBodyStrike} from './body-strike.mjs';
 import {startChargeBeam} from './charge-beam.mjs';
 import {changeStandoff} from './mission-standoff.mjs';
 import {setStationLights} from './station-lights.mjs';
-import {applyCripple} from './mission-cripple.mjs';
+import {applyCripple,wardSpec} from './mission-cripple.mjs';
 import {applyCount} from './mission-counter.mjs';
 import {startScriptedStrike} from './scripted-strike.mjs';
 import {detonateRocks} from './mission-asteroid-blast.mjs';
@@ -38,7 +39,7 @@ import {startHailBurst} from './hail-burst.mjs';
 import {startStationEffect} from './station-breakup.mjs';
 import {applyBattleDamage,DISABLED_DAMAGE} from './battle-damage.mjs';
 import {missionActions,objectiveVerb} from './mission-objective-lines.mjs';
-import {leafObjectives,missionRoles} from './mission-detection.mjs';
+import {leafObjectives,missionRoles,optionalOpen} from './mission-detection.mjs';
 import {missionPilotKey,missionPilots,findMissionEntities,cargoPickupPilot,landCargo} from './mission-entities.mjs';
 // Rank-scaled intercept and strike contracts: their marked attackers break off below BREAK_OFF_HULL_FRACTION and run for the jumpgate.
 // The contract fails when the marked leader, or more than half the marked ships, get away (mission-system.mjs objectiveResult).
@@ -57,6 +58,14 @@ function roleTable(definition){
   if(!definition)return new Map();
   let table=roleCache.get(definition);if(!table){table=missionRoles(definition);roleCache.set(definition,table);}
   return table;
+}
+// Groups that matter only to an optional scan: they get their mark in the step that offers it, not while the pilot can do nothing with them.
+const laterCache=new WeakMap();
+function scanOnly(definition,group){
+  if(!definition)return false;
+  let groups=laterCache.get(definition);
+  if(!groups){const without=missionRoles(definition,{optionalScans:false});groups=new Set([...roleTable(definition).keys()].filter(key=>!without.has(key)));laterCache.set(definition,groups);}
+  return groups.has(group);
 }
 const actionCache=new WeakMap();
 function actionTable(definition){
@@ -78,20 +87,48 @@ function wantedAlive(definition){
 // What the running step wants done with a group, or undefined when it doesn't name it.
 function stepVerb(run,group){
   const node=run.definitionSnapshot?.nodes?.[run.node];
-  return objectiveVerb([...leafObjectives(node?.objective),...leafObjectives(node?.optional?.objective)].find(item=>item.group===group&&objectiveVerb(item)));
+  return objectiveVerb([...leafObjectives(node?.objective),...(optionalOpen(node,run)?leafObjectives(node.optional.objective):[])].find(item=>item.group===group&&objectiveVerb(item)));
 }
+// The running step wants something of this group later on (an optional goal with `after`): until then its ships are only targets.
+const notYet=(run,group)=>{const node=run.definitionSnapshot?.nodes?.[run.node];return node?.optional?.after!==undefined&&node.optional.objective.group===group&&!optionalOpen(node,run);};
 // A ship says what the running step wants of it; a step that doesn't name it leaves the verb of the first step that does.
 function missionMarks(run,group,role,shipRole){
-  if(!role||shipRole==='set-piece')return {};
-  const action=role==='target'&&(stepVerb(run,group)??actionTable(run.definitionSnapshot).get(group));
+  if(!role||shipRole==='set-piece'||scanOnly(run.definitionSnapshot,group)&&!stepVerb(run,group))return {};
+  const action=role==='target'&&(stepVerb(run,group)??(notYet(run,group)?undefined:actionTable(run.definitionSnapshot).get(group)));
   return {missionRole:role,...(action&&{missionAction:action})};
 }
+// A step that takes a hit on a group as a turn of the story (a failure branch with `turn` on `groupDamaged`) leaves it to the pilot whether to
+// fire on it: those ships carry `missionOpenFire`, and firing on them is no crime (npc-engagement.mjs deliberateAttack).
+const openFire=(run,group)=>!!run.definitionSnapshot?.nodes?.[run.node]?.failureBranches?.some(branch=>branch.turn&&branch.when?.groupDamaged===group);
+const unhurt=ship=>ship.hull+(ship.armor??0)+(ship.shield??0)>=(ship.maxHull??0)+(ship.maxArmor??0)+(ship.maxShield??0)-1e-3;
+// Whether a step that can still come names a group.
+function wantedLater(run,group){
+  const nodes=run.definitionSnapshot?.nodes??{},seen=new Set(),open=[run.node];
+  while(open.length){
+    const id=open.pop(),node=nodes[id];if(!node||seen.has(id))continue;
+    seen.add(id);
+    if([...leafObjectives(node.objective),...leafObjectives(node.optional?.objective)].some(item=>item.group===group&&objectiveVerb(item)))return true;
+    open.push(...[node.onSuccess,node.onFailure,...(node.branches??[]).map(b=>b.next),...(node.failureBranches??[]).map(b=>b.next),...(node.choices??[]).map(b=>b.next)].filter(next=>typeof next==='string'));
+  }
+  return false;
+}
 // A new step can want something else from a ship already out there: first scanned, then disabled; or disabled in one branch and destroyed in the other.
-export function markStep(region,run){
+// `opened`: the event that has just fired; an optional goal that waited for it (`after`) now names its ships.
+export function markStep(region,run,opened){
+  const optional=run.definitionSnapshot?.nodes?.[run.node]?.optional;
+  if(opened!==undefined&&optional?.after!==opened)return;
   for(const group of Object.keys(run.groups??{})){
-    const verb=stepVerb(run,group);if(!verb)continue;
+    // Once he has fired, the shots still in the air change nothing: the mark stays on a ship that was hit under it.
+    const open=openFire(run,group);
+    for(const ship of findMissionEntities(region,run,group))if(open)ship.missionOpenFire=true;else if(ship.missionOpenFire&&unhurt(ship))delete ship.missionOpenFire;
+    const verb=stepVerb(run,group);
+    // Scanned, stopped, and named by no step from here on: nobody wants anything more from it.
+    if(!verb&&!wantedLater(run,group))for(const ship of findMissionEntities(region,run,group))if(ship.missionAction==='Scan'&&ship.disabled){delete ship.missionAction;delete ship.missionRole;}
+    if(!verb)continue;
     for(const ship of findMissionEntities(region,run,group)){
-      if(ship.missionRole==='target'&&ship.missionAction)ship.missionAction=verb;
+      if(scanOnly(run.definitionSnapshot,group)&&!ship.missionRole&&!ship.destroyed){ship.missionRole='target';ship.missionAction=verb;}
+      if(verb==='Recover')ship.missionAction=verb;// also on a ship that was protected until it was crippled
+      if(ship.missionRole==='target'&&(ship.missionAction||opened!==undefined&&group===optional.objective.group))ship.missionAction=verb;
       if(verb==='Destroy')delete ship.takeAlive; // nobody wants this one alive any more
     }
   }
@@ -110,12 +147,12 @@ function spawnWing(run,effect,world,specs,ids,first,position,role,hostileRelease
       hullId,x:x+spacing,y:y+Math.sin(phase)*14+slots[index].y,z:z+trail,yaw:0,pitch:0,roll:0,
       // The crew tier (`spec.tier`, default standard) scales hull, armour, shield and damage below (commissionCaptain), as it does for traffic.
       vx:0,vy:0,vz:0,speed:0,hull:fit.hull,maxHull:fit.hull,armor:fit.armor,maxArmor:fit.armor,shield:fit.shield,maxShield:fit.shield,
-      missionEntity:true,missionRun:run.id,missionGroup:effect.group,missionShipRole:spec.role,...((!staged||role==='avoid')&&missionMarks(run,effect.group,role,spec.role)),
+      missionEntity:true,missionRun:run.id,missionGroup:effect.group,missionShipRole:spec.role,...((!staged||role==='avoid')&&missionMarks(run,effect.group,role,spec.role)),...(openFire(run,effect.group)&&{missionOpenFire:true}),
       ...(Object.values(run.definitionSnapshot?.nodes??{}).some(node=>node.objective?.type==='escort'&&node.objective.group===effect.group&&node.onDisabled)&&{missionCooperativePayload:true}),
       missionRoute:effect.route && {...effect.route},missionOffset:spacing,missionTrail:trail,missionPhase:phase,...(effect.slot&&{missionSlot:[...effect.slot]}),
       responseDelay:2+random(id+':reaction')*2,alertSeconds:hostile?3600:0,
       motivation:run.title,status:staged?'Holding fire':hostile?'Intercepting mission convoy':'Mission convoy under way',
-      legalRole:hostile?'pirate':'civilian',faction:spec.faction || (hostile?'outlaw':staged?undefined:'civilian'),
+      legalRole:hostile?'pirate':'civilian',faction:spec.faction || (unknownHulls.has(hullId)?'unknown':hostile?'outlaw':staged?undefined:'civilian'),
       missionAttackGroup:effect.attackGroup,missionDefendGroup:effect.defendGroup,...(effect.defendFightersOnly&&{missionDefendFightersOnly:true}),...(Number.isFinite(effect.defendRadius)&&effect.defendRadius>0&&{missionDefendRadius:Math.min(effect.defendRadius,10000)}),missionHostile:hostile,...(hostile&&effect.awake&&{missionAwake:true}),disabled:!!spec.disabled,...(spec.disabled&&{missionDerelict:true}),...(fleesInContract(run,effect,spec)&&{missionFlees:true}),
       ...(effect.escortGraceSeconds!==undefined&&{missionEscortStaging:escortStaging(effect)}),
       boardable:true,boardingAttempts:0,disableAttempts:0,boardingRetryAt:0,boardingEndsAt:0,stock:spec.stock??2,cargoStock:spec.stock??2,creditStock:spec.credits??18,
@@ -134,8 +171,10 @@ function spawnWing(run,effect,world,specs,ids,first,position,role,hostileRelease
     if(spec.canDisable===false){ship.canDisable=false;ship.boardable=false;}
     if(spec.scriptedHullFloor)ship.scriptedHullFloor=spec.scriptedHullFloor;
     if(spec.partsRecover>0)ship.partsRecover=spec.partsRecover;// optional: hits silence its parts for this many seconds, also on an untouchable ship (capital-parts.mjs)
-    if(ship.boardable&&wantedAlive(run.definitionSnapshot).has(effect.group))ship.takeAlive=true;// the hit that disables it cannot destroy it (named-killer.mjs)
+    if(ship.boardable&&(spec.takeAlive||wantedAlive(run.definitionSnapshot).has(effect.group)))ship.takeAlive=true;// the hit that disables it cannot destroy it (named-killer.mjs); `takeAlive`: only a call asks for it, no objective
+    if(spec.noBoarding)ship.noBoarding=true;// optional: once stopped it is a plain wreck, never offered for boarding (boarding.mjs)
     if(spec.unlit)ship.unlit=true;// optional: no lights at all until a `release` wakes it; looks only
+    if(spec.watches)ship.watches=true;// optional: while it is held or told to hold its fire it keeps its bow on the nearest pilot (npc-performance.mjs)
     if(spec.silent)ship.silent=true;// optional: it never speaks, not even when hit or bumped (flight-traffic.mjs)
     if(spec.noQuarter)ship.noQuarter=true;// optional: its fire destroys what others would disable, and it never holds back for the wing (named-killer.mjs)
     if(spec.friendGuard)ship.friendGuard=true;// optional: the pilot's side cannot damage it (named-killer.mjs friendlyFire)
@@ -147,9 +186,11 @@ function spawnWing(run,effect,world,specs,ids,first,position,role,hostileRelease
     if(effect.post)ship.missionPost=[...effect.post];// optional: a hostile that flies to this firing post after its jump point opens, then holds there (mission-scenarios.mjs)
     if(effect.postYaw!==undefined)ship.missionPostYaw=effect.postYaw;
     if(effect.follow)ship.missionFollow=true;
+    if(effect.unopposed)ship.unopposed=true;// optional: nobody aboard resists once she is stopped, because she is empty or her crew has surrendered (boarding.mjs)
     if(spec.boardingRetry)ship.boardingRetry=true;// optional: a failed boarding roll repels the team instead of scuttling (boarding.mjs)
     const arrival=arrivalMode(effect.arrival,hullId);
     if(arrival!=='gate'&&arrival!=='shared'&&!effect.carrierGroup)clearFleetSpawn(world,ship);
+    if(effect.faces)Object.assign(ship,runHeading({x,y,z},{x:effect.faces[0],y:effect.faces[1],z:effect.faces[2]}));// optional: the point the ships look at when they appear
     if(arrival==='vortex'){
       // A posted formation emerges facing its next leg, with parallel tracks.
       if(effect.post)Object.assign(ship,runHeading({x,y,z},{x:effect.post[0],y:effect.post[1],z:effect.post[2]}));
@@ -191,19 +232,21 @@ export function applyMissionEffect(region,state,run,effect,receipt){
     const selected=random(run.id+':'+effect.group)<(effect.chance??1)&&(!effect.when||testMissionPredicate(effect.when,state,run)),ids=[],role=roleTable(run.definitionSnapshot).get(effect.group);
     // Spawned groups use the general fleet formation (spacing by hull class); `formation:'line'` flies line abreast, otherwise a wedge.
     // Rank-scaled hostile attackers: the committed rank sets the count (the spec carries the war bonus).
+    // `near`: measured from where another ship is at this moment (`position` stands in when that ship is gone).
+    const mark=effect.near&&findMissionEntities(region,run,effect.near.group)[0],position=mark?[mark.x,mark.y,mark.z].map((value,i)=>value+effect.near.offset[i]):effect.position;
     const specs=effect.ships.flatMap(spec=>(effect.hostile&&spec.role==='attacker'&&runOpposition(run,effect.group,spec))||[spec]).flatMap(spec=>Array(spec.count??1).fill({...spec,count:1}));
     if(exists){// `join`: more ships for a group that is already there, the way a second wave comes to it
       const before=exists.ids.length;
-      spawnWing(run,effect,world,specs,exists.ids,joinedFrom(exists),effect.position,role);
+      spawnWing(run,effect,world,specs,exists.ids,joinedFrom(exists),position,role);
       (exists.joined??=[]).push({node:run.node,ids:exists.ids.slice(before)});
       run.receipts.push(receipt);return;
     }
     if(selected&&!effect.carrierGroup){
       const plan=planWaves(run,effect,specs);
-      spawnWing(run,effect,world,plan.first,ids,0,effect.position,role);
-      if(plan.second.length)(run.waves??=[]).push({group:effect.group,node:run.node,due:run.elapsed+plan.delay,next:plan.first.length,specs:plan.second,position:effect.position.map((value,i)=>value+plan.offset[i])});
+      spawnWing(run,effect,world,plan.first,ids,0,position,role);
+      if(plan.second.length)(run.waves??=[]).push({group:effect.group,node:run.node,due:run.elapsed+plan.delay,next:plan.first.length,specs:plan.second,position:position.map((value,i)=>value+plan.offset[i])});
     }
-    run.groups[effect.group]={systemId:effect.systemId,ids,skipped:!selected,config:structuredClone(effect)};
+    run.groups[effect.group]={systemId:effect.systemId,ids,skipped:!selected,config:structuredClone(mark?{...effect,position}:effect)};
     if(effect.arrival==='shared'&&selected)joinArrival(world,findMissionEntities(region,run,effect.sharedPoint)[0],findMissionEntities(region,run,effect.group));
     if(effect.carrierGroup)queueWing(region,run,run.groups[effect.group]);
   }else if(effect.type==='launchWing'){
@@ -266,6 +309,7 @@ export function applyMissionEffect(region,state,run,effect,receipt){
     record.systemId=effect.systemId;
     if(effect.returnPortId)(record.config??={}).returnPortId=effect.returnPortId;
     else if(record.config)delete record.config.returnPortId;
+    if(record.config)delete record.config.onward;// that place was in the system it has left
   }else if(effect.type==='retarget'){
     const record=run.groups[effect.group],target=run.groups[effect.attackGroup];
     // A friendly group (a battle fleet) may be pointed at a hostile group, the way its spawn's attackGroup points it (mission-graph.mjs).
@@ -301,7 +345,7 @@ export function applyMissionEffect(region,state,run,effect,receipt){
       for(const ship of findMissionEntities(region,run,previousGroup))if(ship.missionRole==='protect'&&!isEscortWard(ship))delete ship.missionRole;
     }
     if(!target.config?.hostile){
-      if(!run.groups[effect.attackGroup]?.config?.background)for(const ship of findMissionEntities(region,run,effect.attackGroup))if(!ship.missionRole&&!ship.disabled&&!ship.destroyed)ship.missionRole='protect';
+      if(!run.groups[effect.attackGroup]?.config?.background)for(const ship of findMissionEntities(region,run,effect.attackGroup))if(!ship.missionRole&&!ship.disabled&&!ship.destroyed&&(ship.missionShipRole!=='set-piece'||wardSpec(run)?.group===effect.attackGroup))ship.missionRole='protect';// a set piece is no ward, as at its spawn (missionMarks)
     }
   }else if(effect.type==='cargo'){
     if(effect.register){
@@ -392,12 +436,14 @@ export function applyMissionEffect(region,state,run,effect,receipt){
     // A scripted approach reuses the firing-post movement, with its guns held through arrival at the destination.
     for(const ship of findMissionEntities(region,run,effect.group)){
       if(ship.destroyed||ship.disabled||ship.hull<=0)continue;
-      delete ship.missionPostYaw;delete ship.missionPostWithin;delete ship.missionPostFacing;if(effect.within)ship.missionPostWithin=effect.within;if(effect.facing)ship.missionPostFacing=[...effect.facing];
+      delete ship.missionPostYaw;delete ship.missionPostWithin;delete ship.missionPostFacing;if(effect.within)ship.missionPostWithin=effect.within;if(effect.facing)ship.missionPostFacing=[...effect.facing];delete ship.missionCuts;if(effect.cuts)ship.missionCuts=effect.cuts;
       if(effect.presses)ship.missionPresses=true;else delete ship.missionPresses;
       if(effect.blind)ship.missionPostBlind=true;else delete ship.missionPostBlind;
       Object.assign(ship,{missionPost:[...effect.destination],missionPostSpeed:effect.speed,missionHold:false,missionAnchored:false,
         missionCeased:true,missionHoldFire:true,aggressor:null,npcTarget:null,alertSeconds:0});
     }
+  }else if(effect.type==='unmask'){
+    for(const ship of findMissionEntities(region,run,effect.group))delete ship.shrouded;// for good, without a designation (mission-shroud.mjs)
   }else if(effect.type==='ceaseFire'){
     // Cancel existing exchanges involving these groups. A subsequent explicit
     // order can still direct station-only fire while ship targeting is held.

@@ -7,6 +7,7 @@ import {heldByShieldTransfer} from '../../packages/sim/pilot-training-power.mjs'
 export const clickRepeatSeconds=.6;    // held trigger: at most one click per this
 export const clickDebounceSeconds=.12; // fresh presses are allowed sooner, but not machine-gunned
 export const messageSeconds=2.5;       // how long the HUD line stays after a click
+export const messageAgainSeconds=30;   // the same line is not shown again within this; the click still sounds
 
 // Why each manually fired secondary cannot fire right now. Point-defense
 // turrets fire on their own and are ignored. Returns null when something is
@@ -57,14 +58,17 @@ export function dryFireDecision(pilot,fit,trigger,group='secondary'){
 }
 
 // Holds the edge and throttle state. update() may be called as often as the
-// caller likes (input events and snapshots alike).
+// caller likes (input events and snapshots alike). A line the pilot has just read comes back without its message.
 export function createDryFire(){
-  let wasDown=false,lastClickAt=-Infinity;
+  let wasDown=false,lastClickAt=-Infinity,said='',saidAt=-Infinity;
   return {
     update(pilot,fit,down,now,group='secondary'){
       const result=dryFireDecision(pilot,fit,{down,wasDown,now,lastClickAt},group);
       wasDown=!!down;
-      if(result)lastClickAt=now;
+      if(!result)return result;
+      lastClickAt=now;
+      if(result.message===said&&now-saidAt<messageAgainSeconds)return {click:true};
+      said=result.message;saidAt=now;
       return result;
     },
   };

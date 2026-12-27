@@ -58,7 +58,7 @@ export function missionArtOutcome(manifest,missionId,run){
     return kind?FAILURE_PREFIX+kind:null;
   }
   const outcome=(entry.outcomes??[]).find(row=>(outcomeTerminals(row).includes(last)||row.formerTerminal===last)&&(row.chose??[]).every(pair=>pairs.includes(pair))&&(!row.choseAny?.length||row.choseAny.some(pair=>pairs.includes(pair))));
-  return outcome?.id??null;
+  return outcome?.file?outcome.id:null;// `file: null`: no picture shows this ending yet
 }
 // The plate path for a stored `result.art` code, or ''. Failure codes use the chapter's failure plate catalog.
 export function resultArtFile(manifest,missionId,art){

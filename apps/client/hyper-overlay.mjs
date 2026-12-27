@@ -278,7 +278,7 @@ body:has(#traitStrip>span) #hyperOverlay:not(.combat) .hyper-side{top:0}
 @media (prefers-reduced-motion:reduce){#hyperOverlay .hyper-lock i,#hyperOverlay .hyper-surge,#hyperOverlay::after{transition:none}}
 `;
 
-// `reduced()` says whether motion should be off (OS setting or the game's camera motion option).
+// `reduced()` says whether motion should be off (the game's story shots setting).
 // onDropOut() and onSkip() send the matching messages; the owner of the room wires them.
 // The beam direction on the screen edge (owner 2026-12-04: "completely disoriented"). arrow is {azimuth, elevation} in degrees from the
 // ship's nose (right and up are positive). While the beam is on screen (inside the view cone) nothing shows; past it the chevron sits on an

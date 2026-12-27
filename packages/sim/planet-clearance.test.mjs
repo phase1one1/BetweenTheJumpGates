@@ -56,7 +56,8 @@ test('authored encounters and the full routes between spawn and destination clea
       const detour=!clear&&planetDetour(xyz(a),xyz(record.route.destination));
       assert.ok(clear||(detour&&planetAltitude(detour)>planetBody.clearance),context+' route');
     }
-    for(const value of Object.values(record))inspect(value,context);
+    // A story shot may look at the ground; nothing flies there.
+    for(const [key,value] of Object.entries(record))if(key!=='beat')inspect(value,context);
   }
   for(const mission of missionDefinitions)for(const [node,record] of Object.entries(mission.nodes))inspect(record,mission.id+' '+node);
 });

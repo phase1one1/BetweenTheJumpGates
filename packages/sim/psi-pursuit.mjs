@@ -4,6 +4,7 @@
 import psiData from '../../content/consequences/psi.json' with {type:'json'};
 import {peekAccountConsequences,contactById,psiPresence} from './consequences.mjs';
 import {launchPsiWing} from './bounty-hunters.mjs';
+import {chanceQuiet} from './story-quiet.mjs';
 import {
   psiRecord,psiTierOf,psiHeatOf,seededRandom,syncPsiYear,updatePsiHiding,accruePsiCarry,recordPsiAssault,splashPsiHeat,psiRefuseScan,
   psiHuntChance,highestHeatPilot,psiDockingDenied,denialText,rollPsiInspection,recordPsiInspection,psiSafeHarbour,earthHeld,
@@ -125,7 +126,7 @@ export function advancePsiPursuit(world,dt,move,random){
     if(pilot&&psiTierOf(pilot.account)===2)psiRefuseScan(pilot.account,ctx);
   }
   if(presence<=0)return;
-  const flying=pilots.filter(inFlight);
+  const flying=pilots.filter(pilot=>inFlight(pilot)&&!chanceQuiet(world,pilot));
   // Tier 2: one courier per rise into tier 2.
   for(const pilot of flying){
     const rec=pilot.account?.consequences?.psi&&psiRecord(pilot.account);if(!rec)continue;
@@ -181,15 +182,17 @@ export function psiShipHail(world,pilot,ship){
   if(tier>=4)return reply(ship.name,'This order came from well above us, Captain. Hold position, please.');
   return reply(ship.name,list.length?'Pay the fine and we’ll break off. Earth ports will dock you again. Your file, of course, stays exactly as it is.':'There’s nothing I can offer you. Hold still for the scan. It’s quicker that way.',list.length?{psiDeals:list}:{});
 }
-// Hailing the Corps liaison at an Earth-held port from open space (hail list entry psi:<portId>).
-export function psiLiaisonHail(world,pilot,portId){
+// Hailing the Corps liaison at an Earth-held port from open space (hail list entry psi:<portId>). `meetAt` is the name of the port where the
+// liaison has an offer open for this pilot (mission-system.mjs openOfferBy): at tier 4 that is the one thing left to talk about.
+export function psiLiaisonHail(world,pilot,portId,meetAt){
   const ctx=psiContext(world);if(!ctx)return null;
   const site=world.sites.find(entry=>entry.kind==='port'&&entry.id===portId);
   const tier=psiTierOf(pilot.account),contact=contactById(psiLiaisonContactId);
   if(!site||!earthHeld(ctx.systemId,ctx.year,ctx.flags)||psiSafeHarbour(ctx.systemId,ctx.flags)||tier<1||!contact)return null;
   const name='Corps liaison '+contact.name+' · '+site.name;
   const list=offers(pilot.account,ctx.graph,ctx,'liaison').map(o=>({kind:'port',id:'psi:'+portId,...o}));
-  const line=tier>=4?'I can’t help you now. Your file is out of my hands. If you’re near a safe harbour, I’d stay there.':
+  const line=tier>=4&&meetAt?'I can’t help you here, Captain. Come and see me at '+meetAt+'. They let everybody dock there, and we can put something in writing.':
+    tier>=4?'I can’t help you now. Your file is out of my hands. If you’re near a safe harbour, I’d stay there.':
     tier===3?'There’s a pursuit order on you, and this dock is closed to you. A fine, or a quiet word with me. Don’t come in without one.':
     tier===2?'You’re on a watch list, and my inspectors are being slow with you on purpose. That can stop. There are ways.':
     'We’re reading your manifests and passenger lists rather closely here. I thought you should hear it from me.';

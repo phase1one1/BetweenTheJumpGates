@@ -26,7 +26,7 @@ const missionDefinitions=[...authored,...generated];
 const sites={
  'ch1-firing-line':{'log':'epsilon/station'},'ch1-mind-war':{'ashore':'wayfarer/wayfarer-port'},'ch1-chrysalis':{'record':'epsilon/station'},'side-foundry':{'price':'epsilon/surface'},'side-elder':{'rite':'epsilon/station'},
  'ch2-geometry':{'navlog':'epsilon/station'},'ch2-coming-of-shadows':{'thanks':'epsilon/station'},'ch2-twilight':{'fall':'epsilon/station'},
- 'side-missing':{'sera':'wayfarer/wayfarer-port','away':'copper_exchange/copper_exchange-port'},'side-body':{'settle':'epsilon/station'},'side-kindness':{'gift':'farpoint_relay/farpoint_relay-port','giftShot':'farpoint_relay/farpoint_relay-port'},
+ 'side-missing':{'sera':'wayfarer/wayfarer-port','answer':'farpoint_relay/farpoint_relay-port'},'side-body':{'settle':'epsilon/station','claimed':'epsilon/station'},'side-kindness':{'gift':'farpoint_relay/farpoint_relay-port','giftShot':'farpoint_relay/farpoint_relay-port'},
  // 2026-12-04: a compact is one pilot's own scene at the broker's berth, so it settles at once (no empty claims for other seats).
  'compact-vorlon':{'offer':'space'},'compact-vorlon-break':{'reckoning':'space'},'compact-vorlon-quill':{'offer':'space'},'compact-vorlon-quill-break':{'reckoning':'space'},'compact-shadow':{'offer':'space'},'compact-shadow-break':{'reckoning':'space'},
  'ch3-severed-dreams':{'deported':'epsilon/station'},'ch3-ship-of-tears':{'manifest':'epsilon/station',},'ch3-shadow-dancing':{'sorelDebrief':'epsilon/station','sorelRecoveryDebrief':'epsilon/station','civilianDebrief':'epsilon/station','vafter':'silent_spire/silent_spire-port','nafter':'silent_spire/silent_spire-port',},'side-pier':{'vote':'new_harbor/harbor',},'side-quiet-road':{'told':'farpoint_relay/farpoint_relay-port'},
@@ -40,8 +40,8 @@ const sites={
  'ch5-objects-at-rest':{'frameLast':'epsilon/station'},'side-remembrance':{'night':'epsilon/station'},
  'ch5-no-answer':{'report':'epsilon/station','family':'centauri_prime/centauri_prime-port'},'side-tuesday':{'crates':'epsilon/station'},'side-raider-yard':{'chair':'wayfarer/wayfarer-port'},'side-mars-air':{'board':'sol/sol-port'},'side-cradles':{'plates':'crestfall_estate/crestfall_estate-port'},
  'culture-house':{'acknowledge':'copper_exchange/copper_exchange-port'},// 2026-12-04: the acknowledge card is a debrief at the giver's berth, so it settles there
- 'corps-stand-down':{'terms':'proxima/proxima-port'},
- 'convoy-clinic-stock':{'receipt':'copper_exchange/copper_exchange-port'},'convoy-zagros':{'delivered':'copper_exchange/copper_exchange-port'},'convoy-valens-ledger':{'office':'valens_passage/valens_passage-port'},
+ 'corps-stand-down':{'terms':'copper_exchange/copper_exchange-port'},
+ 'convoy-clinic-stock':{'receipt':'copper_exchange/copper_exchange-port'},'convoy-zagros':{'delivered':'copper_exchange/copper_exchange-port'},'convoy-valens-ledger':{'answer':'copper_exchange/copper_exchange-port'},
  'debt-offer-shadow':{'terms':'space'},'debt-offer-vorlon':{'terms':'space'},'the-debt-comes-due':{'call':'space'},'a-necessary-silence':{'call':'space'},'the-corps-remembers':{'call':'space'}
 };
 const definition=id=>missionDefinitions.find(item=>item.id===id);
@@ -131,9 +131,10 @@ function achieve(c,objective,path='0'){
     c.run.elapsed=objective.seconds;
     const counted=(objective.until?.any??[objective.until]).find(item=>item?.counter)?.counter;
     if(counted){step(c);c.run.counters[counted.id].value=counted.atLeast;}// a count the pilot has worked up (mission-counter.mjs)
+    else if([objective.until,...(objective.until?.any??[])].some(item=>item?.eventFired||item?.heardOut)&&!objective.until.any?.some(item=>item.groupDamaged)){const node=c.run.node;for(let t=0;t<150&&c.run.node===node&&c.run.stage==='active';t+=.5)step(c,.5);}// it ends when its events have played
     else if(objective.until){
       const triggers=objective.until.any??[objective.until],damage=triggers.find(item=>item.groupDamaged);
-      assert.ok(damage,'v2 staged wait has a damage outcome');
+      assert.ok(damage,c.run.node+': v2 staged wait has a damage outcome');
       const [ship]=findMissionEntities(c.region,c.run,damage.groupDamaged);
       assert.ok(ship,'v2 staged wait has its marked group');
       ship.hull=Math.max(1,ship.maxHull-1);
@@ -149,7 +150,9 @@ const priorSuccessFlags={
 const failGroups=test=>!test?[]:[test.groupDestroyed,test.groupDisabled,test.groupDamaged,...(test.any??test.all??[]).flatMap(failGroups)].filter(Boolean);
 // The event a node's failWhen waits for: its ships are hurt past the mark.
 function turnFight(c,node){
-  const {trigger}=node.events.find(event=>event.id===node.failWhen.eventFired);assert.equal(trigger.kind,'hull');
+  const {trigger}=node.events.find(event=>event.id===node.failWhen.eventFired);
+  if(trigger.kind==='elapsed'){const at=c.run.node;for(let t=0;t<300&&c.run.node===at&&c.run.stage==='active';t+=.5)step(c,.5);return;}// lost by waiting
+  assert.equal(trigger.kind,'hull');
   for(const ship of findMissionEntities(c.region,c.run,trigger.group))Object.assign(ship,{hull:ship.maxHull*trigger.fraction*.8,armor:0,shield:0});
 }
 // A wait with no time limit is lost only that way.
@@ -157,6 +160,7 @@ const onlyTurn=node=>node.objective.type==='wait'&&!node.timeout&&!!node.failWhe
 function failObjective(c,node){
   const item=node.objective;
   if(onlyTurn(node))turnFight(c,node);
+  else if(node.failWhen?.cargoLost){const lot=c.run.cargo?.[node.failWhen.cargoLost];delete c.pilots.find(p=>p.legalId===lot?.carrier).account.missionCargo;}
   else if(node.failWhen?.groupDestroyed&&item.type==='choice')for(const ship of findMissionEntities(c.region,c.run,node.failWhen.groupDestroyed)){ship.hull=0;ship.destroyed=true;}
   else if(item.type==='all'&&item.objectives.some(child=>['deliver','smuggle'].includes(child.type)))delete c.pilots[0].account.missionCargo;
   else if(['deliver','smuggle'].includes(item.type)){const lot=c.run.cargo?.[item.cargo];const carrier=c.pilots.find(p=>p.legalId===lot?.carrier);if(carrier){
@@ -174,6 +178,7 @@ function failObjective(c,node){
     // Already gone to safety here (3.1's ward): stage the run in which it was lost on the way.
     if(!ships.length)for(const id of record.ids)record.outcomes[id]={destroyed:true};
   }
+  else if(node.failWhen?.eventFired)turnFight(c,node);
   else throw Error('No meaningful failure injection for '+c.target.id+'/'+c.run.node);
 }
 function replay(id,plan,flags,year,stageFlags,compact){

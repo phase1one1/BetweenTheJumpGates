@@ -32,8 +32,8 @@ You were asked to carry a case of medicine. An hour later you are lying in the d
 1. A cutter within 500 m, with the ship in the open, starts a scan that takes 8 seconds. The other flies at you.
 2. At a fifth of the scan the lieutenant asks the lady's name. Later he says that he will have to come aboard.
 3. Within 120 m of a battleship and below her, the scan drops to nothing and the cutters go searching. Near her the view drops back and looks up, so her belly fills the top of the picture. The belly has a faint light of its own: green while the pilot is hidden, blue while not.
-4. At 4 and at 11 seconds beneath her, the cutters fly the length of her hull, one on each side just below her wing tips, with their search lights lit, 5 seconds each time. The lights travel along her belly. A ship outside the cover is scanned twice as fast in the light, and the beams turn on it.
-5. After 25 seconds the column turns away wherever the pilot is. The cutters are then far astern, and need eight seconds to make out which ship to chase. On a ship that is running a scan takes 20 seconds, so traffic at the gate does not decide the mission.
+4. At 4 and at 11 seconds beneath her, the cutters fly the length of her hull, one on each side just below her wing tips, with their search lights lit, 5 seconds each time. The lights travel along her belly, and the nearest one slides past about 14 m from the pilot. A ship outside the cover is scanned twice as fast in the light, and the beams turn on it.
+5. After 25 seconds the column turns away wherever the pilot is. A 5-second shot from above and behind shows all seven ships, from a second before the turn. The cutters are then far astern, and need eight seconds to make out which ship to chase. On a ship that is running a scan takes 20 seconds, so traffic at the gate does not decide the mission.
 6. A finished scan fails the step, and Londo comes on the channel. She still gets home. The fee and the log don't.
 
 ## Forks

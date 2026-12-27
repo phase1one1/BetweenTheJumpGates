@@ -44,3 +44,9 @@ test('side goals have their own block, from a new result and from one stored ear
   assert.deepEqual(goals({optional:[{label:'Save the tug',done:true},{label:'Pass close by',done:false}],effects:['Security raised.']}),[want,['Security raised.']]);
   assert.deepEqual(goals({effects:['Optional: Save the tug — completed.','Optional: Pass close by — not completed.']}),[want,undefined]);
 });
+
+test('a failed mission says why it gives both sides a point; a won one does not',()=>{
+  const title=(outcome,pull)=>resultSections({outcome,credits:0,pull}).sections.find(section=>section.id==='pull').title;
+  assert.equal(title('failure',{order:1,ambition:1}),'Pull · after a failure, one for each side');
+  assert.equal(title('success',{order:2,ambition:0}),'Pull');
+});

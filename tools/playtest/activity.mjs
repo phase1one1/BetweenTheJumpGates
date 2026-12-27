@@ -1,15 +1,16 @@
 // What the pilot does with its hands, second by second, in the words of a person watching: flies to, escorts, fights, chases, scans, holds a
 // place, boards, rides (a jump or the autopilot), watches, reads. And what became of the job's ships, to compare with what the result says.
 import {markRange} from './hands.mjs';
+import {carried} from './screen.mjs';
 
 const nameOf=label=>(label??'').replace(/ · (Behind|[\d.,]+ k?m|\d+%).*$/,'').split(' · ').at(-1).trim();
 /** {what,of} for one look. `kind` is the job's objective type; everything else is on the screen or in the player's own hands. */
 export function doing(screen,player,kind){
   if(screen.view!=='flight')return {what:screen.view==='port'||screen.view.startsWith('dialog:')?'reads':'waits',of:''};
-  if(screen.line('transitNotice')||screen.line('routeStripText')&&!/You have the helm/.test(screen.line('routeStripText')))return {what:'rides',of:''};
+  if(carried(screen))return {what:'rides',of:''};
   const target=screen.marks.target,mark=screen.marks.mission??screen.ships.find(ship=>/^Protect/.test(ship.label)),near=markRange(mark);
   if(player.engaged)return {what:markRange(target)>1800?'chases':'fights',of:nameOf(target?.label)||screen.line('combatWarning').slice(0,40)};
-  if(/Objective: Board/.test(target?.label??'')&&target.disabled)return {what:'boards',of:nameOf(target.label)};
+  if(/Objective: Board|^Protect/.test(target?.label??'')&&target.disabled)return {what:'boards',of:nameOf(target.label)};
   if(/Observing|recording|\bscanning\b/i.test(screen.line('flightObserve')+screen.line('scanReadout')+screen.line('missionChecklist')))return {what:'scans',of:nameOf(mark?.label)};
   if(!mark)return {what:'watches',of:''};
   // Beside the ship it protects. On the way back to one that is far off, a pilot has flying to do.

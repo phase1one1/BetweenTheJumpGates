@@ -133,17 +133,24 @@ test('rendering is deterministic and impacts scale with mass',()=>{
 
 test('feel settings default sensibly, honour reduced-motion until the pilot chooses, and round-trip',()=>{
   const store=new Map(),read=key=>store.has(key)?store.get(key):null,write=(key,value)=>store.set(key,value);
-  assert.deepEqual(loadFeelSettings(read,false),{quality:'high',cameraMotion:true});
-  assert.deepEqual(loadFeelSettings(read,true),{quality:'high',cameraMotion:false});
+  assert.deepEqual(loadFeelSettings(read,false),{quality:'high',cameraMotion:true,storyMotion:true});
+  assert.deepEqual(loadFeelSettings(read,true),{quality:'high',cameraMotion:false,storyMotion:true});
   saveFeelSettings(write,{quality:'low',cameraMotion:true});
   assert.equal(store.get(feelKeys.quality),'low');assert.equal(store.get(feelKeys.cameraMotion),'true');
-  assert.deepEqual(loadFeelSettings(read,true),{quality:'low',cameraMotion:true},'an explicit choice beats the OS default');
+  assert.deepEqual(loadFeelSettings(read,true),{quality:'low',cameraMotion:true,storyMotion:true},'an explicit choice beats the OS default');
   saveFeelSettings(write,{quality:'bogus',cameraMotion:false});
-  assert.deepEqual(loadFeelSettings(read,false),{quality:'high',cameraMotion:false});
+  assert.deepEqual(loadFeelSettings(read,false),{quality:'high',cameraMotion:false,storyMotion:true});
+});
+
+test('story shots play whatever the system says, until the pilot turns them off',()=>{
+  const store=new Map(),read=key=>store.get(key)??null,write=(key,value)=>store.set(key,value);
+  write(feelKeys.cameraMotion,'false');// saved by an older version, which knew one switch
+  assert.equal(loadFeelSettings(read,true).storyMotion,true);
+  saveFeelSettings(write,{...loadFeelSettings(read,true),storyMotion:false});assert.equal(loadFeelSettings(read,false).storyMotion,false);
 });
 
 test('settings survive unavailable storage',()=>{
   const boom=()=>{throw new Error('blocked');};
-  assert.deepEqual(loadFeelSettings(boom,false),{quality:'high',cameraMotion:true});
+  assert.deepEqual(loadFeelSettings(boom,false),{quality:'high',cameraMotion:true,storyMotion:true});
   assert.doesNotThrow(()=>saveFeelSettings(boom,{quality:'low',cameraMotion:false}));
 });

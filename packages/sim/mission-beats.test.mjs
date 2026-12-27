@@ -24,10 +24,12 @@ const beatEvents=definition=>Object.values(definition.nodes).flatMap(node=>(node
 
 // Two beats of one node with opposite conditions (`when` and its `not`) are never both shown.
 const opposite=(a,b)=>a?.not!==undefined&&JSON.stringify(a.not)===JSON.stringify(b);
+// Nor is a beat that plays only while a flag is unset, once another beat has set it: the same moment, shown late.
+const late=(definition,event)=>event.when?.not?.flag!==undefined&&beatEvents(definition).some(({event:other})=>other.effects?.some(effect=>effect.type==='flag'&&effect.key===event.when.not.flag&&effect.value===event.when.not.equals));
 function beatsShown(definition){
   const shown=new Map(Object.entries(definition.nodes).map(([id,node])=>{
     const beats=(node.events??[]).filter(event=>event.beat);
-    return [id,beats.filter(event=>!beats.some(other=>opposite(event.when,other.when))).length];
+    return [id,beats.filter(event=>!late(definition,event)&&!beats.some(other=>opposite(event.when,other.when))).length];
   }));
   return forksOnPath(definition,shown);
 }
@@ -35,8 +37,8 @@ test('a pilot sees one to four authored beats in every finale, and the real cont
   validateMissionDefinitions(missionDefinitions);
   for(const id of FINALES){
     const definition=missionDefinitions.find(item=>item.id===id),beats=beatEvents(definition);
-    assert.ok(beats.length>=1&&beatsShown(definition)<=4,id+' shows '+beatsShown(definition)+' beats on one path');
-    for(const {event} of beats){assert.ok(event.beat.seconds>=3&&event.beat.seconds<=(event.beat.camera==='gate-arrival'?30:8));assert.ok([null,'critical','triumph'].includes(event.beat.cue??null));}
+    assert.ok(beats.length>=1&&beatsShown(definition)<=(['ch4-endgame','ch5-fall'].includes(id)?5:4),id+' shows '+beatsShown(definition)+' beats on one path');
+    for(const {event} of beats){assert.ok(event.beat.seconds>=3&&event.beat.seconds<=({'gate-arrival':30,frame:20}[event.beat.camera]??8));assert.ok([null,'critical','triumph'].includes(event.beat.cue??null));}
   }
 });
 

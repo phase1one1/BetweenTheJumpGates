@@ -86,6 +86,7 @@ test('a slow approach to a disabled wreck says too close with the gap in metres'
   assert.equal(show.hint,'Brake · B');
   assert.equal(warningText({disabled:true,closing:18,gap:21.4,seconds:1.2,side:'ahead'}).line,'TOO CLOSE · 21 m');
   assert.equal(warningText({disabled:false,closing:300,gap:200,seconds:1.84,side:'left'}).line,'COLLISION · 1.8 s · left');
+  assert.equal(warningText({name:'Quiet Return',disabled:false,closing:30,gap:20,seconds:.5,side:'left'},{still:true}).hint,'Quiet Return is moving at you · fly clear');
 });
 
 test('a clear pass shows nothing, and the screen reader gets one message per warning, not the counting seconds',()=>{
@@ -119,4 +120,9 @@ test('a ship flying ahead at the same speed never reads as parked: not on first 
   let seen=false;
   for(let i=60;i<90 && !seen;i++){step(state,pilot);seen=update(state,pilot,i*.1).visible;}
   assert.ok(seen,'a ship that stops ahead warns');
+});
+
+test('the ship on tow, or the hull the pilot hides under, asks for steering and never for the brake',()=>{
+  const text=warningText({name:'Night Scale',disabled:true,closing:18,gap:21.4,seconds:1.2,side:'left'},{alongside:true});
+  assert.equal(text.line,'TOO CLOSE · Night Scale · left');assert.doesNotMatch(text.hint,/Brake/);
 });

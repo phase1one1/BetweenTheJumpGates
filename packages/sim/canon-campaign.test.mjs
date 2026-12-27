@@ -59,7 +59,7 @@ test('1.1 Midnight on the Firing Line: both report choices set the flag and lead
    landWard(ward,[bx,by,bz]);step(c);assert.equal(c.run().node,'log','the recorder is available without a raider kill');
    assert.ok(enemies.every(ship=>ship.hull>0&&!ship.destroyed));
   }else{
-   c.run().elapsed=420;step(c);assert.equal(c.run().node,'traderLost','the escort can fail without the trader being destroyed');
+   c.run().elapsed=c.run().clockStart+420;step(c);assert.equal(c.run().node,'traderLost','the escort can fail without the trader being destroyed');
    assert.ok(ward.hull>0&&!ward.destroyed);
   }
  }

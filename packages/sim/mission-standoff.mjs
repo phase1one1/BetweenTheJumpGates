@@ -6,7 +6,8 @@
 //             ship calls. Without `settle` the one caller never gives up, and the pilot stays in the way for the whole step.
 //   `hold`    `{position,radius,falls}`: the place to be between calls. The first call then comes only after `rest`, and until each call the
 //             meter falls by `falls` a second with a pilot at that place and climbs as usual with nobody there. Without it, `rest` is a pause.
-//   `fireJump` points the meter jumps when a mission pilot in the system fires, at most once a second.
+//   `fireJump` points the meter jumps when a mission pilot in the system fires, at most once a second. Shots fired before the step, and in its
+//             first FIRE_GRACE seconds, cost nothing: the pilot has not read the order yet.
 //   `glow`    the calling ship's guns glow, brighter for this many seconds, and sink as it is calmed (standoff-ships.mjs, charge-beam.mjs).
 //   `until`   a predicate that ends it early (an event that sends the caller away): the meter stops and the marker goes.
 // The effect `{type:'standoff',change}` moves the meter by -100 to 100 points: a friend who lowers their guns, somebody who doesn't.
@@ -21,6 +22,7 @@ import {pilotSystemId} from './regional.mjs';
 import {apart,liveStandoff,standoffPair,standoffSpec,standoffVisit} from './standoff-ships.mjs';
 export const STANDOFF_DEFAULTS=Object.freeze({stand:220,radius:250,ease:14,rest:4});
 export const MAX_CALLS=16;
+export const FIRE_GRACE=3;
 const FULL=100;
 const readable=(value,max)=>typeof value==='string'&&value.length>0&&value.length<=max&&value===value.trim();
 const within=(value,low,high)=>Number.isFinite(value)&&value>=low&&value<=high;
@@ -63,7 +65,7 @@ const climb=(state,spec,dt)=>{state.meter=Math.min(FULL,state.meter+dt*FULL/spec
 function noteFire(region,spec,state,systemId,pilots,dt){
   const mine=new Set(pilots.filter(pilot=>able(region,pilot,systemId)).map(pilot=>pilot.id)),shots=(region.get(systemId)?.shots??[]).filter(shot=>mine.has(shot.ownerId)),newest=shots.reduce((max,shot)=>Math.max(max,shot.id),state.shot??0);
   state.quiet=Math.max(0,(state.quiet??0)-dt);
-  if(newest>(state.shot??0)&&!state.quiet){state.quiet=1;changeStandoffMeter(state,spec.fireJump);}
+  if(newest>(state.shot??newest)&&!state.quiet){state.quiet=1;changeStandoffMeter(state,spec.fireJump);}
   state.shot=newest;
 }
 const changeStandoffMeter=(state,change)=>{if(state.meter<FULL)state.meter=Math.max(0,Math.min(FULL,state.meter+change));};
@@ -75,7 +77,7 @@ export function changeStandoff(run,change){
 }
 function fresh(run){
   const spec=standoffSpec(run);
-  return {node:run.node,visit:standoffVisit(run),meter:0,call:-1,held:0,rest:spec.hold?spec.rest:0,said:0,calmed:0};
+  return {node:run.node,visit:standoffVisit(run),meter:0,call:-1,held:0,rest:spec.hold?spec.rest:0,said:0,calmed:0,quiet:FIRE_GRACE};
 }
 // The next call whose two ships are still there, from `index` on, or -1.
 function nextCall(region,run,spec,index){
@@ -124,7 +126,11 @@ export function standoffView(region,run,pilot){
   if(!spec||state?.over)return null;
   const shown={label:spec.label,percent:Math.ceil(FULL-(state?.meter??0)-1e-6),systemId:run.groups?.[spec.calls[0].group]?.systemId};
   const call=state?.open?spec.calls[state.call]:null,pair=call&&standoffPair(region,run,call);
-  if(!pair)return {...shown,...(spec.hold&&{position:spec.hold.position}),line:spec.hold?'Hold between them. Don’t fire':'Wait for the next call'};
+  if(!pair){
+    // Between calls without a `hold` the marker stays on the ship that has just been calmed: with none, it would jump to the nearest dock.
+    const last=!spec.hold&&state?.calmed?standoffPair(region,run,spec.calls[(Math.max(0,state.call)+spec.calls.length-1)%spec.calls.length]):null,position=spec.hold?.position??(last&&markerOf(spec,last));
+    return {...shown,...(position&&{position}),line:spec.hold?'Hold between them. Don’t fire':'Wait for the next call'};
+  }
   const position=markerOf(spec,pair),radius=spec.radius??STANDOFF_DEFAULTS.radius,here=pilot&&able(region,pilot,pair.systemId);
   const away=here?apart(pilot,{x:position[0],y:position[1],z:position[2]}):null;
   return {...shown,position,radius,place:spec.guard==='target'?'Between '+pair.from.name+' and '+pair.to.name:'In front of '+pair.from.name,line:spec.guard==='target'?'Stay between '+pair.from.name+' and '+pair.to.name:'Get in front of '+pair.from.name,
@@ -136,7 +142,7 @@ export function standoffView(region,run,pilot){
  */
 export function standoffRows(run,view,objectiveRows,scanRows){
   const passive=objectiveRows.findIndex(row=>row.objectiveType==='wait'&&!row.position);
-  if(passive>=0)objectiveRows.splice(passive,1);// "Waiting for the mission event" says less than these rows
+  if(passive>=0)objectiveRows.splice(passive,1);// "Stand by" says less than these rows
   const id=run.id+':'+run.node+':standoff';
   objectiveRows.unshift(
     {id,objectiveType:'standoff',line:view.line,text:view.line,status:'active',...(view.position&&{systemId:view.systemId,position:view.position})},

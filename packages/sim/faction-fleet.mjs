@@ -1,7 +1,7 @@
 import {stationOrigin} from './station-bodies.mjs';
 import {inProtectedSpace,launchCapitalFighters,stepNavyCarriers} from './navy-carriers.mjs';
 import {isRouteFleetWave} from './route-battle-fleet.mjs';
-import {capitalWaiting} from './mission-gate-queue.mjs';
+import {arrivalWaiting,capitalWaiting} from './mission-gate-queue.mjs';
 import {alignedGate,gatePoint,gateYaw,gateYawOf,intoGateFrame,outOfGateFrame} from './gate-frame.mjs';
 import {shipSpeedScale} from './ship-speed.mjs';
 import {surveyFlybyWaypoint} from './planet-flight.mjs';
@@ -514,7 +514,7 @@ export function advanceFleets(world,dt,moveAlertTraffic,followRoute,speedLimitOf
       const before={x:craft.x,y:craft.y,z:craft.z};
       followRoute(craft,approach,dt,craft.hullId==='bulk-freighter'?75:100);
       if(dt>0)Object.assign(craft,{vx:(craft.x-before.x)/dt,vy:(craft.y-before.y)/dt,vz:(craft.z-before.z)/dt});
-      if(craft.returningToRoute || world.fleetGateBlocked || fleetGateBusy(world) || capitalWaiting(world))continue;
+      if(craft.returningToRoute || world.fleetGateBlocked || fleetGateBusy(world) || capitalWaiting(world) || arrivalWaiting(world))continue;
       wave.escapeApproach=false;wave.seconds=prepareDeparture;wave.gatePhase='departure';
     }
     const end=waveEnd(wave);
@@ -527,7 +527,7 @@ export function advanceFleets(world,dt,moveAlertTraffic,followRoute,speedLimitOf
     }
     const recalling=departing&&handled.size>0;
     if(!recalling && !wave.gatePhase && leadTime+dt>=departureQueue) {
-      if(!world.fleetGateBlocked && !fleetGateBusy(world) && !capitalWaiting(world))wave.gatePhase='departure';
+      if(!world.fleetGateBlocked && !fleetGateBusy(world) && !capitalWaiting(world) && !arrivalWaiting(world))wave.gatePhase='departure';
       else wave.waitingForGate=true;
     }
     if(wave.gatePhase==='departure')wave.waitingForGate=false;
@@ -688,7 +688,7 @@ export function transferFleetWaves(region,gateBlocked=()=>false) {
       const admission=fleetTrafficAdmission(next,arrivingShips,{allowOverflow:true});
       if(!admission)continue;
       const available=Array.from({length:profile.lanes},(_,i)=>i).find(lane=>dockedWaves.every(other=>other.lane!==lane));
-      if(available===undefined || gateBlocked(next) || fleetGateBusy(next) || next.fleetGateBlocked || capitalWaiting(next))continue;
+      if(available===undefined || gateBlocked(next) || fleetGateBusy(next) || next.fleetGateBlocked || capitalWaiting(next) || arrivalWaiting(next))continue;
       if(admission==='overflow')consumeFleetTrafficWindow(next);
       world.fleetWaves=world.fleetWaves.filter(other=>other!==wave);
       wave.originSystemId=systemId;

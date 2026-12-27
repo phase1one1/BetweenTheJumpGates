@@ -165,12 +165,14 @@ export function coolPsiHeat(account,amount,ctx={}){
   return round1(before-rec.heat);
 }
 
-// ---------- the effect {type:'psiHeat', amount -30..30, scope, reason, flat?} ----------
+// ---------- the effect {type:'psiHeat', amount -30..30, scope, reason, flat?, to?} ----------
+// `to` (a lowering only) is the most that may be left: from high up the heat falls by more than `amount`, so an order that is said to end does end.
 // `flat:true` (a raise only) counts the whole amount wherever the pilot settles: no presence factor, the year factor still applies.
 // Generated contracts reject the effect entirely (decision recorded in the P6 record): the contract generator emits no service
 // missions, and a negative-only exception would be unreachable. mission-graph.mjs keeps `psiHeat` in generatedForbidden.
 export function psiHeatEffectProblem(effect){
-  const {amount,scope,reason,flat}=effect;
+  const {amount,scope,reason,flat,to}=effect;
+  if(to!==undefined&&(!isInt(to)||to<0||to>100||!(amount<0)))return 'psiHeat to must be an integer 0..100, on a lowering';
   if(flat!==undefined&&(flat!==true||!(amount>0)))return 'psiHeat flat may only be true, on a raise';
   if(!isInt(amount)||amount<-psiLimits.amountBound||amount>psiLimits.amountBound||amount===0)return 'psiHeat amount must be a non-zero integer -30..30';
   if(scope!==undefined&&!['actor','crew'].includes(scope))return 'psiHeat scope must be actor or crew';
@@ -180,7 +182,7 @@ export function psiHeatEffectProblem(effect){
 export function stagePsiHeatEffect(members,effect,actorKey,year){
   const targets=effect.scope==='crew'?members:members.filter(member=>member.id===actorKey);
   if(!targets.length)throw Error('Mission psi heat audience is unavailable.');
-  for(const member of targets)(member.consequences??=[]).push({kind:'psiHeat',amount:effect.amount,reason:effect.reason,year,...(effect.flat===true&&{flat:true})});
+  for(const member of targets)(member.consequences??=[]).push({kind:'psiHeat',amount:effect.amount,reason:effect.reason,year,...(effect.flat===true&&{flat:true}),...(effect.to!==undefined&&{to:effect.to})});
   return targets.length;
 }
 // Predicate {psiHeat:{min?,max?}} reads a run.personal snapshot or an account consequences record; absent means heat 0.
@@ -220,7 +222,7 @@ export function settlePsiMission(account,rows,ctx={}){
       const result=addPsiHeat(account,{key:'authored',label:row.reason,amount:row.amount,authored:true,flat:row.flat===true},{systemId,year,flags});
       if(result.gain>0)gained=true;
     }else if(row.amount<0){
-      coolPsiHeat(account,-row.amount,{systemId,year,flags});
+      coolPsiHeat(account,Math.max(-row.amount,isInt(row.to)?rec.heat-row.to:0),{systemId,year,flags});
       rec.cooled.year=year;
     }
   }

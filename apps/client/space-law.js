@@ -11,6 +11,7 @@ import {getFittingOutfit} from '../../packages/sim/flight-content.mjs';
 import {BLAST_WARNING_SECONDS} from '../../packages/sim/ship-blast.mjs';
 import {BOARDING_PLOT_KEY,BOARDING_SEND_KEY} from './interface-shortcuts.js';
 import {crewTierShort} from './crew-tier.mjs';
+import {offersBoarding} from './flight-labels.mjs';
 
 const percent = fraction => Math.round(fraction * 100) + '%';
 const lootPercent=value=>Number(value.toFixed(6))+'%';
@@ -62,6 +63,7 @@ export const chargesText = target => Number.isFinite(target.scuttleMs)
   ? 'Scuttling charges '+Math.ceil(target.scuttleMs/1000)+' s · second attempt +'+BREACHED_BONUS_POINTS : '';
 
 function failureText(target) {
+  if (target.unopposed) return 'Nobody aboard resists.';
   if (target.boardingRetry) return 'Failure: team repelled, try again.';
   if (Number.isFinite(target.scuttleMs)) return 'Failure: ship self-destructs, '+BLAST_WARNING_SECONDS+' s to get clear.';
   return 'Failure: a third of cargo and credits lost, '+SCUTTLE_MS/1000+' s to try again.';
@@ -76,7 +78,7 @@ export function prizeStatus(target) {
     case 'scuttled': return 'Boarding failed. Ship scuttled. Cargo and equipment lost.';
     case 'wreck': return 'Boarding failed. Team recovered. The hull stays a disabled wreck and cannot be boarded again.';
     case 'recovered': return 'Cooperative handoff complete.';
-    case 'plundered': if(target.lootManifest)return 'Boarding complete. Choose what to transfer; remaining loot stays aboard.';return target.loadoutId?'Boarding complete. Recovered cargo and credits are listed below.':'Prize secured. The wing recovered cargo and credits. Collect sealed equipment at the prize port.';
+    case 'plundered': if(target.rescued)return 'Rescue complete. They are aboard your ship.';if(target.lootManifest)return 'Boarding complete. Choose what to transfer; remaining loot stays aboard.';return target.loadoutId?'Boarding complete. Recovered cargo and credits are listed below.':'Prize secured. The wing recovered cargo and credits. Collect sealed equipment at the prize port.';
     case 'destroyed': return 'Prize destroyed. Cargo and equipment lost.';
     default: return 'Leave the hull above zero and at or below '+percent(DISABLE_HULL_FRACTION)+' to disable the ship.';
   }
@@ -163,14 +165,14 @@ function createPrizeCard(container, targetId, send, plot, inspectLoot) {
       const champion=prizeChampions[target.championKey];
       const tier=crewTierShort(target);
       setText(name, (champion ? target.name+' · Captain '+champion.captain : target.name)+(tier?' · '+tier:''));
-      setText(status, canceled ? 'Boarding interrupted. Return to boarding range and try again.'+(chargesText(target)&&'\n'+chargesText(target))
+      setText(status, canceled ? 'Boarding interrupted. '+(inRange?'Send the team again.':'Return to boarding range and try again.')+(chargesText(target)&&'\n'+chargesText(target))
         : state==='disabled' ? 'Disabled · '+percent(target.hull/target.maxHull)+' hull\n'+(target.missionAction==='Destroy' ? 'Your orders: destroy it' : chargesText(target)||'Cease fire') : prizeStatus(target));
       const odds=rewardPresentationOdds(rewardOdds({family:'boarding',key:target.championKey,captainTier:target.captainTier}));
       const championElite=champion&&eliteDesign(gearTemplates.find(item=>item.namedId===champion.signatureId)?.id);
       const championDrops=champion?lootPercent(odds.Unique)+' '+champion.signatureName+
         (championElite&&odds['Elite Unique']?' · '+lootPercent(odds['Elite Unique'])+' '+championElite.name:''):'';
       const salvage=champion&&canPlot?'Per eligible pilot after a successful breach: '+championDrops+'.':'';
-      salvagePreview.hidden=!canPlot || !target.salvageRole || !!target.cooperativeRecovery;
+      salvagePreview.hidden=!canPlot || !target.salvageRole || !!target.cooperativeRecovery || !!target.rescueAboard;
       const compact=pilot.account?.patrons?.compact;
       const faction=target.salvageFaction;
       const key=[target.salvageRole,target.captainTier,target.championKey,compact,faction].join('/');
@@ -185,7 +187,7 @@ function createPrizeCard(container, targetId, send, plot, inspectLoot) {
       setText(instructions,[state==='active' && 'Cease fire at '+percent(DISABLE_HULL_FRACTION)+' hull or lower. A lethal hit destroys the ship and its loot.',salvage].filter(Boolean).join(' '));
       instructions.hidden = state !== 'active' && !salvage;
       const scanState = hatchScanStatus(pilot, target);
-      hatches.hidden = !canPlot || underway || !!target.cooperativeRecovery;
+      hatches.hidden = !canPlot || underway || !!target.cooperativeRecovery || !!target.rescueAboard;
       hatches.dataset.scanState = scanState;
       setText(scanSummary, canPlot ? hatchSummary(target,pilot) : '');
       setText(scanGuidance, scanPrompt[scanState]);
@@ -201,10 +203,10 @@ function createPrizeCard(container, targetId, send, plot, inspectLoot) {
       channel.hidden = !underway;
       const delivery = port ? ' Each eligible pilot collects sealed equipment by landing at ' + port + '.' : '';
       const modifiers=boardingModifiers(target,pilot);
-      const bonuses=Object.entries(modifiers).filter(([,value])=>value>0).map(([label,value])=>'+'+value+' '+label);
-      if(Number.isFinite(target.scuttleMs))bonuses.push('+'+BREACHED_BONUS_POINTS+' breach cut');
+      const bonuses=target.unopposed?[]:Object.entries(modifiers).filter(([,value])=>value>0).map(([label,value])=>'+'+value+' '+label);
+      if(Number.isFinite(target.scuttleMs)&&!target.unopposed)bonuses.push('+'+BREACHED_BONUS_POINTS+' breach cut');
       const breakdown=bonuses.length?' ('+[BOARDING_BASE_PERCENT+' base',...bonuses].join(', ')+')':'';
-      setText(terms, target.boardingMode === 'hijack' && underway ? 'Hijack underway · hold position for the boarding team.' : target.cooperativeRecovery ? 'Cooperative handoff. Hold position for '+BOARDING_CHANNEL_MS/1000+' s. The boarding pilot needs free cargo space and an empty mission-cargo slot.' : boarding
+      setText(terms, target.boardingMode === 'hijack' && underway ? 'Hijack underway · hold position for the boarding team.' : target.rescueAboard ? 'They will open the hatch for your team. Hold position for '+BOARDING_CHANNEL_MS/1000+' s.' : target.cooperativeRecovery ? 'Cooperative handoff. Hold position for '+BOARDING_CHANNEL_MS/1000+' s. The boarding pilot needs free cargo space and an empty mission-cargo slot.' : boarding
         ? percent(boardingChance(target,pilot))+' chance'+(underway?'':breakdown)+' · hold '+
           BOARDING_CHANNEL_MS/1000+' s. '+failureText(target)
         : target.lootManifest?'Credits paid'+(target.prizeManifest?.length?' ('+target.prizeManifest.reduce((sum,share)=>sum+(share.credits??0),0)+' cr, shared by the wing)':'')+'. Cargo and reserved outfits remain aboard until transferred.':delivery.trim());
@@ -214,11 +216,11 @@ function createPrizeCard(container, targetId, send, plot, inspectLoot) {
         share.name+' '+share.crates+(share.commodityName?' '+share.commodityName.toLowerCase():share.crates===1?' crate':' crates')+(share.goods?' · '+share.goods+' other cargo':'')+(share.credits===undefined?'':' · '+share.credits+' cr')).join(' · '));
       setText(course, boarding ? 'Plot boarding approach' : 'Plot prize runner');
       course.hidden = !canPlot;
-      setText(plunder,target.cooperativeRecovery?'Recover shipment':target.frontierRole==='smuggler'?'Board and seize contraband':'Board & Loot');
+      setText(plunder,target.cooperativeRecovery?'Recover shipment':target.rescueAboard?'Send your team across':target.frontierRole==='smuggler'?'Board and seize contraband':'Board & Loot');
       plunder.hidden = !boarding;
       plunder.disabled = !boarding || underway || !inRange || pilot.docked || !!pilot.jump || !!pilot.trainingRecoverySeconds ||
         (target.boardingRetryMs ?? 0) > 0;
-      hijack.hidden = !boarding || !!target.cooperativeRecovery;
+      hijack.hidden = !boarding || !!target.cooperativeRecovery || !!target.rescueAboard;
       hijack.disabled = plunder.disabled || !option || !!option.reason;
       hijackTerms.hidden = hijack.hidden;
       const chance = option?.chance;
@@ -303,9 +305,10 @@ export function createLawHud(send, plot, hail, inspectLoot) {
       }
       if(entry){
         entry.update(target,pilot,state.sites,state.hijackOptions?.[target.id]);
-        if(target.disabled && openPrize(target) && autoOpenedFor!==target.id){
-          autoOpenedFor=target.id;menu.open=true;
-        }
+        // It opens by itself once, close by and out of a fight, and goes again when the ship is left behind or the fight comes back.
+        const offered=target.disabled && openPrize(target) && offersBoarding(state,pilot,target,menu.open);
+        if(offered && autoOpenedFor!==target.id){autoOpenedFor=target.id;menu.open=true;}
+        else if(!offered && autoOpenedFor===target.id && menu.open && target.boardingState==='disabled'){autoOpenedFor=undefined;menu.open=false;}
       }
       placeModel(entry && entry.boarding && menu.open && menu.parentNode===navigation ? entry.modelSlot : undefined);
       const key = JSON.stringify([law,state.duel?.status,state.duel?.opponentId]);

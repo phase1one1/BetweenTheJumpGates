@@ -1,4 +1,5 @@
 import {driftCrippled,stepCrippleBeams,syncWardStrain,wardSpec} from './mission-cripple.mjs';
+import {simNow} from './sim-random.mjs';
 import {collisionCourse} from './mission-contact-effects.mjs';
 import {stepScriptedStrikes,scriptedMoving} from './scripted-strike.mjs';
 import {holdForWing} from './mission-carriers.mjs';
@@ -11,10 +12,11 @@ import {fleetFits,fleetGateBusy} from './faction-fleet.mjs';
 import {hasOwnJumpPoint} from './mission-transit.mjs';
 import {locate,pilotSystemId} from './regional.mjs';
 import {shipSpeedScale} from './ship-speed.mjs';
-import {behaviourSpeed,flyToward,slewFacing,steerVelocity} from './npc-performance.mjs';
+import {behaviourSpeed,flyToward,slewFacing,steerVelocity,watchNearest} from './npc-performance.mjs';
 import {keepOutOfPlanet,worldBodies} from './planet-flight.mjs';
 import {isFighterClass} from './npc-strafe.mjs';
 import {shroudPull} from './mission-shroud.mjs';
+import {pilotsOnly} from './named-killer.mjs';
 import {BREAK_OFF_HULL_FRACTION,MISSION_ESCAPE_RADIUS,assistMissionSide,missionSide,noteContractSide,noteMissionSide,sensorRange} from './npc-engagement.mjs';
 import {moveAlertTraffic} from './flight-traffic.mjs';
 import {assignWingRoles,pilotHits,provokedPilot} from './npc-wing.mjs';
@@ -32,6 +34,7 @@ import {withdrawalGateActivity} from './gate-withdrawal.mjs';
 import {approachDepth,holdingSpot,inThroat,pilotOnApproach} from './gate-lane.mjs';
 import {beginJumpOut,stepMissionVortex,markMissionDeparted} from './jump-fx.mjs';
 import {shouldJumpOut} from './mission-withdraw.mjs';
+import {heldForWing} from './mission-defense.mjs';
 import {gridTarget,isGridSatellite} from './grid-satellite.mjs';
 import {aimedOrder,orderReady,stepAimedFire,stepBombard,stepStationFire,stationTargetsLeft} from './station-combat.mjs';
 import {detectionRange,detectorObjective,leafObjectives,PURSUIT_START_FACTOR,PURSUIT_STOP_FACTOR,PURSUIT_SPEED,PURSUIT_TURN,PURSUIT_SECONDS,PURSUIT_COOLDOWN,PURSUIT_STANDOFF,PURSUIT_NOTICE,SEARCH_STANDOFF_FACTOR} from './mission-detection.mjs';
@@ -41,7 +44,7 @@ import {flightLinesIn} from './mission-step-rules.mjs';
 import {missionPilotKey,missionPilots,findMissionEntities,missionTrafficIndex} from './mission-entities.mjs';
 const SWEEP_CLOSE=1.5;// share of the gap to its station that a sweeping scanner closes in a second
 export {markMissionDeparted};
-export {missionPilotKey,missionPilots,proximityAnchor,findMissionEntities,migratePendingEscortGrace,cargoPickupLocation,cargoPickupPilot,landCargo} from './mission-entities.mjs';
+export {missionPilotKey,missionPilots,proximityAnchor,findMissionEntities,migratePendingEscortGrace,cargoPickupLocation,cargoPickupPilot,landCargo,trackCargo,restoreCargo} from './mission-entities.mjs';
 export {applyMissionEffect} from './mission-effects.mjs';
 // An attacker bound to a ward that a pilot hits, from any range, turns on that pilot for ESCORT_PROVOKE_SECONDS (owner 2026-12-19). A capital
 // or anchored ship on ward duty leaves it only for a shooter within CAPITAL_PROVOKE_RANGE. (reactToAttack ignores mission raiders, and this function
@@ -157,7 +160,7 @@ function stampMissionSide(run,members,contacts){
   if(run.definitionSnapshot?.sideHelp==='holds')return;
   for(const [world,{hostiles}] of contacts){
     const navy=[...activeFleetContacts(world),...(world.ambientTraffic??[])].filter(craft=>!craft.missionEntity&&fleetFits[craft.hullId]?.weapon);
-    assistMissionSide(side,navy,hostiles);
+    assistMissionSide(side,navy,hostiles.filter(ship=>!pilotsOnly(ship)));
   }
 }
 // Gate crossing with a ward (owner 2026-11-29), for every mission, with no opt-in field. An escort node whose next node (onSuccess or a branch)
@@ -321,7 +324,7 @@ function moveMissionEntitiesStep(region,run,dt,contacts,records){
         ship.missionDepart=true;
       }
       if(ship.carrierDeck&&!ship.disabled){
-        const order=ship.missionRecall??(ship.missionWithdrawing||shouldJumpOut(ship)?'jump':ship.missionDepart?'retire':null);
+        const order=ship.missionRecall??(ship.missionWithdrawing||shouldJumpOut(ship)&&!heldForWing(world,ship)?'jump':ship.missionDepart?'retire':null);
         if(order){
           if(holdForWing(ship,order))continue;
           delete ship.missionRecall;
@@ -362,7 +365,7 @@ function moveMissionEntitiesStep(region,run,dt,contacts,records){
         }
         ship.aggressor=null;ship.npcTarget=null;ship.status='Emerging through the gate';continue;
       }
-      if(shouldJumpOut(ship)&&!ship.missionVortex)beginJumpOut(ship);
+      if(shouldJumpOut(ship)&&!ship.missionVortex&&!heldForWing(world,ship))beginJumpOut(ship);
       if(ship.missionDepart&&!ship.missionRetiring)retireShip(world,ship,true,berth);
       if(ship.missionRetiring&&ship.missionGateArrive){
         if(stepWardArrival(ship,world.gate,dt))ship.missionGateArrive=null;
@@ -385,9 +388,10 @@ function moveMissionEntitiesStep(region,run,dt,contacts,records){
       if(ship.missionHold){
         Object.assign(ship,{aggressor:null,npcTarget:null,alertSeconds:0});
         if(ship.missionPost&&stepFiringPost(run,world,ship,dt))continue;
+        if(ship.watches)watchNearest(ship,pilots,dt);
         Object.assign(ship,{speed:0,vx:0,vy:0,vz:0,status:'Holding position'});continue;
       }// held ships reach their post before waiting for `release`
-      if(ship.missionCeased&&!ship.missionRetiring){if(stepFiringPost(run,world,ship,dt))continue;Object.assign(ship,{aggressor:null,npcTarget:null,alertSeconds:0,missionHoldFire:true,speed:0,vx:0,vy:0,vz:0});continue;}// cease-fire: holds where it is
+      if(ship.missionCeased&&!ship.missionRetiring){if(stepFiringPost(run,world,ship,dt))continue;if(ship.watches)watchNearest(ship,pilots,dt);Object.assign(ship,{aggressor:null,npcTarget:null,alertSeconds:0,missionHoldFire:true,speed:0,vx:0,vy:0,vz:0});continue;}// cease-fire: holds where it is
       if(ship.missionPost&&!ship.missionRetiring&&stepFiringPost(run,world,ship,dt))continue;
       const retaliation=ship.missionHostile&&!ship.missionAttackGroup&&ship.alertSeconds>0&&ship.provokedBy===ship.aggressor?world.pilots.get(ship.aggressor):null;
       const attacker=retaliation&&eligiblePilot(world,retaliation)?retaliation:null;
@@ -457,7 +461,7 @@ function moveMissionEntitiesStep(region,run,dt,contacts,records){
       if(ward&&!ship.maxShield&&!ship.shield&&fleetFits[ship.hullId]?.shield>0)ship.maxShield=ship.shield=fleetFits[ship.hullId].shield;
       // A fleeing hostile uses the convoy gate queue without escort protection.
       const escaping=run.stage==='active'&&ship.missionHostile&&ship.missionRoute?.gateDeparture;
-      if(ship.missionRoute?.tow&&run.stage==='active'&&!stepTow(run,world,ship,members.filter(pilot=>wingFlying(region,world,pilot)),dt))continue;
+      if(ship.missionRoute?.tow&&run.stage==='active'&&!stepTow(run,world,ship,members.filter(pilot=>wingFlying(region,world,pilot)),dt,simNow(region)))continue;
       if(ward||escaping){
         if(ship.missionRoute?.gateDeparture){
           ship.missionJoined=true;
@@ -522,6 +526,7 @@ function moveMissionEntitiesStep(region,run,dt,contacts,records){
         const wing=members.filter(pilot=>wingFlying(region,world,pilot)),range=wing.length?Math.min(...wing.flatMap(pilot=>together.map(mate=>Math.hypot(pilot.x-mate.x,pilot.y-mate.y,pilot.z-mate.z)))):Infinity;
         if(!ship.missionJoined&&range<=ESCORT_RANGE)ship.missionJoined=true;
         if(wing.length)stepWardStop(region,run,ship,mates,dt,contacts);
+        ship.missionHalfway=!!ship.missionArrived&&!gateItem&&(!!ship.missionHalfway||fliesOnLater(run.definitionSnapshot,run.node,ship));// and it stays so until its next order
         reportWard(region,run,world,ship,mates,wing,!!gateItem,dt,contacts);
         // A ward that has arrived with its attackers beaten is safe while its escort step lasts: nothing can hurt it. Until they are beaten it can still be lost,
         // because an escort needs its pilot. The next step or a new leg ends the shelter.
@@ -531,8 +536,8 @@ function moveMissionEntitiesStep(region,run,dt,contacts,records){
         halt=pendingStop(ship);
         wardPace=range<=ESCORT_RANGE?1:.5;
         // 'gate' is the word to jump, so a ship there with others of its group still flying says 'gathering'.
-        ship.missionWardState=ship.missionArrived?(!ship.missionAtGate?'arrived':wardGroupState(mates)==='gate'?'gate':'gathering'):halt&&ship.missionStop?.arrived?'stopped':wardPace===1?'near':'alone';
-        ship.status=ship.missionArrived?'Holding at its destination':ship.missionWardState==='stopped'?'Stopped at '+halt.name:'Mission convoy under way';
+        ship.missionWardState=ship.missionHalfway?'stopped':ship.missionArrived?(!ship.missionAtGate?'arrived':wardGroupState(mates)==='gate'?'gate':'gathering'):halt&&ship.missionStop?.arrived?'stopped':wardPace===1?'near':'alone';
+        ship.status=ship.missionHalfway?'Waiting to go on':ship.missionArrived?'Holding at its destination':ship.missionWardState==='stopped'?'Stopped at '+halt.name:'Mission convoy under way';
       }else if(!nearby&&!assailant&&!reserve&&!boundTargets.length&&!isGridSatellite(ship)&&!ship.missionDefendGroup&&!ship.missionFollow&&!ship.missionRetiring&&!ship.missionRoute?.departs&&!ship.missionRoute?.jumpOut){if(!ship.missionHostile&&circleDowned(world,ship,run,record,byId,dt))continue;ship.aggressor=null;ship.npcTarget=null;ship.speed=0;ship.vx=ship.vy=ship.vz=0;ship.status='Waiting for the operation wing';continue;}
       let formationAnchor;
       let destination=halt?halt.position:ship.missionRoute?.destination,speed=pace()*wardPace;
@@ -563,6 +568,8 @@ function moveMissionEntitiesStep(region,run,dt,contacts,records){
         const threats=pulled.length?[...baseThreats,...pulled.filter(target=>!baseThreats.includes(target))]:reserve&&reserveTargets.length?reserveTargets:baseThreats;
         const foe=wingTarget(ship,threats.filter(target=>{
           if(!eligibleShip(target)||target.missionHold)return false;
+          // A ward's screen wastes no fire on a ship that only pilots can hurt (`markGuard`), until a pilot marks it.
+          if(pilotsOnly(target)&&ship.missionDefendGroup&&!boundTargets.includes(target))return false;
           // A ship that stays by its man leaves him only for one that attacks its ward: it never goes after the pilot's prize.
           if(record.config?.afterTargets&&!boundTargets.includes(target)&&target.missionAttackGroup!==ship.missionDefendGroup)return false;
           if(ship.missionDefendFightersOnly&&(!target.missionHostile||!isFighterClass(target)))return false;
@@ -574,7 +581,7 @@ function moveMissionEntitiesStep(region,run,dt,contacts,records){
           ship.aggressor=null;ship.npcTarget=foe.id;ship.alertSeconds=3600;ship.status='Engaging with the wing';
           moveOrderedCombat(world,ship,dt,{closeOnNpc:true,preferred:ship.missionCombatStandoff,matchVelocity:true});continue;
         }else{
-          if(circleDowned(world,ship,run,record,byId,dt))continue;
+          if(circleDowned(world,ship,run,record,byId,dt,target=>!supportMayEngage(target)))continue;
           ship.aggressor=null;ship.npcTarget=null;ship.alertSeconds=0;ship.status='Flying with the wing';
           if(ship.missionAnchored){Object.assign(ship,{vx:0,vy:0,vz:0,speed:0,status:'Holding position'});continue;}
           // Target filters affect engagement only. Every mobile defender follows its ward between contacts.
@@ -748,7 +755,23 @@ function neededGroups(definition,fromNode,includeNodes=[]){
   const {nodes,...rest}=definition;
   const text=[...seen].map(id=>JSON.stringify(definition.nodes[id])).join('\n')+'\n'+JSON.stringify(rest);
   const names=new Set();for(const id of seen)collectStrings(definition.nodes[id],names);collectStrings(rest,names);
-  const result={text,names};cache.set(key,result);return result;
+  const result={text,names,later:[...seen].filter(id=>id!==fromNode)};cache.set(key,result);return result;
+}
+// Whether a later step orders this ward to fly on to another place: the end of its route now is a halt on the way, and not where it was going.
+// The same order given again (a second try at the same escort) sends it nowhere new.
+function fliesOnLater(definition,fromNode,ship){
+  const steps=neededGroups(definition,fromNode);
+  if(!steps.onward){
+    steps.onward=[];
+    const walk=value=>{
+      if(!value||typeof value!=='object')return;
+      if((value.type==='reroute'||value.type==='transit')&&value.group)steps.onward.push(value);
+      for(const item of Object.values(value))walk(item);
+    };
+    for(const id of steps.later)walk(definition.nodes[id]);
+  }
+  const here=ship.missionRoute?.destination;
+  return steps.onward.some(order=>order.group===ship.missionGroup&&(order.type==='transit'||!here||Math.hypot(...order.destination.map((v,i)=>v-here[i]))>250));
 }
 export function neededGroupText(definition,fromNode,includeNodes=[]){return neededGroups(definition,fromNode,includeNodes).text;}
 export function neededGroupNames(definition,fromNode,includeNodes=[]){return neededGroups(definition,fromNode,includeNodes).names;}

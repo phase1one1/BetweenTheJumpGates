@@ -24,7 +24,7 @@ const driftOf=(pilot,ship)=>Math.hypot((pilot.vx??0)-(ship.vx??0),(pilot.vy??0)-
 
 /**
  * How well a pilot is covered: null without a live ship of the group in this world, otherwise the best one and what is missing.
- * {ship, distance (m to its hull), drift (m/s against it), covered, reason: null|'far'|'above'|'drift'}
+ * {ship, distance (m to its hull), drift (m/s against it), covered, reason: null|'far'|'above'|'drift', edge (m to the nearest way out of cover)}
  */
 export function coverOf(region,run,cover,pilot,world){
   if(!cover||run.groups?.[cover.group]?.systemId!==world?.systemId)return null;
@@ -32,8 +32,9 @@ export function coverOf(region,run,cover,pilot,world){
   for(const ship of findMissionEntities(region,run,cover.group)){
     if(!live(ship))continue;
     const boxes=shipBoxes(ship),distance=hullDistance(ship,pilot,boxes),drift=driftOf(pilot,ship);
-    const reason=distance>cover.within?'far':cover.below&&localContactPoint(ship,pilot)[1]>keelOf(boxes)?'above':drift>(cover.maxDrift??Infinity)?'drift':null;
-    if(!best||best.reason&&(!reason||distance<best.distance))best={ship,distance,drift,covered:!reason,reason};
+    const under=cover.below?keelOf(boxes)-localContactPoint(ship,pilot)[1]:Infinity;// metres below the keel
+    const reason=distance>cover.within?'far':under<0?'above':drift>(cover.maxDrift??Infinity)?'drift':null;
+    if(!best||best.reason&&(!reason||distance<best.distance))best={ship,distance,drift,covered:!reason,reason,edge:Math.min(cover.within-distance,under)};
   }
   return best;
 }
@@ -49,7 +50,7 @@ const halfOf=boxes=>{const {x,z}=hullExtents(boxes);return [Math.round(x),Math.r
 // What the flight HUD needs to say why the pilot is hidden or seen (mission-roles.mjs scanReadout), to draw the sheltered space and to light the
 // scanners' search lamps in a pass (`sweep`: which ships search, and the seconds left).
 const sweepRow=(run,cover,group)=>{const sweep=sweepOf(run,cover);return sweep?{sweep:{by:[...run.groups[group]?.ids??[]],left:Math.ceil(sweep.left)}}:null;};
-export const coverRow=({item:{cover,detectorGroup},cover:{ship,distance,drift,covered,reason},carrier},run)=>({...sweepRow(run,cover,detectorGroup),entityId:ship.id,name:ship.name,covered,...(reason&&{reason}),
+export const coverRow=({item:{cover,detectorGroup},cover:{ship,distance,drift,covered,reason,edge},carrier},run)=>({...sweepRow(run,cover,detectorGroup),entityId:ship.id,name:ship.name,covered,...(reason?{reason}:Number.isFinite(edge)&&{edge:Math.max(0,Math.floor(edge))}),
   distance:Math.round(distance),within:cover.within,below:!!cover.below,keel:Math.round(keelOf(shipBoxes(ship))),half:halfOf(shipBoxes(ship)),speed:Math.round(ship.speed??0),mine:Math.round(carrier.speed??0),
   ...(cover.maxDrift!==undefined&&{drift:Math.round(drift),maxDrift:cover.maxDrift})});
 

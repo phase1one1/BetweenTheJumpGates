@@ -64,11 +64,11 @@ export function createPortLightsView(B,scene,{glowTexture}){
     const at=new B.Vector3(...spec.at),direction=new B.Vector3(...arm).scale(1/length);
     const pole=B.MeshBuilder.CreateBox('port lamp arm',{width:1.4,height:1.4,depth:length},scene);
     pole.parent=root;pole.position.copyFrom(at.subtract(direction.scale(length/2)));pole.lookAt(at);pole.material=metal;
-    const cap=B.MeshBuilder.CreateCylinder('port lamp cap',{diameterTop:3.4,diameterBottom:7.4,height:2.2,tessellation:16},scene);
-    cap.parent=root;cap.position.copyFromFloats(spec.at[0],spec.at[1]+3.1,spec.at[2]);cap.material=metal;
-    const base=B.MeshBuilder.CreateCylinder('port lamp base',{diameter:5,height:1.2,tessellation:16},scene);
-    base.parent=root;base.position.copyFromFloats(spec.at[0],spec.at[1]-2.9,spec.at[2]);base.material=metal;
-    const globe=B.MeshBuilder.CreateSphere('port lamp globe',{diameter:5.2,segments:12},scene);
+    const cap=B.MeshBuilder.CreateCylinder('port lamp cap',{diameterTop:2,diameterBottom:4.6,height:1.2,tessellation:16},scene);
+    cap.parent=root;cap.position.copyFromFloats(spec.at[0],spec.at[1]+4,spec.at[2]);cap.material=metal;
+    const base=B.MeshBuilder.CreateCylinder('port lamp base',{diameter:3.4,height:.8,tessellation:16},scene);
+    base.parent=root;base.position.copyFromFloats(spec.at[0],spec.at[1]-3.9,spec.at[2]);base.material=metal;
+    const globe=B.MeshBuilder.CreateSphere('port lamp globe',{diameter:7.4,segments:12},scene);
     globe.parent=root;globe.position.copyFrom(at);globe.material=glass;
     const disc=(name)=>{const mesh=B.MeshBuilder.CreateDisc(name,{radius:1,tessellation:24},scene);mesh.parent=root;mesh.position.copyFrom(at);mesh.material=halo;mesh.billboardMode=B.Mesh.BILLBOARDMODE_ALL;return mesh;};
     const parts={materials:[metal,glass,halo],glass,halo,globe,wide:disc('port lamp halo'),core:disc('port lamp core')};
@@ -98,7 +98,7 @@ export function createPortLightsView(B,scene,{glowTexture}){
     sync(state,seconds){
       const wanted=new Set();
       for(const row of state.stationLights??[]){
-        const [portId,id]=row.key.split('/'),spec=fixtures[portId]?.rows[id],site=state.sites?.find(item=>item.id===portId);
+        const [portId,id]=row.key.split('/'),spec=fixtures[portId]?.rows?.[id],site=state.sites?.find(item=>item.id===portId);
         if(!spec||!site)continue;
         wanted.add(row.key);
         let entry=live.get(row.key);

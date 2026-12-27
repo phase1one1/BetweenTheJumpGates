@@ -23,6 +23,7 @@ const acts={
   fire(button){byId('space').dispatchEvent(mouse('pointerdown',{button,buttons:1}));},cease(button){byId('space').dispatchEvent(mouse('pointerup',{button}));},
   click([,label],late){const row=readScreen(document).buttons.find(row=>(row.text||row.id)===label);if(row)row.node.click();else if(!late)realTimeout(()=>acts.click([0,label],true),600);else missed.push(label);},
   type([label,value]){const page=readScreen(document),field=[...page.fields,...page.lists].find(row=>row.label===label);if(field){field.node.value=value;field.node.dispatchEvent(new Event(field.options?'change':'input',{bubbles:true}));}},
+  room(){for(const dialog of document.querySelectorAll('dialog[open]'))dialog.close();},
   looks(){},
 };
 const tell=(type,message)=>{if(type==='state')last=message;try{listeners.get(type)?.(structuredClone(message));}catch(error){console.error(error);}};

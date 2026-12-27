@@ -137,7 +137,8 @@ test('The Long Night holds only the live registry decision, from the transition 
   const port=c.region.get('copper_exchange').sites.find(s=>s.id==='copper_exchange-port');
   for(const w of c.region.values())w.pilots.delete(c.pilot.id);c.region.get('copper_exchange').pilots.set(c.pilot.id,c.pilot);Object.assign(c.pilot,{docked:true,portId:'copper_exchange-port',x:port.x,y:port.y,z:port.z});
   assert.ok(missionOrder(c.region,c.pilot,{action:'accept',missionId:'ch4-long-night',offerRevision:c.state.worldRevision},missionDefinitions),c.state.notice);
-  const run=c.state.runs.at(-1);advanceTo(c,run,'picketWatched');
+  // As a run stored before the talk moved to the anchorage has it: the choice comes up in flight, beside Pale Coin.
+  const run=c.state.runs.at(-1);run.definitionSnapshot=structuredClone(run.definitionSnapshot);delete run.definitionSnapshot.nodes.registry.at;advanceTo(c,run,'picketWatched');
   place(c,'kar_desh_belt',[3000,0,3000]);advance(c);
   const belt=c.region.get('kar_desh_belt');
   assert.equal(sceneHold(belt),undefined,'a system neither node stages holds nothing');

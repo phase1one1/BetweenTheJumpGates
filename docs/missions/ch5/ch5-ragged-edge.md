@@ -6,7 +6,7 @@ The script is `docs/plans/scripts/ch5-ragged-edge.md`; the content is `content/m
 
 | Field | Value |
 |---|---|
-| id, version | `ch5-ragged-edge`, 14 |
+| id, version | `ch5-ragged-edge`, 19 |
 | chapter, kind | 5, campaign |
 | canon | *The Ragged Edge*, 2262: raiders in Centauri warships hit Alliance shipping; Garibaldi goes into Drazi space for the one pilot who saw them, sleeps through the signal, and comes back with a button from a Centauri uniform; he has started drinking again |
 | offer | Garibaldi, Blue Sector (`epsilon/station`), in person. Needs `ch5-veil` resolved, year 2262, and `ch5-movements` not resolved |
@@ -25,17 +25,17 @@ The script is `docs/plans/scripts/ch5-ragged-edge.md`; the content is `content/m
 | `raids` | Continue | Garibaldi’s office; who flies the dark warships; what became of your log (`ch5.columnLog`, or the caught run by `ch5.veil`); G’Kar with a bag; the Mars line by `ch4.mars` | none | — |
 | `zagros` | flies to Zagros and docks | cards, G’Kar’s fruit; lit hotel windows | none | — |
 | `witness` | Continue | sixty books; Tafiq explains the lamp; the bottle | none | — |
-| `signal` | launches; may wait at a marker 1 km off the pier | 28 s lamp on; 32 s three flashes; 48 s three flashes; 72 s nine uneven ones; 84 s dark; G’Kar throughout; 90 s “Take us back” | none | — (runs by itself once a ship is out of the dock) |
+| `signal` | launches; may wait at a marker beside the port, with the pier ahead | 28 s lamp on; 32 s three flashes (the camera looks at the lamp); 56 s nine uneven ones and 68 s dark (the camera stays until then); G’Kar throughout; 74 s “Take us back” | none | — (runs by itself once a ship is out of the dock) |
 | `back` | docks | no music; “There are dead here. Come in.” | none | — |
 | `button` | Continue | Garibaldi beaten; the button; the log’s line by `ch5.veil` | none | — |
 | `convoy` | flies to Green Ninth | Teral; the master | none | — |
 | `raid` | marks raiders, unmasks and hurts the dark ship | three silent Vorchans that arrive one at a time from ahead, one side and the other, their Sentris, an unresolved contact; at 50 % it leaves and every hull goes dark | raiders, shared with two White Stars | freighter lost, allies under 30 %, 420 s |
 | `look` | flies within 200 m of a dead raider | lit panels, wrapped seats, nobody. A pilot who does not look hears it from Teral after 60 s | none | — |
-| `home` | flies home | G’Kar at Coriana, Garibaldi at New Harbor | none | — |
+| `home` | flies home | G’Kar at Coriana, Garibaldi at Ross 128 | none | — |
 | `flask` | the fork | G’Kar at the hatch; the credit chit | none | — |
 | `thanks` | Continue | the button named; Sheridan or Garibaldi by the fork | none | — |
 
-`look` is played only when the dark ship was driven off and at least one raider is left in one piece. Otherwise the raid leads straight `home` and Teral reports the empty wrecks there.
+`look` is played after every win that leaves at least one raider in one piece; a dark ship nobody drove off leaves as it begins. With no hull left the raid leads straight `home` and Teral reports the empty wrecks there.
 
 The fight teaches the finale: mark a warship for the Rangers, hold a longer lock on the masked contact to unmask it, hurt it until it withdraws, and the crewless hulls die with it. An idle pilot loses the freighter.
 
@@ -73,7 +73,7 @@ Flags: `ch5.flask` (`told` or `kept`) is read by 5.5, 5.6 and the coda; `ch5.con
 ```json threads
 {
   "missionId": "ch5-ragged-edge",
-  "memorableMoment": "A lamp on a pier signals three times, and three times, and then goes on and on until it goes out, and nobody comes down the stairs. An hour later three warships go dark in the same second, and there is wrapping on the seats.",
+  "memorableMoment": "A lamp on a pier signals three times, and then goes on and on until it goes out, and nobody comes down the stairs. An hour later three warships go dark in the same second, and there is wrapping on the seats.",
   "plants": [
     {
       "flag": "ch5.flask",

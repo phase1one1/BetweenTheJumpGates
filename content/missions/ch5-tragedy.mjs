@@ -22,15 +22,28 @@ const runawayEvents=(people,id,after,systemId,where,text,{also=[],...extra}={})=
   timed(id+'-'+who,after,systemId,name+', '+where,text,{when:also.length?{all:[...also,when]}:when,...extra}));
 const runawayHails=(people,id,systemId,where,text,trigger)=>people.map(([who,name,when])=>({id:id+'-'+who,slot:id,speaker:name+', '+where,text,systemId,trigger,when}));
 
-// The two fighters that listen on the way in cross the lane between the gate and the station, back and forth.
-const onLane=across=>landmarkPoint('epsilon','gate',{across,up:20,along:-1400}),sweepStart=onLane(-700),sweepLeft=onLane(-900),sweepRight=onLane(900),SWEEP_SPEED=72;
+// The two fighters that listen on the way in cross the lane between the gate and the station, back and forth. They never go so far from it that
+// the straight way in is out of their hearing (500 m). From 750 m they give chase, so at first they stay clear of the arrival point.
+// After fifty seconds they come nearer to the gate, for a pilot who only waits there.
+const onLane=(across,along=-1700)=>landmarkPoint('epsilon','gate',{across,up:20,along}),sweepStart=onLane(-400),sweepRight=onLane(400),SWEEP_SPEED=36;
 const sweeps=[1,2,3,4,5,6,7,8].map(turn=>({id:'sweep-'+turn,after:27*turn-4,following:'omega',trigger:{kind:'elapsed'},
-  effects:[{type:'reroute',group:'listeners',destination:turn%2?sweepLeft:sweepRight,speed:SWEEP_SPEED}]}));
+  effects:[{type:'reroute',group:'listeners',destination:onLane(turn%2?-400:400,turn<2?-1700:-1250),speed:SWEEP_SPEED}]}));
+// The first two lines of the night are said on the flight round the station. A fast ship is at the lock before them: it hears the rest there.
+const spoken={any:[{hailed:'good-one-jory'},{hailed:'good-one-sera'}]};
+const linedUp=(after,extra)=>timed('trip',after,'epsilon','Zack Allan, security band','Outer lock, it’s Zack. They’re lining up in here, carrying each other’s bags. It’s like the quietest school trip you ever saw. Watch for the green light.',extra);
+// The rest of the night, counted from the runaway’s line.
+const night=(id,after,...line)=>timed(id,after,...line,{following:'aboard-soon'});
+const goodOne=(after,extra)=>runawayEvents(early,'good-one',after,'epsilon','security band','Captain, it’s me. Byron says we’re all getting on ships. I told them I know a good one.',extra);
+// Black Omega Three answers the pilot who carries the crystal. The Anchorage leaves the channel to him.
+const marshHears={all:[is('ch5.byron','dossier'),{not:{groupDown:'marsh'}}]};
 // Off the outer lock on the dark side of the hull: the station's marker plus the lamp of content/systems/station-lights.json, 350 m out: near enough to see
 // them, with room to stop.
 const lockDoor=[416,-8,-2061];
+// The lamp and the middle of the row of windows, where the eye belongs: a short look on arrival, and the quiet view of the red light.
+const lockLamp=[66,-8,-2061],lockView={systemId:'epsilon',position:lockLamp};
 
-const wayfarerGate=gateArrival('wayfarer'),cutterApproach=landmarkPoint('wayfarer','wayfarer-port');
+const wayfarerGate=gateArrival('wayfarer'),cutterApproach=landmarkPoint('wayfarer','wayfarer-port'),
+  roundCarrier=landmarkPoint('wayfarer','wayfarer-port',{across:-2000,up:200,along:500});// the way round her: on the side away from the fighters
 // The Epsilon flight sweeps the departure lane; a second flight waits on the inbound side of the Tau Ceti gate.
 const blackOmegaFlight=(group,systemId,position,count,tier,name='Black Omega Lightning')=>({type:'spawn',group,systemId,position,
   ships:[{hullId:'psi-starfury',name,role:'attacker',count,faction:'earth',tier}],hostile:true,awake:true,formation:'loose'});
@@ -47,14 +60,16 @@ const brownNews='Brown Sector was fed for one night, and Byron died there before
 // confirms that the runaway got out.
 const runawayChoices=(contactId,name,them)=>[
   {id:'hide',label:'Take '+name+' to the door at Tau Ceti',pull:'order',consequence:'The Psi Corps will chase you to Tau Ceti and remember your ship. The people who hide telepaths will trust you.',
-    next:'run',effects:[flag('ch5.sera','hidden'),remember(contactId),{...psi(13,'You hid a runaway telepath from the Corps'),flat:true}]},
+    next:'run',remembers:contactId,effects:[flag('ch5.sera','hidden'),{...psi(13,'You hid a runaway telepath from the Corps'),flat:true}]},
   {id:'handover',label:'Let Bester take '+name,pull:'ambition',consequence:'+150 cr. The Corps keeps '+them+' for good and pays less attention to you. The people who hide telepaths will hear about it.',
     next:'handover',effects:[flag('ch5.sera','corps'),credits(150),remember('canon_bester'),psi(-2,'You handed a runaway telepath to the Corps')]},
   // Word of mouth (Bridie Cobb, Mokafa). Strange Relations (5x06): Lochley holds Byron's people back from Bester with a sixty-day quarantine rule.
   {id:'quarantine',label:'Ask Lochley to sign '+name+' into quarantine',pull:'order',consequence:'You pay the ward 40 cr. Lochley signs, and by Earth’s own law the Corps must wait sixty days. Nobody chases you. Bester will remember it.',
     when:{word:'sixty-days'},requirement:'The common stores keeper at Mokafa Station, who packed the food, knows how Lochley once sent the Corps home empty-handed. You can leave and come back.',
-    next:'isolation',effects:[flag('ch5.sera','hidden'),flag('ch5.quarantine',true),credits(-40),remember(contactId),{...psi(13,'You used the quarantine rule against the Corps'),flat:true}]}
+    next:'isolation',remembers:contactId,effects:[flag('ch5.sera','hidden'),flag('ch5.quarantine',true),credits(-40),{...psi(13,'You used the quarantine rule against the Corps'),flat:true}]}
 ];
+// The passenger remembers a captain who got them there, and nobody else.
+const landed=next=>({onSuccess:next,branches:[{when:jorySeen,next,effects:[remember('jory_tamm')]},{when:seraSeen,next,effects:[remember('sera_tal')]}]});
 const besterKnows=[
   {speaker:'Bester',text:'First you hid Iona Vale from me, and then Sera Tal. I do so admire a consistent person. It makes the paperwork easier.',when:{all:[is('ch1.ionaRegistered',false),is('side.sera','fled'),{yearAtLeast:2262}]}},
   {speaker:'Bester',text:'And you’ve been running errands for Byron. He used to run them for me. He was the best I ever trained, Captain, and just look where a finer class of ideals got him.',when:{all:[is('ch5.byron','dossier'),{yearAtLeast:2262}]}}];
@@ -72,7 +87,7 @@ const afterSeats=[['burned','I asked for you by name. When I told you to destroy
 const seatsRemembered=afterSeats.map(([value,text,also])=>({slot:'cheap-seats',speaker:'Captain Lochley',text,when:{all:[is('ch5.gallery',value),{yearAtLeast:2262},...(also?[also]:[])]}}));
 
 export const tragedy={
-  id:'ch5-tragedy',version:29,kind:'campaign',chapter:5,side:'none',
+  id:'ch5-tragedy',version:31,kind:'campaign',chapter:5,side:'none',
   canon:{event:'Byron’s telepaths seal themselves into Brown Sector and ask for a world of their own; Lochley has to call the Corps; Byron trades the guilty for the innocent, Bester pushes in, and Byron dies in a fire he lights himself',episode:'A Tragedy of Telepaths; Phoenix Rising',year:2262},
   title:'5.1 · A Tragedy of Telepaths',
   // Offered in the last days of 2261, before Lochley takes command, so the dock desk passes the lead on; Lochley speaks from `terms`,
@@ -132,10 +147,10 @@ export const tragedy={
       enter:[flag('ch5.crateHeard',false),
         {type:'spawn',group:'listeners',systemId:'epsilon',position:sweepStart,ships:[{hullId:'psi-starfury',name:'Black Omega fighter',role:'customs-checkpoint',faction:'earth',count:2,invulnerable:true}],
           hostile:false,hold:true,formation:'line',route:{destination:sweepRight,speed:SWEEP_SPEED,independent:true}}],
-      hails:[{id:'frightened',speaker:'Black Omega Flight',text:'Civilian. Somebody aboard you is very frightened. Is it you?',systemId:'epsilon',trigger:{kind:'scanning',group:'listeners',share:.25}},
+      hails:[{id:'frightened',speaker:'Black Omega Flight',text:'Civilian. Somebody aboard you is very frightened. Is it you?',systemId:'epsilon',trigger:{kind:'scanning',group:'listeners',share:.25},urgent:true},
         ...runawayHails(early,'loud','epsilon','in the hold','Onions. Onions. Onions.',{kind:'scanning',group:'listeners',share:.6}),
         ...early.map(([who,name,when])=>({id:'clear-'+who,speaker:name+', in the hold',text:'They’ve stopped listening. I can feel it, like a door closing. Thank you.',systemId:'epsilon',
-          trigger:{kind:'port',portId:'station',distance:1500,clearOf:'listeners'},when:{all:[{not:{cargoDetected:'brown-food'}},...(who==='jory'?[joryComes]:[{not:is('side.sera','lawful')},{not:ferryLost}])]}}))],
+          trigger:{kind:'port',portId:'station',distance:1500,clearOf:'listeners'},when:{all:[{eventFired:'round-read'},{not:{cargoDetected:'brown-food'}},...(who==='jory'?[joryComes]:[{not:is('side.sera','lawful')},{not:ferryLost}])]}}))],
       events:[timed('knock',4,'copper_exchange','Your ship','Three knocks. They came from inside the crate.',sinceFlight),
         timed('sera-again',10,'copper_exchange','Sera, in the hold','Captain? It’s Sera. Please don’t stop. You got me out once. Now I’m trying to get in. My friends are behind that door, and they’re hungry.',{...sinceFlight,when:{all:[is('side.sera','fled'),{not:ferryLost}]}}),
         timed('sera-new',10,'copper_exchange','Sera, in the hold','Hello? I’m Sera. I’m in with the onions. Please don’t stop. I ran from the Corps, and so did everybody behind that door. I want to be with them.',{...sinceFlight,when:{not:{any:[is('side.sera','fled'),is('side.sera','lawful')]}}}),
@@ -143,16 +158,17 @@ export const tragedy={
         // The sweep starts when somebody is there to see it.
         {id:'omega',after:0,trigger:{kind:'proximity',group:'listeners',distance:10000},effects:[{type:'release',groups:['listeners']}],
           hail:{speaker:'Black Omega Flight',text:'All inbound ships, this is the Psi Corps. We’re looking for telepaths without papers. Stay in the lane, and think about whatever you like.',systemId:'epsilon'}},
-        ...runawayEvents(early,'round',4,'epsilon','in the hold','They’re like me. If they get close they’ll hear me being scared. Go round. And think about something loud. Think about onions.',{following:'omega'}),
+        ...runawayEvents(early,'round',1,'epsilon','in the hold','They’re like me. If they get close they’ll hear me being scared. Go round. And think about something loud. Think about onions.',{following:'omega'}),
+        {id:'round-read',after:11,following:'omega',trigger:{kind:'elapsed'},effects:[]},// her thanks come after her warning has been read
         ...sweeps,
         {id:'heard',after:0,trigger:{kind:'elapsed'},when:{cargoDetected:'brown-food'},effects:[flag('ch5.crateHeard',true)]},
         timed('form',5,'epsilon','Captain Lochley','Black Omega, that ship is on station business, and it docks. If you’d like to complain, there’s a form. It’s eleven pages long. I wrote it.',{following:'heard'})],
-      objective:{type:'smuggle',cargo:'brown-food',systemId:'epsilon',portId:'station',mustAvoidDetection:false,detectorGroup:'listeners',detectionRadius:500,pursuitStartFactor:1.5,scannerLabel:'Black Omega fighters',scanSeconds:5,
+      objective:{type:'smuggle',cargo:'brown-food',systemId:'epsilon',portId:'station',mustAvoidDetection:false,detectorGroup:'listeners',detectionRadius:500,pursuitStartFactor:1.5,scannerLabel:'Black Omega fighters',scanSeconds:4,
         listening:{meter:'They can hear you',speaker:'Black Omega Flight',text:'Thank you, Captain. That’s all we wanted to know.'}},
       onSuccess:'byron',onFailure:'hungry'
     },
     byron:{
-      title:'Brown Sector',at:at('epsilon','station'),
+      title:'Brown Sector',at:at('epsilon','station'),speaker:{name:'Byron',role:'Telepath, Brown Sector',channel:'local'},
       departLine:'Byron doesn’t move. “Carry it or leave it, Captain. Only let it be you who chooses. In here, that is the one thing we have.”',
       text:'Zack Allan is waiting by a hatch with a screwdriver behind one ear. “My captain’s up there,” he says, and looks at the ceiling. “In an air duct. Going to talk to him herself. This morning she’d have had my badge for suggesting it, and then all of a sudden it was her idea.” He knocks. “This one only opens from their side. … If you see Lyta in there, tell her—” He thinks about it. “Tell her I’ve still got the hatch.”\n\nIt opens. Beyond it, a corridor is full of people sitting on the floor without a word. The crate opens from the inside. Somebody cries out, and then they are all on their feet, and for a minute nobody in Brown Sector is thinking about food.\n\nByron waits until it is over. He has a long coat and a gentle voice. “Supper,” he says, “and one more to sit down to it. We had asked for neither, Captain. I was brought up to believe that a gift is only a debt in good clothes. I should so like to have been wrong.” He puts a data crystal in your hand. “This is what the Corps did to us, in its own words. The names it took from its children are in there. By tonight I would like them to be somewhere else.”\n\nThe woman behind him is Lyta Alexander. The Vorlons, a far older race, made her the strongest telepath alive, and she loves this man. “If you carry it, the Corps will know,” she says. “Not from your ship. From you. He won’t tell you that, so I am.”',
       voices:[{speaker:'Byron',text:'I am told that Bester once asked you for a list of telepaths, the ones the Corps had sold and frozen, and you would not give it to him. It is a rare gift, Captain, to be deaf at the right moment.',when:{all:[is('ch3.manifest','kept'),{yearAtLeast:2262}]}},
@@ -174,38 +190,43 @@ export const tragedy={
       instruction:'Undock and fly round the station to the marked outer lock at Brown Sector.',
       text:'Byron will hand over the guilty if the innocent can go free, and Lochley has agreed. Undock, fly round to the outer lock at Brown Sector, and be the first ship to take them.',
       enter:[lights('outer-lock-windows','on',{color:'warm'}),lights('outer-lock-lamp','on',{color:'amber'})],
-      events:[timed('first',1,'epsilon','Captain Lochley','Captain, some of his people took hostages in Medlab. Byron stopped it himself. Now he’s giving me the ones who did the shooting, and the rest walk. Outer lock, Brown Sector. You’re first.',sinceFlight)],
+      events:[timed('first',1,'epsilon','Captain Lochley','Captain, some of his people took hostages in Medlab. Byron stopped it himself. Now he’s giving me the ones who did the shooting, and the rest walk. Outer lock, Brown Sector. You’re first.',sinceFlight),
+        linedUp(9,sinceFlight),...goodOne(16,sinceFlight)],
       objective:{type:'travel',systemId:'epsilon',position:lockDoor,radius:250,patience:150},
       onSuccess:'lock'
     },
     lock:{
       title:'The outer lock',instruction:'Stay within 300 m of the outer lock for about a minute, until the lamp turns green.',music:'tension',
       text:'Hold beside the lock with your door open. The lamp turns green when they come.',
-      events:[timed('trip',3,'epsilon','Zack Allan, security band','Outer lock, it’s Zack. They’re lining up in here, carrying each other’s bags. It’s like the quietest school trip you ever saw. Watch for the green light.'),
-        ...runawayEvents(early,'good-one',16,'epsilon','security band','Captain, it’s me. Byron says we’re all getting on ships. I told them I know a good one.'),
-        timed('family',30,'epsilon','Bester, security band','Captain Lochley, you tell me I have no jurisdiction here. I’m sure you’re right. But that’s my family in that line, and what family waits for paperwork? Don’t get up.'),
-        timed('back',39,'epsilon','Zack Allan, security band','Hey. Hey! Bester, you’re not supposed to be— Will you get back behind the line? You’re scaring them. Get back—'),
-        timed('fuel',46,'epsilon','Zack Allan, security band','Hold your fire! There’s a fuel line open. It’s all over the deck. Nobody shoot. Nobody shoot!'),
-        timed('promise',56,'epsilon','Byron, security band','Lyta. You promised to go when I asked you. I am asking. … The rest of you, who did the harm: come and stand by me. It is not far, and we are not going back.'),
+      events:[{id:'look',after:1,trigger:{kind:'elapsed'},effects:[],beat:{focus:'listeners',position:lockLamp,seconds:6,cue:null,line:null}},
+        linedUp(2,{when:{not:{hailed:'trip'}}}),
+        {id:'lined-up',after:0,trigger:{kind:'elapsed'},when:{all:[{hailed:'trip'},{not:spoken}]},effects:[]},
+        ...goodOne(7,{following:'lined-up'}),
+        {id:'aboard-soon',after:0,trigger:{kind:'elapsed'},when:spoken,effects:[]},
+        night('family',5,'epsilon','Bester, security band','Captain Lochley, you tell me I have no jurisdiction here. I’m sure you’re right. But that’s my family in that line, and what family waits for paperwork? Don’t get up.'),
+        night('back',14,'epsilon','Zack Allan, security band','Hey. Hey! Bester, you’re not supposed to be— Will you get back behind the line? You’re scaring them. Get back—'),
+        night('fuel',21,'epsilon','Zack Allan, security band','Hold your fire! There’s a fuel line open. It’s all over the deck. Nobody shoot. Nobody shoot!'),
+        night('promise',31,'epsilon','Byron, security band','Lyta. You promised to go when I asked you. I am asking. … The rest of you, who did the harm: come and stand by me. It is not far, and we are not going back.'),
         // The next step clears the radio, so this stays on the screen for six seconds before the windows flash.
-        timed('lit',65,'epsilon','Zack Allan, security band','Byron’s got a gun, and he’s pointing it at the fuel. Byron! Byron, don’t! … Everybody out! Out!'),
-        {id:'dark',after:71,trigger:{kind:'elapsed'},effects:[]}],
+        night('lit',40,'epsilon','Zack Allan, security band','Byron’s got a gun, and he’s pointing it at the fuel. Byron! Byron, don’t! … Everybody out! Out!'),
+        {id:'dark',after:46,following:'aboard-soon',trigger:{kind:'elapsed'},effects:[]}],
       objective:{type:'wait',seconds:0,systemId:'epsilon',position:lockDoor,radius:300,noHold:true,until:{eventFired:'dark'}},
       onSuccess:'silence'
     },
     // Nothing to do and nothing to hear: the row of windows goes dark, and the lamp turns red. The step asks for nothing until Lochley speaks.
     silence:{
-      title:'Red light',instruction:'Wait at the outer lock for a few seconds. The lamp over it is red.',music:'silent',radio:'clear',
+      title:'Red light',instruction:'Wait at the outer lock for a few seconds. The lamp over it is red.',music:'silent',radio:'clear',quiet:lockView,
       text:'The lamp over the lock is red.',
       enter:[lights('outer-lock-windows','sweep',{seconds:4}),lights('outer-lock-lamp','on',{color:'red'})],
-      events:[timed('close',14,'epsilon','Captain Lochley','Captain. … Close your door. They’re coming out the other side, the ones that are coming. Dock when you can.')],
-      objective:{type:'wait',seconds:0,until:{eventFired:'close'}},
+      events:[timed('close',14,'epsilon','Captain Lochley','Captain. … Close your door. Nobody’s coming to you. The ones who got out went the other way, into the station. Dock when you can.'),
+        {id:'closed',after:20,trigger:{kind:'elapsed'},effects:[]}],// her line is read before the step asks for the dock
+      objective:{type:'wait',seconds:0,until:{eventFired:'closed'}},
       onSuccess:'lockHome'
     },
     lockHome:{
       title:'Close your door',instruction:'Dock at Babylon 5.',music:'silent',
       text:'Dock at Babylon 5.',
-      events:[timed('bays',12,'epsilon','Lieutenant Corwin, Command','All ships, Babylon 5 control. Bays four through nine are open for, uh, for anybody coming out. Please stay off this channel. Please.')],
+      events:[timed('bays',4,'epsilon','Lieutenant Corwin, Command','All ships, Babylon 5 control. Bays four through nine are open for, uh, for anybody coming out. Please stay off this channel. Please.')],
       objective:{type:'dock',systemId:'epsilon',portId:'station'},
       branches:[{when:joryComes,next:'cadet'}],
       onSuccess:'runaway'
@@ -230,7 +251,7 @@ export const tragedy={
     run:{
       title:'Run for the gate',
       instruction:'Undock, get past Black Omega to the jumpgate and fly by Ross 128 to Tau Ceti.',
-      text:'Undock, get past Black Omega to the jumpgate, and take the course by New Harbor to Tau Ceti.',
+      text:'Undock, get past Black Omega to the jumpgate, and take the course by Ross 128 to Tau Ceti.',
       alert:'Reach Tau Ceti within three minutes, in this ship. If you are late or shot down, the Corps takes your passenger.',
       // The hidden road (spec 17.19) sends a freighter with bad steering, for a pilot it trusts.
       enter:[{type:'spawn',group:'margin',systemId:'epsilon',position:landmarkPoint('epsilon','gate',{across:220,up:40,along:-2350}),
@@ -242,8 +263,9 @@ export const tragedy={
         // The pilots who heard the crate had time to call a friend.
         {id:'third',after:0,...sinceFlight,when:is('ch5.crateHeard',true),effects:[blackOmegaFlight('departure-third','epsilon',landmarkPoint('epsilon','gate',{across:-450,up:135,along:-1700}),1,'veteran')]},
         timed('thrust',2,'epsilon','Black Omega Flight','Civilian vessel, cut thrust. We have your registry and your jump clearance.',sinceFlight),
-        {...timed('steering',5,'epsilon','Freighter Patient Margin','Oh dear. My steering’s gone. I’m right across the lane, aren’t I? So sorry, officers. This may take me some time.',{...sinceFlight,when:{road:{min:1}}}),
-          effects:[{type:'maneuver',group:'margin',destination:landmarkPoint('epsilon','gate',{across:-420,up:40,along:-1950}),speed:45},{type:'ceaseFire',groups:departureFighters}]},
+        // She turns across the lane at once, and speaks when Black Omega has finished its order.
+        {id:'steering',after:5,...sinceFlight,when:{road:{min:1}},effects:[{type:'maneuver',group:'margin',destination:landmarkPoint('epsilon','gate',{across:-420,up:40,along:-1950}),speed:45},{type:'ceaseFire',groups:departureFighters}]},
+        timed('steering-gone',10.5,'epsilon','Freighter Patient Margin','Oh dear. My steering’s gone. I’m right across the lane, aren’t I? So sorry, officers. This may take me some time.',{...sinceFlight,when:{road:{min:1}}}),
         {id:'round-her',after:15,following:'steering',trigger:{kind:'elapsed'},effects:[{type:'release',groups:departureFighters,resume:true}]},
         ...runawayEvents(aboard,'worst',8,'epsilon','aboard','They’re not angry. I can hear them. They think they’re bringing me home. That’s the worst part.',{...sinceFlight,also:[{road:{max:0}}]})],
       objective:{type:'travel',systemId:'wayfarer',position:wayfarerGate,radius:1500,sameShip:true},
@@ -252,24 +274,34 @@ export const tragedy={
     },
     chase:{
       title:'Break through to Cutter Anchorage',
-      instruction:'Get within 500 m of Cutter Anchorage. Go wide around the Corps carrier.',
-      text:'Get within 500 m of Cutter Anchorage. A Corps carrier is across the straight course, and Black Omega fighters are already on the lane. Give the carrier a wide berth. You don’t have to destroy it.',
+      instruction:'Fly round the Corps carrier to the marker, then turn for Cutter Anchorage.',
+      text:'A Corps carrier is across the straight course to Cutter Anchorage, and Black Omega fighters are already on the lane. Fly round her to the marker, then turn for the Anchorage. You don’t have to destroy her.',
       alert:'Get within 500 m of Cutter Anchorage before the Corps cuts you off. If you are shot down, it takes your passenger.',
       enter:[
         {type:'spawn',group:'pursuit-carrier',systemId:'wayfarer',position:landmarkPoint('wayfarer','wayfarer-port',{across:175,up:35,along:1100}),
           ships:[{hullId:'hyperion',name:'Psi Corps pursuit carrier Quiet Authority',role:'attacker',faction:'earth',tier:'veteran'}],hostile:true,awake:true,formation:'loose'},
-        // The carrier bars the direct course. Its interceptors close from the far flank as the pilot commits.
-        blackOmegaFlight('hounds','wayfarer',landmarkPoint('wayfarer','wayfarer-port',{across:1300,up:80,along:950}),3,'elite'),
-        blackOmegaFlight('marsh','wayfarer',landmarkPoint('wayfarer','wayfarer-port',{across:1380,up:80,along:990}),1,'elite','Black Omega Three')
+        // The carrier bars the direct course. Its interceptors are far out on the other flank, because the way round her takes three times as long as the straight one.
+        blackOmegaFlight('hounds','wayfarer',landmarkPoint('wayfarer','wayfarer-port',{across:2600,up:80,along:950}),3,'elite'),
+        blackOmegaFlight('marsh','wayfarer',landmarkPoint('wayfarer','wayfarer-port',{across:2680,up:80,along:990}),1,'elite','Black Omega Three')
       ],
-      hails:[present('cutter-clearance','wayfarer','Cutter Anchorage traffic','Inbound, cleared to approach. Get inside our perimeter. We’ll take it from there.')],
-      // A fast ship is under the anchorage's guns in five seconds, so what is said here is said at once.
+      hails:[present('cutter-clearance','wayfarer','Cutter Anchorage traffic','Inbound, cleared to approach. Get inside our perimeter. We’ll take it from there.',{when:{not:marshHears}})],
+      // A fast ship is round the carrier in five seconds, so what is said here is said at once.
       events:[// Somebody who helped both Iona and Sera has habits, and the Corps has had time to learn them.
-        {id:'habits',after:0,trigger:{kind:'elapsed'},when:{all:[is('ch1.ionaRegistered',false),is('side.sera','fled')]},effects:[blackOmegaFlight('habits','wayfarer',landmarkPoint('wayfarer','wayfarer-port',{across:1380,up:110,along:900}),1,'elite')]},
-        ...runawayEvents(aboard,'marsh-named',1,'wayfarer','open channel','Black Omega Three. I have Byron’s crystal, and you’re on it. You were Daniel Marsh. Your mother asked for you every year. They never told you.',{also:[is('ch5.byron','dossier'),{not:{groupDown:'marsh'}}]}),
-        {...timed('marsh-home',4,'wayfarer','Black Omega Three','… Lead, this is Three. I have an engine warning. I’m going home.',{when:{all:[is('ch5.byron','dossier'),{not:{groupDown:'marsh'}}]}}),
-          effects:[{type:'ceaseFire',groups:['marsh']},{type:'release',groups:['marsh'],depart:true}]},
+        {id:'habits',after:0,trigger:{kind:'elapsed'},when:{all:[is('ch1.ionaRegistered',false),is('side.sera','fled')]},effects:[blackOmegaFlight('habits','wayfarer',landmarkPoint('wayfarer','wayfarer-port',{across:2680,up:110,along:940}),1,'elite')]},
+        ...runawayEvents(aboard,'marsh-named',.5,'wayfarer','open channel','Black Omega Three. I have Byron’s crystal, and you’re on it. You were Daniel Marsh. Your mother asked for you every year. They never told you.',{also:[marshHears]}),
         timed('four',1,'wayfarer','Black Omega Lead','Four of us, one of you, and nobody has to be hurt. Cut your engines, Captain.',{when:is('ch5.byron','terms')})],
+      // Whoever flies straight at the Anchorage, past her guns, has got there too.
+      objective:{type:'any',objectives:[{type:'travel',systemId:'wayfarer',position:roundCarrier,radius:900,sameShip:true,place:'Round the Corps carrier'},
+        {type:'travel',systemId:'wayfarer',position:cutterApproach,radius:500,sameShip:true,place:'Straight to Cutter Anchorage'}]},
+      timeout:55,onSuccess:'cutterRun',onFailure:'caught',
+      failureBranches:[{cause:'objective',next:'shotDown'}]
+    },
+    cutterRun:{
+      title:'Turn for the Anchorage',instruction:'Get within 500 m of Cutter Anchorage.',
+      text:'Get within 500 m of Cutter Anchorage. The Corps can’t follow you in there.',
+      alert:'Get within 500 m of Cutter Anchorage before the Corps cuts you off. If you are shot down, it takes your passenger.',
+      events:[{id:'marsh-home',after:2.5,trigger:{kind:'elapsed'},when:marshHears,hail:{speaker:'Black Omega Three',text:'… Lead, this is Three. I have an engine warning. I’m going home.',systemId:'wayfarer',urgent:true},
+          effects:[{type:'ceaseFire',groups:['marsh']},{type:'release',groups:['marsh'],depart:true}]}],
       objective:{type:'travel',systemId:'wayfarer',position:cutterApproach,radius:500,sameShip:true},
       timeout:55,onSuccess:'drop',onFailure:'caught',
       failureBranches:[{cause:'objective',next:'shotDown'}]
@@ -290,7 +322,7 @@ export const tragedy={
         present('bester-hold','new_harbor','Bester, by Corps relay','How could I forget, Captain? I’ve seldom been so thoroughly beaten by a head cold. Sixty days, then. I’ll have someone waiting on the sixty-first.'),
         present('cutter-ward','wayfarer','Cutter Anchorage traffic','Inbound, we have the order. The ward’s ready. It’s got a back door, if anybody asks, and nobody here will.')],
       objective:{type:'dock',systemId:'wayfarer',portId:'wayfarer-port'},
-      onSuccess:'ward'
+      ...landed('ward')
     },
     stopped:{
       title:'Out of time',
@@ -313,21 +345,23 @@ export const tragedy={
       instruction:'Dock at Cutter Anchorage.',
       text:'You’re clear. Dock at Cutter Anchorage.',
       enter:breakOffPursuit,
-      hails:[present('breakoff','wayfarer','Cutter Anchorage traffic','Black Omega, break off. This ship is on my approach. Inbound, you’re clear to dock.')],
-      events:runawayEvents(aboard,'lamp',3,'wayfarer','aboard','I can see the lamp. It’s really there.'),
+      hails:[present('breakoff','wayfarer','Cutter Anchorage traffic','Black Omega, break off. This ship is on my approach. Inbound, you’re clear to dock.',{when:{not:marshHears}})],
+      events:[timed('marsh-home',.5,'wayfarer','Black Omega Three','… Lead, this is Three. I have an engine warning. I’m going home.',{when:{all:[marshHears,{not:{hailed:'marsh-home'}}]}}),
+        timed('breakoff-after',5,'wayfarer','Cutter Anchorage traffic','Black Omega, break off. This ship is on my approach. Inbound, you’re clear to dock.',{when:marshHears}),
+        ...runawayEvents(aboard,'lamp',3,'wayfarer','aboard','I can see the lamp. It’s really there.')],
       objective:{type:'dock',systemId:'wayfarer',portId:'wayfarer-port'},
-      onSuccess:'ashore'
+      ...landed('ashore')
     },
     ashore:{
-      title:'A green lamp',at:at('wayfarer','wayfarer-port'),
+      title:'A green lamp',at:at('wayfarer','wayfarer-port'),speaker:{name:'Kessa Dorn',role:'Rescue dispatch',channel:'local'},
       text:'There is a green lamp over a door at the end of the dock. Kessa Dorn, who runs rescue dispatch here, has it open before you knock. She looks at the burned sleeve, says nothing about it, and puts a kettle on.',
       voices:[{speaker:'Sera',text:'Someone had a song going, when we were in the queue. It went down the whole corridor without anybody making a sound. I thought somebody outside should know that.',when:seraSeen},
         {speaker:'Jory Tamm',text:'They had a song going, in the queue. All in their heads. I’d never been let in on one before. I thought somebody outside should know.',when:jorySeen}],
       objective:{type:'choice'},
-      choices:[continueTo('ashore','success','See them to the door','The runaway is ashore at Tau Ceti.',{epilogue:brownNews+' The ones he freed are scattered through forty ports, one door each. The runaway is behind a door at Tau Ceti, under a name they picked themselves.'})]
+      choices:[continueTo('ashore','success','See your passenger to the door','The runaway is ashore at Tau Ceti.',{epilogue:brownNews+' The ones he freed are scattered through forty ports, one door each. Your passenger is safe at Tau Ceti, living under a new name.'})]
     },
     ward:{
-      title:'The first of sixty',at:at('wayfarer','wayfarer-port'),
+      title:'The first of sixty',at:at('wayfarer','wayfarer-port'),speaker:{name:'Kessa Dorn',role:'Rescue dispatch',channel:'local'},
       text:'The isolation ward is one room at the end of the dock, with a green lamp over the door. Kessa Dorn, who runs rescue dispatch here, signs for your passenger. She shows them the bed, the kettle and the other door, the one that isn’t on the plan.',
       voices:[{speaker:'Sera',text:'Someone had a song going, when we were in the queue. It went down the whole corridor without anybody making a sound. I thought somebody outside should know that.',when:seraSeen},
         {speaker:'Jory Tamm',text:'They had a song going, in the queue. All in their heads. I’d never been let in on one before. I thought somebody outside should know.',when:jorySeen}],

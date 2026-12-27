@@ -15,11 +15,19 @@ import {flies as flying} from './convoy-flight-support.mjs';
 
 const BESIDE=400,LIMIT=300;// metres from the ward (a row's `beside` instead, a row's `tow` once the attackers are beaten: near enough to pull); seconds
 export const escortKey=row=>row.id+'/'+row.node;
+// Another fight for every seed: each hostile group begins up to `metres` from its own place along each axis (a row's `scatter`). Seed 1 is as written.
+// For a battle whose first moves hold no chance of their own: without it every seed flies the same fight.
+function scatter(def,seed,metres){
+  let dice=seed*7919;const roll=()=>((dice=dice*48271%2147483647)/2147483647-.5)*2;
+  for(const node of Object.values(def.nodes))for(const item of node.enter??[])if(item.type==='spawn'&&item.hostile&&Array.isArray(item.position))item.position=item.position.map(value=>value+roll()*metres);
+}
 const flies=ship=>flying(ship)&&!ship.missionDeparted&&!ship.despawned;
 
-// The real mission, started at `start`, with the pilot held beside the ward. `beaten`: the attackers fall as soon as they appear.
+// The real mission, started at `start` (with the start effects of a row's `after` node as well), with the pilot held beside the ward. `beaten`: the attackers fall as soon as they appear.
 export function escort(row,{seed=1,beaten=false,change,watch}={}){
   const real=missionDefinitions.find(def=>def.id===row.id),def={...structuredClone(real),requirements:{},start:row.start??row.node};bareMission(def);change?.(def);
+  if(row.after)def.nodes[def.start].enter=[...def.nodes[row.after].enter,...def.nodes[def.start].enter??[]];
+  if(row.scatter&&seed>1)scatter(def,seed,row.scatter);
   const region=newRegion(),home=region.get(def.contact.systemId),run=()=>region.missionGraph.runs.at(-1);
   seedSimRandom(region,seed*7919+29);region.measureFocus=true;
   addFittedPilot(home,'ace','Ace',chapterShips[real.chapter??2][0]);const pilot=home.pilots.get('ace');pilot.legalId='seat:ace';pilot.account.credits=1000;

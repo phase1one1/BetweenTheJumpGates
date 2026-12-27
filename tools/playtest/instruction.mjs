@@ -3,7 +3,7 @@ const VERBS=new Set(`aim answer approach ask attack avoid board bring buy call c
   defend destroy disable dive dock draw drop engage enter escape escort evade fetch find fire fly follow form get give go guard guide head help hide hold hunt
   intercept join jump keep kill knock land launch lead leave let lift listen look lose make mark match meet move open pass pick plant protect pull pursue push
   put reach read recover rejoin rendezvous repair report request rescue return ride run save scan search see sell send shadow shake shoot show signal sink slip slow
-  speak stand stay steer stop strike sweep take talk tell tow track trade trail turn unload wait warn watch withdraw`.split(/\s+/));
+  speak stand stay steer stop strike sweep take talk tell tow track trade trail turn undock unload wait warn watch withdraw`.split(/\s+/));
 // Words that name nothing: “Move away”, “Let them see you”, “Hold on here”.
 const EMPTY=new Set(`a an the this that these those it its him her them they he she you your we us our me my i and or but if then than when where while until so
   to at in on of for from with by into onto out up down off over under past through away back near close clear here there now soon again still just only not no can will

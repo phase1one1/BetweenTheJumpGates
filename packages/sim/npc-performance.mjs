@@ -84,6 +84,13 @@ export function slewFacing(craft,gx,gy,gz,dt,limits=npcLimits(craft)){
   craft.pitch+=clamp(goalPitch-craft.pitch,-pitchStep,pitchStep);
 }
 
+/** A standing ship keeps its bow on the nearest of these pilots, within `range` metres (the spawn field `watches`). */
+export function watchNearest(craft,pilots,dt,range=2500){
+  let best=null,near=range;
+  for(const pilot of pilots){const away=Math.hypot(pilot.x-craft.x,pilot.y-craft.y,pilot.z-craft.z);if(away>1&&away<=near){near=away;best=pilot;}}
+  if(best)slewFacing(craft,best.x-craft.x,best.y-craft.y,best.z-craft.z,dt);
+}
+
 /** Scripted movement toward a point at a requested speed, still bounded by the ship (speed limit, acceleration; `accel` lowers it). Returns the distance to the point before the move. */
 export function flyToward(craft,destination,requestedSpeed,dt,{face=true,avoidPlanet=false,world,collisionTarget,formationAnchor,accel=Infinity}={}){
   const own=npcLimits(craft),limits=accel<own.accel?{...own,accel}:own,dx=destination[0]-craft.x,dy=destination[1]-craft.y,dz=destination[2]-craft.z,distance=Math.hypot(dx,dy,dz);

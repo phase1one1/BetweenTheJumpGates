@@ -1,5 +1,5 @@
 import config from '../../content/systems/commodities.json' with {type:'json'};
-import {accessStationAtPort,zoneCommodityQuotes} from './consequences.mjs';
+import {accessStationAtPort,worldGraph,zoneCommodityQuotes} from './consequences.mjs';
 import {commercialRates} from './commercial-rates.mjs';
 
 const sealId = 'pressure-seals';
@@ -58,9 +58,32 @@ export function commodityRows(portId, stock = {}, missionPrices = {}, zoneQuotes
   });
 }
 
+// Goods a mission has taken off a shelf: a supply objective with `soldOut`, for as long as its run is active. [[portId, commodityId]]
+const soldOutOf=new WeakMap();
+function soldOutGoods(definition){
+  if(!soldOutOf.has(definition))soldOutOf.set(definition,Object.values(definition.nodes??{}).map(node=>node.objective)
+    .filter(item=>item?.type==='supply'&&item.soldOut).map(item=>[item.portId,item.commodityId]));
+  return soldOutOf.get(definition);
+}
+// The shelf is cleared once, when the order opens. After that only recovery stops: what a pilot sells there can be bought back.
+function clearShelves(world){
+  const held=new Map((worldGraph(world)?.runs??[]).filter(run=>run?.stage==='active'&&run.definitionSnapshot)
+    .flatMap(run=>soldOutGoods(run.definitionSnapshot)).filter(([portId])=>world.sites?.some(site=>site.id===portId)&&normalStocks.has(portId))
+    .map(([portId,id])=>[portId+'/'+id,[portId,id]]));
+  if(!held.size&&!world.clearedShelves)return held;
+  const cleared=world.clearedShelves??=new Set();
+  for(const key of cleared)if(!held.has(key))cleared.delete(key);
+  for(const [key,[portId,id]] of held)if(!cleared.has(key)){
+    cleared.add(key);((world.marketStock??={})[portId]??={})[id]=0;
+    delete world.marketRecovery?.[portId]?.[id];
+  }
+  return held;
+}
+
 // One full baseline every ten simulation minutes. Keep only fractional
 // progress toward the normal quantity, never a bank of future deliveries.
 export function tickMarketRecovery(world,dt){
+  const held=clearShelves(world);
   if(!world.marketStock || world.tradeRestricted || world.dockingClosed || !(dt>0 && Number.isFinite(dt)))return;
   for(const [portId,stock] of Object.entries(world.marketStock)){
     const normal=normalStocks.get(portId);
@@ -68,7 +91,7 @@ export function tickMarketRecovery(world,dt){
     const progress=((world.marketRecovery??={})[portId]??={});
     for(const [id,count] of Object.entries(stock)){
       const target=normal.get(id);
-      if(!target || !Number.isSafeInteger(count))continue;
+      if(!target || !Number.isSafeInteger(count) || held.has(portId+'/'+id))continue;
       if(count===target){delete progress[id];continue;}
       const sign=Math.sign(target-count);
       const units=Math.max(0,(progress[id]??0)*sign)+target*Math.min(dt,600)/600;

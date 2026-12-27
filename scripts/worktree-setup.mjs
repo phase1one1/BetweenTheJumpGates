@@ -12,12 +12,12 @@
 // Build output (apps/client/dist, .play-build-*) is created inside the worktree, never the main checkout.
 // Do not run pnpm install in a worktree: it would write through the link into the main checkout.
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, rmdirSync, symlinkSync } from 'node:fs';
+import { copyFileSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, rmdirSync, symlinkSync, unlinkSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // Before removing a worktree run: node scripts/worktree-setup.mjs --unlink <worktree-path>
-// It removes only the two links (never their contents), so `git worktree remove` cannot delete the shared files.
+// It removes only links (never their contents): the two of its own, and those that copies of the game under .tmp have, so `git worktree remove` cannot delete the shared files.
 // The main checkout is the parent of the shared git directory, so this works when run from a worktree's own copy too.
 const scriptRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const main = dirname(resolve(scriptRoot, execFileSync('git', ['rev-parse', '--git-common-dir'], { cwd: scriptRoot, encoding: 'utf8' }).trim()));
@@ -29,6 +29,16 @@ if (unlink) {
   for (const link of [join(target, 'node_modules'), ...(existsSync(join(target, '.toolchain')) ? readdirSync(join(target, '.toolchain')) : []).map((n) => join(target, '.toolchain', n))]) {
     try { if (lstatSync(link).isSymbolicLink()) { rmdirSync(link); console.log(`unlinked: ${link}`); } } catch { /* absent */ }
   }
+  // Mission films build from a frozen copy in .tmp that links to the same shared folders (2026-12-26: a removal followed one and emptied the shared Node).
+  const walk = (folder) => {
+    let rows; try { rows = readdirSync(folder, { withFileTypes: true }); } catch { return; }
+    for (const row of rows) {
+      const path = join(folder, row.name);
+      if (row.isSymbolicLink()) { try { rmdirSync(path); } catch { unlinkSync(path); } console.log(`unlinked: ${path}`); }
+      else if (row.isDirectory()) walk(path);
+    }
+  };
+  walk(join(target, '.tmp'));
   process.exit(0);
 }
 if (!existsSync(join(target, '.git'))) { console.error(`${target} is not a git worktree (no .git).`); process.exit(2); }

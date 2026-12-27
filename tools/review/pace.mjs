@@ -33,7 +33,7 @@ export function pilotsOwn(run,rows){
     if(row.owner&&row.seconds<row.owner*.9)lines.push({at:row.from,text:`“${row.title}” went by in ${row.seconds} s; the owner took ${row.owner} s. The reader saw less waiting here than he had.`});
   }
   for(const row of run.hands??[])if(['watches','waits'].includes(row.what)&&row.seconds>=8)lines.push({at:row.at,text:`For ${Math.round(row.seconds)} s it gave no orders. Whether the mission asked for any is for you to say.`});
-  for(const row of run.log??[])if(/again|back|lost|detour|round|missed|wander|cannot|gives up|slow|breaks off|collision/i.test(row.what))lines.push({at:row.at,text:'The pilot '+row.what+'.'});
+  for(const row of run.log??[])if(/again|back|lost|detour|round|missed|wander|cannot|gives up|slow|breaks off|collision|turns to look/i.test(row.what))lines.push({at:row.at,text:'The pilot '+row.what+'.'});
   return lines.sort((a,b)=>a.at-b.at).slice(0,120).map(row=>`- ${clock(row.at)}  ${row.text}`);
 }
 /** The pace for the next flight, after one that kept `pace` and was still too quick in some steps. He flies slowly for the rest of the time. */

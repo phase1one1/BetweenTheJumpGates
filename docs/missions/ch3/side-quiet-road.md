@@ -17,10 +17,10 @@ You told a lie at one table to empty a sky at another, and now you fly out under
 | Node | Player does | Sees and hears | Feeling | Threat, owner | Can fail by | Duration |
 |---|---|---|---|---|---|---|
 | `racks` | Accept | nine people in the dark with their shoes off | who else would | none | — | 30-60 s |
-| `under` | Keep station beneath the supply boat for eight kilometres | Isa hears the Corps pilot; he watches the boat and not you | held breath | one Corps ship; seen in the open for 8 s, it fights | the ship lost | 105 s |
+| `under` | Keep station beneath the supply boat for eight kilometres | Isa hears the Corps pilot; he watches the boat and not you | held breath | one Corps ship; seen in the open for 5 s, it fights | the ship lost | 105 s |
 | `pair` | After a wrong answer only: beat two Corps ships | they were waiting at the meeting place | my mistake | two Corps ships, the player's to stop | the ship lost | 10-120 s |
 | `watched` | If seen: beat the Corps ship | Isa: he is frightened of going home without us | caught | one Corps ship, the player's to stop | the ship lost | 10-90 s |
-| `door` | Go alongside | a Minbari ship opens a way through where there is no gate | relief | none | — | 10-40 s |
+| `door` | Go alongside: the marker is 180 m short of her on the way in, so that she lies ahead | a Minbari ship opens a way through where there is no gate | relief | none | — | 10-40 s |
 | `aboard` | Let them go | they cross by twos; Isa holds out her bare hand | parting | none | — | 30-60 s |
 | `back`, `told` | Fly back and dock at Procyon | Colm asks one question | done | none | — | 40-90 s |
 | `taken` | Get up | Colm, and an empty rack | weight | none | — | 30 s |
@@ -39,7 +39,7 @@ Fighting the Corps ships raises Psi Corps attention by 8 for each ship.
 
 ## Known limits
 - The Corps ship never leaves its post before it has seen you, so a wide detour round it also works. It costs the time the boat needs.
-- Its scan reaches 1,250 m, so that a straight dash past it is seen. The supply boat passes about 350 m from it.
+- Its scan reaches 1,500 m and takes 5 s, so that a straight dash past it is seen, even in a White Star at 563 m/s. The supply boat passes about 350 m from it.
 
 ## Experience
 

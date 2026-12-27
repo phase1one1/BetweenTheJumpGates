@@ -5,23 +5,23 @@
 | Mission | `convoy-clinic-stock`, independent arc, source version 14 |
 | Setting | From 2258, relief traffic between Mokafa and Narn. The cost of shipping medicine rises as the war spreads. |
 | Contact | Renske Vahl, convoy master at Mokafa Station |
-| Direction | Vahl places the order. Before 2260, if Narn has yet to surrender, Ambassador G’Kar sends a message by relay when the pilot reaches Narn. The quartermaster counts the supplies in. |
+| Direction | Vahl places the order. Before 2260, if Narn has yet to surrender, Ambassador G’Kar sends a message by relay when the pilot leaves Narn after the delivery. The quartermaster counts the supplies in. |
 
 ## Player fantasy
 
-The clinic needs bandages now. Buy 4 units of Medical supplies and keep as much of the 260-credit fee as you can. Four cost about 180 credits at Mokafa’s Trading post. Narn’s Trading post sells them too, and a purchase there counts, but four cost more there than the fee. The order takes four hold units on one ship. A new pilot’s ship has room for it.
+The clinic needs bandages now. Buy 4 units of Medical supplies and keep as much of the 340-credit fee as you can. Four cost about 180 credits at Mokafa’s Trading post. Narn’s Trading post sells them too, and a purchase there counts, but they cost a lot more there. The order takes four hold units on one ship. A new pilot’s ship has room for it.
 
 ## Beat sheet
 
 | Node | What the pilot does and hears | Threat, failure and timing |
 |---|---|---|
-| `load` | Buy 4 Medical supplies, then dock at Narn Relief Anchorage with all of them in one hold. The Operations card counts how many are aboard. Listen for G’Kar’s relay on approach. | The 30-minute clock starts on acceptance and includes shopping and time docked. The player manages cost and delay. No mission attackers spawn. A partial hold leaves the order open. |
-| `receipt` | The supplies leave the hold on docking. Return to Vahl at Mokafa Station and hand her the receipt. She pays the 260 credits there. | Delivery stops the clock. Acknowledge at the pilot’s pace. |
-| `late` | Return to Vahl and report the delay. Clinics that can afford the war rate have bought elsewhere. The text says that the supplies are the pilot’s to sell. | At 1,800 seconds the order expires. The pilot keeps any undelivered supplies. |
+| `load` | Buy 4 Medical supplies, then dock at Narn Relief Anchorage with all of them in one hold. The Operations card counts how many are aboard. | The 30-minute clock starts on acceptance and includes shopping and time docked. The player manages cost and delay. No mission attackers spawn. A partial hold leaves the order open. |
+| `receipt` | The supplies leave the hold on docking. Return to Vahl at Mokafa Station and hand her the receipt. She pays the 340 credits there. | Delivery stops the clock. Acknowledge at the pilot’s pace. |
+| `late` | Return to Vahl and report the delay. Clinics that can afford the raider rate have bought elsewhere. The text says that the supplies are the pilot’s to sell. | At 1,800 seconds the order expires. The pilot keeps any undelivered supplies. |
 
 ## Forks and rewards
 
-There is no patron fork. A timely delivery pays 260 credits and earns four trust with Vahl. Reporting a late order pays nothing and costs one trust. Either resolution allows `convoy-zagros` from 2259.
+There is no patron fork. A timely delivery pays 340 credits and earns four trust with Vahl. Reporting a late order pays nothing and costs one trust. Either resolution allows `convoy-zagros` from 2259.
 
 ## Experience
 

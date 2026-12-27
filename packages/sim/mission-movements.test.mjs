@@ -16,7 +16,9 @@ test('the row blows up around the pilot, the crews are beaten off, and she is st
   s.launch();
   const row=s.until(()=>s.run().node!=='yard',90,()=>s.fly());
   assert.equal(s.run().node,'aboard');assert.ok(standing(s)<=6,'half the row has gone: '+standing(s));
-  const fight=s.until(()=>s.run().node!=='aboard',150,()=>s.fly());assert.equal(s.run().node,'hunt');
+  const lines=new Set(),fight=s.until(()=>s.run().node!=='aboard',150,()=>{s.fly();if(s.run().node==='aboard')for(const row of s.view()?.objectives??[])lines.add(row.line);});assert.equal(s.run().node,'hunt');
+  assert.ok(lines.has('Franklin and Lyta are aboard · 26 s')&&lines.has('Franklin and Lyta are aboard · 9 s'),'the wait counts down and says what it is for: '+[...lines]);
+  assert.ok(lines.has('Disable or destroy the Drazi demolition cutter ×2')&&lines.has('Disable or destroy the Drazi demolition cutter'),'one is left: '+[...lines]);
   assert.equal(s.group('cutters').length,2);for(const id of ['wall','felt','cut','out'])assert.ok(s.heard.has(id),'heard '+id);
   assert.equal(standing(s),0,'the whole row is gone');
   const [writ]=s.group('writ');assert.ok(!writ.unlit,'her lights come on');
@@ -32,6 +34,10 @@ test('a pilot who never moves loses her to the row, one who never fires loses he
   const quiet=atTheYard();quiet.launch();quiet.until(()=>quiet.run().node!=='yard',90,()=>quiet.fly());assert.equal(quiet.run().node,'aboard');
   const fixed=quiet.until(()=>quiet.run().node!=='aboard',150,()=>quiet.fly(quiet.pilot,{fight:false}));
   console.log('no shot fired: she goes up after',fixed?.toFixed(0),'s');assert.equal(quiet.run().node,'broken');assert.ok(quiet.heard.has('charges-fixed'));
+  // The ending says what they have in their hands.
+  const told=s=>{s.choose('report');s.step();return s.run().epilogue;};
+  assert.match(told(still),/before anyone could look inside it/);
+  assert.equal(/piece in Franklin’s coat died with the ship/.test(told(quiet)),quiet.heard.has('cut'));
 });
 
 test('with the rivet from the gossip case the doctor holds the charges back and only one crew comes',()=>{

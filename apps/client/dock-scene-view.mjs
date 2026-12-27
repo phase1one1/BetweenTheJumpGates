@@ -1,11 +1,11 @@
 // The docked story scene, as data (owner 2026-12-19): one template for every docked scene, so every choice here follows from general
 // fields of the mission row, never from a particular mission, scene or port. dock-scene.js draws it.
-import {formatVoices} from '../../packages/sim/node-voices.mjs';
+import {formatVoices,heardFromAfar,quoteLabels} from '../../packages/sim/node-voices.mjs';
 import {choiceButtonText,sceneSpeaker} from '../../packages/sim/departure-catch.mjs';
 import {portById} from '../../packages/sim/port-services.mjs';
 import {systemNames} from '../../packages/sim/galaxy-sortie.mjs';
 import {portraitSlug} from './venue-slots.mjs';
-import {quoteLabels,scenePerson} from './mission-scene-portrait.mjs';
+import {scenePerson} from './mission-scene-portrait.mjs';
 import {sceneCardAnswers} from './mission-flight-scenes.mjs';
 import {sceneWaitingText} from './mission-guidance.mjs';
 
@@ -13,14 +13,13 @@ import {sceneWaitingText} from './mission-guidance.mjs';
 export const speakerOf=row=>row.scene?.debrief?sceneSpeaker(row):row.speaker;
 const bare=name=>String(name??'').split(/,|\s+·\s+/u,1)[0].trim();
 const labelsOf=row=>[...quoteLabels(row.text),...formatVoices(row.voices).map(voice=>voice.name)];
-const afar=/message|record(?:ed|ing)|relay|channel|chip|debrief/i;
 
 // Is the person shown only heard from elsewhere? True for a hail, a speaker on the message channel, or a person whose every label says so.
 function isRemote(row,person){
   if(row.scene?.kind==='comms'||speakerOf(row)?.channel==='message')return true;
   const names=portraitSlug(person.name).split('-').filter(part=>part.length>3);
   const own=labelsOf(row).filter(label=>{const parts=portraitSlug(label).split('-');return names.some(name=>parts.includes(name));});
-  return own.length>0&&own.every(label=>afar.test(label));
+  return own.length>0&&own.every(heardFromAfar);
 }
 // What stands on the left: the scene's own picture, the opening's briefing illustration, the person, the person in a comms frame, or the port itself.
 export function sceneArt(row,{year,portraits,plate,picture,failed}={}){

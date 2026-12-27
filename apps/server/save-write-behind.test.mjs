@@ -80,28 +80,30 @@ test('a transactional write waits for its own payload, even behind a slow write-
   } finally { channel.close(); await worker.terminate(); }
 });
 
+// The answers come from a worker thread: on a loaded PC they take longer than any fixed pause.
+const until=async done=>{for(let waited=0;!done()&&waited<5000;waited+=20)await sleep(20);},fails=channel=>{try{channel.assertHealthy();return false;}catch{return true;}};
 test('write-behind failures go through the failure gate: retry wanted, fatal on the third, fatal at once when unknown',async()=>{
   let time=0;
   const gate=createFailureGate({now:()=>time});
   const {channel,worker,send}=fakeStore({gate});
   try {
     channel.writeBehind(send(1,{fail:2}),1);
-    await sleep(120);
+    await until(()=>channel.needsRetry());
     assert.equal(channel.needsRetry(),true,'a failed write-behind payload asks the host to send the state again');
     assert.throws(()=>channel.writeBehind(send(2),2),error=>error.storageRetry===true,'backing off');
     time+=2000;
     channel.writeBehind(send(2,{fail:2}),2);
     assert.equal(channel.needsRetry(),false,'sending again clears the request');
-    await sleep(120);
+    await until(()=>channel.needsRetry());
     time+=5000;
     channel.writeBehind(send(3,{fail:2}),3);
-    await sleep(120);
+    await until(()=>fails(channel));
     assert.throws(()=>channel.assertHealthy(),error=>error.storageFatal===true,'third failure in a row is fatal');
   } finally { channel.close(); await worker.terminate(); }
   const second=fakeStore();
   try {
     second.channel.writeBehind(second.send(1,{fail:3}),1);
-    await sleep(120);
+    await until(()=>fails(second.channel));
     assert.throws(()=>second.channel.assertHealthy(),error=>error.storageFatal===true,'an unknown outcome is fatal at once');
   } finally { second.channel.close(); await second.worker.terminate(); }
 });

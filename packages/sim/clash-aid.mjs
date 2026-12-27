@@ -14,6 +14,7 @@ import {livePassengerPod} from './passenger-pods.mjs';
 import {radioLines} from './radio-lines.mjs';
 import {createSeededRandom} from './sim-random.mjs';
 import {shipThreat} from './ship-threat.mjs';
+import {bulletinsHeld,callsHeld} from './story-quiet.mjs';
 import {factionNames,fleetFits} from './fleet-roster.mjs';
 
 const publicSide=id=>id==='rangers'?'ranger':id;
@@ -199,7 +200,8 @@ export function battleCueFor(world,pilot){
   return {id:routeRadioKey(world,clash),x,y,z,members:ships.map(s=>s.id),...(tracked&&{tracked}),detail};
 }
 
-export function hailClash(world,clash,flying,names,after=null){
+// `over`: the two sides no longer fight here at all (a war has ended, or one of them has left for good), so nobody "broke contact".
+export function hailClash(world,clash,flying,names,after=null,over=false){
   const [a,b]=clash.sides.map(f=>names[f]);
   const scene=routeScene(clash.row);
   const major=routeClashScale(world,clash)?.size==='major';
@@ -207,8 +209,11 @@ export function hailClash(world,clash,flying,names,after=null){
   const fleets=opening??a+' and '+b+' battle fleets';
   const route=cueClash(world,clash),reported=announcedRoute(world,clash);
   for(const pilot of flying){
+    // Held, not marked as heard: an opener comes later if the fighting is still on. An ending waits only for a fight.
+    if(after?callsHeld(world,pilot):bulletinsHeld(world,pilot,clash))continue;
     if(after){
-      broadcast(world,clash,pilot,'closed',scene?.unidentified?'Traffic control has closed the report of unidentified ships.':a+' and '+b+' forces have broken contact. '+after);
+      broadcast(world,clash,pilot,'closed',scene?.unidentified?'Traffic control has closed the report of unidentified ships.':
+        over?'Traffic control has closed the report of fighting between '+a+' and '+b+' forces.':a+' and '+b+' forces have broken contact. '+after);
       continue;
     }
     const heard=clash.heard??=[],key=pilotKey(pilot);
@@ -277,7 +282,7 @@ export function closeRouteRadio(world,clash,flying,waves){
   const support=supportCalls.get(world);
   for(const pilot of flying){
     const helped=support?.radio===key&&support.pilots.has(pilotKey(pilot));
-    if(!routeRadioFree(pilot,key,now,true))continue;
+    if(!routeRadioFree(pilot,key,now,true)||!helped&&callsHeld(world,pilot))continue;
     if(!helped&&!currentBattleClaim(pilot,world,clash)&&(!clash.heard?.includes(pilotKey(pilot))||
       Math.hypot(clash.center.x-pilot.x,clash.center.y-pilot.y,clash.center.z-pilot.z)>4000))continue;
     broadcast(world,clash,pilot,'closed',text+battleRecoveryNotice(world,pilot,key)+(helped?' Standing unchanged.':''));

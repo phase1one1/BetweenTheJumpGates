@@ -20,7 +20,9 @@ const continueTo=(id,next,label,consequence,extra={})=>({id,label,consequence,ne
 const is=(key,value)=>({flag:key,equals:value});
 const present=(id,systemId,speaker,text)=>({id,speaker,text,systemId,trigger:{kind:'presence'}});
 // Counted from lifting off, so a captain who lingers on the pad misses nothing.
-const timed=(id,after,speaker,text)=>({id,after,trigger:{kind:'elapsed',since:'flight'},effects:[],hail:{speaker,text,systemId:prime}});
+const timed=(id,after,speaker,text,extra={})=>({id,after,trigger:{kind:'elapsed',since:'flight'},effects:[],hail:{speaker,text,systemId:prime},...extra});
+// A line meant for the pilot wherever he has got to: a jump does not lose it.
+const follows=(...args)=>{const event=timed(...args);return {...event,hail:{...event.hail,anywhere:true}};};
 
 const guard='Lieutenant Drusil, Palace Guard',natoth='Na’Toth, passenger couch',nakesh='Captain Na’Kesh, Narn transport Kha’Mak';
 // The yards lie beside the palace, on the side away from the gate. The column runs in past the landing court toward the gate, and turns away short of it.
@@ -43,7 +45,7 @@ const cutterRun={cargo:'lady',mustAvoidDetection:true,detectorGroup:'cutters',de
 const under={group:'column',within:120,below:true},TURN=25;
 
 export const veilMissions=[{
-  id:'ch5-veil',version:11,kind:'campaign',chapter:5,side:'none',// a secret: no navy sees whose errand it is
+  id:'ch5-veil',version:13,kind:'campaign',chapter:5,side:'none',// a secret: no navy sees whose errand it is
   canon:{event:'G’Kar finds his aide Na’Toth in a cell beneath the imperial palace, two years forgotten; Londo dresses her as a Centauri lady, plays the drunk and walks her to the cruiser for Babylon 5, and a Narn transport meets her on the way',episode:'A Tragedy of Telepaths',year:2262},
   title:'5.2 · The Lady in the Veil',
   contact:{name:'Vir Cotto',role:'Speaks for the Centauri Republic',systemId:'epsilon',portId:'station'},
@@ -88,7 +90,7 @@ export const veilMissions=[{
     stair:{
       title:'Before the chorus',at:at(prime,'centauri_prime-surface'),
       departLine:'Behind you Londo throws out both arms and starts the second verse. Every guard on the stair is watching him, and nobody is watching your ramp.',
-      text:'Londo: “Because if anyone asks, you will say you never heard it. Two years, Captain. Our late emperor, Cartagia, had her chained up because she did not amuse him. Then he died, and nobody may cancel an emperor’s order, so they went on feeding her and forgot who she was. Cruelty, at least, keeps a list.” A guard comes down one step. Londo sings a verse at him until he goes back up.\n\nG’Kar speaks to the lamps. “Her name is Na’Toth. She was my aide when I had an embassy, and I believed that she died when they bombed our world. Tonight I followed a plate of food, to learn who else in this palace was being fed so badly. If I look at her now, every man on that stair will know. So I am admiring the architecture.”\n\nLondo: “The cruiser for Babylon 5 leaves tonight. G’Kar and I will be on it, and the whole court will swear that she went aboard with me. But the Guard counts heads on a cruiser, so she goes with you. When they miss her, the first ship they will ask about is yours, so do not carry her far. G’Kar’s people have a transport waiting at Delta Pavonis, one jump from here. Everything that lifts tonight is scanned, and I could not stop that without someone asking why. My thanks will be at Babylon 5, in credits, if nobody comes asking for her. Go. Before I reach the chorus.”',
+      text:'Londo: “Because if anyone asks, you will say you never heard it. Two years, Captain. Our late emperor, Cartagia, had her chained up because she did not amuse him. Then he died, and nobody may cancel an emperor’s order, so they went on feeding her and forgot who she was. Cruelty, at least, keeps a list.” A guard comes down one step. Londo sings a verse at him until he goes back up.\n\nG’Kar speaks to the lamps. “Her name is Na’Toth. She was my aide when I had an embassy, and I believed that she died when they bombed our world. Tonight I followed a plate of food, to learn who else in this palace was being fed so badly. If I look at her now, every man on that stair will know. So I am admiring the architecture.”\n\nLondo: “G’Kar and I sail for Babylon 5 tonight, and the whole court will swear that she sailed with me. But the Guard counts heads on a cruiser, so she goes with you. G’Kar’s people have a transport waiting at Delta Pavonis, one jump from here. Everything that lifts tonight is scanned. Do not be scanned, Captain. My thanks will be at Babylon 5, in credits, if nobody comes asking for her. Go. Before I reach the chorus.”',
       objective:{type:'choice'},
       choices:[continueTo('aboard','column','Take the lady aboard','Lift off, and don’t let the Palace Guard finish a scan.',{effects:[cargo('lady','A lady in a veil (passenger)',{contraband:true})]})]
     },
@@ -112,28 +114,31 @@ export const veilMissions=[{
       text:'The cutters have lost you. Stay beneath the battleship and match her speed: 100 m/s, and less when she slows. They will search along her hull with their lights, twice. Anything outside her shadow, they will see.',
       alert:'Stay beneath her while the search lights pass. In their light a scan takes 4 seconds.',
       hails:[present('hidden',prime,natoth,'He has lost us. Stay exactly here. When she slows, you slow.'),
-        {id:'insist',speaker:guard,text:'Vessel from the palace court, I have a passenger on my scope and none on my list. What is the lady’s name, please? I have to put something in the box.',systemId:prime,trigger:{kind:'scanning',group:'cutters',share:.4}}],
+        // Once he has asked the battleship instead (`hailing`), he does not ask the pilot too. While he talks to the pilot, nobody talks over him: the panel says her speed.
+        {id:'insist',when:{not:{eventFired:'hailing'}},speaker:guard,text:'Vessel from the palace court, I have a passenger on my scope and none on my list. What is the lady’s name, please? I have to put something in the box.',systemId:prime,trigger:{kind:'scanning',group:'cutters',share:.4}}],
       events:[timed('lights',3.5,guard,'Cutter Two, lights on. Search along her hull. Not too near. The order says to keep away from that column. It doesn’t say why.'),
-        {id:'slows',after:8.5,trigger:{kind:'elapsed',since:'flight'},effects:sail(SPEED*.4),hail:{speaker:natoth,text:'She is slowing. So must you.',systemId:prime}},
-        timed('hailing',11.5,guard,'Battleship on the gate lane, this is the Palace Guard. Is there a small vessel near your hull? … Sir? Anyone?'),
+        {id:'sails-slow',after:8.5,trigger:{kind:'elapsed',since:'flight'},effects:sail(SPEED*.4)},
+        timed('slows',8.5,natoth,'She is slowing. So must you.',{when:{not:{hailed:'insist'}}}),
+        timed('hailing',11.5,guard,'Battleship on the gate lane, this is the Palace Guard. Is there a small vessel near your hull? … Sir? Anyone?',{when:{not:{hailed:'insist'}}}),
         {id:'speeds',after:18,trigger:{kind:'elapsed',since:'flight'},effects:sail(SPEED)},
-        timed('silence',18.5,natoth,'They do not answer him. They do not speak to each other either, and your receiver has been open all this time.'),
+        timed('silence',18.5,natoth,'They do not answer him. They do not speak to each other either, and your receiver has been open all this time.',{when:{not:{hailed:'insist'}}}),
         {id:'turn',after:TURN,trigger:{kind:'elapsed',since:'flight'},effects:[],
           hail:{speaker:natoth,text:'They are turning. Seven ships in the same breath, and I heard no order given. Run for the gate, Captain!',systemId:prime}}],
       objective:{type:'smuggle',...cutterRun,systemId:prime,until:{eventFired:'turn'},cover:{...under,sweeps:{at:[4,12],seconds:5}}},
-      timeout:60,onSuccess:'run',onFailure:'caught'
+      // The step ends by itself, so the clock on screen says how long to stay. The limit is for a carrier who has gone.
+      timeout:60,clock:{seconds:TURN,label:'Stay hidden'},onSuccess:'run',onFailure:'caught'
     },
     run:{
       title:'Run for the gate',instruction:'Run for the gate, jump to Delta Pavonis and reach the Narn transport.',
       text:'The column has turned away, and your cover went with it. Take the helm yourself and jump to Delta Pavonis before the cutters finish a scan. It takes them 20 seconds on a ship that is running. A Narn transport is waiting there.',
-      enter:[turnAway('column',[0,0,0]),turnAway('escorts',[900,300,0]),
-        {type:'spawn',group:'transport',systemId:crossing,position:points.rendezvous,ships:[{hullId:'cargo',name:'Narn transport Kha’Mak',role:'set-piece',faction:'narn',invulnerable:true}],hostile:false},
+      enter:[{type:'spawn',group:'transport',systemId:crossing,position:points.rendezvous,ships:[{hullId:'cargo',name:'Narn transport Kha’Mak',role:'set-piece',faction:'narn',invulnerable:true}],hostile:false},
         {type:'spawn',group:'fighters',systemId:crossing,position:points.rendezvous.map((v,i)=>v+[220,60,-160][i]),ships:[{hullId:'frazi',name:'Narn fighter',role:'support',faction:'narn',count:2,invulnerable:true}],hostile:false,formation:'line'}],
       hails:[{id:'last-chance',speaker:guard,text:'Captain, please. Cut your engines and give me one name. Any name. I’ll write it down, and we can all go home.',systemId:prime,trigger:{kind:'scanning',group:'cutters',share:.3}},
         present('welcome',crossing,nakesh,'Unknown vessel. I am Na’Kesh, captain of the Kha’Mak. A Centauri told me to be here, and I came only because G’Kar swore to it. If you carry what he says you carry, come alongside.')],
-      // The column turns as one: the view looks at it once, before the cutters start after the pilot.
-      events:[{id:'as-one',after:.5,trigger:{kind:'elapsed'},effects:[],beat:{focus:'column',seconds:5,cue:null,line:null}},
-        timed('seen',7,guard,'There! That’s the vessel from the palace court. It was under the column the whole time. Cutter Two, with me!'),
+      // The column turns as one: the whole of it from above and behind, a second before the turn, and all of it before the cutters start after the pilot.
+      events:[{id:'as-one',after:0,trigger:{kind:'elapsed'},effects:[],beat:{camera:'frame',focus:'column',with:['escorts'],from:[-.42,.82,.37],seconds:5,line:null}},
+        {id:'turns',after:1,trigger:{kind:'elapsed'},effects:[turnAway('column',[0,0,0]),turnAway('escorts',[900,300,0])]},
+        timed('seen',7,guard,'There! That’s the vessel from the palace court. It was under the column the whole time. Cutter Two, with me!',{when:{not:{any:[{hailed:'insist'},{hailed:'last-chance'}]}}}),
         timed('chase',12,natoth,'Two behind us. Do not look at them, look at the gate. They were bred to chase people who look back.')],
       // The cutters were searching far astern: they need eight seconds to make out which ship to chase. A ship that runs is not on a steady course, so
       // the scan takes 20 seconds instead of 8. Traffic at the gate can hold a pilot for 37 seconds, and must not decide the mission.
@@ -147,7 +152,7 @@ export const veilMissions=[{
       text:'The Narn transport has taken Na’Toth aboard and is carrying her on to the doctors at Babylon 5. Follow it home. Your sensor log ran the whole time you were beneath the column.',
       hails:[{id:'aboard',speaker:nakesh,text:'She is across, Captain. She walked, and she would not take my hand. She has asked for our course, our speed and the name of whoever trained my helmsman. We leave now, and she will be with the doctors before you are home.',systemId:crossing,trigger:{kind:'presence'}},
         present('candle','vesari_gate','G’Kar, by message','For two years I lit a candle for her, Captain, and all that time she was four floors below a kitchen. Mollari was afraid tonight, and he did it. I have looked for something wrong with that, and I cannot find it. I had grown used to hating a simpler man.'),
-        present('quiet','epsilon','Vir Cotto','Captain! He took it. He complained the whole time, that’s, that’s how I know he took it. So, um. How was the trip? Quiet?')],
+        present('quiet','epsilon','Vir Cotto','Captain! He took it. He complained the whole time, that’s how I know. And, um, a lieutenant of the Palace Guard called me. He has a ship with no scan and no name, and did I know whose it was? I said no. I think he was glad. So. How was the trip? Quiet?')],
       objective:{type:'dock',systemId:'epsilon',portId:'station'},
       onSuccess:'log'
     },
@@ -169,9 +174,7 @@ export const veilMissions=[{
       enter:[flag('ch5.veil','caught'),
         {type:'spawn',group:'late-transport',systemId:crossing,position:points.rendezvous,ships:[{hullId:'cargo',name:'Narn transport Kha’Mak',role:'set-piece',faction:'narn',invulnerable:true}],hostile:false}],
       hails:[present('roar',prime,'Londo Mollari, open channel','Who is that? Who is chasing my lady? She is a respectable woman! More or less! Do you know who I am? I know who I am! You will turn that little boat around, or, Great Maker, I will come out there and sing to you!')],
-      events:[timed('backoff',15,guard,'Prime Minister! Yes, Prime Minister. No, sir, please don’t sing. Vessel from the court, you’re free to go. I’m wiping this from my record, and I’m wiping it from yours.'),
-        timed('fee',26,'Londo Mollari, closed channel','So. She is out, and that is the only thing that matters tonight. But by morning the whole court will ask why my lady left me for a cargo pilot. The fee was for nobody asking, Captain. You understand.'),
-        timed('dignity',40,natoth,'He was not drunk. I held his hand the whole way down those stairs, and it was shaking. Fly on, Captain. I do not wish to owe him any more tonight.')],
+      events:[timed('backoff',15,guard,'Prime Minister! Yes, Prime Minister. No, sir, please don’t sing. Vessel from the court, you’re free to go. I’m wiping this from my record, and I’m wiping it from yours.')],
       objective:{type:'travel',systemId:crossing,position:points.rendezvous,radius:900},
       onSuccess:'caughtAcross'
     },
@@ -180,6 +183,10 @@ export const veilMissions=[{
       title:'The veil',instruction:'Fly home to Babylon 5 and dock.',enter:[{type:'unload',id:'lady'}],
       text:'The Narn transport has taken Na’Toth aboard and is carrying her on to the doctors at Babylon 5. Follow it home. The Guard wiped your sensor log when they let you go.',
       hails:[present('call','epsilon','Vir Cotto','Captain, I just had a very long call about you from the Palace Guard. I said you deliver medicine. That’s all I said. That’s, um, that’s all I know. Isn’t it?')],
+      // Said once she is across: the way there can be shorter than her silence.
+      events:[follows('dignity',4,'Na’Toth, aboard the Kha’Mak','He was not drunk. I held his hand the whole way down those stairs, and it was shaking. Fly on, Captain. I do not wish to owe him any more tonight.'),
+        // On the quiet way home, where nothing cuts it off: this is why there is no fee.
+        follows('fee',15,'Londo Mollari, closed channel','So. She is out, and that is the only thing that matters tonight. But by morning the whole court will ask why my lady left me for a cargo pilot. The fee was for nobody asking, Captain. You understand.')],
       objective:{type:'dock',systemId:'epsilon',portId:'station'},
       onSuccess:'gossip'
     },

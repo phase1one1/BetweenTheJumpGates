@@ -1,4 +1,4 @@
-import {canLoad,loadRows,loadTotals,parseQuantity,sellsThere,topCards} from './market-view.mjs';
+import {canLoad,loadRows,loadTotals,neededGoods,parseQuantity,sellsThere,topCards} from './market-view.mjs';
 import {commodityTotal} from '../../packages/sim/market-quotes.mjs';
 import {button,credits,el,plural,quantityInput,signedCredits} from './market-dom.js';
 
@@ -60,8 +60,8 @@ export function marketPlanner(parent,ctx){
     if(plan.out.cashLimited||plan.back.cashLimited)route.append(' Available credits limit this load.');
   }
 
-  const {pays,loses}=loadRows({pilot,rows,chosen,typed:selection.buyQty});
-  const entries=[...pays,...loses];
+  const {needed,pays,loses}=loadRows({pilot,rows,chosen,typed:selection.buyQty,needed:neededGoods(ctx.state?.missionSystem)});
+  const entries=[...needed,...pays,...loses];
   const refs=new Map();
   const buyRow=(body,entry)=>{
     const {row}=entry,tr=el(body,'tr');
@@ -91,6 +91,10 @@ export function marketPlanner(parent,ctx){
     for(const entry of items)buyRow(body,entry);
     return t;
   };
+  if(needed.length){
+    el(panel,'p','Your mission needs this:',undefined).className='market-hint';
+    table(needed,'needed');
+  }
   if(pays.length||plain)table(pays,'pays');
   else el(panel,'p','Nothing here earns a profit at '+chosen.record.name+'.',undefined).className='market-hint';
   if(loses.length){

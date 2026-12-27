@@ -1,6 +1,7 @@
 // The departure catch (plan 3.5, owner decision 2026-11-28): when a pilot asks to leave a berth while a mission scene there is still
 // waiting for their answer, departure pauses and the scene's speaker steps in. Everything here is pure; the client draws the modal.
 import {sceneOf} from './mission-offers.mjs';
+import {heardFromAfar,quoteLabels} from './node-voices.mjs';
 
 // Fallback lines, used only when a scene has no authored `departLine`. `tone` limits a line to speakers of that kind; 'any' fits all.
 export const departureTemplates=[
@@ -40,8 +41,22 @@ export function departureLine({missionId='',nodeKey='',speaker,departLine}={}){
   return named(pool[stableHash(missionId+'|'+nodeKey)%pool.length].text,name);
 }
 
-// Who speaks a scene: the node's own speaker, else the mission's contact (most berth scenes are voiced by the person who offered it).
-export const sceneSpeaker=row=>row?.speaker?.name?row.speaker:row?.contact&&typeof row.contact==='object'&&row.contact.name?{name:row.contact.name,role:row.contact.role}:null;
+const slug=text=>String(text??'').toLowerCase().replace(/[’']/g,'').split(/[^\p{L}\p{N}]+/u);
+const titles=/^(?:the|dr|mr|ms|captain|commander|lieutenant|ambassador)$/;
+const mentions=(text,name)=>{const words=new Set(slug(text));return slug(name).some(part=>part.length>2&&!titles.test(part)&&words.has(part));};
+// Who speaks a scene: the node's own speaker; else, when the text says who talks ("Rusk: “…”"), the mission's contact if they are one of them,
+// or the first who is; else the contact, for a report on finished work and for a scene that names them. Nobody else is waiting there: null.
+export function sceneSpeaker(row){
+  if(row?.speaker?.name)return row.speaker;
+  const contact=row?.contact&&typeof row.contact==='object'&&row.contact.name?{name:row.contact.name,role:row.contact.role}:null;
+  const labels=quoteLabels(row?.text);
+  if(labels.length){
+    if(contact&&labels.some(label=>mentions(label,contact.name)))return contact;
+    return {name:labels[0].split(',',1)[0].trim(),...(heardFromAfar(labels[0])&&{channel:'message'})};
+  }
+  if(!contact||row.scene?.debrief||row.scene?.opening||!row.text)return contact;
+  return mentions([row.text,...(row.voices??[]).map(voice=>voice.speaker)].join(' '),contact.name)?contact:null;
+}
 
 // Which waiting scene, if any, blocks departure for this pilot at this berth. `rows` are the pilot's mission rows (the projection's
 // activeRuns, or [active]). A scene waits when the pilot is committed, it is a landing scene at this berth and at least one answer is open.

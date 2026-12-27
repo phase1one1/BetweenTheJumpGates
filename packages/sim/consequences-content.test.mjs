@@ -77,8 +77,8 @@ test('the six canon milestone flags are set by authored campaign missions at the
     // independence moves to the hearing that follows it (4.3's predecessor) when campaign-patients is merged into 3.1.
     'canon.b5Secession':['ch3-severed-dreams/secede','ch3-severed-dreams/wardLost'],
     'canon.shadowsRevealed':['ch3-shadow-dancing/hold','ch3-shadow-dancing/launchConvoy','ch3-shadow-dancing/line'],
-    // Kosh is killed between 3.2 and 3.3 (Interludes and Examinations): 3.3 opens on it, so his broker scenes can close.
-    'canon.koshDead':['ch3-shadow-dancing/call'],
+    // Kosh is killed between 3.2 and 3.3 (Interludes and Examinations): every ending of 3.2 closes his broker scenes, and 3.3 still opens on it.
+    'canon.koshDead':['ch3-shadow-dancing/call','ch3-ship-of-tears/manifest','ch3-ship-of-tears/wreckReport'],
     // Who is away from the venues (the `away` rows in canon-speakers.json): every ending of 3.3 loses Sheridan and Garibaldi, 4.1 opens with both
     // back, and 4.3 opens with Garibaldi gone to Mars, until Earth is free.
     'canon.captainAndChiefMissing':['civilianDebrief','civilianLostDebrief','lineLost','mercyLost','nafter','packageLostDebrief','podsLost','sorelDebrief','sorelLostDebrief','sorelRecoveryDebrief','vafter'].map(node=>'ch3-shadow-dancing/'+node),
@@ -194,11 +194,13 @@ function achieve(c,objective){
   if(objective.type==='disable')for(const ship of findMissionEntities(c.region,c.run,objective.group)){ship.disabled=true;ship.hull=Math.max(1,ship.maxHull*.08);ship.shield=0;}
   if(objective.type==='destroy'||objective.type==='down')for(const ship of findMissionEntities(c.region,c.run,objective.group)){ship.hull=0;ship.destroyed=true;}
   if(objective.type==='wait'){
+    if(objective.until&&!objective.seconds){const node=c.run.node;for(let t=0;t<60&&c.run.node===node&&c.run.stage==='active';t+=.5)advanceMissionSystem(c.region,.5,missionDefinitions);return;}// it ends when its events have played
     if(objective.position)c.run.holdSeconds=objective.seconds;
     c.run.elapsed=objective.seconds;
   }
   if(objective.type==='defend')satisfyDefense(c.region,c.pilots[0],c.run,objective);
   if(objective.type==='scan'){const ship=findMissionEntities(c.region,c.run,objective.group)[0];move(c,c.pilots[0],objective.systemId,[ship.x,ship.y,ship.z]);
+    if(c.run.definitionSnapshot.nodes[c.run.node].objective!==objective){for(let t=0;t<objective.duration+1;t+=.25)advanceMissionSystem(c.region,.25,missionDefinitions);return;}// one scan of several starts by itself beside its ship
     missionOrder(c.region,c.pilots[0],{action:'interact',runId:c.run.id,runRevision:c.run.revision},missionDefinitions);c.run.scanElapsed=objective.duration;}
 }
 // Plays a run to its end. `picks` maps node id to the choice id to take; any other choice node takes the first enabled choice.
@@ -288,8 +290,8 @@ test('every ending of the remaining arcs and the chapter missions has an epilogu
     endings++;assert.ok(choice.epilogue&&choice.epilogue.length<=MAX_EPILOGUE_LENGTH,id+'.'+choice.id+' epilogue');
   }
   assert.ok(endings>ids.length,'the sweep found the endings ('+endings+' in '+ids.length+' missions)');
-  const docket=play(context('convoy-valens-ledger',{year:2259}),{office:'leave'});
-  const epilogue=byId('convoy-valens-ledger').nodes.office.choices.find(choice=>choice.id==='leave').epilogue;
+  const docket=play(context('convoy-valens-ledger',{year:2259}),{answer:'name'});
+  const epilogue=byId('convoy-valens-ledger').nodes.answer.choices.find(choice=>choice.id==='name').epilogue;
   assert.equal(docket.pilots[0].account.missionResult.epilogue,epilogue);assert.equal(docket.pilots[0].account.missionResult.outcome,'success');
   assert.equal(docket.pilots[0].account.missionReceipts.at(-1).epilogue,epilogue);
   assert.equal(missionSystemView(docket.region,docket.pilots[0],missionDefinitions).history.at(-1).epilogue,epilogue);
@@ -299,11 +301,11 @@ test('every ending of the remaining arcs and the chapter missions has an epilogu
 test('the validator accepts an epilogue only on a choice that ends the mission, as short plain text',()=>{
   const make=mutate=>{const d=structuredClone(byId('convoy-valens-ledger'));delete d.requirements.resolved;mutate(d);return d;};
   assert.doesNotThrow(()=>validateMissionDefinitions([make(()=>{})]));
-  assert.doesNotThrow(()=>validateMissionDefinitions([make(d=>{d.nodes.office.choices[0].epilogue='First paragraph.\n\nSecond paragraph.';})]));
+  assert.doesNotThrow(()=>validateMissionDefinitions([make(d=>{d.nodes.answer.choices[0].epilogue='First paragraph.\n\nSecond paragraph.';})]));
   assert.throws(()=>validateMissionDefinitions([make(d=>{d.nodes.brief.choices.find(c=>c.next!=='failure').epilogue='Too early.';})]),/epilogue is only allowed/);
-  assert.throws(()=>validateMissionDefinitions([make(d=>{d.nodes.office.choices[0].epilogue='x'.repeat(MAX_EPILOGUE_LENGTH+1);})]),/epilogue must be/);
-  assert.throws(()=>validateMissionDefinitions([make(d=>{d.nodes.office.choices[0].epilogue=' padded ';})]),/epilogue must be/);
-  assert.throws(()=>validateMissionDefinitions([make(d=>{d.nodes.office.choices[0].epilogue='line\nbreak';})]),/epilogue must be/);
+  assert.throws(()=>validateMissionDefinitions([make(d=>{d.nodes.answer.choices[0].epilogue='x'.repeat(MAX_EPILOGUE_LENGTH+1);})]),/epilogue must be/);
+  assert.throws(()=>validateMissionDefinitions([make(d=>{d.nodes.answer.choices[0].epilogue=' padded ';})]),/epilogue must be/);
+  assert.throws(()=>validateMissionDefinitions([make(d=>{d.nodes.answer.choices[0].epilogue='line\nbreak';})]),/epilogue must be/);
 });
 
 test('convoy-clinic-stock: the offer’s hold space and price are the real ones, for a new pilot and in every year',()=>{
@@ -325,7 +327,7 @@ test('convoy-clinic-stock: the offer’s hold space and price are the real ones,
       const price=cost('copper_exchange','copper_exchange-port',points);
       assert.ok(Math.abs(price-quoted[0])<=quoted[0]*.1,year+' at standing '+points+': '+price);assert.ok(price<clinic.rewards.credits);
     }
-    assert.ok(cost('narn','narn-port',0)>clinic.rewards.credits,year+': four cost more than the fee at Narn, as the offer says');
+    assert.ok(cost('narn','narn-port',0)>quoted[0]*1.2,year+': four cost a lot more at Narn, as the offer says');
   }
 });
 
@@ -392,7 +394,7 @@ test('the convoy arc: the supply run, the escort and the ledger complete; a lost
   const escort=play(context('convoy-zagros',{year:2259}),{});
   assert.equal(escort.run.stage,'success');
   assert.ok(escort.pilots[0].account.consequences.contacts.convoy_master.trust>=4);
-  const ledger=play(context('convoy-valens-ledger',{year:2259}),{office:'leave'});
+  const ledger=play(context('convoy-valens-ledger',{year:2259}),{answer:'keep'});
   assert.equal(ledger.run.stage,'success');
   assert.equal(ledger.state.flags['lean.known:valens_passage:vorlon'],undefined,'lean discovery is gone');
   // A lost convoy: sink both haulers.

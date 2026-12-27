@@ -65,6 +65,15 @@ test('a mortal ship is crippled into a disabled, boardable derelict at the shown
   }
 });
 
+test('a wound under way with a shown hull lowers a mortal ship to that share, never raises her, and she flies and fights on',()=>{
+  const node=coverNode({enter:[flagshipSpawn(),spawn('hybrids',at(0,0,2200),[{hullId:'omega-hybrid',name:'Earthforce destroyer',count:2}],{hostile:true,attackGroup:'flagship',awake:true}),
+    {type:'cripple',group:'hybrids',underway:true,hullShown:.6},{type:'cripple',group:'hybrids',underway:true,hullShown:.9},{type:'cripple',group:'flagship',underway:true,hullShown:.5}],ward:undefined,failWhen:undefined,objective:{type:'disable',group:'hybrids'}});
+  const {region,run,driver,p}=rig(2,definition(node));
+  driver.step([[p,{}]]);
+  for(const ship of ships(region,run,'hybrids'))assert.ok(Math.abs(ship.hull/ship.maxHull-.6)<.01&&!ship.crippled&&!ship.disabled&&trafficWeapon(ship),'hull '+ship.hull/ship.maxHull);
+  const [flagship]=ships(region,run,'flagship');assert.equal(flagship.hull,flagship.maxHull,'an invulnerable ship loses nothing');
+});
+
 test('strain comes only from hostile mission fire on an invulnerable crippled ship, never from the pilot, the wing or a healthy ship; hull never falls; the tally is finite and capped',()=>{
   const {region,run,driver,p,sol}=rig(3,coverDefinition());
   driver.step([[p,{}]]);

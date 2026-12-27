@@ -53,6 +53,7 @@ test('a pilot who lingers on the pad misses nothing: gets beneath, holds there f
   assert.equal(s.run.node,'column');assert.equal(s.view().timerHeld,true);assert.equal(s.view().timeLeft,180,'reading on the pad costs no time');s.launch(s.pilot);
   const joined=s.until(()=>s.run.node!=='column',30,()=>s.fly(s.pilot));assert.equal(s.run.node,'beneath','after '+joined+' s');
   for(const ship of s.column())assert.ok(ship.unlit&&ship.silent,'she sails dark, and says nothing');
+  s.step();assert.equal(s.view().clockLabel,'Stay hidden');assert.ok(s.view().timeLeft<=25);
   let hidden=0,passes=0,was=false,near=Infinity;
   const held=s.until(()=>s.run.node!=='beneath',60,()=>{s.fly(s.pilot);const now=lit();if(now&&!was)passes++;was=now;const cover=s.view()?.detection?.cover;if(cover?.covered)hidden+=DT;near=Math.min(near,cover?.distance??Infinity);});
   assert.equal(s.run.node,'run','after '+held+' s');assert.ok(Math.abs(held-hidden)<1,'hidden the whole time: '+hidden.toFixed(1)+' of '+held.toFixed(1)+' s');
@@ -79,7 +80,8 @@ test('an idle pilot is caught, Londo gets her out anyway, and only the medicine 
   assert.ok(s.until(()=>s.run.node!=='column',60,()=>s.send(s.pilot,{brake:true}))!==null);
   assert.equal(s.run.node,'caught');assert.ok(s.heard.get('p').has('scans'),'told of the scan first');
   assert.ok(s.until(()=>s.run.node==='caughtVeil',300,()=>s.fly(s.pilot))!==null);
-  assert.ok(s.heard.get('p').has('roar'));
+  s.until(()=>false,20,()=>s.fly(s.pilot));assert.ok(s.heard.get('p').has('roar'));for(const id of ['fee','dignity'])assert.ok(s.heard.get('p').has(id),id+' is heard wherever the pilot has jumped to');
+  assert.ok(!s.heard.get('p').has('seen')||!s.heard.get('p').has('insist'),'nobody is discovered twice');
   place(s.region,s.pilot,'epsilon',{portId:'station'});s.step();assert.equal(s.run.node,'gossip');
   s.choose('home');s.until(()=>s.run.stage==='failure',2);
   assert.equal(s.run.stage,'failure');assert.equal(s.pilot.account.credits-credits,250);

@@ -27,6 +27,14 @@ test('a marker with the title of the step, though the panel names a ship that is
   assert.match(saw(rule(watched('beside',{mark:'Mission · One jump · 2.0 km',ship:{name:'Heavy Narn transport'}}))),/Heavy Narn transport/,'the panel uses the end of its name');
   assert.equal(rule(watched('beside',{mark:'Mission · One jump · 2.0 km',ship:{hull:0}})).blocks.length,0,'no such ship yet: the place is all there is');
 });
+test('a ship that the panel sends the player to, far from the marked place',()=>{
+  const told=text=>({...definition,nodes:{...definition.nodes,beside:{...definition.nodes.beside,instruction:text}}}),look=(text,ship)=>{
+    const was=definition.nodes.beside.instruction;definition.nodes.beside.instruction=text;try{return agrees({definition:told(text),runs:[watched('beside',{mark:'Mission · Narn transport · 2.0 km',ship})],limits});}finally{definition.nodes.beside.instruction=was;}};
+  assert.match(saw(look('Reach the Narn transport.',{z:9000})),/sends the player to Narn transport, and that ship is 9 km from the marked place/);
+  assert.match(saw(look('Reach the Narn transport.',{z:9000,name:'Narn transport Kha’Mak'})),/sends the player to Narn transport Kha’Mak/);
+  assert.equal(look('Reach the Narn transport.',{z:2000}).blocks.length,0,'beside its marker');
+  assert.equal(look('Hold at the marker while the Narn transport leaves.',{z:9000}).blocks.length,0,'named, and he is not sent there');
+});
 test('a hold that counts while the pilot flies past',()=>{
   const counts=(time,run)=>{run.holdSeconds=Math.min(5,time);};
   assert.match(saw(rule(watched('beside',{me:{speed:166},of:counts}))),/5 s of the hold were counted at up to 166 m\/s/);

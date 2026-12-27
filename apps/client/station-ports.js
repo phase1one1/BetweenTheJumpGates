@@ -1,5 +1,6 @@
 import {TransformNode} from '@babylonjs/core/Meshes/transformNode.js';
 import {buildPortDesign} from './station-archetypes.js';
+import {mountStationFloods} from './station-floods.js';
 import {stationDesignFor,KIT_ARCHETYPES} from '../../packages/sim/station-designs.mjs';
 import {stationOrigin} from '../../packages/sim/station-bodies.mjs';
 import {portYaw,portShift} from '../../packages/sim/station-envelopes.mjs';
@@ -13,10 +14,18 @@ import {portYaw,portShift} from '../../packages/sim/station-envelopes.mjs';
 export const portHasDesign=site=>!!site&&!site.surface&&site.kind!=='gate'&&KIT_ARCHETYPES.includes(stationDesignFor(site.id)?.archetype);
 
 export function createStationPorts(scene,material){
-  let root=null,built=null,model=null;
+  let root=null,built=null,model=null,floods=null;
   function clear(){
+    floods?.dispose();
     if(root){root.dispose(false,false);}
-    root=null;built=null;model=null;
+    root=null;built=null;model=null;floods=null;
+  }
+  // Its work lights are content in the frame of the port's marker: a node there, turned back to the axes of the system.
+  function light(site){
+    const {x,y,z}=stationOrigin(site,false),yaw=portYaw(site.departure),dx=site.x-x,dz=site.z-z,frame=new TransformNode('station lamp frame',scene);
+    frame.parent=root;frame.rotation.y=-yaw;frame.position.set(dx*Math.cos(yaw)-dz*Math.sin(yaw),site.y-y,dx*Math.sin(yaw)+dz*Math.cos(yaw));
+    try{floods=mountStationFloods(scene,root,site.id,frame);}
+    catch(error){console.error('station lamps failed for '+site.id,error);}
   }
   // site: the system's port site (or null); visible: false in hyperspace, a fight or a site.
   function sync(site,visible=true){
@@ -30,7 +39,7 @@ export function createStationPorts(scene,material){
       }catch(error){ // one failed model leaves the sky without a port, never the whole scene
         node.dispose(false,false);console.error('station model failed for '+site.id,error);built=site.id;return false;
       }
-      root=node;built=site.id;
+      root=node;built=site.id;light(site);
     }
     if(!root)return false;
     const {x,y,z}=stationOrigin(site,false);
@@ -39,5 +48,5 @@ export function createStationPorts(scene,material){
     root.setEnabled(!!visible);
     return true;
   }
-  return {sync,animate:t=>{if(root?.isEnabled()&&model)model.animate(t);},current:()=>built,root:()=>root,dispose:clear};
+  return {sync,animate:t=>{if(root?.isEnabled()&&model){model.animate(t);floods?.frame(scene.activeCamera);}},current:()=>built,root:()=>root,dispose:clear};
 }

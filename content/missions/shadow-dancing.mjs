@@ -66,7 +66,7 @@ export const battleNodes={
     ],
     enter:field,
     events:[
-      at('battle-seen',0,[],{trigger:{kind:'elapsed',since:'flight'},beat:{focus:'shadow-held',seconds:6,cue:'critical',line:null}}),
+      at('battle-seen',0,[],{trigger:{kind:'elapsed',since:'flight'},beat:{camera:'frame',focus:'shadow-held',with:['army'],from:'side',seconds:5,cue:'critical',line:null}}),
       at('arrival',1,[],{trigger:{kind:'elapsed',since:'flight'},...line(...arrivalLines[0])}),// the cruiser is seconds from the gate, so the rest is said beside her
     ],
     objective:{type:'travel',systemId:SPIRE,position:NESHARA,radius:900},
@@ -144,7 +144,7 @@ export const battleNodes={
       ...['more-hunters','more-hunters-early'].map(id=>at(id+'-last',0,[{type:'retarget',group:'boat-hunters-2',attackGroup:'last-boat'}],{following:id,when:boats(4)})),
       at('boat-lost',0,[],{trigger:{kind:'down',group:'pods',losses:1},when:{not:{groupDown:'pods'}},...line(BOAT,'The boat behind us is gone. …We are still here.')}),
       lirennLost,at('then-the-rest',0,[{type:'retarget',group:'boat-hunters-2',attackGroup:'pods'}],{when:boats(4),trigger:{kind:'destroyed',group:'last-boat'}}),
-      at('big-one',50,[{type:'maneuver',group:'shadow-rover',destination:CRAB,speed:150}],{...line(SHERIDAN,'Captain, one of the big ones has turned toward your boats. You can’t stop it. Don’t try. Just keep them moving.'),beat:{focus:'shadow-rover',seconds:6,cue:'critical',line:null}}),
+      at('big-one',50,[{type:'maneuver',group:'shadow-rover',destination:CRAB,speed:150}],{...line(SHERIDAN,'Captain, one of the big ones has turned toward your boats. You can’t stop it. Don’t try. Just keep them moving.'),beat:{camera:'frame',focus:'shadow-rover',from:'front',seconds:5,cue:'critical',line:null}}),
       at('alavar-moves',58,[{type:'maneuver',group:'alavar',destination:BETWEEN,speed:150}],line(ALAVAR,'Alavar to the lifeboats. Hold your heading. We are moving between you and it.')),
       at('alavar-hit',68,[{type:'cripple',group:'alavar',by:'shadow-rover',hullShown:.4}]),
       at('alavar-holds',74,[{type:'release',groups:['shadow-rover'],resume:true}],line(ALAVAR,'Alavar. We are holding. Go on.')),
@@ -177,7 +177,8 @@ export const battleNodes={
     text:'The guns have stopped. Stay with the fleet until every ship has answered.',
     events:[
       // Every black ship goes at the same moment, fighters and all. The boats still on their way come in.
-      ...[['shadows-go','shadow-held',{not:inLine}],['line-goes','shadow-line',inLine]].map(([id,focus,when])=>at(id,0,[{type:'ceaseFire',groups:HUNTERS},...[...SHADOWS,...HUNTERS,'shadow-line','wreck-guard','mercy-hunters','mercy-hunters-2'].map(group=>({type:'jumpOut',group}))],{when,beat:{focus,seconds:5,cue:null,line:null}})),
+      ...[['shadows-go','shadow-held',{not:inLine}],['line-goes','shadow-line',inLine]].map(([id,focus,when])=>at(id,0,[],{when,beat:{camera:'frame',focus,from:'side',seconds:5,cue:null,line:null}})),
+      at('they-go',1,[{type:'ceaseFire',groups:HUNTERS},...[...SHADOWS,...HUNTERS,'shadow-line','wreck-guard','mercy-hunters','mercy-hunters-2'].map(group=>({type:'jumpOut',group}))]),
       ...toPlatform(false),
       at('guns-quiet',1,[{type:'ceaseFire',groups:ALLIES}]),
       say('all-at-once',6,IVANOVA,'They’re leaving. All of them, all at once.'),

@@ -1,6 +1,6 @@
 # 4.3 · No Surrender, No Retreat
 
-Built in `content/missions/chapter4.mjs` (version 29, 2026-12-25) from the design card in `docs/plans/chapters/ch4.md`.
+Built in `content/missions/chapter4.mjs` (version 32, 2026-12-25) from the design card in `docs/plans/chapters/ch4.md`.
 
 ## Build notes
 

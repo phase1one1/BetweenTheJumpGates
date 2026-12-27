@@ -28,6 +28,7 @@ import {encounterPositionClear,encounterRouteClear,encounterSegmentDistance,live
 import {cancelRouteRadio,clashKey,closeBattleIntercepts,closeRouteRadio,hailClash,takeClashCredits} from './clash-aid.mjs';
 import {settleFleetEncounter} from './encounter-outcomes.mjs';
 import {worldRegions} from './world-region.mjs';
+import {patrolPost} from './patrol-post.mjs';
 import {recordBattleReport} from './battle-aftermath.mjs';
 import {noteBattleEnd} from './battle-bulletins.mjs';
 import {simNow} from './sim-random.mjs';
@@ -139,7 +140,7 @@ export function ensureStandingPatrols(world){
 }
 
 function orbitBase(world,wave,time){
-  const anchor=anchorOf(world),{radius,height,dir,phase,speed}=wave.orbit,angle=phase+dir*speed/radius*time;
+  const anchor=patrolPost(world)??anchorOf(world),{radius,height,dir,phase,speed}=wave.orbit,angle=phase+dir*speed/radius*time;
   return {x:anchor.x+radius*Math.cos(angle),y:anchor.y+height,z:anchor.z+radius*Math.sin(angle),yaw:Math.atan2(-dir*Math.sin(angle),dir*Math.cos(angle))};
 }
 function standingPose(world,wave,craft,i,time){
@@ -715,7 +716,7 @@ function advanceAbstract(world,clash,flying,dt){
   if(!pair){
     if(clash.center)cancelRouteRadio(world,clash);
     logClash(world,{abstract:true,reason:'stand down',row:clash.row,a:clash.sides[0],b:clash.sides[1],level:clash.level});
-    hailClash(world,clash,flying,factionNames,'The engagement has ended.');
+    hailClash(world,clash,flying,factionNames,'The engagement has ended.',true);
   }else{
     const remaining=clash.duration-clash.elapsed;
     const arrivalWindow=hasRouteArrivalWindow(world,pair);

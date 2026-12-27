@@ -24,7 +24,7 @@ import {compatibleWithOutfitterSlot,overMassKg,slotAmmo,slotChoiceView} from './
 import {retrofitCapacity,retrofitPrice} from './retrofit-presentation.mjs';
 import {retrofitPositionLabel} from './mount-labels.mjs';
 import {shipView} from './outfitter-ship-view.js';
-import {dealerAuxiliaryInstall,dealerPurchase,noFreeMountReason,oldPartNote,purchaseBlock,roundsLost} from './outfitter-slot-actions.mjs';
+import {unfitItemPlan,dealerAuxiliaryInstall,dealerPurchase,noFreeMountReason,oldPartNote,purchaseBlock,roundsLost} from './outfitter-slot-actions.mjs';
 import {cardModel,tileModel} from './outfit-card-model.mjs';
 import {renderOutfitCard} from './outfit-card.js';
 import {serviceFitsPanel} from './service-fits-panel.js';
@@ -109,8 +109,10 @@ function outfitterRetrofit(parent,fit,currentPort,pilot,send,warrantControl) {
     if(installedId){
       const item=account.items?.find(entry=>entry.id===installedId);
       const remove=line(section,'button','Remove weapon to ship locker');remove.type='button';remove.dataset.action='remove-retrofit-weapon';
-      remove.disabled=!item;
-      if(item)warrantControl(remove);
+      const plan=item&&unfitItemPlan(pilot,item);
+      remove.disabled=!plan?.enabled;
+      if(plan?.reason){remove.title=plan.reason;line(section,'small',plan.reason);}
+      if(plan?.enabled)warrantControl(remove);
       remove.onclick=()=>item&&send({action:'storeItem',itemId:item.id,...shipOrderContext});
     }
     if(index===positions.length-1){ // positions come off from the last bought backwards

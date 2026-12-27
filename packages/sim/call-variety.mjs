@@ -2,6 +2,7 @@
 // memory only: a restart or a new seat forgets it, which costs one early or repeated call at worst.
 import {civilianIncident} from './civilian-incidents.mjs';
 import {seasonIncidentMode} from './encounter-seasons.mjs';
+import {callsHeld} from './story-quiet.mjs';
 import {simNow} from './sim-random.mjs';
 import {worldRegions} from './world-region.mjs';
 
@@ -12,6 +13,7 @@ const logs=new WeakMap();
 const clock=world=>simNow(worldRegions.get(world)??world);
 
 export function callDue(world,pilot){
+  if(callsHeld(world,pilot))return false;
   const log=logs.get(pilot?.account);
   return !log || Math.abs(clock(world)-log.at)>=callGapSeconds*1000;
 }

@@ -31,7 +31,7 @@ const pressed=(region,run,ship,contacts)=>Object.entries(run.groups).some(([grou
 // A stop at the route's own end is a wait for a berth: it flies there as to any destination, and has arrived when the wait is over.
 const endsAt=ship=>!!ship.missionRoute?.stop&&ship.missionRoute.stop.position.every((v,i)=>v===ship.missionRoute.destination[i]);
 const gone=ship=>!!(ship.missionGateRun||ship.missionGateDone);
-export const wardStateOf=ship=>gone(ship)?'jumping':!ship.missionJoined?'waiting':ship.missionArrived?(ship.missionAtGate?'gate':ship.missionPressed?'pressed':'arrived')
+export const wardStateOf=ship=>gone(ship)?'jumping':!ship.missionJoined?'waiting':ship.missionArrived?(ship.missionAtGate?'gate':ship.missionPressed?'pressed':ship.missionHalfway?'halfway':'arrived')
   :pendingStop(ship)?(ship.missionStop?.arrived?'stopped':endsAt(ship)?'underway':'outbound'):ship.missionStop?.done?(endsAt(ship)?'arrived':'resumed'):'underway';
 // The ships of a ward's group that can still fly. They are the ones a gate hop waits for (mission-system.mjs): a lost or disabled ship holds nobody up.
 export function wardMates(region,run,ship,contacts){
@@ -44,7 +44,7 @@ export function wardGroupState(mates){
   if(mates.some(gone))return mates.every(gone)?'jumping':'following';
   const states=mates.map(wardStateOf);
   if(states.includes('gate'))return states.every(state=>state==='gate')?'gate':'gathering';
-  return ['stopped','pressed','arrived','outbound','resumed','underway','waiting'].find(state=>states.includes(state));
+  return ['stopped','pressed','halfway','arrived','outbound','resumed','underway','waiting'].find(state=>states.includes(state));
 }
 
 const me=many=>many?'us':'me';
@@ -71,6 +71,7 @@ export function escortWardLine(ship,item,pilots){
   if(state==='waiting')return ship.name+' is waiting for you'+(gap===null?'':' · '+km(gap));
   if(state==='jumping')return ship.name+' is going through the gate with you';
   if(state==='gate')return ship.name+(item.awaitJump?' is holding at the gate, jump and it goes with you':' is holding at the gate, follow it through')+(gap===null?'':' · '+km(gap));
+  if(state==='halfway')return ship.name+' is waiting to go on';
   if(state==='arrived')return ship.name+' has arrived'+(gap!==null&&gap>ESCORT_RANGE?' · fly within '+km(ESCORT_RANGE):'');
   if(state==='pressed')return ship.name+' has arrived, still under attack'+(gap===null?'':' · '+km(gap));
   if(state==='stopped')return ship.name+' is at '+ship.missionRoute.stop.name+(endsAt(ship)?' · berth free in ':' · leaves in ')+Math.ceil(ship.missionStop.left)+' s'+(ship.missionRoute.stop.threat?', sooner if you beat the raiders':'');
@@ -102,11 +103,11 @@ export function reportWard(region,run,world,ship,mates,wing,hop,dt,contacts){
   ship.missionWardClock=(ship.missionWardClock??0)+dt;
   if(state==='gathering')ship.missionGathering=(ship.missionGathering??0)+dt;else delete ship.missionGathering;
   if(ship.missionGathering<GATHER_WORD)return;
-  if(ship.missionRoute?.silent)return;// the scene speaks for it
+  if(ship.missionRoute?.silent||state==='halfway')return;// the scene speaks for it, and a ship that a later step sends on has not arrived
   if(!wing.length||state===ship.missionWardAnnounced||!ready&&ship.missionWardClock-(ship.missionWardHailAt??-Infinity)<ESCORT_HAIL_GAP)return;
   for(const mate of mates){mate.missionWardHailAt=mate.missionWardClock??0;mate.missionWardAnnounced=state;}
   ship.missionWardHails=(ship.missionWardHails??0)+1;
   const speaker=state==='gathering'?mates.find(mate=>wardStateOf(mate)==='gate'):state==='following'?ship:['arrived','pressed'].includes(state)?mates.find(mate=>wardStateOf(mate)===state):mates[0];
   const landed={all:mates.every(mate=>wardStateOf(mate)==='arrived'),near:nearest(speaker,wing)<=ESCORT_RANGE};
-  announceMissionHail(run,'ward:'+ship.id+':'+ship.missionWardHails,speaker.name,wardHailText[state](mates.length>1,ship.missionRoute?.stop,hop,landed),world.systemId,wing);
+  announceMissionHail(run,'ward:'+ship.id+':'+ship.missionWardHails,speaker.name,wardHailText[state](mates.length>1,ship.missionRoute?.stop,hop,landed),world.systemId,wing,undefined,undefined,{automatic:true});
 }

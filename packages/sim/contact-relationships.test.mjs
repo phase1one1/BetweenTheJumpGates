@@ -94,7 +94,7 @@ test('a clinic pilot accepts and settles the real private supply job with a conc
   for(let i=0;i<4;i++)advanceMissionSystem(region,1,definitions);
   assert.equal(confidenceOf(pilot.account,'ha_rin'),48,region.missionGraph.notice);
   assert.equal(pilot.account.missionResult.relationships[0].after,'trusted');
-  assert.match(pilot.account.missionResult.relationships[0].text,/Narn Frazi license.*standing/);
+  assert.match(pilot.account.missionResult.relationships[0].text,/Narn Frazi licence.*standing/);
   assert.equal(pilot.account.missionLicenses?.narn,undefined);
 });
 

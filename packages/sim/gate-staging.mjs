@@ -220,6 +220,8 @@ function alignedPlan(pilot,target,gate,stage) {
 // `avoid` is the published stage: {obstacles, detour}. A detour is a back-off point the room sets after the
 // ship has sat in contact with geometry; the helm flies there first, then re-plans.
 function alignedHelm(pilot,target,gate,avoid) {
+  if(avoid)delete avoid.waiting;
+  const wait=facing=>{if(avoid)avoid.waiting=true;return stopForTraffic(pilot,facing);};// the route strip says so (route-hud.mjs)
   const {way: waypoint,precision,steeringObstacles}=alignedPlan(pilot,target,gate,avoid);
   const toSlot=waypoint===target;
   const way=precision?waypoint:avoidanceGoal(pilot,waypoint,steeringObstacles);
@@ -253,13 +255,13 @@ function alignedHelm(pilot,target,gate,avoid) {
     if(way.gap<=stopping+60 && !intruding)avoid.gateHold=true;
   }
   if(avoid?.gateHold && slotBlocked && !intruding) {
-    return stopForTraffic(pilot);
+    return wait();
   }
   // A crossing can enter the slot between the three sampled forecast spheres.
   // Hold early enough to stop short of that corridor, before it becomes an intrusion.
   const slotDistance=Math.hypot(target.x-pilot.x,target.y-pilot.y,target.z-pilot.z);
   if(toSlot && crossing && !currentIntrusion && slotDistance>140 && slotDistance<1200) {
-    return stopForTraffic(pilot);
+    return wait();
   }
   // Near the slot, a ship under way is waited out, not dodged: the old
   // detour swung the ship wide and round on tangent goals for tens of seconds while the craft passed. The helm brakes
@@ -267,7 +269,7 @@ function alignedHelm(pilot,target,gate,avoid) {
   if(way.avoiding && way.underway && way.gap>-12 && Math.hypot(target.x-pilot.x,target.y-pilot.y,target.z-pilot.z)<waitRange) {
     // Close to the slot the direction to it is noise: square to the gate axis, as the final approach does.
     const gap=Math.hypot(target.x-pilot.x,target.y-pilot.y,target.z-pilot.z);
-    return stopForTraffic(pilot,gap<60?gateAxis:{x:target.x-pilot.x,y:target.y-pilot.y,z:target.z-pilot.z});
+    return wait(gap<60?gateAxis:{x:target.x-pilot.x,y:target.y-pilot.y,z:target.z-pilot.z});
   }
   if(precision) {
     delete avoid.aim;
@@ -347,7 +349,7 @@ function withGateFrame(pilot,target,gate,stage,plan) {
   const local=stage&&{...stage,obstacles:stage.obstacles?.map(o=>{const p=intoGateFrame(gate,{x:o[0],y:o[1],z:o[2]});return [p.x,p.y,p.z,...o.slice(3)];}),
     detour:stage.detour&&intoGateFrame(gate,stage.detour)};
   const out=plan(intoGateFrame(gate,pilot),intoGateFrame(gate,target),alignedGate(gate),local);
-  if(stage)for(const key of ['gatePath','aim','gateHold']){if(local[key]===undefined)delete stage[key];else stage[key]=local[key];}
+  if(stage)for(const key of ['gatePath','aim','gateHold','waiting']){if(local[key]===undefined)delete stage[key];else stage[key]=local[key];}
   return out;
 }
 

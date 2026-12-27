@@ -6,7 +6,9 @@ export const sceneWaitingText=row=>{
   const scene=row?.scene;
   if(row?.objectiveType!=='choice'||scene?.kind!=='landing')return '';
   const berth=portById.get(scene.portId)?.name||systemNames[scene.systemId]||scene.systemId;
-  const name=sceneSpeaker(row)?.name;
+  const {name,channel}=sceneSpeaker(row)??{};
+  if(channel==='message')return 'A message from '+name+' is waiting at '+berth+'.';// they are somewhere else
+  if(channel==='aboard')return name+' is aboard.';// they ride with the pilot, and talk once the ship has landed
   if(scene.debrief)return 'Report to '+(name?name+' at ':'')+berth+'.';// the work is done, so nobody waits for a decision
   return (name||'Someone')+' is waiting for your answer at '+berth+'.';
 };

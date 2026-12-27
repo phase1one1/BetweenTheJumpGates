@@ -141,7 +141,7 @@ test('the message of lights: what each answer leads to, in Sera’s greeting and
     assert.match(env.word().greet['Sera Imani'].text,greeting);
     env.state.resolved.push('side-proxima');env.state.flags['canon.garibaldiOnMars']=true;
     for(const lane of ['held','broke']){
-      const lines=voicesOf(env,'ch4-darkness-light','muster',{'ch3.lane':lane});
+      const lines=voicesOf(env,'ch4-darkness-light','taken',{'ch3.lane':lane});
       assert.ok(lines.length<=3);assert.equal(lines.filter(line=>later.test(line)).length,1);
       for(const other of Object.values(said).filter(row=>row[1]!==later))assert.ok(!lines.some(line=>other[1].test(line)));
     }

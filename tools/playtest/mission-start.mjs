@@ -44,6 +44,8 @@ export function readyFor(wanted,{region,pilotId},given=[]){
   // `given`: what an earlier mission would have left behind, for an answer that needs it.
   const needs=definition.requirements,when=given.length?{all:[...(needs?.when?[needs.when]:[]),...given]}:needs?.when;
   const graph=prepare(region,{...definition,requirements:{...needs,...(when&&{when})}},pilot),{systemId,portId}=definition.offer??definition.contact;
+  // A flight that stands apart opens in the Journal once the mission before it is over. Its own room says that it is apart.
+  if(definition.apart){delete graph.apart;for(const list of [graph.resolved,graph.completed])if(!list.includes(definition.apart.after))list.push(definition.apart.after);}
   // Enough credits for the errand, as a player has by then: 500 for each chapter.
   pilot.account.credits=Math.max(pilot.account.credits,500*chapterOf(definition));
   place(region,pilot,systemId,{portId});

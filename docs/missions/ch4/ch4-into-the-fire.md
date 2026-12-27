@@ -1,6 +1,6 @@
 # 4.2 · Into the Fire
 
-Campaign mission `ch4-into-the-fire`, version 39. The Chapter 4 catalogue imports the encounter from `content/missions/coriana.mjs`. It needs 4.1 resolved. A save already past it needs nothing. A friend made in 3.3 flies in the place of one wingman, under a name: Tavenn’s Nial after `rescue`, the Drazi Sun-Hawk *Hard Skin* after `salvage`. The two fleets hunt them like the wing they fly with; Ta’Ren’s tug escort is left alone.
+Campaign mission `ch4-into-the-fire`, version 43. The Chapter 4 catalogue imports the encounter from `content/missions/coriana.mjs`. It needs 4.1 resolved. A save already past it needs nothing. A friend made in 3.3 flies in the place of one wingman, under a name: Tavenn’s Nial after `rescue`, the Drazi Sun-Hawk *Hard Skin* after `salvage`. The two fleets hunt them like the wing they fly with; Ta’Ren’s tug escort is left alone.
 
 The `screen` clock counts down the 150-second hold (“Hold for”), the one Ivanova calls out, and only then the time left to stop the flight leaders. The orders name both limits. If a leader is still flying at 200 seconds, or White Star 2 is disabled, Ivanova says at once that the escort is over, before the talks begin.
 

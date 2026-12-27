@@ -5,6 +5,7 @@ import {commodityRows} from '../../packages/sim/commodity-market.mjs';
 import {portById} from '../../packages/sim/port-services.mjs';
 import {MeshBuilder} from '@babylonjs/core/Meshes/meshBuilder.js';
 import {StandardMaterial} from '@babylonjs/core/Materials/standardMaterial.js';
+import {hostilesInSensorRange} from './music/music-director.mjs';
 import {Color3} from '@babylonjs/core/Maths/math.color.js';
 
 // The bright mineral chunks a broken asteroid leaves behind (outer-asteroid-view.js draws the asteroids).
@@ -53,6 +54,14 @@ export function createMiningScenery(scene) {
    }};
 }
 
+// Whether the course panel offers ore: not while a mission wants something else of the pilot in this system. A rock he has selected and a job that
+// wants ore count as wanting it; without either, the mining panel in the flight actions still has everything.
+export function oreWanted(state,selected){
+ const step=state.missionSystem?.active;
+ if(selected || !step || step.joined===false || step.status!=='active' || step.systemId!==state.systemId)return true;
+ return !!step.objectives?.some(row=>row.objectiveType==='supply' && (!row.commodityId || row.commodityId===tungstenId));
+}
+
 export function createMiningHud(send,plot) {
  const panel=document.createElement('div'), status=document.createElement('p'),assay=document.createElement('p');
  const waypoint=document.createElement('button'),extract=document.createElement('button'),market=document.createElement('button');
@@ -90,7 +99,7 @@ export function createMiningHud(send,plot) {
    waypoint.textContent=piece?'Plot '+piece.oreName.toLowerCase()+' chunk':selected?'Plot selected asteroid':vein.tungsten || vein.prospect?'Plot tungsten-bearing asteroid':vein.contact?'Plot nearby ore asteroid':'Plot surveyed outer asteroid';
    waypoint.disabled=!veinId;
    course.textContent=sellNow?market.textContent:waypoint.textContent;
-   if(!aim && !vein.nearby && !sellNow)course.hidden=report.hidden=true;
+   if(!oreWanted(state,selected) || !aim && !vein.nearby && !sellNow || !selected && hostilesInSensorRange(state,pilot))course.hidden=report.hidden=true;// no mining tips in a fight, unless a rock is selected
    const slowEnough=cutId ? Math.hypot((pilot.vx??0)-(selected.vx??0),(pilot.vy??0)-(selected.vy??0),(pilot.vz??0)-(selected.vz??0))<=30 : vein.slowEnough;
    const instruction=capacity<=0?'Hold full. Sell cargo at a trading post.':piece?'Fly through the mineral chunk to load it.':
      !selected && !vein.reserve?'Deposit exhausted. Search the outer belt for another asteroid.':'Shoot the asteroid until it fractures, then fly through the chunks.';

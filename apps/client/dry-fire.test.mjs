@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createDryFire,dryFireDecision,dryFireReasons} from './dry-fire.mjs';
+import {messageAgainSeconds,createDryFire,dryFireDecision,dryFireReasons} from './dry-fire.mjs';
 
 const rail={id:'railgun',name:'Railgun',mountId:'s1',ammo:'sabot',energyCost:0};
 const coil={id:'coil',name:'Coilgun',mountId:'s2',ammo:'sabot',energyCost:0};
@@ -92,4 +92,12 @@ test('loading rounds mid-hold stops the clicks',()=>{
   const dry=createDryFire(),loadout=fit(rail);
   assert.ok(dry.update({ammo:0,capacitor:100},loadout,true,10));
   assert.equal(dry.update({ammo:4,capacitor:100},loadout,true,11),null);
+});
+
+test('the same line shows once and then not for a while; the click goes on, and another reason is told at once',()=>{
+  const dry=createDryFire(),loadout=fit(rail),pilot={ammo:0,capacitor:100};
+  assert.match(dry.update(pilot,loadout,true,10).message,/Railgun empty/);
+  const again=dry.update(pilot,loadout,true,11);assert.equal(again.click,true);assert.equal(again.message,undefined);
+  assert.match(dry.update(pilot,fit(coil),true,12).message,/Coilgun empty/);
+  assert.match(dry.update(pilot,fit(coil),true,12+messageAgainSeconds).message,/Coilgun empty/);
 });

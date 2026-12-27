@@ -37,6 +37,7 @@ function mark(region,run,ship,systemId,key,spec){
   if(!run.designations.some(item=>item.id===ship.id))run.designations.push({id:ship.id,systemId,by:key});
   while(run.designations.length>MAX_DESIGNATIONS){const old=run.designations.shift();clearMark(region.get(old.systemId)?.traffic.find(item=>item.id===old.id));}
   Object.assign(ship,{designatedSeconds:spec.holdSeconds,designatedMultiplier:spec.multiplier,designatedBy:key});
+  if(ship.shrouded)ship.shroudSeen=true;// stays on when the mark lapses: the checklist knows it was uncovered (mission-shroud.mjs)
 }
 
 // One mission tick: run down the marks, then build or hold each member's lock.

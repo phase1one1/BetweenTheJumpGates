@@ -92,7 +92,7 @@ function fly({fire,missed=false}){
   const driver=createFlightDriver(c.region,missionDefinitions,[c.pilot]);
   // Hails leave the run's list by the wall clock, so they are collected as they come.
   const heard=new Set(),step=(command={})=>{driver.step([[c.pilot,command]]);for(const hail of run.hailEvents??[])heard.add(hail.text);};
-  for(let i=0;i<30*8;i++)step();
+  for(let i=0;i<30*12;i++)step();
   const said=()=>[...heard].join(' | ');
   assert.match(said(),/You’re on my board/);assert.match(said(),/suit radio/);
   assert.equal(findMissionEntities(c.region,run,'guards').length,missed?2:0);

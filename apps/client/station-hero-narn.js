@@ -7,7 +7,8 @@ import {kitMaterials,KITS} from './station-kit-paint.js';
 // dorsal keel and a ventral fin stand on the spine; broad swept armour wings carry weapon blisters and, slung beneath,
 // the water-tanker cradles of the relief role. Rust red and maroon armour with G'Quan fractured black fields, ochre
 // chevron bands, sparse amber slit windows, white work floods on the bays, and battle scars (a torn port wing tip,
-// scorch, breached plates). A sensor dish on the keel crest turns slowly (its own node).
+// scorch, breached plates). A sensor dish on the keel crest turns slowly (its own node). A broad cargo deck hangs on trusses under the stern:
+// the tankers discharge there, and it is what tells the place from a warship. Its edge lamps are content (content/systems/station-lights.json).
 
 const MIRROR_X=basis([-1,0,0],[0,1,0],[0,0,1]);
 // Angular armour section: flat belly, wide chined shoulders, a narrower raised spine deck.
@@ -132,6 +133,37 @@ export function buildNarnHero(scene,root,material,{seed=1907}={}){
   for(const s of [-1,1])B.at(IDENT,[s*30,26,104],1,()=>turretPod(K,root,2.4));
   mast(K,root,[24,28,94],20);
   B.at(IDENT,[-26,28,84],1,()=>antennaFarm(K,root,8,6,seed+9));
+
+  // ---- Cargo deck under the stern (its top at y -60, never forward of the bay): landing spots, stores, a control cabin and a crane. ----
+  const top=-60,[z0,z1]=[46,131],W=126;
+  B.box(root,m.dark,[0,top-2,(z0+z1)/2],[W*2,4,z1-z0]);
+  for(const z of [z0,z1])B.box(root,m.trim,[0,top-1.6,z],[W*2+2,5,1.6]);
+  for(const s of [-1,1])B.box(root,m.trim,[s*W,top-1.6,(z0+z1)/2],[1.6,5,z1-z0]);
+  for(let x=-112;x<=112;x+=16)B.box(root,m.dark,[x,top-5,(z0+z1)/2],[2.4,3,z1-z0-4]);
+  for(const z of [62,88.5,115])B.box(root,m.dark,[0,top-7,z],[W*2-8,2,3]);
+  for(let x=-108;x<=108;x+=24)B.box(root,m.trim,[x,top+.08,(z0+z1)/2],[.3,.2,z1-z0-3]);// plate seams
+  for(const s of [-1,1]){
+    for(const z of [62,90])truss(K,root,[s*40,top,z],[s*40,-24,z],7,3,{bar:1.3});
+    truss(K,root,[s*116,top,70],[s*116,-22,70],7,3,{bar:1.3});
+    B.beam(root,m.dark,[s*44,top,62],[s*76,-22,62],2,2);B.beam(root,m.dark,[s*44,top,90],[s*76,-22,90],2,2);
+    for(const x of [96])B.beam(root,m.trim,[s*x,-50,60],[s*(x-7),top,66],1.6,1.6);// discharge hose
+    // A landing spot: a square of paint with a dark cross.
+    for(const [a,b,w,d] of [[-11,0,1,23],[11,0,1,23],[0,-11,23,1],[0,11,23,1]])B.box(root,m.trim,[s*68+a,top+.2,112+b],[w,.4,d]);
+    B.box(root,m.accent,[s*68,top+.2,112],[13,.3,1.6]);B.box(root,m.accent,[s*68,top+.2,112],[1.6,.3,13]);
+  }
+  for(let i=0;i<34;i++){// stores in stacks, never on the spots or in front of the cabin
+    const s=i%2?1:-1,x=s*(88+Math.floor(r()*4)*8.5),z=100+Math.floor(r()*4)*7,level=r()<.35?1:0;
+    B.box(root,[m.accent,m.trim,m.dark,m.hull][Math.floor(r()*4)],[x,top+2.2+level*4.3,z],[7.8,4.1,5.4]);
+  }
+  module(K,root,[-14,top+6,78],[26,12,18],{chamfer:.16});
+  B.box(root,m.dark,[-14,top+13.2,78],[18,2.4,12]);
+  for(let k=0;k<6;k++)for(const y of [4.5,8.5])B.box(root,m.glow,[-24+k*4,top+y,87.6],[2.4,1.5,.4]);
+  for(const s of [-1,1])for(let k=0;k<4;k++)B.box(root,m.glow,[-14+s*13.2,top+8.5,72+k*4],[.4,1.5,2.4]);
+  B.beam(root,m.trim,[18,top,96],[18,top+24,96],2.6,2.6);B.beam(root,m.trim,[8,top+24,96],[52,top+24,96],2,2.4);
+  B.beam(root,m.dark,[18,top+30,96],[50,top+25,96],.7,.7);B.beam(root,m.dark,[44,top+23,96],[44,top+9,96],.4,.4);B.box(root,m.accent,[44,top+7,96],[7,4,5]);
+  // Rows of lit cabins along the wing edges and the foot of the keel: people live here.
+  for(const s of [-1,1])for(let k=0;k<15;k++)if(k%5!==4)B.box(root,m.glow,[s*6.4,25,-86+k*9],[.4,1.6,4.6]);
+  for(const s of [-1,1])for(let k=0;k<11;k++)B.box(root,m.glow,[s*(66+k*9.4),-24.8,k%2?98.6:97],[4.2,1.7,.5]);
 
   const meshes=B.build();
   return {meshes,rotating:[sensor],animate(t){sensor.rotation.y=t*.25;m.blink(t);},

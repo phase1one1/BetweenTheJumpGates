@@ -8,16 +8,27 @@ const memory=()=>{const m=new Map();return {getItem:k=>m.get(k)??null,setItem:(k
 const beat=(id,over={})=>({id,focus:{entityIds:['a'],x:1,y:2,z:3},seconds:4,cue:null,line:null,expiresAt:100000,...over});
 const make=(storage=memory())=>{const clock={t:1000};const q=createMissionBeatQueue({now:()=>clock.t,storage});q.setIdentity({worldId:'w',pilotId:'p'});return {q,clock,storage};};
 
-test('skipping a dialogue skips queued and future replies, including on reload, but permits later waves',()=>{
-  const {q,storage}=make();
-  const intro=id=>beat(id,{sequence:'run:ultimatum'});
+const intro=id=>beat(id,{sequence:'run:ultimatum',line:{speaker:id,text:'Line of '+id}});
+test('taking the view back ends the shot, not the words: queued and later replies go on without a camera, also after a reload',()=>{
+  const {q,clock,storage}=make();
   q.update([intro('smith'),intro('sheridan')]);
   q.skip();
-  q.update([intro('ivanova')]);
-  assert.equal(q.live(),false);
-  const fresh=make(storage).q;
-  fresh.update([intro('refusal'),beat('wave2',{sequence:'run:reinforcements'})]);
-  assert.equal(fresh.view().id,'wave2');
+  assert.equal(q.live(),false);assert.equal(q.view().line.speaker,'smith','the sentence is finished');
+  assert.ok(!q.view().camera&&!q.view().weight);
+  clock.t+=4000;assert.equal(q.view().line.speaker,'sheridan');assert.equal(q.live(),false,'no second shot');
+  clock.t+=4000;q.update([intro('ivanova')]);assert.equal(q.view().line.speaker,'ivanova','the order to fire is heard');
+  clock.t+=4000;q.update([]);assert.equal(q.view().dialogue,undefined,'then the radio is free');
+  const again=make(storage);again.clock.t=clock.t;
+  again.q.update([intro('refusal')]);assert.equal(again.q.live(),false);assert.equal(again.q.view().line.speaker,'refusal');
+  again.clock.t+=4000;again.q.update([beat('wave2',{sequence:'run:reinforcements'})]);
+  assert.equal(again.q.live(),true,'the next exchange has its own shot');
+});
+test('a jump or a berth ends the exchange, words and all',()=>{
+  for(const spoken of [false,true]){
+    const {q}=make();q.update([intro('smith'),intro('sheridan')]);if(spoken)q.skip();
+    assert.equal(q.speaking(),spoken);q.skip({forget:true});q.update([intro('ivanova')]);
+    assert.equal(q.view().line??undefined,undefined);assert.equal(q.live(),false);
+  }
 });
 
 test('a beat starts when it arrives and ends after its seconds', () => {
@@ -123,12 +134,13 @@ test('camera weight honours camera motion and the look key', () => {
   assert.equal(cameraWeight({view:{live:false,weight:0,look:{}},lookHeld:true}),1);
   assert.equal(cameraWeight({view:{live:false,weight:0},lookHeld:true}),0);
 });
-test('the pointer clamps to the screen edge and flips for a focus behind', () => {
+test('the pointer clamps to the screen edge and keeps the side of a focus behind', () => {
   assert.equal(pointerFor({x:640,y:360},1280,720).onScreen,true);
   const right=pointerFor({x:5000,y:360},1280,720);
   assert.equal(right.onScreen,false);assert.ok(right.x<=1280-64+1);assert.ok(Math.abs(right.angle)<.01);
   const behind=pointerFor({x:900,y:360,behind:true},1280,720);
-  assert.ok(behind.x<640);
+  assert.ok(behind.x>640,'the projection keeps the side: what is behind to the right is reached by turning right');
+  assert.ok(pointerFor({x:640,y:360,behind:true},1280,720).y>360,'straight behind points down, like the other edge marks');
   assert.equal(pointerFor(null,1280,720).visible,false);
 });
 test('music: a critical beat holds the critical cue, a triumph beat is one victory stinger, a beat live at first sight is history', () => {
@@ -268,4 +280,20 @@ test('a held view lasts while the server sends it, leaves the flight keys alone 
   const again=createMissionBeatQueue({now:()=>clock.t,storage});again.setIdentity({worldId:'w',pilotId:'p'});again.update([held()]);assert.equal(again.live(),true);
   clock.t+=5200;q.update([]);assert.equal(q.live(),false,'it ends once the server stops');
   again.skip();again.update([held()]);assert.equal(again.live(),false,'Escape ends it for good');
+});
+
+test('a framed shot carries its picture, and Escape or C takes the view back, not a flight key, while its words go on',()=>{
+  let time=1000;const queue=createMissionBeatQueue({now:()=>time,storage:null});
+  const ids=Array.from({length:30},(_,i)=>'s'+i);
+  queue.update([{id:'f',camera:'frame',frame:{from:'above',place:[1,2,3],radius:400,extra:1},focus:{entityIds:ids,x:0,y:0,z:0},label:['s0'],seconds:6,line:{speaker:'A',text:'Look.'},expiresAt:9000}]);
+  time=3000;const view=queue.view();
+  assert.deepEqual(view.frame,{from:'above',place:{x:1,y:2,z:3},radius:400});assert.equal(view.camera,'frame');assert.deepEqual(view.label,['s0']);
+  assert.equal(view.focus.entityIds.length,24,'a whole fleet, but bounded');
+  const press=(code,more)=>beatKeyAction({live:true,camera:'frame',code,flightKey:false,validFlight:true,...more});
+  assert.equal(press('KeyW',{flightKey:true}),null);assert.equal(press('KeyC'),'skip');assert.equal(press('Escape'),'skip-consume');assert.equal(press('KeyC',{validFlight:false}),null);assert.equal(press('KeyH'),null);
+  queue.skip();
+  assert.equal(queue.live(),false);assert.deepEqual(queue.view().line,{speaker:'A',text:'Look.'});assert.deepEqual(queue.view().label,['s0'],'the name stays as long as the words');
+  for(const frame of [undefined,{from:7,place:['x'],radius:'big'}]){
+    const row=normalizeBeat({id:'g',camera:'frame',frame,focus:{x:0,y:0,z:0},expiresAt:9000},time);assert.deepEqual(row.frame,{});
+  }
 });

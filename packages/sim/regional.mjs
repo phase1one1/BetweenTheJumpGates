@@ -11,6 +11,7 @@ import {legalView} from './space-law.mjs';
 import {distressView} from './distress-rescue.mjs';
 import {adjacentRescueDispatch,frontierContactView,launchFrontierEncounter,noteGateArrival} from './frontier-encounters.mjs';
 import {liveMissionTraffic,pendingAuthoredFleetEncounter} from './encounter-locations.mjs';
+import {callsHeld} from './story-quiet.mjs';
 import {attachCustomsCheckpoint,customsArrival,tickCustomsCheckpoint} from './customs-checkpoint.mjs';
 import {withdrawalGateActivity} from './gate-withdrawal.mjs';
 import {beginStaging,cancelStaging,pilotCanFly,pilotGateReady,pilotReservedSystems,playerGateActivity,prepareGateStaging,tickPlayerJumps} from './gate-pilot-transit.mjs';
@@ -651,7 +652,7 @@ export function regionalState(region,id) {
   // The listed routes are the gates of this system. Farther systems are reached by plotting a course.
   const routes=gateRoutes(region,world,pilot,1).map(route=>({...route,lengthMilli:legMilli(world.systemId,route.destination)}));
   const nearbyDistress=[];
-  if(!pilot.docked && !pilot.trainingRecoverySeconds && !pilot.disabled){
+  if(!pilot.docked && !pilot.trainingRecoverySeconds && !pilot.disabled && !callsHeld(world,pilot)){
     for(const route of routes.filter(route=>route.hops===1)){
       const event=region.get(route.destination)?.frontierEncounter;
       if(event?.type!=='distress' || event.rescue?.stage!=='under-fire')continue;

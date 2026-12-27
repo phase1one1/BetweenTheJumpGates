@@ -1,6 +1,6 @@
 # 5.1 · A Tragedy of Telepaths (`ch5-tragedy`)
 
-Script: `docs/plans/scripts/ch5-tragedy.md`. This card describes the mission as built (version 21).
+Script: `docs/plans/scripts/ch5-tragedy.md`. This card describes the mission as built (version 30).
 
 ## Player fantasy
 
@@ -10,11 +10,11 @@ You carry a crate of onions that knocks. You are never in the room where it happ
 
 - Offered by **Mara Venn** at the Red Sector dock desk in the last days of 2261. Lochley, Byron and Bester are registered for 2262, so they speak only after `terms` has turned the year.
 - **Who is in the crate.** Sera Tal, unless she went to the Corps in "One missing person" (`side.sera='lawful'`) or her ferry was lost. Then it is the cadet Jory Tamm. The same person stands on the ramp afterwards (`runaway` or `cadet`, one Fork B). Only the lawful Sera appears behind Bester.
-- **The way in (`brown`).** Two Black Omega fighters cross the lane between the gate and the station, back and forth. They listen (`smuggle.listening`): within 500 m the meter "They can hear you" fills in 5 seconds. A full meter sets `ch5.crateHeard`, and nothing fails. It costs a third fighter on the way out.
-- **The night at the lock (`lockRun`, `lock`, `silence`, `lockHome`).** The lamp and windows are station lights (`content/systems/station-lights.json`). Everything runs on the clock and never asks for more than being there. A pilot in flight who stays away hears the same night after 150 seconds (`travel.patience`). A pilot who stays docked is waited for. No music plays from the red lamp until the ramp.
+- **The way in (`brown`).** Two Black Omega fighters cross the lane between the gate and the station, back and forth. They listen (`smuggle.listening`): within 500 m the meter "They can hear you" fills in 4 seconds. They never leave the straight way in, so whoever flies down it is noticed. A full meter sets `ch5.crateHeard`, and nothing fails. It costs a third fighter on the way out.
+- **The night at the lock (`lockRun`, `lock`, `silence`, `lockHome`).** The lamp and windows are station lights (`content/systems/station-lights.json`). Everything runs on the clock and never asks for more than being there. Zack's and the runaway's first lines are said on the flight round the station; a ship that is at the lock before them hears the rest there. A pilot in flight who stays away hears the same night after 150 seconds (`travel.patience`). A pilot who stays docked is waited for. No music plays from the red lamp until the ramp.
 - **The run (`run`).** Two veteran Lightnings, three if the crate was heard. A pilot the hidden road trusts (1 or more) gets the freighter Patient Margin across the lane: the fighters hold their fire for 15 seconds.
-- **The chase (`chase`).** The carrier Quiet Authority and four elite Lightnings, one of them Black Omega Three, Daniel Marsh. With Byron's crystal aboard, the runaway names him at 1 second and he goes home at 4 (a White Star crosses in five), unless he is already down. A captain who helped both Iona and Sera meets a fifth.
-- **Losing the runaway.** 180 seconds in `run` lead to `stopped`, 55 in `chase` to `caught`, and being shot down in either to `shotDown`: the trip counts only in the ship the pilot set out in (`sameShip`). All three give the runaway to the Corps and keep the delivery paid.
+- **The chase (`chase`, `cutterRun`).** The marker leads round the carrier, then to the Anchorage: about 13 seconds in a White Star. Whoever flies straight at the Anchorage past her guns gets there too. The carrier Quiet Authority and four elite Lightnings, one of them Black Omega Three, Daniel Marsh. With Byron's crystal aboard, the runaway names him at once and he goes home when the pilot turns for the Anchorage, unless he is already down. A captain who helped both Iona and Sera meets a fifth.
+- **Losing the runaway.** 180 seconds in `run` lead to `stopped`, 55 in `chase` or in `cutterRun` to `caught`, and being shot down in either to `shotDown`: the trip counts only in the ship the pilot set out in (`sameShip`). All three give the runaway to the Corps and keep the delivery paid.
 - A run in progress from before version 21 finishes on the mission it was accepted with.
 
 ## Nodes
@@ -27,12 +27,13 @@ You carry a crate of onions that knocks. You are never in the room where it happ
 | `brown` | carry the crate past the listeners, dock | Mokafa to Babylon 5 | Three knocks, a voice, two fighters that listen |
 | `byron` | **Fork A** | Babylon 5 | Byron, Lyta, the data crystal |
 | `lockRun` | fly to the outer lock | Babylon 5 | Byron gives up the guilty so that the innocent can go |
-| `lock` | be there | Outer lock | About 70 seconds. The queue, Bester, the fuel, Byron's last words, and Zack shouting that Byron has a gun on the fuel |
-| `silence` | none | Outer lock | The windows go out and the lamp turns red. Nothing on the radio for 14 seconds, then Lochley: "Close your door." |
+| `lock` | be there | Outer lock | 46 to 55 seconds. Bester, the fuel, Byron's last words, and Zack shouting that Byron has a gun on the fuel |
+| `silence` | none | Outer lock | The windows go out and the lamp turns red. The view turns to them. Nothing on the radio for 14 seconds, then Lochley: "Close your door." The step ends 6 seconds later. |
 | `lockHome` | dock | Babylon 5 | Corwin opens the bays |
 | `runaway` / `cadet` | **Fork B** | Babylon 5 | Lyta brings the one who isn't on the list; Bester has come for them |
 | `run` | reach Tau Ceti in 180 s in this ship | Babylon 5 to Tau Ceti | Black Omega on the lane |
-| `chase` | within 500 m of Cutter Anchorage in 55 s | Tau Ceti | The carrier and its fighters |
+| `chase` | round the carrier in 55 s | Tau Ceti | The carrier and its fighters |
+| `cutterRun` | within 500 m of Cutter Anchorage in 55 s | Tau Ceti | Daniel Marsh goes home |
 | `isolation`, `ward` | dock, Continue | Tau Ceti | The quarantine flight, unchased, and the ward with its other door |
 | `drop`, `ashore` | dock, Continue | Cutter Anchorage | Kessa Dorn's green lamp, and the song in the queue |
 | `handover` | Continue | Babylon 5 | "That's one, at least" |
@@ -76,6 +77,7 @@ Values follow the mission design rules: 1 standing = 30 cr, one flown help = 150
     "handover": {"playerJob":"dialogue","maxSeconds":45},
     "run": {"playerJob":"travel","withPlayer":"success","firstContactSeconds":[0,15],"maxDeadAirSeconds":25,"maxSeconds":180,"threatOwner":"none"},
     "chase": {"playerJob":"travel","withoutPlayer":"success","withPlayer":"success","firstContactSeconds":[0,15],"maxDeadAirSeconds":25,"maxSeconds":90},
+    "cutterRun": {"playerJob":"travel","withoutPlayer":"success","withPlayer":"success","firstContactSeconds":[0,15],"maxDeadAirSeconds":25,"maxSeconds":90},
     "isolation": {"playerJob":"travel","maxDeadAirSeconds":90,"maxSeconds":240},
     "drop": {"playerJob":"travel","maxDeadAirSeconds":90,"maxSeconds":180},
     "stopped": {"playerJob":"dialogue","maxSeconds":45},

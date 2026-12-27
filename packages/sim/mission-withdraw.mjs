@@ -17,6 +17,18 @@ const maxPool=ship=>(ship.maxShield||0)+(ship.maxArmor||0)+(ship.maxHull||0);
 // can be disabled or destroyed at any point before it crosses the jump point.
 export const shouldJumpOut=ship=>ship.jumpOutAt>0&&pool(ship)<=ship.jumpOutAt*maxPool(ship);
 
+function refill(ship,floor){
+  let deficit=floor-pool(ship);
+  for(const [field,cap] of [['hull','maxHull'],['armor','maxArmor'],['shield','maxShield']]){
+    if(!(deficit>0))break;
+    const give=Math.min(deficit,Math.max(0,(ship[cap]||0)-(ship[field]||0)));
+    ship[field]=(ship[field]||0)+give;deficit-=give;
+  }
+}
+// A `jumpOutAt` ship that waits for the pilot's part (mission-defense.mjs heldForWing): what other ships do to it stops at its jump-out share.
+// `before` is its pool before this hit, so what a pilot has already taken off it stays off.
+export const holdClamp=(ship,before)=>refill(ship,Math.min(before,ship.jumpOutAt*maxPool(ship)));
+
 // Called from applyHit after the damage layers ran. Puts back what would take the pool below the threshold (hull first, then armour, then
 // shield) and marks the ship as withdrawing once it is at or under it. Returns true when the ship is withdrawing.
 export function withdrawClamp(ship){
@@ -24,14 +36,7 @@ export function withdrawClamp(ship){
   const full=maxPool(ship);
   if(!(full>0))return false;
   const floor=ship.withdrawAt*full;
-  let deficit=floor-pool(ship);
-  if(deficit>0){
-    for(const [field,cap] of [['hull','maxHull'],['armor','maxArmor'],['shield','maxShield']]){
-      const give=Math.min(deficit,Math.max(0,(ship[cap]||0)-(ship[field]||0)));
-      ship[field]=(ship[field]||0)+give;deficit-=give;
-      if(deficit<=0)break;
-    }
-  }
+  refill(ship,floor);
   if(pool(ship)<=floor+1e-6){
     if(!ship.missionWithdrawing){ship.missionWithdrawing=true;ship.missionHoldFire=true;ship.aggressor=null;ship.npcTarget=null;}
     return true;

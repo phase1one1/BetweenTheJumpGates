@@ -22,8 +22,8 @@ test('an answer shows its gains, then its loss, each in its own colour',t=>{
   assert.equal(choiceFactParts({standing:[]}).standing,null);
   // An answer about a telepath shows both sides (spec 17.19).
   const help=choiceFactParts({attention:'up',road:1}),report=choiceFactParts({attention:'down',road:-1});
-  assert.deepEqual(listedFacts(help).map(part=>part.textContent),['Psi Corps attention up','The hidden road: trust +1']);
-  assert.deepEqual(listedFacts(report).map(part=>part.textContent),['Psi Corps attention down','The hidden road: trust −1']);
+  assert.deepEqual(listedFacts(help).map(part=>part.textContent),['Psi Corps attention up','People who hide telepaths: trust +1']);
+  assert.deepEqual(listedFacts(report).map(part=>part.textContent),['Psi Corps attention down','People who hide telepaths: trust −1']);
   assert.deepEqual(listedFacts(help).map(part=>part.className.split(' ').at(-1)),['loss','gain']);
   assert.deepEqual(listedFacts(choiceFactParts({credits:40})),[]);
 });

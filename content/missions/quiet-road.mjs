@@ -19,21 +19,21 @@ const continueTo=(id,next,label,consequence,extra={})=>({id,label,consequence,ne
 const hail=(speaker,text)=>({speaker,text,systemId});
 const present=(id,speaker,text,extra={})=>({id,...hail(speaker,text),trigger:{kind:'presence'},...extra});
 // Counted from lifting off, like the boat herself, so a captain who lingers at the dock misses nothing.
-const flown=(id,after,speaker,text,effects=[])=>({id,after,trigger:{kind:'elapsed',since:'flight'},effects,...(text&&{hail:hail(speaker,text)})});
+const flown=(id,after,speaker,text,effects=[],extra={})=>({id,after,trigger:{kind:'elapsed',since:'flight'},effects,...(text&&{hail:hail(speaker,text)}),...extra});
 
 // The lane runs from the station away from the jumpgate and the planet: `along` it, `across` to its side, `up`.
 const [sx,sy,sz]=landmarkPoint(systemId,portId),COURSE=[-.2,.03,-.98],size=Math.hypot(...COURSE),[dx,dy,dz]=COURSE.map(v=>v/size),flat=Math.hypot(dx,dz);
 const lane=(along,across=0,up=0)=>[sx+dx*along-dz/flat*across,sy+dy*along+up,sz+dz*along+dx/flat*across].map(Math.round);
-export const keelRoad={speed:60,start:lane(520),watcher:lane(3600,350,40),place:lane(8450),beyond:lane(10650),minbari:lane(9350)};
+export const keelRoad={speed:60,start:lane(520),watcher:lane(3600,350,40),place:lane(8450),beyond:lane(10650),minbari:lane(9350),beside:lane(9170)};
 const {speed,place}=keelRoad;
 const corpsShips=(count=1)=>[{hullId:'psi-starfury',name:'Psi Corps ship',role:'attacker',faction:'earth',tier:'standard',...(count>1&&{count})}];
 // The nine are aboard until they cross over, so every flown step is lost with the ship that carries them.
-const aboard={type:'smuggle',cargo:nine,systemId,position:place,mustAvoidDetection:false,detectorGroup:'watcher',detectionRadius:1250,scanSeconds:8,scannerLabel:'Corps ship',
+const aboard={type:'smuggle',cargo:nine,carries:'the nine people aboard',systemId,position:place,mustAvoidDetection:false,detectorGroup:'watcher',detectionRadius:1500,scanSeconds:5,scannerLabel:'Corps ship',
   listening:{meter:'He is reading your hold',speaker:corps,text:'Good evening, Captain. You have nine people aboard, and they are ours. Cut your engines, please. I’d rather not frighten them.'}};
 const caught={id:'seen',after:0,trigger:{kind:'elapsed'},when:seen,effects:[{type:'release',groups:['watcher']}]};
 
 export const quietRoadMission={
-  id:'side-quiet-road',version:4,kind:'arc',chapter:3,
+  id:'side-quiet-road',version:6,kind:'arc',chapter:3,
   canon:{event:'The road that hides telepaths has left Babylon 5, and other people keep it going',episode:'A Race Through Dark Places',year:2260},
   title:'Under the Keel',
   contact:{name:'Colm Ridley',role:'Relay technician',...procyon},
@@ -58,6 +58,7 @@ export const quietRoadMission={
     },
     under:{
       title:'The space under the keel',instruction:'Stay under Evening Round, within 150 m of her hull, until she reaches the meeting place.',music:'tension',
+      instructions:[{when:{eventFired:'turn'},text:'Fly to the meeting place.'}],// she has gone on; the marker leads there too
       text:'Fly under Evening Round’s hull and stay there until she reaches the meeting place. Keep within 150 m of her, and match her speed.',
       alert:'Out in the open, the Corps ship will look you over. If it finishes, it will know who is aboard.',
       enter:[
@@ -65,12 +66,14 @@ export const quietRoadMission={
           route:{destination:keelRoad.beyond,speed,independent:true,departs:true}},
         {type:'spawn',group:'watcher',systemId,position:keelRoad.watcher,ships:corpsShips(),hostile:true,hostileOnRelease:'protected',hold:true}],
       hails:[present('outbound',boat,'Evening Round to Procyon, outbound and empty. Nothing under us but space, as usual.'),
-        {id:'coffee-forgotten',...hail(isa,'He’s stopped thinking about his coffee.'),trigger:{kind:'scanning',group:'watcher',share:.1}}],
+        // Only between her line about the coffee and the time for the one about the dinner.
+        {id:'coffee-forgotten',...hail(isa,'He’s stopped thinking about his coffee.'),trigger:{kind:'scanning',group:'watcher',share:.1},when:{all:[{eventFired:'coffee'},{not:{eventFired:'past-him'}}]}},
+        // Said once the supply boat has gone by him, to a pilot who is hidden under it.
+        {id:'dinner',...hail(isa,'He’s looking straight at the supply boat, and he’s thinking about his dinner. Keep going, Captain. Just like that.'),trigger:{kind:'covered',group:'evening-round'},when:{all:[{eventFired:'past-him'},{not:seen}]}}],
       events:[flown('sail',1,null,null,[{type:'release',groups:['evening-round']}]),
-        flown('coffee',14,isa,'There’s somebody ahead. He’s bored, and his coffee’s cold. He’s thinking about the coffee. I’ll tell you if that changes.'),
-        // Said when the supply boat has gone by him, and only while he has seen nobody.
+        flown('coffee',14,isa,'There’s somebody ahead. He’s bored, and his coffee’s cold. He’s thinking about the coffee. I’ll tell you if that changes.',[],{when:{not:seen}}),
         {id:'abeam',after:0,trigger:{kind:'range',group:'evening-round',of:'watcher',distance:500},when:{not:seen},effects:[]},
-        {id:'dinner',after:12,following:'abeam',trigger:{kind:'elapsed'},when:{not:seen},effects:[],hail:hail(isa,'He’s looking straight at the supply boat, and he’s thinking about his dinner. Keep going, Captain. Just like that.')},
+        {id:'past-him',after:12,following:'abeam',trigger:{kind:'elapsed'},effects:[]},
         flown('outer-lane',85,boat,'Evening Round. We turn for the outer lane in twenty seconds. If we’d dropped anything, this would be the place.'),
         {id:'turn',after:20,following:'outer-lane',trigger:{kind:'elapsed'},effects:[]},// she is at the meeting place now; the step ends and she goes her way
         caught],
@@ -98,12 +101,13 @@ export const quietRoadMission={
     },
     door:{
       title:'Where there is no gate',
-      instruction:'Fly to the ship that is coming through and stay within 250 m of her.',
+      instruction:'Fly to the marker beside the ship that is coming through and stop there.',
       text:'The ship you were waiting for is opening her own jump point. Fly to her and go alongside.',
       enter:[{type:'spawn',group:'minbari',systemId,position:keelRoad.minbari,hostile:false,hold:true,arrival:'vortex',ships:[{hullId:'torotha',name:'Minbari ship Unasked Name',role:'set-piece',faction:'minbari',invulnerable:true}]}],
-      events:[{id:'arrival',after:2,trigger:{kind:'elapsed'},effects:[],beat:{focus:'minbari',seconds:5,line:null},hail:hail(sherann,'I am Captain Sherann. I have come for the nine people you are hiding. There will be no record that my ship was here, or that yours was.')},
-        {id:'no-names',after:7,following:'arrival',trigger:{kind:'elapsed'},effects:[],hail:hail(sherann,'Please come alongside. I ask one thing. Do not tell me their names. I may be asked for them, and I do not lie.')}],
-      objective:{type:'wait',seconds:4,systemId,position:keelRoad.minbari,radius:250,until:{eventFired:'no-names'}},
+      events:[{id:'arrival',after:2,trigger:{kind:'elapsed'},effects:[],beat:{camera:'frame',focus:'minbari',from:'front',seconds:5,line:null},hail:hail(sherann,'I am Captain Sherann. I have come for the nine people you are hiding. There will be no record that my ship was here, or that yours was.')},
+        {id:'no-names',after:7,following:'arrival',trigger:{kind:'elapsed'},effects:[],hail:hail(sherann,'Please come alongside. I ask one thing. Do not tell me their names. I may be asked for them, and I do not lie.')},
+        {id:'asked',after:12,following:'no-names',trigger:{kind:'elapsed'},effects:[]}],// time to read it: the step ends on this
+      objective:{type:'wait',seconds:4,systemId,position:keelRoad.beside,radius:250,place:'Beside the Minbari ship',until:{eventFired:'asked'}},
       onSuccess:'aboard'
     },
     aboard:{
@@ -118,6 +122,7 @@ export const quietRoadMission={
       title:'Room to spare',
       instruction:'Fly back to Procyon Packet Station and dock.',
       text:'Fly back to Procyon and dock. Colm Ridley will want to know.',
+      events:[{id:'inbound',after:12,trigger:{kind:'elapsed'},effects:[],hail:hail(boat,'Evening Round to Procyon, inbound and empty. We didn’t drop a thing.')}],
       objective:{type:'dock',...procyon},
       onSuccess:'told'
     },

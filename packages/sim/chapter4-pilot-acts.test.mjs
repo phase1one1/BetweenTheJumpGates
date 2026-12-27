@@ -15,6 +15,7 @@ import {createFlightDriver} from './mission-flight-driver.mjs';
 import {newRegion,place,prepare} from './mission-autoplay-support.mjs';
 import {findMissionEntities} from './mission-scenarios.mjs';
 import {passiveWait} from './mission-navigation.mjs';
+import {readSeconds,TURN_SECONDS} from './hail-turns.mjs';
 
 const real=id=>missionDefinitions.find(def=>def.id===id);
 // The real mission entered at `start`, in a chapter 4 ship.
@@ -69,7 +70,7 @@ test('4.1 a pilot who takes the line within twenty seconds brings Night Scale th
     t.diagnostic('line taken '+late+' s after the drive dies; through '+(through-began).toFixed(0)+' s later, '+through.toFixed(0)+' s into the step');
     assert.ok(through<100,'through before 100 s');
     c.fly(()=>c.run.node!=='burn',60);
-    assert.equal(c.run.node,'strike');assert.equal(c.flags['ch4.coopSurvivors'],'full');assert.equal(c.flags['canon.karDeshDestroyed'],true);
+    assert.equal(c.run.node,'strike');assert.ok(c.ships('pk').some(ship=>!ship.missionDeparted),'what the step waits for is still there');assert.equal(c.flags['ch4.coopSurvivors'],'full');assert.equal(c.flags['canon.karDeshDestroyed'],true);
     assert.ok(said(c,/^We feel you/)&&said(c,/Night Scale’s through/));assert.equal(said(c,/We’ve lost you/),undefined);
     assert.ok(said(c,/There’s a light on the windows/)>=50,'she sees the light only once there is one');
     assert.ok(said(c,/Two hundred and six on Night Scale/)!==undefined||c.fly(()=>false,8)&&said(c,/Two hundred and six on Night Scale/)!==undefined);
@@ -88,7 +89,28 @@ test('4.1 the tow can be flown with the ordinary controls: a pilot at the marker
   assert.equal(c.flags['ch4.coopSurvivors'],'full');assert.equal(drops,0);
   assert.ok(said(c,/That leaves Night Scale/)&&said(c,/I can’t find Ventari on the plot/),'somebody speaks while she is on the line');
 });
-const LATE=30;// s after the drive dies: late enough that Ventari has broken before she is through, and still in time
+test('4.1 her words on the line are read to the end before she says that it is gone, and not at all if it is taken again by then',()=>{
+  for(const again of [false,true]){
+    const c=climb(),clear=()=>beat(c,'looters','looters2');
+    c.fly(()=>false,.5,()=>{clear();c.beside(c.ships(night)[0],250);});
+    const taken=said(c,/^We feel you/);assert.ok(taken>0);
+    c.fly(()=>false,2,()=>{clear();c.beside(c.ships(night)[0],3000);});
+    assert.equal(said(c,/We’ve lost you/),undefined,'not over her own words');
+    c.fly(()=>false,9,()=>{clear();c.beside(c.ships(night)[0],again?250:3000);});
+    const lost=said(c,/We’ve lost you/);
+    if(again)assert.equal(lost,undefined);else assert.ok(lost-taken>=4,'said '+(lost-taken)+' s later');
+  }
+});
+test('4.1 taken while traffic is still speaking, her words come after that call and are read to the end as well',()=>{
+  const c=climb(),clear=()=>beat(c,'looters','looters2'),call=/^It’s stopped over the planet/;
+  c.fly(()=>said(c,call)!==undefined,60,()=>{clear();c.beside(c.ships(night)[0],3000);});
+  c.fly(()=>false,.5,()=>{clear();c.beside(c.ships(night)[0],250);});
+  assert.ok(said(c,/^We feel you/)-said(c,call)<1);
+  c.fly(()=>false,15,()=>{clear();c.beside(c.ships(night)[0],3000);});
+  const both=TURN_SECONDS+readSeconds('We feel you. Slowly. She’s old. Slowly.');
+  assert.ok(said(c,/We’ve lost you/)-said(c,call)>=both-.5,'said '+(said(c,/We’ve lost you/)-said(c,call))+' s after the call, both need '+both);
+});
+const LATE=38;// s after the drive dies: late enough that Ventari has broken before she is through, and still in time
 test('4.1 a line taken late: nobody speaks of the light once it has gone',()=>{
   const c=climb();
   c.fly(()=>c.run.elapsed>=dies+LATE,40,()=>{beat(c,'looters','looters2');c.beside(c.ships(night)[0],3000);});
@@ -120,7 +142,7 @@ test('4.1 nobody takes the line: Night Scale is lost with Ventari, the count is 
   const c=climb();
   c.fly(()=>c.run.node!=='burn',100,()=>{beat(c,'looters','looters2');c.beside(c.ships(night)[0],3000);});
   assert.equal(c.run.node,'strike');assert.equal(c.flags['ch4.coopSurvivors'],'half');
-  c.fly(()=>false,8);assert.ok(said(c,/We’ve lost Night Scale and everyone aboard/)!==undefined);
+  c.fly(()=>false,8);assert.ok(said(c,/We’ve lost Night Scale\. Two hundred and six/)!==undefined);
 });
 test('4.1 letting go stops her, and a wingmate takes the line when its pilot leaves',()=>{
   const c=climb({pilots:2}),[one,two]=c.all,ship=()=>c.ships(night)[0];
@@ -143,12 +165,12 @@ test('4.5 the fighters on the Agamemnon: stopping them or not changes what Sheri
   for(const helps of [true,false]){
     const c=ram(),[ship]=c.ships('flagship'),[platform]=c.ships('grid-final');
     c.fly(()=>false,2,()=>c.beside(ship,1500));
-    const wing=c.ships('ram-wing');assert.equal(wing.length,3);assert.ok(wing.some(row=>row.id===c.view().targetId),'the marker is on one of them');
+    const wing=c.ships('ram-wing');assert.equal(wing.length,4);assert.equal(wing.filter(row=>row.missionHold).length,2,'the second pair waits');assert.ok(wing.some(row=>row.id===c.view().targetId),'the marker is on one of them');
     t.diagnostic('from the centre of the grid the fighters are '+Math.round(Math.hypot(wing[0].x-real('ch4-endgame').nodes.earth.objective.position[0],wing[0].y,wing[0].z-real('ch4-endgame').nodes.earth.objective.position[2]))+' m off');
     c.fly(()=>c.run.node!=='closing',70,()=>{c.beside(ship,1500);if(helps&&c.run.elapsed>14)beat(c,'ram-wing');});
     t.diagnostic(JSON.stringify([platform,ship].map(row=>[row.name,row.destroyed,row.hull,row.maxHull,row.disabled])));
     assert.equal(c.run.node,'quiet');assert.ok(platform.destroyed,'the platform is gone');assert.ok(!ship.destroyed&&ship.hull>0,'the Agamemnon is whole');
-    assert.equal(said(c,/another twenty seconds/)>=8,true);
+    assert.equal(said(c,/twenty more seconds/)>=8,true);
     assert.equal(said(c,/Engines are holding/)!==undefined,helps);assert.equal(said(c,/We’ve lost one/)!==undefined,!helps);
     assert.ok(said(c,/I have a firing line/)>=26&&said(c,/Clear shot/)>said(c,/I have a firing line/));
     t.diagnostic((helps?'helped':'idle')+': over at '+[...c.heard.values()].at(-1)+' s; '+[...c.heard].map(([text,at])=>at+' '+text.slice(0,24)).join(' | '));

@@ -104,7 +104,7 @@ test('clockFrom is validated: only arrival, only with a timeout',()=>{
 test('a named clock runs on across steps: 4.1’s climb and 4.2’s hold count down without a jump',()=>{
   const nodes=id=>missionDefinitions.find(d=>d.id===id).nodes;
   const {gate,burn}=nodes('ch4-apotheosis'),at=(node,elapsed)=>shownClock(node,{elapsed,clockStart:0});
-  assert.deepEqual(at(gate,0),{clockLabel:'Time to get clear',timeLeft:140});
+  assert.deepEqual(at(gate,0),{clockLabel:'Debris reaches lane in',timeLeft:134});
   // The run enters `burn` 30 s into `gate`: both clocks name the same moment.
   assert.equal(gate.clock.seconds-burn.clock.seconds,30);assert.deepEqual(at(burn,0),at(gate,30));
   const {screen}=nodes('ch4-into-the-fire');

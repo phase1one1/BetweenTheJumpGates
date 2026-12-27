@@ -12,10 +12,12 @@ import {DISABLE_HULL_FRACTION,resolvePrizeDamage} from './boarding.mjs';
 import {reportCivilianAssault} from './npc-captains.mjs';
 import {admittedTargets,legalCandidates,recordPlayerHit,safeSpace,settleRecovery} from './space-law.mjs';
 import {damageTypes,weapons} from './flight-content.mjs';
+import {noteAllyFire} from './npc-engagement.mjs';
+import {pilotSheltered} from './scene-hold.mjs';
 import {immuneTo,friendlyFire,boardingGuard,takeAliveClamp,takeAliveGuard} from './named-killer.mjs';
 import {crippleShip,noteWardHit} from './mission-cripple.mjs';
 import {shroudHit,shroudMasked} from './mission-shroud.mjs';
-import {withdrawClamp,withdrawing} from './mission-withdraw.mjs';
+import {holdClamp,withdrawClamp,withdrawing} from './mission-withdraw.mjs';
 import {localContactPoint,projectileSweep} from './compound-sweep.mjs';
 import {sweptContact} from './flight-collisions.mjs';
 import {shipBoxes} from './ship-boxes.mjs';
@@ -27,7 +29,7 @@ import {recordPilotDamage} from './damage-log.mjs';
 import {measuredPilots} from './pilot-observer.mjs';
 import {creditHit} from './hit-credit.mjs';
 import {delayNpcShields} from './npc-shields.mjs';
-import {noteDefenseDamage,noteGridImpact} from './mission-defense.mjs';
+import {heldForWing,noteDefenseDamage,noteGridImpact} from './mission-defense.mjs';
 import {spotPoint,wearPart} from './capital-parts.mjs';
 import {shieldBubbleActive,shieldBubbleEntry,shotProfile} from './hit-volumes.mjs';
 import {TICK_HZ} from './tick-rate.mjs';
@@ -68,6 +70,10 @@ export function rockDamageAtRange(weapon,range){
 // source (optional) feeds the pilot's death report: {world,kind?,attackerId?,attacker?,weaponName?}.
 export function applyHit(target,weapon,range,contact,source) {
   if(target.scriptedHullFloor&&target.disabled)return;
+  if(pilotSheltered(source?.world,target))return 'shield'; // he is watching a story shot (scene-hold.mjs)
+  // A pilot's fire on a mission ally, counted before any immunity (the `friendlyFire` trigger): a canon ship takes no damage and still calls.
+  if(target.missionEntity&&!target.missionHostile&&!weapon.shieldPulse&&source?.kind!=='collision'&&source?.world?.pilots?.has(source.attackerId))
+    noteAllyFire(source.world,target,damageAtRange(weapon,range));
   if(immuneTo(target,source?.attackerId)||friendlyFire(target,source?.world,source?.attackerId)){
     if(!weapon.shieldPulse)noteWardHit(target,source,damageAtRange(weapon,range));
     // Spawn field `partsRecover`: the ship itself is untouchable, but its parts can be silenced for a time.
@@ -122,6 +128,7 @@ export function applyHit(target,weapon,range,contact,source) {
   eliteSystemHitEnd(target,weapon,source,eliteDefense,impactLayer);
   if(target.hull<oldHull && target.account && source?.world)noteEliteMageHullHit(source.world,target);
   if(target.withdrawAt>0)withdrawClamp(target); // `withdrawAt` spawn field: never below the threshold, however big the hit (mission-withdraw.mjs)
+  if(target.jumpOutAt>0&&source?.world&&!source.world.pilots?.has(source.attackerId)&&heldForWing(source.world,target))holdClamp(target,oldPool);
   takeAliveClamp(target,source?.world,target.maxHull*DISABLE_HULL_FRACTION,source?.attackerId,armorBefore-target.armor+oldHull-target.hull); // `takeAlive`: the disabling hit never destroys it
   // Physical damage counts up to the reserve. Only a scripted fatal hit can finish the disabled hull.
   if(target.scriptedHullFloor&&target.hull<=Math.max(1,Math.round(target.maxHull*target.scriptedHullFloor)))crippleShip(target,target.scriptedHullFloor);

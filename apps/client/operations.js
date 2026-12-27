@@ -3,6 +3,7 @@ import {createParleyUi} from './npc-parley-ui.js';
 import {createDuelHail} from './duel-hail.js';
 import {createDistressRadio} from './distress-radio.js';
 import {nextChampionGreeting} from './champion-greeting.js';
+import {hostilesInSensorRange} from './music/music-director.mjs';
 import {createNoticeMemory} from './notice-memory.mjs';
 import {createEarlierLines,createMissionHailQueue,isBattleHail} from './mission-hail-queue.mjs';
 import {createFlightRadioHud} from './flight-radio-hud.js';
@@ -220,7 +221,7 @@ export function createOperations({send,sendDuel,pause,selected,radio,plot,naviga
     const mission=missionHails.update(state.missionHails,canShow,!!choice||!!beat?.dialogue,transmissionPreference());
     if(!canShow){hud.render();readback.dataset.mirrored='false';return;}
     const lines=mission.message?.lines??[];
-    const scripted=lines.findLast(line=>!isBattleHail(line)&&line.urgent)??lines.findLast(line=>!isBattleHail(line));
+    const scripted=earlierLines.lead(lines,now);
     const ambient=lines.findLast(isBattleHail);
     const missionView=line=>line&&{...line,channel:line.channel??(isBattleHail(line)?'battle':'mission'),dismiss:()=>{missionHails.dismiss();renderRadio();}};
     const callView=call&&{id:'pilot:'+call.id+':'+call.until,speaker:call.name,text:'Requesting contact on the local flight channel.',
@@ -239,8 +240,10 @@ export function createOperations({send,sendDuel,pause,selected,radio,plot,naviga
       missionView(scripted),now<distressUntil&&rescue,now<hunterUntil&&warrant,missionView(ambient),rescue,warrant,!dialog.open&&duel,tradeHail,champion]
       .find(row=>row&&!dismissed.has(row.id));
     // A fleet entering together gets one voice. A snapshot gap or a dock cycle does not replay a captain's introduction.
-    if(!hail&&!quiet&&!beat?.dialogue&&!dialog.open){
-      const first=nextChampionGreeting([state.targets,state.traffic],heard);
+    // Nobody introduces himself in the middle of a battle, near the pilot or a few kilometres off, or over a story shot.
+    const fighting=state.missionSystem?.active?.music==='battle'||hostilesInSensorRange(state,pilot);
+    if(!hail&&!quiet&&!beat&&!dialog.open&&!fighting){
+      const first=nextChampionGreeting([state.targets,state.traffic],heard,pilot?.account);
       if(first){
         if(heard.size>=128)heard.delete(heard.values().next().value);
         heard.add(first.ship.id);

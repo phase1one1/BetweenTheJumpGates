@@ -27,6 +27,13 @@ test('the port watch follows the prize life and reports it to adjacent public ro
   assert.match(neighbor.find(story=>story.source==='Meridian Spur').headline,/boarded/);
 });
 
+test('flight control does not call the approach routine while a mission’s enemies are over Babylon 5',()=>{
+  const region=createRegion(),world=region.get('epsilon'),routine=()=>landingNews(region,world,{systemName:'Epsilon',routes:[]}).some(story=>/routine/.test(story.headline));
+  assert.ok(routine());
+  const raider={id:'r',missionRun:'run-1',hostile:true,hull:50};world.traffic.push(raider);assert.ok(!routine());
+  raider.destroyed=true;assert.ok(routine(),'and it is routine again once they are gone');
+});
+
 test('port editions follow the Wayfarer outcome and report only adjacent visible routes',()=>{
   const region=createRegion(),world=region.get('epsilon');
   const state={systemName:'Epsilon',routes:[{destination:'new_harbor',name:'New Harbor'}]};

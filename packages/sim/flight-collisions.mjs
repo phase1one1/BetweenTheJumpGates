@@ -18,12 +18,21 @@ const SIZE_YIELD=2.5; // an NPC whose hull reach is this many times smaller yiel
 // second apart (owner playtest 2026-12-25: a Meridian leaning on a Sharlin drained to nothing in 12 s). Touches of the same two bodies
 // belong to one contact until they have been clear of each other this long, and a harder touch adds only what it has over the hardest so far.
 export const CONTACT_CLEAR_SECONDS=2;
-const contactMemory=new WeakMap(); // world -> {clock, pairs: Map(pair key -> {until, strength, lost})}; a loaded save starts with none
-function contactsOf(world,dt) {
+// What a bump means to the ship is judged by the visit: a pilot who bounces along a destroyer has not come back to ram her. `bumped` stays until he has
+// flown clear of her: ALONGSIDE metres between the reach of the two hulls.
+const contactMemory=new WeakMap(); // world -> {clock, pairs: Map(pair key -> {until, strength, lost, visit?, bumped?})}; a loaded save starts with none
+const ALONGSIDE=100;
+const alongside=([pilot,ship],starts)=>starts.has(pilot.id) && starts.has(ship.id) && active(pilot) && active(ship) &&
+  Math.hypot(pilot.x-ship.x,pilot.y-ship.y,pilot.z-ship.z)<=hullBound(shipBoxes(pilot))+hullBound(shipBoxes(ship))+ALONGSIDE;
+function contactsOf(world,dt,starts) {
   let memory=contactMemory.get(world);
   if(!memory)contactMemory.set(world,memory={clock:0,pairs:new Map()});
   memory.clock+=dt;
-  for(const [key,held] of memory.pairs)if(held.until<memory.clock)memory.pairs.delete(key);
+  for(const [key,held] of memory.pairs){
+    if(held.until>=memory.clock)continue;
+    if(held.bumped && alongside(held.visit,starts)){held.strength=0;held.lost={};}
+    else memory.pairs.delete(key);
+  }
   return memory;
 }
 function touch(memory,a,b) {
@@ -135,7 +144,7 @@ function resolvePair(world,a,b,starts,b0,dt,damage,npcContact,memory) {
   const strength=Math.max(0,impact-held.strength);
   held.strength=Math.max(held.strength,impact);
   const hurt=(ship,other,mode,rammed)=>{
-    const lost=damage(world,ship,strength,other,mode,rammed,held.lost[ship.id] ?? 0);
+    const lost=damage(world,ship,strength,other,mode,rammed,held.lost[ship.id] ?? 0,!!held.bumped);
     held.lost[ship.id]=(held.lost[ship.id] ?? 0)+(lost || 0);
     return lost;
   };
@@ -145,6 +154,9 @@ function resolvePair(world,a,b,starts,b0,dt,damage,npcContact,memory) {
   const modeB=peer && strength && admittedTargets(world,b)[a.id]?.mode;
   const damageToB=strength && (!peer || modeA) && Number.isFinite(b.armor) && Number.isFinite(b.shield) ? hurt(b,a,modeA,approachA>=approachB) : 0;
   const damageToA=strength && (!peer || modeB) ? hurt(a,b,modeB,approachB>=approachA) : 0;
+  if(damageToB>0 && !peer && shipImpact && world.pilots.get(a.id)===a){held.bumped=true;held.visit=[a,b];}
+  // What a bump took off a mission's ship: nobody fired on it (mission-outcomes.mjs).
+  if(b.missionGroup&&damageToB>0)b.scraped=(b.scraped??0)+damageToB;
   a.lastCollision={tick:world.tick,name:b.name ?? 'Asteroid',closingSpeed:Math.round(closing),damage:damageToA};
   if (moveBoth) b.lastCollision={tick:world.tick,name:a.name,closingSpeed:Math.round(closing),damage:damageToB};
 }
@@ -189,7 +201,7 @@ export function resolveShipCollisions(world,traffic,starts,dt,damage) {
   const contacts=[...world.targets,...traffic].filter(p=>starts.has(p.id) && active(p));
   for(const ship of contacts)slideOffGiants(world,ship);
   const pairs=[];
-  const memory=contactsOf(world,dt);
+  const memory=contactsOf(world,dt,starts);
   const contactSet=new Set(contacts);
   const bounds=contacts.map(ship=>hullBound(shipBoxes(ship)));
   const boundOf=new Map(contacts.map((ship,index)=>[ship,bounds[index]])); // each hull's bound is worked out once per pass

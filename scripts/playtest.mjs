@@ -32,16 +32,17 @@ import {spawn,spawnSync} from 'node:child_process';
 import {existsSync,mkdirSync,readFileSync,readdirSync,rmSync} from 'node:fs';
 import {dirname,join,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {pool} from '../tools/playtest/shared.mjs';
 import {harnessHash} from '../tools/playtest/version.mjs';
+import {linuxNode,wslPath} from '../tools/validation/lib/host.mjs';
 
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 const args=process.argv.slice(2),mode=args[0]??'quick';
 if(process.platform==='win32'){ // the packages are installed for Linux, as in scripts/test.mjs
-  const wsl=path=>'/mnt/'+path[0].toLowerCase()+path.slice(2).replaceAll('\\','/');
   const git=(...words)=>spawnSync('git',words,{cwd:root,encoding:'utf8'}).stdout.trim();
   // The game as it stands: a revision with edits in the game is not that revision.
   const revision=git('rev-parse','--short=8','HEAD')+(git('status','--porcelain','--untracked-files=no','--','apps','packages','content')?'dirty':'');
-  const run=spawnSync('wsl.exe',['--cd',wsl(root),'-e',wsl(root)+'/.toolchain/node-v24.14.0-linux-x64/bin/node','scripts/playtest.mjs',...[...args,'--revision',revision].map(arg=>/^[A-Za-z]:[\\/]/.test(arg)?wsl(arg):arg.replaceAll('\\','/'))],{stdio:'inherit'});
+  const run=spawnSync('wsl.exe',['--cd',wslPath(root),'-e',linuxNode(),'scripts/playtest.mjs',...[...args,'--revision',revision].map(arg=>/^[A-Za-z]:[\\/]/.test(arg)?wslPath(arg):arg.replaceAll('\\','/'))],{stdio:'inherit'});
   process.exit(run.status??1);
 }
 const option=(name,fallback)=>{const at=args.indexOf('--'+name);return at<0?fallback:args[at+1];};
@@ -50,7 +51,7 @@ const label=option('revision','local')+'-'+harnessHash(),results=join(root,'.tmp
 const children=new Set();
 for(const signal of ['SIGINT','SIGTERM'])process.on(signal,()=>{for(const child of children)child.kill('SIGKILL');process.exit(130);});
 function node(file,...rest){return new Promise(done=>{const child=spawn(process.execPath,[file,...rest],{cwd:root,stdio:'inherit'});children.add(child);child.on('exit',code=>{children.delete(child);done(code??1);});});}
-async function pool(rows){let failed=0;const next=async()=>{for(let row;!late()&&(row=rows.shift());){const code=await node(...row);if(code===3){console.error('Stopped: the harness was edited.');process.exit(3);}if(code)failed++;}};await Promise.all(Array.from({length:jobs},next));return failed;}
+async function runAll(rows){let failed=0;await pool(rows,jobs,async row=>{const code=await node(...row);if(code===3){console.error('Stopped: the harness was edited.');process.exit(3);}if(code)failed++;},()=>!late());return failed;}
 const sameLabel=file=>JSON.parse(readFileSync(file,'utf8')).label===label;
 const sessions=(players,seeds,minutes,chapters=[0],folder=null)=>seeds.flatMap(seed=>players.flatMap(player=>chapters.map(chapter=>({player,seed:+seed,chapter:+chapter||undefined,seconds:minutes*60,label,out:join(folder??out,`session-${player}${+chapter?'-ch'+chapter:''}-${seed}.json`)}))))
   .filter(job=>!((resume||folder)&&existsSync(job.out)&&sameLabel(job.out))).map(job=>['tools/playtest/run-session.mjs',JSON.stringify(job)]);
@@ -65,7 +66,7 @@ if(mode==='pages')process.exit(await node('tools/playtest/mission-pages.mjs',...
 const story=option('out')?out:join(root,'.tmp/playtest/campaign',label);
 if(mode==='campaign'){
   console.log(`Version ${label}, results in ${story}, ${jobs} at a time.`);
-  const failed=await pool(option('characters','order,ambition,mixed').split(',').map(character=>['tools/playtest/campaign.mjs',JSON.stringify({character,label,folder:story,from:option('from'),to:option('to'),fly:option('fly','all'),player:option('players','fighter'),hours:option('hours')?+option('hours'):undefined})]));
+  const failed=await runAll(option('characters','order,ambition,mixed').split(',').map(character=>['tools/playtest/campaign.mjs',JSON.stringify({character,label,folder:story,from:option('from'),to:option('to'),fly:option('fly','all'),player:option('players','fighter'),hours:option('hours')?+option('hours'):undefined})]));
   process.exit(failed?1:0);
 }
 if(mode==='check'){
@@ -76,7 +77,7 @@ if(mode==='check'){
       const job=of(character,'fighter');if(!existsSync(job.save)&&await node('tools/playtest/past-run.mjs',JSON.stringify({past:character,to:mission,saveTo:job.save,story:job.save.replace('.gz','.story'),label})))continue;
       flights.push(job,...(flights.length?[]:[of(character,'idle'),of(character,'follower')]));
     }
-    await pool(flights.filter(job=>!existsSync(job.out)).map(job=>['tools/playtest/mission-run.mjs',JSON.stringify(job)]));
+    await runAll(flights.filter(job=>!existsSync(job.out)).map(job=>['tools/playtest/mission-run.mjs',JSON.stringify(job)]));
   }
   process.exit(await node('tools/playtest/agency-report.mjs',folder));
 }
@@ -101,10 +102,10 @@ if(mode==='missions'||mode==='sweep'){
   if(all)console.log(`  sessions of an hour: ${sessionRuns.length} to do`);
   console.log(`Planned: ${total} runs of about ${Math.round(each)} s${all?' and '+sessionRuns.length+' sessions of about 5 minutes':''}: about ${Math.max(.1,Math.round((total*each+sessionRuns.length*300)/jobs/360)/10)} hours.`);
   if(args.includes('--plan'))process.exit(0);
-  let failed=0;for(const stage of stages)failed+=await pool(stageRuns(stage,at).todo.map(job=>['tools/playtest/mission-run.mjs',JSON.stringify(job)]));
+  let failed=0;for(const stage of stages)failed+=await runAll(stageRuns(stage,at).todo.map(job=>['tools/playtest/mission-run.mjs',JSON.stringify(job)]));
   if(all){
-    const extra=join(at.folder,'sessions');mkdirSync(extra,{recursive:true});failed+=await pool(sessionRuns);
-    if(!late()){await pool([['tools/playtest/content-rules.mjs',join(extra,'content.json')],['tools/playtest/port-situations.mjs',join(extra,'ports.json')]]);await node('tools/playtest/report.mjs',extra);}
+    const extra=join(at.folder,'sessions');mkdirSync(extra,{recursive:true});failed+=await runAll(sessionRuns);
+    if(!late()){await runAll([['tools/playtest/content-rules.mjs',join(extra,'content.json')],['tools/playtest/port-situations.mjs',join(extra,'ports.json')]]);await node('tools/playtest/report.mjs',extra);}
     await node('tools/playtest/mission-pages.mjs',at.folder,join(at.folder,'pages'));
     console.log(late()?'Stopped at the time given. The same command goes on from here.':'The sweep is complete.');
   }
@@ -118,6 +119,6 @@ if(mode!=='report'){
   // Both of these run every time, whatever changed.
   if(mode==='quick')work.push(['tools/playtest/content-rules.mjs',join(out,'content.json')],['tools/playtest/port-situations.mjs',join(out,'ports.json')]);
   work.push(...(mode==='quick'?sessions(['newcomer','wanderer'],[1],30):sessions(option('players','newcomer,wanderer').split(','),option('seeds','1').split(','),+option('minutes',30),option('chapters','0').split(','))));
-  await pool(work);
+  await runAll(work);
 }
 process.exit(await node('tools/playtest/report.mjs',mode==='report'&&args[1]?resolve(root,args[1]):out));

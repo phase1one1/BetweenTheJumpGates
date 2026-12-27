@@ -8,7 +8,7 @@ import {seeded} from './body-strike-layout.js';
 // Smoke columns over burning places: soft puffs that climb, spread and lean with the wind, lit red from below. One mesh of camera-facing
 // cards for all of them. `sources` are {x, y, z, size} in the parent's frame; a column rises about nine times its size.
 const PUFFS=26,CLIMB=.015;
-function puffTexture(scene){
+export function puffTexture(scene){
   const texture=finishTexture(scene,'Palace smoke puff',256,256),c=texture.getContext(),random=seeded(12);
   c.clearRect(0,0,256,256);
   for(let i=0;i<46;i++){

@@ -4,9 +4,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {addPilot} from './flight.mjs';
 import {tickRegion} from './regional.mjs';
-import {reactToAttack} from './flight-traffic.mjs';
+import {reactToAttack,trafficContacts} from './flight-traffic.mjs';
 import {STRAY_RETALIATE_SECONDS,STRAY_WARNING_INTERVAL_SECONDS,GRUDGE_THRESHOLD} from './npc-engagement.mjs';
 import {newRegion} from './mission-autoplay-support.mjs';
+import {hullBound} from './compound-sweep.mjs';
+import {shipBoxes} from './ship-boxes.mjs';
 
 const DT=1/30;
 function stage(){
@@ -143,4 +145,42 @@ test('ramming a ship until it is disabled counts as an attack, the same as a dis
   const record=pilot=>({factions:Object.keys(pilot.account.attackedFactions ?? {}).sort(),grudge:Object.keys(pilot.account.grudge ?? {}).sort()});
   assert.ok(record(rammed.pilot).grudge.length>0,'the ram is on the pilot record');
   assert.deepEqual(record(rammed.pilot),record(shot.pilot));
+});
+
+test('flying into a protected freighter costs a warning, no heat and no report, however much it takes off; the same damage by gunfire is an attack',()=>{
+  const bumped=stage(),shot=stage();
+  for(const [each,cause] of [[bumped,'collision'],[shot,'fire']]){
+    const craft=trafficContacts(each.world).find(ship=>ship.legalRole==='civilian'&&!ship.missionEntity&&ship.maxHull>0);
+    assert.ok(craft,'no civilian ship in the lanes');
+    reactToAttack(each.world,craft,each.pilot,full(craft)*GRUDGE_THRESHOLD*1.5,false,{cause});
+    each.craft=craft;
+  }
+  assert.match(bumped.pilot.account.lawNotice,/Watch where you.re flying/);
+  assert.deepEqual(bumped.pilot.account.localHeat ?? {},{});
+  assert.ok(!bumped.craft.reportedAttackers);
+  assert.ok(shot.craft.reportedAttackers?.length,'gunfire is reported');
+  assert.ok(Object.values(shot.pilot.account.localHeat).some(heat=>heat>0));
+  // Ramming on purpose: a second hard bump within the window counts.
+  bumped.world.tick+=Math.round(2/DT);
+  reactToAttack(bumped.world,bumped.craft,bumped.pilot,full(bumped.craft)*GRUDGE_THRESHOLD*1.5,false,{cause:'collision'});
+  assert.ok(bumped.craft.reportedAttackers?.length,'a second ram was not reported');
+});
+
+test('bouncing along a ship is one bump, and only flying clear of her makes the next one a second ram',()=>{
+  const {region,world,pilot,craft}=stage();
+  craft.maxHull=craft.hull=Math.max(craft.hull,5000);
+  const beside=()=>Object.assign(pilot,{x:craft.x,y:craft.y+hullBound(shipBoxes(craft))*1.2,z:craft.z,vx:0,vy:0,vz:0,speed:0});
+  ram(region,world,pilot,craft);beside();
+  for(let i=0;i<3/DT;i++){tickRegion(region,DT);beside();}
+  ram(region,world,pilot,craft,60);
+  assert.notEqual(craft.aggressor,'ace','the second touch alongside drew her fire');
+  tick(region,world,2);// `ram` leaves him 800 m off
+  ram(region,world,pilot,craft);
+  assert.equal(craft.aggressor,'ace','a ram after flying clear is still answered');
+});
+
+test('grinding a ship down without ever leaving her side is an attack',()=>{
+  const {world,pilot,craft}=stage(),hit=full(craft)*GRUDGE_THRESHOLD*.6;
+  for(let i=0;i<4;i++){reactToAttack(world,craft,pilot,hit,false,{cause:'collision',again:i>0});world.tick+=Math.round(3/DT);}
+  assert.equal(craft.aggressor,'ace');
 });

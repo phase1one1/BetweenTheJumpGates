@@ -166,10 +166,13 @@ test('the point of light and the plume change over without a gap or a dark step'
     const plume=root.getChildMeshes().find(m=>m.name==='drive exhaust');
     return {points:wash.stats.distant,plume:plume.metadata.intensity,shown:plume};
   };
-  const far=shine(2500),middle=shine(1000),close=shine(200);
+  const far=shine(2500),middle=shine(1000),near=shine(200),close={...near};
   assert.ok(far.points===4 && far.plume===0);
   assert.ok(middle.points===4 && middle.plume>0);
   assert.ok(close.points===0 && close.plume>middle.plume);
+  update.dark=true;const dark=shine(200);update.dark=false;
+  assert.ok(dark.plume>0&&dark.plume<close.plume*.4,'a ship that sails dark banks its drives');
+  update.dark=true;assert.equal(shine(2500).points,0,'and shows no point of light far off');update.dark=false;shine(200);
   // The distance model hides the plume of a ship that is still winding down: its point must be there at once.
   close.shown.isVisible=false;
   assert.ok(shine(200).points>0);

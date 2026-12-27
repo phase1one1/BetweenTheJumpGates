@@ -266,7 +266,7 @@ test('relief still plays the real arrival shot and line when the defense grid is
 });
 
 test('a failed evacuation stays quiet across the challenge, scoped to the beat owner even when tracking another run',()=>{
-  const event=chapterFourMissions.find(d=>d.nodes.challenge).nodes.challenge.events.find(e=>e.id==='ancients-leave');
+  const event=chapterFourMissions.find(d=>d.nodes.challenge).nodes.challenge.events.find(e=>e.id==='shadows-seen');
   const lost={runId:'run-1',systemId:'epsilon',joined:true,status:'active',objectiveType:'wait',lossPending:true};
   const other={runId:'run-10',systemId:'sol',joined:true,status:'active'};
   const view=(active,run)=>musicView({...snap(),missionSystem:{active,activeRuns:[lost,other]}},'p1',

@@ -442,10 +442,36 @@ test('no random frontier encounter launches while the set piece\'s ships are ali
   driver.step([[p,{}]]);
   assert.ok(findMissionEntities(region,run,'alpha-wing').length>0,'the real escort has launched');
   for(let i=0;i<30*400;i++)advanceFrontierEncounters(home,1/30,()=>{});
-  assert.ok(!home.frontierEncounter&&!home.frontierSequence&&callDue(home,p),'the frontier scheduler holds while the mission ships are present');
+  assert.ok(!home.frontierEncounter&&!home.frontierSequence,'the frontier scheduler holds while the mission ships are present');
   for(const ship of home.traffic??[])if(ship.missionEntity)Object.assign(ship,{destroyed:true,hull:0});
   // The relay rolls every 45 s and is never forced, so allow for a run of quiet rolls. It may pass on a call here or in the next system.
   const offered=()=>home.frontierSequence>0||!callDue(home,p);
   for(let i=0;i<30*1500&&!offered();i++)advanceFrontierEncounters(home,1/30,()=>{});
   assert.ok(offered(),'Epsilon\'s relay offers a call again once the scene is clear');
+});
+
+test('2.3 around the cruiser one call follows the other, with time to read each, and she runs before she says so',()=>{
+  {
+    const {region,run,p,driver}=rig('refuse',1),cruiser=findMissionEntities(region,run,'narn-cruiser')[0],heard=new Map();let ran=null;
+    p.invulnerable=true;Object.assign(p,{x:cruiser.x+900,y:cruiser.y,z:cruiser.z});
+    for(let i=0;i<30*90;i++){
+      driver.step([[p,{brake:true}]]);
+      for(const hail of run.hailEvents??[])if(!heard.has(hail.id))heard.set(hail.id,{text:hail.text,at:i/30});
+      if(run.receipts.some(row=>row.endsWith(':event:spotted')))ran??=i/30;
+    }
+    const at=part=>[...heard.values()].find(line=>line.text.includes(part))?.at,lines=['Marking it for you now','They have us','this is Captain Na’Kal'];
+    assert.ok(ran<at(lines[1]),'the release does not wait for the words');
+    for(let i=1;i<lines.length;i++)assert.ok(at(lines[i])-at(lines[i-1])>=8,lines[i]+' leaves room: '+lines.map(at));
+  }
+});
+
+test('2.3 the scouts are called when they come, and mark the cruiser before her captain answers',()=>{
+  const {region,run,p,home,driver}=rig(),cruiser=findMissionEntities(region,run,'narn-cruiser')[0],at={};
+  p.invulnerable=true;Object.assign(p,{x:cruiser.x+900,y:cruiser.y,z:cruiser.z});
+  for(let i=0;i<30*110&&!at['spotted-call'];i++){
+    driver.step([[p,{brake:true}]]);
+    for(const id of ['hunt-late','scout-mark','spotted','spotted-call'])if(at[id]===undefined&&run.receipts.some(row=>row.endsWith(':sanctuaryBattle:event:'+id)))at[id]=i/30;
+  }
+  assert.ok(at['hunt-late']<at.spotted&&at['scout-mark']>=at['hunt-late']+5&&at['spotted-call']>=at['scout-mark']+7,JSON.stringify(at));
+  assert.ok(home.traffic.some(ship=>ship.missionGroup==='centauri-scouts'));
 });

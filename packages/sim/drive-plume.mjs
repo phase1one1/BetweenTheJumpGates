@@ -50,7 +50,7 @@ const layouts={
 layouts['earthforce-one']=earthforceOneDrives;
 Object.assign(layouts,galleryDrives);
 const nozzlesOff=[[],[]];
-const unplumed=new Set(['drone','cargo-crate','grid-satellite','dark-ship','shadow-vessel','shadow-fighter','shadow-scout','shadow-planet-killer','shadow-wreck']);
+const unplumed=new Set(['drone','cargo-crate','grid-satellite','dark-ship','shadow-vessel','shadow-fighter','shadow-scout','shadow-planet-killer','shadow-wreck','earth-wreck-disc','earth-wreck-hull','earth-wreck-engine']);
 export const driveSockets=hullId=>Object.hasOwn(layouts,hullId)?layouts[hullId]:nozzlesOff;
 
 // Match the flight models used for training targets and legacy traffic rows.

@@ -6,7 +6,7 @@
 | Year, place | late 2259; Babylon 5 and Narn (5 jumps each way) |
 | Contact | Mara Venn, Red Sector dock coordinator (`epsilon/station`, zone red, approach `person`) |
 | Directors | Franklin (message chip; Medlab hail and voices), Sheridan (council feed, message), Londo (council feed; overheard in the Zócalo), G'Kar (council feed, pivot lines), Ha'Rin (clinic), Captain Na'Kal (Narn lane, finale) |
-| Kind, version | campaign, `version: 63` (2026-12-25), `resolutionYear: 2260` |
+| Kind, version | campaign, `version: 66` (2026-12-26), `resolutionYear: 2260` |
 
 ## Player fantasy
 You come after they won, which is when it counts. The moment to remember: on the way to Narn, with the refugees going the other way, you hear Londo read the terms and G'Kar speak as he is taken from the council chamber. Then the occupation tells you every crate will be inspected.
@@ -16,7 +16,7 @@ You come after they won, which is when it counts. The moment to remember: on the
 | Node | Player does | Sees and hears | Feeling | Threat, owner | Can fail by | Duration |
 |---|---|---|---|---|---|---|
 | `crates` | Load two contraband-flagged crates | on the way there, Kosh goes by in his sealed suit without a word; Mara: "under rocks"; Franklin's chip; Mara says why she asks you again (`ch1.report`) | urgency | none | — | 30-60 s |
-| `narnApproach` | 5 jumps to the Narn gate | the step's text tells of Gorash 7 and four days of mass drivers; at undock ISN: Narn has surrendered. Four ships from Narn pass on their way to the station: the refugee transport Ni’Vash (hails at 600 m), two refugee ships and, near the gate, the relief tug Ka’Lar (hails at 300 m). On the lane, one line of the council feed per system: Londo’s terms (Ross 128); Londo orders G'Kar out over Sheridan’s sanctuary (Tau Ceti); G'Kar's two pivot lines, carried by ISN from the chamber (Ventari, Quadrant 14) | a long dark road, grief | none | ship lost | about 1-2.5 min |
+| `narnApproach` | 5 jumps to the Narn gate | the step's text tells of Gorash 7 and four days of mass drivers; at undock ISN: the Narn fleet was destroyed at Gorash 7, and after four days Narn has surrendered. Four ships from Narn pass on their way to the station: the refugee transport Ni’Vash (hails at 600 m), two refugee ships and, near the gate, the relief tug Ka’Lar (hails at 300 m). On the lane, one line of the council feed per system: Londo’s terms (Ross 128); Londo orders G'Kar out over Sheridan’s sanctuary (Tau Ceti); G'Kar's two pivot lines, carried by ISN from the chamber (Ventari, Quadrant 14) | a long dark road, grief | none | ship lost | about 1-2.5 min |
 | `surrender` | **Fork A**: declare (◆) or run (◇) | the occupation notice; Sheridan: "Neutral is all I've got"; (`ch1.shadowGlimpse`) the Gorash 7 survivors describe black ships of the wrong shape, and your log flags the 2258 contact. The council speech was heard in flight and is not repeated | a mystery answered, then defiance | none | — | 1-2 min |
 | `declared` | Dock at the anchorage past the duty post | Ha'Rin: Na'Kal's cruiser keeps a Centauri patrol off the right of the lane, a Narn strike wing holds the left (fleet clash); with it Na'Kal's G'Quan (`jador-cruiser`, invulnerable) arrives right of the lane beside the anchorage, ahead of the pilot, takes fire from a 3-Sentri patrol (`occupation-patrol`, ordered onto the cruiser only) and returns it after 45 s; Na'Kal hails at 4 s: "my ship has not" | swallowing it | background clash and skirmish (never on the pilot) | crates lost | 1-2 min |
 | `run` | Fly the charted left flank, stay outside the 420 m scan ring, dock | customs: "Stand by to be scanned"; the same clash, cruiser and hail | held breath | customs scan, pursuit | scan completes (crates seized) | 1-2 min |
@@ -79,7 +79,7 @@ Alpha Wing covers the cruiser and intercepts fighters. The G’Quan and the stat
 }
 ```
 
-`declared` and `run` have a background Narn-Centauri clash (`fleetEncounter`); whether the tool counts its ships as hostiles within 3,000 m is unknown, so `firstContactSeconds` is left out there. `run` is a smuggle; the no-fire policy flies the flank marker, so it should also succeed. The `night` dock has a fight before it only on the sanctuary path; its dead air is the station approach.
+`declared` and `run` have a background Narn-Centauri clash (`fleetEncounter`); whether the tool counts its ships as hostiles within 3,000 m is unknown, so `firstContactSeconds` is left out there. `run` is a smuggle; the flank is still the first waypoint, but not a goal on the checklist (`quiet`), so it should also succeed. The `night` dock has a fight before it only on the sanctuary path; its dead air is the station approach.
 
 ## Intent vs current build
 

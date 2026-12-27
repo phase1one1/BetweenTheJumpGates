@@ -209,7 +209,7 @@ function personalReward(region,run,pilot,claim,changes){
       for(const permit of staged.granted)if(!claim.permitsDone.includes(permit))claim.permitsDone.push(permit);
       if(staged.warning)claim.warning=staged.warning;
       applyRoads(account,claim.workerData?.consequences);
-      const given=applyGrants(pilot,claim.workerData?.consequences,{runId:run.id,title:run.title});
+      const given=applyGrants(pilot,claim.workerData?.consequences,{runId:run.id,title:run.title,region});
       if(given.length)claim.granted=given;
     }
     receipt={runId:run.id,missionId:run.definitionId,title:run.title,outcome:run.stage,credits:0,sharedCredits:claim.credits,...(!pullIsEmpty(claim.pullApplied)&&{pull:copy(claim.pullApplied)}),

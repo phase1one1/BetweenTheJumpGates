@@ -16,6 +16,7 @@ import {standingHuntSeconds,standingHuntAllowed,standingHuntContinues,tickHuntCl
 import {formationSlots,hullRadius} from './formations.mjs';
 import {beginJumpOut,beginWingVortexArrival,stepMissionVortex} from './jump-fx.mjs';
 import {transitContract} from './transit-interception.mjs';
+import {chanceQuiet} from './story-quiet.mjs';
 
 const warrantCheckSeconds=45;
 const respiteSeconds=180;
@@ -212,7 +213,7 @@ export function advanceBountyHunters(world,dt,move,random=simRandom(world)){
   for(const pilot of world.pilots.values())tickHuntClock(world,pilot,dt,!!world.raiders?.some(s=>s.standingHunterFaction&&
     s.bountyTargetKey===keyFor(pilot)&&!s.destroyed&&!s.disabled&&!s.withdrawal));
   // P6: hunters of the psi family pursue the highest-heat pilot present (decision 4), not necessarily the one they spawned for.
-  const psiTarget=world.raiders?.some(s=>s.psiCorps&&!s.psiCop)?highestHeatPilot([...world.pilots.values()].filter(p=>inFlight(world,p)),keyFor):null;
+  const psiTarget=world.raiders?.some(s=>s.psiCorps&&!s.psiCop)?highestHeatPilot([...world.pilots.values()].filter(p=>inFlight(world,p)&&!chanceQuiet(world,p)),keyFor):null;
   for(const ship of world.raiders ?? []){
     if(!ship.bountyContract || ship.disabled || ship.destroyed)continue;
     if(ship.missionVortex&&stepMissionVortex(ship,dt))continue;
@@ -267,6 +268,8 @@ export function advanceBountyHunters(world,dt,move,random=simRandom(world)){
   }
   if(world.tradeRestricted || world.dockingClosed || world.raiders?.some(s=>s.bountyContract && !s.destroyed && !s.disabled && !s.withdrawal))return;
   for(const pilot of world.pilots.values()){
+    // A quiet way home only delays the hunters: their clocks wait too.
+    if(chanceQuiet(world,pilot))continue;
     if(pilot.account.encounterTransit&&!pilot.account.encounterTransit.intercepted&&standingHuntAllowed(world,pilot,'transit')){
       const contract=transitContract(world,pilot);
       if(contract){launchBountyHunters(world,pilot,random,contract);break;}

@@ -25,6 +25,7 @@ export function venueOffers(model,dismissed=new Set()){
 // of the room is background. `seen` (a Set kept for the visit) fixes the room for the visit: nobody leaves or arrives mid-conversation when
 // a topic is heard (only a new offer adds someone); the next visit starts fresh. The regular also tells the rumours of the moment, as extra topics.
 // Returns contact copies: {...contact, reason, topics:[{question,answer,heard,rumour?}]}.
+const OFFER_TAGS=['has work','wants a word'];
 export function venueCast(venue,model,seen=new Set()){
   const info=model?.venue?.cast;
   // No projection yet (or an older server): the residents it names, else only the regular, never the whole room.
@@ -33,9 +34,10 @@ export function venueCast(venue,model,seen=new Set()){
   // The room is fixed once you walk in: later changes (a topic just heard frees a place) add nobody, except someone who now has an offer.
   for(const member of info)if(!seen.seeded||member.reason==='has work'||member.reason==='wants a word'||member.reason==='wants to hear it')seen.add(member.name);
   seen.seeded=true;
-  // A person keeps the tag they walked in with for the whole visit, even once everything they had to say is heard.
+  // A person keeps the tag they walked in with for the whole visit, even once everything they had to say is heard. Work is different: once the job is
+  // taken the giver has none to give, so that tag goes with the offer.
   const tags=seen.tags??=new Map();
-  for(const member of info)if(member.reason&&!tags.has(member.name))tags.set(member.name,member.reason);
+  for(const member of info)if(member.reason&&!OFFER_TAGS.includes(member.reason)&&!tags.has(member.name))tags.set(member.name,member.reason);
   const names=[...seen];// insertion order: the roster never reorders while you are here
   return names.map(name=>venue.contacts.find(contact=>contact.name===name)).filter(Boolean).map(written=>{
     const member=byName.get(written.name),heard=new Set(member?.heard??[]);

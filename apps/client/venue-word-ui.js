@@ -113,7 +113,7 @@ export function createWordBox(parent,{send=()=>{},plot,hear,between,memory}={}){
   const forms=new Map();
   function answerForm(row){
     if(!forms.has(row.case))forms.set(row.case,createAnswerForm(row.case,{memory:(memory.cases??={})[row.case]??={},label:'Say it to '+row.to,commit:picks=>{
-      memory.told='case:'+row.case;memory.toldLabel=answerText(row.picks,picks);memory.open=null;send({action:'wordAnswer',case:row.case,picks,to:row.to});}}));
+      memory.told='case:'+row.case;memory.toldLabel=answerText(row.picks,picks);memory.open=null;memory.sentAt=Date.now();send({action:'wordAnswer',case:row.case,picks,to:row.to});}}));
     const form=forms.get(row.case);form.update(row);return form.node;
   }
   // The order may be refused: a pending answer gives up after a moment instead of sticking.
@@ -175,7 +175,7 @@ export function createWordBox(parent,{send=()=>{},plot,hear,between,memory}={}){
         if(reward){add(rows,'dt','You get');add(rows,'dd',reward,'social-word-reward');}
         if(tell.leak){add(rows,'dt','Cost');add(rows,'dd',tell.leak,'social-word-cost');}
         const actions=add(card,'div',undefined,'social-word-tell-actions');
-        press(actions,tell.label,'social-word-tell-button',()=>{memory.told=tellKey(tell);memory.toldLabel=tell.label;memory.open=null;send(tell.thread?{action:'wordTell',thread:tell.thread,chapter:tell.chapter,to:tell.to}:{action:'wordTell',piece:tell.piece,to:tell.to});},'tell:'+tellKey(tell)+':'+tell.to);
+        press(actions,tell.label,'social-word-tell-button',()=>{memory.told=tellKey(tell);memory.toldLabel=tell.label;memory.open=null;memory.sentAt=Date.now();send(tell.thread?{action:'wordTell',thread:tell.thread,chapter:tell.chapter,to:tell.to}:{action:'wordTell',piece:tell.piece,to:tell.to});},'tell:'+tellKey(tell)+':'+tell.to);
         if(tell.closes)add(actions,'small',CLOSES,'social-word-closes');
       }
     }
@@ -235,6 +235,10 @@ export function createWordBox(parent,{send=()=>{},plot,hear,between,memory}={}){
   }
   return {
     memory,
+    // They have just been asked something: what they say now is the answer to it.
+    answering:()=>Date.now()-memory.sentAt<PENDING_MS,
+    // They have something new to say: the last answer makes room for the greeting.
+    speakUp(){memory.open=null;memory.told=null;},
     // Redraws only when what is shown changed (the refresh runs on every projection change).
     update(next,extras={}){
       ctx={topics:extras.topics??[],compact:extras.compact,greeting:extras.greeting,name:extras.name};

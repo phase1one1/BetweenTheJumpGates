@@ -8,6 +8,7 @@ import {standingDown} from '../../packages/sim/mission-stance.mjs';
 import {fleetFits} from '../../packages/sim/fleet-roster.mjs';
 import {findMissionEntities} from '../../packages/sim/mission-scenarios.mjs';
 import {markRange} from './hands.mjs';
+import {inTransit} from './screen.mjs';
 import {leavesOf} from './mechanics.mjs';
 import limits from '../review/limits.json' with {type:'json'};
 
@@ -27,7 +28,7 @@ export const fights=ship=>!!(ship.armed??fleetFits[ship.hullId]?.weapon)&&!ship.
 // A ship that has reached the post it was sent to and works there against the clock (a craft cutting through a hull) is busy, although it hangs still.
 const atWork=(ship,node)=>!!ship.missionAnchored&&(node?.events??[]).some(event=>event.trigger?.kind==='posted'&&event.trigger.group===ship.missionGroup);
 export function createWorldWatch(){
-  const data={shots:[],still:[],detectors:{},reached:{}},known=new Map(),busy=new Set(),spans=new Map(),tally=new Map(),specks=new Map();
+  const data={shots:[],still:[],bombed:{},detectors:{},reached:{}},known=new Map(),busy=new Set(),spans=new Map(),tally=new Map(),specks=new Map();
   let last=0,struck=0,battleAt=-99,second=-99,system='',fell='',fightFrom=null;
   const count=(kind,by,step,time,extra)=>{const key=[kind,by,step].join('|'),row=tally.get(key);
     if(row){row.shots++;row.until=round(time);if(extra.pixels!==undefined)row.pixels=Math.max(row.pixels??0,extra.pixels);return row;}
@@ -37,7 +38,7 @@ export function createWorldWatch(){
     const me=truth.state.pilots.find(row=>row.id===truth.pilotId),world=truth.region.get(truth.state.systemId);
     if(!world||!me)return;
     if(system!==truth.state.systemId){system=truth.state.systemId;last=Math.max(0,...(world.shots??[]).map(shot=>shot.id));known.clear();spans.clear();specks.clear();struck=Math.max(0,...(world.impacts??[]).map(hit=>hit.id));battleAt=-99;}
-    const flying=screen.view==='flight'&&!screen.line('transitNotice')&&!me.jump;
+    const flying=screen.view==='flight'&&!inTransit(screen)&&!me.jump;
     const ships=everyShip(world),bodies=[...ships,...(world.targets??[]),...(world.pilots?.values?.()??[]),...(world.stations??[])];
     for(const ship of bodies)if(ship.id&&Number.isFinite(ship.x)&&!(ship.hull<=0))known.set(ship.id,{time,ship,fired:known.get(ship.id)?.fired});
     if(flying&&step){
@@ -70,6 +71,8 @@ export function createWorldWatch(){
     // Fire from above and strikes on a planet: the mission says who does it (`by`), or nobody does.
     const shooters=group=>group?findMissionEntities(truth.region,run,group).filter(ship=>!ship.destroyed&&ship.hull>0):[];
     const source=(kind,ships)=>{battleAt=time;if(!flying||!step)return;
+      // Whoever does it, and whether he can be seen: something is being bombarded from here on.
+      (data.bombed[step]??={at:round(time)}).until=round(time);
       if(!ships.length)return count(kind,'nobody',step,time,{});
       const best=Math.max(...ships.map(ship=>pixels(radiusOf(ship),far(ship,me))));for(const ship of ships){const row=known.get(ship.id);if(row)row.fired=time;}
       if(best<limits.seenPixels)count(kind,ships[0].name??'a ship too far away to see',step,time,{pixels:round(best),metres:Math.round(Math.min(...ships.map(ship=>far(ship,me))))});};

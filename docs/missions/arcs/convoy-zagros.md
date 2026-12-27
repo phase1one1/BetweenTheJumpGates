@@ -2,7 +2,7 @@
 
 | Field | Design |
 |---|---|
-| Mission | `convoy-zagros`, independent arc, source version 17 |
+| Mission | `convoy-zagros`, independent arc, source version 18 |
 | Setting | From 2259, after `convoy-clinic-stock` resolves. Relief traffic through Zagros during the supply crisis. |
 | Contact | Renske Vahl, convoy master at Mokafa Station |
 | Direction | Vahl gives the departure order. Quiet Margin calls the attack. No canon principal gives orders here. |
@@ -15,10 +15,10 @@ Stop the lead raider blocking the route and cover both food haulers. The colony 
 
 | Node | What the pilot does and hears | Threat, failure and timing |
 |---|---|---|
-| `reach` | Vahl explains on arrival: the colony is short of food, Centauri patrols scared off honest traffic, raiders moved in, the haulers have no guns. Fly to the departure marker in Zagros. Enter within 700 m to signal readiness. | Travel before the escort clock starts. |
+| `reach` | Vahl calls as the ship leaves Mokafa: Zagros is short of food, and the two haulers have no guns. On arrival she points them out. Fly to the departure marker in Zagros. Enter within 700 m to signal readiness. | Travel before the escort clock starts. |
 | `launch` | Vahl says that the haulers are moving. Quiet Margin reports the incoming raiders. | Both haulers start moving during the one-second handoff. |
-| `escort` | Disable or destroy the lead raider and bring at least one hauler through. Vahl says before 2261 that the embassy won't call off the patrols, and in 2261 plays the recording of Ivanova facing the Earthforce warships. | The haulers fly 9.5 km at their own 200 m/s (47 s). Two green Frazi enter when the escort begins, ahead of them on the way. One intercepts the pilot, one pursues the haulers. Reach the 230 m destination zone with an operational hauler and stop the leader within 300 seconds. |
-| `delivered` | Log arrival with Vahl at the colony depot. | Read the receipt at the pilot’s pace. |
+| `escort` | Disable or destroy the lead raider and bring at least one hauler through. Vahl says before 2261 that the embassy won't call off the patrols, and in 2261, once 4.4 is over, plays the recording of Ivanova facing the Earthforce warships. | The haulers fly 9.5 km at their own 200 m/s (47 s). Two green Frazi enter when the escort begins, ahead of them on the way. One intercepts the pilot, one pursues the haulers. Reach the 230 m destination zone with an operational hauler and stop the leader within 300 seconds. |
+| `delivered` | Log arrival with Vahl at the colony depot. | Read the receipt at the pilot’s pace. No chance attack on the flight home (`quietReturn`). |
 | `lost` | Record that the colony missed its delivery. | Acknowledge the loss at the pilot’s pace. |
 
 ## Forks and rewards

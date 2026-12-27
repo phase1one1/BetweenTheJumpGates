@@ -37,6 +37,7 @@ import {SYSTEM_RADIUS} from '../../packages/sim/outer-asteroids.mjs';
 import {createOperations} from './operations.js';
 import {createMissionBeatView,LOOK_KEY} from './mission-beat-view.js';
 import {beatKeyAction} from './mission-beat-queue.mjs';
+import {createSceneShake} from './scene-shake.mjs';
 import './mission-beat.css';
 import {createBattleCueView} from './battle-cue-view.js';
 import './battle-cue.css';
@@ -176,12 +177,13 @@ const contactHud = createFlightContactHud(id=>lawHud.open(id),entity=>{
 const scanWarning=createScanWarning();
 const operations=createOperations({radio:(cue='radio')=>audio?.control(cue),send:order=>room?.send('hail',order),sendDuel:order=>room?.send('duel',order),pause:reset,selected:()=>contactHud.selectedContact(),plot:plotRadioCourse,navigateContact:plotHailContact,plotTransfer:port=>plotMissionRow({systemId:port.systemId,siteId:port.portId})});
 // Chapter-finale beats (state.missionBeats): bars, label fade, camera turn, canon line, look key. Cosmetic; the sim never pauses.
-const missionBeats=createMissionBeatView({renderer:{setBeatCamera:spec=>renderer?.setBeatCamera(spec),beatFocusScreen:()=>renderer?.beatFocusScreen(),
+const missionBeats=createMissionBeatView({renderer:{setBeatCamera:spec=>renderer?.setBeatCamera(spec),beatFocusScreen:()=>renderer?.beatFocusScreen(),beatNames:ids=>renderer?.beatNames(ids),
   targetViewOps:{find:ids=>contactHud.contactKeyFor(ids.filter(id=>renderer?.beatFocusReady(id))),selectedKey:()=>contactHud.selectedContact(),select:key=>contactHud.selectContact(key),viewActive:()=>!!renderer?.targetViewActive(),setView:on=>renderer?.setTargetView(on)}},
-  onDialogue:view=>operations.setBeatHail(view),motionAllowed:()=>feel.cameraMotion});
-const reducedMotion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
+  onDialogue:view=>operations.setBeatHail(view),motionAllowed:()=>feel.storyMotion});
+const sceneShake=createSceneShake({motionAllowed:()=>feel.cameraMotion,rumble:()=>audio?.control('rumble'),
+  shakeView:(strength,seconds)=>renderer?.shake(strength,seconds),shakeBerth:(frames,duration)=>byId('port').animate?.(frames,{duration})});
 const battleCue=createBattleCueView(byId('battleCue'),{storyFocus:()=>missionBeats.live()||missionBeats.lookAvailable(),inputBlocked:flightInputBlocked,
-  allowsMotion:()=>feel.cameraMotion && !reducedMotion?.matches});
+  allowsMotion:()=>feel.storyMotion});
 const commsLogUi=createCommsLogUi({pause:()=>{reset();flightPointer.release();},locateBattle:id=>battleCue.locate(id)&&(room?.send('plotCourse',{destination:systemId,intercept:true,manual:true}),true)});
 let rescueCourse,hailContact,hailNoticeUntil=0;
 function trackDistress(call){
@@ -218,6 +220,7 @@ const replayUi=createCampaignReplayUi({
 });
 const missionUi=createMissionSystemUi({
   send:order=>room?.send('missionOrder',order),
+  felt:answer=>room?.send('felt',answer),
   pause:()=>{reset();flightPointer.release();},
   resume:()=>flightPointer.engage(false),
   accepted:()=>audio?.control('accepted'),
@@ -313,7 +316,7 @@ const hyperOverlay=createHyperOverlay(document,{onDropOut:()=>room?.send('hyperD
   onSkip:()=>{room?.send('hyperSkip');renderer?.hyperSkip?.();},
   onBlind:()=>room?.send('hyperBlind'),
   onBeacon:()=>room?.send('hyperBeacon'),
-  reduced:()=>!feel.cameraMotion || !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches});
+  reduced:()=>!feel.storyMotion});
 byId('openAtlas').onclick=()=>{reset();chart.open(chartState,pilot);};
 byId('atlas').addEventListener('close',()=>{if(active && !pilot?.docked)byId('space').focus();});
 const loadout = byId('loadout');
@@ -336,7 +339,7 @@ byId('controllerHelp').addEventListener('toggle',()=>{
 });
 const localHost = ['localhost','127.0.0.1','[::1]'].includes(location.hostname);
 const inviteField = byId('invite');
-let renderer, audio, room, pilot, destination;
+let renderer, audio, room, pilot, destination, holdingPlace=false;
 const traitCues=createTraitCues({audio:{control:name=>audio?.control(name)}}); // Unique signature capability cues
 const flightSample=createFlightSample();
 function stopMeasurement() {
@@ -442,7 +445,7 @@ byId('resolution').onchange = event => {
 
 // Release C: weapon effects quality and camera-motion accessibility (stored per browser).
 const feel=loadFeelSettings(recall,globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
-byId('vfxQuality').value=feel.quality;byId('weaponCameraMotion').checked=feel.cameraMotion;
+byId('vfxQuality').value=feel.quality;byId('weaponCameraMotion').checked=feel.cameraMotion;byId('storyMotion').checked=feel.storyMotion;
 // Read-only diagnostics for validation runs.
 globalThis.b5WeaponFeel=()=>({scene:renderer?.weaponFeelStats?.(),audio:audio?.diagnostics?.(),settings:{...feel}});
 globalThis.b5SoakStats=()=>renderer?.soakStats?.(); // read-only, for tools/validation/client-soak-edge.mjs
@@ -456,6 +459,7 @@ for(const id of ['minimalHud','cinematicFlight']){
 }
 byId('vfxQuality').onchange=event=>{feel.quality=event.target.value;saveFeelSettings(remember,feel);applyFeel();};
 byId('weaponCameraMotion').onchange=event=>{feel.cameraMotion=event.target.checked;saveFeelSettings(remember,feel);applyFeel();};
+byId('storyMotion').onchange=event=>{feel.storyMotion=event.target.checked;saveFeelSettings(remember,feel);applyFeel();};
 
 function clearHeld() { held.clear(); flightPointer.center(); controller.clear(); battleCue.setLookHeld(false); }
 const updateRecoveryReceipt=createRecoveryReceipt({
@@ -473,6 +477,8 @@ function send(extra = {}) {
   let thrust=axis('KeyW','KeyS') || pad.thrust;
   let brake=!!pressed('KeyB') || pad.brake;
   const wantedThrust=thrust,wantedBrake=brake;
+  // Inside the place to hold there is nothing left to fly to: the approach key comes to a stop and leaves the nose alone.
+  if (holdingPlace && !destination && held.has('KeyG') && flightAssist && !chartState?.fullMomentum && thrust>=0) {thrust=0;brake=true;}
   if (!chartState?.fullMomentum && held.has('KeyG') && pilot && destination) {
     const site=localSites.find(site=>site.id===destination.id) || destination;
     const aim=flightAssist && thrust>0 ? approachLane(pilot,destination,site,chartState.pilots,localSites) : destination;
@@ -544,6 +550,7 @@ function dryFireTick(down,fire=primaryDown){
   const result=[dryFire.update(pilot,loadout,triggerDown,now/1000,'secondary'),dryFirePrimary.update(pilot,loadout,primaryDown,now/1000,'primary')].find(Boolean);
   if(!result)return;
   audio?.dryFire?.();
+  if(!result.message)return;
   const line=byId('dryFire');
   line.textContent=result.message;line.hidden=false;dryFireUntil=now+dryFireMessageSeconds*1000;
 }
@@ -949,8 +956,11 @@ function draw(state) {
   updateRecoveryReceipt(pilot);
   if((jumping && !hyperLane) || pilot?.trainingRecoverySeconds) clearHeld();
   renderer.update(state,room.sessionId);
-  const wasPlayingBeat=missionBeats.live();
+  const wasPlayingBeat=missionBeats.live(),wasQuiet=!!missionBeats.view().quiet;
   missionBeats.update(state.missionBeats,normalBeatFlight());
+  sceneShake.update(state.missionSystem,{docked:!!pilot?.docked,flying:normalBeatFlight(),systemId:state.systemId});
+  // The mouse stick stays where it was left, and its marker fades with the panels: without this a ship tumbles through the whole quiet view.
+  if(!wasQuiet&&missionBeats.view().quiet){flightPointer.center();send();}
   const {cue,followed}=battleMark(state,systemId,pilot);
   battleCue.update(cue,normalBeatFlight()&&!state.hyper?pilot:null,followed);
   // Another waypoint replaces the battle being followed.
@@ -1015,10 +1025,10 @@ function draw(state) {
   const marks=flightMarks({state,systemId,pilot,sites:localSites,focus,hop:objectiveHop,plotted:plottedTarget,
     lane:hyperLane&&(globalThis.b5HyperOverride && state.hyper ? {...state,hyper:{...state.hyper,...globalThis.b5HyperOverride}} : state)});
   const {missionTarget,toBattle,chosen:radioDestination}=marks;
-  destination=marks.destination;
+  destination=marks.destination;holdingPlace=marks.reached;
   if(destination?.kind==='gate' && rescueCourse && rescueCourse.systemId!==systemId)
     destination={...destination,name:'Gate to '+systemNames[rescueCourse.systemId]+' · Mayday from '+rescueCourse.name};
-  contactHud.update(state,pilot,toBattle?null:destination,missionTarget,minerals);
+  contactHud.update(state,pilot,toBattle?null:destination,missionTarget,minerals,marks.gateMark);
   // Customs scan: the ring around the scanner at its real trigger range, and a warning tone on entering 1.5 times that range.
   const scan=pilot && !pilot.docked ? state.missionSystem?.active?.detection : undefined;
   // While there is cover to hide in, its outline is the one thing to steer by, so the ring stays off.
@@ -1099,7 +1109,7 @@ function draw(state) {
   const rangeHint=destination?.kind==='gate'?' entrance · request a jump from any range':
     destination?.kind==='port'?' · '+(destination.surface?'land':'dock')+' within '+interactionRadius(destination)+' m':
     destination?.hailRange?' · hail within '+destination.hailRange+' m':'';
-  setText(byId('bearing'),nav ? Math.round(nav.distance)+' m  ·  '+(Math.hypot(yawDegrees,pitchDegrees)<3 ? 'Ahead' : turnHint)+'  ·  '+destination.name+rangeHint : 'EPSILON APPROACH  /  FREE FLIGHT');
+  setText(byId('bearing'),nav ? Math.round(nav.distance)+' m  ·  '+(Math.hypot(yawDegrees,pitchDegrees)<3 ? 'Ahead' : turnHint)+'  ·  '+destination.name+rangeHint : holdingPlace?'At the marker':'Free flight  ·  no marker');
   byId('hailWaypointNotice').hidden=performance.now()>=hailNoticeUntil;
   const braking=byId('brakingAdvice');
   braking.hidden=pilot.docked || !nav || !(pilot.ratedAcceleration>0) || pilot.speed<20;
@@ -1144,7 +1154,7 @@ function draw(state) {
   // The gate names where it leads for this pilot.
   const stageName=pilot.gateStage && (state.routes.find(r=>r.destination===pilot.gateStage.destination)?.name || systemNames[pilot.gateStage.destination]);
   renderer.setGateRoute({
-    text:gateLabelText({course:state.course,selectedName:byId('routeChoice').selectedOptions[0]?.text.replace(/ · \d+ hops?$/,''),
+    text:holdingPlace||!byId('combatWarning').hidden&&destination?.kind!=='gate'?'':gateLabelText({course:state.course,selectedName:byId('routeChoice').selectedOptions[0]?.text.replace(/ · \d+ hops?$/,''),
       stage:pilot.gateStage && {...pilot.gateStage,destinationName:stageName}}),
   });
   if(nearbySite?.kind==='gate') {
@@ -1230,7 +1240,7 @@ function lobby(message,isError,refreshRoster=false) {
   exchangeDesk.close();tradeRequestPopup.close();
   missionUi.reset();
   replayUi.reset();
-  missionBeats.reset();battleCue.reset();active=false;flightPointer.airborne(false); clearHeld(); room=pilot=destination=undefined; seq=0;
+  missionBeats.reset();sceneShake.reset();battleCue.reset();active=false;flightPointer.airborne(false); clearHeld(); room=pilot=destination=undefined; seq=0;
   waypointOverride=systemId=null;jumping=false;desk.close();
   chart.clear();chart.resetIntel();chartState=null;showFlightAssist();byId('openAtlas').hidden=true;if(byId('atlas').open)byId('atlas').close();
   legKey=objectiveHop=rescueCourse=hailContact=undefined;hailNoticeUntil=0;
@@ -1386,7 +1396,7 @@ try {
   },contactHud.radarContacts,diag,battleCue.presentation);
   renderer.setResolution(Number(byId('resolution').value));
   applyFeel();
-  homeMenu=createHomeMenu({renderer,canvas,onError:error=>diag.error(error,'home-menu'),reducedMotion:()=>!feel.cameraMotion||!!reducedMotion?.matches});globalThis.b5HomeMenu=homeMenu;homeMenu.start(); // warm the simulation up while the roster loads; read-only diagnostics (info) and a tool hook (start) for tools/validation checks
+  homeMenu=createHomeMenu({renderer,canvas,onError:error=>diag.error(error,'home-menu'),reducedMotion:()=>!feel.storyMotion});globalThis.b5HomeMenu=homeMenu;homeMenu.start(); // warm the simulation up while the roster loads; read-only diagnostics (info) and a tool hook (start) for tools/validation checks
   await pilotEntry.prepare();
   {const notice=pageVersion.notice();if(notice)showStatus(notice,false);}
 } catch(error) {

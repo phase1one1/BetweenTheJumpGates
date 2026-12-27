@@ -28,10 +28,14 @@ export const passiveWait=row=>row?.objectiveType==='wait' && !row.targetId && !(
 export function missionNavigationObjective(current){
   // A scene waiting at a berth the pilot is away from is a place to go: the HUD waypoint and Navigate to objective route there.
   if(current?.objectiveType==='choice' && current.scene?.kind==='landing' && !current.scene.here && current.scene.systemId && current.scene.portId){
-    return {id:current.runId,title:current.title,step:current.scene.debrief&&sceneSpeaker(current)?.name?'Report to '+sceneSpeaker(current).name:sceneSpeaker(current)?.name?sceneSpeaker(current).name+' is waiting for your answer':'A scene is waiting for your answer',
+    const who=sceneSpeaker(current);
+    return {id:current.runId,title:current.title,step:!who?.name?'A scene is waiting for your answer':who.channel==='message'?'A message from '+who.name+' is waiting':
+      who.channel==='aboard'?who.name+' is aboard':current.scene.debrief?'Report to '+who.name:who.name+' is waiting for your answer',
       systemId:current.scene.systemId,siteId:current.scene.portId};
   }
-  if(!current || current.objectiveType==='choice' || passiveWait(current))return;
+  // `navigateFirst` of an optional goal gives even a bare wait a place to go: its label and its position are then on the view.
+  const sideGoal=!!(current?.navigationLabel && (current.position || current.targetId));
+  if(!current || current.objectiveType==='choice' || current.standBy || passiveWait(current) && !sideGoal)return;
   // A finished mission leads to its reward berth only while the credits wait there; once collected there is nowhere to go (owner 2026-12-05:
   // 2.2 showed "Reward collected" and the chart and HUD still pointed at it).
   if(current.objectiveType==='complete' && current.claimSummary?.credits?.paid)return;

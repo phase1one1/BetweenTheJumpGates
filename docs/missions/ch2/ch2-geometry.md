@@ -6,7 +6,7 @@
 | Year, place | 2259; Babylon 5 (Epsilon), all of it |
 | Contact | Elric, technomage (`epsilon/station`, zone red, approach `person`) |
 | Directors | Elric (his ship goes last, invulnerable), Ivanova (C&C) |
-| Kind, version | campaign, `version: 28` (2026-12-25) |
+| Kind, version | campaign, `version: 30` (2026-12-26) |
 | Content file | `content/missions/geometry.mjs` |
 
 **From the episode:** Elric, the mages' exodus through the gate, their reason for hiding, "dreamers, shapers, singers and makers", Londo asking for their blessing, and the small gremlins on the back of his coat that he does not notice, Ivanova's promotion, the Drazi sashes.
@@ -22,7 +22,7 @@ You are the trick. A technomage asks you to be the thing everybody looks at whil
 |---|---|---|---|---|---|---|
 | `request` | Continue ("Let them look at me") | Elric at the noodle stall nobody sits near; a silver ship that is there and then is not | wonder, a little fear | none | — | 30-60 s |
 | `launch` | Fly out past the station, away from the gate | the ship's own display reads MAGE TRANSPORT; ISN on Sinclair and Sheridan; Ivanova chooses to believe her board | in on the joke | none | — | 20-40 s |
-| `bait` | **Stay where they can see you**: within 3 km of the hunters and moving. Run, fight or both | three hunters, "3 on you", "Mage ships through the gate: 2 of 5"; three ships leave, 24 s apart, each a ship at the gate; the hunters start to doubt | the whole sky is looking at me | three green hunters; one shot down is made up 7 s later, three times in all. Beating all six ends the step at once, and whoever still waits goes through; **player** | hunters who lose sight of the pilot for 5 s turn for the gate; a mage ship burned below 60 % | about 61 s of holding, less for a pilot who beats them all |
+| `bait` | **Stay where they can see you**: lead the hunters behind Epsilon III, within 3 km of them and moving. Run, fight or both | three hunters, "3 on you", "Mage ships through the gate: 2 of 5"; three ships leave, at least 14 s apart, each while the planet hides the gate from every hunter; the hunters start to doubt | the whole sky is looking at me | three green hunters; one shot down is made up 7 s later, three times in all. Beating all six ends the step at once, and whoever still waits goes through; **player** | hunters who lose sight of the pilot for 5 s turn for the gate; a mage ship burned below 60 % | about 61 s of holding, less for a pilot who beats them all |
 | `chase` | Turn round and catch them before the last two ships burn | the name flickers out; the text says that two more hunters waited near the gate, and Ivanova reports them after 16 s; "It was always one ship"; Elric is in one of the two | the bill arrives | the hunters left alive and two that were waiting closer in; none fires on the mages until a pilot has been within 2 km of them (4 s for the three, 15 s for the pair), or two minutes have passed; **player** | the mages below 25 % strength; 4 min | 40-90 s |
 | `gather` | Fly to within 900 m of the gate lane | Ivanova's board has seen nothing; on a long way back, Elric is in no hurry | breath | none | — | 5-60 s |
 | `sight` | Watch | two ships go one after the other, Elric's last, with the camera on each; Elric's farewell | awe, a little loss | none | — | 25-35 s |
@@ -98,7 +98,7 @@ A runner who flies straight away at full speed leaves the 3 km circle, and the b
 ## Intent vs current build
 
 - The hunt is the engine's `lure`, the count its `counter` (spec 11.4). `packages/sim/mission-lure.test.mjs` holds the rule: in sight they follow, out of sight they turn, coming back wins them back, sitting still loses, a downed hunter is made up at most three times, beating them all ends the step, either co-op pilot holds them.
-- Five ships carry the hundred mages. All five stand at the gate from the moment the pilot undocks, and the count is the ships that have really gone, whichever step they go in. A ship is only sent while every hunter has the pilot in sight.
+- Five ships carry the hundred mages. All five stand at the gate from the moment the pilot undocks, and the count is the ships that have really gone, whichever step they go in. A ship is only sent while every hunter has the pilot in sight and a planet stands between each hunter and the gate (`hideGate`, `gateHidden`).
 - Nobody can lose a mage. The ship the hunters can hurt has a floor of 15 % strength and Elric's, beside it, is invulnerable.
 - A bait that is tried again starts with whole ships; the ships that are through stay through. What the captain can lose is the trick: one ship burns, and the pay and the endings say so.
 - Running is a way to play `bait`, so the storyboard's no-fire pilot, who keeps flying beside the hunters, holds them (8 of 8 runs) and `withoutPlayer` is `any`. What loses it is sitting still or flying off, which no storyboard pilot does: `mission-lure.test.mjs` holds that. The shooting that cannot be skipped is in `chase`, where the no-fire pilot loses the mages every time.

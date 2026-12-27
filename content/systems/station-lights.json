@@ -6,5 +6,76 @@
   "zagros-port": {"systemId": "zagros", "rows": {
     "hotel-windows": {"kind": "windows", "from": [78, 14, 130], "to": [78, 14, 214], "count": 12, "out": [1, 0, 0]},
     "pier-lamp": {"kind": "lamp", "at": [150, -6, 172], "mount": [70, -6, 172]}
-  }}
+  }, "piers": [{"from": [2, -8, 172], "to": [148, -8, 172], "width": 7}],
+    "markers": [
+      {"from": [14, -6.9, 168.5], "to": [146, -6.9, 168.5], "count": 12, "color": "amber"},
+      {"from": [14, -6.9, 175.5], "to": [146, -6.9, 175.5], "count": 12, "color": "amber"},
+      {"from": [148, -6.7, 169.5], "to": [148, -6.7, 174.5], "count": 3, "color": "red"}
+    ],
+    "floods": [
+      {"at": [34, 1, 116], "mount": [17, -10, 120], "reach": 70, "color": "white", "strength": 1.1},
+      {"at": [68, 25, 215], "mount": [52, 10, 210], "reach": 70, "color": "white", "strength": 1.1},
+      {"at": [53, -21, 211], "mount": [39, -10, 210], "reach": 70, "color": "white", "strength": 1.1},
+      {"at": [28, 20, 275], "mount": [11, 10, 270], "reach": 70, "color": "white", "strength": 1.1},
+      {"at": [39, 44, 206], "mount": [27, 30, 210], "reach": 70, "color": "white", "strength": 1.1}
+    ]
+  },
+  "wayfarer-port": {"systemId": "wayfarer",
+    "floods": [
+      {"at": [29, 20, 121], "mount": [14, 10, 120], "reach": 70, "color": "white", "strength": 1.1},
+      {"at": [68, 20, 207], "mount": [56, 10, 210], "reach": 70, "color": "white", "strength": 1.1},
+      {"at": [24, 41, 240], "mount": [8, 30, 240], "reach": 70, "color": "white", "strength": 1.1},
+      {"at": [24, 15, 280], "mount": [8, 10, 270], "reach": 70, "color": "white", "strength": 1.1},
+      {"at": [30, -21, 125], "mount": [14, -10, 120], "reach": 70, "color": "white", "strength": 1.1},
+      {"at": [26, -37, 237], "mount": [8, -30, 240], "reach": 70, "color": "white", "strength": 1.1}
+    ]
+  },
+  "narn-port": {"systemId": "narn",
+    "markers": [
+      {"from": [-127, -58.6, 50], "to": [127, -58.6, 50], "count": 15, "color": "amber"},
+      {"from": [-127, -58.6, 67], "to": [-127, -58.6, 136], "count": 5, "color": "amber"},
+      {"from": [127, -58.6, 67], "to": [127, -58.6, 136], "count": 5, "color": "amber"}
+    ],
+    "floods": [
+      {"at": [-124, -36, 54], "mount": [-124, -60, 54], "reach": 70, "color": "warm", "strength": 1.1},
+      {"at": [124, -36, 54], "mount": [124, -60, 54], "reach": 70, "color": "warm", "strength": 1.1},
+      {"at": [-124, -38, 134], "mount": [-124, -60, 134], "reach": 70, "color": "warm", "strength": 1.1},
+      {"at": [-36, -34, 54], "mount": [-36, -60, 56], "reach": 70, "color": "warm", "strength": 1.1},
+      {"at": [36, -34, 54], "mount": [36, -60, 56], "reach": 70, "color": "warm", "strength": 1.1},
+      {"at": [-113, 14, 213], "mount": [-102, -2, 210], "reach": 70, "color": "warm", "strength": 1.1},
+      {"at": [-29, 65, 180], "mount": [-7, 60, 180], "reach": 70, "color": "warm", "strength": 1.1},
+      {"at": [-82, 25, 150], "mount": [-66, 10, 150], "reach": 70, "color": "warm", "strength": 1.1}
+    ]
+  },
+  "kar_desh_belt-port": {"systemId": "kar_desh_belt",
+    "floods": [
+      {"at": [36, -20, 85], "mount": [20, -30, 90], "reach": 70, "color": "warm", "strength": 1.1},
+      {"at": [30, 0, 121], "mount": [13, -10, 120], "reach": 70, "color": "warm", "strength": 1.1},
+      {"at": [31, 0, 180], "mount": [13, -10, 180], "reach": 70, "color": "warm", "strength": 1.1},
+      {"at": [26, 22, 218], "mount": [9, 10, 210], "reach": 70, "color": "warm", "strength": 1.1},
+      {"at": [42, 1, 271], "mount": [24, -10, 270], "reach": 70, "color": "warm", "strength": 1.1}
+    ]
+  },
+  "spur": {"systemId": "meridian_spur",
+    "floods": [
+      {"at": [40, -20, 85], "mount": [23, -30, 90], "reach": 70, "color": "white", "strength": 1.1},
+      {"at": [33, 22, 119], "mount": [14, 10, 120], "reach": 70, "color": "white", "strength": 1.1},
+      {"at": [32, -5, 181], "mount": [14, -10, 180], "reach": 70, "color": "white", "strength": 1.1},
+      {"at": [32, 22, 217], "mount": [14, 10, 210], "reach": 70, "color": "white", "strength": 1.1},
+      {"at": [40, 2, 271], "mount": [22, -10, 270], "reach": 70, "color": "white", "strength": 1.1},
+      {"at": [38, -21, 300], "mount": [21, -10, 300], "reach": 70, "color": "white", "strength": 1.1}
+    ]
+  },
+  "zhabar-port": {"systemId": "zhabar",
+    "floods": [
+      {"at": [53, -26, 183], "mount": [33, -10, 180], "reach": 70, "color": "white", "strength": 1.1},
+      {"at": [207, 25, 115], "mount": [196, 10, 120], "reach": 70, "color": "white", "strength": 1.1},
+      {"at": [144, 28, 157], "mount": [130, 10, 150], "reach": 70, "color": "white", "strength": 1.1},
+      {"at": [77, 29, 187], "mount": [63, 10, 180], "reach": 70, "color": "white", "strength": 1.1},
+      {"at": [51, 1, 243], "mount": [32, -10, 240], "reach": 70, "color": "white", "strength": 1.1},
+      {"at": [44, 44, 213], "mount": [27, 30, 210], "reach": 70, "color": "white", "strength": 1.1},
+      {"at": [44, 2, 278], "mount": [27, -10, 270], "reach": 70, "color": "white", "strength": 1.1},
+      {"at": [38, 72, 184], "mount": [20, 60, 180], "reach": 70, "color": "white", "strength": 1.1}
+    ]
+  }
 }

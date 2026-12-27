@@ -2,7 +2,7 @@
 // It answers what 5.2 asked: the dark warships have nobody aboard. The bridge in `look` is the first time the campaign shows it.
 // A lamp on a pier calls a man who is asleep, and the pilot watches it from outside (`signal`: the lights of the port, on the flight clock).
 // Then the first crewless fight and the finale's tutorial: designate the raiders, unmask the dark ship with a long lock, hurt it until it
-// withdraws, and every crewless hull dies with it (`raid`). `look` shows what the witness saw: nobody aboard. The flask talk is at home.
+// withdraws, and every crewless hull dies with it (`raid`). `look` shows every winner what the witness saw: nobody aboard. The flask talk is at home.
 // G'Kar's 2262 lines sit in scene text and hails (his scene voices stay gated on the surrender flag, canon-speakers.json). Saves already past
 // 5.5 never get it (the `resolved` predicate under `not`).
 import {landmarkPoint} from '../../packages/sim/mission-routes.mjs';
@@ -20,20 +20,24 @@ export const zagrosRaid={systemId:'zagros',points:{convoy:landmarkPoint('zagros'
   second:landmarkPoint('zagros','gate',{across:12000,up:200,along:7000}),third:landmarkPoint('zagros','gate',{across:-14500,up:300,along:7500}),
   drones:landmarkPoint('zagros','gate',{across:700,up:120,along:6300}),dark:landmarkPoint('zagros','gate',{across:0,up:200,along:8800})}};
 
-const raider=(point,escortGraceSeconds,extra={})=>({type:'spawn',group:'raiders',systemId:'zagros',position:zagrosRaid.points[point],ships:[raiderShip('Centauri raider',1)],hostile:true,
+const raider=(point,escortGraceSeconds,extra={})=>({type:'spawn',group:'raiders',systemId:'zagros',position:zagrosRaid.points[point],ships:[raiderShip('Centauri raider',1)],hostile:true,unopposed:true,
   attackGroup:'freighter',escortGraceSeconds,awake:true,formation:'line',...extra});
 
-// The long pier of the Shuttle Head. The lamp stands at its end (station-lights.json); the marker is a kilometre out, in front of the pier and
-// the hotel windows, and the way there from the berth stays clear of the pier.
+// The long pier of the Shuttle Head. The lamp stands at its end (station-lights.json). A launched ship is let go on the far side of the port with
+// its back to the pier; the marker lies beside the port on the way round to it, so a pilot who flies there has the lamp ahead of him.
 const head=landmarkPoint('zagros','zagros-port'),offHead=(x,y,z)=>[head[0]+x,head[1]+y,head[2]+z];
-const pierEnd=offHead(...lightFixture('zagros-port','pier-lamp').at),offPier=offHead(1125,60,-92);
+const pierEnd=offHead(...lightFixture('zagros-port','pier-lamp').at),offPier=offHead(195,60,-92);
 const lights=(row,state,extra={})=>({type:'stationLights',systemId:'zagros',portId:'zagros-port',row,state,...extra});
-const lamp=(id,after,state,extra)=>({id,after,trigger:{kind:'elapsed'},effects:[lights('pier-lamp',state,extra)]});
+const lamp=(id,after,state,extra,more={})=>({id,after,trigger:{kind:'elapsed'},effects:[lights('pier-lamp',state,extra)],...more});
+// The camera looks at the end of the pier, whichever way the pilot's ship is pointing.
+const atTheLamp=seconds=>({camera:'frame',systemId:'zagros',position:pierEnd,radius:40,seconds});
 
 const gkar='G’Kar, passenger couch',garibaldi='Garibaldi, passenger couch',teral='Anla’shok Teral, fleet channel',master='Green Ninth master',traffic='Zagros traffic (Drazi)';
+// Said to a pilot who never uncovered the dark ship.
+const neverSeen=after=>({...timed('never-seen',after,'zagros',teral,'There was one more ship behind them, Captain. We never saw it clearly, and now it is gone. I do not know whose it was.'),when:{not:{optionalComplete:'uncover'}}});
 
 export const raggedEdge={
-  id:'ch5-ragged-edge',version:18,kind:'campaign',chapter:5,
+  id:'ch5-ragged-edge',version:21,kind:'campaign',chapter:5,
   canon:{event:'Raiders in Centauri warships hit Alliance shipping; Garibaldi goes into Drazi space for the one pilot who saw them, sleeps through the signal, and comes back with a button from a Centauri uniform; he has started drinking again',episode:'The Ragged Edge',year:2262},
   title:'5.3 · The Ragged Edge',
   contact:{name:'Michael Garibaldi',role:'Alliance intelligence',systemId:'epsilon',portId:'station'},
@@ -63,8 +67,8 @@ export const raggedEdge={
       choices:[continueTo('go','zagros','Take them aboard','Fly Garibaldi and G’Kar to Zagros.',{effects:[cargo('passengers','Garibaldi and G’Kar (passengers)')]})]
     },
     zagros:{
-      title:'A merchant of fruit',instruction:'Fly to Zagros by New Harbor, Vega and Coriana, and dock at the Shuttle Head.',
-      text:'Fly to Zagros, by New Harbor, Vega and Coriana, and dock at the Shuttle Head.',
+      title:'A merchant of fruit',instruction:'Fly to Zagros by Ross 128, Vega and Coriana, and dock at the Shuttle Head.',
+      text:'Fly to Zagros, by Ross 128, Vega and Coriana, and dock at the Shuttle Head.',
       // The hotel windows and the lamp that will matter are there when the pilot first sees the Shuttle Head.
       enter:[lights('hotel-windows','on',{color:'warm'}),lights('pier-lamp','off')],
       hails:[{id:'cards',speaker:garibaldi,text:'Tafiq used to cheat me at cards and then give the money back. Every time. I asked him why. He said he just liked winning.',systemId:'new_harbor',trigger:{kind:'presence'}},
@@ -76,7 +80,7 @@ export const raggedEdge={
     witness:{
       title:'Tafiq Azir',at:at('zagros','zagros-port'),
       departLine:'Garibaldi: “Go on, get some air. Three flashes, and I’m down those stairs. What am I gonna do, sleep through it?”',
-      text:'The waiting room goes silent when G’Kar walks in. Then sixty Drazi hold up sixty copies of his book.\n\nG’Kar: “Oh, why does the universe hate me?” He signs one, and then, with a sigh, another.\n\nOn the dock screen is a broad man with a broken nose and a huge smile. Tafiq Azir: “Michael! You look terrible. So, this pilot. The government here wants him dead, because he was flying for them, and they will swear to you that he wasn’t. And whoever blew up his ship wants to finish the job. You see? A popular man. Around midnight, when the street is empty, he stands at the end of the long pier and shines a lamp at your window. Three times. You come down, I walk you both to a shuttle, and your captain waits outside and sees us off the dock.” He leans closer. “That is hours yet. I had a bottle sent up to your room. My treat.”\n\nGaribaldi’s smile stays on a little too long. G’Kar has stopped signing.',
+      text:'The waiting room goes silent when G’Kar walks in. Then sixty Drazi hold up sixty copies of his book.\n\nG’Kar: “Oh, why does the universe hate me?” He signs one, and then, with a sigh, another.\n\nOn the dock screen is a broad man with a broken nose and a huge smile. Tafiq Azir: “Michael! You look terrible. So, this pilot. The government here wants him dead, because he was flying for them, and they will swear to you that he wasn’t. And whoever blew up his ship wants to finish the job. You see? A popular man. Around midnight, when the street is empty, your pilot will walk to the end of the long pier and shine a lamp at your window. Three times. It is he who holds the lamp, not I. You come down, I walk you both to a shuttle, and your captain waits outside and sees us off the dock.” He leans closer. “That is hours yet. I had a bottle sent up to your room. My treat.”\n\nGaribaldi’s smile stays on a little too long. G’Kar has stopped signing.',
       objective:{type:'choice'},
       choices:[continueTo('go','signal','Launch and wait for the lamp','Wait outside until the shuttle comes up.')]
     },
@@ -84,24 +88,23 @@ export const raggedEdge={
     // the marker is only where it can be watched from.
     signal:{
       title:'Three flashes',instruction:'Wait at the marker off the long pier and watch for the lamp.',music:'tension',enterOnArrival:'zagros',
-      text:'Fly to the marker off the long pier and wait. When the lamp flashes three times, Tafiq’s shuttle is coming up.',
+      text:'Fly to the marker off the long pier and wait. When the pilot flashes his lamp three times, Garibaldi goes down to meet him.',
       enter:[lights('hotel-windows','on',{color:'warm'}),lights('pier-lamp','off')],
       events:[timed('hatch',2,'zagros',gkar,'I have locked your hatch, Captain. There was a queue. One of them had brought his mother.'),
         timed('loiter',14,'zagros',traffic,'Civilian. You are loitering.'),
         timed('admire',20,'zagros',gkar,'Tell him we are admiring his pier. It is a very strong pier.'),
         lamp('lit',28,'on',{color:'white'}),
-        lamp('first',32,'flash',{times:3}),
+        lamp('first',32,'flash',{times:3},{beat:atTheLamp(7)}),
         timed('three',35,'zagros',gkar,'There. Three. Now Mr. Garibaldi goes down to the street.'),
-        lamp('second',48,'flash',{times:3}),
-        timed('again',51,'zagros',gkar,'Again. He has seen it, surely. He will be on the stairs.'),
-        timed('call',62,'zagros','G’Kar, calling the hotel','Mr. Garibaldi, this is G’Kar. There is a lamp for you. … Mr. Garibaldi?'),
-        lamp('third',72,'flash',{times:9,seconds:.6,uneven:true}),
-        timed('counting',78,'zagros',gkar,'That is not the signal. That is a man who has stopped counting.'),
-        lamp('out',84,'off'),
-        timed('return',90,'zagros',gkar,'Take us back, Captain. Quickly, please.')],
+        timed('call',46,'zagros','G’Kar, calling the hotel','Mr. Garibaldi, this is G’Kar. There is a lamp for you. … Mr. Garibaldi?'),
+        // He is dying. The camera stays until the lamp is out.
+        lamp('third',56,'flash',{times:9,seconds:.6,uneven:true},{beat:atTheLamp(14)}),
+        timed('counting',62,'zagros',gkar,'That is not the signal. That is a man who has stopped counting.'),
+        lamp('out',68,'off'),
+        timed('return',74,'zagros',gkar,'Take us back, Captain. Quickly, please.')],
       hails:[{id:'pier',speaker:traffic,text:'Pier is closed at night. Pier is for boats. You will hit it. Go back.',systemId:'zagros',trigger:{kind:'proximity',position:pierEnd,distance:200}}],
       objective:{type:'wait',seconds:0,until:{eventFired:'return'}},
-      optional:{id:'marker',label:'Wait at the marker off the long pier',navigateFirst:true,objective:{type:'travel',systemId:'zagros',position:offPier,radius:200}},
+      optional:{id:'marker',label:'Wait at the marker off the long pier',navigateFirst:true,objective:{type:'travel',systemId:'zagros',position:offPier,radius:120}},
       onSuccess:'back'
     },
     back:{
@@ -130,7 +133,7 @@ export const raggedEdge={
       onSuccess:'raid'
     },
     raid:{
-      title:'No answer to hails',instruction:'Stop the three warships and their fighters before Green Ninth is lost.',music:'battle',
+      title:'No answer to hails',instruction:'Mark a warship: keep it ahead within 2.5 km for 5 s. Stop all three and their fighters.',music:'battle',
       text:'Stop the three Centauri warships and their fighters before they reach Green Ninth. Select a warship within 2.5 km and keep it ahead of you for five seconds to mark it for the Rangers.',
       alert:'Protect Green Ninth. Keep allied strength at 30% or higher and clear the route within seven minutes.',
       enter:[flag('ch5.convoy','clean'),
@@ -138,7 +141,7 @@ export const raggedEdge={
         // The warships come one at a time, each from its own side: three together broke Green Ninth in two seconds. Distance keeps them apart,
         // because a pilot's first shot ends the grace of the whole group.
         raider('raiders',25),raider('second',12,{join:true}),raider('third',12,{join:true}),
-        {type:'spawn',group:'drones',systemId:'zagros',position:zagrosRaid.points.drones,ships:droneWing('Raider wing'),hostile:true,attackGroup:'rangers',attackPattern:'split',awake:true,formation:'loose'},
+        {type:'spawn',group:'drones',systemId:'zagros',position:zagrosRaid.points.drones,ships:droneWing('Raider wing'),hostile:true,unopposed:true,attackGroup:'rangers',attackPattern:'split',awake:true,formation:'loose'},
         {type:'spawn',group:'dark',systemId:'zagros',position:zagrosRaid.points.dark,ships:darkShip(.5),hostile:true,attackGroup:'rangers',anchored:true,formation:'loose'},
         // The Rangers take the warships and leave the fighters to the pilot (left to pick their own target, both White Stars chased one
         // fighter kilometres away while the warships took Green Ninth apart).
@@ -159,31 +162,35 @@ export const raggedEdge={
           hail:{speaker:garibaldi,text:'Did you see that? That dark ship runs, and every one of ’em quits, same second. Somebody just hung up the phone.',systemId:'zagros'}}],
       objective:{type:'all',objectives:[{type:'down',group:'raiders'},{type:'down',group:'drones'}]},
       failWhen:{any:[{groupDestroyed:'freighter'},{battleBelow:{side:'allies',fraction:.3}}]},
-      // A look inside needs a hull that went dark in one piece.
-      branches:[{when:{all:[{groupDeparted:'dark'},{not:{groupDestroyed:'raiders'}}]},next:'look'}],
+      // Every winner looks inside, as long as one of the three is still in one piece.
+      branches:[{when:{not:{groupDestroyed:'raiders'}},next:'look'}],
+      optional:{id:'uncover',label:'Uncover the unresolved contact: keep it ahead for 8 s, within 2.5 km',objective:{type:'wait',seconds:0,until:{eventFired:'resolved'}}},
       timeout:420,onSuccess:'home',onFailure:'scattered',
       failureBranches:[{cause:'condition',when:{groupDestroyed:'freighter'},next:'lost'},{cause:'timeout',next:'late'}]
     },
     look:{
       title:'What he was going to say',instruction:'Fly within 200 m of the nearest raider, slow down, and hold there to look in.',music:'silent',
       text:'Fly within 200 m of the nearest raider and look in at the bridge.',
+      enter:[{type:'jumpOut',group:'dark'}],// a dark ship nobody drove off leaves now
       events:[timed('ask',3,'zagros',teral,'They do not surrender. They do not do anything. Captain, you are the closest. Will you look?'),
+        neverSeen(11),
         {id:'seats',after:0,trigger:{kind:'scanHeld',group:'raiders',seconds:1},effects:[],hail:{speaker:garibaldi,text:'Panels are lit. Nobody home. … Look at the seats. They’ve still got the wrapping on. Nobody ever sat in there.',systemId:'zagros'}},
         {...timed('saw',8,'zagros',garibaldi,'That’s what our witness saw. That’s what he was gonna tell me before they killed him.'),following:'seats'},
         // A pilot who does not look: the Rangers do.
         {...timed('searched',60,'zagros',teral,'We have searched the wrecks. There are no dead in them, Captain. There were no living, either.'),unless:'seats'}],
-      objective:{type:'any',objectives:[{type:'scan',systemId:'zagros',group:'raiders',radius:200,duration:12,maxSpeed:80,keeps:true},{type:'wait',seconds:0,until:{any:[{eventFired:'saw'},{eventFired:'searched'}]}}]},
+      objective:{type:'any',objectives:[{type:'scan',systemId:'zagros',group:'raiders',radius:200,duration:12,maxSpeed:80,keeps:true,task:{line:'Look in at the nearest raider',doing:'Looking in'}},{type:'wait',seconds:0,until:{any:[{eventFired:'saw'},{eventFired:'searched'}]}}]},
       onSuccess:'home'
     },
     home:{
       title:'Home',instruction:'Fly Garibaldi and G’Kar home to Babylon 5 and dock.',
       text:'Fly Garibaldi and G’Kar home to Babylon 5 and dock.',
       enter:[{type:'jumpOut',group:'dark'}],
-      hails:[{id:'searched',speaker:teral,text:'We have searched the wrecks. There are no dead in them, Captain. There were no living, either.',systemId:'zagros',when:{not:{visited:'look'}},trigger:{kind:'presence'}},
-        {id:'coriana',speaker:gkar,text:'Last year two very old peoples came to this world to burn it. Now there are fields down there. I believe I shall put that in the book.',systemId:'coriana',trigger:{kind:'presence'}},
+      hails:[{id:'coriana',speaker:gkar,text:'We are passing Coriana, Captain. Last year two very old peoples came there to burn it. Now there are fields. I believe I shall put that in the book.',systemId:'coriana',trigger:{kind:'presence'}},
         {id:'stairs',speaker:garibaldi,text:'Tafiq gave me the room by the stairs, so I’d hear him if there was trouble. He was right outside my door.',systemId:'new_harbor',trigger:{kind:'presence'}}],
       // The Rangers stay with the wrecks while anyone talks about them. A group that no later step names jumps out as soon as the fight ends.
-      events:[{id:'rangers-leave',after:25,trigger:{kind:'elapsed'},effects:[{type:'jumpOut',group:'rangers'}]}],
+      events:[{...timed('searched',18,'zagros',teral,'We have searched the wrecks. There are no dead in them, Captain. There were no living, either.'),when:{not:{visited:'look'}}},
+        {...neverSeen(8),when:{all:[{not:{visited:'look'}},{not:{optionalComplete:'uncover'}}]}},
+        {id:'rangers-leave',after:25,trigger:{kind:'elapsed'},effects:[{type:'jumpOut',group:'rangers'}]}],
       objective:{type:'dock',systemId:'epsilon',portId:'station'},
       onSuccess:'flask'
     },
@@ -199,7 +206,7 @@ export const raggedEdge={
       ]
     },
     thanks:{
-      title:'Two days later',at:at('epsilon','station'),
+      title:'Two days later',at:at('epsilon','station'),speaker:{name:'Michael Garibaldi',role:'Alliance intelligence',channel:'local'},
       text:'Garibaldi has shaved. The bruises have gone yellow. “So we’ve got the button on the table in Sheridan’s office, and in walks Londo Mollari, late. He’s their prime minister. He takes one look and tells us what it is before he’s even sat down. Palace Guard. That’s their emperor’s own people. He had no idea what he’d just said.” He rubs his jaw. “G’Kar says don’t tell him. He’ll go home and ask who did it, and somebody’ll kill him for asking. And I told the Drazi those raiders were empty. They said the hulls were scrap, and would I please not bring it up again. Three wrecks, Captain. Who doesn’t want to know about that?”\n\nG’Kar has his travel bag again. He is only going as far as his own door. “Thank you for the passage, Captain. They want another chapter from me. They want to know what truth is. I had nothing to tell them, and now I believe that I have a lamp.”',
       voices:[{speaker:'Sheridan, by message',text:'Thank you for telling me that Michael’s drinking again, Captain. I think I knew, and I didn’t want to see it. I’ve asked Zack to look in on him every night.',when:is('ch5.flask','told')},
         {speaker:'Garibaldi',text:'Thanks for not saying anything to Sheridan about the flask. It’s handled. I’m handling it.',when:is('ch5.flask','kept')}],

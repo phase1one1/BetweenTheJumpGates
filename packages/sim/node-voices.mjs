@@ -19,4 +19,11 @@ export function chooseVoices(voices,passes){
     return true;
   }).map(({speaker,text})=>({speaker,text}));
 }
+// The names in "Name: “quote”" paragraphs of a scene's text, as written.
+export const quoteLabels=text=>String(text??'').split(/\r?\n/).flatMap(paragraph=>{
+  const match=paragraph.match(/^\s*([^:“"\n]{1,100}):\s*[“"]/u);
+  return match?[match[1]]:[];
+});
+/** A label that says its speaker is heard from somewhere else ("Ves’Tara, by relay from the anchorage"). */
+export const heardFromAfar=label=>/message|record(?:ed|ing)|relay|radio|channel|chip|debrief/i.test(label);
 export const formatVoices=voices=>(Array.isArray(voices)?voices:[]).slice(0,3).map(formatVoice).filter(Boolean);

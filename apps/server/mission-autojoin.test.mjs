@@ -27,6 +27,8 @@ function rig(){
   const accept=()=>{send('a',{action:'accept',missionId:MISSION,offerRevision:region.missionGraph.worldRevision});assert.ok(run(),region.missionGraph.notice);};
   return {region,engine,seats,send,view,run,accept};
 }
+// The first call comes a moment after launch.
+const flyUntilHailed=r=>{for(let i=0;i<150&&!(i&&r.view('a').missionHails.length);i++)r.engine.tick(0.1);};
 const keysOf=run=>run.members.map(m=>m.id).sort();
 
 test('the friend presses nothing: the accept gives him the objective, guidance and the next hail',()=>{
@@ -36,7 +38,7 @@ test('the friend presses nothing: the accept gives him the objective, guidance a
   assert.equal(r.region.missionGraph.tracked['seat-b'],r.run().id);
   Object.assign(r.seats.a,{docked:false,portId:null});Object.assign(r.seats.b,{docked:false,portId:null});
   r.send('a',{action:'choose',choiceId:'accept',runId:r.run().id,runRevision:r.run().revision});
-  r.engine.tick(0.1);
+  flyUntilHailed(r);
   const snapshot=r.view('b'),active=snapshot.missionSystem.active;
   assert.equal(active?.runId,r.run().id,'non-accepting pilot gets the active mission');
   assert.equal(active.joined,true);
@@ -60,7 +62,7 @@ test('leaving stops guidance and hails, survives reconnecting, and joining again
   const r=rig();r.region.missionOnline.add('seat-b');r.engine.admit(r.seats.b);r.accept();
   Object.assign(r.seats.a,{docked:false,portId:null});Object.assign(r.seats.b,{docked:false,portId:null});
   r.send('a',{action:'choose',choiceId:'accept',runId:r.run().id,runRevision:r.run().revision});
-  r.engine.tick(0.1);const before=r.run().revision;
+  flyUntilHailed(r);const before=r.run().revision;
   r.send('b',{action:'leave',runId:r.run().id,runRevision:before});
   assert.deepEqual(keysOf(r.run()),['seat-a']);
   assert.equal(r.region.missionGraph.tracked['seat-b'],undefined);

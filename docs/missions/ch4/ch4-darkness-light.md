@@ -1,20 +1,20 @@
 # 4.4 · Between the Darkness and the Light
 
-Built in `content/missions/chapter4.mjs` (version 16, 2026-12-25) from the design card in `docs/plans/chapters/ch4-civil-war.md`. The card below is the design. The **Build notes** say where the build differs and why.
+Built in `content/missions/chapter4.mjs` (version 21, 2026-12-25) from the design card in `docs/plans/chapters/ch4-civil-war.md`. The card below is the design. The **Build notes** say where the build differs and why.
 
 ## Build notes
 
 - **Staging.** Reach the marker 6.9 km beyond Sol’s gate. Both sides deploy on entering `line`. The reveal lasts eight seconds. The hybrids destroy White Star Six as the ambush opens.
 - **Fight from first contact.** Ivanova engages the two hybrids. Five White Stars intercept the Thunderbolts, then attack the hybrids when the screen is clear. Their fire does nothing to a hybrid until a pilot marks it (`markGuard`): hold it ahead within 2.5 km for six seconds, and for 25 seconds the fleet can hurt it and all damage is multiplied by 2.5. Marcus asks for a mark at 45 seconds if there has been none. A pilot’s own fire always counts. Disable or destroy both to advance. Nobody fires in the first eight seconds, so contact may be immediate.
 - **Cover.** Two fresh destroyers and three Thunderbolts arrive and hold for six seconds while the hit on Ivanova plays. The leader of the Thunderbolts can only be hurt by pilots (`sectorGuard`), and the step needs him down, so a pilot who never fires can’t hold it. Both destroyers need a mark, like the first pair. The fleet goes for the one that crippled Ivanova’s White Star, or for whichever is marked. At 35% hull the ship carrying the telepath becomes a disabled derelict. A big ship turns on a pilot who hits it from inside 1.5 km; the text says to mark from farther out.
-- **Withdrawal.** The surviving White Stars help the pilot clear the final wave of Thunderbolts. Ivanova’s confirmed jump opens the pod decision.
+- **Withdrawal.** The surviving White Stars help the pilot clear the final pair of Thunderbolts (`wing4`), which arrives with this step. What is left of the pair before it breaks off. Ivanova’s confirmed jump opens the pod decision.
 - **Earned support.** After surrender at Proxima, Marrow Point joins via Sol’s gate, screens Ivanova against fighters and returns to the gate at withdrawal.
 - **Franklin is on Mars** (canon). He speaks by message from Mars in `pod` ("Get her to Medlab. I'll be on the next transport."). A medlab orderly takes the bay hail in `franklin` and the wake-up line in `home`.
 
 - **The flight home.** Marcus’s message about Ivanova comes 35 seconds into the flight and Sheridan’s own message as the ship passes Proxima, on both forks: who got him out, and that Bester had been controlling Garibaldi. They are no longer dock voices. Both failed endings tell the same news in their epilogue.
 - **Sheridan’s capture.** Every ending of 4.3 closes on it (his father, the bar on Mars, Garibaldi). Ivanova opens `muster` with it, and says why the White Stars are not the ones going for him.
 - **The fork flies in 4.5.** `franklin`: a Mars Resistance Starfury joins the transports. `corps`: one of the four Nightwatch hunters is recalled by Bester.
-- The pilot can tow the pod to Babylon 5 or hand it to Ninth Hour. The transport must emerge from the gate before the handoff. The return order completes only on a confirmed outbound crossing.
+- The pilot can take the pod aboard to Babylon 5 or hand it to Ninth Hour. The transport must emerge from the gate before the handoff. The return order completes only on a confirmed outbound crossing.
 - **`ch3.lane`'s stored value is `held`** (the card said `hold`).
 - **Failure.** Below 30% fleet strength in `line` or `cover`, or on timeout, the operation ends in `broken`. Full flagship strain in `cover` or `withdraw` leads to `overrun`. Retry re-enters the failed step.
 - **Balance target.** The staged check in `packages/sim/chapter4-battle.test.mjs` compares an idle pilot with a pilot who marks and fires. The latter should break the line and cover the withdrawal well inside the clock.

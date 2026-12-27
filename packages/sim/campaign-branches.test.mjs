@@ -97,8 +97,8 @@ function authoredEncounter(region,pilot,run,node){
       return true;
     }
     case 'ch4-into-the-fire/challenge': {
-      // The departure starts at the authored wait deadline. Allow time for the last ships to leave.
-      advanceUntil(region,run,node.objective.seconds+20,finish);
+      // The step ends when the ancients have gone. Allow time for the last ships to leave.
+      advanceUntil(region,run,node.events.find(event=>event.id==='ancients-leave').after+20,finish);
       for(const id of ['killer-strike','death-cloud','second-missile','sheridan-pivot','lorien','ancients-leave'])
         assert.ok(fired(id),'Coriana missed '+id);
       assert.equal(run.node,region.missionGraph.flags['ch4.screenOutcome']==='held'?'quiet':'relieved');
@@ -178,13 +178,15 @@ function fail(region,pilot,run,node){
   // A step lost through an authored event (`failWhen`): the ships that event watches are shot down to its threshold.
   const lost=node.events?.find(event=>event.id===node.failWhen?.eventFired)?.trigger;
   if(lost?.kind==='hull')for(const ship of findMissionEntities(region,run,lost.group))Object.assign(ship,{shield:0,hull:ship.maxHull*lost.fraction*.5});
-  // A step lost by hitting a ship (`failWhen` `groupDamaged`): it takes one hit.
-  if(node.failWhen?.groupDamaged)for(const ship of findMissionEntities(region,run,node.failWhen.groupDamaged))ship.shield*=.5;
+  // A step lost by hitting a ship (`failWhen` `groupDamaged`): it takes one hit, which a ship without shields takes on its hull.
+  if(node.failWhen?.groupDamaged)for(const ship of findMissionEntities(region,run,node.failWhen.groupDamaged)){ship.shield*=.5;ship.hull*=.95;}
   // A step lost when a ship is shot to pieces (`failWhen` `groupDestroyed`).
   for(const group of [node.failWhen?.groupDestroyed??[]].flat())for(const ship of findMissionEntities(region,run,group)){ship.hull=0;ship.destroyed=true;}
   // A step lost by a clock of its own ships (a craft at its post, a ship at the gate) or by a count: ships do not fly in this test, so it is staged.
   const {eventFired,counter}=node.failWhen??{};
   if(eventFired&&lost?.kind!=='hull')(run.eventTimes??={})[run.node+':'+eventFired]=run.elapsed;
+  // A step lost with the cargo the pilot carries (`cargoLost`): his ship went down with it.
+  if(node.failWhen?.cargoLost)delete pilot.account.missionCargo;
   if(counter){advanceMissionSystem(region,.05,definitions);run.counters[counter.id].value=counter.atLeast;}
   // A step lost when nobody stood in front of the guns: its meter has run out.
   const breaks=row=>row?.standoff==='broken'||[...row?.all??[],...row?.any??[]].some(breaks);
@@ -225,7 +227,9 @@ function play(region,pilot,definition,profile,random,log){
     if(profile==='fail'&&canFail(node)){failed=true;fail(region,pilot,run(),node);}
     else if(!authoredEncounter(region,pilot,run(),node))satisfy(region,pilot,run(),node.objective);
     const was=id+':'+run().revision;
-    for(let tick=0;tick<4&&run().stage==='active'&&run().node===id;tick++){
+    // A step that also ends by itself, on an event of its own clock, is given that time.
+    const ownEnd=/"eventFired"/.test(JSON.stringify(node.objective))?Math.max(0,...(node.events??[]).filter(event=>event.trigger.kind==='elapsed').map(event=>event.after)):0;
+    for(let tick=0;tick<4+(failed?0:ownEnd*2+4)&&run().stage==='active'&&run().node===id;tick++){
       advanceMissionSystem(region,.5,definitions);
       // Setting the clock forward brings on the ships that join later in the step: they go down like the first.
       if(!failed&&run().node===id&&node.objective.type==='all')for(const item of node.objective.objectives)if(item.type==='down'||item.type==='destroy')satisfy(region,pilot,run(),item);

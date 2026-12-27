@@ -16,7 +16,7 @@ import {fleeFraction,flightStyle,slipStep} from './npc-maneuver.mjs';
 import {behaviourSpeed,brakingSpeed,flyToward,npcLimits,slewFacing,steerVelocity} from './npc-performance.mjs';
 import {planetDetour,worldBodies} from './planet-flight.mjs';
 import {fleetVelocity} from './fleet-clearance.mjs';
-import {beginBreakOff,chaseRange,dueToBreakOff,deliberateAttack,shouldStandDown,standDown,STRAY_BURST_SECONDS,STRAY_RETALIATE_SECONDS,STRAY_WARNING_INTERVAL_SECONDS} from './npc-engagement.mjs';
+import {beginBreakOff,chaseRange,dueToBreakOff,deliberateAttack,accidentalBump,shouldStandDown,standDown,STRAY_BURST_SECONDS,STRAY_RETALIATE_SECONDS,STRAY_WARNING_INTERVAL_SECONDS} from './npc-engagement.mjs';
 import {groupPart,trafficGroups} from './npc-weapon-groups.mjs';
 import {clearParts,partOut,partsView} from './capital-parts.mjs';
 import {captainTiers,hostileNavy,reportCivilianAssault} from './npc-captains.mjs';
@@ -156,18 +156,21 @@ function strayHit(world,craft,pilot) {
 }
 
 // cause 'collision': the pilot rammed the ship (flight.mjs applyCollisionDamage); the same rules, worded for flying instead of firing.
-export function reactToAttack(world,craft,pilot,dealt=0,finished=false,{cause='fire'}={}) {
+export function reactToAttack(world,craft,pilot,dealt=0,finished=false,{cause='fire',again=false}={}) {
   if(!pilot||craft.darkContact||craft.hireOwnerId!=null)return; // Sensor returns and hired ships never retaliate.
   if(cause==='collision' && craft.fleetFaction)noteClashHit(world,pilot,craft,dealt,{collateral:true});
   notePilotAttack(world,craft,pilot,dealt);
+  const bump=cause==='collision'&&accidentalBump(world,pilot,craft,finished,again);// ordinary flying into a ship: her warning, no heat, no report
   craft.lastHitTick=world.tick ?? 0;// a navy ship that attacked on sight stands down only once the pilot has stopped hitting it (npc-engagement.mjs shouldStandDown)
   if(craft.startedFightWith===pilot.id && craft.aggressor!==pilot.id){delete craft.startedFightWith;delete craft.onSightNavy;}// it dropped the fight earlier
   const missionSelfDefense=craft.missionEntity && craft.missionHostile && !craft.missionAttackGroup && dealt>0;
   // One tolerance rule for every "you attacked us" consequence (npc-engagement.mjs deliberateAttack): navy hostility and civilian heat alike.
-  const deliberate=deliberateAttack(world,pilot,craft,dealt,finished);
+  // A bystander caught when another ship blows up (cause 'explosion') was not attacked.
+  // Bump after bump alongside a ship still adds up: a quarter of her strength is an attack, however it was dealt.
+  const deliberate=cause!=='explosion'&&(!bump||again)&&deliberateAttack(world,pilot,craft,dealt,finished);
   if(deliberate&&!craft.missionEntity&&!craft.bountyContract&&!craft.frontierRole&&!['pirate','smuggler'].includes(craft.legalRole)&&['patrol','escort'].includes(craft.kind)&&fleetFits[craft.hullId]?.weapon)alertNearbyFaction(world,craft,pilot);
   if(finished){reportCivilianAssault(world,craft,pilot,deliberate);return;}// a disabled or destroyed ship reacts to nothing more
-  notePsiAssault(world,craft,pilot);
+  if(!bump||deliberate)notePsiAssault(world,craft,pilot);
   reportCivilianAssault(world,craft,pilot,deliberate);
   if(craft.bountyContract)return;
   if(craft.kind==='raider' && !craft.fleetFaction && !missionSelfDefense)return;
@@ -192,7 +195,8 @@ export function reactToAttack(world,craft,pilot,dealt=0,finished=false,{cause='f
   if(first && !deliberate && !missionSelfDefense && !pirate && pilot.account && !hostileNavy(world,craft)) {
     const now=world.tick ?? 0,seen=craft.strayWarning,mine=seen?.pilot===pilot.id;
     // Rounds of one burst (under STRAY_BURST_SECONDS apart) are the same stray hit: no new warning, no retaliation yet.
-    if(mine && (now-seen.tick)/TICK_HZ<STRAY_BURST_SECONDS)return;
+    // So are the bumps of a pilot who has not been clear of the ship since the first (flight-collisions.mjs).
+    if(mine && ((now-seen.tick)/TICK_HZ<STRAY_BURST_SECONDS || again && (now-seen.tick)/TICK_HZ<=STRAY_RETALIATE_SECONDS))return;
     if(mine && (now-seen.tick)/TICK_HZ<=STRAY_RETALIATE_SECONDS){soloRetaliation=true;delete craft.strayWarning;}
     else {
       const hailed=mine && Number.isFinite(seen.hailTick) && (now-seen.hailTick)/TICK_HZ<STRAY_WARNING_INTERVAL_SECONDS;
@@ -440,13 +444,15 @@ export function trafficSnapshot(world,contacts=trafficContacts(world)) {
         hostileNavy:!!hostileNavy(world,craft),...(navyWarship(craft) && {navyShip:true}),boardingRarePercent:captainTiers[craft.captainTier].rarePercent,boardingUniquePercent:captainTiers[craft.captainTier].uniquePercent ?? 0}),
       ...(craft.traitMarks && {traitMarks:craft.traitMarks}), // unique-traits hook: radar marks (Ivanova Watch Receiver, Choir of Nine)
       ...(craft.crippled && {crippled:true,shownHull:craft.crippledHull}),...(craft.unlit && {unlit:true}),
+      ...(craft.missionCuts>0&&craft.missionAnchored&&!disabled&&{cutting:Math.min(1,Math.round((craft.missionPosted??0)/craft.missionCuts*100)/100)}), // how far it has cut into the hull it holds on to (maneuver `cuts`)
       ...(missionRole && {missionRole}),
       ...(craft.missionEntity&&kind==='raider'&&standingDown(craft)&&{stoodDown:true}),
       ...(craft.missionEntity&&craft.invulnerable&&{storyProtected:true}),
+      ...(craft.missionOpenFire&&{openFire:true}), // the pilot may fire on it: no crime (mission-effects.mjs openFire)
       ...partsView(craft), // engines, turrets and launchers of a capital ship (capital-parts.mjs)
       ...(craft.missionAction && {missionAction:craft.missionAction}), // objective verb on the target tag (Disable, Destroy, Board, Scan)
-      ...(craft.missionWardState && {wardState:craft.missionWardState}), // escort ward state for the HUD target card
-      ...(craft.missionTow?.by && {towedBy:craft.missionTow.by}), // the pilot whose tow line it is on (ward-tow.mjs)
+      ...(craft.missionWardState && {wardState:disabled?'disabled':craft.missionWardState}), // escort ward state for the HUD target card; a disabled ward sails nowhere
+      ...(!disabled && craft.missionTow?.by && {towedBy:craft.missionTow.by}), // the pilot whose tow line it is on (ward-tow.mjs)
       ...(craft.launchSeconds>0&&{launchSeconds:craft.launchSeconds}),
       ...(craft.missionVortex && {vortex:vortexView(craft)}), // the ship's own jump point (jump-fx.mjs)
       ...((craft.missionGateArrive||craft.missionGateIncoming?.phase==='charge') && {phase:'arriving'}),

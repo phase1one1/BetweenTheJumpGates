@@ -13,6 +13,7 @@ import {addPilot} from './flight.mjs';
 import {initializeMissionSystem,missionOrder,advanceMissionSystem,missionSystemView} from './mission-system.mjs';
 import {findMissionEntities} from './mission-scenarios.mjs';
 import {crippleShip} from './mission-cripple.mjs';
+import {behindPoint} from '../../content/missions/geometry.mjs';
 import {landWard} from './mission-autoplay-support.mjs';
 import {testMissionPredicate} from './mission-predicates.mjs';
 import {collectSharedRewards} from './mission-shared-rewards.mjs';
@@ -118,7 +119,8 @@ test('A body is not a banner: the captain is warned not to fire on the warship, 
 function holdGeometry(c,p,run){
   const node=run.node;
   for(let t=0;t<400&&run.node===node;t+=.25){
-    const hunter=node==='bait'&&findMissionEntities(c.region,run,'trackers').find(ship=>!ship.destroyed&&ship.hull>0);
+    const hunters=node==='bait'?findMissionEntities(c.region,run,'trackers').filter(ship=>!ship.destroyed&&ship.hull>0):[],[hunter]=hunters;
+    for(const ship of hunters)[ship.x,ship.y,ship.z]=behindPoint;// led behind the planet
     if(hunter)Object.assign(p,{x:hunter.x+600,y:hunter.y,z:hunter.z,speed:200});
     advanceMissionSystem(c.region,.25,missionDefinitions);
   }
@@ -260,7 +262,7 @@ test('2.2 earned support: Ves’Tara’s tug flies only for a pilot whose What a
       for(const foe of [...group('raiders'),...group('deserter')])foe.disabled=true;
       for(let tick=0;tick<40;tick++)advanceMissionSystem(c.region,.25,missionDefinitions);
       assert.equal(group('lane-raiders').length,0,'the ambush gives the pilot time to engage the first wing');
-      // The second wave comes as Ka’Dar rounds the buoy, about 28 s in; the pilot keeps beside her.
+      // The second wave comes from beyond the buoy, about 20 s in; the pilot keeps beside her.
       for(let tick=0;tick<240&&!group('lane-raiders').some(foe=>foe.id===tug.npcTarget);tick++){move(c,p,'narn',{position:[relief.x+300,relief.y,relief.z]});advanceMissionSystem(c.region,.25,missionDefinitions);}
       assert.ok(group('lane-raiders').some(foe=>foe.id===tug.npcTarget),'the tug also defends against the second wave');
     }

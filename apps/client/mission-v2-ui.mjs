@@ -43,10 +43,10 @@ export function renderSharedMission(root,{model,pilot,state,actionButton,renderR
   else{
    if(selected.status==='paused')add(doing,'p','Paused · no helping pilot is currently online.','mission-block');
    if(selected.brief?.job&&!selected.pastFirstStep)add(doing,'p','Your job: '+selected.brief.job,'mission-role');const step=stepText(selected),next=step.line,heading=stepHeading(step);if(heading)add(doing,'small',heading,'mission-step');if(next)add(doing,'p',next,'mission-next');
-   if(selected.speaker){const {name,role,channel}=selected.speaker;add(doing,'p',name+' · '+role+' · '+(channel==='local'?'Conversation transcript':'Message'),'mission-speaker');}
+   if(selected.speaker){const {name,role,channel}=selected.speaker;add(doing,'p',name+' · '+role+' · '+(channel==='message'?'Message':'Conversation transcript'),'mission-speaker');}
    if(selected.text&&selected.text!==next)add(doing,'p',selected.text,'mission-scene');
    renderNodeVoices(doing,selected.voices);
-   if(selected.objectives?.length&&selected.objectiveType!=='choice'&&!passiveWait(selected)){const list=add(doing,'ul',undefined,'mission-objectives');for(const o of selected.objectives)add(list,'li',[o.status==='complete'?'Done':null,o.text||o.title,o.progress].filter(Boolean).join(' · '));}
+   if(selected.objectives?.length&&selected.objectiveType!=='choice'&&!passiveWait(selected)){const list=add(doing,'ul',undefined,'mission-objectives');for(const o of selected.objectives)if(!o.unlisted)add(list,'li',[o.status==='complete'?'Done':null,o.text||o.title,o.progress].filter(Boolean).join(' · '));}
    const guidance=missionGuidance(selected,pilot);if(guidance&&!next.includes(guidance))add(doing,'p',guidance,'mission-role');
    if(selected.blockedReason)add(doing,'p',selected.blockedReason,'mission-block');
    renderPrizes?.(doing,selected);

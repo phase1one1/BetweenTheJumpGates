@@ -14,6 +14,8 @@ export function missionStageDistance(ship){
   const nominal=isCapitalHull(ship.hullId)?capitalStageDistance:gateApproachDistance;
   return Math.max(nominal,-gateClipZ+hullBound(shipBoxes(ship))+20+stagingTolerance);
 }
+// Ships that pass through on business of their own let a mission's arrivals go first: a battle runs on a clock, and its ships must be in it.
+export const arrivalWaiting=world=>!!world.traffic?.some(ship=>ship.missionGateIncoming?.phase==='waiting'&&!ship.destroyed&&!ship.disabled&&!ship.crippled&&ship.hull>0);
 export function capitalWaiting(world){
   return !!world.gate&&world.traffic?.some(ship=>{
     if(!ship.missionRetiring||!ship.missionGateGather||ship.missionGateRun||ship.missionGateIncoming||

@@ -211,6 +211,10 @@ const baseFits={
   'cargo-crate':fit('Cargo crate',null,60,20,0),
   // A drifting piece of a battlecrab (shadow-vessel.mjs): no drive, no crew, no guns. A mission has a pilot scan it.
   'shadow-wreck':fit('Shadow ship wreckage',null,600,400,0),
+  // Torn pieces of an Earth ship (earth-wreck.mjs): no drive, no crew, no guns. A mission places them and may have a pilot scan them.
+  'earth-wreck-disc':fit('Torn disc section',null,600,400,0),
+  'earth-wreck-hull':fit('Torn hull section',null,600,400,0),
+  'earth-wreck-engine':fit('Torn engine section',null,600,400,0),
   'earthforce-one':fit('Earthforce One',null,2600,1100,700),
   // The unnamed raiders of "A View from the Gallery" (gallery-ships.mjs). Story spawns only: never sold, taken as a prize or met in traffic.
   // Scout: hull and armour between a Nial and a Starfury, a slightly better shield than either; one light gun in two pods.
@@ -235,6 +239,8 @@ const baseFits={
 };
 // Main batteries above are already in base metres, including capital()'s unit conversion.
 // Racks and launch decks convert from design units directly in scaledMounts.
+// Hulls of peoples nobody in the game can name. A hostile mission ship on one, with no `faction` of its own, is of the side 'unknown', not an outlaw.
+export const unknownHulls=new Set(['gallery-scout','gallery-breacher','gallery-carrier','dark-ship']);
 export const fleetFits=Object.freeze(Object.fromEntries(Object.entries(baseFits).map(([id,base])=>
   [id,hullSpatialScale(id)===1?base:Object.freeze({...base,battery:scaledMounts(id,base.battery,1)})])));
 export const navies=trafficRules.navies;

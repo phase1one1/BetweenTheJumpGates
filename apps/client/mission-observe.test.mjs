@@ -31,6 +31,12 @@ test('the observation readout says what to do, counts down, says why it stopped 
  assert.match(observeReadout({kind:'hold',id:'0',subject:'position',duration:60,radius:300,elapsed:12,state:'scanning',mine:true}).text,/Holding position · 48 s left/);
  assert.equal(observeReadout(null),null);
 });
+test('a hold for work other than a scan says what is being done, and never the word scan',()=>{
+ const row={...scanRow,duration:14,radius:400,maxSpeed:60,task:'Boarding team at work'},texts=[{state:'near',distance:900,speed:90,blocked:'range'},{state:'near',distance:300,speed:20,blocked:null},{state:'scanning',elapsed:4,mine:true},{state:'stopped',reason:'speed'},{state:'complete',elapsed:14}].map(part=>observeReadout({...row,...part}).text);
+ assert.match(texts[0],/^Boarding team at work: move within 400 m/);assert.equal(texts[2],'Boarding team at work · 10 s left');
+ for(const text of texts)assert.doesNotMatch(text,/scan/i);
+ const track=createObserveTracker();track('r',[{...row,state:'scanning',elapsed:13.6,mine:true}],0);assert.equal(track('r',[],100).text,'Done');
+});
 test('the tracker says a held position was held, not scanned',()=>{
  const track=createObserveTracker(),row={kind:'hold',id:'standoff',subject:'position',duration:6,radius:260,elapsed:5.5,state:'scanning',mine:true};
  track('r',[row],0);assert.equal(track('r',[],100).text,'Position held');

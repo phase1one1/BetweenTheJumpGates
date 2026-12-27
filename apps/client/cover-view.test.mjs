@@ -11,7 +11,7 @@ import {Mesh} from '@babylonjs/core/Meshes/mesh.js';
 import {VertexData} from '@babylonjs/core/Meshes/mesh.vertexData.js';
 import {TransformNode} from '@babylonjs/core/Meshes/transformNode.js';
 import {createCoverView} from './cover-view.js';
-import {createSearchLights} from './search-lights-view.js';
+import {createSearchLights,passingAim,BEAM_LENGTH,BEAM_RADIUS} from './search-lights-view.js';
 
 const B={Engine,Color3,Vector3,Matrix,Quaternion,StandardMaterial,MeshBuilder,Mesh,VertexData,TransformNode};
 const spec=over=>({entityId:'b',covered:true,within:120,below:true,keel:-20,half:[126,188],...over});
@@ -31,14 +31,20 @@ test('the belly of the ship that hides the pilot takes a colour of its own, and 
   view.set(null);view.update(7);assert.equal(skin.isEnabled(),false);
   view.dispose();assert.equal(c.meshes('cover belly').length,0);assert.equal(c.s.materials.length,before);
 });
-test('in a pass each scanner shines ahead along the ship’s hull, over the pilot’s head; in the open the light finds the pilot; afterwards nothing is left',()=>{
+test('in a pass each scanner shines ahead along the ship’s hull, the far one over the pilot’s head and the near one past his wing; in the open the light finds the pilot; afterwards nothing is left',()=>{
   const c=scene(),lights=createSearchLights(B,c.s,{resolve:c.resolve,pilot:()=>c.roots.get('me')}),before=c.s.materials.length;
   const nodes=()=>c.s.transformNodes.filter(node=>node.name==='search light');
+  const me=c.roots.get('me');me.position.set(20,-60,150);
   lights.set(spec());lights.update(1);assert.equal(nodes().length,0,'dark between passes');
   lights.set(spec({sweep:{by:['c1','c2'],left:4}}));lights.update(1.1);assert.equal(nodes().length,2);
   const ahead=node=>{node.computeWorldMatrix(true);return Vector3.TransformNormal(new Vector3(0,0,1),node.getWorldMatrix());};
   assert.equal(lights.beams().length,2);
-  for(const node of nodes()){const way=ahead(node);assert.ok(way.z>.9,'along the hull');assert.ok(node.position.y+way.y*200>-60,'over a pilot at the depth to fly at');assert.ok(way.x*node.position.x<0,'and in toward the hull');}
+  const [near,far]=nodes();for(const node of [near,far])assert.ok(ahead(node).x*node.position.x<0,'in toward the hull');
+  assert.ok(ahead(far).z>.9,'along the hull');assert.ok(far.position.y+ahead(far).y*200>-60,'over a pilot at the depth to fly at');
+  const spot=Vector3.Dot(me.position.subtract(near.position),ahead(near)),miss=near.position.add(ahead(near).scale(spot)).subtract(me.position).length(),wide=BEAM_RADIUS*spot/BEAM_LENGTH;
+  assert.ok(miss>wide&&miss<wide+25,'its edge goes by a few metres from him: '+miss+', '+wide);
+  assert.equal(passingAim({x:150,y:0,z:80},{x:0,y:-60,z:150}),null,'beside him it shines on the way it did');
+  me.position.set(300,-60,0);me.computeWorldMatrix(true);
   lights.set(spec({covered:false,sweep:{by:['c1','c2'],left:3}}));for(let t=1.2;t<4;t+=.05)lights.update(t);
   for(const node of nodes()){const to=c.roots.get('me').position.subtract(node.position).normalize();assert.ok(Vector3.Dot(ahead(node),to)>.95,'on the pilot');}
   lights.set(null);lights.update(5);assert.equal(lights.beams().length,0);assert.equal(nodes().length,0);assert.equal(c.meshes('search light').length,0);assert.equal(c.s.materials.length,before);

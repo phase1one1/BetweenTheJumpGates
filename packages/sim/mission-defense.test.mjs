@@ -97,3 +97,10 @@ test('5.2 convoy loss, fleet loss and timeout report different causes, including
     assert.ok(result.effects.includes(completed.reason));
   }
 });
+
+test('a hold that carries people is not reported as a lost shipment',()=>{
+  const reason=objective=>failureRecord({objective},{},{groups:{}},'objective',()=>({failed:true}));
+  const objective={type:'smuggle',cargo:'nine',systemId:'farpoint_relay'};
+  assert.match(JSON.stringify(reason(objective)),/The shipment was lost\./);
+  assert.match(JSON.stringify(reason({...objective,carries:'the nine people aboard'})),/You lost the nine people aboard\./);
+});

@@ -46,12 +46,13 @@ export function createDockScene({dock,portScreen,bind,plot,onTabs}){
       const line=add(root,'p','mission-scene');
       speech(row.italicParagraphs?.includes(index)?add(line,'em'):line,paragraph);
     }
-    if(row.keptPage)drawKeptPage(root,row.keptPage);
     for(const voice of formatVoices(row.voices)){
       const line=add(root,'p','mission-voice-line');
       add(line,'strong','',voice.name+':');line.append(' ');
       if(voice.text.includes('“'))speech(line,voice.text);else add(line,'q','','“'+voice.text+'”');
     }
+    // The page comes last: it can be long, and what is said about it must not end up below the edge of the box.
+    if(row.keptPage)drawKeptPage(root,row.keptPage);
   }
   // The facts column of an answer: credits over the standing it moves and the person who will remember it.
   const hasFacts=parts=>Boolean(parts.credits||listedFacts(parts).length);

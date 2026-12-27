@@ -4,8 +4,9 @@ import {missionPilotKey} from './mission-entities.mjs';
 import {pilotSystemId} from './regional.mjs';
 import {lureLine} from './mission-lure.mjs';
 import {counterView,departureGroups} from './mission-counter.mjs';
-import {towOf,towWord} from './ward-tow.mjs';
+import {towOf,towWord,towingWord} from './ward-tow.mjs';
 import {findMissionEntities} from './mission-entities.mjs';
+import {optionalOpen} from './mission-detection.mjs';
 
 // A timed hold belongs to the wing. Only advance it from the simulation tick,
 // never from an objective read (the HUD may ask once for each seat).
@@ -30,8 +31,8 @@ export function holdRow(region,run,item,pilot,id){
   if(item.type!=='wait'||!item.position||item.noHold||!pilot||pilot.docked||pilot.jump||pilot.disabled||pilotSystemId(region,pilot)!==item.systemId)return null;
   const held=Math.min(item.seconds,heldSeconds(run)),base={id,kind:'hold',subject:'position',duration:item.seconds,radius:item.radius,...(item.maxSpeed!==undefined&&{maxSpeed:item.maxSpeed,speed:Math.round(pilot.speed??0)})};
   if(held>=item.seconds)return {...base,state:'complete',elapsed:held};
-  if(holding(region,item,[pilot]))return {...base,state:'scanning',elapsed:held,mine:true};
   const away=Math.hypot(pilot.x-item.position[0],pilot.y-item.position[1],pilot.z-item.position[2]);
+  if(holding(region,item,[pilot]))return {...base,state:'scanning',elapsed:held,mine:true,inside:Math.round(item.radius-away)};
   return away<=item.radius*3?{...base,state:'near',elapsed:held,distance:Math.round(away),blocked:away<=item.radius&&tooFast(item,pilot)?'speed':'range'}:null;
 }
 
@@ -43,35 +44,34 @@ const onTow=(region,run)=>{
 // Where a step that only waits sends the pilot: to a ship that is on a tow or needs one, else to the ship its optional objective names. A step
 // that counts ships as they leave, and asks for no hold, sends the pilot to the first of them that is under way: it moves on when that one is through or lost.
 export function waitTarget(region,run,node){
+  if(node.lure)return;// the bait's place is with the hunters, not with the ships that slip away
   const leaving=node.objective.noHold&&node.counter?.departures?.each>0&&node.counter.departures;
   if(leaving)return departureGroups(leaving).flatMap(group=>findMissionEntities(region,run,group)).find(ship=>flying(ship)&&!ship.missionHold);
-  if(node.objective.type!=='wait'||node.objective.position)return;
-  const extra=node.optional?.objective.group;
+  if(node.objective.type!=='wait'||node.objective.position&&!node.objective.noHold)return;// a place that asks for nothing waits until the job is done
+  const extra=optionalOpen(node,run)&&node.optional.objective.group;
   return onTow(region,run)??(extra&&!run.optionalProgress?.status?findMissionEntities(region,run,extra).find(flying):undefined);
 }
 
 // The ship that waits at a step's marker, so that the marker carries its name and not the step's title: the nearest mission ship that is not
-// hostile, is not under way and lies within the step's own radius.
+// hostile, is not under way or flying about in a fight, and lies within the step's own radius. On a travel step the marker then stands on the ship
+// (missionSystemView). A hold is measured from its own place, so a ship names that marker only when it is really there.
 export function shipAtPlace(region,run,item){
   if(!item.position||!item.systemId||item.portId)return;
   const away=ship=>Math.hypot(ship.x-item.position[0],ship.y-item.position[1],ship.z-item.position[2]);
   return Object.keys(run.groups??{}).filter(group=>run.groups[group].systemId===item.systemId).flatMap(group=>findMissionEntities(region,run,group))
-    .filter(ship=>flying(ship)&&!ship.missionHostile&&(!ship.missionRoute||ship.missionHold)&&away(ship)<=Math.min(300,item.radius??300)).sort((a,b)=>away(a)-away(b))[0];
+    .filter(ship=>flying(ship)&&!ship.missionHostile&&(!ship.missionRoute||ship.missionHold)&&(!ship.missionAttackGroup||ship.missionAnchored)&&away(ship)<=Math.min(item.type==='wait'?100:300,item.radius??300)).sort((a,b)=>away(a)-away(b))[0];
 }
 
 export function waitResult(region,state,run,item,pilots){
   const event=!item.until||testMissionPredicate(item.until,state,run),tow=!item.position&&onTow(region,run);
-  const shown=(!item.position||item.noHold)&&(tow?towWord(tow)??tow.name+' in tow · stay within '+towOf(tow).distance+' m':lureLine(run)??counterView(run)?.text);// the step's own rule or count says more than "waiting"
+  const shown=(!item.position||item.noHold)&&(tow?towWord(tow)??towingWord(tow):lureLine(run)??counterView(run)?.text);// the step's own rule or count says more than "waiting"
   if(shown)return {done:run.elapsed>=item.seconds&&event,progress:shown,showProgressOnHud:true};
-  if(!item.position)return {done:run.elapsed>=item.seconds&&event,progress:item.until?(event?'Mission event confirmed':'Waiting for the mission event'):Math.min(item.seconds,Math.floor(run.elapsed))+' / '+item.seconds+' s'};
+  if(!item.position)return {done:run.elapsed>=item.seconds&&event,progress:item.until?(event?'Done':'Stand by'):Math.min(item.seconds,Math.floor(run.elapsed))+' / '+item.seconds+' s'};
   if(item.noHold)return {done:event,progress:holding(region,item,pilots)?'In position':'Move within '+item.radius+' m'};// mission-step-rules.mjs
   const held=Math.min(item.seconds,heldSeconds(run)),ready=held>=item.seconds;
-  const instruction=ready&&!event?'Waiting for the mission event':holding(region,item,pilots)?'Holding position':'Move within '+item.radius+' m'+(item.maxSpeed===undefined?'':' and slow to '+item.maxSpeed+' m/s');
+  const instruction=ready&&!event?'Stand by':holding(region,item,pilots)?'Holding position':'Move within '+item.radius+' m'+(item.maxSpeed===undefined?'':' and slow to '+item.maxSpeed+' m/s');
   return {done:ready&&event,showProgressOnHud:true,progress:instruction+' · '+(ready?held:Math.floor(held))+' / '+item.seconds+' s'};
 }
-
-// An optional objective about ships that an event brings in opens when they arrive. Until then it is neither shown nor lost.
-export const optionalOpen=(node,run)=>!!node.optional&&(!node.optional.objective.group||!!run.groups[node.optional.objective.group]);
 
 // A failure can be routed by cause, by an existing mission predicate, or both.
 // The first matching rule wins. Ordinary branches are only for successful steps.
@@ -91,7 +91,7 @@ export function gateDepartureResult(item,group,record){
   const verdict={done:through>=item.minSurvivors,failed:through+stillFlying<item.minSurvivors};
   // A tally of one ship says nothing about what to do: the checklist shows the order itself ("Escort the ... to the jumpgate").
   if(record.ids.length===1){
-    const note=group.filter(ship=>!ship.destroyed&&ship.hull>0).map(towWord).find(Boolean);
+    const note=group.filter(ship=>!ship.destroyed&&ship.hull>0).map(ship=>towWord(ship)??towingWord(ship)).find(Boolean);
     return {...verdict,progress:note||(verdict.done?'Through the jumpgate':'On its way'),showLineOnHud:true,...(note&&{note})};
   }
   return {...verdict,

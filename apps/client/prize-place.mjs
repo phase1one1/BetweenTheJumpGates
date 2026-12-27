@@ -5,10 +5,10 @@ import {fittedPlace} from '../../packages/sim/hardware-inventory.mjs';
 import {portById} from '../../packages/sim/port-services.mjs';
 
 export function prizePlace(entry,account){
-  const ship=entry.category==='certificate',subject=ship?'The order':'It';
+  const ship=entry.category==='certificate',subject=ship?'The order for a ship':'It';
   if(fittedPlace(account,entry.id))return {at:'fitted',text:'Fitted on your ship.'};
   if(account?.items?.some(item=>item.id===entry.id))
-    return {at:'locker',text:ship?'The order is yours, in your ship locker. Any shipyard honours it, and it never expires.':'It is yours, in your ship locker.'};
+    return {at:'locker',text:ship?'A ship is yours. The order for it is in your ship locker: any shipyard honours it, and it never expires.':'It is yours, in your ship locker.'};
   if(entry.status==='bonded')return {at:'bonded',text:'It is yours, in Bonded Storage.'};
   const berth=entry.berth??(entry.chapter?'station':undefined),port=portById.get(berth)?.name??'the collection berth';
   // A waiting item is handed over at its berth without another result, so the ledger's own list says whether it still lies there.

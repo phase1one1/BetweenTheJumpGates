@@ -6,7 +6,7 @@
 | Year, place | 2260; Babylon 5, Tau Ceti, Sector 14 |
 | Contact | Michael Garibaldi (`epsilon/station`, zone red, approach `person`); Bester in his chair |
 | Directors | Bester (in person, 2260 per registry), Garibaldi, G'Kar (offers his wing); Tamsin Roke and Nella Orr (originals) |
-| Kind, version | campaign, `version: 41` |
+| Kind, version | campaign, `version: 44` |
 
 ## Player fantasy
 Two men who hate each other both want the same list, and you are the one who gets to read it first. The moment to remember: aboard the courier, Garibaldi's message tells you what was in the transport's hold: people, frozen, and that one of them is a woman Bester loves.
@@ -27,7 +27,7 @@ Two men who hate each other both want the same list, and you are the one who get
 | Fork | Option | Mark | Why | Sets |
 |---|---|---|---|---|
 | A `manifest` | `bester` Give it to Bester; keep it in the family, +150 | ◆ | serves Bester and the Corps (Shadow camp); Bester +, psi heat −3 (both Shadow signals) | `ch3.manifest='bester'` |
-| | `kept` Keep it out of the Corps' hands | ◇ | defies the Corps; Nella + (no camp), psi heat +4 (not a signal) | `ch3.manifest='kept'` |
+| | `kept` Keep it out of the Corps' hands | ◇ | defies the Corps; Nella + (no camp), psi heat +13 (not a signal) | `ch3.manifest='kept'` |
 | | `cut` Give Roke a legal copy, with the sleepers’ names cut out (needs the word `seal-count-sender`, Colm Ridley at Procyon) | ◇ | keeps the names from the Corps, lawfully | `ch3.manifest='kept'`, `ch3.manifestCut=true` |
 
 **Applied 2026-12-02 (version 13)**, audit rewording 5. ◆ pays 150 and ◇ nothing, the campaign's pattern. Camp check: no ◇ option carries a Shadow signal and no ◆ option a Vorlon signal.
@@ -36,7 +36,7 @@ Two men who hate each other both want the same list, and you are the one who get
 
 | Outcome | Credits | Other |
 |---|---|---|
-| Success (manifest home) | 650 (+150 on `bester`) | Narn +2 on reaching `manifest`; G'Kar +; psi heat −3 or +4; pull +2 |
+| Success (manifest home) | 650 (+150 on `bester`) | Narn +2 on reaching `manifest`; G'Kar +; psi heat −3 or +13; pull +2 |
 | Courier destroyed | 325 (reported at Tau Ceti) | no manifest; the fork is not reached |
 
 ## Experience

@@ -6,7 +6,7 @@
 | Year, place | late 2260; Babylon 5, then Sector 83 (stand-in for the sector 83 battle site; routes V and N) or Gorash VII (route S) |
 | Contact | John Sheridan (`epsilon/station`, zone blue, approach `person`) |
 | Directors | V: Neris Quill (original, by message), Ivanova, Delenn. S: Sheridan, Morden, Hadrik Sorel (original), Resolute. N: Sheridan, Ivanova, Delenn (by message and on the fleet channel), and Captain Veshal and Lirenn of the *Neshara* (original) |
-| Kind, version | campaign, `version: 54`, `resolutionYear: 2261`; one definition, three routes by the `compact` predicate. The battle of route N is in `content/missions/shadow-dancing.mjs` |
+| Kind, version | campaign, `version: 58`, `resolutionYear: 2261`; one definition, three routes by the `compact` predicate. The battle of route N is in `content/missions/shadow-dancing.mjs` |
 
 Route S (Gorash) was reworked and tuned on 2026-12-01/02 (version 22: both threat sets in both branches, outer lane, `departs`). Its tuning is **not** re-proposed here; the ideas below add only lines, flags and one optional secret.
 
@@ -182,7 +182,7 @@ Earlier findings (before version 23):
 | # | Idea | Lever | Size | Serves |
 |---|---|---|---|---|
 | 1 | **Run from a Shadow (V `breakout`).** Spawn 2 `shadow-scout` hostiles with `attackGroup:'third-mercy'`, `escortGraceSeconds: 4`, 2-3 km off Third Mercy's flank; slow Third Mercy to 35 m/s. A scout that can be hurt but not easily killed makes the escort a race to the platform. | spawn with grace; route speed | content (storyboard to tune) | gap 2 |
-| 2 | **Hold the line under fire (V `vmuster`/`formation`).** Make `shadow-line` `hostile:true, attackGroup:'army'` (both sides invulnerable) so the beams cross the line while the player holds; add a proximity event on `third-mercy-burning` that plays Third Mercy's captain asking for anyone. Holding formation now costs something to watch. Verify that stray Shadow fire on the player is survivable. | spawn fields; event hail | content (verify) + writing | gap 2; Fork V weight |
+| 2 | **Hold the line under fire (V `vmuster`/`formation`).** Make `shadow-line` `hostile:true, attackGroup:'army'` (both sides invulnerable) so the beams cross the line while the player holds; add a proximity event on `third-mercy` that plays Third Mercy's captain asking for anyone. Holding formation now costs something to watch. Verify that stray Shadow fire on the player is survivable. | spawn fields; event hail | content (verify) + writing | gap 2; Fork V weight |
 | 3 | **Same shape.** Glimpse voices on `launchConvoy`, `vmuster` and `field` (Threads). On Route S add Resolute or Gorash Control naming Gorash 7. | voices with `when` | writing | `ch1.shadowGlimpse`, `canon.gorashShadowStrike` |
 | 4 | **Quill names Kosh's death.** Rewrite `quill` so the message opens on Kosh's death (own words: the one who spoke for them on Babylon 5 is gone, and they are watching who keeps their place now), and drop "a voice you know". Gate the line on `canon.koshDead` if that flag is added. Also ask the Vorlon question here in Quill's words: one day they will ask who you are. | node text; voice with `when` | writing | Vorlon question; canon |
 | 5 | **Stopped a black ship (secret).** The S-route secret above: event on `screen-shadow` disabled, `flag` effect, Resolute's line, one debrief voice. | event with `flag` effect | content + writing | secret; planned ch4 |

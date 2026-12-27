@@ -6,7 +6,7 @@
 import {serveStaging} from './lib/host.mjs';
 import {startServerBot} from './lib/bot.mjs';
 import {missionDefinitions} from '../../content/missions/index.mjs';
-import {baitPoint,queuePoint,watchPoint} from '../../content/missions/geometry.mjs';
+import {baitPoint,behindPoint,queuePoint,watchPoint} from '../../content/missions/geometry.mjs';
 import {missionOrder} from '../../packages/sim/mission-system.mjs';
 import {findMissionEntities} from '../../packages/sim/mission-scenarios.mjs';
 import {counterView} from '../../packages/sim/mission-counter.mjs';
@@ -49,10 +49,10 @@ await serveStaging({
         const step=order=>bot.step(pilot,{dt,...order});
         if(run.stage!=='active')return null;
         if(run.node==='launch')return step({goal:point(baitPoint),hold:300});
-        // The bait: circles in the sky in front of the gate, never parked: the hunters lose interest in a ship that stands still.
+        // The bait: circles behind the planet, never parked: the hunters lose interest in a ship that stands still.
         if(run.node==='bait'){
-          const centre={x:queuePoint[0]-1300,z:queuePoint[2]-1300},turn=Math.atan2(pilot.x-centre.x,pilot.z-centre.z)+.9;
-          return step({goal:{x:centre.x+Math.sin(turn)*900,y:400,z:centre.z+Math.cos(turn)*900}});
+          const centre={x:behindPoint[0]-600,z:behindPoint[2]-300},turn=Math.atan2(pilot.x-centre.x,pilot.z-centre.z)+.9;
+          return step({goal:{x:centre.x+Math.sin(turn)*700,y:behindPoint[1],z:centre.z+Math.cos(turn)*700}});
         }
         if(run.node==='chase')return step({hostiles:hunters(h)});
         if(run.node==='gather')return step({goal:point(watchPoint),hold:300});

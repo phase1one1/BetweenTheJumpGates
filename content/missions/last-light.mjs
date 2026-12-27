@@ -26,15 +26,19 @@ const row=[
   guest('ash','cargo','Quiet Ash',is('ch1.ionaFate','free')),
   guest('tug','cargo','Tomas Rusk’s tug',is('ch1.ruskHidden',true)),
   guest('clinic','cargo','Clinic ship',is('ch2.clinicOpen',true)),
-  guest('mine','bulk-freighter','Kel’Rosh’s ore barge',anyOf('ch4.colony',['warned','relayed','drill'])),
+  guest('mine','bulk-freighter','Kel’Rosh’s ore barge',anyOf('ch4.colony',['warned','relayed','drill','listed'])),
   guest('grain','bulk-freighter','Green Ninth',anyOf('ch5.convoy',['clean','close']))
 ];
-const greeting=(group,speaker,text)=>({id:group,speaker,text,systemId:SYSTEM,trigger:{kind:'proximity',group,distance:420}});
+// Every friend's place is within 650 m of the pilot's own, so all of them speak, one after the other. The survey boat keeps its place and says
+// nothing: the pilot has never met its crew.
+const greeting=(group,speaker,text,extra={})=>({id:group,speaker,text,systemId:SYSTEM,trigger:{kind:'proximity',group,distance:650},inTurn:true,...extra});
 const answering=row.map(entry=>entry.group);
 // The last charge falls on the peak of the music, so the node's score names the same second.
 const DARK=12,STILL=2.6,BREAK=26,LAST_CHARGE=DARK+STILL+BREAK;
 // The middle of the station, seen from the rows.
 const watch={systemId:SYSTEM,position:[0,0,-1050]};
+// No distance rule holds the pilot from the moment they arrive; this only marks their own place and says when they drift off it.
+const stay={systemId:SYSTEM,position:rowPlaces.own,radius:90,label:'Your place in the line'};
 // Who leaves when, for which side of the sky, and how fast. All are on their way before the flight ends.
 const LEFT=[600,900,-4200],RIGHT=[-3000,800,-300];
 const homeward=[[13,['ranger',LEFT,110]],[16,['ash',RIGHT,55],['tug',RIGHT,55]],[19,['clinic',LEFT,60],['drazi',RIGHT,90]],[22,['narn',LEFT,70],['survey',RIGHT,55],['mine',LEFT,50]],[25,['centauri',RIGHT,80],['grain',LEFT,50],['earth',LEFT,60]]];
@@ -56,7 +60,7 @@ const pages=[
 ];
 
 export const lastLightMissions=[{
-  id:'sleeping-in-light',version:5,kind:'arc',chapter:5,side:'none',
+  id:'sleeping-in-light',version:8,kind:'arc',chapter:5,side:'none',
   apart:{year:2281,after:'ch5-fall',empty:true,closing:'One by one the ships turned for home. On Minbar it was nearly morning.',pages},
   title:'Sleeping in Light',
   contact:{name:'Zack Allan',role:'EarthForce, Babylon 5',...at},
@@ -85,30 +89,38 @@ export const lastLightMissions=[{
       text:'Fly to the open place in the line of ships.',
       enter:row,
       hails:[
-        greeting('survey','Survey boat Second Reading','We have measured the rift out here from this boat for thirty years, Captain, and we have never stopped for anybody. We are stopping for you.'),
-        greeting('ash','Iona Vale, Quiet Ash','It’s Iona, Captain. You lied to the Psi Corps for me once. I still have the packet they gave me, with the papers to join. I never opened it. I thought you’d like to know.'),
-        greeting('tug','Tomas Rusk','It’s Rusk, from customs. You hid me aboard when you could have handed me to Earthforce. I’ve a tug of my own now, eleven years. I open every crate.'),
-        greeting('clinic','Clinic ship','This is the clinic on Narn, Captain. You brought us medicine in the war, and we saved a patient’s crushed leg with it. He’s flying this ship.'),
-        greeting('mine','Kel’Rosh','Captain. You warned us, and we lived. My granddaughter is at the helm. I have told her whose place that is.'),
-        greeting('grain','Green Ninth','Green Ninth. You kept the raiders off us at Zagros. Forty crew, then. Forty-three now. We hold the line straight for you.')
+        greeting('ash','Iona Vale, Quiet Ash','It’s Iona, Captain. You lied to the Psi Corps for me once. They sent me papers to join them. I never opened them. They’re under the short leg of my table.'),
+        greeting('tug','Tomas Rusk','Rusk, from customs. You hid me from Earthforce. I’ve a tug of my own now, and I open every crate.'),
+        greeting('clinic','Clinic ship','This is the clinic on Narn, Captain. Your medicine saved a man’s leg. He’s flying this ship.'),
+        greeting('mine','Kel’Rosh','It’s Kel’Rosh, Captain, from Ventari. You found a bunk for every one of us before the Vorlons came, and we lived. My granddaughter flies this ship. I have told her that the open place is yours.',{slot:'mine',when:is('ch4.colony','listed')}),
+        {...greeting('mine','Kel’Rosh','It’s Kel’Rosh, Captain, from Ventari. You warned us before the Vorlons came, and we lived. My granddaughter flies this ship. I have told her that the open place is yours.',{slot:'mine'}),id:'mine-warned'},
+        greeting('grain','Green Ninth','Green Ninth is here. At Zagros, forty crew. Now forty-three. Line is straight. We measured.')
       ],
       objective:{type:'travel',systemId:SYSTEM,position:rowPlaces.own,radius:90},
+      onSuccess:'neighbours'
+    },
+    neighbours:{
+      title:'Your place in the line',instruction:'Hold your place in the line of ships.',music:'calm',stay,
+      text:'Hold your place in the line of ships.',
+      objective:{type:'wait',seconds:1,until:{heardOut:true}},// no distance rule, as in the next step
       onSuccess:'shuttle'
     },
     shuttle:{
-      title:'The last shuttle',instruction:'Hold your place while the last shuttle goes past.',music:'calm',
+      title:'The last shuttle',instruction:'Hold your place while the last shuttle goes past.',music:'calm',stay,
       text:'Hold your place while the last shuttle goes past.',
       enter:[{type:'spawn',group:'shuttle',systemId:SYSTEM,position:lane(120),ships:[{hullId:'cargo',name:'Last shuttle',role:'set-piece',invulnerable:true}],
         route:{destination:lane(2900),speed:45,independent:true},hostile:false}],
       events:[
         {id:'places',after:5,trigger:{kind:'elapsed'},effects:[],hail:{speaker:'Zack Allan, last shuttle',text:'If there’s a space next to you, leave it be. It isn’t a mistake. It’s somebody’s.',systemId:SYSTEM}},
-        {id:'order',after:16,trigger:{kind:'elapsed'},effects:[],hail:{speaker:'Ivanova, last shuttle',text:'This is Ivanova. I wrote a speech. It’s in the trash with everything else. All ships, hold your line until it’s over.',systemId:SYSTEM}}
+        {id:'order',after:16,trigger:{kind:'elapsed'},effects:[],hail:{speaker:'Ivanova, last shuttle',text:'This is Ivanova. I wrote a speech. It’s in the trash with everything else. All ships, hold your line until it’s over.',systemId:SYSTEM},
+          // Seen from over the lane ahead of her, clear of the rows, with the lit station behind her.
+          beat:{camera:'frame',focus:'shuttle',from:[1,.2,0],seconds:7,line:null}}
       ],
       objective:{type:'wait',seconds:32},// no distance rule: a pilot who overshoots their place must not be held here
       onSuccess:'lamp'
     },
     lamp:{
-      title:'Running lights',music:'calm',
+      title:'Running lights',music:'calm',stay,
       text:'The shuttle has gone by. Behind it, every window on Babylon 5 is still lit.',
       objective:{type:'choice',systemId:SYSTEM},
       // The branch keeps this the pilot's own press: a scene with one plain answer and no branch moves on by itself in flight.
@@ -116,14 +128,14 @@ export const lastLightMissions=[{
       choices:[{id:'lights',label:'Switch on your running lights',consequence:'The line answers, ship by ship.',next:'answer'}]
     },
     answer:{
-      title:'The line answers',instruction:'Hold your place in the line of ships.',music:{cue:'signal'},quiet:watch,
+      title:'The line answers',instruction:'Hold your place in the line of ships.',music:{cue:'signal'},quiet:watch,stay,
       text:'Hold your place.',
       enter:[{type:'runningLights',systemId:SYSTEM,groups:answering,spacing:1.1}],
       objective:{type:'wait',seconds:14},
       onSuccess:'dark'
     },
     dark:{
-      title:'Lights out',instruction:'Hold your place in the line of ships.',music:{cue:'farewell',peak:LAST_CHARGE},quiet:watch,
+      title:'Lights out',instruction:'Hold your place in the line of ships.',music:{cue:'farewell',peak:LAST_CHARGE},quiet:watch,stay,
       text:'Hold your place.',
       enter:[{type:'runningLights',systemId:SYSTEM,groups:answering,spacing:.1},
         {type:'stationBreakup',...at,levels:8,darkSeconds:DARK,breakSeconds:BREAK,charges:{perSeam:10,still:STILL}}],

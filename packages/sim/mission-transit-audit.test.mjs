@@ -19,7 +19,7 @@ ch5-fall standoff vorro octurion 1 arrival
 ch5-fall standoff home2 vorchan 1 arrival
 ch5-fall standoff home3 vorchan 1 arrival
 ch5-fall standoff home4 octurion 1 arrival
-ranger-long-watch kell shadow-vessel shadow-vessel 1 arrival
+ranger-long-watch opens shadow-vessel shadow-vessel 1 arrival
 ranger-quiet-cargo hour black-ship shadow-vessel 1 arrival
 ch4-apotheosis burn pk vorlon-planet-killer 1 arrival jumpOut
 ch4-into-the-fire convergence shadow-fleet shadow-vessel 8 arrival jumpOut
@@ -69,6 +69,7 @@ ch5-fall approach bombardment gquan 2 jumpOut
 ch5-fall approach drazi sun-hawk 2 jumpOut
 ch5-fall approach ninth sun-hawk 1 arrival
 ch5-fall line dark dark-ship 1 jumpOut withdrawAt
+ch5-fall sender dark dark-ship 1 jumpOut withdrawAt
 `.trim().split('\n');
 
 test('new authored jump orders require a confirmed drive or a gate',()=>{

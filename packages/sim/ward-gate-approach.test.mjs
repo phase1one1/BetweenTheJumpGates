@@ -103,7 +103,7 @@ test('the schema: only a waypoint may be silent, and a reroute takes a stop, in 
   const real=missionDefinitions.find(def=>def.id==='ch1-mind-war');
   const check=change=>{const def=structuredClone(real);change(def.nodes.depart,def.nodes.depart.enter.find(effect=>effect.group==='quiet-ash'));validateMissionDefinitions(missionDefinitions.map(row=>row.id===def.id?def:row));};
   const stop=structuredClone(real.nodes.depart.enter.find(effect=>effect.group==='quiet-ash').route.stop),destination=stop.position;
-  const reroute=more=>node=>{node.events=[{id:'new-leg',after:1,trigger:{kind:'elapsed'},effects:[{type:'reroute',group:'quiet-ash',destination,stop:{...stop,...more}}]}];};
+  const reroute=more=>node=>{node.events=[...node.events??[],{id:'new-leg',after:1,trigger:{kind:'elapsed'},effects:[{type:'reroute',group:'quiet-ash',destination,stop:{...stop,...more}}]}];};
   check(()=>{});
   check(reroute({}));check(reroute({seconds:5,hail:'A short stop.'}));
   assert.throws(()=>check(reroute({seconds:5})),'a ship that waits must say why');

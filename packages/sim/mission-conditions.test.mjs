@@ -5,12 +5,17 @@ import {validateMissionDefinitions,testMissionPredicate} from './mission-graph.m
 import {lossPending} from './mission-objective-failure.mjs';
 
 test('a failed defence follows the cinematic but clears on a fresh playable objective',()=>{
-  const definitionSnapshot=missionDefinitions.find(d=>d.id==='ch4-into-the-fire');
-  const history=[{node:'screen',completed:{outcome:'failure'}},{node:'challenge'}];
-  const run={definitionSnapshot,history,stage:'active',node:'challenge'};
+  const definition=id=>missionDefinitions.find(d=>d.id===id);
+  const history=[{node:'homeward',completed:{outcome:'failure'}},{node:'sanctuaryDock'}];
+  const run={definitionSnapshot:definition('ch2-twilight'),history,stage:'active',node:'sanctuaryDock'};
   assert.equal(lossPending(run),true);
-  history.push({node:'screen'});run.node='screen';
+  history.push({node:'sanctuaryBattle'});run.node='sanctuaryBattle';
   assert.equal(lossPending(run),false);
+  // A place to be in that asks for nothing (noHold) is still a scene, so the loss stays.
+  const held={definitionSnapshot:definition('ch4-into-the-fire'),history:[{node:'screen',completed:{outcome:'failure'}},{node:'challenge'}],stage:'active',node:'challenge'};
+  assert.ok(held.definitionSnapshot.nodes.challenge.objective.position);
+  assert.equal(held.definitionSnapshot.nodes.challenge.objective.noHold,true);
+  assert.equal(lossPending(held),true);
 });
 
 test('the escort marker must point to one reachable gate destination',()=>{

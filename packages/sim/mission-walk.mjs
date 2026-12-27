@@ -104,6 +104,8 @@ function choose(region,pilot,runOf,pick){
  */
 export function walkMission(region,pilot,definition,{stopAtFirstAction=false,forceRecovery=false,pick,onStep,lose}={}){
   const log=[],graph=()=>region.missionGraph,run=()=>graph().runs.at(-1);
+  // A flight that stands apart is under way from the moment the Journal opens it (prepareApartFlight).
+  const begun=!!definition.apart&&run()?.definitionId===definition.id&&run().stage==='active';
   // E4: the mission is accepted through the venue path. The pilot walks into the offer's venue, the offer must be there with its
   // resident (named in the venue's roster and in the projection), and only then is the accept order sent from that row.
   const offer=offerOf(definition);
@@ -123,7 +125,7 @@ export function walkMission(region,pilot,definition,{stopAtFirstAction=false,for
   else if(!row?.here||!offerApproaches.includes(row.approach)||!row.resident||!residents.includes(row.resident)||!venue?.contacts.some(entry=>entry.name===row.resident))
     return {region,pilot,log,graph,run,error:'offer not reachable from its venue: '+JSON.stringify(row&&{here:row.here,approach:row.approach,resident:row.resident})};
   venuePath.add(definition.id);
-  const accepted=missionOrder(region,pilot,{action:'accept',missionId:definition.id,offerRevision:row?.offerRevision??graph().worldRevision},definitions);
+  const accepted=begun||missionOrder(region,pilot,{action:'accept',missionId:definition.id,offerRevision:row?.offerRevision??graph().worldRevision},definitions);
   if(!accepted)return {region,pilot,log,graph,run,error:'accept refused: '+graph().notice};
   for(let step=0;step<6000;step++){
     if(run().stage!=='active')break;

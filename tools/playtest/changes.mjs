@@ -10,9 +10,10 @@ import {existsSync,mkdirSync,readFileSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {copyOf,root} from './revisions.mjs';
 import {harnessHash} from './version.mjs';
+import {median} from './shared.mjs';
 import {trustNote} from './trust.mjs';
 
-const plain=text=>String(text??'').replace(/[\d.,:]+/g,'#').replace(/\s+/g,' ').trim(),middle=list=>[...list].sort((a,b)=>a-b)[list.length>>1];
+const plain=text=>String(text??'').replace(/[\d.,:]+/g,'#').replace(/\s+/g,' ').trim();
 // Walks are kept, but only for the walker that made them.
 const WALKER=createHash('sha1').update(readFileSync(new URL('walks.mjs',import.meta.url))).digest('hex').slice(0,6);
 const REFUSED=/\b(refused?|declined|denied|not (?:allowed|permitted|available|enough)|cannot|can’t|unavailable|insufficient|no longer|closed to you)\b/i;
@@ -53,7 +54,7 @@ export function differences(before,after){
   for(const [what,of,least] of [['length in seconds',run=>run.seconds,20],['times shot down',run=>run.deaths,1],['time under attack',run=>run.threatSeconds,20],['longest quiet stretch',run=>run.quietLongest,30]]){
     const a=before.map(of),b=after.map(of),apart=Math.min(...b)>Math.max(...a)||Math.max(...b)<Math.min(...a);
     // One seed says nothing about the spread; it only asks for the others.
-    if(apart&&Math.abs(middle(a)-middle(b))>=least&&(before.length>1||Math.abs(middle(a)-middle(b))>=2*least))say(false,`${what}: ${a.join(', ')} before, ${b.join(', ')} now`);
+    if(apart&&Math.abs(median(a)-median(b))>=least&&(before.length>1||Math.abs(median(a)-median(b))>=2*least))say(false,`${what}: ${a.join(', ')} before, ${b.join(', ')} now`);
   }
   return rows;
 }

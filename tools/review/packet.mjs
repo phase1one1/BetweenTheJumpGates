@@ -46,7 +46,7 @@ await new Promise((done,fail)=>server.once('error',fail).listen(port,'127.0.0.1'
 
 let page,code=0;
 try{
-  page=await launchEdge({name:'mission-review',outDir:folder,width:1280,height:720});
+  page=await launchEdge({name:'mission-review',outDir:folder,width:1280,height:720,reducedMotion:false});
   const play=text=>page.js('globalThis.b5Play.'+text),shoot=async()=>(await page.capture({format:'jpeg',quality:82,optimizeForSpeed:true})).result?.data;
   await page.goto(`http://127.0.0.1:${port}/#connect=1`);
   if(!await page.waitForSelector('#callsign',60000))throw Error('The client did not open.');

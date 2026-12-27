@@ -249,6 +249,11 @@ export const reactions=[
     text:'“The Minbari warriors have made a hero out of Shaal’s brother, and there’s a speech, and they keep playing it. And she came in and asked me, ever so quietly, could I turn that screen off. So it’s off, and anybody who minds can argue with me.”'},
   {id:'brother-lost',from:'Sera Imani',when:recent(lost('side-body')),
     text:'“Shaal still comes by to do my pipes, but she used to hum while she worked and now she doesn’t. I don’t know if I should say something about her brother. She did ask if you were all right.”'},
+  // Side-kindness, taken and not yet flown: she has met this pilot.
+  {id:'procyon-crated',from:'Edda Pell',when:{all:[flag('side.kindnessLoop'),{not:{resolved:'side-kindness'}}]},
+    text:'“It’s crated. Mind the fittings. They dent.”'},
+  {id:'procyon-thanks',from:'Edda Pell',when:recent(won('side-kindness'),flag('side.kindness','family')),
+    text:'“They sold the drive part. Two rooms, and a door that shuts. The girl drew you their heater. It looks like a cow. I said I’d see that you got it. That was a decent thing you did, Captain.”'},
   {id:'procyon-home',from:'Colm Ridley',when:recent(won('side-kindness'),flag('side.kindness','family')),
     text:'“That family you helped has taken rooms on the warm side. The kids send messages to themselves, to see how long they take to go out to Tau Ceti and come back. I could just tell them. But they like to wait for it, so I let them wait.”'},
   {id:'procyon-kept',from:'Colm Ridley',when:recent(won('side-kindness'),flag('side.kindness','kept')),

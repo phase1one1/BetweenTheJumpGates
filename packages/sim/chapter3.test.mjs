@@ -23,6 +23,7 @@ import {missionBeatsFor} from './mission-beats.mjs';
 import {applyHit} from './combat-strike.mjs';
 import {fleetWeapons} from './faction-fleet.mjs';
 import {leaving,vortexView} from './jump-fx.mjs';
+import {trafficSnapshot} from './flight-traffic.mjs';
 import {seedSimRandom} from './sim-random.mjs';
 import {objective as guideObjective} from '../../tools/reports/write-quest-guide.mjs';
 import {describeLoadout} from './flight-content.mjs';
@@ -31,6 +32,7 @@ import {addFittedPilot} from './benchmark-loadouts.mjs';
 import {shipSpeedScale} from './ship-speed.mjs';
 import {gateYaw} from './gate-frame.mjs';
 import {gateEmergence} from './mission-routes.mjs';
+import {battleView} from './fleet-battle.mjs';
 
 function world({year=2260,resolved=[],flags={},compact,loadout}={}){
   const region=createRegion();attachMissionRewardAdapter(region);attachRewardLedger(region,Buffer.alloc(32,9));region.missionOnline=new Set();
@@ -367,6 +369,32 @@ test('3.2 the courier needs the whole time on the clock to reach its pickup',()=
   assert.ok(Math.ceil(seconds)>=node.timeout,'it would be gone after '+Math.round(seconds)+' s');
 });
 
+test('3.2 a courier stopped at the last moment leaves the whole clock for boarding her; one left alone is lost',()=>{
+  for(const stopped of [true,false]){
+    const c=world({resolved:[...chapters12,'ch3-severed-dreams']});assert.ok(accept(c,'ch3-ship-of-tears'));const run=c.state.runs.at(-1);
+    assert.ok(missionOrder(c.region,c.pilot,{action:'choose',runId:run.id,runRevision:run.revision,choiceId:'go'},missionDefinitions));
+    arriveForIntercept(c);
+    const {timeout}=run.definitionSnapshot.nodes.intercept,left=()=>missionSystemView(c.region,c.pilot,missionDefinitions).active.timeLeft;
+    const ship=findMissionEntities(c.region,run,'ledger-nine')[0],step=seconds=>{for(let t=0;t<seconds*2;t++)advanceMissionSystem(c.region,.5,missionDefinitions);};
+    step(timeout-5);assert.equal(run.node,'intercept');assert.ok(left()<=6,'the chase is nearly over');
+    if(stopped){Object.assign(ship,{disabled:true,boardingState:'disabled',hull:ship.maxHull*.08,shield:0});step(1);assert.ok(left()>timeout-5,'time to board her');}
+    step(10);
+    assert.equal(run.node,stopped?'intercept':'wreckHome');
+  }
+});
+
+test('3.2 Garibaldi pays 100 cr for the recorded transponder, and says what he will do with it',()=>{
+  const paid=recorded=>{
+    const c=world({resolved:[...chapters12,'ch3-severed-dreams']});assert.ok(accept(c,'ch3-ship-of-tears'));
+    const {run}=play(c,{manifest:'kept'},{
+      intercept:run=>{if(recorded)run.optionalProgress={status:'complete'};achieve(c,run,run.definitionSnapshot.nodes.intercept.objective);},
+      return:run=>{for(let t=0;t<52;t++)advanceMissionSystem(c.region,1,missionDefinitions);
+        assert.equal(run.hailEvents.some(hail=>/ruin somebody’s lunch/.test(hail.text)),recorded);achieve(c,run,run.definitionSnapshot.nodes.return.objective);}});
+    return c.pilot.account.missionResult.credits;
+  };
+  assert.equal(paid(true)-paid(false),100);
+});
+
 test('3.2 disabled courier cues the optional record once to local enrolled pilots',()=>{
   for(const destroyed of [false,true]){
     const c=world({resolved:[...chapters12,'ch3-severed-dreams']}),home=c.region.get('epsilon');
@@ -380,7 +408,8 @@ test('3.2 disabled courier cues the optional record once to local enrolled pilot
     advanceMissionSystem(c.region,.05,missionDefinitions);
     assert.ok(!missionHailsFor(c.region,c.pilot).some(h=>h.id.includes(':event:ledger-disabled')));
     ship.disabled=true;ship.hull=destroyed?0:Math.max(1,ship.maxHull*.08);ship.destroyed=destroyed;ship.shield=0;
-    advanceMissionSystem(c.region,.05,missionDefinitions);
+    // Four seconds, so that a recording being made then has time to finish.
+    advanceMissionSystem(c.region,.05,missionDefinitions);for(let t=0;t<5;t++)advanceMissionSystem(c.region,1,missionDefinitions);
     for(const pilot of [c.pilot,wing])assert.equal(missionHailsFor(c.region,pilot).filter(h=>h.id.includes(':event:ledger-disabled')).length,destroyed?0:1);
     advanceMissionSystem(c.region,.05,missionDefinitions);
     if(!destroyed)assert.equal(missionHailsFor(c.region,c.pilot).filter(h=>h.id.includes(':event:ledger-disabled')).length,1);
@@ -533,7 +562,7 @@ test('both Sector 83 routes plot from Babylon 5 and stage the encounter on arriv
     assert.equal(c.run.node,next);
     if(compact==='vorlon'){
       const reveal=missionBeatsFor(c.region,c.pilot).find(beat=>beat.id.endsWith(':shadow-line-seen'));
-      assert.equal(reveal?.seconds,6);
+      assert.equal(reveal?.camera,'frame');
       assert.deepEqual(reveal?.focus.entityIds,c.ships('shadow-line').map(ship=>ship.id));
     }
   }
@@ -550,7 +579,8 @@ test('Sector 83 fleet keeps its fire orders through either answer to the Third M
     const posts=positions(c.ships('army')),attackStarts=positions(enemies);
     const allyIds=new Set(allies.map(ship=>ship.id)),enemyIds=new Set(enemies.map(ship=>ship.id));
     let alliedDamage=false;
-    const crossings=enemies.map(()=>new Set());
+    const [darting,held]=enemies,crossings=enemies.map(()=>new Set());
+    assert.ok(held.missionAnchored&&!darting.missionAnchored);
     for(let i=0;i<30*16;i++){
       c.fly();
       // Measure sideways velocity relative to the anchored line, excluding the withdrawal.
@@ -562,15 +592,14 @@ test('Sector 83 fleet keeps its fire orders through either answer to the Third M
       });
       alliedDamage ||= c.spire.impacts.some(hit=>allyIds.has(hit.ownerId)&&enemyIds.has(hit.targetId)&&['shield','armor','hull'].includes(hit.layer));
     }
-    assert.ok(crossings.every(directions=>directions.size===2),'each battlecrab darts both ways across the line');
+    assert.equal(crossings[0].size,2,'the free battlecrab darts both ways across the line');
+    assert.equal(crossings[1].size,0,'the other stands still, as Delenn says: a telepath holds it');
     assert.ok(alliedDamage,'allied weapons inflict damage on the local detachment');
     assert.deepEqual(allies.map(ship=>ship.hull+ship.armor+ship.shield),full);
     assert.deepEqual(positions(c.ships('army')),posts,'the battle line keeps its firing positions');
     assert.notDeepEqual(positions(enemies),attackStarts,'the battlecrabs move while they attack');
     if(pick==='formation'){
-      const reveal=missionBeatsFor(c.region,c.pilot).find(beat=>beat.id.endsWith(':mercy-call'));
-      assert.equal(reveal?.seconds,5);
-      assert.deepEqual(reveal?.focus.entityIds,c.ships('third-mercy-burning').map(ship=>ship.id));
+      assert.ok(missionHailsFor(c.region,c.pilot).some(line=>/hospital ship Third Mercy/.test(line.text)),'she calls while the pilot holds');
       const view=c.view(),item=c.run.definitionSnapshot.nodes.formation.objective;
       assert.deepEqual(view.position,item.position,'the waypoint stays on the line marker');
       assert.equal(missionNavigationObjective(view).entityId,undefined);
@@ -579,6 +608,32 @@ test('Sector 83 fleet keeps its fire orders through either answer to the Third M
       assert.match(guideObjective(item),/marked line at Sector 83/);
     }
   }
+});
+
+test('3.3: a Drazi ship is lost beside the line in front of the pilot, whichever way they answer, and the line is no longer whole',()=>{
+  for(const pick of ['formation','broke']){
+    const c=spireRun();c.arrive();c.choose(pick);
+    const [hawk]=c.ships('league');assert.equal(hawk.name,'Drazi Sun-Hawk');
+    assert.ok(Math.hypot(hawk.x-c.pilot.x,hawk.y-c.pilot.y,hawk.z-c.pilot.z)<2500,'near enough to matter');
+    c.tick(1);assert.ok(!hawk.destroyed);
+    for(let i=0;i<30*4&&!hawk.destroyed;i++)c.fly();
+    assert.ok(hawk.destroyed);
+    const shot=missionBeatsFor(c.region,c.pilot).find(beat=>beat.id.endsWith(':league-lost'));
+    assert.equal(shot?.camera,'frame');assert.ok(shot.label);
+    c.tick(.2);const {battle}=battleView(c.region,c.spire,c.pilot);assert.ok(battle.allies<1,JSON.stringify(battle));
+  }
+});
+
+test('3.3: Ivanova tells a pilot who keeps firing on the fleet once, whichever ship it is; a stray burst says nothing',()=>{
+  const c=spireRun(),heard=new Set();
+  move(c,c.pilot,'silent_spire',{position:gateEmergence('silent_spire')});c.tick(.05);
+  assert.equal(c.run.node,'vmuster');
+  const [cruiser]=c.ships('army'),[star]=c.ships('army-wing');
+  const shot=(ship,share)=>applyHit(ship,{damage:(ship.maxHull+ship.maxArmor+ship.maxShield)*share,damageType:'energy',fullRange:1e9,range:1e9,endDamage:1},0,ship,{world:c.spire,attackerId:c.pilot.id});
+  const listen=seconds=>{for(let i=0;i<seconds*30;i++){c.fly();for(const line of missionHailsFor(c.region,c.pilot))if(/that’s one of ours/.test(line.text))heard.add(line.id);}};
+  shot(cruiser,.5);listen(8);assert.equal(heard.size,0);
+  for(const ship of [cruiser,star])for(let i=0;i<14;i++){shot(ship,.01);listen(.5);}
+  assert.equal(c.run.node,'vmuster');assert.equal(heard.size,1);
 });
 
 test('the chapter’s benchmark ship wins solo and with an idle wingmate, while allied fire alone fails',t=>{
@@ -609,8 +664,65 @@ test('the chapter’s benchmark ship wins solo and with an idle wingmate, while 
     assert.equal(c.run.history.find(row=>row.node==='formation').completed.outcome,active?'success':'failure');
     if(!active){
       assert.ok(frames/30>=c.run.definitionSnapshot.nodes.formation.timeout);
-      assert.ok(Object.values(c.run.groups[item.group].outcomes).some(ship=>ship.departed||ship.destroyed||ship.disabled));
+      assert.ok(Object.values(c.run.groups[item.group].outcomes).every(ship=>!ship.departed&&!ship.destroyed&&!ship.disabled),'the battlecrabs wait for a pilot who fights');
     }
+  }
+});
+
+test('3.3: however long the fleet has fought alone, both battlecrabs are there for a pilot who comes late, and leave once they have fought',()=>{
+  const c=spireRun(),army={...fleetWeapons.sharlinNeutron,damage:100000};
+  move(c,c.pilot,'silent_spire',{position:gateEmergence('silent_spire')});c.tick(.05);
+  assert.equal(c.run.node,'vmuster');
+  const crabs=c.ships('shadow-line'),pool=ship=>ship.hull+ship.armor+ship.shield,share=ship=>pool(ship)/(ship.maxHull+ship.maxArmor+ship.maxShield);
+  const allies=()=>{for(const ship of crabs)for(let i=0;i<3;i++)applyHit(ship,army,0,null,{world:c.spire,attackerId:c.ships('army')[0].id});c.tick(.05);};
+  allies();
+  assert.ok(crabs.every(ship=>!ship.destroyed&&!ship.disabled&&!vortexView(ship)&&Math.abs(share(ship)-.34)<.01),'beaten down to the point of leaving, and still there');
+  c.arrive();assert.equal(c.run.node,'line');allies();
+  // What he does before he has chosen counts for half: the rest is fought on the line, and they are still there for it.
+  for(let i=0;i<40;i++){allies();applyHit(crabs[1],{...army,damage:8},0,null,{world:c.spire,attackerId:c.pilot.id});}
+  assert.equal(c.run.defenseDamage['shadow-line'][c.pilot.legalId],30);assert.ok(crabs.every(ship=>!vortexView(ship)));
+  c.choose('formation');allies();
+  assert.ok(crabs.every(ship=>!vortexView(ship)));
+  // The fleet cannot do it for the pilot, but a pilot's own fire counts from the first hit.
+  for(let i=0;i<40&&(c.run.defenseDamage?.['shadow-line']?.[c.pilot.legalId]??0)<60;i++){
+    allies();applyHit(crabs[1],{...army,damage:8},0,null,{world:c.spire,attackerId:c.pilot.id});
+  }
+  assert.equal(c.run.defenseDamage['shadow-line'][c.pilot.legalId],60);
+  c.tick(.05);assert.ok(crabs.every(ship=>vortexView(ship)?.kind==='depart'),'now nothing holds them');
+  c.tick(5);c.tick(c.run.definitionSnapshot.nodes.formation.objective.seconds);
+  assert.equal(c.run.node,'quiet');
+  assert.ok(!missionBeatsFor(c.region,c.pilot).some(beat=>beat.id.endsWith(':line-goes')),'no shot of the empty place they left');
+});
+
+test('3.3: a pilot who stops both battlecrabs on the way in, near or far, only has to hold the line',()=>{
+  for(const far of [false,true]){
+    const c=spireRun(),shot={...fleetWeapons.sharlinNeutron,damage:100000};
+    move(c,c.pilot,'silent_spire',{position:gateEmergence('silent_spire')});c.tick(.05);
+    const crabs=c.ships('shadow-line'),item=c.run.definitionSnapshot.nodes.formation.objective;
+    if(far)move(c,c.pilot,'silent_spire',{position:item.position.map((v,i)=>v+(i?0:item.radius+400))});
+    for(const ship of crabs)for(let i=0;i<8&&ship.hull>0;i++)applyHit(ship,shot,0,null,{world:c.spire,attackerId:c.pilot.id});
+    c.tick(.05);assert.ok(Object.values(c.run.groups['shadow-line'].outcomes).every(ship=>ship.disabled||ship.destroyed||!(ship.hull>0)));
+    c.arrive();c.choose('formation');assert.equal(c.run.node,'formation');
+    c.tick(item.seconds-5);assert.equal(c.run.node,'formation','the time on the line is still asked');
+    c.tick(6);assert.equal(c.run.node,'quiet',far?'from outside the area':'from inside it');
+  }
+});
+
+test('3.3: Third Mercy is in the sky before the pilot must choose, is the same ship on both roads, and is nobody’s prize',()=>{
+  for(const [pick,node] of [['formation','formation'],['broke','breakout']]){
+    const c=spireRun();c.arrive();assert.equal(c.run.node,'line');c.tick(.05);
+    const [mercy]=c.ships('third-mercy'),at=[mercy.x,mercy.y,mercy.z];
+    assert.ok(missionBeatsFor(c.region,c.pilot).some(beat=>beat.id.endsWith(':mercy-burns')&&beat.focus.entityIds[0]===mercy.id));
+    for(let i=0;i<60;i++)c.fly();
+    assert.ok(Math.hypot(mercy.x-at[0],mercy.y-at[1],mercy.z-at[2])<5,'she waits while the pilot decides');
+    const hull=mercy.hull;applyHit(mercy,{...fleetWeapons.sharlinNeutron},0,null,{world:c.spire,attackerId:c.pilot.id});assert.equal(mercy.hull,hull,'the pilot cannot hurt her');
+    c.choose(pick);c.fly();
+    assert.equal(c.run.node,node);assert.deepEqual(c.ships('third-mercy').map(ship=>ship.id),[mercy.id]);
+    if(pick==='formation'){
+      assert.ok(mercy.disabled);
+      const row=trafficSnapshot(c.spire).find(ship=>ship.id===mercy.id);assert.equal(row.boardable,undefined,'no boarding panel');
+      assert.equal(c.view().placeName,undefined,'the place in the line keeps its own name');
+    }else{for(let i=0;i<90;i++)c.fly();assert.ok(Math.hypot(mercy.x-at[0],mercy.y-at[1],mercy.z-at[2])>20,'she sets off');}
   }
 });
 
@@ -631,6 +743,7 @@ test('a docked defender cannot finish, even with confirmed combat contribution',
 test('mortal Shadow ships charge their own jump point and remain damageable',()=>{
   const c=spireRun();c.arrive();c.choose('formation');
   const [first,second]=c.ships('shadow-line'),gun={...fleetWeapons.sharlinNeutron,damage:100000};
+  (c.run.defenseDamage??={})['shadow-line']={[c.pilot.legalId]:60};// the pilot has done their share
   // Leave both at damaged but operational hull, then let the real movement step order the jump.
   for(const ship of [first,second])Object.assign(ship,{armor:0,shield:0,hull:ship.maxHull*.3});
   c.tick(.05);
@@ -894,4 +1007,31 @@ test('3.1 prize: ramming the drifting Starfury does not break it, so the scan ca
     satisfyDefense(c.region,c.pilot,run,run.definitionSnapshot.nodes.secede.objective);
   }});
   assert.equal(result.run.stage,'success');
+});
+
+test('3.2 two more hired ships come from the pickup while the team is crossing, at a set distance from the courier wherever she stopped',()=>{
+  for(const along of [500,9000]){
+    const c=world({resolved:[...chapters12,'ch3-severed-dreams']});assert.ok(accept(c,'ch3-ship-of-tears'));const run=c.state.runs.at(-1);
+    assert.ok(missionOrder(c.region,c.pilot,{action:'choose',runId:run.id,runRevision:run.revision,choiceId:'go'},missionDefinitions));
+    arriveForIntercept(c);const [ship]=findMissionEntities(c.region,run,'ledger-nine');ship.x+=along;
+    Object.assign(ship,{disabled:true,hull:Math.max(1,ship.maxHull*.08),shield:0});
+    for(let i=0;i<20&&!run.groups['hired-late'];i++)advanceMissionSystem(c.region,1,missionDefinitions);
+    const late=findMissionEntities(c.region,run,'hired-late');assert.ok(late.length>=2,run.node+' '+run.elapsed+' '+JSON.stringify(run.eventTimes));
+    for(const other of late){const gap=Math.hypot(other.x-ship.x,other.y-ship.y,other.z-ship.z);assert.ok(gap>3500&&gap<5200,'they start '+Math.round(gap)+' m away');}
+  }
+});
+
+test('3.2 the Narn wing does not ask for a transponder recording that is already made, and a lost courier gets an answer on the radio',()=>{
+  for(const recorded of [true,false]){
+    const c=world({resolved:[...chapters12,'ch3-severed-dreams']});assert.ok(accept(c,'ch3-ship-of-tears'));const run=c.state.runs.at(-1);
+    assert.ok(missionOrder(c.region,c.pilot,{action:'choose',runId:run.id,runRevision:run.revision,choiceId:'go'},missionDefinitions));
+    arriveForIntercept(c);const [ship]=findMissionEntities(c.region,run,'ledger-nine');move(c,c.pilot,'riftwatch',{position:[ship.x+500,ship.y,ship.z]});
+    if(!recorded)move(c,c.pilot,'riftwatch',{position:[ship.x+3000,ship.y,ship.z]});
+    if(recorded){assert.ok(missionOrder(c.region,c.pilot,{action:'interact',runId:run.id,runRevision:run.revision,objectiveId:'optional'},missionDefinitions));for(let i=0;i<3;i++)advanceMissionSystem(c.region,2,missionDefinitions);assert.equal(run.optionalProgress.status,'complete');}
+    Object.assign(ship,{disabled:true,hull:Math.max(1,ship.maxHull*.08),shield:0});for(let i=0;i<7;i++)advanceMissionSystem(c.region,1,missionDefinitions);
+    const said=missionHailsFor(c.region,c.pilot).filter(hail=>hail.id.includes(':event:ledger-disabled'));
+    assert.equal(said.length,1);assert.equal(/transponder/.test(said[0].text),!recorded);
+    Object.assign(ship,{hull:0,destroyed:true});advanceMissionSystem(c.region,.05,missionDefinitions);advanceMissionSystem(c.region,.05,missionDefinitions);
+    assert.equal(run.node,'wreckHome');assert.ok(missionHailsFor(c.region,c.pilot).some(hail=>/no manifest/.test(hail.text)));
+  }
 });

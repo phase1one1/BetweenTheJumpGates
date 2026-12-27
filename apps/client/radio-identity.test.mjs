@@ -79,3 +79,8 @@ test('unidentified contacts, anonymous warships and controllers absent from the 
   assert.equal(league.portraitKind,'badge');
   assert.equal(league.controllerTile,undefined);
 });
+
+test('somebody in the pilot’s own hold does not call over an open channel',()=>{
+  assert.equal(radioIdentity({speaker:'Isa, aboard'},location('farpoint_relay','Procyon')).label,'In your hold');
+  assert.equal(radioIdentity({speaker:'Evening Round'},location('farpoint_relay','Procyon')).label,'Open channel');
+});

@@ -18,6 +18,7 @@ import {thunderboltBoxSpecs} from './thunderbolt-layout.mjs';
 import {shadowFighterBoxes} from './shadow-fighter-layout.mjs';
 import {sharlinCrest,sharlinVentral} from './sharlin-layout.mjs';
 import {earthforceOneBoxes} from './earthforce-one.mjs';
+import {earthWreckBoxes} from './earth-wreck.mjs';
 import {galleryBreacherBoxes,galleryCarrierBoxes,galleryScoutBoxes} from './gallery-ships.mjs';
 import {planetKillerClaws,planetKillerControl,planetKillerFingers,planetKillerHub,planetKillerSpines} from './shadow-planet-killer.mjs';
 const box = (x,y,z,width,height,depth,angles) =>
@@ -342,7 +343,9 @@ const fleetBoxes={
   'shadow-wreck':[...loft(shadowWreckCore.map(([z,w,h,y])=>[z,w,y-h,y+h]),-9),...shadowWreckLimbs.flatMap(limbBoxes(1))],
   'shadow-planet-killer':planetKillerBoxes(),
   'cargo-crate':[box(0,0,0,5.6,5.6,9.6),box(0,6.6,1,2.4,1.2,3.6)],
-  'earthforce-one':earthforceOneBoxes().map(spec=>box(...spec)),
+  'earthforce-one':earthforceOneBoxes().map(([x,y,z,hx,hy,hz])=>box(x,y,z,2*hx,2*hy,2*hz)),// that layout gives half sizes
+  // Torn pieces of an Earth ship (earth-wreck.mjs).
+  ...Object.fromEntries(Object.entries(earthWreckBoxes).map(([id,specs])=>[id,specs.map(spec=>box(...spec))])),
   // The Gallery raiders (gallery-ships.mjs): a box per block or two of every hoop, so the open bow and belly stay open.
   'gallery-scout':galleryScoutBoxes().map(spec=>box(...spec)),
   'gallery-breacher':galleryBreacherBoxes().map(spec=>box(...spec)),

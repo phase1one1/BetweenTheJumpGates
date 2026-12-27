@@ -32,6 +32,7 @@ const leaveOut = [
   /^docs\/(agent-handoff|claude-code-handoff|agent-playtest)/,
   /^assets\/source\/(ports|cockpits|planets)\/.*\.png$/, // masters; the game loads the versions in apps/client
   /^tools\/validation\/archive\//,
+  /^tools\/calibrate\/split\.json$/, // when the owner played, flight by flight; only the calibration reads it
 ];
 const files = git('ls-tree', '-r', '-z', '--name-only', revision).toString().split('\0').filter(Boolean)
   .filter(path => keep.test(path) || !leaveOut.some(rule => rule.test(path)));

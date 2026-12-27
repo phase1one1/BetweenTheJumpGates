@@ -6,6 +6,7 @@
   "travelSeconds": 300,
   "noticeSeconds": 5,
   "stillShipSeconds": 15,
+  "stillFleetSeconds": 10,
   "battleQuietSeconds": 10,
   "wordsPerSecond": 3,
   "stepSeconds": 15,
@@ -13,5 +14,17 @@
   "holdSpeed": 100,
   "seenPixels": 4,
   "stillPixels": 12,
-  "readerTokens": 60000
+  "readerTokens": 60000,
+  "hard": {
+    "about": "For tools/review/hard.mjs, set after four trial flights. They judge test pilots, not people. flights: usable flights of each hand before anything is said. foughtSeconds: a step with this much fighting is a fought one. easyMargin: too easy for the test pilots when the weak pilot always wins and neither his health nor his charge falls below this share. strongWins: too hard for the test pilots when the strong pilot wins less than this share. idleSeconds: a step left alone counts as done by nobody only within this time, because the hands come back after it.",
+    "flights": 2,
+    "foughtSeconds": 5,
+    "easyMargin": 0.6,
+    "strongWins": 0.34,
+    "idleSeconds": 235
+  },
+  "ledger": {
+    "leastJudged": 6,
+    "leastPrecision": 0.75
+  }
 }

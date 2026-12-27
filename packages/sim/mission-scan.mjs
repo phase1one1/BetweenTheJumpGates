@@ -15,6 +15,12 @@ export const SCAN_STOP_SHOWN=6;
 // The HUD says what to do once a pilot is within this many scan radii of the contact.
 const NEAR_FACTOR=3;
 
+// Every single objective of a step with its path, and of those the scans (run.scans is keyed by the path, so each scan keeps its own seconds).
+export function objectiveLeaves(item,path='0'){
+  return item.objectives?item.objectives.flatMap((child,index)=>objectiveLeaves(child,path+'.'+index)):[{item,path}];
+}
+export function scanLeaves(node){return [...objectiveLeaves(node.objective),...(node.optional?.objective.type==='scan'?[{item:node.optional.objective,path:'optional'}]:[])].filter(row=>row.item.type==='scan');}
+
 // Where the scan is measured from. Of a group, the ship nearest to this pilot counts: beside any of six crates is beside the crates.
 export function scanSpot(region,run,item,pilot){
   const ships=item.group?findMissionEntities(region,run,item.group).filter(alive):[],away=ship=>gap(pilot,[ship.x,ship.y,ship.z]);
@@ -53,12 +59,14 @@ export function scanStarter(region,run,item,pilots){
 // A scan objective with `keeps:true` holds on to the seconds already banked, and goes on from there.
 export function stopScan(run,scan,reason,item){if(!item?.keeps)scan.elapsed=0;scan.interrupted=true;scan.reason=reason;scan.stoppedAt=run.elapsed;}
 
+// `task` {line, doing} on a scan objective: the pilot holds beside the contact for work other than a scan ("Cutting her free"). The rule is
+// the same; the checklist shows `line` and the flight HUD `doing`.
 // One row of the mission view for a joined pilot who is flying in the contact's system and near it, or null. `state` is one of
 // near (move or slow down: see distance, speed, radius, maxSpeed, blocked), scanning, stopped (reason) and complete.
 export function scanRow(region,run,node,{item,path},pilot,key,subject){
   const scan=run.scans?.[path],{position,systemId}=scanSpot(region,run,item,pilot);
   if(!pilot||pilot.docked||pilot.jump||pilot.disabled||pilot.trainingRecoverySeconds||!position||pilotSystemId(region,pilot)!==systemId)return null;
-  const base={id:path,kind:'scan',...(path==='optional'&&{optional:true}),subject,duration:item.duration,radius:item.radius,maxSpeed:item.maxSpeed??25},elapsed=Math.min(item.duration,scan?.elapsed??0);
+  const base={id:path,kind:'scan',...(path==='optional'&&{optional:true}),subject,...(item.task&&{task:item.task.doing}),duration:item.duration,radius:item.radius,maxSpeed:item.maxSpeed??25},elapsed=Math.min(item.duration,scan?.elapsed??0);
   if(elapsed>=item.duration)return {...base,state:'complete',elapsed};
   if(path==='optional'&&run.optionalProgress?.status)return null;
   if(scan&&!scan.interrupted)return {...base,state:'scanning',elapsed,mine:scan.actor===key};

@@ -9,11 +9,11 @@ import {plainLine} from './plain-line.mjs';
 import {storyRowApplies} from './story-conditions.mjs';
 
 // A venue contact with `canon: <speaker id>` is a resident only while that speaker is registered for the year, the speaker's
-// `untilFlag` canon milestone has not happened, and none of the speaker's `away` rows applies ({requires, unless}: gone from one
+// `untilFlag` canon milestone has not happened (or his `back` window is open after it), and none of the speaker's `away` rows applies ({requires, unless}: gone from one
 // story flag until another). A world that never got the first flag has the speaker in as usual.
 function canonPresent(id,year,flags){
   const speaker=canonSpeakerById(id);
-  return !!speaker&&year>=speaker.years.from&&year<=speaker.years.to&&!(speaker.untilFlag&&flags?.[speaker.untilFlag]===true)&&
+  return !!speaker&&year>=speaker.years.from&&year<=speaker.years.to&&(!(speaker.untilFlag&&flags?.[speaker.untilFlag]===true)||!!speaker.back&&storyRowApplies(speaker.back,{year,flags}))&&
     !speaker.away?.some(row=>storyRowApplies(row,{year,flags}));
 }
 export const venueResidents=(venue,{year,flags}={})=>venue.contacts.filter(contact=>!contact.canon||canonPresent(contact.canon,year,flags));
@@ -45,6 +45,6 @@ export function leadText(definition,moment){
   const zone=offer.zone&&(accessZoneById(offer.systemId,offer.zone)?.label??offer.zone);
   const name=zone??port?.services.bar?.name??'bar',contact=namedContact(definition,moment);
   if(contact)return contact+', '+name+' at '+(port?.name??offer.portId);
-  const place=/^the /i.test(name)?name:'the '+name;
+  const place=/^(the |Command$)/i.test(name)?name:'the '+name;
   return offer.approach==='broker'?'Someone is asking after you in '+place+' at '+(port?.name??offer.portId)+'.':'Someone in '+place+' at '+(port?.name??offer.portId)+' wants a word.';
 }

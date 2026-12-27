@@ -17,9 +17,9 @@ You worked out where they sleep from three small remarks, and now you are the on
 | Node | Player does | Sees and hears | Feeling | Threat, owner | Can fail by | Duration |
 |---|---|---|---|---|---|---|
 | `desk` | Accept | Kessa's empty folding chair, five berths marked late | a debt that has been waiting | none | — | 30-60 s |
-| `quiet` | Fly past the gate to the drive signal | the wreck, then a suit radio | creeping up | the two boats hold (two more by the gate after a wrong answer) | — | 40-90 s |
+| `quiet` | Fly past the gate to the drive signal | the wreck, then a suit radio; shooting at the boats from far out starts `yard` at once | creeping up | the two boats hold (two more by the gate after a wrong answer) | — | 40-90 s |
 | `yard` | Beat the two boats before Tamarind breaks up | the boatman orders her holed; Hanne from the engine room | hurry | two raiders, the player's to stop | Tamarind destroyed | 20-150 s |
-| `home` | Three jumps back and dock | the cutter counts five | relief | none | — | 3 jumps |
+| `home` | Three jumps back and dock | the cutter counts five, half a minute later or at Vega | relief | none | — | 3 jumps |
 | `chair` | **Fork**: patrol or Mova Kur | Hanne in the folding chair with the raiders' book | who should be sorry | none | — | 30-90 s |
 | `lost` | Continue | five names written in full | weight | none | — | 30 s |
 

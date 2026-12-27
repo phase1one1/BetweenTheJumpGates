@@ -53,7 +53,7 @@ function achieve(c,run,objective){
     if(item.type==='dock')move(c,c.pilot,item.systemId,{portId:item.portId});
     if(item.type==='escort'){move(c,c.pilot,item.systemId,{position:item.destination});for(const ship of findMissionEntities(c.region,run,item.group)){landWard(ship,item.destination);ship.missionGateDone=true;}}
     if(item.type==='destroy'||item.type==='down')for(const ship of findMissionEntities(c.region,run,item.group)){ship.hull=0;ship.destroyed=true;}
-    if(item.type==='wait')run.elapsed=Math.max(run.elapsed,item.seconds);
+    if(item.type==='wait'){run.elapsed=Math.max(run.elapsed,item.until?30:item.seconds);if(item.position){move(c,c.pilot,item.systemId,{position:item.position});run.holdSeconds=item.seconds;}}
   }
 }
 function play(c,id,picks={},{breakWard,timeOut}={}){
@@ -114,7 +114,7 @@ test('both missions validate, every fork matches its patron camp, and every esco
   // Psi Draconis, the objective out at Sigma Draconis), each with its own time limit and failure.
   const watch=byId(WATCH);
   assert.ok(Object.values(watch.nodes).every(node=>!leafObjectives(node.objective).some(item=>item.type==='escort')),'no escort ward');
-  for(const nodeId of ['hold','rejoin']){
+  for(const nodeId of ['hold','rejoin','gotAway']){
     const node=watch.nodes[nodeId],leg=escapeLeg(node);
     assert.ok(leg&&leg.systemId==='teshar_gate'&&node.objective.systemId==='luminous_reach',nodeId+' is a run for the gate');
     assert.ok(node.timeout>0&&node.onFailure==='lost'&&node.onSuccess==='jump',nodeId+' can fail on time and succeeds at the jump');
@@ -130,14 +130,15 @@ test('Quiet Cargo: refusing Kell fights the raiders through to Minbar; taking hi
   assert.ok(a.visited.includes('raid')&&a.visited.includes('crossing')&&a.visited.includes('arrived'),a.visited.join(' > '));
   assert.ok(held.pilot.account.credits>=before+800,'the 800 cr fee is paid');
   assert.ok(held.pilot.account.pull.order>4,'◇ pull for refusing');
+  const ranger=c=>c.pilot.account.missionStanding?.ranger??0;assert.equal(ranger(held),8,'the Rangers thank the pilot at Minbar');assert.equal(held.pilot.account.missionResult.items.length,1,'a part from the Ranger stores');
   const sold=world();const was=sold.pilot.account.credits;
   const b=play(sold,CARGO,{whisper:'deal'});
   assert.equal(b.run.stage,'success');assert.equal(sold.state.flags['rangers.quietCargo'],'sold');
   assert.ok(b.visited.includes('drift')&&b.visited.includes('lateArrival')&&!b.visited.includes('raid'),b.visited.join(' > '));
-  assert.ok(sold.pilot.account.credits>=was+1200,'fee plus Kell’s 400 cr');
+  assert.ok(sold.pilot.account.credits>=was+1200,'fee plus Kell’s 400 cr');assert.equal(sold.pilot.account.missionResult.items?.length??0,0,'no part from the Ranger stores');
   assert.ok(sold.pilot.account.pull.ambition>1,'◆ pull for the deal');
   const lost=world();const c=play(lost,CARGO,{whisper:'refuse'},{breakWard:'raid'});
-  assert.equal(c.run.stage,'failure');assert.ok(c.visited.includes('lost'));
+  assert.equal(c.run.stage,'failure');assert.ok(c.visited.includes('lost'));assert.equal(ranger(lost),0,'and not for a transport that is lost');
   assert.equal(rangerQualified(held.pilot.account)||rangerQualified(sold.pilot.account),false,'Quiet Cargo alone earns no commission');
 });
 
@@ -156,7 +157,7 @@ test('The Long Watch: either answer to Kell earns the Ranger commission once the
     assert.equal(c.pilot.account.parkedShips.at(-1).loadoutId,rangerFitId);
   }
   // The black ship reaches the gate first (the time limit of either run): failure, no commission.
-  for(const [pick,node] of [['hold','hold'],['hunt','rejoin'],['hunt','hunt']]){
+  for(const [pick,node] of [['hold','hold'],['hunt','rejoin']]){
     const c=world({resolved:['ch3-severed-dreams',CARGO],completed:[CARGO]});
     const {run,visited}=play(c,WATCH,{kell:pick},{timeOut:node});
     assert.equal(run.stage,'failure',node);assert.ok(visited.includes('lost'),visited.join(' > '));assert.equal(rangerQualified(c.pilot.account),false);

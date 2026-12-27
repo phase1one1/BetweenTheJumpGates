@@ -15,6 +15,7 @@ import {createBot} from './combat-bot.mjs';
 import {boardingCredits} from './boarding.mjs';
 import {standingDown} from './mission-stance.mjs';
 import {salvageRole} from './boarding-role.mjs';
+import {runBonusLines} from './run-bonuses.mjs';
 
 const catalog=createRequire(import.meta.url)('./outfit-catalog.json'),outfits=catalog.outfits??catalog;
 const SLOW=1/10,AIM=1/30;
@@ -42,12 +43,18 @@ test('B: a pilot who never fires loses the scout that only looks; stopped, it wa
   const idle=seatsRun();
   const away=idle.wait(170,()=>idle.node()!=='scouts');near(away,130,12,'the scout is back at the gate');assert.equal(idle.node(),'gotaway');
   assert.ok(!idle.heard().has('stopped'));
-  const s=seatsRun();s.wait(45);
+  const s=seatsRun();assert.ok(Math.abs(s.ships('looker')[0].x-seats.readsFrom[0])<60,'it is beside the hull from the start');s.wait(9);assert.ok(s.heard().has('crawlers'),'Mack has told about the bugs in the first ten seconds');s.wait(36);
   const looker=s.ships('looker')[0];assert.ok(looker.sectorGuard);
   Object.assign(looker,{hull:looker.maxHull*.2,disabled:true,crippled:true});s.down('noisy');s.step(SLOW);
   assert.equal(s.node(),'scouts','the step waits for the station to make the kill');assert.ok(s.fired('stopped'));
   s.wait(10,()=>s.fired('now'));assert.ok(!looker.destroyed);
   s.wait(8,()=>s.node()!=='scouts');assert.equal(s.node(),'rearm');assert.ok(looker.destroyed);
+});
+
+test('B: the fastest ship, firing from the moment it is out, does not stop the scout before Mack has told about the console',()=>{
+  const s=seatsRun(),bot=createBot();Object.assign(s.pilot,{x:0,y:519,z:133});
+  const t=s.until(()=>s.fired('stopped')||s.node()!=='scouts',60,()=>{s.safe();s.send(s.pilot,bot.step(s.pilot,{hostiles:s.ships('looker').filter(ship=>ship.hull>0&&!ship.disabled),dt:AIM}));},AIM);
+  assert.ok(s.fired('stopped'),'stopped');assert.ok(s.heard().has('crawlers')&&t>8,'after '+t);
 });
 
 test('E: boarding craft touch the hull, cut for 35 s, and only a pilot stops them; tried again it counts from where it began',()=>{
@@ -81,13 +88,23 @@ test('E: a craft that is already cutting can still be shot off, and one that got
   s.clear('c2','c3','c4');assert.equal(s.node(),'wreck');assert.equal(s.inside(),40);
 });
 
+test('E: Lochley answers for the one of her two that was not picked, and only for that; another White Star is another one',()=>{
+  const s=toHull();s.wait(50);assert.ok(s.fired('one-each'));s.down('c1','c3');s.wait(60,()=>s.fired('in-2'));assert.equal(s.inside(),40);
+  s.wait(5);assert.ok(s.fired('picked'));assert.ok(s.fired('star-another')&&!s.fired('star-one'),'this pilot flies a White Star');
+  const both=toHull({fit:'meridian-courier'});both.wait(3);both.down('c1');both.wait(100,()=>both.fired('in-3'));assert.ok(both.fired('in-2'));both.down('c2','c3');
+  if(both.node()==='hull')both.wait(5);assert.ok(!both.run().receipts.some(id=>id.endsWith(':event:picked')),'nobody was picked');
+  assert.ok(both.run().receipts.some(id=>id.endsWith(':event:star-one'))&&!both.run().receipts.some(id=>id.endsWith(':event:star-another')));
+});
+
 test('G: with no hits or two the wreck takes the windows; with three it comes down on Red One',()=>{
   for(const [kicks,windows] of [[0,'dark'],[2,'dark'],[3,'lit']]){
-    const s=toWreck(),big=s.ships('big-two')[0];let hits=0,last;
+    const s=toWreck(),big=s.ships('big-two')[0];let hits=0,last,whole=0;
     const done=s.wait(90,()=>s.node()!=='wreck',t=>{
-      if(hits<kicks&&t>12+hits*9){hits++;const full=big.maxHull+(big.maxArmor??0)+(big.maxShield??0);big.shield=0;big.armor=0;big.hull=full*(1-.2*hits)-20;}
-      last=[big.x,big.y,big.z];});
-    near(done,54,8,kicks+' hits: it lands');assert.equal(s.run().counters.windows.value,kicks*10,'the pilot can read how far it has moved');assert.equal(s.flags()['ch5.windows'],windows,kicks+' hits');assert.equal(s.node(),'runners');
+      if(hits<kicks&&t>12+hits*9){hits++;big.hull=whole*(1-.2*hits)-20;}
+      if(t>1&&!whole){whole=big.hull;// what the scope shows of her is a wreck, and nothing grows back
+        assert.ok(big.hull/big.maxHull<.35&&!big.maxShield&&!big.maxArmor&&big.partWear.engines===1&&big.partWear.turrets===1,'a dead ship');}
+      assert.ok(!whole||!big.shield,'no shield grows back');last=[big.x,big.y,big.z];});
+    near(done,60,8,kicks+' hits: it lands');assert.equal(s.run().counters.windows.value,kicks*10,'the pilot can read how far it has moved');assert.equal(s.flags()['ch5.windows'],windows,kicks+' hits');assert.equal(s.node(),'runners');
     const aim=windows==='lit'?seats.redOne:wreckPath.landings[kicks];
     assert.ok(Math.hypot(...last.map((value,i)=>value-aim[i]))<260,kicks+' hits: near '+aim.map(Math.round));
   }
@@ -103,7 +120,8 @@ test('H: a pilot who never fires sees the first runner reach the gate; the line 
 });
 
 const toFork=()=>{const s=toRunners();s.wait(1);const craft=s.ships('last')[0];Object.assign(craft,{disabled:true,boardable:true,hull:craft.maxHull*.2,vx:0,vy:0,vz:0,speed:0});s.clear('r1');assert.equal(s.node(),'adrift');return {s,craft};};
-const finish=s=>{s.wait(3);assert.equal(s.node(),'home');s.dock('epsilon','station');assert.equal(s.node(),'mess');s.choose('done');s.step(SLOW);assert.equal(s.run().stage,'success');};
+const finish=s=>{s.wait(3);assert.equal(s.node(),'home');s.dock('epsilon','station');assert.equal(s.node(),'mess');s.choose('done');s.step(SLOW);assert.equal(s.run().stage,'success');
+  assert.deepEqual(runBonusLines(s.run()),[s.flags()['ch5.windows']==='lit'?'Thirty windows, none broken. Bonus 150 cr.':'Thirty windows, broken. No bonus.']);};
 const EARTH=30;// cr for one point of standing (docs/reviews/choice-values-20261224.md)
 
 test('H: White Stars whose enemy somebody else has beaten stand guard, and never hang still',()=>{
@@ -134,7 +152,7 @@ test('I to K: burned and boarded both come home; a team that is too late loses n
   const {s,craft}=toFork();s.choose('board');assert.equal(s.node(),'board');
   craft.plundered=true;craft.boardingState='plundered';s.wait(3,()=>s.node()!=='board');assert.equal(s.node(),'clear');
   near(s.wait(30,()=>s.node()!=='clear'),12,3,'Lochley fires');assert.ok(craft.destroyed);finish(s);assert.equal(s.flags()['ch5.gallery'],'boarded');
-  const late=toFork().s;late.choose('board');late.run().elapsed=299.5;late.wait(3,()=>late.node()!=='board');assert.equal(late.node(),'outOfTime');
+  const late=toFork().s;late.region.missionGraph.flags['ch5.windows']='dark';late.choose('board');late.run().elapsed=299.5;late.wait(3,()=>late.node()!=='board');assert.equal(late.node(),'outOfTime');
   assert.equal(late.run().stage,'active');late.wait(30,()=>late.node()!=='outOfTime');finish(late);assert.ok(!late.heard().has('scratched'));
 });
 
@@ -180,4 +198,17 @@ test('`posted`: checked when written, counts only while the craft holds, and sur
   const s=toHull(),craft=s.ships('c1')[0];assert.equal(craft.missionPosted,undefined,'under way');
   s.wait(50,()=>craft.missionPosted>=10);assert.equal(JSON.parse(JSON.stringify(craft)).missionPosted,craft.missionPosted);
   const before=craft.missionPosted;s.region.missionOnline=new Set();for(let i=0;i<20;i++)s.step(SLOW);assert.equal(craft.missionPosted,before,'the clock stops while nobody is online');
+});
+
+test('what the pilot is told is true: the second warship is an enemy, the clear lines come only when they hold, and the marks point at the ship in question',()=>{
+  const s=seatsRun(),alert=()=>s.view().alert,titles=()=>s.view().objectives.map(row=>row.objectiveType);
+  s.wait(3);assert.ok(alert(),'the scout banner');assert.ok(!titles().includes('wait'),'no waiting while there is work: '+titles());
+  s.down('looker');s.step(SLOW);assert.equal(s.node(),'scouts');assert.ok(!alert(),'and it goes with the scout');
+  assert.equal(s.ships('noisy')[0].faction,'unknown');
+  const hull=toHull(),big=hull.ships('big-two')[0];
+  assert.ok(big.hostile!==false&&!big.protected&&big.legalRole==='pirate',JSON.stringify({role:big.legalRole,hostile:big.hostile}));
+  assert.equal(big.faction,'unknown');
+  hull.wait(3);hull.down('c2','c4');hull.wait(75,()=>hull.node()!=='hull');assert.ok(!hull.fired('one-each')&&!hull.fired('underside'),'no news of a craft that is gone');
+  const {s:fork,craft}=toFork();assert.ok(!fork.heard().has('nobody'),'one is still there');assert.equal(fork.view().targetId??fork.view().objectives.find(row=>row.targetId)?.targetId,craft.id,'the question marks the ship');
+  fork.choose('burn');fork.clear('last');fork.wait(6);assert.ok(fork.heard().has('nobody'));
 });

@@ -317,7 +317,7 @@ function failObjective(c,node){
   else if(['escort','disable'].includes(item.type))for(const ship of findMissionEntities(c.region,c.run,item.group)){
     ship.hull=0;ship.destroyed=true;
   }
-  else if(node.timeout)c.run.elapsed=node.timeout;
+  else if(node.timeout){c.run.elapsed=node.timeout;if(node.clockFrom)c.run.clockStart=0;}// a clock that waits for lift-off is staged as already running
   else throw Error('No meaningful failure injection for '+c.target.id+'/'+c.run.node);
 }
 function replayVariant(id,plan,flags){

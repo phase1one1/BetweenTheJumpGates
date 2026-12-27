@@ -2,6 +2,7 @@ import './social-venue.css';
 import {headPoint,markerPoint} from './venue-slots.mjs';
 import {briefPlateFile,loadArtUrl} from './mission-art-banner.js';
 import {createWordBox,wordFor,digitQuestion} from './venue-word-ui.js';
+import {createVenueGreetings} from './venue-greeting.mjs';
 
 const visits = new WeakMap();
 
@@ -144,10 +145,10 @@ export function renderSocialVenue(desk, venue, {art, stage, cast = venue?.contac
   const offerBox = document.createElement('div');
   offerBox.className = 'social-offers';
   // Everything the person says and everything to ask them (venue-word-ui.js): one speech area, consequence cards, one question list.
-  // `visitGreeting` keeps a reaction on screen for the visit; the offers sit between the speech and the questions.
+  // `greetings` keeps a reaction on screen for the visit; the offers sit between the speech and the questions.
   const wordHost = append(dialogue, 'div');
   wordHost.className = 'social-word-host';
-  const visitGreeting = kept?.greetings ?? new Map();
+  const greetings = kept?.greetings ?? createVenueGreetings();
   // Small talk heard this visit, by person: `cast` is the room as first built, so its own heard marks go stale.
   const visitHeard = kept?.heard ?? new Map();
   let wordBox;
@@ -164,7 +165,6 @@ export function renderSocialVenue(desk, venue, {art, stage, cast = venue?.contac
 
   // "Wants a word" marks, the approach card and the open conversation's offers follow the live projection.
   function showOffers() {
-    const wants = row => live.offers?.wantsWord.get(row.name) ?? [];
     for (const [contact, entry] of controls) {
       const waiting = wants(contact).length > 0;
       // The reason tag says why this person is here (has work, wants a word, rumours, in town); an offer in hand always shows one.
@@ -196,6 +196,7 @@ export function renderSocialVenue(desk, venue, {art, stage, cast = venue?.contac
     plateText.replaceChildren();
     const plated = resident ? wants(resident).map(row => ({row, file: briefPlateFile(row.id)})).find(entry => entry.file && !failedPlates.has(entry.file)) : undefined;
     setPlate(plated?.file ?? '');
+    if (resident) greet();
     if (resident) wordBox?.update(wordFor(live.word, resident.name), conversationExtras());
     // With no offer to read, the room stands beside the conversation at full height (the person in front of it when there is a cut-out).
     layout.classList.toggle('social-split', Boolean(resident && art && !plated && !wants(resident).length));
@@ -211,11 +212,23 @@ export function renderSocialVenue(desk, venue, {art, stage, cast = venue?.contac
     }
   }
 
+  // A reaction of the open person to what the pilot has done, also one that has just come up while they talk.
+  function wants(row) { return live.offers?.wantsWord.get(row.name) ?? []; }
+
+  // While they have a job to offer they speak of the job; their news keeps until it is answered.
+  function greet(opened = false) {
+    if (wants(resident).length) return;
+    const reaction = greetings.look(resident.name, live.word?.greet?.[resident.name], {opened, answering: Boolean(wordBox?.answering())});
+    if (!reaction) return;
+    if (!opened) wordBox?.speakUp();
+    if (reaction.id) live.wordOrder?.({action: 'wordSeen', reaction: reaction.id});
+  }
+
   // What the open conversation shows besides the word: the person's own topics, the held compact's plain "About the compact" topic (its text
   // and buttons come from the mission UI, built from the live summary) and the greeting the visit keeps on screen.
   function conversationExtras() {
     const row = live.offers?.compactTopics?.get(resident.name);
-    return {topics: resident.topics, compact: (row && live.aboutCompact?.(row)) || undefined, greeting: visitGreeting.get(resident.name) ?? (live.employs?.(resident.name) ? undefined : resident.greeting), name: resident.name};
+    return {topics: resident.topics, compact: (row && live.aboutCompact?.(row)) || undefined, greeting: greetings.text(resident.name) ?? (live.employs?.(resident.name) ? undefined : resident.greeting), name: resident.name};
   }
 
   // Two columns for the open offer: title, Situation, Your job, requirements and risks on the left; reward and the Accept row first
@@ -242,9 +255,9 @@ export function renderSocialVenue(desk, venue, {art, stage, cast = venue?.contac
       speakerRole.textContent = contact.role ?? '';
       nameplateName.textContent = contact.name;
       nameplateRole.textContent = contact.role ?? ''; // no per-line "Original adaptation" label (spec 3.5, owner 2026-11-29)
-      const reaction = live.word?.greet?.[contact.name];
-      if (reaction && !visitGreeting.has(contact.name)) {visitGreeting.set(contact.name, reaction.text); if (reaction.id) live.wordOrder?.({action: 'wordSeen', reaction: reaction.id});}
       wordBox?.destroy();
+      wordBox = undefined;
+      if (!again) greet(true);
       wordHost.replaceChildren();
       if (!visitHeard.has(contact.name)) visitHeard.set(contact.name, new Set());
       wordBox = createWordBox(wordHost, {send: order => live.wordOrder?.(order), plot: live.plot ? row => live.plot?.(row) : undefined,
@@ -372,7 +385,7 @@ export function renderSocialVenue(desk, venue, {art, stage, cast = venue?.contac
     // What a rebuilt room needs to go on with the open conversation. The old word box stops here.
     keep() {
       const at = document.activeElement, memory = wordBox?.memory;
-      const state = {greetings: visitGreeting, heard: visitHeard, name: resident?.name, memory, focused: view.contains(at), focusKey: wordHost.contains(at) ? at.dataset.key : undefined};
+      const state = {greetings, heard: visitHeard, name: resident?.name, memory, focused: view.contains(at), focusKey: wordHost.contains(at) ? at.dataset.key : undefined};
       wordBox?.destroy();
       return state;
     }});

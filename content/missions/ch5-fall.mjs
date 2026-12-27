@@ -1,6 +1,6 @@
 import {landmarkPoint} from '../../packages/sim/mission-routes.mjs';
 import {surfaceFrame} from '../../packages/sim/surface-points.mjs';
-import {familiesSaved} from './ch5-burning-sky.mjs';
+import {familiesSaved,palacePort} from './ch5-burning-sky.mjs';
 import {favour,reputation} from './standing.mjs';
 import {coda} from './ch5-farewell.mjs';
 import {standoffNodes} from './ch5-standoff.mjs';
@@ -24,6 +24,9 @@ export const fallOrbit={systemId:'centauri_prime',points:{
 // always survives (it withdraws), so what steers Centauri Prime stays hidden. Exception to spec 3.1, canon ships, as in 4.2: the fleet, the
 // bombardment ships and the crewless line are mortal and evenly matched; the President's flagship is invulnerable and covered by strain.
 const canonFall=[flag('canon.centauriWithdrawn',true),flag('canon.londoEmperor',true)];
+const darkArrives={type:'spawn',group:'dark',systemId:'centauri_prime',position:fallOrbit.points.dark,ships:darkShip(.45),hostile:true,attackGroup:'fleet',anchored:true,formation:'loose'};
+const theSender={hail:{speaker:'Sheridan, fleet channel',text:'That’s no Centauri ship. When the Shadows left, they left servants behind. Delenn ran into a ship like that after the war. They’re the ones who sent these empty ships. All ships, fire on it. Everything you’ve got.',systemId:'centauri_prime'},beat:{camera:'frame',focus:'dark',from:'side',seconds:5,cue:'critical',line:null}};
+const holdFire={speaker:'Sheridan, fleet channel',text:'Hold your fire. Hold your fire. Let ’em drift.',systemId:'centauri_prime'};
 const crewlessGroups=['crewless','raiders','drones','drone-lead','drones2','drones3'];
 // The city burns from the first step to the last. The Narn cruisers and the Drazi fire on it with their own guns (`bombard` with `aims`) until the
 // crewless line comes up at them; from then on nobody fires at the ground again.
@@ -39,7 +42,7 @@ const metNaKesh=[is('ch5.veil','safe'),is('ch5.veil','caught')];
 const calm=[reputation('narn',2),reputation('drazi',2),reputation('minbari',2)];
 const fallHail=(id,after,speaker,text,extra={})=>({...timed(id,after,'centauri_prime',speaker,text),...extra});
 export const fall={
-  id:'ch5-fall',version:31,kind:'campaign',chapter:5,side:'minbari',
+  id:'ch5-fall',version:33,kind:'campaign',chapter:5,side:'minbari',
   canon:{event:'The Narn and Drazi bombard Centauri Prime after the raids; Sheridan goes to stop them while Delenn and Lennier are missing near the border; the Centauri fleet comes home, and Londo Mollari surrenders; Centauri ships have found Delenn; the Regent dies; Londo becomes Emperor and shuts Centauri Prime’s door on the Alliance; what steers the crewless ships stays hidden. Then G’Kar and Lyta leave, Garibaldi marries Lise and leaves for Mars, and Sheridan and Delenn leave for Minbar',
     episode:'The Fall of Centauri Prime; Objects in Motion; Objects at Rest',year:2262},
   title:'5.6 · The Fall of Centauri Prime',
@@ -85,14 +88,14 @@ export const fall={
       title:'Centauri Prime',instruction:'Fly to Centauri Prime and join the President’s fleet at its marker.',
       text:'Three jumps to Centauri Prime, by Beta Hydri and Delta Pavonis. Fly to the fleet’s marker above the planet’s limb. The night side is full of small lights that should not be there.',
       enter:[
-        // The President's White Star holds behind the line until the descent (released there; it waits at the corridor for the pilot and goes down in `crowning`)
+        // The President's White Star holds behind the line until the descent (released there; it waits at the corridor for the pilot and goes down to the palace court, its `returnPortId`, in `landing`)
         // at 150 m/s (120 before the ship speed scale): the speed of the fleet's slowest ships, the Narn heavy cruisers.
-        {type:'spawn',group:'flagship',systemId:'centauri_prime',position:fallOrbit.points.flagship,ships:[{hullId:'white-star',name:'White Star (the President)',role:'support',faction:'minbari',invulnerable:true}],
+        {type:'spawn',group:'flagship',systemId:'centauri_prime',returnPortId:'centauri_prime-surface',position:fallOrbit.points.flagship,ships:[{hullId:'white-star',name:'White Star (the President)',role:'support',faction:'minbari',invulnerable:true}],
           route:{destination:fallOrbit.points.descent,speed:120,independent:true},hold:true,hostile:false,formation:'loose'},
         {type:'spawn',group:'fleet',systemId:'centauri_prime',position:fallOrbit.points.fleet,ships:[{hullId:'white-star',name:'White Star',role:'support',count:4,faction:'minbari',tier:'veteran'}],hostile:false,formation:'line'},
         // The Narn cruisers and the Drazi Sun-Hawks are mortal and in the battle (spec rule-5 exception; owner 2026-12-05).
-        {type:'spawn',group:'bombardment',systemId:'centauri_prime',position:fallOrbit.points.bombardment,ships:[{hullId:'gquan',name:'Narn heavy cruiser',role:'support',count:2,faction:'narn'}],hostile:false,formation:'line'},
-        {type:'spawn',group:'drazi',systemId:'centauri_prime',position:fallOrbit.points.drazi,ships:[{hullId:'sun-hawk',name:'Drazi Sun-Hawk',role:'support',count:2,faction:'drazi'}],hostile:false,formation:'line'},
+        {type:'spawn',group:'bombardment',systemId:'centauri_prime',position:fallOrbit.points.bombardment,ships:[{hullId:'gquan',name:'Narn heavy cruiser',role:'support',count:2,faction:'narn',silent:true}],hostile:false,formation:'line'},
+        {type:'spawn',group:'drazi',systemId:'centauri_prime',position:fallOrbit.points.drazi,ships:[{hullId:'sun-hawk',name:'Drazi Sun-Hawk',role:'support',count:2,faction:'drazi',silent:true}],hostile:false,formation:'line'},
         cityBurns,...fireOnTheCity,
         // Earned support: a Ranger wingmate (conduct), and Green Ninth's Drazi escort if the freighter came through Zagros whole.
         {type:'spawn',group:'wingmate',systemId:'centauri_prime',position:landmarkPoint('centauri_prime','gate',{across:300,up:300,along:2900}),ships:[{hullId:'white-star',name:'Ranger escort',role:'support',faction:'minbari',tier:'veteran'}],hostile:false,defendGroup:'flagship',formation:'loose',when:is('ch5.conduct','rangers')},
@@ -101,13 +104,13 @@ export const fall={
         {type:'spawn',group:'senn',systemId:'centauri_prime',position:landmarkPoint('centauri_prime','gate',{across:650,up:320,along:3000}),ships:[{hullId:'vorchan',name:'House Senn warship Settled Account',role:'support',faction:'centauri',tier:'veteran'}],hostile:false,defendGroup:'flagship',formation:'loose',when:is('ch5.pod','varo')},
         // The White Star Delenn sent ahead to watch the shipyards, on the word of the pilot's log (The Lady in the Veil).
         {type:'spawn',group:'watcher',systemId:'centauri_prime',position:landmarkPoint('centauri_prime','gate',{across:950,up:340,along:2950}),ships:[{hullId:'white-star',name:'White Star Nine',role:'support',faction:'minbari',tier:'veteran'}],hostile:false,defendGroup:'fleet',formation:'loose',when:is('ch5.columnLog','delenn')}],
-      hails:[{id:'delenn',speaker:'Sheridan, fleet channel',text:'Captain, I’ve asked the Narn and the Drazi to stop firing. I’ve asked nicely, and I’ve asked not so nicely. So we’re going to go and park in the middle, and I’ll ask again.',systemId:'centauri_prime',trigger:{kind:'presence'}},
-        {id:'wingmate',speaker:'Ranger escort',text:'Captain, I am on your wing. Delenn would have ordered it. I did not wait to be asked.',systemId:'centauri_prime',when:is('ch5.conduct','rangers'),trigger:{kind:'proximity',group:'wingmate',distance:2000}},
-        {id:'senn',speaker:'Settled Account, House Senn',text:'Hold your fire, Captain. This ship has a crew of sixty, all of them Centauri. Varo Senn hired us with the money from that thing you sold him. Our families are down there under the smoke. We fly with you.',systemId:'centauri_prime',when:is('ch5.pod','varo'),trigger:{kind:'proximity',group:'senn',distance:3000}},
-        {id:'nakesh',speaker:'Warleader Na’Kesh, Narn heavy cruiser G’Sorra',text:'Alliance fleet. We have waited a hundred years to fire on this world. We can wait for a President. Not for long.',systemId:'centauri_prime',when:{not:{any:[is('ch5.columnLog','nakesh'),...metNaKesh]}},trigger:{kind:'proximity',group:'bombardment',distance:4000}},
-        {id:'nakesh-met',speaker:'Warleader Na’Kesh, Narn heavy cruiser G’Sorra',text:'I know your ship. You brought Na’Toth out of that palace to my transport, when I was only a captain. Stand aside now. I say it as a friend.',systemId:'centauri_prime',when:{all:[{any:metNaKesh},{not:is('ch5.columnLog','nakesh')}]},trigger:{kind:'proximity',group:'bombardment',distance:4000}},
-        {id:'nakesh-log',speaker:'Warleader Na’Kesh, Narn heavy cruiser G’Sorra',text:'Captain. I know your voice, and I have the log you sold me on my table. We know where the shipyards are. We burned them first, before anything else. I thank you for that. Now stand aside.',systemId:'centauri_prime',when:is('ch5.columnLog','nakesh'),trigger:{kind:'proximity',group:'bombardment',distance:4000}},
-        {id:'watcher',speaker:'White Star Nine',text:'White Star Nine, Captain. You sent Delenn a log of dark warships leaving the shipyards here. We have watched those yards for her ever since. I am glad to meet you.',systemId:'centauri_prime',when:is('ch5.columnLog','delenn'),trigger:{kind:'proximity',group:'watcher',distance:2500}},
+      hails:[{id:'delenn',speaker:'Sheridan, fleet channel',text:'Captain, I’ve asked the Narn and the Drazi to stop firing. I’ve asked nicely, and I’ve asked not so nicely. So we’re going to go and park in the middle, and I’ll ask again.',systemId:'centauri_prime',trigger:{kind:'presence'},inTurn:true},
+        {id:'wingmate',speaker:'Ranger escort',text:'Captain, I am on your wing. Delenn would have ordered it. I did not wait to be asked.',systemId:'centauri_prime',when:is('ch5.conduct','rangers'),trigger:{kind:'presence'},inTurn:true},
+        {id:'senn',speaker:'Settled Account, House Senn',text:'Hold your fire, Captain. This ship has a crew of sixty, all of them Centauri. Varo Senn hired us with the money from that thing you sold him. Our families are down there under the smoke. We fly with you.',systemId:'centauri_prime',when:is('ch5.pod','varo'),trigger:{kind:'presence'},inTurn:true},
+        {id:'nakesh',speaker:'Warleader Na’Kesh, Narn heavy cruiser G’Sorra',text:'Alliance fleet. We have waited a hundred years to fire on this world. We can wait for a President. Not for long.',systemId:'centauri_prime',when:{not:{any:[is('ch5.columnLog','nakesh'),...metNaKesh]}},trigger:{kind:'proximity',group:'bombardment',distance:4000},inTurn:true},
+        {id:'nakesh-met',speaker:'Warleader Na’Kesh, Narn heavy cruiser G’Sorra',text:'I know your ship. You brought Na’Toth out of that palace to my transport, when I was only a captain. Stand aside now. I say it as a friend.',systemId:'centauri_prime',when:{all:[{any:metNaKesh},{not:is('ch5.columnLog','nakesh')}]},trigger:{kind:'proximity',group:'bombardment',distance:4000},inTurn:true},
+        {id:'nakesh-log',speaker:'Warleader Na’Kesh, Narn heavy cruiser G’Sorra',text:'Captain. I know your voice, and I have the log you sold me on my table. We know where the shipyards are. We burned them first, before anything else. I thank you for that. Now stand aside.',systemId:'centauri_prime',when:is('ch5.columnLog','nakesh'),trigger:{kind:'proximity',group:'bombardment',distance:4000},inTurn:true},
+        {id:'watcher',speaker:'White Star Nine',text:'White Star Nine, Captain. You sent Delenn a log of dark warships leaving the shipyards here. We have watched those yards for her ever since. I am glad to meet you.',systemId:'centauri_prime',when:is('ch5.columnLog','delenn'),trigger:{kind:'presence'},inTurn:true},
         {id:'vir',speaker:'Vir Cotto, by message from Babylon 5',text:'Captain, it’s Vir. I’m still on the station. I should be there. Please, tell the President that the people in the city didn’t do this. Most of them don’t even know what ‘this’ is.',systemId:'vesari_gate',trigger:{kind:'presence'}},
         // What the pilot did over the palace (5.5), and what is remembered of it.
         ...[[familiesSaved(6),'The six family ships that got out are here at Delta Pavonis, Captain. All six. People keep asking me which captain it was. I, um, I tell them.'],
@@ -115,14 +118,15 @@ export const fall={
           [familiesSaved(3),'Three of the family ships got out, and they’re here at Delta Pavonis. They keep the other three berths empty, in case. Nobody has the heart to tell them. I, I’m going to have to.']]
           .map(([when,text],index)=>({id:'families-'+(index+1),speaker:'Vir Cotto, by message from Babylon 5',text,systemId:'selari_crossing',when,trigger:{kind:'presence'}})),
         {id:'vir-taste',speaker:'Vir Cotto, by message from Babylon 5',text:'Londo got the medicine, before they cut off the messages. He sent back a complaint about the taste. It was two pages long! That’s how I knew it was really him.',systemId:'selari_crossing',when:{any:metNaKesh},trigger:{kind:'presence'}}],
-      objective:{type:'travel',systemId:'centauri_prime',position:fallOrbit.points.marker,radius:1500},
+      // The battle waits until those who greet the pilot have had their say.
+      objective:{type:'all',objectives:[{type:'travel',systemId:'centauri_prime',position:fallOrbit.points.marker,radius:1500},{type:'wait',seconds:1,until:{heardOut:true}}]},
       onSuccess:'line'
     },
     line:{
-      title:'Nobody aboard',music:'battle',instruction:'Mark Centauri warships for the fleet, and shoot down the fighters.',
+      title:'Nobody aboard',music:'battle',instruction:'Select a warship within 2.5 km, keep it ahead 6 seconds to mark it. Shoot the fighters.',
       text:'Centauri warships rise into the light. Their running lights are on and their channels are dead. Select a warship within 2.5 km and keep it ahead for six seconds to mark it for the fleet. Three fighters are going for the President’s ship. They slip every shot the fleet takes at them, so they are yours. Watch the moon.',
       alert:'Keep allied strength at 30% or higher. Keep fighters off the President’s White Star. If its strain meter fills, the line breaks.',
-      enter:[flag('ch5.presidentCovered','clean'),cityBurns,
+      enter:[flag('ch5.presidentCovered','clean'),flag('ch5.sender','hidden'),cityBurns,
         {type:'spawn',group:'crewless',systemId:'centauri_prime',position:fallOrbit.points.crewless,ships:[{hullId:'octurion',name:'Centauri warship',role:'attacker',count:2,faction:'centauri',tier:'standard'},raiderShip('Centauri warship',1)],hostile:true,attackGroup:'fleet',awake:true,anchored:true,formation:'line'},
         {type:'spawn',group:'raiders',systemId:'centauri_prime',position:fallOrbit.points.raiders,ships:[raiderShip('Centauri warship',2)],hostile:true,attackGroup:'bombardment',awake:true,formation:'line'},
         {type:'spawn',group:'drones',systemId:'centauri_prime',position:fallOrbit.points.drones,ships:droneWing('Crewless wing',2).map(yours),hostile:true,attackGroup:'flagship',awake:true,formation:'loose'},
@@ -133,7 +137,7 @@ export const fall={
       designation:{groups:['crewless','raiders','dark'],lockSeconds:6,holdSeconds:25,multiplier:1.6,shroudLock:1.5},
       ward:{group:'flagship',strain:5000},
       events:[fallHail('order',2,'Sheridan, fleet channel','All ships, this is Sheridan. Those aren’t Centauri crews. There’s nobody aboard. Fire at will, and protect the Narn and Drazi ships.'),
-        {id:'unmasked',after:0,trigger:{kind:'designated',group:'dark'},effects:[],hail:{speaker:'Sheridan, fleet channel',text:'That’s no Centauri ship. When the Shadows left, they left servants behind. Delenn ran into a ship like that after the war. They’re the ones who sent these empty ships. All ships, fire on it. Everything you’ve got.',systemId:'centauri_prime'},beat:{focus:'dark',seconds:5,cue:'critical',line:null}},
+        {id:'unmasked',after:0,trigger:{kind:'designated',group:'dark'},effects:[flag('ch5.sender','seen')],...theSender},
         fallHail('mark',12,'White Star bridge, fleet channel','Captain, the President asks that you mark targets for the fleet. Watch the moon as well. Something is there, and our sensors cannot hold it.',{unless:'unmasked'}),
         // The inquiry took the courier's pod apart (5.5), so the first wing can be shut off once.
         fallHail('one-channel',32,'Lyta Alexander, by relay from Babylon 5','Captain, that thing you gave the inquiry takes its orders on one channel. I’m on that channel now, and I’m yelling. Watch their fighters.',{when:is('ch5.pod','inquiry'),effects:[{type:'cripple',group:'drones',hullShown:.25}]}),
@@ -143,7 +147,7 @@ export const fall={
         fallHail('wave2',1,'Warleader Ghorvat, Drazi Sun-Hawk','More wings! From nothing! Who builds wings from nothing?',{when:{any:[{all:[{groupDown:'drones'},{groupDown:'drone-lead'}]},{eventFired:'long-wait'}]},
           effects:[{type:'spawn',group:'drones2',systemId:'centauri_prime',position:fallOrbit.points.wings,ships:droneWing('Crewless wing'),hostile:true,attackGroup:'flagship',awake:true,formation:'loose'}]}),
         fallHail('smear',7,'Your scanner','Unresolved contact in the moon’s shadow. Select it within 2.5 km and keep it ahead for nine seconds to unmask it.',{following:'wave2',
-          effects:[{type:'spawn',group:'dark',systemId:'centauri_prime',position:fallOrbit.points.dark,ships:darkShip(.45),hostile:true,attackGroup:'fleet',anchored:true,formation:'loose'}]}),
+          effects:[darkArrives]}),
         // Another wing while the dark ship stays; never after it leaves.
         fallHail('wave3',70,'White Star bridge, fleet channel','Another wing, out of the moon’s shadow. Whatever is there is not tiring.',{following:'wave2',when:{not:{groupDeparted:'dark'}},
           effects:[{type:'spawn',group:'drones3',systemId:'centauri_prime',position:fallOrbit.points.wings,ships:droneWing('Crewless wing'),hostile:true,attackGroup:'fleet',awake:true,formation:'loose'}]}),
@@ -152,14 +156,26 @@ export const fall={
         fallHail('bleeding',0,'Sheridan, fleet channel','Captain, we’re losing too many ships. Something behind that moon is running those raiders. Find it and hit it, now!',{when:{battleBelow:{side:'allies',fraction:.5}}}),
         fallHail('close',0,'White Star bridge, fleet channel','Captain, they are inside our guns. The President says to hold this course. Please get them off us.',{when:{wardStrained:{group:'flagship',fraction:.5}},effects:[flag('ch5.presidentCovered','close')]}),
         // Drive off the controller and the whole line dies at once (engine item C5), then the bombardment captains' cheers.
-        {id:'fled',after:0,trigger:{kind:'departed',group:'dark'},effects:[...crippleAll(crewlessGroups),
+        {id:'fled',after:0,trigger:{kind:'departed',group:'dark'},effects:[flag('ch5.sender','gone'),...crippleAll(crewlessGroups),
           {type:'hailBurst',systemId:'centauri_prime',spacing:1.5,lines:[{speaker:'Narn heavy cruiser',text:'They’ve stopped!'},{speaker:'Drazi Sun-Hawk',text:'Dead! All dead! Nobody shot them!'},
             {speaker:'White Star Three',text:'Confirm, no power on any hull.'},{speaker:'Narn heavy cruiser',text:'What did that?'}]}],
-          hail:{speaker:'Sheridan, fleet channel',text:'Hold your fire. Hold your fire. Let ’em drift.',systemId:'centauri_prime'},
-          beat:{focus:'crewless',seconds:6,cue:'triumph',line:null}}],
+          hail:holdFire,
+          beat:{camera:'frame',focus:'crewless',seconds:6,cue:'triumph',line:null}}],
       objective:{type:'all',objectives:[{type:'down',group:'crewless'},{type:'down',group:'raiders'},{type:'down',group:'drones'},{type:'down',group:'drone-lead'}]},
       failWhen:{any:[{battleBelow:{side:'allies',fraction:.3}},{wardStrained:'flagship'}]},
-      timeout:720,onSuccess:'standoff',onFailure:'broken'
+      timeout:720,branches:[{when:is('ch5.sender','gone'),next:'standoff'}],onSuccess:'sender',onFailure:'broken'
+    },
+    // The line can fall before anybody has driven off the ship that runs it, or even seen it. Then it shows itself here, so everybody learns who sent them.
+    sender:{
+      title:'Nobody aboard',music:'battle',instruction:'Look toward the moon. The ship that sent the raiders is running.',
+      text:'The raiders are finished. The ship that sent them has come out of the moon’s shadow, and it is running.',
+      enter:[cityBurns,darkArrives,{type:'unmask',group:'dark'},{type:'retarget',group:'fleet',attackGroup:'dark'}],
+      events:[{id:'shown',after:1,trigger:{kind:'elapsed'},when:{not:is('ch5.sender','seen')},effects:[],...theSender},
+        {id:'runs',after:9,trigger:{kind:'elapsed'},effects:[{type:'jumpOut',group:'dark'}]},
+        {id:'gone',after:0,trigger:{kind:'departed',group:'dark'},effects:crippleAll(['drones2','drones3']),hail:holdFire},
+        {id:'quiet',after:4,following:'gone',trigger:{kind:'elapsed'},effects:[]},{id:'late',after:40,trigger:{kind:'elapsed'},effects:[]}],
+      objective:{type:'wait',seconds:0,until:{any:[{eventFired:'quiet'},{eventFired:'late'}]}},
+      onSuccess:'standoff'
     },
     // The enemy hulls are dead or gone before the fleets face each other.
     ...standoffNodes(allies,'descent',[cityBurns,{type:'ceaseFire',groups:crewlessGroups},{type:'jumpOut',group:'dark'}]),
@@ -172,12 +188,20 @@ export const fall={
         fallHail('nothing',12,'Warleader Na’Kesh, Narn heavy cruiser G’Sorra','Go down, President. We will still be here. We will be here doing nothing. It is harder than it looks.'),
         fallHail('corridor',20,'White Star bridge, fleet channel','Corridor in sight. Marked. The fleet will attend to the rest.')],
       objective:{type:'escort',group:'flagship',systemId:'centauri_prime',destination:fallOrbit.points.descent,radius:1200,minSurvivors:1},
+      onSuccess:'landing'
+    },
+    // The pilot follows her down, so the crowning is a docked scene with room for its picture and its text, and a night can pass before it.
+    landing:{
+      title:'Down through the smoke',instruction:'Follow the President’s White Star down and land at the palace court.',
+      text:'The President’s White Star is going down to the palace. Follow it through the smoke and land at the palace landing court.',
+      enter:[cityBurns,{type:'release',groups:['flagship'],depart:true}],
+      objective:{type:'dock',systemId:'centauri_prime',portId:palacePort},
       onSuccess:'crowning'
     },
     crowning:{
-      title:'In white',
-      text:'The next day, Sheridan’s shuttle climbs out of the smoke with Delenn and Lennier aboard. The Regent is dead. The Alliance has already told Centauri Prime what it will have to pay for the war.\n\nEvery screen in the city shows the same thing: Londo Mollari, in the white that only an emperor wears. Babylon 5 let Vir Cotto go last night. He landed this morning, and Londo has made him ambassador. Over your comm he says that he, um, he hasn’t seen this speech. Nobody has.\n\nLondo: “People of the Republic! They came while you were sleeping, and they burned what your grandfathers built. They have since explained to me that it was a misunderstanding. They have also sent us the bill. Good! We will pay it, to the last coin, and then we will owe them nothing: not a word, not a favour, not an open door. We left their Alliance once. We will not trouble them again.” The pause is too long. He seems to be listening to something. “I had written something hopeful to say here,” he says. “That is all.”\n\nSheridan turns the sound off. “That’s not him,” he says. Delenn keeps looking at the screen. “It is him, John. That is what frightens me.”',
-      enter:[...canonFall,{type:'jumpOut',group:'flagship'},{type:'jumpOut',group:'fleet',withGroups:['bombardment','drazi']}],
+      title:'In white',at:at('centauri_prime',palacePort),speaker:{name:'Londo Mollari',role:'Emperor of the Centauri Republic',channel:'message'},
+      text:'The next day, Sheridan comes back across the landing court with Delenn and Lennier beside him. The Regent is dead. The Alliance has already told Centauri Prime what it will have to pay for the war.\n\nEvery screen in the city shows the same thing: Londo Mollari, in the white that only an emperor wears. Babylon 5 let Vir Cotto go last night. He landed this morning, and Londo has made him ambassador. Over your comm he says that he, um, he hasn’t seen this speech. Nobody has.\n\nLondo: “People of the Republic! They came while you were sleeping, and they burned what your grandfathers built. They have since explained to me that it was a misunderstanding. They have also sent us the bill. Good! We will pay it, to the last coin, and then we will owe them nothing: not a word, not a favour, not an open door. We left their Alliance once. We will not trouble them again.” The pause is too long. He seems to be listening to something. “I had written something hopeful to say here,” he says. “That is all.”\n\nSheridan turns the sound off. “That’s not him,” he says. Delenn keeps looking at the screen. “It is him, John. That is what frightens me.”',
+      enter:[...canonFall,{type:'jumpOut',group:'fleet',withGroups:['bombardment','drazi']}],
       voices:[{speaker:'Teodor Mavelli, court attaché',text:'Your fee, Captain, as agreed. The palace remembers its friends. It has asked me to say so twice.',when:is('ch5.conduct','court')}],
       objective:{type:'choice'},
       choices:[continueTo('home','months','Fly home','Back to Babylon 5.',{effects:[reputation('minbari',1)]})],
@@ -185,8 +209,8 @@ export const fall={
       branches:[{when:is('ch5.standoff','held'),next:'months',effects:[...calm,reputation('centauri',4)]},{when:{not:is('ch5.standoff','fired')},next:'months',effects:calm}]
     },
     months:{
-      title:'Months',instruction:'Fly home and dock at Babylon 5.',
-      text:'Months later, Babylon 5 calls you home. Dock at the station.',
+      title:'The way home',instruction:'Fly home and dock at Babylon 5.',
+      text:'Centauri Prime is behind you. Fly home to Babylon 5 and dock.',
       voices:[{speaker:'Your log',text:'The line broke over Centauri Prime, and history went on without it. Nobody on the station says so to your face.',when:is('ch5.lineBroken',true)}],
       objective:{type:'dock',systemId:'epsilon',portId:'station'},
       // A save that finished the campaign before this mission existed has already flown the coda (as 'Objects at Rest'): it ends here.

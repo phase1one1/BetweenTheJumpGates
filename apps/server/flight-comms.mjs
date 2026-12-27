@@ -10,6 +10,10 @@ import {negotiateWithdrawal} from '../../packages/sim/npc-parley.mjs';
 import {distressHail,distressHit} from '../../packages/sim/distress-rescue.mjs';
 import {hailVariantFor,vorlonEscalationHail} from '../../packages/sim/consequence-lean.mjs';
 import {psiDealOrder,psiLiaisonHail} from '../../packages/sim/psi-pursuit.mjs';
+import {contactById} from '../../packages/sim/consequences.mjs';
+import {psiLiaisonContactId} from '../../packages/sim/psi-heat.mjs';
+import {openOfferBy} from '../../packages/sim/mission-system.mjs';
+import {missionDefinitions} from '../../content/missions/index.mjs';
 import {createCommsLog} from '../../packages/sim/comms-log.mjs';
 import {releaseHire} from '../../packages/sim/hired-crew.mjs';
 import {missionPilotKey} from '../../packages/sim/mission-scenarios.mjs';
@@ -114,7 +118,8 @@ export function attachFlightComms(room,commit){
     const terms=negotiateWithdrawal(world,pilot,order,now);
     if(terms)return send(client,terms);
     if(order.kind==='port'&&id.startsWith('psi:')){
-      const liaison=psiLiaisonHail(world,pilot,id.slice(4));
+      const offer=openOfferBy(room.region,pilot,missionDefinitions,contactById(psiLiaisonContactId)?.name);
+      const liaison=psiLiaisonHail(world,pilot,id.slice(4),portById.get(offer?.portId)?.name);
       return liaison?send(client,liaison):gone();
     }
     if(order.kind==='port'){

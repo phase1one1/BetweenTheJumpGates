@@ -12,7 +12,7 @@ import {driveLevel,driveSockets,driveSurge,PLUME_SOCKET_OFFSET,PLUME_THRESHOLD} 
 import {barrelHeat} from './weapon-feel.mjs';
 import {distantPixel,sizeBeam} from './beam-range.mjs';
 import {OFF,FULL} from './propulsion-detail.mjs';
-import {driveHeft,flameLength,flameLevel,flameWidth,plumeShare,PLUME_GAS,pointShare} from './drive-look.mjs';
+import {DARK_DRIVE,driveHeft,flameLength,flameLevel,flameWidth,plumeShare,PLUME_GAS,pointShare} from './drive-look.mjs';
 import {createDrivePlume,drivePalette,DriveCowling} from './propulsion-material.js';
 
 const pair=(x,y,z,diameter)=>[[-x,y,z,diameter],[x,y,z,diameter]];
@@ -304,6 +304,7 @@ export function createShipEffects(scene,{wash,refraction,quality=()=>'high'}={})
           ring.setEnabled(level>.015);ring.visibility=.15+level*.85;
         });
       }
+      const banked=update.dark?DARK_DRIVE:1;// a ship that sails dark
       const effects=quality();
       const shaderDetail=effects==='low'?0:effects==='medium'?1:2;
       for(const channel of channels) {
@@ -319,8 +320,8 @@ export function createShipEffects(scene,{wash,refraction,quality=()=>'high'}={})
         channel.glow=powered?driveSurge(channel.glow,warmth,dt):0;
         // Finish the short falloff before dropping updates on distant ships.
         if(detail===OFF && (active||channel.glow>.012))update.detail=previous;
-        const glow=channel.glow>.012?channel.glow:0;
-        const flame=flameLevel(channel.level,heft);
+        const glow=channel.glow>.012?channel.glow*banked:0;
+        const flame=flameLevel(channel.level,heft)*banked;
         for(const {plume,diameter,light,spot} of channel.nozzles) {
           plume.setEnabled(active);
           for(let i=0;i<3;i++)light[i]=palette.plasma[i]*glow;
@@ -332,8 +333,8 @@ export function createShipEffects(scene,{wash,refraction,quality=()=>'high'}={})
           flow.intensity=Math.min(1,flame*2.8)*(.82+.25*flame)*(1+.23*surge);
           flow.ignition=channel.ignition;
           flow.detail=update.detail===FULL?shaderDetail:0;
-          if(update.detail===FULL)wash?.submit(root,spot,channel.level,surge>.2,palette.plasma);
-          if(flow.detail===2)refraction?.submit(plume);
+          if(update.detail===FULL)wash?.submit(root,spot,channel.level*banked,surge>.2,palette.plasma);
+          if(flow.detail===2&&!update.dark)refraction?.submit(plume);
         }
       }
       if(!ports || (detail!==FULL && previous!==FULL))return;
@@ -355,6 +356,7 @@ export function createShipEffects(scene,{wash,refraction,quality=()=>'high'}={})
       }
     };
     update.detail=onAttach?OFF:FULL;
+    update.dark=false;// set by the owner of the ship: it sails with its lights out
     update.bankSize=layout?.reduce((max,bank)=>Math.max(max,bank[3]),0) || 1;
     update.fireHeat=()=>{if(coils.length)heatAge=0;};
     update.distant=(thrust,motion,pixel,weight)=>{
@@ -362,7 +364,7 @@ export function createShipEffects(scene,{wash,refraction,quality=()=>'high'}={})
       if(update.detail!==OFF && channels)for(const {nozzles} of channels)for(const {plume,diameter} of nozzles){
         if(plume.isEnabled())plume.metadata.intensity*=plumeShare(diameter,pixel);
       }
-      if(!wash?.distantRoom)return;
+      if(update.dark||!wash?.distantRoom)return;
       // Every nozzle while they can be told apart, then one point in their middle. A steering-only move uses the
       // strongest active port from the same controls as the full-detail jets.
       distantDrives??=sockets.map(anchors=>{

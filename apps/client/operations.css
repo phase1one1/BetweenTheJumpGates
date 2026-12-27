@@ -11,6 +11,7 @@
 #assignment #missionChecklist li[data-done="true"]{color:#85f3bd}#assignment #missionChecklist li[data-done="true"]::before{content:"\2611";color:#85f3bd}
 #assignment #missionClock{font-size:.9rem;font-weight:600;font-variant-numeric:tabular-nums;margin:.2rem 0 .4rem;color:#e6b16c}
 #assignment #chargingPlatforms{font-size:.82rem;line-height:1.35;margin:-.2rem 0 .4rem;text-wrap:balance;color:#ffe0ab}
+#assignment #missionArea{font-size:.85rem;font-variant-numeric:tabular-nums;margin:.1rem 0 .4rem;color:#9fc7d8}#assignment #missionArea[data-warning="true"]{color:#ffad98;font-weight:600}
 #assignment #missionClock[data-warning="true"]{color:#ff6b5f;animation:clockPulse 1s ease-in-out infinite}
 #defenseGrid:not([hidden]){--grid-color:#80e2e6;display:flex;align-items:baseline;flex-wrap:wrap;gap:.18rem .5rem;margin:.25rem 0 .45rem;font-size:.86rem;font-weight:600;font-variant-numeric:tabular-nums}
 #defenseGrid[data-state="warning"]{--grid-color:#ffc36b}
@@ -32,6 +33,7 @@
 #assignment #battleBar span{color:#ccdbe0}#assignment #battleBar[data-warning="true"] span{color:#ff6b5f}
 #assignment #missionChecklist li[data-failed="true"]{color:#ffad98}
 #assignment #missionChecklist li[data-failed="true"]::before{content:"×";color:#ffad98}
+#assignment #missionChecklist li[data-note="true"]{color:#e6eef2}#assignment #missionChecklist li[data-note="true"]::before{content:"\21BB";color:#e6b16c}
 #assignment #missionChecklist li[data-lost="true"]{color:#8fa3ab;text-decoration:line-through}
 #assignment #missionChecklist li[data-lost="true"]::before{content:"×";color:#8fa3ab}
 #assignment #wardBar[data-hull="true"][data-warning="false"] i{background:#5fd6a3}
@@ -110,8 +112,10 @@ body>header:has(#openHireRadio:not([hidden])) button{margin-left:0;white-space:n
 #flightRadio{
   anchor-name:--flight-radio;
   --radio-top:calc(clamp(4.7rem,12vh,7.25rem) + var(--flight-warning-shift,0rem));--radio-accent:#9de8dd;
+  /* A short line stays above the crosshair by itself. A long one, and a choice with its answers, take the height they need. */
+  --radio-height:calc(100dvh - var(--radio-top) - .6rem);
   position:fixed;top:var(--radio-top);left:50%;z-index:13;
-  width:min(37rem,calc(100vw - 2rem),max(29rem,100vw - 51rem));max-height:max(8rem,calc(50dvh - var(--radio-top) - 2.5rem + var(--radio-room,0rem)));box-sizing:border-box;
+  width:min(37rem,calc(100vw - 2rem),max(29rem,100vw - 51rem));max-height:var(--radio-height);box-sizing:border-box;
   display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:start;gap:.75rem;
   padding:.72rem .78rem;background:linear-gradient(145deg,#15273be8,#08131ee8 60%);
   border:1px solid color-mix(in srgb,var(--radio-accent) 50%,#18283b);border-inline-start:3px solid var(--radio-accent);
@@ -122,8 +126,8 @@ body>header:has(#openHireRadio:not([hidden])) button{margin-left:0;white-space:n
 @starting-style{#flightRadio[data-state=open]{opacity:0;transform:translate(-50%,-.35rem)}}
 #hud:is([hidden],[inert]) + #flightRadio{display:none}
 .radio-announcement{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
-#flightRadio .radio-body{min-height:0;max-height:calc(max(8rem,50dvh - var(--radio-top) - 2.5rem + var(--radio-room,0rem)) - 1.5rem);overflow:auto;overscroll-behavior:contain;padding-right:.15rem}
-#flightRadio .radio-body.mission-scene-card{border:0;margin:0;padding:0 .15rem 0 0;background:none;pointer-events:auto}
+#flightRadio .radio-body{min-height:0;max-height:calc(var(--radio-height) - 1.5rem);overflow:auto;overscroll-behavior:contain;padding:0 .15rem .2rem 0}
+#flightRadio .radio-body.mission-scene-card{border:0;margin:0;padding:0 .15rem .2rem 0;background:none;pointer-events:auto}
 #flightRadio .radio-portrait-frame{position:relative;overflow:hidden;width:3.85rem;height:3.85rem;background:#0a1520;border:1px solid color-mix(in srgb,var(--radio-accent) 56%,#1b293c);border-radius:.24rem}
 #flightRadio .radio-portrait{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center top}
 #flightRadio .radio-portrait-frame[data-kind=controller] .radio-portrait{inset:auto;top:calc(var(--radio-row) * -100%);left:calc(var(--radio-column) * -100%);width:300%;height:300%;max-width:none;object-fit:fill}
@@ -138,7 +142,10 @@ body>header:has(#openHireRadio:not([hidden])) button{margin-left:0;white-space:n
 #flightRadio :is(.radio-title,.radio-text){grid-column:1/-1;margin:.3rem 0 0;line-height:1.38;overflow-wrap:anywhere}
 #flightRadio .radio-title{font-size:.84rem;font-weight:650;color:#c3d7e6}
 #flightRadio .radio-text,#flightRadio .mission-hail-copy>.mission-scene{font-size:1.05rem;white-space:pre-line}
-#flightRadio .radio-earlier{margin-top:.45rem;padding-top:.4rem;border-top:1px solid #ffffff1f;opacity:.78}
+#flightRadio .radio-earlier{margin-top:.45rem;padding-top:.4rem;border-top:1px solid #ffffff1f;opacity:.78;max-height:5.6rem;overflow:hidden}
+/* A choice speaks for the mission, not for a person: its text gets the picture's place, so the answers stay on the screen. */
+#flightRadio[data-source=choice]{grid-template-columns:minmax(0,1fr) auto}
+#flightRadio[data-source=choice] .radio-portrait-frame{display:none}
 #flightRadio .radio-earlier p{margin:0 0 .25rem;font-size:.92rem;line-height:1.34;overflow-wrap:anywhere}
 #flightRadio .radio-wave{height:.9rem;display:flex;align-items:center;gap:.15rem;color:var(--radio-accent)}
 #flightRadio .radio-wave i{width:2px;height:28%;border-radius:2px;background:currentColor;animation:radio-wave .6s ease-in-out alternate 5 both}
@@ -155,8 +162,7 @@ body>header:has(#openHireRadio:not([hidden])) button{margin-left:0;white-space:n
 #flightRadio .radio-dismiss{width:1.58rem;min-height:1.55rem;padding:0;font-size:1.05rem;color:var(--radio-accent)}
 #flightRadio .radio-dismiss::after{display:none}
 body.flying-pointer #flightRadio :is(.radio-body,button){pointer-events:none}
-/* While a warning shows (flight.css) a choice card gives up its title and some spacing, so the answers still fit above the crosshair. */
-body:has(#hud:not([hidden]) #flightWarnings>:not([hidden])) #flightRadio[data-source=choice]{--radio-room:1.25rem}
+/* While a warning shows (flight.css) a choice card gives up its title and some spacing, so the answers still fit. */
 body:has(#hud:not([hidden]) #flightWarnings>:not([hidden])) #flightRadio[data-source=choice] .radio-title{display:none}
 body:has(#hud:not([hidden]) #flightWarnings>:not([hidden])) #flightRadio[data-source=choice] .mission-choice-facts{margin:0}
 body:has(#hud:not([hidden]) #flightWarnings>:not([hidden])) #flightRadio[data-source=choice] .radio-actions{margin-top:.2rem}

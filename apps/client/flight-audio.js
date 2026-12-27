@@ -329,6 +329,7 @@ export function createFlightAudio() {
       else if(name==='collisionImminent')engine.play('alarm.collisionRed');
       else if(name==='nuclearLaunch')engine.play('alarm.nuclearLaunch');
       else if(name==='stationAlert')engine.play('alarm.hostile');
+      else if(name==='rumble')engine.play('explosion.distant',{gainDb:4});// a quake (scene-shake.mjs)
       else{
         engine.play(name==='hail'?'hail':'ui.'+name);
         if(name==='hail'){radioStatic(2600);music.duck(2.6);}

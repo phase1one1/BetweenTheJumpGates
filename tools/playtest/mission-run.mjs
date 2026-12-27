@@ -4,10 +4,12 @@
 // goes on in `saveTo`. Without a mission it takes what the game offers it next.
 // With `scene` ({step, count, from, lead}) the flight begins at that step of the mission and ends when so many steps are over (scene.mjs). All times
 // count from there; a recording also holds the last seconds before it.
+// With `skims` the pilot does not stay to read the scenes.
 import {readFileSync,writeFileSync} from 'node:fs';
 import {gunzipSync,gzipSync} from 'node:zlib';
 import {createHash} from 'node:crypto';
 import {openSeat} from './seat.mjs';
+import {inTransit} from './screen.mjs';
 import {createMissionPlayer} from './mission-player.mjs';
 import {board,missionById,readyFor,shipFor,loadoutName} from './mission-start.mjs';
 import {playSession,playTape,randomFrom} from './session.mjs';
@@ -15,16 +17,19 @@ import {allChecks} from './checks.mjs';
 import {battleCount} from './battle-count.mjs';
 import {sameHarness} from './version.mjs';
 import {activityLog,doing,fatesOf} from './activity.mjs';
-import {berth,nextMission,offersFor,preferOf} from './past.mjs';
+import {berth,casesOf,nextMission,offersFor,opened,preferOf,sayCase} from './past.mjs';
 import {worthOf} from './worth.mjs';
 import {boardAs} from './parity/ship.mjs';
 import {createWorldWatch} from './world-watch.mjs';
 import {createSceneWatch} from './scene-watch.mjs';
 import {mistakeLog} from './mistakes.mjs';
+import {createVitals} from './vitals.mjs';
+import {skillOf} from './skill.mjs';
+import {verdictOf} from './verdict.mjs';
 import {createRecorder} from './recorder.mjs';
 import {panelText,contraryIn} from './instruction.mjs';
 import {exitOf,paceOf} from './mechanics.mjs';
-import {berthBefore,cutToScene,reachScene,sayGiven,sceneOver,TAIL,wayTo} from './scene.mjs';
+import {berthBefore,cutToScene,reachScene,sayGiven,sceneOver,TAIL,walkUpTo,wayTo} from './scene.mjs';
 
 let job=JSON.parse(process.argv[2]);const old=job.replay&&JSON.parse(readFileSync(job.replay,'utf8')),at=job.at;if(old)job={...old.job,replay:job.replay};else sameHarness(job);
 let subject=job.mission&&missionById(job.mission);const seed=job.seed??1,seconds=(job.minutes??45)*60,wall=()=>Number(process.hrtime.bigint())/1e9,began=wall();
@@ -40,16 +45,20 @@ if(job.past){
   const {region,pilotId}=seat.truth,open=()=>offersFor(region,pilotId);
   subject??=nextMission(region,pilotId,job.past,new Set(job.skip??[]));
   const offer=subject&&open().find(row=>row.id===subject.id);
-  if(!offer?.eligible){console.log(subject?`${job.past} is not offered ${subject.id}: ${offer?.why??'not listed'}`:`${job.past} has nothing more to do.`);if(job.out)writeFileSync(job.out,JSON.stringify({job,label:job.label,past:job.past,mission:subject?.id??null,status:subject?'not offered':'story over',why:offer?.why??null,left:open()}));process.exit(0);}
+  if(!subject||!opened(region,pilotId,subject.id)){console.log(subject?`${job.past} is not offered ${subject.id}: ${offer?.why??'not listed'}`:`${job.past} has nothing more to do.`);if(job.out)writeFileSync(job.out,JSON.stringify({job,label:job.label,past:job.past,mission:subject?.id??null,status:subject?'not offered':'story over',why:offer?.why??null,left:open()}));process.exit(0);}
   // A campaign that flies only some of its missions: this one is walked by campaign.mjs.
   if(job.only&&!(job.only==='story'?subject.kind==='campaign':job.only.split(',').includes(subject.id))){writeFileSync(job.out,JSON.stringify({mission:subject.id,status:'skipped'}));process.exit(0);}
   definition=subject;job.route??=preferOf(job.past,definition);start={...berth(region,pilotId,definition),flags:{...region.missionGraph.flags}};job.mission=subject.id;
 }else({definition,set:start}=readyFor(subject,seat.truth,job.given));
+if(casesOf(definition).length)start.solved=casesOf(definition).map(sayCase);
 if(old){
-  const {history}=await playTape({seat,tape:old.tape,seconds:at?at+3:old.seconds,onLook({time,screen}){
-    if(at&&[at-10,at-.2,at+2].some(when=>time>=when&&time<when+.2))console.log(`\n${time.toFixed(1)} s (${screen.view})\n`+[...screen.text].map(([area,text])=>`    ${area}: ${text.slice(0,300)}`).join('\n')+'\n    marks: '+JSON.stringify(screen.marks));
+  // A scene's tape begins at the berth its pilot was walked to. The times of its result count from the scene, `later` seconds after that.
+  const later=old.scene?old.scene.opened+old.scene.seconds:0,when=at&&at+later;
+  if(old.scene)walkUpTo({...seat.truth,definition,way:wayTo(definition,old.scene.step),to:old.scene.from});
+  const {history}=await playTape({seat,tape:old.tape,seconds:at?when+3:old.seconds+later+3,onLook({time,screen}){
+    if(at&&[when-10,when-.2,when+2].some(one=>time>=one&&time<one+.2))console.log(`\n${(time-later).toFixed(1)} s (${screen.view})\n`+[...screen.text].map(([area,text])=>`    ${area}: ${text.slice(0,300)}`).join('\n')+'\n    marks: '+JSON.stringify(screen.marks));
   }});
-  if(at)for(const row of history.filter(row=>row.at>at-30&&row.at<=at))console.log(`  ${row.at.toFixed(1)} ${row.area}: “${row.was.slice(0,90)}” → “${row.now.slice(0,140)}”`);
+  if(at)for(const row of history.filter(row=>row.at>when-30&&row.at<=when))console.log(`  ${(row.at-later).toFixed(1)} ${row.area}: “${row.was.slice(0,90)}” → “${row.now.slice(0,140)}”`);
   const same=old.tape.filter(row=>row[0]<=seat.room.steps-6);
   const off=same.findIndex((row,i)=>JSON.stringify(row)!==JSON.stringify(tape[i]));if(off>=0)console.log('First difference at act',off,'of',same.length,JSON.stringify(same.slice(off-1,off+3)),JSON.stringify(tape.slice(off-1,off+3)));
   console.log(`Replay ${digest(tape.slice(0,same.length))===digest(same)?'matches':'DIFFERS FROM'} the tape.`);process.exit(0);
@@ -58,14 +67,14 @@ if(old){
 // A single scene: walked to the last berth before it, flown on from there.
 let scene=null,lead=0;
 if(job.scene){
-  const {step,count=1}=job.scene,way=wayTo(definition,step),opened=seat.time;
+  const {step,count=1}=job.scene,way=wayTo(definition,step),began=seat.time;
   const by=(definition.offer??definition.contact)?.by,came=way?await reachScene({seat,definition,way,step,from:job.scene.from??berthBefore(definition,way),by,random:randomFrom(seed*17+3),walked:()=>recorder?.cut(seat.room.steps/30)}):{error:definition.nodes[step]?'no way leads to that step':'there is no such step'};
   if(came.error){console.log(`${definition.id} “${step}” was not reached: ${came.error}`);if(job.out)writeFileSync(job.out,JSON.stringify({job,label:job.label,past:job.past,mission:definition.id,version:definition.version,status:'not reached',why:came.error}));process.exit(0);}
-  scene={step,count,set:way.given.map(sayGiven),chance:way.chance,...came,opened:round(opened)};
+  scene={step,count,set:way.given.map(sayGiven),chance:way.chance,...came,opened:round(began)};
   job.route=[...way.labels,...(job.route??[])];lead=recorder?.begin(seat.room.steps/30,Date.now())??0;seat.startClock();
 }
-const player=createMissionPlayer(job.player,randomFrom(seed*31+7),{title:definition.title,by:(definition.offer??definition.contact)?.by,prefer:job.route??[],...(job.able&&{able:job.able})});
-const watch=createWorldWatch(),scenes=createSceneWatch(definition),mistakes=mistakeLog();
+const player=createMissionPlayer(job.player,randomFrom(seed*31+7),{title:definition.title,by:(definition.offer??definition.contact)?.by,apart:!!definition.apart,prefer:job.route??[],...(job.able&&{able:job.able}),skill:skillOf(job.skill),skims:!!job.skims});
+const watch=createWorldWatch(),scenes=createSceneWatch(definition),mistakes=mistakeLog(),vitals=createVitals(definition);
 if(scene)Object.assign(player,{accepted:true,launched:!scene.docked});
 let contrarySince=null;
 const steps=[],quiet=[],wards=new Map(),radio=[],visited=new Set(),hands=activityLog(),ships=new Map(),said=new Map(),sent=new Map(),diedIn=[];let here,ahead=null,deaths=0,run=null,node='',news=0,standing=null,stopped,threat=0,contact=null;
@@ -77,6 +86,8 @@ function look({time,screen,changes,truth}){
   if(live&&live.node!==here){ahead=ahead?.node===live.node?ahead:{node:live.node,time};if(!row||definition.nodes[live.node]?.title===row.nodeTitle&&row.nodeTitle!==definition.nodes[here]?.title||time-ahead.time>=.4)here=live.node;}
   if(row&&(row.definitionId===definition.id||!run&&row.status==='active')){run=row;const key=(here??row.nodeTitle)+'/'+row.status;
     if(key!==node){node=key;steps.push({at:round(time),node:row.status==='active'?here:undefined,title:row.nodeTitle??row.title,status:row.status,objective:row.objectiveType,system:truth.state.systemId,panel:screen.line('dispatch').slice(0,300),clock:screen.line('missionClock').slice(0,120),scene:(row.text??'').slice(0,1200)});}}
+  // The room of a flight apart from the campaign closes as soon as it is over.
+  if(truth.flown?.missionId===definition.id&&!['success','failure','abandoned'].includes(steps.at(-1)?.status))steps.push({at:round(time),title:definition.title,status:truth.flown.status??'abandoned',system:truth.state.systemId,panel:'',clock:'',scene:''});
   // What a player could notice of this step: the words of the scene at their fullest, the voices on the radio, the ships the job marks.
   const step=steps.at(-1);
   if(step&&row){
@@ -89,7 +100,7 @@ function look({time,screen,changes,truth}){
     if(heard&&(spoke?.text!==heard.slice(0,700)||spoke.until!==undefined)&&radio.length<200)radio.push({at:round(time),text:heard.slice(0,700)});
   }
   // What the panel says once the step has stood for a few seconds in flight, without the two titles.
-  if(step&&row?.status==='active'&&screen.view==='flight'&&!screen.line('transitNotice')&&step.told===undefined&&time-step.at>=5)
+  if(step&&row?.status==='active'&&screen.view==='flight'&&!inTransit(screen)&&step.told===undefined&&time-step.at>=5)
     step.told=panelText(screen,[row.title,definition.title,row.nodeTitle]);
   // Keeping still beside what is scanned, or at the place to be held, for three seconds and more, while the screen says to fly on.
   if(step?.node&&screen.view==='flight'&&step.contrary===undefined&&paceOf(definition.nodes[step.node])==='hold'&&/\bscanning\b|Observing|recording/i.test(screen.line('scanReadout')+screen.line('flightObserve'))){
@@ -97,8 +108,9 @@ function look({time,screen,changes,truth}){
   }
   watch.look({time,screen,truth,step:row?.status==='active'&&row.definitionId===definition.id?here:undefined,run:live,node:definition.nodes[here]});
   const active=row?.status==='active'&&row.definitionId===definition.id,pilotRow=own(truth);
+  vitals.look({time,truth});
   scenes.look({time,screen,truth,step:active?here:undefined,run:live});
-  mistakes.look({time,screen,here:active&&live?.node===here?here:undefined,systemId:truth.state.systemId,goalSystem:row?.systemId,speed:pilotRow?.speed??0,fighting:!!player.engaged,idle:job.player==='idle'||!!player.idleFrom||(player.pauses??[]).some(pause=>time>=pause.at&&time<(pause.to??Infinity))||!!player.slow});
+  mistakes.look({time,screen,here:active&&live?.node===here?here:undefined,systemId:truth.state.systemId,goalSystem:row?.systemId,speed:pilotRow?.speed??0,fighting:!!player.engaged,idle:job.player==='idle'||!!player.handsOff||!!player.slow,hands:seat.hands,following:!!player.following,holdsFire:!!player.holdsFire});
   // A pilot who takes a person's time over each step.
   if(job.pace&&player.at!==here)player.slow=job.pace[here]?{...job.pace[here]}:null;
   player.at=here;player.letFail=job.letFail;player.noPause=job.noPause;
@@ -110,12 +122,14 @@ function look({time,screen,changes,truth}){
   // Shot down: the step that ends while the pilot is being recovered was not done by flying.
   if((player.deaths??0)>deaths){deaths=player.deaths;diedIn.push({at:round(time),step:step?.title,objective:step?.objective,since:step?.at,told:player.diedOf});}
   // Quiet: in flight, outside a jump, with no new words, no mark and no enemy.
-  const busy=screen.view!=='flight'||screen.line('transitNotice')||screen.line('combatWarning')||changes.some(change=>/^(flightRadio|objective|dispatch|view|combatWarning|scanReadout|missionPhase)|mark$/.test(change.area));
+  const busy=screen.view!=='flight'||inTransit(screen)||screen.line('combatWarning')||changes.some(change=>/^(flightRadio|objective|dispatch|view|combatWarning|scanReadout|missionPhase)|mark$/.test(change.area));
   if(busy){if(time-news>=30)quiet.push([round(news),round(time-news)]);news=time;}
   if(screen.line('combatWarning')){threat+=.2;contact??=round(time);}
   for(const ship of truth.state.traffic??[])if(ship.missionRole==='protect')wards.set(ship.name??ship.id,Math.round(100*(ship.hull??0)/(ship.maxHull||ship.hull||1)));
   // A recording goes on for a moment, so that the last thing that happened can be seen.
   if(scene&&sceneOver(steps,scene.count)){scene.end??=time;if(time-scene.end>=(recorder?TAIL:0))player.done??='the scene is over';}
+  // A flight apart from the campaign has no result screen: it ends with the way home, and the campaign record after a success.
+  if(definition.apart&&['success','failure','abandoned'].includes(steps.at(-1)?.status)&&time-steps.at(-1).at>=12){player.result??={at:round(time),text:screen.all,title:definition.title};player.done??='back at the berth';}
   if(player.done)throw look;
 }
 try{await playSession({seat,player,checks:[...checks,battles],seconds,onLook:look});}catch(error){if(error!==look)stopped=String(error.stack??error).split('\n').slice(0,5).join(' ');}
@@ -132,13 +146,14 @@ const taken=player.choices.map(choice=>{const found=Object.entries(definition.no
 const whole={job,label:job.label,mission:subject.id,version:definition.version,title:definition.title,player:job.player,name:job.name,seed,
   ship:job.ship??start.ship??loadoutName(shipFor(subject).loadout),rank:shipFor(subject).rank,start,standing,standingAfter:own(seat.truth)?.account?.missionStanding,
   seconds:Math.round(seat.time),wall:Math.round(wall()-began),status:declined&&status==='unfinished'?'declined':status,done:player.done??(stopped?'crashed':'time limit'),stopped,digest:digest(tape),
-  past:job.past,idleFrom:player.idleFrom,pauses:player.pauses,hands:hands.rows,watch:watch.data,scenes:scenes.data,mistakes:mistakes.rows,ships:[...ships.values()],said:[...said.values()],sent:[...sent.values()],diedIn,worth:worthOf(definition),
-  steps,offer:player.offer,choices:taken,log:player.log,orders:player.orders,strays:player.strays,deaths:player.deaths??0,fights:player.fights,threatSeconds:Math.round(threat),firstContact:contact,
+  past:job.past,idleFrom:player.idleFrom,pauses:player.pauses,hands:hands.rows,watch:watch.data,scenes:scenes.data,mistakes:mistakes.rows,untold:mistakes.untold,vitals:vitals.rows,skill:job.skill,ships:[...ships.values()],said:[...said.values()],sent:[...sent.values()],diedIn,worth:worthOf(definition),
+  steps,offer:player.offer,choices:taken,log:player.log,strays:player.strays,deaths:player.deaths??0,fights:player.fights,threatSeconds:Math.round(threat),firstContact:contact,
   quiet,quietLongest:Math.max(0,...quiet.map(row=>row[1])),wards:Object.fromEntries(wards),resultText:player.result?.text??null,result:result?.runId===run?.runId?result:null,radio,nodes:[...visited].filter(Boolean),ending:player.ending??player.aftermath??null,
   lastScreen:[...seat.screen().text].filter(([area])=>!/gameTitle|atlas/.test(area)).map(([area,text])=>area+': '+text.slice(0,240)).slice(0,40),
   errors:[...new Set(seat.errors.map(({error})=>String(error?.stack??error).split('\n').slice(0,2).join(' ')))].slice(0,5),
   battles:[...battles.rows.values()],checks:checks.map(({id,title,chances,findings,numbers})=>({id,title,chances,findings,numbers})),tape};
 const output=scene?cutToScene(whole,{...scene,lead}):whole;
+const verdict=verdictOf(output);Object.assign(output,{verdict,usable:verdict.usable,why:verdict.why});
 recorder?.close(lead+(scene?.end??seat.time)+(scene?.end?TAIL:0),{title:definition.title,...(scene&&{lead})});
 if(job.out)writeFileSync(job.out,JSON.stringify(output));
 if(job.saveTo){seat.close();writeFileSync(job.saveTo,gzipSync(seat.room.saved()));}

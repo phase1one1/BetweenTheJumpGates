@@ -6,7 +6,8 @@ import {openRoom} from './room.mjs';
 import {activityLog,doing,fatesOf,minutes,totals} from './activity.mjs';
 import {contradictions,review} from './agency.mjs';
 import {changes,page} from './compare.mjs';
-import {CHARACTERS,berth,offersFor,preferOf,walkTo} from './past.mjs';
+import {linesOfFlights} from '../review/flights.mjs';
+import {CHARACTERS,berth,casesOf,compactOf,offersFor,preferOf,sayCase,walkTo} from './past.mjs';
 import {deadKeys,payoffSites,promisesOf,tally} from './promises.mjs';
 import {missionById} from './mission-start.mjs';
 import {worthOf} from './worth.mjs';
@@ -31,9 +32,20 @@ test('a character has the past it would have made, and it survives the save',asy
 test('the characters part: one signs with each patron, and one does only the story',async()=>{
   const dark=await after('ambition','ch3-severed-dreams'),plain=await after('mixed','ch3-severed-dreams');
   assert.equal(pilotOf(dark.room,dark.id).account.patrons.compact,'shadow');
+  // The story says which compact it ends with. Whoever goes back on his, or never signed, has none.
+  assert.deepEqual([dark,plain].map(({story})=>compactOf(story)),[[{compact:'shadow'}],[]]);assert.deepEqual(compactOf([]),[]);
   assert.ok(plain.story.every(({mission})=>['campaign','compact'].includes(missionById(mission).kind)));
   for(const row of missionDefinitions.filter(row=>!row.retired))for(const character of Object.keys(CHARACTERS))assert.ok(preferOf(character,row).every(label=>typeof label==='string'));
   dark.leave();plain.leave();
+});
+test('a mission behind a gossip case: its pilot has solved the case, and a review says that nobody played it',async()=>{
+  const behind=missionDefinitions.filter(row=>!row.retired&&casesOf(row).length);assert.ok(behind.length);
+  for(const wanted of behind){
+    const room=await after('order',wanted.id),{story}=room;assert.ok(offersFor(room.room.region,room.id).some(row=>row.id===wanted.id&&row.eligible),wanted.id);
+    assert.ok(!story.some(row=>row.mission===wanted.id));for(const {id} of casesOf(wanted))assert.equal(pilotOf(room.room,room.id).account.word.cases[id].solved,'right');
+    room.leave();
+  }
+  assert.match(linesOfFlights({judged:[{run:{name:'order',player:'fighter',start:{solved:casesOf(behind[0]).map(sayCase)}},verdict:{usable:true}}],thrown:[],resting:[]}).join('\n'),/Set before the flights: the gossip case “.*” is solved beforehand, not played/);
 });
 test('payoffs: a line nothing can turn on is dead, and a shown line is counted for the pilot who saw it',()=>{
   const definition=(id,nodes)=>({id,title:id,nodes}),choose=(...choices)=>({title:'Q',objective:{type:'choice'},choices});

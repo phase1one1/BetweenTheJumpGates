@@ -9,6 +9,7 @@ import {civilianIncident} from './civilian-incidents.mjs';
 import {civilianEscortEligible,civilianEscortView} from './civilian-escort.mjs';
 import {rescueStanding} from './encounter-memory.mjs';
 import {transitOffer} from './encounter-transit.mjs';
+import {holdCall} from './story-quiet.mjs';
 
 const advance=20;
 const claimWindow=90;
@@ -163,8 +164,9 @@ function distressChannel(world,pilot,direct){
   const live=!!alive(ship);
   const range=live?distance(pilot,ship):Infinity;
   // The emergency broadcast has a local range. A direct call reaches the freighter anywhere in this system.
-  const broadcast=!!row || rescue.stage==='under-fire' && live &&
+  const onAir=!!row || rescue.stage==='under-fire' && live &&
     (!!event.relaySystem || range<=(event.relay?8000:5000));
+  const broadcast=onAir && !holdCall(world,pilot,event.id,!!(row?.answered||row?.engaged||row?.eligible||row?.advanced));
   if(!broadcast && !(direct && live && (rescue.stage==='under-fire' || rescue.stage==='safe')))return null;
   const callsign=rescue.captain && rescue.captain!=='Unknown'?'Captain '+rescue.captain:rescue.shipName;
   const attackers=event.attackerIds.map(id=>findShip(world,id)).filter(active);

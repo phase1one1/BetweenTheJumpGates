@@ -68,6 +68,8 @@ export function creditRaiderDefeat(world,account,victim) {
   return ' '+navyName(navy)+' standing +'+RAIDER_STANDING_GAIN+' ('+Math.round(now)+').';
 }
 
+// A mission files every enemy as a pirate for the law's purposes; one that flies for a power is no raider.
+const foreignWarship=victim=>!victim.championKey && !['outlaw','civilian','raider',undefined].includes(victim.fleetFaction??victim.faction);
 export function recordNpcDestruction(world,account,victim,previousHull,attackerKey) {
   if (!account || previousHull<=0 || victim.hull!==0 || victim.account || victim.oreRock || victim.boxes) return;
   if (victim.trainingDrone) return;
@@ -90,6 +92,6 @@ export function recordNpcDestruction(world,account,victim,previousHull,attackerK
     awardTrainingXp(account,points);
   }
   // Nobody is commended by the people whose own ship it was: a mission may set the local navy against the pilot.
-  if(raider&&!(victim.missionEntity&&victim.faction===systemNavy(world)))account.lawNotice=goodNews(commendLocalService(account,world.systemId,'Raider destroyed')+creditRaiderDefeat(world,account,victim));
+  if(raider&&!(victim.missionEntity&&victim.faction===systemNavy(world)))account.lawNotice=goodNews(commendLocalService(account,world.systemId,foreignWarship(victim)?'Hostile ship destroyed':'Raider destroyed')+creditRaiderDefeat(world,account,victim));
 }
 

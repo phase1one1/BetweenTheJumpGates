@@ -56,6 +56,7 @@ export function hostileNavy(world,craft) {
 
 export function reportCivilianAssault(world,ship,pilot,deliberate=true) {
   if(!deliberate)return;// below the tolerance of npc-engagement.mjs deliberateAttack: a stray hit is not reported
+  if(ship.missionOpenFire)return;// the mission leaves it to the pilot whether to fire on it (mission-effects.mjs openFire)
   const id=pilot.legalId || pilot.id;
   if(ship.bountyContract){
     if((ship.bountyTargetKey===id || ship.standingHunterFaction) && !ship.withdrawal)return;// a wingman may help against a grudge hunt

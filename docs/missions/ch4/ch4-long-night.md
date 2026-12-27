@@ -1,6 +1,6 @@
 # Chapter 4 · The Long Night
 
-Built in `content/missions/chapter4.mjs` (source version 18, 2026-12-25) from the design card in `docs/plans/chapters/ch4.md`. The card below is the design; **Build notes** say where the build differs and why.
+Built in `content/missions/chapter4.mjs` (source version 23, 2026-12-26) from the design card in `docs/plans/chapters/ch4.md`. The card below is the design; **Build notes** say where the build differs and why.
 
 ## Build notes
 
@@ -8,7 +8,7 @@ Built in `content/missions/chapter4.mjs` (source version 18, 2026-12-25) from th
 
 - A picket node per variant (`picket`, `picketFiled`, `picketWatched`, `picketWatchedFiled`), chosen by branches on `crates`: a third Sentri when the deserter was killed (no night-side marker), and an 800 m scan ring instead of 600 m when `ch2.lane` = `warLane` (the flag's real value; the card says `war`). Ships of one spawn share a position, so the third Sentri joins the screen formation rather than a separate night-side post.
 - The picket "goes home" by the engine's own release: once no later node names `picket`, its ships drop hostility and fly to the gate.
-- Pale Coin hails at 15, 35 and 60 seconds. A repelled boarding can be retried. A successful boarding opens `registry`, as does the 150-second timeout if the shuttle is still intact.
+- Pale Coin hails at 15, 35 and 60 seconds. A repelled boarding can be retried. A successful boarding opens `registry`, as does the 150-second timeout if the shuttle is still intact: at 138 seconds the registrar says that he is coming across in a suit. Boarding is a rescue (`rescue: true`): it always works, pays no loot and is no attack. Three Frazi circle the shuttle.
 - If Pale Coin is destroyed, including at the deadline, return to Ha’Rin at Mokafa for `clinicOnly`. The medicine arrived and Narn remains free. The 760-credit delivery fee stands. There is no registrar choice, registry flag, bonus or fork reputation. The result reuses the briefing plate of Ha’Rin and the crate.
 - Vir Cotto asks for Vasca’s life on a borrowed channel before Dar’Keth speaks, so the lucrative side also has a decent reason.
 - `council` is a landing on the planet: the pad at `narn-surface`, beside a square in the old city. `councilEnd` plays there, with its own picture. The clinic and the picket run stay at the anchorage.
@@ -33,6 +33,7 @@ Built in `content/missions/chapter4.mjs` (source version 18, 2026-12-25) from th
 | 1 | `crates` | choice (Continue) | `at copper_exchange/copper_exchange-port` | cargo `clinic-medicine` ×1 |
 | 2–4 | `picket`, `picketFiled`, `picketWatched` or `picketWatchedFiled` | smuggle the crate past the picket | `narn/narn-port` | The buoy reports Ventari by relay. Dar’Keth’s survival affects the guide and Sentri count. The war lane affects scan range. Seizure leads to `seized`. |
 | 5 | `clinic` | choice (Continue) | `at narn/narn-port` | — |
+| 5b | `undock` | leave the berth | `narn` | The news waits for a pilot in flight |
 | 6 | `rising` | wait 40 s | `narn` | `picket` route `independent` to the gate with `gateDeparture` (they go home); `narnRising`: 3 × `frazi` "Narn Frazi" friendly, climbing from the surface. Effect on enter: flag `canon.narnFreed` |
 | 7 | `stranded` | board group `shuttle` | `narn` | `shuttle`: 1 × `cargo` "Centauri shuttle Pale Coin", disabled, boardable, 4 km from the port. Timeout 150 s |
 | 8 | `registry` | choice, **Fork** (comms, in flight) | `narn` | Boarded or still afloat at timeout. |
@@ -116,6 +117,7 @@ Fight: none by design. The tension is the picket's scan rings (stealth), then a 
       "playerJob": "dialogue",
       "maxSeconds": 60
     },
+    "undock": {"playerJob": "travel", "withPlayer": "success", "maxSeconds": 60},
     "rising": {
       "playerJob": "other",
       "withoutPlayer": "success",

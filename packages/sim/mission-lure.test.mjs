@@ -15,13 +15,17 @@ import {missionNavigationObjective} from './mission-navigation.mjs';
 import {chooseVoices} from './node-voices.mjs';
 import {missionRoles} from './mission-detection.mjs';
 import {checklistView} from '../../apps/client/mission-objective-view.mjs';
-import {baitPoint} from '../../content/missions/geometry.mjs';
+import {createFlightDriver} from './mission-flight-driver.mjs';
+import {steerToward} from './combat-bot.mjs';
+import {areaRow} from './mission-area.mjs';
+import {objectiveLine} from './mission-objective-lines.mjs';
+import {baitPoint,behindPoint} from '../../content/missions/geometry.mjs';
 
 const geometry=definitions.find(item=>item.id==='ch2-geometry'),{lure}=geometry.nodes.bait;
 const gone=(game,group)=>findMissionEntities(game.region,game.run(),group).filter(ship=>ship.missionDeparted).length;
 const flying=ship=>!ship.destroyed&&!ship.disabled&&ship.hull>0;
-// Two pilots on one run at the bait point, the hunters just arrived.
-function hunt({pilots=1}={}){
+// One or more pilots on one run at the bait point, the hunters just arrived. `hidden`: `beside` has led them behind the planet, where they cannot see the gate.
+function hunt({pilots=1,hidden=true}={}){
   const region=newRegion(),world=region.get('epsilon'),crew=[];
   for(let i=0;i<pilots;i++){
     const id='pilot'+i;addFittedPilot(world,id,'Pilot '+i,MERIDIAN_REFIT);
@@ -37,7 +41,7 @@ function hunt({pilots=1}={}){
   const game={region,world,crew,pilot:crew[0],run,hunters:()=>findMissionEntities(region,run(),'trackers').filter(flying),
     // Advance `seconds`; `each` sets the pilots up before every step.
     fly(seconds,each=()=>{},step=.25){for(let t=0;t<seconds&&run().stage==='active';t+=step){each(t);advanceMissionSystem(region,step,definitions);}return game;},
-    beside(pilot=crew[0],off=500){const hunter=game.hunters()[0];if(hunter)Object.assign(pilot,{x:hunter.x+off,y:hunter.y,z:hunter.z,speed:200});},
+    beside(pilot=crew[0],off=500){if(hidden)for(const ship of game.hunters())[ship.x,ship.y,ship.z]=behindPoint;const hunter=game.hunters()[0];if(hunter)Object.assign(pilot,{x:hunter.x+off,y:hunter.y,z:hunter.z,speed:200});},
     count:()=>counterView(run())?.value};
   game.fly(.5);
   assert.equal(run().node,'bait');
@@ -55,6 +59,41 @@ test('hunters follow a pilot in sight, and the count climbs to the end of the st
   game.fly(200,()=>{if(game.run().node==='bait')game.beside();});
   assert.notEqual(game.run().node,'bait');
   assert.notEqual(game.run().node,'lost');
+});
+
+test('no mage ship leaves while a hunter can see the gate: behind the planet they go, out again they wait',()=>{
+  const game=hunt({hidden:false}),lead=point=>()=>{for(const ship of game.hunters())[ship.x,ship.y,ship.z]=point;game.beside();};
+  const line=()=>checklistView(missionSystemView(game.region,game.pilot,definitions).active).map(row=>row.text).join(' | ');
+  game.fly(20,lead(baitPoint));
+  assert.deepEqual(lureStatus(game.run()),{hunting:3,turned:0});
+  assert.ok(findMissionEntities(game.region,game.run(),'first-mages')[0].missionHold,'they have the hunters, and the gate is in plain sight');
+  assert.match(line(),/Lead them behind the planet · 3 on you/);
+  const marker=missionSystemView(game.region,game.pilot,definitions).active;
+  assert.deepEqual([marker.targetId,marker.position,marker.placeName],[undefined,behindPoint,'Behind Epsilon III'],'the marker is the place to lead them to');
+  game.fly(2,lead(behindPoint));
+  assert.ok(!findMissionEntities(game.region,game.run(),'first-mages')[0].missionHold,'out of sight: the first one goes');assert.match(line(),/They cannot see the gate/);
+  game.fly(20,lead(baitPoint));
+  assert.ok(findMissionEntities(game.region,game.run(),'second-mages')[0].missionHold,'in sight again: the second waits');
+  assert.ok(game.run().hailEvents.some(hail=>/They can see the gate again/.test(hail.text)));assert.equal(game.run().node,'bait','and that is no failure');
+  game.fly(2,lead(behindPoint));assert.ok(!findMissionEntities(game.region,game.run(),'second-mages')[0].missionHold);
+});
+
+test('a pilot who only flies to the marker brings the hunters behind the planet, and the first mage ship goes',()=>{
+  const game=hunt({hidden:false}),{pilot,region}=game,driver=createFlightDriver(region,definitions,[pilot]),[x,y,z]=behindPoint;
+  let turned=0,there=false;
+  const waits=()=>findMissionEntities(region,game.run(),'first-mages')[0]?.missionHold;assert.ok(waits());
+  while(driver.seconds<60&&waits()){
+    there||=Math.hypot(pilot.x-x,pilot.y-y,pilot.z-z)<900;pilot.hull=pilot.maxHull;const s=driver.seconds/4;
+    const {turn,look}=steerToward(pilot,there?{x:x+Math.sin(s)*1200,y,z:z+Math.cos(s)*900}:{x,y,z});
+    driver.step([[pilot,{turn,look,thrust:1}]]);turned=Math.max(turned,lureStatus(game.run())?.turned??0);
+  }
+  assert.equal(turned,0,'nobody loses sight of a pilot on the straight way there');assert.equal(game.run().node,'bait');
+  assert.ok(driver.seconds>15&&driver.seconds<45,'the first one goes after '+driver.seconds+' s');
+});
+
+test('the count of a group whose losses were made up says how many are left',()=>{
+  const down=geometry.nodes.chase.objective.objectives.find(item=>item.group==='trackers'),line=(gone,came)=>objectiveLine(geometry,down,null,undefined,{gone:Array(gone).fill('Hired hunter'),came});
+  assert.match(line(0,3),/×3/);assert.match(line(3,6),/×3/);assert.match(line(4,6),/×2/);assert.doesNotMatch(line(5,6),/×/);
 });
 
 test('too far ahead they turn on the prize, the count waits, and coming back wins them back',()=>{
@@ -77,20 +116,28 @@ test('a pilot who sits still loses the bait part way; the count shows it and nob
   const game=hunt();
   Object.assign(game.pilot,{speed:0});
   // The hunters' guns are real here. The pilot is kept whole, so that only the waiting decides.
-  game.fly(120,()=>{Object.assign(game.pilot,{speed:0,shield:game.pilot.maxShield,hull:game.pilot.maxHull});if(game.run().node==='bait')tickRegion(game.region,1/30);},1/30);
+  let mages=[];
+  game.fly(120,()=>{Object.assign(game.pilot,{speed:0,shield:game.pilot.maxShield,hull:game.pilot.maxHull});
+    if(game.run().node==='bait'){mages=findMissionEntities(game.region,game.run(),'last-mages').map(ship=>({...ship}));tickRegion(game.region,1/30);}},1/30);
   assert.equal(game.run().node,'lost');
   assert.ok(game.run().counters.mages.value<3);
-  const mages=findMissionEntities(game.region,game.run(),'last-mages');
   assert.ok(mages.every(ship=>ship.hull>0&&!ship.destroyed),'every mage still leaves');
   assert.ok(mages.some(ship=>ship.hull+ship.armor+ship.shield<ship.maxHull+ship.maxArmor+ship.maxShield),'one ship is burned');
   assert.equal(geometry.rewards.failureCredits,0);
+  // The text says that they left, so they do: nobody stays parked at the gate.
+  for(let i=0;i<30*60&&findMissionEntities(game.region,game.run(),'last-mages').length;i++)tickRegion(game.region,1/30);
+  for(const group of ['first-mages','second-mages','third-mages','last-mages'])assert.deepEqual(findMissionEntities(game.region,game.run(),group).filter(ship=>!ship.missionDeparted),[],group+' has left');
+  // And a second try finds the ones that were still waiting when it was lost.
+  assert.ok(missionOrder(game.region,game.pilot,{action:'retryStep',runId:game.run().id,runRevision:game.run().revision},definitions),game.region.missionGraph.notice);
+  const last=findMissionEntities(game.region,game.run(),'last-mages');
+  assert.equal(last.length,2);assert.ok(last.every(ship=>ship.hull===ship.maxHull&&ship.missionHold),'whole, and waiting');
 });
 
 test('the marker leads back to a hunter that has turned, not to the nearest one',()=>{
   const game=hunt(),[near,far]=game.hunters();
   Object.assign(near,{x:game.pilot.x+300,y:game.pilot.y,z:game.pilot.z});Object.assign(far,{x:game.pilot.x+6000,y:game.pilot.y,z:game.pilot.z});
   const target=()=>missionSystemView(game.region,game.pilot,definitions).active.targetId;
-  assert.equal(target(),near.id);
+  assert.equal(target(),undefined,'nobody has turned: the marker is the place to lead them to');
   game.run().lure={node:game.run().node,ships:{[near.id]:{away:0},[far.id]:{away:9,turned:true}},still:{},lost:[]};
   assert.equal(target(),far.id);
 });
@@ -113,6 +160,11 @@ test('a downed hunter is replaced, up to the limit, and never beside the pilot',
   assert.equal(game.run().groups.trackers.ids.length,4);
 });
 
+test('a pilot who leads the hunters is not told that he has left an area',()=>{
+  const game=hunt();game.beside();
+  assert.equal(areaRow(game.region,geometry.nodes.bait,game.pilot),null);
+});
+
 test('beating every hunter ends the hunt at once: no treadmill, and whoever still waits goes through',()=>{
   const game=hunt();let seconds=0;
   for(;seconds<120&&game.run().node==='bait';seconds+=.5){if(seconds%10===5)for(const ship of game.hunters()){ship.hull=0;ship.destroyed=true;}game.fly(.5,()=>{game.pilot.speed=200;});}
@@ -125,6 +177,7 @@ test('beating every hunter ends the hunt at once: no treadmill, and whoever stil
   assert.equal(gone(game,'last-mages'),0);
   const said=game.run().hailEvents.map(hail=>hail.id);
   assert.ok(said.some(id=>id.endsWith('all-down'))&&!said.some(id=>id.endsWith('one-ship')),'nobody who is dead gives orders');
+  assert.ok(!said.some(id=>id.endsWith('hidden')||id.endsWith('seen')),'and nobody holds the eyes of the dead');
 });
 
 test('a bait that is tried again starts with whole ships, and those that are through stay through',()=>{
@@ -161,12 +214,14 @@ test('the state is saved whole, and a run in the middle of the hunt goes on afte
   assert.equal(lureStatus(game.run()).turned,0);
 });
 
-test('the pilot reads the rule, the count, the name the ship answers to, and is pointed at a hunter',()=>{
+test('the pilot reads the rule, the count, the name the ship answers to, and is pointed at a hunter that has turned',()=>{
   const game=hunt();game.fly(3,()=>game.beside());
   const view=missionSystemView(game.region,game.pilot,definitions).active;
   assert.equal(view.disguise,'Mage transport');
-  assert.match(checklistView(view)[0].text,/^Stay where they can see you/);
+  assert.match(checklistView(view)[0].text,/^They cannot see the gate/);
   assert.equal(missionNavigationObjective(view).systemId,'epsilon');
+  for(const row of Object.values(game.run().lure.ships))row.turned=true;
+  Object.assign(view,missionSystemView(game.region,game.pilot,definitions).active);
   assert.ok(game.hunters().some(ship=>ship.id===missionNavigationObjective(view).entityId));
 });
 

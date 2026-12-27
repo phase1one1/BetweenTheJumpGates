@@ -70,6 +70,7 @@ function seen(effect,names,trigger){
     case 'stationBreakup':return 'On screen: the station breaks up in a row of explosions';
     case 'jumpOut':return 'On screen: '+(effect.groups??[effect.group]).map(id=>names[id]||id).join(' and ')+' jumps away';
     case 'cripple':return 'On screen: '+who+' is damaged and drifts';
+    case 'unmask':return 'On screen: '+who+' shows itself';
     case 'ceaseFire':return 'On screen: '+(effect.groups?effect.groups.map(id=>names[id]||id).join(', '):'both sides')+' stop firing';
     case 'bombard':return 'On screen: '+who+' fires on the ground or a station';
     case 'bodyStrike':return 'On screen: weapon fire strikes the planet'+(effect.city?' and its city':'');

@@ -5,14 +5,16 @@ import {localEscapeLeg,nodeKind,playStoryboardRun} from './storyboard/run.mjs';
 
 const mission=id=>definitions.find(d=>d.id===id);
 const tragedy=mission('ch5-tragedy'),{chase,run}=tragedy.nodes;
+// The chase has two ways out; a change is made to both.
+const changed=fields=>({...chase.objective,objectives:chase.objective.objectives.map(goal=>({...goal,...fields}))});
 
 test('the storyboard runs for the marker only during a timed local escape',()=>{
   assert.equal(localEscapeLeg(chase),true);
   assert.equal(nodeKind(chase),'fight','the pursuit must be flown');
   for(const node of [run,mission('ranger-long-watch').nodes.hold,mission('ch5-ragged-edge').nodes.raid,
-    {...chase,timeout:undefined},{...chase,onFailure:undefined},{...chase,objective:{...chase.objective,mustAvoidDetection:true}},
+    {...chase,timeout:undefined},{...chase,onFailure:undefined},{...chase,objective:changed({mustAvoidDetection:true})},
     {...chase,enter:chase.enter.map(spawn=>({...spawn,awake:false}))},
-    {...chase,objective:{...chase.objective,systemId:'epsilon'}}]){
+    {...chase,objective:changed({systemId:'epsilon'})}]){
     assert.equal(localEscapeLeg(node),false);
   }
 });
@@ -30,7 +32,7 @@ test('a pilot under local pursuit steers to the marker and reports a short fligh
   // Reverse the local course so this short check can undock in the pursuit system.
   const port={systemId:'wayfarer',portId:'wayfarer-port'};
   const def={...tragedy,start:'chase',contact:{...tragedy.contact,...port},offer:{...tragedy.offer,...port},
-    nodes:{...tragedy.nodes,chase:{...chase,objective:{...chase.objective,position:run.objective.position}}}};
+    nodes:{...tragedy.nodes,chase:{...chase,objective:changed({position:run.objective.position})}}};
   const inputs=[];
   const result=playStoryboardRun(def,{definitions:definitions.map(d=>d.id===def.id?def:d),maxFlownSeconds:1,
     trace:({pilot})=>inputs.push({...pilot.input})});

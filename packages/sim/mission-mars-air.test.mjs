@@ -7,13 +7,16 @@ import {marsAirLane} from '../../content/missions/side-mars-air.mjs';
 import {findMissionEntities} from './mission-scenarios.mjs';
 import {createFlightDriver} from './mission-flight-driver.mjs';
 import {collectSharedRewards} from './mission-shared-rewards.mjs';
+import {missionBeatsFor} from './mission-beats.mjs';
+import {systemBodies} from './system-bodies.mjs';
 import {escort} from './escort-idle-pilot.mjs';
 import {MISSION,right,to,world} from './word-for-mars-support.mjs';
 
 // ---------- the flight ----------
 // The real mission from Ruth's table, the pilot beside whichever boat still flies. `beaten` disables every fighter as it comes; `lose` sinks a boat at the drop.
 function fly({missed=false,beaten=true,lose,choice}={}){
-  const c=world().solve({missed}).accept(),out={c,heard:new Map(),seen:new Set()};
+  const c=world().solve({missed}).accept(),out={c,heard:new Map(),seen:new Set(),crates:new Map(),looks:new Set()};
+  const mars=systemBodies('sol').find(body=>body.id==='mars'),height=ship=>Math.hypot(ship.x-mars.x,ship.y-mars.y,ship.z-mars.z)-mars.radius;
   assert.equal(/second patrol out since last week/.test(JSON.stringify(c.view().active.voices??[])),missed);
   c.choose('go');c.move('sol',null,[-500,300,500]);
   const driver=createFlightDriver(c.region,missionDefinitions,[c.pilot]),space=c.region.get('sol'),group=id=>findMissionEntities(c.region,c.run(),id);
@@ -24,10 +27,12 @@ function fly({missed=false,beaten=true,lose,choice}={}){
     driver.step([[c.pilot,{}]]);Object.assign(c.pilot,{hull:c.pilot.maxHull,shield:c.pilot.maxShield});
     for(const hail of c.run().hailEvents??[])if(!out.heard.has(hail.text))out.heard.set(hail.text,{speaker:hail.speaker,at:driver.seconds});
     for(const id of ['patrol','second','extra'])if(group(id).length)out.seen.add(id);
+    for(const id of ['falling-bell','falling-handle'])for(const ship of c.run().groups?.[id]?group(id):[])out.crates.set(ship.id,[out.crates.get(ship.id)?.[0]??height(ship),height(ship)]);
+    for(const beat of missionBeatsFor(c.region,c.pilot))if(beat.frame)out.looks.add(beat.id.split(':').at(-1));
   };
   const until=(done,limit)=>{for(const end=driver.seconds+limit;driver.seconds<end&&!done();)step();};
   until(()=>c.run().node!=='crossing',250);out.crossed=driver.seconds;out.node=c.run().node;
-  if(out.node==='drop'){if(lose){const [ship]=group(lose);Object.assign(ship,{hull:0,destroyed:true});}until(()=>c.run().node!=='drop',60);out.node=c.run().node;}
+  if(out.node==='drop'){if(lose){const [ship]=group(lose);Object.assign(ship,{hull:0,destroyed:true});}until(()=>c.run().node!=='drop',60);out.node=c.run().node;out.dropped=driver.seconds-out.crossed;}
   if(choice){
     c.choose(choice);until(()=>false,20);out.boom=space.traffic.filter(ship=>ship.missionRun===c.run().id&&ship.missionHostile&&!ship.disabled).length;
     c.move('sol','sol-port');until(()=>c.run().node==='board',5);assert.equal(c.run().node,'board',c.state.notice);
@@ -47,7 +52,7 @@ test('told: the boats arrive, Dot finds the charge, both come home and Number On
   const flight=fly({choice:'tell'}),{c}=flight;
   assert.ok(!flight.seen.has('extra'),'no third pair for a pilot who was right the first time');assert.ok(flight.crossed>100&&flight.crossed<140,'the crossing took '+flight.crossed);
   assert.match(flight.says(/half as heavy again/).speaker,/Dot/);assert.ok(flight.says(/You’re late/));assert.ok(flight.says(/over the desert/));assert.ok(flight.says(/It went off when it landed/));
-  assert.match(flight.board,/Forty years/);assert.equal(flight.boom,0,'nobody is left to fight');
+  assert.match(flight.board,/set it down for them, and never known/);assert.equal(flight.boom,0,'nobody is left to fight');
   assert.equal(c.run().stage,'success');assert.equal(c.state.flags['side.marsAir'],'told');assert.ok(c.state.completed.includes(MISSION));
   assert.equal(c.pilot.account.missionStanding.civilian,11);assert.ok(c.pilot.account.credits>=flight.credits+450);
 });
@@ -56,14 +61,31 @@ test('dropped, with the Long Handle lost: Reyes has her lines, the money is paid
   const flight=fly({choice:'drop',lose:'long-handle'}),{c}=flight;
   assert.match(flight.says(/This one won’t shift/).speaker,/Reyes/);assert.equal(flight.says(/half as heavy again/),undefined);
   assert.match(flight.says(/I told you it wouldn’t shift/).speaker,/Reyes/);assert.equal(flight.says(/I said it was heavy/),undefined);
-  assert.match(flight.board,/Dot’s gone home/);assert.equal(c.state.flags['side.marsAir'],'dropped');assert.equal(c.pilot.account.missionStanding.civilian,0);
+  assert.match(flight.board,/Dot’s gone home/);assert.match(flight.board,/two fighters behind me/);assert.equal(c.state.flags['side.marsAir'],'dropped');assert.equal(c.pilot.account.missionStanding.civilian,0);
   assert.ok(c.pilot.account.credits>=flight.credits+450);
 });
 
-test('the lane: a straight line from Io to the night side that every held pair waits beside',()=>{
+test('the last scene knows which boat was lost',()=>{
+  const dot=fly({choice:'tell',lose:'long-handle'}).board;assert.match(dot,/first load I’ve lost/);assert.doesNotMatch(dot,/I’d have set it down/);
+  const reyes=fly({choice:'drop',lose:'second-bell'}).board;assert.match(reyes,/haven’t got a boat now/);assert.doesNotMatch(reyes,/two fighters behind me/);
+  assert.doesNotMatch(missionDefinitions.find(row=>row.id===MISSION).nodes.board.text,/two boats/);
+});
+
+test('the second pair comes for the boats while they drop their crates, and a pilot who never fires loses them there or before',()=>{
+  const definition=missionDefinitions.find(row=>row.id===MISSION),comes=definition.nodes.drop.enter.find(row=>row.group==='second');
+  const away=Math.hypot(...marsAirLane.drop.map((value,axis)=>value-comes.position[axis]));assert.ok(comes.hostile&&away>2000&&away<3000,'they come from '+away+' m');
+  const idle=fly({beaten:false});assert.equal(idle.node,'towels');
+  const won=fly();assert.equal(won.node,'crate');assert.ok(won.seen.has('second')&&won.dropped<30,'the drop took '+won.dropped);
+  assert.ok(won.says(/Shoot them down/).at<won.says(/Do I wave/).at&&won.says(/Do I wave/).at<won.says(/half as heavy again/).at,'the lamps and the heavy crate come after the fight');
+  assert.equal(idle.crates.size,0);assert.equal(won.crates.size,7,'“Four, five” from Second Bell, and two from the Long Handle');assert.deepEqual([...won.looks],['bell-drops']);
+  for(const [from,to] of won.crates.values())assert.ok(from<1300&&to<from-300&&to>0,'a crate falls to the ground: '+Math.round(from)+' to '+Math.round(to)+' m');
+  const alone=fly({lose:'second-bell'});assert.equal(alone.crates.size,2);assert.deepEqual([...alone.looks],['handle-watched']);
+});
+
+test('the lane: a straight line from Io to the night side that the held pair waits beside',()=>{
   assert.ok(marsAirLane.length>22000&&marsAirLane.length<26000);
   const definition=missionDefinitions.find(row=>row.id===MISSION);
-  assert.deepEqual(definition.nodes.crossing.enter.filter(row=>row.hostile).map(row=>[row.hold,row.hostileOnRelease]),[[true,true],[true,true]]);
+  assert.deepEqual(definition.nodes.crossing.enter.filter(row=>row.hostile).map(row=>[row.hold,row.hostileOnRelease]),[[true,true]]);
 });
 
 // ---------- 4.5 ----------

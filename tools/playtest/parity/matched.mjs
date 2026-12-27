@@ -6,10 +6,11 @@
 import {existsSync,readdirSync,readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {randomFrom} from '../session.mjs';
+import {median} from '../shared.mjs';
 import {partOf,sessionsOf} from './split.mjs';
 
 const read=file=>readFileSync(file,'utf8').split('\n').flatMap(line=>{try{return [JSON.parse(line)];}catch{return [];}});
-const sum=(rows,of)=>rows.reduce((all,row)=>all+(of(row)??0),0),middle=list=>{const s=[...list].sort((a,b)=>a-b),n=s.length;return n?(s[(n-1)>>1]+s[n>>1])/2:null;};
+const sum=(rows,of)=>rows.reduce((all,row)=>all+(of(row)??0),0);
 /** The fights of one flight at one step, as one: a step often holds several short ones. */
 export const MEASURES={
   'fighting, s':rows=>sum(rows,row=>row.seconds),
@@ -34,13 +35,13 @@ export function flightsOf(rows){
 export function match(person,pilot){
   const real=rows=>rows.filter(row=>row.mission&&row.enemies?.length),by=rows=>Map.groupBy(real(rows),row=>row.mission.id+' / '+row.mission.node),flown=flightsOf(real(person)).map(by),own=Map.groupBy(flown.flatMap(flight=>[...flight]),([step])=>step),flights=pilot.map(by);
   return [...own].map(([step,list])=>{const runs=list.map(([,rows])=>rows),rows=runs.flat(),theirs=flights.map(flight=>flight.get(step)).filter(Boolean);
-    return {step,company:company(rows),fights:rows.length,runs:runs.length,flights:theirs.length,values:Object.fromEntries(Object.entries(MEASURES).map(([name,of])=>[name,{person:middle(runs.map(of).filter(value=>value!==null)),runs:runs.map(of).filter(value=>value!==null),pilot:theirs.map(of).filter(value=>value!==null)}]))};});
+    return {step,company:company(rows),fights:rows.length,runs:runs.length,flights:theirs.length,values:Object.fromEntries(Object.entries(MEASURES).map(([name,of])=>[name,{person:median(runs.map(of).filter(value=>value!==null)),runs:runs.map(of).filter(value=>value!==null),pilot:theirs.map(of).filter(value=>value!==null)}]))};});
 }
 /** Over many steps: how often the person's value lies within the pilot's flights, and the middle difference with its uncertainty (5 to 95 %, by drawing steps). */
 export function summary(steps,name,random=randomFrom(1)){
   const rows=steps.map(step=>step.values[name]).filter(value=>value.person!==null&&value.pilot.length);if(!rows.length)return null;
-  const off=rows.map(value=>middle(value.pilot)-value.person),draws=Array.from({length:2000},()=>middle(off.map(()=>off[Math.floor(random()*off.length)]))).sort((a,b)=>a-b);
-  return {steps:rows.length,within:rows.filter(value=>value.person>=Math.min(...value.pilot)&&value.person<=Math.max(...value.pilot)).length,person:middle(rows.map(value=>value.person)),pilot:middle(rows.map(value=>middle(value.pilot))),off:middle(off),low:draws[100],high:draws[1899]};
+  const off=rows.map(value=>median(value.pilot)-value.person),draws=Array.from({length:2000},()=>median(off.map(()=>off[Math.floor(random()*off.length)]))).sort((a,b)=>a-b);
+  return {steps:rows.length,within:rows.filter(value=>value.person>=Math.min(...value.pilot)&&value.person<=Math.max(...value.pilot)).length,person:median(rows.map(value=>value.person)),pilot:median(rows.map(value=>median(value.pilot))),off:median(off),low:draws[100],high:draws[1899]};
 }
 if(process.argv[1]&&fileURLToPath(import.meta.url)===process.argv[1]){
   const args=process.argv.slice(2),only=args.includes('--missions')?args[args.indexOf('--missions')+1].split(','):null,part=args.includes('--part')?args[args.indexOf('--part')+1]:null,[log,...folders]=args.filter((arg,i)=>!arg.startsWith('--')&&!['--missions','--part'].includes(args[i-1]));

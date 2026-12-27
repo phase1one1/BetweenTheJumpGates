@@ -55,10 +55,10 @@ for(const [rusk,scanned] of [['hide',false],['hide',true],['turnover',false]]){
           c.place(c.region,c.pilot,objective.systemId,{position:[cutter.x+75,cutter.y,cutter.z]});
         }else if(['smuggle','deliver','dock'].includes(objective.type)){
           c.place(c.region,c.pilot,objective.systemId,{portId:objective.portId});
-        }else if(objective.type==='scan'){// drifts past the crates until the clock runs out
-          c.advance(c.run().definitionSnapshot.nodes.crates.timeout+1);
+        }else if(objective.type==='all'){// drifts past the crates and the wreckage until each step is over
+          c.advance(c.run().definitionSnapshot.nodes[c.run().node].timeout??40);
         }else if(objective.type==='wait'){
-          c.advance(objective.seconds+1);
+          c.advance(objective.until?40:objective.seconds+1);
         }else if(objective.type==='any'){// the two unmarked ships at Io
           for(const ship of findMissionEntities(c.region,c.run(),'io-cleaners'))Object.assign(ship,{hull:0,destroyed:true});
         }else{

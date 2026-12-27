@@ -33,7 +33,8 @@ test('the sealed case already says the prize is yours and where it is; opened, f
   const flying=card({row:{outfit:'courierDrive',grade:'Rare'},docked:false});flying.open();assert.deepEqual(flying.buttons(),[]);
 });
 test('a ship order offers its berth and nothing else, and says that it keeps',()=>{
-  const order=card({row:{hull:'aurora'}});assert.match(order.where(),/order is yours, in your ship locker.*never expires/);order.open();
+  const order=card({row:{hull:'aurora'}});assert.equal(order.where(),'It is yours, in your ship locker.','the closed case does not say that a ship is in it');order.open();
+  assert.match(order.where(),/A ship is yours\. .*in your ship locker.*never expires/);
   assert.ok(order.buttons().every(text=>text==='Berth it here'));
 });
 test('a prize without room says where it waits and why, has no button, and gets one when it arrives',()=>{

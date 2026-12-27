@@ -27,27 +27,37 @@ function lostFleet(run,node,test){
 // earlier step, and they may have moved on since), so the run keeps a copy of them from the moment the step began, and a retry puts it back.
 const lossGroups=test=>!test?[]:[...(test.any??test.all??[]).flatMap(lossGroups),test.groupDestroyed,test.groupExited?.group].filter(group=>typeof group==='string');
 const nodeEffects=node=>[...node.enter??[],...(node.events??[]).flatMap(event=>event.effects??[])];
+const ownGroups=node=>new Set(nodeEffects(node).filter(effect=>['spawn','launchWing'].includes(effect.type)).map(effect=>effect.group));
 export function borrowedGroups(node){
-  const own=new Set(nodeEffects(node).filter(effect=>['spawn','launchWing'].includes(effect.type)).map(effect=>effect.group));
+  const own=ownGroups(node);
   const decisive=[...lossGroups(node.failWhen),...(['escort','disable'].includes(node.objective?.type)?[node.objective.group]:[])];
   return [...new Set(decisive)].filter(group=>group&&!own.has(group));
 }
+// The ships that the aftermath of a failed step sends on their way (`release` on entering it). The step still needs them if it is tried again, so they are
+// kept as they stand at the failure; those that had already left are not among them, and stay gone. The step's own ships spawn afresh.
+const sentAway=(node,failed)=>{const own=ownGroups(failed);return (node.enter??[]).filter(effect=>effect.type==='release').flatMap(effect=>effect.groups).filter(group=>!own.has(group));};
 /** Called as a run enters `id`, before the step's effects: keep the ships it borrows, or the copy its failed step made while the run stands at the aftermath. */
 export function keepBorrowedShips(run,definition,id,previous,shipsOf){
   const node=definition.nodes[id],groups={};
-  if(definition.kind!=='contract')for(const group of borrowedGroups(node)){
+  const keep=(group,into)=>{
     const record=run.groups[group],ships=record?shipsOf(group):[];
-    if(ships.length&&ships.every(ship=>!ship.destroyed&&!ship.disabled))groups[group]=structuredClone({record,ships});
-  }
+    if(ships.length&&ships.every(ship=>!ship.destroyed&&!ship.disabled))into[group]=structuredClone({record,ships});
+  };
+  if(definition.kind!=='contract')for(const group of borrowedGroups(node))keep(group,groups);
   if(Object.keys(groups).length)run.retryShips={node:id,groups};
-  else if(run.retryShips?.node!==previous||run.history.findLast(row=>row.node===previous)?.completed?.outcome!=='failure')delete run.retryShips;
+  else{
+    const failed=run.history.findLast(row=>row.node===previous)?.completed?.outcome==='failure';
+    if(run.retryShips?.node!==previous||!failed)delete run.retryShips;
+    if(failed&&definition.kind!=='contract')for(const group of sentAway(node,definition.nodes[previous]))if(!run.retryShips?.groups[group])keep(group,groups);
+    if(Object.keys(groups).length)run.retryShips={node:previous,groups:{...run.retryShips?.groups,...groups}};
+  }
 }
 const lostForGood=(run,node,id)=>lossGroups(node.failWhen).some(group=>borrowedGroups(node).includes(group)&&!run.retryShips?.groups[group]
   &&(ids=>ids?.length&&ids.every(ship=>run.groups[group].outcomes?.[ship]?.destroyed))(run.groups[group]?.ids))&&run.retryShips?.node!==id;
 /** Puts the kept ships back as they were, and lets the step's own orders to them (release, transit, retarget) be given again. */
 export function restoreBorrowedShips(region,run,definition,id){
   if(run.retryShips?.node!==id)return;
-  const kept=run.retryShips.groups,node=definition.nodes[id];
+  const kept=run.retryShips.groups;
   for(const [group,{record,ships}] of Object.entries(kept)){
     const ids=new Set([...record.ids,...run.groups[group]?.ids??[]]);
     for(const systemId of new Set([record.systemId,run.groups[group]?.systemId])){
@@ -57,8 +67,9 @@ export function restoreBorrowedShips(region,run,definition,id){
     const world=region.get(record.systemId);if(!world)continue;
     world.traffic.push(...structuredClone(ships));run.groups[group]=structuredClone(record);
   }
-  (node.enter??[]).forEach((effect,index)=>{
-    if([effect.group,...effect.groups??[]].some(group=>kept[group]))run.receipts=run.receipts.filter(receipt=>receipt!==run.id+':'+id+':enter:'+index);
+  // The aftermath the run is leaving gives its orders again too, should the step fail a second time.
+  for(const step of new Set([id,run.node]))(definition.nodes[step]?.enter??[]).forEach((effect,index)=>{
+    if([effect.group,...effect.groups??[]].some(group=>kept[group]))run.receipts=run.receipts.filter(receipt=>receipt!==run.id+':'+step+':enter:'+index);
   });
 }
 

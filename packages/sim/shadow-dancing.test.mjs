@@ -3,9 +3,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {performance} from 'node:perf_hooks';
-import {battle,nodes} from './shadow-dancing-support.mjs';
+import {battle,nodes,SPIRE} from './shadow-dancing-support.mjs';
+import {applyHit} from './combat-strike.mjs';
+import {missionHailsFor} from './mission-hails.mjs';
 import {missionDefinitions} from '../../content/missions/index.mjs';
-import {testMissionPredicate} from './mission-graph.mjs';
+import {testMissionPredicate,validateMissionDefinitions} from './mission-graph.mjs';
 import {missionOrder,missionSystemView} from './mission-system.mjs';
 import {place} from './mission-autoplay-support.mjs';
 import {systemBodies} from './system-bodies.mjs';
@@ -123,7 +125,7 @@ test('the hold with two pilots stays inside half the server budget',{timeout:300
 const names=(spawns,state)=>spawns.filter(item=>item.type==='spawn'&&(!item.when||testMissionPredicate(item.when,state,{groups:{},history:[]}))).flatMap(item=>item.ships.flatMap(ship=>Array(ship.count??1).fill(ship.name)));
 test('4.2 remembers the boats and the wreck with a renamed ship, never an extra one',()=>{
   const {nodes:steps}=missionDefinitions.find(def=>def.id==='ch4-into-the-fire');
-  const met=(flags,completed=['ch3-shadow-dancing'])=>{const state={flags,completed};return {ships:names(steps.convergence.enter,state),said:['join','joinV','joinS'].map(id=>steps[id].hails.filter(hail=>testMissionPredicate(hail.when,state,{groups:{},history:[]})).map(hail=>hail.id))};};
+  const met=(flags,completed=['ch3-shadow-dancing'])=>{const state={flags,completed};const army=Object.values(steps).find(step=>step.enter?.some(item=>item.group==='nials'&&item.type==='spawn')).enter;return {ships:names(army,state),said:['join','joinV','joinS'].map(id=>steps[id].hails.filter(hail=>testMissionPredicate(hail.when,state,{groups:{},history:[]})).map(hail=>hail.id))};};
   const plain=met({}),rescue=met({'ch3.patronRoute':'rescue','ch3.neshara':3}),salvage=met({'ch3.patronRoute':'salvage','ch3.neshara':1});
   assert.equal(rescue.ships.length,plain.ships.length);assert.equal(salvage.ships.length,plain.ships.length);
   assert.ok(rescue.ships.includes('Nial (Tavenn)')&&rescue.ships.filter(name=>name==='Minbari Nial').length===2);
@@ -140,4 +142,26 @@ test('4.1 Sorel remembers what the captain said to Morden',()=>{
   const heard=flags=>voices.filter(voice=>!voice.when||testMissionPredicate(voice.when,{flags},{})).map(voice=>voice.text).join(' ');
   assert.match(heard({'ch3.mordenCase':'carried'}),/carried a case for us/);assert.match(heard({'ch3.mordenCase':'refused'}),/wouldn’t carry Morden’s case/);
   for(const flags of [{},{'ch3.mordenCase':'carried','ch3.blackGlassLost':true},{'ch3.mordenCase':'refused','ch3.blackGlassLost':true}])assert.doesNotMatch(heard(flags),/carried a case|wouldn’t carry Morden’s case/);
+});
+
+test('a pilot who keeps firing on a canon ally the mission names is told once to stop; a stray burst says nothing',()=>{
+  const warning='Civilian, that one is ours.',event={id:'own-side',after:0,trigger:{kind:'friendlyFire',group:'army',fraction:.02},effects:[],hail:{speaker:'Ivanova',text:warning,systemId:SPIRE}};
+  const def=structuredClone(missionDefinitions.find(d=>d.id==='ch3-shadow-dancing'));def.nodes.field.events.push(event);
+  validateMissionDefinitions(missionDefinitions.map(d=>d.id===def.id?def:d));
+  assert.throws(()=>{const bad=structuredClone(def);delete bad.nodes.field.events.at(-1).trigger.fraction;validateMissionDefinitions(missionDefinitions.map(d=>d.id===bad.id?bad:d));},/friendlyFire/);
+  let added=false,burst=false,quiet=null,steady=0;
+  const heard=new Set();
+  battle({limit:40,watch:game=>{
+    const run=game.run();if(run.node!=='field')return;
+    if(!added){run.definitionSnapshot.nodes.field.events.push(structuredClone(event));added=true;}
+    const [ally]=game.group('army');if(!ally)return;
+    // The pilot's own round, as the gun step hands it to applyHit; the cruiser is invulnerable.
+    const shot=share=>applyHit(ally,{damage:(ally.maxHull+ally.maxArmor+ally.maxShield)*share,damageType:'energy',fullRange:1e9,range:1e9,endDamage:1},0,ally,{world:game.world,attackerId:game.pilot.id});
+    for(const line of missionHailsFor(game.region,game.pilot))if(line.text===warning)heard.add(line.id);
+    if(game.driver.seconds<8){if(!burst){shot(.5);burst=true;}}
+    else{quiet??=heard.size;if(++steady%15===0)shot(.004);}
+  }});
+  assert.ok(added&&burst,'the battle reached the field');
+  assert.equal(quiet,0,'one stray burst set it off');
+  assert.equal(heard.size,1,'called once');
 });

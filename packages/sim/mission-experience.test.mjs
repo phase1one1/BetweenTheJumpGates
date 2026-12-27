@@ -8,7 +8,7 @@ import {createExperienceTracker,missingMissionMarker} from './mission-experience
 
 test('Holding the Pier needs a marker even if the projection drops the hold position',()=>{
   const standoff=missionDefinitions.find(d=>d.id==='side-pier').nodes.standoff;
-  const def=definition({...standoff,onSuccess:'success'});
+  const def=definition({...standoff,stays:undefined,onSuccess:'success'});
   const {region,p,run}=rig(3,def);
   const {active}=missionSystemView(region,p,[def],{run,raw:true});
   const objective=run.definitionSnapshot.nodes[run.node].objective;

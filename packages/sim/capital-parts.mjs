@@ -49,7 +49,8 @@ export const craftParts=craft=>!craft||craft.account||craft.hireOwnerId!=null||c
 export const partOut=(craft,kind)=>craft?.partWear?.[kind]>=1&&!!craftParts(craft)?.spots[kind];
 /** A friendly mission ship keeps its engines while it flies a route, so an escort or convoy can always arrive. */
 const keepsEngines=craft=>!!craft.missionEntity&&!craft.missionHostile&&!!craft.missionRoute;
-export const engineFactor=craft=>partOut(craft,'engines')&&!keepsEngines(craft)?ENGINES_OUT_FACTOR:1;
+// A wreck (mission-cripple.mjs) falls at the pace her orders give: no engine drives her.
+export const engineFactor=craft=>partOut(craft,'engines')&&!keepsEngines(craft)&&!craft.wreck?ENGINES_OUT_FACTOR:1;
 
 function nearestSpot(spots,[x,y,z]){
   let best=null,range=Infinity;

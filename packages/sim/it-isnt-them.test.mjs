@@ -102,7 +102,7 @@ function flyCradles({fight,told,limit=240}){
   assert.equal(c.group('moored').length,5);
   c.seconds=c.until(()=>c.run.node!=='home',limit,()=>{
     const [lighter]=c.group('lighter'),hostiles=['wing','wing-two','hunters'].flatMap(c.group).filter(ship=>ship.missionHostile&&!ship.missionHold&&!ship.destroyed&&!ship.disabled&&ship.hull>0);
-    c.leaverSeen||=c.group('leaver').some(ship=>ship.speed>20);c.most=Math.max(c.most??0,c.group('hunters').length);
+    c.leaverSeen||=c.group('leaver').some(ship=>ship.speed>20);c.first??=c.leaverSeen?'leaver':hostiles.length?'fighters':undefined;c.most=Math.max(c.most??0,c.group('hunters').length);
     if(fight)c.pilot.hull=c.pilot.maxHull;// the question is the boat, not the pilot
     return fight?bot.step(c.pilot,{hostiles,goal:lighter,hold:250,dt:DT}):{brake:true};
   });
@@ -113,12 +113,17 @@ test('a pilot who never fires loses the boat; one who fights brings it home, and
   assert.ok(idle.choose('back'));assert.equal(idle.run.stage,'failure');
   const won=flyCradles({fight:true});assert.equal(won.run.node,'berth',JSON.stringify(won.heard()));
   console.log('idle lost after',idle.seconds.toFixed(0),'s; fought home in',won.seconds.toFixed(0),'s');
-  assert.ok(won.leaverSeen,'the end ship leaves');assert.equal(won.most,0,'nobody heard a rumour');
+  assert.equal(won.first,'leaver','the end ship leaves, and before a fighter stirs, so that it can be watched');assert.equal(won.most,0,'nobody heard a rumour');
   for(const id of ['hammers','engines','walls','lights','two-more','say-twelve','twelve'])assert.ok(won.heard().includes(id),'heard '+id);
   for(let i=0;i<60;i++)won.step({brake:true});
   assert.equal(won.group('moored').filter(ship=>!ship.missionRetiring&&!(ship.speed>1)).length,5,'the moored ships stay where they are');
   won.at('crestfall_estate','crestfall_estate-port');won.step();assert.equal(won.run.node,'plates');
   assert.match(JSON.stringify(won.view().active.voices),/Cradles four/);assert.ok(won.choose('done'),won.state.notice);assert.equal(won.run.stage,'success');
+});
+test('the scanner reads every cradle that Jora thanks the pilot for, and the panel does not name an attack before it starts',()=>{
+  const {nodes}=missionDefinitions.find(def=>def.id===SIDE),numbers=text=>text.match(/four|seven|eight|eleven|sixteen/gi).slice(0,5).map(word=>word.toLowerCase());
+  assert.deepEqual(numbers(nodes.marks.events.find(event=>event.id==='rib').hail.text),numbers(nodes.plates.voices.find(voice=>/Cradles/.test(voice.text)).text));
+  assert.ok(!/fighters/.test(nodes.home.alert)||nodes.home.alertWhen?.eventFired==='engines');
 });
 test('a rumour brings two Drazi hunters; Delenn keeps hers to herself',()=>{
   const loud=flyCradles({fight:true,told:'Gresh Takk',limit:52});assert.equal(loud.most,2);assert.match(loud.voices,/There are Drazi/);

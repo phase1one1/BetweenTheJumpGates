@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {telepathsRun} from './telepaths-support.mjs';
+import {missionBeatsFor} from './mission-beats.mjs';
 import {missionHailsFor} from './mission-hails.mjs';
 import {landmarkPoint} from './mission-routes.mjs';
 import {locate} from './regional.mjs';
@@ -26,7 +27,7 @@ test('the crate knocks, somebody in it speaks, and a captain who goes wide of th
   s.launch(s.pilot);s.until(()=>false,12);
   assert.ok(s.heard().has('knock')&&s.heard().has('sera-new'),'heard on the way out of Mokafa, where no ship of the mission is');
   assert.ok(!s.heard().has('jory')&&!s.heard().has('sera-again'));
-  s.arrive('epsilon');const {t,near,peak}=carry(s,beside(1500,-1400));
+  s.arrive('epsilon');const {t,near,peak}=carry(s,beside(1500,-1700));
   assert.ok(t!==null);assert.ok(near>500&&peak===0,'closest '+near);
   assert.equal(s.run().node,'byron');assert.equal(s.flags()['ch5.crateHeard'],false);
   for(const id of ['omega','round-sera','clear-sera'])assert.ok(s.heard().has(id),id);
@@ -36,7 +37,7 @@ test('the crate knocks, somebody in it speaks, and a captain who goes wide of th
 test('straight down the lane, or parked on it, the crate is heard: Lochley answers, nothing fails and no offence is recorded',()=>{
   for(const parked of [false,true]){
     const s=telepathsRun({fit:'meridian-courier'});s.to('brown');s.arrive('epsilon');
-    if(parked)assert.ok(s.until(()=>s.flags()['ch5.crateHeard'],60,()=>s.send(s.pilot,{brake:true}))!==null,'the sweep finds a ship that waits');
+    if(parked)assert.ok(s.until(()=>s.flags()['ch5.crateHeard'],100,()=>s.send(s.pilot,{brake:true}))!==null,'the sweep finds a ship that waits');
     else carry(s);
     assert.equal(s.flags()['ch5.crateHeard'],true,parked?'parked':'straight');
     for(const id of ['frightened','loud-sera','scan-complete'])assert.ok(s.heard().has(id),id);
@@ -50,11 +51,16 @@ test('straight down the lane, or parked on it, the crate is heard: Lochley answe
 
 test('the two fighters keep crossing the lane, back and forth, for a captain who hangs back',()=>{
   const s=telepathsRun();s.to('brown');s.arrive('epsilon');
-  const at=beside(0,-1400),[wide]=[beside(1000,-1400)],length=Math.hypot(wide.x-at.x,wide.z-at.z),across=ship=>((ship.x-at.x)*(wide.x-at.x)+(ship.z-at.z)*(wide.z-at.z))/length;
+  const at=beside(0,-1700),[wide]=[beside(1000,-1700)],length=Math.hypot(wide.x-at.x,wide.z-at.z),across=ship=>((ship.x-at.x)*(wide.x-at.x)+(ship.z-at.z)*(wide.z-at.z))/length;
   let left=0,right=0;
   s.until(()=>false,120,()=>{Object.assign(s.pilot,{x:at.x,y:1100,z:at.z,vx:0,vy:0,vz:0,speed:0});
     const ships=s.ships('listeners');assert.equal(ships.length,2,'nobody leaves');const x=across(ships[0]);left=Math.min(left,x);right=Math.max(right,x);},.1);
-  assert.ok(left<-700&&right>700,left.toFixed()+' to '+right.toFixed());
+  assert.ok(left<-250&&right>250&&left>-500&&right<500,'never so far that the lane is out of their hearing: '+left.toFixed()+' to '+right.toFixed());
+});
+
+test('the fastest ship, straight down the lane, is noticed too',()=>{
+  const s=telepathsRun();s.to('brown');s.arrive('epsilon');const {near,peak}=carry(s);
+  assert.ok(near<500&&peak>.25,near+' '+peak);assert.ok(s.heard().has('frightened'));assert.equal(s.run().node,'byron');
 });
 
 test('who is in the crate: Sera again, Sera for the first time, or Jory when she is with the Corps or her ferry was lost',()=>{
@@ -78,27 +84,36 @@ test('the night at the lock: every line, then the lights, and nobody comes, whet
   s.launch(s.pilot);
   assert.ok(s.until(()=>s.run().node==='lock',90,()=>s.fly(s.pilot))!==null,'flies round the hull to the lock by the marker');
   assert.ok(s.heard().has('first'));assert.ok(s.pilot.hull===s.pilot.maxHull,'without touching it');
-  assert.ok(s.until(()=>s.run().node!=='lock',90,()=>s.fly(s.pilot,{hold:0}))!==null);
+  const fast=s.until(()=>s.run().node!=='lock',90,()=>s.fly(s.pilot,{hold:0}));assert.ok(fast<60,'a ship that was there first hears the rest of it at the lock: '+fast);
   for(const id of ['trip','good-one-sera','family','back','fuel','promise'])assert.ok(s.heard().has(id),id);
   assert.equal(s.run().node,'silence');s.step();assert.equal(lamp(s).color,'red');assert.ok(!row(s).lit&&row(s).play?.kind==='sweep');
   // Beside the lock and inside docking range: nobody is told to dock, nothing is on the radio and there is no marker, until Lochley speaks.
   const seen=s.view();assert.equal(seen.music,'silent');assert.ok(!seen.position&&!seen.siteId&&!/dock/i.test(JSON.stringify([seen.next,seen.objectives,seen.text])));
   const shown=()=>missionHailsFor(s.region,s.pilot).filter(hail=>hail.expiresAt>0&&!hail.logOnly);
   assert.ok(missionHailsFor(s.region,s.pilot).some(hail=>hail.id.endsWith(':promise')&&hail.expiresAt===0),'Byron’s last line leaves the screen');
-  const quiet=s.until(()=>s.run().node!=='silence',20,()=>{assert.deepEqual(shown(),[]);s.send(s.pilot,{brake:true});});
-  assert.ok(quiet>13&&quiet<15,'silent for '+quiet);assert.equal(s.run().node,'lockHome');assert.ok(s.heard().has('close'));assert.ok(shown().at(-1).id.endsWith(':close'));
+  const said=()=>s.run().receipts.some(id=>id.endsWith(':silence:event:close'));
+  const quiet=s.until(said,20,()=>{assert.deepEqual(shown(),[]);s.send(s.pilot,{brake:true});});
+  assert.ok(quiet>13&&quiet<15,'silent for '+quiet);assert.equal(s.run().node,'silence');
+  assert.ok(missionBeatsFor(s.region,s.pilot).some(beat=>beat.hold&&beat.focus.x<100),'the eye is on the lamp and the windows, not on the empty place the ship holds');
+  const read=s.until(()=>s.run().node!=='silence',20,()=>s.send(s.pilot,{brake:true}));
+  assert.ok(read>4,'her line is read before the step asks for the dock: '+read);assert.equal(s.run().node,'lockHome');assert.ok(s.heard().has('close'));assert.ok(shown().at(-1).id.endsWith(':close'));
   s.until(()=>false,14,()=>s.send(s.pilot,{brake:true}));assert.ok(s.heard().has('bays'));
   s.dock('epsilon','station');assert.equal(s.run().node,'runaway');
+  // Whoever takes longer has heard Zack and Sera on the way, once each, and waits for less than fifty seconds.
+  const slow=telepathsRun({choices:{byron:'terms'}});slow.to('lockRun');slow.launch(slow.pilot);slow.until(()=>false,22,()=>slow.send(slow.pilot,{brake:true}));
+  assert.ok(slow.heard().has('trip')&&slow.heard().has('good-one-sera'));slow.to('lock');
+  const short=slow.until(()=>slow.run().node!=='lock',90,()=>{},.1);assert.ok(short>40&&short<50,'waits '+short);
+  assert.ok(!slow.run().receipts.some(id=>/:lock:event:(trip|good-one-sera)$/.test(id)),'nothing is said twice');
   // A captain who never comes: after 150 seconds in the air the same night happens without them.
   const away=telepathsRun({choices:{byron:'terms'}});away.to('lockRun');away.launch(away.pilot);
   const waited=away.until(()=>away.run().node==='lock',170,()=>away.send(away.pilot,{brake:true}),.1);
   assert.ok(waited>140&&waited<160,'after '+waited);
-  assert.ok(away.until(()=>away.run().node==='lockHome',90,()=>away.send(away.pilot,{brake:true}),.1)!==null);assert.ok(away.heard().has('promise'));
+  assert.ok(away.until(()=>away.run().node==='lockHome',100,()=>away.send(away.pilot,{brake:true}),.1)!==null);assert.ok(away.heard().has('promise'));
 });
 
 test('a captain who has docked again before the lights go out is not held up by the silence',()=>{
   const s=telepathsRun();s.to('lock');s.dock('epsilon','station');
-  assert.ok(s.until(()=>s.run().node==='runaway',90,()=>{},.1)!==null);
+  assert.ok(s.until(()=>s.run().node==='runaway',100,()=>{},.1)!==null);
 });
 
 test('a crate lost on the way ends the job, and the stowaway is found',()=>{
@@ -110,7 +125,7 @@ test('a crate lost on the way ends the job, and the stowaway is found',()=>{
 
 test('two pilots: the wingman can leave in the middle of the night, come back, and the run goes on',()=>{
   const s=telepathsRun({extra:['q']}),[p,q]=s.pilots;s.to('lock');
-  s.until(()=>false,20,()=>{},.1);assert.ok(s.heard(q).has('trip'));
+  s.until(()=>false,12,()=>{},.1);assert.ok(s.heard(q).has('trip'));
   // The link drops, and comes back a few seconds later: the next line reaches both again.
   s.region.missionOnline=new Set(['seat:p']);s.until(()=>false,6,()=>{},.1);
   s.region.missionOnline=new Set(['seat:p','seat:q']);

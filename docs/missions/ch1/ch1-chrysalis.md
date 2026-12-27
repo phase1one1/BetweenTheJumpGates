@@ -6,7 +6,7 @@
 | Year, place | 2258 → 2259 at resolution; Babylon 5 (Epsilon), Tau Ceti and Io, Jupiter’s moon (Sol) |
 | Contact | Michael Garibaldi, security office (`epsilon/station`, zone red, approach `person`) |
 | Directors | Morden (bar), Garibaldi (until he is shot), Ivanova; Kosh and Sinclair witnessed |
-| Kind, version | campaign, authored `version: 28`, `resolutionYear: 2259`; gate: 1.2 resolved |
+| Kind, version | campaign, authored `version: 31`, `resolutionYear: 2259`; gate: 1.2 resolved |
 
 ## Player fantasy
 You are the only ship that can carry a warning, and nobody can hear you. You see the President's ship die from closer than anyone who will ever be asked about it, and you come home with a piece of why. The moment to remember: the news stops in the middle of a word, and Earthforce One burns from the inside with Jupiter behind her.
@@ -21,12 +21,14 @@ Nothing the pilot does can save her, and nobody blames them. What they scanned i
 | `question` | **Fork A**: answer Morden | A man in a dark suit at the Zócalo bar: "What do you want?" | unease; the first Shadow hook | none | — | 30-90 s |
 | `wish` (after `want`) | Say which: money, a ship nobody dares to shoot at, or to be somebody | Morden: "Go on." A reply to each, and a card with no name on it. Not a fork: only `ch1.mordenWant` differs | being listened to a little too well | none | — | 20-60 s |
 | `jammed` | Continue | Static on every screen; Garibaldi wants the original record from Tomas Rusk. If you sold the 1.1 log to Londo, he says so | urgency | none | — | 30-60 s |
-| `fetch` | Fly two jumps to Tau Ceti and dock | At undock, flight control: the relay to Earthforce One is lost. About 15 s later, if you are within 4.5 km of it: an unknown ship crossing far off the outbound lane, and flight control calls it a ghost in the interference. Nobody names it (the first glimpse of the Shadows) | the station going dark behind you; unease | none intended (the unknown contact is invulnerable and unarmed) | death to ambient traffic (historic run) | 2-4 min |
+| `fetch` | Fly two jumps to Tau Ceti and dock | At undock, flight control: the relay to Earthforce One is lost. About 15 s later, if you are within 4.5 km of it: an unknown ship crossing far off the outbound lane (a 5 s shot of it, without a name), and flight control calls it a ghost in the interference. Nobody names it (the first glimpse of the Shadows) | the station going dark behind you; unease | none intended (the unknown contact is invulnerable and unarmed) | death to ambient traffic (historic run) | 2-4 min |
 | `rusk` | **Fork B**: Rusk to the Earthforce post, or hidden aboard | Rusk remembers ten crates of "medical supplies" with an Earthforce waiver: four to Babylon 5, six to Io, where the President speaks tonight. He opens the customs lane | moral weight: you can't know who reads his statement | none | — | 1-2 min |
 | `io` | One jump to Io, then fly to the crates | The step says what Io is: a moon of Jupiter in Earth's own system, where the jump gate is. As you leave Tau Ceti you hear what Fork B did. At Io: Jupiter, Earthforce One lit in front of it, four Starfuries. ISN: the President is about to speak, a little late. Escort One sees you transmitting, hears only static, and turns you away | awe, then helplessness | none | — | 1-3 min |
-| `crates` | Hold a scan on six crates while Escort One's warning runs out (85 s) | ISN fills the time (Clark left the ship at Mars with a virus). 12 s held: the customs stamp. 39 s held: the Earthforce code | a race for something to show | none | cannot fail: the clock is a turn | 40-85 s |
-| `midnight` | Watch | With the code, Escort One understands, too late. ISN breaks off for an emergency signal. The view turns; she burns from inside; 8 s with no line and no music. Then every pilot at once, and Station Io asks where to send hospital ships | shock | none | — | 38 s |
-| `clear` | Stop an unmarked ship, or run for the gate and jump | It comes for the crates and for whoever scanned them. Turned in: "Same hull, same number." Escort One can hear you now, too late to help her. He cannot leave the wreck; his last word comes once the ship is stopped, and never over the voices | anger, survival | 1 green Salt Jackal, fleeing at 50% hull; **player** | ship lost: the record goes with it | 30-90 s |
+| `crates` | Fly to three pairs of crates and scan each for 6 s, within 300 m at up to 80 m/s, while Escort One's warning runs out (85 s) | ISN fills the time (Clark left the ship at Mars with a virus). First pair scanned: the customs stamp. Second: the crates are the static. Third: the Earthforce code. Any order | a race for something to show | none | cannot fail: the clock is a turn | 40-85 s |
+| `midnight` | Fly across to Earthforce One to put your lights on a window | Escort One has worked it out by watching you, and sends you. The panel says "Fly to Earthforce One". ISN breaks off for an emergency signal. She is lost once you are 1.1 km out (11 s in at the earliest, 16 s if you hang back). The view turns; she burns from inside; 8 s with no line and no music. Then her escort, all at once | hope, then shock | none | — | 24-28 s |
+| `wreckage` | Fly past three marked pieces of her and look for escape pods | Silence. The step ends after 40 s for a pilot who does not look | dread | none | cannot fail: the clock is a turn | 10-40 s |
+| `pods` | Listen | Escort Four: there aren't any pods. Station Io asks where to send the hospital ships. "There's nobody to send them to." | grief | none | — | 15 s |
+| `clear` | Stop two unmarked ships, or run for the gate and jump | One goes for the crates, one for whoever scanned them. Turned in: "Same hull, same number." Escort One can hear you now, too late to help her. He cannot leave the wreck; his last word comes once both ships are stopped, and never over the voices | anger, survival | 2 green Salt Jackals, fleeing at 50% hull; **player** | ship lost: the record goes with it | 30-90 s |
 | `homeHunted` (after `turnover`) | Jump home and dock with the record | Bulletin: Santiago is dead, channels are back; the cutter waves you through and does not know who put you on the list | unease at being helped | none | ship lost | 1-3 min |
 | `home` (after `hide`) | Jump home, stay wide of the customs cutter's 420 m scan ring and dock | The same bulletin; Rusk names Ketra Voss; the cutter orders traffic clear; Rusk pleads from the hold; the "closing on scan range" warning | tension; the payoff of the night | the customs cutter (not hostile; pursues); **player** | a completed scan seizes the record | 1-3 min |
 | `bar` | Continue | Sinclair watches Clark's oath; Kosh: "And so it begins." (allowlisted). If you hid Rusk: he leaves your ship at the docks and Ketra Voss takes him to Down Below. If you saw the unknown contact: a freighter pilot asks whether anyone else saw something black past the outbound lane | awe; the chapter's peak | none | — | 30-60 s |
@@ -69,7 +71,9 @@ The intended marks are the owner-approved audit (2026-11-28, "apply all as recom
     "rusk": {"playerJob": "choice", "maxSeconds": 120},
     "io": {"playerJob": "travel", "withoutPlayer": "success", "withPlayer": "success", "firstContactSeconds": null, "maxDeadAirSeconds": 40, "maxSeconds": 300, "threatOwner": "none"},
     "crates": {"playerJob": "scan", "withoutPlayer": "any", "withPlayer": "any", "firstContactSeconds": null, "maxDeadAirSeconds": 40, "maxSeconds": 90, "threatOwner": "none"},
-    "midnight": {"playerJob": "other", "maxSeconds": 45},
+    "midnight": {"playerJob": "travel", "withoutPlayer": "success", "withPlayer": "success", "firstContactSeconds": null, "maxDeadAirSeconds": 40, "maxSeconds": 45, "threatOwner": "none"},
+    "wreckage": {"playerJob": "scan", "withoutPlayer": "any", "withPlayer": "any", "firstContactSeconds": null, "maxDeadAirSeconds": 40, "maxSeconds": 45, "threatOwner": "none"},
+    "pods": {"playerJob": "other", "maxSeconds": 15},
     "clear": {"playerJob": "destroy", "withoutPlayer": "any", "withPlayer": "success", "firstContactSeconds": [0, 25], "maxDeadAirSeconds": 30, "maxSeconds": 120, "threatOwner": "player"},
     "homeHunted": {"playerJob": "deliver", "withoutPlayer": "success", "withPlayer": "success", "firstContactSeconds": null, "maxDeadAirSeconds": 90, "maxSeconds": 300, "threatOwner": "none"},
     "home": {"playerJob": "deliver", "withoutPlayer": "any", "withPlayer": "success", "firstContactSeconds": null, "maxDeadAirSeconds": 30, "maxSeconds": 300, "threatOwner": "player"},
@@ -82,7 +86,7 @@ The intended marks are the owner-approved audit (2026-11-28, "apply all as recom
 
 `home` is a smuggle objective (avoid the scan), recorded as `deliver`. The customs cutter is not hostile, so it doesn't count as contact.
 
-`clear` has two answers, so `withoutPlayer` is `any`: stop the ship, or reach the gate and jump home. The gate is close on purpose.
+`clear` has two answers, so `withoutPlayer` is `any`: stop both ships, or reach the gate and jump home. The gate is close on purpose.
 
 ## What the series shows
 
@@ -97,7 +101,7 @@ Checked against the Lurker's Guide synopsis and guide page for *Chrysalis* (the 
 | The loss | An emergency signal, then fire. Station Io sends hospital ships. A senator later speaks of the fusion reactor | the same, seen from beside her |
 | The escort | At least four fighters out at any time (guide page) | four Starfuries |
 
-Invented, and fitted round it: the customs lane, the crates standing at Io, the escort's callsigns, the unmarked ship that comes for the crates (nobody ever speaks of them again), and the courier. No warning reaches the ship, as in the episode.
+Invented, and fitted round it: the customs lane, the crates standing at Io, the escort's callsigns, the unmarked ships that come for the crates (nobody ever speaks of them again), and the courier. No warning reaches the ship, as in the episode.
 
 ## Intent vs current build
 
@@ -134,7 +138,7 @@ The v15 storyboard on 2026-12-12 flew `fetch` in 42.8 s and `blackout` in 40.2 s
     {
       "flag": "ch1.ruskHidden",
       "meaning": "true: you hid Rusk aboard for Garibaldi; false: you handed him to the Earthforce post for a bounty",
-      "payoff": "this mission: what the unmarked ship at Io says, and the way home, homeHunted (no scan) or home (customs scan) | ch3-severed-dreams voice lines | 3.1 Rusk scene"
+      "payoff": "this mission: what the unmarked ships at Io say, and the way home, homeHunted (no scan) or home (customs scan) | ch3-severed-dreams voice lines | 3.1 Rusk scene"
     },
     {
       "flag": "ch1.ruskRecord",
@@ -143,8 +147,8 @@ The v15 storyboard on 2026-12-12 flew `fetch` in 42.8 s and `blackout` in 40.2 s
     },
     {
       "flag": "ch1.ioScan",
-      "meaning": "stamp: you held the scan on the Io crates for 12 s and have the customs stamp; code: for 39 s, and have the Earthforce code; absent: nothing from Io",
-      "payoff": "in-mission: Escort One understands (code), Ivanova's line and the ship's log; planned lines in chapters 2 to 5"
+      "meaning": "stamp: you scanned one or two of the three pairs of crates at Io and have the customs stamp; code: all three, and have the Earthforce code; absent: nothing from Io",
+      "payoff": "in-mission: what Escort One says as he sends you across, Ivanova's line and the ship's log; planned lines in chapters 2 to 5"
     },
     {
       "flag": "ch1.shadowGlimpse",

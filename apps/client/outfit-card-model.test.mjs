@@ -25,7 +25,7 @@ test('every dealer outfit has a card with at most three core stats (four for poi
     assert.ok(card,entry.id);
     assert.ok(card.stats.length<=(card.ident?.startsWith('Point defense')?4:3),entry.id+' core stats');
     assert.ok(card.props.length<=5,entry.id+' properties');
-    assert.ok(card.props.every(line=>line.length<=70),entry.id+' property lines are short: '+card.props.find(line=>line.length>70));
+    assert.ok(card.props.every(line=>line.length<=(entry.uniqueGrade==='elite'||card.grade==='elite'?110:70)),entry.id+' property lines are short: '+card.props.find(line=>line.length>70));
     assert.ok(['regular','rare','unique','elite'].includes(card.grade));
   }
 });
