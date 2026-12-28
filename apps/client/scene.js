@@ -71,15 +71,15 @@ import {distantPixel,sizePulse,viewPixel} from './beam-range.mjs';
 import {createPropulsionWash} from './propulsion-wash.js';
 import {createDriveRefraction} from './propulsion-refraction.js';
 import {createSpaceDust} from './space-dust.js';
-import {impactsInLaneFrame,laneOriginOf,radarRangeOf,toLaneFrame} from './lane-origin.mjs';
+import {impactsInLaneFrame,laneOriginOf,radarRangeOf,selectableRangeOf,toLaneFrame} from './lane-origin.mjs';
 import {projectLaneContact} from './hyper-site-nav.mjs';
+import {laneMates} from './friend-chips.mjs';
 
 import { createJumpgateFactory } from './jumpgate-view.js';
 import {createGateRouteView} from './gate-route-view.js';
 import {transitVisual} from './transit-visual.mjs';
 import {gateApproachDistance,gateClipZ,vortexSeconds} from '../../packages/sim/jump-timing.mjs';
 import {gateLocal,gatePoint,gateYawOf} from '../../packages/sim/gate-frame.mjs';
-import {gateArrivalShot} from './gate-arrival-shot.mjs';
 import {impactShot} from './impact-shot.mjs';
 import {createFrameShot} from './frame-shot.mjs';
 import {createMissionSky} from './mission-sky.js';
@@ -420,7 +420,7 @@ export async function createFlightScene(canvas, onFrame, readRadarContacts, diag
   }
   const targetModel=createTargetModel(scene,document.getElementById('targetModel'),readRadarContacts,contactRoots,camera);
   const chaseRadar=document.getElementById('chaseRadar').getContext('2d');
-  function radarTracks(battleMembers) {
+  function radarTracks(battleMembers,laneZ=0) {
     const tracks=[];
     for(const site of current.sites ?? []) {
       if(site.kind==='port' || site.kind==='gate') {
@@ -433,6 +433,8 @@ export async function createFlightScene(canvas, onFrame, readRadarContacts, diag
     if(current.hyper) {
       for(const site of current.hyper.sites ?? [])if(Number.isFinite(site.x))tracks.push({x:site.x,y:site.y,z:site.z,type:'site',fixed:true});
       for(const beacon of current.hyper.nav?.beacons ?? [])if(Number.isFinite(beacon.x))tracks.push({x:beacon.x,y:beacon.y,z:beacon.z,type:beacon.own?'wing':'friend',fixed:true});
+      const reach=selectableRangeOf(current.hyper),own=current.hyper.pos;
+      for(const mate of laneMates(current.hyper))if(own && Math.hypot(mate.x-own.x,mate.y-own.y,mate.z-own.z)>reach)tracks.push({x:mate.x,y:mate.y,z:mate.z,type:'friend',fixed:true});
     } else {
       tracks.push({x:planet.position.x,y:planet.position.y,z:planet.position.z,type:'planet',fixed:true});
       for(const body of systemSky.extraBodies())tracks.push({x:body.x,y:body.y,z:body.z,type:'planet',fixed:true});
@@ -448,7 +450,8 @@ export async function createFlightScene(canvas, onFrame, readRadarContacts, diag
       // Survey mark (weapon Unique): the whole wing's radar, edge pip included.
       const surveyed=anyMarks && marks.some(m=>m.id===entity.id);
       const mark=entity.traitMarks?.[localId]; // unique-traits: Ivanova Watch Receiver / Choir of Nine radar mark
-      const track={x:position.x,y:position.y,z:position.z,selected:key===selectedKey,...(mark && {marked:mark.by}),...(surveyed && {surveyed:true,fixed:true}),
+      // Drawn ships are shifted to the lane origin; the scope measures from the pilot's own lane position (all ships showed far astern).
+      const track={x:position.x,y:position.y,z:position.z+laneZ,selected:key===selectedKey,...(mark && {marked:mark.by}),...(surveyed && {surveyed:true,fixed:true}),
         battle:battleMembers?.has(entity.id),
         type:entity.oreRock || group==='chunks' ? 'ore' : entity.disabled ? 'disabled' : hostile ? 'hostile' : friend ? 'friend' : group==='pilots' ? 'wing' : 'ship',
         ...(friend && {fixed:true}), // a friend stays on the scope rim however far away (owner 2026-11-29)
@@ -957,10 +960,9 @@ export async function createFlightScene(canvas, onFrame, readRadarContacts, diag
       // A framed shot is a cut, while the bars are half way in or out: the camera may stand kilometres away.
       const framed=beatShot.camera==='frame',place=framed && beatShot.frame?.place;
       const shot=watch?null:framed?beatShot.weight<.5?null:frameShot.frame({id:beatShot.id,ships:[...beatShot.focus.entityIds,...beatShot.frame?.company??[]].map(framedShip).filter(Boolean),
-        place:place && {...place,r:beatShot.frame.radius},focus:beatShot.focus,from:beatShot.frame?.from,talk:beatShot.talk,pilot:beatShot.frame?.withPilot?undefined:local.position,bodies:[planetBody,...systemSky.extraBodies()],stations:current.sites?.filter(site=>site.kind==='port'),
-        fov:baseFov,aspect:engine.getAspectRatio(camera),dt}):beatShot.camera==='impact'?impactShot(current.scriptedStrikes,beatShot.focus.entityIds,beatCamera.focusPoint(),
-        {planet:planetBody,fov:baseFov,aspect:engine.getAspectRatio(camera)}):
-        gateArrivalShot(current.sites?.find(site=>site.kind==='gate'),beatCamera.focusPoint());
+        place:place && {...place,r:beatShot.frame.radius},focus:beatShot.focus,from:beatShot.frame?.from,talk:beatShot.talk,joined:beatShot.joined,pilot:beatShot.frame?.withPilot?undefined:local.position,bodies:[planetBody,...systemSky.extraBodies()],stations:current.sites?.filter(site=>site.kind==='port'),
+        fov:baseFov,aspect:engine.getAspectRatio(camera),dt}):impactShot(current.scriptedStrikes,beatShot.focus.entityIds,beatCamera.focusPoint(),
+        {planet:planetBody,fov:baseFov,aspect:engine.getAspectRatio(camera)});
       if(shot){
         arrivalCamera.set(shot.eye.x,shot.eye.y,shot.eye.z);arrivalAim.set(shot.aim.x,shot.aim.y,shot.aim.z);
         const weight=framed?1:Math.min(1,beatShot.weight);if(shot.fov)flightFov=shot.fov;
@@ -1097,7 +1099,7 @@ export async function createFlightScene(canvas, onFrame, readRadarContacts, diag
     if(pilotPose && !pilotPose.trainingRecoverySeconds && !local.metadata?.docked) {
       if(frameMode==='chase'){
         chaseRadar.clearRect(0,0,352,352);
-        drawRadarScope(chaseRadar,pilotPose,radarTracks(battle?.radar),radarRangeOf(current.hyper));
+        drawRadarScope(chaseRadar,pilotPose,radarTracks(battle?.radar,laneOriginOf(poses.local)),radarRangeOf(current.hyper));
       }
     }
     assistAim=null;assistBeam=null; // aim-assist: set below from the same lead / beam target the reticle shows, read by main.js through aimAssistAims()
@@ -1195,7 +1197,9 @@ export async function createFlightScene(canvas, onFrame, readRadarContacts, diag
       hyperScene.setBlindExit(blindSpecNow);
       if(fight){
         const attackers=(current.traffic??[]).filter(t=>String(t.id).startsWith('ambush-')).map(t=>({id:t.id,x:t.x,y:t.y,z:t.z}));
-        hyperScene.update({dt,view,anchor:zeroAnchor,travelZ:pilotPose?.z,reduced:reducedTransit(),backdrop:{camera,attackers}});camera.fov+=hyperScene.fovPush||0;
+        const wrecks=(current.traffic??[]).filter(t=>t.siteAdrift&&!t.destroyed&&traffic.has(t.id)).map(t=>{const at=traffic.get(t.id).position;return {id:t.id,x:at.x,y:at.y,z:at.z,heightM:hullBound(shipBoxes(t))*.35};});
+        const shades=(current.traffic??[]).filter(t=>t.hullId==='shadow-vessel'&&!t.destroyed&&traffic.has(t.id)).map(t=>traffic.get(t.id).position);
+        hyperScene.update({dt,view,anchor:zeroAnchor,travelZ:pilotPose?.z,reduced:reducedTransit(),backdrop:{camera,attackers,wrecks,shades}});camera.fov+=hyperScene.fovPush||0;
         scene.activeCamera=camera;
       }else{
         hyperAnchor.copyFrom(local.position);
@@ -1207,7 +1211,7 @@ export async function createFlightScene(canvas, onFrame, readRadarContacts, diag
     }
     const eclipseSubject=local!==preview && !hyperViewNow() && !local.metadata?.trainingRecoverySeconds && local.isEnabled() ? local : null;
     driveRefraction.end(camera,!inHyper&&!fight,reducedTransit());
-    environmentLighting.frame(current.systemId || 'epsilon',camera.position,eclipseSubject,dt);
+    environmentLighting.frame(current.systemId || 'epsilon',camera.position,eclipseSubject,dt,inHyper);
     hullLights.frame({high:feelSettings.quality==='high',groups:[[current.pilots,ships],[current.traffic,traffic],[current.targets,targets]],camera:scene.activeCamera,seconds:elapsed,reduced:reducedTransit()});
     spaceDust.frame(dt,{camera,quality:feelSettings.quality,reduced:reducedTransit(),ownShip:local!==preview && !phase,pose:poses.local,world:current,sun:key.diffuse,
       docked:local.metadata?.docked,jumping:!!local.metadata?.jump,recovering:local.metadata?.trainingRecoverySeconds,hyper:inHyper||fight,

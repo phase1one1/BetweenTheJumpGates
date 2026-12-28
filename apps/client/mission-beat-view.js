@@ -80,7 +80,7 @@ export function createMissionBeatView({renderer,motionAllowed=()=>true,onDialogu
     const clean=allowed && view.live && !released,cinematic=clean && !!(shot==='impact'||shot==='frame'||view.dialogue);
     doc.body.classList.toggle('beat-cinematic',cinematic);doc.body.classList.toggle('beat-shot',clean && !view.quiet);doc.body.classList.toggle('beat-quiet',view.live && !!view.quiet);
     const taken=!!shot && canShowNow;if(exit.hidden===taken)exit.hidden=!taken;
-    renderer?.setBeatCamera(view.look?{weight:turn,focus:view.look.focus,camera:shot,cinematic:clean,...(shot==='frame'&&{id:view.shotId,frame:view.frame,talk:!!view.dialogue})}:null);
+    renderer?.setBeatCamera(view.look?{weight:turn,focus:view.look.focus,camera:shot,cinematic:clean,...(shot==='frame'&&{id:view.shotId,frame:view.frame,talk:!!view.dialogue,joined:!!view.joined})}:null);
     showNames(view.label);
     // Pointer and look hint: during the beat and the short window after it.
     if(view.look && canShowNow){

@@ -105,7 +105,7 @@ test('After the Fire accompanies a protected loss and yields to the mission resu
 test('an ancient contact is consumed only after the gate and result cooldown allow it',async t=>{
   const {context,update,requests,stats}=graph(t);
   const encounter={...frame(),targets:[{...pilot,id:'a',hullId:'shadow-vessel'}]};
-  update({...encounter,missionBeats:[{cue:'critical',camera:'gate-arrival',id:'a',expiresAt:Infinity}]});
+  update({...encounter,missionBeats:[{cue:'critical',camera:'frame',arrival:true,id:'a',expiresAt:Infinity}]});
   await flush();
   assert.equal(stats().stinger,null);
   encounter.pilots=[{...pilot,account:{missionResult:{runId:'r',outcome:'success'}}}];

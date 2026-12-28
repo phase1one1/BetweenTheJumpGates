@@ -1,4 +1,5 @@
 import {fleetFits} from './faction-fleet.mjs';
+import {darkHull} from './shadow-passers.mjs';
 import {crewShip} from './npc-pilots.mjs';
 import {commissionCaptain} from './npc-captains.mjs';
 import {prizeRunner} from './boarding.mjs';
@@ -6,6 +7,7 @@ import {beginVortexArrival,stepMissionVortex} from './jump-fx.mjs';
 import {moveAlertTraffic} from './flight-traffic.mjs';
 import {groupAlert} from './npc-wing.mjs';
 import {unit} from './hyperspace-lane.mjs';
+import {callKinds,callShip,trapGuardCount} from './hyperspace-calls.mjs';
 import {attackerSpecs,rules as ambushRules} from './hyperspace-ambush.mjs';
 import {guardCountOf,hullOfSite,markSite,siteRules,sitesOf,siteStateOf} from './hyperspace-sites.mjs';
 
@@ -17,9 +19,11 @@ const wreckCrew={ordinary:{stockBase:1},champion:{stockBase:3},capital:{stockBas
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
 const awake=ship=>!ship.guardAsleep;
 
+// Whose ship a capital wreck was: its salvage draws on that navy's gear too.
+const navyOf={hyperion:'earth',tloth:'narn',gquan:'narn',octurion:'centauri',sharlin:'minbari'};
 function wreckOf(instance,site,homeId,portId) {
   const hullId=hullOfSite(instance,site),fit=fleetFits[hullId],tier=wreckCrew[site.tier];
-  const ship={id:'site-wreck-'+instance.id+'-'+site.id,kind:'raider',hullId,name:'Wreck of the '+site.name,faction:'outlaw',siteId:site.id,siteLeg:site.leg,siteWreck:true,
+  const ship={id:'site-wreck-'+instance.id+'-'+site.id,kind:'raider',hullId,name:'Wreck of the '+site.name,faction:'outlaw',siteId:site.id,siteLeg:site.leg,siteWreck:true,siteAdrift:true,...(site.tier==='capital' && {salvageOdds:siteRules.capitalOdds,salvageFaction:navyOf[hullId]}),
     motivation:'Drifting wreck',flightPlan:'None, dead in space',status:'Disabled',
     x:site.x,y:site.y,z:site.z,yaw:unit('site-yaw|'+instance.seed+'|'+site.id)*Math.PI*2,pitch:0,roll:0,vx:0,vy:0,vz:0,
     hull:fit.hull,maxHull:fit.hull,armor:fit.armor,maxArmor:fit.armor,shield:0,maxShield:fit.shield,aggressor:null,alertSeconds:0};
@@ -63,14 +67,12 @@ function psiWing(instance,site,homeId) {
   });
 }
 
-// A Shadow vessel waits at its own jump point and, once a pilot is close, comes through (a blue portal) and hunts. It cannot be hurt: run.
-function shadowVessel(instance,site,homeId) {
-  const hullId=siteRules.shadow.hullId,fit=fleetFits[hullId];
-  const ship={id:'site-shadow-'+instance.id+'-'+site.id,kind:'raider',hullId,name:'Shadow vessel',faction:'shadow',invulnerable:true,boardable:false,
+// A Shadow vessel waits at its own jump point and, once a pilot is close, comes through (a blue portal) and hunts. It can be destroyed, but it is
+// stronger than nearly any pilot: run, or bring friends (shadow-passers.mjs).
+function shadowVessel(instance,site) {
+  const ship=darkHull({id:'site-shadow-'+instance.id+'-'+site.id,kind:'raider',name:'Unresolved contact',
     motivation:'Hunt in the dark',flightPlan:'Hunt the pilot',status:'Holding dark',
-    x:site.x,y:site.y,z:site.z,yaw:0,pitch:0,roll:0,vx:0,vy:0,vz:0,
-    hull:fit.hull,maxHull:fit.hull,armor:fit.armor,maxArmor:fit.armor,shield:fit.shield,maxShield:fit.shield};
-  crewShip(ship,'shadow');
+    x:site.x,y:site.y,z:site.z,yaw:0,pitch:0,roll:0,vx:0,vy:0,vz:0},'vessel');
   return sleeper(ship,site,0);
 }
 
@@ -81,7 +83,7 @@ const wingOf=world=>Math.max(1,world.pilots.size);
 
 // Spawn the ships of one site into the lane world, within the caps (maxSites live sites, maxShips ships). Returns the ships.
 export function spawnSite(world,instance,site,homeId,portId,wing=1) {
-  const live=sitesOf(instance).filter(item=>siteStateOf(instance,item.id)==='live').length;
+  const live=sitesOf(instance).filter(item=>siteStateOf(instance,item.id)==='live' && !world.siteParked?.has(item.id)).length;
   if(live>=siteRules.maxSites)return [];
   const ships=[];
   if(site.kind==='loot') {
@@ -90,13 +92,18 @@ export function spawnSite(world,instance,site,homeId,portId,wing=1) {
       const specs=attackerSpecs(ambushRules.shadowYears.includes(instance.siteYear)?'shadow':'raiders',Math.max(1,guardCountOf(site,wing)),instance,site.leg,wing);
       specs.forEach((spec,index)=>ships.push(guardOf(instance,site,spec,index,homeId)));
     }
+  } else if(callKinds.includes(site.kind)) {
+    const ship=callShip(instance,site,homeId,portId);
+    if(!ship){markSite(instance,site.id,'done');return [];}
+    ships.push(ship);
+    if(site.kind==='trap')attackerSpecs('raiders',trapGuardCount(instance,site,wing),instance,site.leg,wing).forEach((spec,index)=>ships.push(guardOf(instance,site,spec,index,homeId)));
   } else if(site.kind==='psi')ships.push(...psiWing(instance,site,homeId));
-  else ships.push(shadowVessel(instance,site,homeId));
+  else ships.push(shadowVessel(instance,site));
   if(siteShips(world).length+reservedOf(world)+ships.length>siteRules.maxShips)return [];
   // An 'ambush' site keeps its guards in reserve; the same ships (specs, counts, captains) come in through a vortex when the boarding starts.
-  const held=site.guardMode==='ambush'?ships.filter(ship=>!ship.siteWreck):[];
+  const held=site.guardMode==='ambush' || site.kind==='trap'?ships.filter(ship=>!ship.siteWreck && !ship.siteCall):[];
   if(held.length)(world.siteReserve ??= new Map()).set(site.id,held);
-  for(const ship of ships)if(!held.includes(ship))(ship.siteWreck?world.traffic:world.raiders).push(ship);
+  for(const ship of ships)if(!held.includes(ship))(ship.siteWreck || ship.siteCall?world.traffic:world.raiders).push(ship);
   markSite(instance,site.id,'live');
   return ships;
 }
@@ -104,13 +111,14 @@ export function spawnSite(world,instance,site,homeId,portId,wing=1) {
 // Spawn every site of `leg` that is not spawned yet. A site is spawned once; a finished or expired site is never respawned.
 export function spawnLegSites(world,instance,leg,homeId,portId) {
   if(instance.siteYear===undefined)return [];
+  unparkLeg(world,leg);
   const made=[];
   for(const site of sitesOf(instance))if(site.leg===leg && siteStateOf(instance,site.id)==='new')made.push(...spawnSite(world,instance,site,homeId,portId,wingOf(world)));
   return made;
 }
 
 // Wake a sleeping guard: the ordinary NPC mover takes over (hyperspace-ambush.mjs tickFight does the same for an ambush).
-function wake(ship,target) {
+export function wake(ship,target) {
   ship.guardAsleep=false;ship.ambush=true;ship.aggressor=target.id;ship.alertSeconds=3600;ship.missionEngaged=true;
   ship.status=ship.faction==='shadow'?'Hunting the pilot':'Engaging '+target.name;
   if(ship.faction==='shadow')beginVortexArrival(ship);
@@ -134,6 +142,7 @@ function wakeSites(world,pilots,wakeM) {
 function dropAmbush(world,pilots) {
   if(!world.siteReserve?.size)return;
   for(const [siteId,guards] of [...world.siteReserve]) {
+    if(world.traffic.some(ship=>ship.siteId===siteId && ship.siteCall))continue;// a trap has its own trigger (hyperspace-calls.mjs)
     const wreck=world.traffic.find(ship=>ship.siteId===siteId && ship.siteWreck);
     if(!wreck || wreck.destroyed || wreck.hull<=0 || ['plundered','scuttled','destroyed'].includes(wreck.boardingState)){world.siteReserve.delete(siteId);continue;}
     if(wreck.boardingState!=='boarding')continue;
@@ -159,7 +168,7 @@ export function steerGuards(world,pilots,dt) {
   const asleep=new Set(world.raiders.filter(ship=>ship.guardAsleep));
   wakeSites(world,targets,siteRules.wakeM);
   for(const ship of world.raiders) {
-    if(!ship.siteId || ship.destroyed || ship.disabled)continue;
+    if(!ship.siteId || ship.destroyed || ship.disabled)continue;// a roused Shadow ship with no site is flown by hyperspace-company.mjs stepHunters
     if(asleep.has(ship))continue;// asleep, or woken just now: it moves from the next tick
     const nearest=nearestTo(ship,targets);
     ship.dropAge=(ship.dropAge ?? 0)+dt;
@@ -183,23 +192,38 @@ export function holdSleepers(world,pilots) {
 export function updateSiteStates(world,instance) {
   const ships=siteShips(world);
   for(const site of sitesOf(instance)) {
-    if(siteStateOf(instance,site.id)!=='live')continue;
+    if(siteStateOf(instance,site.id)!=='live' || world.siteParked?.has(site.id))continue;
     const mine=ships.filter(ship=>ship.siteId===site.id);
-    const wreck=mine.find(ship=>ship.siteWreck);
-    const over=wreck?(wreck.destroyed || wreck.hull<=0 || ['plundered','scuttled','destroyed'].includes(wreck.boardingState)):!mine.some(ship=>!ship.destroyed && ship.hull>0);
+    const wreck=mine.find(ship=>ship.siteWreck || ship.siteCall);
+    if(wreck?.siteCall)(instance.sitePlace ??= {})[site.id]={x:wreck.x,y:wreck.y,z:wreck.z};
+    const over=wreck?(wreck.destroyed || wreck.hull<=0 || ['plundered','scuttled','destroyed'].includes(wreck.boardingState)):!mine.some(ship=>!ship.destroyed && ship.hull>0 && !['plundered','wreck'].includes(ship.boardingState));
     if(over)markSite(instance,site.id,'done');
   }
 }
 
-// Drop the ships of sites in legs no member is near any more (more than one leg behind every member), unless a guard is engaged.
-export function expireLegs(world,instance,liveLegs) {
-  const keep=ship=>liveLegs.has(ship.siteLeg) || (ship.siteId && !ship.siteWreck && awake(ship) && !ship.destroyed && ship.hull>0);
+// Set the ships of a leg aside once no member is near it (more than one leg behind every member), unless a guard is engaged. The site stays as it
+// was left for the whole trip: a pilot who flies back finds it (unparkLeg).
+export function parkLegs(world,instance,liveLegs) {
+  const keep=ship=>liveLegs.has(ship.siteLeg) || ship.siteHome || (ship.siteId && !ship.siteWreck && !ship.siteCall && awake(ship) && !ship.destroyed && ship.hull>0);
   const drop=ship=>ship.siteId && !keep(ship);
   if(![...world.traffic,...world.raiders].some(drop))return;
-  const gone=new Set([...world.traffic,...world.raiders].filter(drop).map(ship=>ship.siteId));
+  const parked=world.siteParked ??= new Map();
+  for(const [list,name] of [[world.traffic,'traffic'],[world.raiders,'raiders']])for(const ship of list)if(drop(ship) && siteStateOf(instance,ship.siteId)==='live' && !ship.destroyed && ship.hull>0){
+    const row=parked.get(ship.siteId) ?? parked.set(ship.siteId,{leg:ship.siteLeg,traffic:[],raiders:[],reserve:world.siteReserve?.get(ship.siteId)}).get(ship.siteId);
+    row[name].push(ship);world.siteReserve?.delete(ship.siteId);
+  }
   world.traffic=world.traffic.filter(ship=>!drop(ship));
   world.raiders=world.raiders.filter(ship=>!drop(ship));
-  for(const id of gone){world.siteReserve?.delete(id);if(siteStateOf(instance,id)==='live')markSite(instance,id,'done');}
+}
+
+// Bring back the ships that were set aside with this leg, as they were left (a site at a time, within the ship cap).
+function unparkLeg(world,leg) {
+  for(const [id,row] of world.siteParked ?? []) {
+    if(row.leg!==leg || siteShips(world).length+reservedOf(world)+row.traffic.length+row.raiders.length+(row.reserve?.length ?? 0)>siteRules.maxShips)continue;
+    world.siteParked.delete(id);
+    world.traffic.push(...row.traffic);world.raiders.push(...row.raiders);
+    if(row.reserve)(world.siteReserve ??= new Map()).set(id,row.reserve);
+  }
 }
 
 export const siteShipCount=world=>siteShips(world).length;

@@ -561,7 +561,7 @@ function eventLine(m,e,several){
   if(e.hail&&!(line&&line.text===e.hail.text))out.push('hail, '+speakerName(e.hail.speaker)+(e.hail.anywhere?' [in whichever system the pilots are]':several?' ['+sys(e.hail.systemId)+']':'')+(e.hail.urgent?' [urgent]':'')+(e.hail.speakerGroup?' [said by '+g(e.hail.speakerGroup)+', ends if they are destroyed]':'')+(e.hail.logOnly?' [comms log only]':'')+': '+quote(e.hail.text));
   if(b){
     const bits=[b.seconds+' s'];
-    if(b.camera)bits.push({'gate-arrival':'arrival shot',impact:'impact shot',frame:'framed shot'}[b.camera]??fail('camera '+b.camera));
+    if(b.camera)bits.push({impact:'impact shot',frame:'framed shot'}[b.camera]??fail('camera '+b.camera));
     if(b.position)bits.push((b.camera==='frame'?'with '+b.radius+' m around ':'looking at ')+pos(b.position));
     if(b.with)bits.push('together with '+b.with.map(g).join(', '));
     if(b.from)bits.push('seen from '+(Array.isArray(b.from)?'the direction '+pos(b.from):{behind:'behind',front:'ahead',side:'the side',above:'above'}[b.from]));

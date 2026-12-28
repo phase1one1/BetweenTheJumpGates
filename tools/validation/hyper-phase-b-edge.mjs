@@ -75,13 +75,13 @@ try {
   await page.send('Input.dispatchKeyEvent', {type: 'keyDown', key: 'X', code: 'KeyX', modifiers: 8, windowsVirtualKeyCode: 88, nativeVirtualKeyCode: 88});
   await page.send('Input.dispatchKeyEvent', {type: 'keyUp', key: 'X', code: 'KeyX', modifiers: 8, windowsVirtualKeyCode: 88, nativeVirtualKeyCode: 88});
   checks.check('left hyperspace', await page.waitFor(`!globalThis.b5LastState?.hyper`, 40000)); await sleep(2500);
-  // 6. The Shadow sighting with its blue portal: a fresh lane, sighting forced on entry.
+  // 6. The Shadow vessel that flies over: a fresh lane, sighting forced on entry.
   console.log('prep shadow', JSON.stringify(await host.command('prep', {ambush: 'sighting', sites: null})));
   await host.command('enter', {destination: 'gorash'});
   await page.waitFor(`globalThis.b5LastState?.hyper?.state==='lane'`, 90000);
   for (let k = 0; k < 10; k++) {
     await sleep(2500);
-    const s = await page.js(`JSON.stringify(globalThis.b5LastState?.hyper?.sighting??null)`);
+    const s = await page.js(`JSON.stringify((globalThis.b5LastState?.traffic??[]).filter(t=>t.hullId==='shadow-vessel').map(t=>[t.x,t.y,t.z].map(Math.round)))`);
     console.log('sighting', k, s);
     await page.shot('h-sighting-' + String(k).padStart(2, '0'));
   }

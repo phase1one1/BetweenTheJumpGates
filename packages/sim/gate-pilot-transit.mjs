@@ -9,6 +9,7 @@ import {createInstance,detachMember,etaSeconds,exitIndex,holdSeconds,hyperLaneOf
 import {duelOpponent} from './pilot-duels.mjs';
 import {stepLaneWorld} from './hyperspace-lane-world.mjs';
 import {defeatFight,finishFight,isDefeated,leaveFight,stepFight,tickAmbush,tickFight} from './hyperspace-ambush.mjs';
+import {startFollow,stepFollow} from './hyperspace-wing.mjs';
 import {stepBeacons} from './hyperspace-beacons.mjs';
 import {beginSkip,blindExitIndex,lane,shareRanges,stepLane,useFlightStep} from './hyperspace-lane.mjs';
 import {encounterPositionClear} from './encounter-locations.mjs';
@@ -315,7 +316,7 @@ function enterHyperspace(region,world,batch,{clearInput,systemNames}) {
   // Not a wing, but leaving the same gate on the same route a few seconds apart: share the beam with the pilot already on it.
   const join=joinableInstance(region,route,batch,(a,b)=>duelOpponent(a)===b);
   const instance=join?.instance ?? createInstance(region,{batch:first.batch,route,entries,tick:world.tick});
-  if(join)joinInstance(join.instance,join.leader,entries);
+  if(join)joinInstance(join.instance,join.leader,entries,join.beside);
   for(const pilot of batch) {
     clearInput(world,pilot.id);
     pilot.vx=pilot.vy=pilot.vz=pilot.speed=0;
@@ -324,6 +325,11 @@ function enterHyperspace(region,world,batch,{clearInput,systemNames}) {
       instance:instance.id,exit:route.at(-1)};
     pilot.jumpMessage=join?'Joined '+(join.leader.name || 'another pilot')+'\'s beam lane to '+nameIn(region,route.at(-1),systemNames)+'.'
       :'Entering hyperspace · beacon lane to '+nameIn(region,route.at(-1),systemNames)+'.';
+  }
+  // A pilot who jumped after a friend flies to them at once.
+  if(join)for(const pilot of batch) {
+    const mate=pilot.course?.follow && hyperSeat(region,instance,pilot.course.follow)?.pilot;
+    if(mate?.hyper)startFollow(pilot,mate);
   }
   if(join)for(const id of join.instance.members) {
     const mate=hyperSeat(region,join.instance,id)?.pilot;
@@ -470,6 +476,7 @@ function tickHyperspace(region,dt,hooks) {
         if(member.state==='lane') {
           skipRequested(region,home,pilot,instance,hooks);
           stepBeacons(instance,pilot,dt);
+          if(!stepFollow(region,instance,{pilot,member,home},pilot.tickInput ?? pilot.input,dt)){lead=Math.max(lead,member.s);continue;}
           const result=stepLane(instance,member,pilot.tickInput ?? pilot.input,dt,pilot);
           positionM=result.positionM;
           if(result.shieldDrain)pilot.shield=Math.max(0,pilot.shield-(pilot.maxShield ?? 0)*result.shieldDrain);

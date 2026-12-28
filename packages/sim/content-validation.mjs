@@ -33,6 +33,10 @@ import {chapterUniqueProblems} from './chapter-uniques.mjs';
 import {checkEliteUniques} from './elite-content-check.mjs';
 import signatureFx from '../../content/loot/signature-fx.json' with {type:'json'};
 import hyperspace from '../../content/systems/hyperspace.json' with {type:'json'};
+import hyperspaceCompany from '../../content/systems/hyperspace-company.json' with {type:'json'};
+import shadowPassers from '../../content/systems/shadow-passers.json' with {type:'json'};
+import hyperspaceVoices from '../../content/systems/hyperspace-voices.json' with {type:'json'};
+import {checkHyperspaceCompany,checkHyperspaceTrip,checkHyperspaceVoices,checkShadowPassers} from './hyperspace-content-check.mjs';
 import launch40 from '../../content/systems/launch40.json' with {type:'json'};
 import bodyStrikes from '../../content/systems/body-strikes.json' with {type:'json'};
 import {groundLooks,GROUND_LOOKS} from './ground-look.mjs';
@@ -541,7 +545,8 @@ export function checkHyperspace(data,refs){
   r.number(ambush.cap,'ambush.cap',{max:1});r.number(ambush.cargoMin,'ambush.cargoMin');r.number(ambush.cargoMax,'ambush.cargoMax');
   if(!isRange(ambush.atFraction)||ambush.atFraction[0]<0||ambush.atFraction[1]>1)r.error('ambush.atFraction','must be [low, high] within 0 and 1');
   r.ref(ambush.heavyCentauriHull,refs.hullIds,'ambush.heavyCentauriHull','hull');
-  for(const key of ['centauriYears','shadowYears'])r.numbers(r.array(ambush[key],'ambush.'+key),'ambush.'+key);
+  for(const key of ['centauriYears','shadowYears','earthYears','unmarkedYears'])r.numbers(r.array(ambush[key],'ambush.'+key),'ambush.'+key);
+  checkHyperspaceTrip(r,data.sites ?? {},refs);
   // Loot sites (owner 2026-12-04): where they sit, how deep they pay, who guards them; and the nav beacon rules.
   const sites=r.object(data.sites,'sites');
   for(const key of ['perLeg','offsetM','nearOffsetM','alongFraction'])if(!isRange(sites[key]))r.error('sites.'+key,'must be [low, high]');
@@ -578,11 +583,12 @@ export function checkHyperspace(data,refs){
   r.number(sites.rare?.shadow,'sites.rare.shadow',{max:1});r.number(sites.rare?.psi,'sites.rare.psi',{max:1});
   r.numbers(r.array(sites.shadowYears,'sites.shadowYears'),'sites.shadowYears');
   for(const key of ['ordinary','champions','capitals'])for(const hull of r.array(sites[key],'sites.'+key,{min:1}))r.ref(hull,refs.hullIds,'sites.'+key,'hull');
-  r.ref(sites.shadow?.hullId,refs.hullIds,'sites.shadow.hullId','hull');
   for(const name of r.array(sites.names,'sites.names',{min:1}))r.string(name,'sites.names');
   const beacons=r.object(data.beacons,'beacons');
   r.number(beacons.rangeM,'beacons.rangeM',{positive:true});r.number(beacons.max,'beacons.max',{positive:true});r.number(beacons.cooldownSeconds,'beacons.cooldownSeconds',{positive:true});
-  r.number(r.object(ambush.sighting,'ambush.sighting').chance,'ambush.sighting.chance',{max:1});
+  r.number(r.object(ambush.sighting,'ambush.sighting').chance,'ambush.sighting.chance',{max:1});r.number(ambush.sighting?.clearSeconds,'ambush.sighting.clearSeconds',{positive:true});
+  const wing=r.object(data.wing,'wing');
+  for(const key of ['maxMps','gainPerS','easePerS','turnPerS','besideM','holdM','settleMps','graceSeconds','pressedM','joinFightM','fightM'])r.number(wing[key],'wing.'+key,{positive:true});
   return r.problems;
 }
 
@@ -891,6 +897,9 @@ export function checkChapterUniques(data){
   return r.problems;
 }
 export const contentChecks=[
+  ['shadow-passers',()=>shadowPassers,(data,refs)=>checkShadowPassers(new Report('content/systems/shadow-passers.json'),data,refs)],
+  ['hyperspace-company',()=>hyperspaceCompany,(data,refs)=>checkHyperspaceCompany(new Report('content/systems/hyperspace-company.json'),data,refs)],
+  ['hyperspace-voices',()=>hyperspaceVoices,(data,refs)=>checkHyperspaceVoices(new Report('content/systems/hyperspace-voices.json'),data,refs)],
   ['outfit-catalog',()=>outfitCatalog,checkOutfitCatalog],['npc-captains',()=>npcCaptains,checkNpcCaptains],
   ['npc-tactics',()=>npcTactics,checkNpcTactics],['npc-traffic',()=>npcTraffic,checkNpcTraffic],
   ['npc-loadouts',()=>npcLoadouts,checkNpcLoadouts],['npc-hull-performance',()=>npcHullPerformance,checkNpcHullPerformance],

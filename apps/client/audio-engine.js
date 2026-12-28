@@ -2,6 +2,7 @@ import {dbToGain,eventSpec,levelWithCeiling,ownSpace,pitchedLoop,shadeShot,varia
 import {actionCueNames,renderActionCue,renderBlastWarning,renderContainerChime,renderDryFire,renderMissileLock,renderNuclearLaunch,renderScanWarning} from './action-audio.js';
 import {renderGateCue} from './gate-audio.js';
 import {renderVortexSound} from './vortex-sound.mjs';
+import {renderShadowScream} from './shadow-scream.mjs';
 import {renderThud} from './demolition-audio.mjs';
 import {renderBeamHum,renderEngineRumble} from './weapon-audio.mjs';
 import {renderDischarge,renderHullFailure} from './discharge-audio.mjs';
@@ -38,6 +39,7 @@ export const synths={
   engineRumble:()=>({wave:renderEngineRumble(22050),rate:22050}),
   stationThud:()=>({wave:renderThud(22050),rate:22050}),
   stationLastThud:()=>({wave:renderThud(22050,true),rate:22050}),
+  shadowScream:()=>({wave:renderShadowScream(24000),rate:24000}),
   heavyFailure:()=>({wave:renderHullFailure(false),rate:24000}),
   capitalFailure:()=>({wave:renderHullFailure(true),rate:24000}),
 };
@@ -203,7 +205,7 @@ export function createSoundEngine(context,stage,samples,{random=Math.random}={})
   function prepareRuptures(scheduler=globalThis){
     if(disposed || warming || !scheduler.requestIdleCallback)return;
     warming=true;
-    for(const id of ['explosion.heavy','explosion.capital','vortex.arrive','vortex.depart','gate.charge','gate.arrival']){
+    for(const id of ['explosion.heavy','explosion.capital','vortex.arrive','vortex.depart','gate.charge','gate.arrival','shadow.scream']){
       const index=layersOf(eventSpec(id)).findIndex(layer=>layer.source.synth);
       if(index<0)continue;
       const handle=scheduler.requestIdleCallback(()=>{if(!disposed)bufferFor(id,index);});

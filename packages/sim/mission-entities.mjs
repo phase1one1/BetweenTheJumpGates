@@ -2,7 +2,8 @@
 import {occupiedHold} from './cargo.mjs';
 import {locate} from './regional.mjs';
 import {worldsOf} from './hyperspace.mjs';
-export const missionPilotKey=pilot=>pilot.legalId || pilot.id;
+import {missionPilotKey} from './pilot-key.mjs';
+export {missionPilotKey};
 export function missionPilots(region,run){
   return worldsOf(region).flatMap(world=>[...world.pilots.values()]).filter(pilot=>run.members.some(member=>member.id===missionPilotKey(pilot))&&(run.policyVersion!==2||!region.missionOnline||region.missionOnline.has(missionPilotKey(pilot))));
 }

@@ -10,11 +10,14 @@ test('the shipped content has no validation problems',()=>{
 });
 
 test('every runtime content file with no other validator is covered',()=>{
-  assert.deepEqual(contentChecks.map(([name])=>name).sort(),['belligerents','body-strikes','bonded-storage','chapter-uniques','commodities','contract-variety','elite-uniques','epsilon-ports','flight-equipment','ground-looks','hyperspace','launch40','loot-affixes','loot-sources','mission-art','npc-captains','npc-hull-performance','npc-loadouts','npc-tactics','npc-traffic','outfit-catalog','patron-camps','port-bulletins','psi','public-2258','regional-ports','road','signature-fx','social-venues','station-lights','system-bodies','venue-word']);
+  assert.deepEqual(contentChecks.map(([name])=>name).sort(),['belligerents','body-strikes','bonded-storage','chapter-uniques','commodities','contract-variety','elite-uniques','epsilon-ports','flight-equipment','ground-looks','hyperspace','hyperspace-company','hyperspace-voices','launch40','loot-affixes','loot-sources','mission-art','npc-captains','npc-hull-performance','npc-loadouts','npc-tactics','npc-traffic','outfit-catalog','patron-camps','port-bulletins','psi','public-2258','regional-ports','road','shadow-passers','signature-fx','social-venues','station-lights','system-bodies','venue-word']);
 });
 
 // One seeded mistake per check: [check name, mutate(clone), expected path fragment].
 const mistakes=[
+  ['hyperspace-company',d=>{d.passing.kinds.liner.hulls=['no-such-hull'];},'passing.kinds.liner'],
+  ['shadow-passers',d=>{d.huntSeconds=0;},'huntSeconds'],
+  ['hyperspace-voices',d=>{d.radio[0].lines[0].text='x'.repeat(400);},'radio.'],
   ['chapter-uniques',d=>{d.chapters={1:[{id:'no-such-design',story:'A line.'}]};},'$.chapters'],
   ['contract-variety',d=>{d.premises.convoy[0].title='Cover for {gang}';},'premises.convoy'],
   ['contract-variety',d=>{d.premises.lair[0].topic='no-such-topic';},'topic'],

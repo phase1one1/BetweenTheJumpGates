@@ -31,7 +31,8 @@ import {canBillCrew,finishHireDay,tickHires} from './hired-crew.mjs';
 import {tickMarketRecovery} from './commodity-market.mjs';
 import {MILLI,ensureHyper,hyperView,inHyper,legMilli,requestDropOut,routeLengthMilli,worldsOf} from './hyperspace.mjs';
 import {combatView} from './hyperspace-ambush.mjs';
-import {laneSnapshotView} from './hyperspace-lane-world.mjs';
+import {laneSnapshotView,laneWorldOf} from './hyperspace-lane-world.mjs';
+import {requestFollow,tripToFollow} from './hyperspace-wing.mjs';
 import {deathReportView} from './damage-log.mjs';
 import {duelOpponent} from './pilot-duels.mjs';
 import {nuclearLaunchesFor} from './nuclear-launch-events.mjs';
@@ -355,6 +356,31 @@ function engageCourse(region,world,pilot) {
   startCourseStaging(region,world,pilot,{armed:true,auto:true});
 }
 
+/**
+ * Fly with a friend (the "hyperFollow" message): on a lane the ship goes to that pilot and stays beside them (hyperspace-wing.mjs); in a system it
+ * takes the gate after a friend who has jumped from here, on the friend's own route, and flies to them once it is in hyperspace.
+ */
+export function flyWithWingmate(world,id,mateId) {
+  const pilot=world?.pilots.get(id),region=regions.get(world);
+  if(!pilot || !region)return false;
+  if(inHyper(pilot)) {
+    const instance=region.hyper?.instances?.[pilot.hyper.instance];
+    return requestFollow(region,instance,pilot,mateId,laneWorldOf(instance));
+  }
+  if(pilot.jump)return false;
+  const trip=tripToFollow(region,world.systemId,pilot,(a,b)=>duelOpponent(a)===b);
+  if(!trip){pilot.jumpMessage='No friend has jumped from this gate.';return false;}
+  if(pilot.course?.follow===trip.pilot.id && (pilot.gateStage || pilot.course.engage))return true;
+  if(!pathAllowed(region,world,pilot,trip.route.slice(1))){pilot.jumpMessage=trip.pilot.name+' took a route that is closed to you.';return false;}
+  releaseBattleIntercept(pilot);
+  cancelStaging(pilot);
+  const destination=trip.route.at(-1);
+  pilot.course={destination,path:trip.route,auto:true,engage:true,follow:trip.pilot.id};
+  pilot.jumpMessage='Following '+trip.pilot.name+' into hyperspace.';
+  engageCourse(region,world,pilot);
+  return true;
+}
+
 // In hyperspace the pilot may leave the lane at the next system: the transit ends there and the course ends with it.
 export function dropOutOfHyperspace(world,id) {
   const pilot=world?.pilots.get(id),region=regions.get(world);
@@ -595,7 +621,8 @@ export function pilotRoster(region,id) {
     if(lane) {
       const instance=region.hyper?.instances?.[p.hyper?.instance];
       const destination=instance?.route?.at(-1) ?? p.jump?.destination;
-      Object.assign(entry,{status:'hyperspace',systemId:null,destination:destination ?? null,destinationName:destination ? nameOf(region,destination) : null});
+      Object.assign(entry,{status:'hyperspace',systemId:null,destination:destination ?? null,destinationName:destination ? nameOf(region,destination) : null,
+        ...(instance && instance.route[0]===home.systemId && !me.jump && !inHyper(me) && {canFollow:true})});
     } else {
       const systemId=seen && world.systemId ? world.systemId : null;
       if(p.docked) {

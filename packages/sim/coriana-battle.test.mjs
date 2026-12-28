@@ -296,9 +296,9 @@ for(const held of [true,false]){
     }
     assert.equal(seen.size,3,'the First Ones strike first, then the Drazi and Minbari intercept');
     const time=id=>finaleTimes['challenge:'+id];
-    const drazi=held?'death-cloud':'death-cloud-reserve',minbari=held?'second-missile':'second-missile-reserve';
+    const drazi=held?'death-cloud':'death-cloud-reserve',minbari=held?'second-missile':'second-missile-reserve',volunteer='minbari-volunteer'+(held?'':'-reserve');
     assert.ok(time('death-cloud-warning')<time('drazi-volunteer')&&time('drazi-volunteer')<time(drazi));
-    assert.ok(time(drazi)<time('minbari-volunteer')&&time('minbari-volunteer')<time(minbari));
+    assert.ok(time(drazi)<time(volunteer)&&time(volunteer)<time(minbari));
     assert.ok(heard.has('Two of them don’t care for the cease-fire. They’re on the Sun-Hawk. Civilian, get her there.'));
     assert.equal(heard.has('The fighters are gone. Thank you, human. Now we can get between that missile and Sheridan.'),held);assert.equal(heard.has('Our engine is burning. We are going anyway.'),!held);
     assert.equal(c.state.flags['ch4.sunhawkCleared'],held?true:undefined);

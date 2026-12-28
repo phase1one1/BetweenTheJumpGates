@@ -26,10 +26,10 @@ const {windows,redOne}=seats;
 const toRedOne=metres=>along(windows,redOne.map((value,i)=>value-windows[i]),metres);
 // The wreck's landing points: the middle of the thirty windows, then towards Red One with each tank that blows. Nobody
 // steers her, so she turns aside for nothing; she burns when she is 150 m from a landing point.
-// She starts six seconds farther out than she has to: that is what the two looks at her (`swing`) take from the pilot before the last hit.
-export const wreckPath={start:along(windows,[.93,.3,-.2],3000),landings:[windows,toRedOne(140),toRedOne(240),redOne]};
+// She starts ten seconds farther out than she has to: that is what the two looks at her (`swing`) take from the pilot before the last hit.
+export const wreckPath={start:along(windows,[.93,.3,-.2],3160),landings:[windows,toRedOne(140),toRedOne(240),redOne]};
 // Each time she swings: the wreck, large, from the side. The windows have a picture of their own if she takes them.
-const swing={beat:{camera:'frame',focus:'big-two',from:[.35,.3,.88],seconds:3,line:null}},taken={beat:{camera:'frame',focus:'big-two',position:windows,radius:60,from:[.35,.3,.88],seconds:4,line:null}};
+const swing={beat:{camera:'frame',focus:'big-two',from:[.35,.3,.88],seconds:5,line:null}},taken={beat:{camera:'frame',focus:'big-two',position:windows,radius:60,from:[.35,.3,.88],seconds:4,line:null}};
 const beside=([x,y,z])=>[x+65,y,z];
 const cleared={type:'count',id:'windows',amount:10};
 const fall=stage=>fly('big-two',wreckPath.landings[stage],40,{blind:true});
@@ -88,7 +88,7 @@ const lochleyFires=hails=>({
     });
 
 export const cheapSeats={
-  id:'ch5-cheap-seats',version:11,kind:'campaign',chapter:5,side:'none',
+  id:'ch5-cheap-seats',version:12,kind:'campaign',chapter:5,side:'none',
   canon:{event:'A fleet of unknown origin probes Babylon 5 for a weak place; Lochley holds the station until the White Stars return, while two maintenance workers see the battle from inside',episode:'A View from the Gallery',year:2262},
   title:'5.0 · The Cheap Seats',
   contact:{name:'Mara Venn',role:'Red Sector dock coordinator',systemId:epsilon,portId:'station'},
@@ -167,7 +167,7 @@ export const cheapSeats={
         flying('picked-up',33,[bo,'They’re all in the shelters, Mack. … Captain, are you still there? You don’t have to do anything. I just wanted somebody to know where we are.']),
         cue('cutting',{kind:'posted',group:'c1',seconds:1},[corwin,'There’s one on the nose. It’s cutting. We make it half a minute to the inside. Slightly, uh, slightly over half.'],[],
           // One look at what a craft does to the hull. From farther off the flame is behind the aiming marks.
-          {beat:{camera:'frame',focus:'c1',from:'side',seconds:3,line:null}}),
+          {beat:{camera:'frame',focus:'c1',from:'side',seconds:5,line:null}}),
         cue('off',{kind:'down',group:'c1'},[corwin,'The nose is clear. Thank you. Please, uh, please don’t stop.']),
         flying('one-each',45,[lochley,'Captain, there’s one for my tail and one for my docking arm. I know you can’t be in both places. Pick one, and be quick about it.'],[],{when:not({any:[{groupDown:'c2'},{groupDown:'c3'}]})}),
         // With their own fighters gone, the Starfuries go for the warship.

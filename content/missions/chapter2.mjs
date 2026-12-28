@@ -62,6 +62,8 @@ export const reservePost=landmarkPoint('epsilon','gate',{across:-900,up:40,along
 export const sanctuary={systemId:'epsilon',points:{cruiser:cruiserHide,scouts:scoutsStart,warship:warshipPost,wave:wavePost,reserve:reservePost,lead:[0,90,-40],wing:[60,60,-70]}};
 const centauriScreen=['centauri-scouts','centauri-wave','centauri-wave-b','centauri-reserve'];
 const waveSize=4,waveSizeB=4,wingSize=4,cruiserSpeed=85,bountyCredits=700,scoutGrace=8,scoutPress=35,scoutCount=3,scoutTrip=3000,gridOpens=3600;
+// Seen from beside the approach with the gate behind her: the Narn ship is not in the way.
+const warshipSide=(([x,y,z],[a,b,c])=>[x-a,y-b,z-c].map(n=>Math.round(n)/100))(landmarkPoint('epsilon','gate',{across:80,up:30,along:-50}),landmarkPoint('epsilon','gate',{}));
 const ultimatumSeconds=7,protectionSeconds=7;
 const spawnSanctuaryScouts={type:'spawn',group:'centauri-scouts',systemId:'epsilon',position:scoutsStart,ships:[{hullId:'sentri',name:'Centauri scout',role:'attacker',count:scoutCount,tier:'green',faction:'centauri'}],hostile:true,attackGroup:'narn-cruiser',attackPattern:'split',escortGraceSeconds:scoutGrace,awake:true,formation:'loose'};
 const vettariUltimatum={speaker:'Captain Vettari, Centauri warship',text:'Babylon 5, stand clear. Narn cruiser, the Regime has surrendered. Cut your engines and prepare to be boarded. If you refuse, I have orders to destroy you.'};
@@ -290,7 +292,7 @@ export const chapterTwoMissions=[
     }
   },
   {
-    id:'ch2-twilight',version:67,kind:'campaign',chapter:2,resolutionYear:2260,
+    id:'ch2-twilight',version:68,kind:'campaign',chapter:2,resolutionYear:2260,
     canon:{event:'The Narn fleet is destroyed at Gorash 7 by Shadow ships; Narn is bombarded and surrenders; G’Kar is granted sanctuary; on the day of The Fall of Night, Kosh leaves his encounter suit',episode:'The Long, Twilight Struggle; The Fall of Night',year:2259},
     title:'2.3 · The Long, Twilight Struggle',
     contact:{name:'Mara Venn',role:'Red Sector dock coordinator',systemId:'epsilon',portId:'station'},
@@ -480,11 +482,13 @@ export const chapterTwoMissions=[
           {id:'warship',after:0,trigger:{kind:'gateArrival',group:'centauri-warship'},effects:[
             {type:'spawn',group:'centauri-wave',systemId:'epsilon',position:wavePost,ships:[{hullId:'sentri',name:'Centauri fighter',role:'attacker',count:waveSize,tier:'green',faction:'centauri'}],hostile:true,hostileOnRelease:true,attackGroup:'alpha-wing',hold:true,formation:'loose'},
             {type:'spawn',group:'centauri-wave-b',systemId:'epsilon',position:waveFlank,ships:[{hullId:'sentri',name:'Centauri fighter',role:'attacker',count:waveSizeB,tier:'veteran',faction:'centauri'}],hostile:true,hostileOnRelease:true,attackGroup:'narn-cruiser',hold:true,formation:'loose'}],
-            beat:{focus:'centauri-warship',seconds:wardGateSeconds+ultimatumSeconds+protectionSeconds,cue:'critical',camera:'gate-arrival'},
+            // One scene: the warship and its demand, then the Narn ship while Sheridan answers.
+            beat:{focus:'centauri-warship',seconds:wardGateSeconds+ultimatumSeconds,cue:'critical',camera:'frame',from:warshipSide,label:true},
             hail:{speaker:'Babylon 5 C&C',text:'Alpha Leader, C&C. Jumpgate active. One Centauri battlecruiser coming through. Clear the lane.',systemId:'epsilon'}},
           {id:'vettari',after:0,trigger:{kind:'gateArrival',group:'centauri-warship',phase:'emerged'},effects:[],
             hail:{...vettariUltimatum,systemId:'epsilon',urgent:true}},
           {id:'sheridan',after:ultimatumSeconds,following:'vettari',trigger:{kind:'elapsed'},effects:[],
+            beat:{focus:'narn-cruiser',seconds:protectionSeconds,cue:'critical',camera:'frame',from:'side',label:true,line:null},
             hail:{...sheridanProtection,systemId:'epsilon',urgent:true}},
           {id:'wave',after:protectionSeconds,following:'sheridan',trigger:{kind:'elapsed'},effects:[{type:'release',groups:['centauri-wave','centauri-wave-b']}],
             hail:{speaker:'Commander Susan Ivanova, Alpha Leader',text:'Here come the fighters, and they’re not here for the view. Alpha Wing, break and engage. Nobody touches that cruiser.',systemId:'epsilon'}},

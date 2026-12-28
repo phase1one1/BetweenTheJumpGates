@@ -90,7 +90,7 @@ test('player and sequencer keep critical through the arrival and bounded handoff
   const context=fakeContext(),clock={t:0},q=createMissionBeatQueue({now:()=>clock.t*1000,storage:null});
   let engine;
   const player=createMusicPlayer(context,{}, {now:()=>clock.t,kitFiles:null,engineFactory:(ctx,opts)=>(engine=createScoreEngine(ctx,{...opts,timers:false,clock:()=>clock.t}))});
-  const row={id:'arrival',focus:{entityIds:['warship'],x:1,y:2,z:3},seconds:17,cue:'critical',camera:'gate-arrival',expiresAt:30000};
+  const row={id:'arrival',focus:{entityIds:['warship'],x:1,y:2,z:3},seconds:17,cue:'critical',camera:'frame',arrival:true,expiresAt:30000};
   const base={systemId:'epsilon',pilots:[{id:'p',x:0,y:0,z:0}],traffic:[],targets:[],shots:[]};
   const tick=(t,rows=[])=>{clock.t=t;context.currentTime=t;q.update(rows);player.update({...base,missionBeats:rows},'p',q.view());engine.pump(t);return player.diagnostics();};
   q.setIdentity({worldId:'test',pilotId:'p'});
@@ -225,7 +225,7 @@ test('activity immediately interrupts the quiet interval, including changes with
     ['tension',{missionSystem:{active:{...mission.missionSystem.active,music:'tension'}}}],
     ['station',{pilots:[{id:'p',docked:true}]}],
     ['hyperspace',{pilots:[{id:'p',jump:{phase:'hyperspace'}}]}],
-    ['critical',{},{id:'gate',live:true,cue:'critical',camera:'gate-arrival'}],
+    ['critical',{},{id:'gate',live:true,cue:'critical',camera:'frame',arrival:true}],
     ['quiet.earth',{pilots:[{id:'p',jump:{phase:'charging'}}]}],
     ['quiet.earth',mission],
   ]){
@@ -323,7 +323,7 @@ test('player keeps skipped gate encounter music and clears the sequencer on leav
   const context=fakeContext(),clock={t:0},q=createMissionBeatQueue({now:()=>clock.t*1000,storage:null});
   let engine;
   const player=createMusicPlayer(context,{}, {now:()=>clock.t,kitFiles:null,engineFactory:(ctx,opts)=>(engine=createScoreEngine(ctx,{...opts,timers:false,clock:()=>clock.t}))});
-  const row={id:'gate',focus:{entityIds:['warship'],x:0,y:0,z:0},seconds:17,cue:'critical',camera:'gate-arrival',expiresAt:30000};
+  const row={id:'gate',focus:{entityIds:['warship'],x:0,y:0,z:0},seconds:17,cue:'critical',camera:'frame',arrival:true,expiresAt:30000};
   const state={systemId:'epsilon',pilots:[{id:'p'}],traffic:[],targets:[],shots:[],missionBeats:[row]};
   const tick=t=>{clock.t=t;context.currentTime=t;player.update(state,'p',q.view());engine.pump(t);return player.diagnostics();};
   q.setIdentity({worldId:'test',pilotId:'p'});q.update([row]);
@@ -342,7 +342,7 @@ test('Sanctuary starts the brass downbeat with the gate, keeps the hail dip and 
   t.after(()=>player.dispose());
   const battle=chapterTwoMissions.find(m=>m.nodes?.sanctuaryBattle).nodes.sanctuaryBattle;
   const {beat,hail}=battle.events.find(e=>e.id==='warship');
-  const row={...beat,id:'gate',focus:{entityIds:['warship'],x:0,y:0,z:0},expiresAt:30000};
+  const row={...beat,arrival:true,id:'gate',focus:{entityIds:['warship'],x:0,y:0,z:0},expiresAt:30000};
   const state={systemId:'epsilon',pilots:[{id:'p'}],traffic:[],targets:[],shots:[],missionBeats:[row]};
   const update=()=>player.update(state,'p',q.view());
   q.setIdentity({worldId:'test',pilotId:'p'});update();engine.pump();

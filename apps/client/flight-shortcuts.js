@@ -36,7 +36,7 @@ export function createFlightShortcuts({airborne,steering,resume}){
     const editing=document.activeElement?.matches('select,textarea,input:not([type=checkbox]),[contenteditable=true]');
     const next=airborne() && !hud.inert && !modal() && !editing
       ? [...document.querySelectorAll('#flightRadio :is(#replyHunter,#plotRescue,#respondRescue,#plotRescueAttacker)'),
-        ...document.querySelectorAll('#flightOrders button:not(#dock), #flightOrders summary, #flightOrders input[type=checkbox]')]
+        ...document.querySelectorAll('#flightOrders button:not(#dock,#followFriend), #flightOrders summary, #flightOrders input[type=checkbox]')]
         .filter(el=>!el.closest('#flightComms, #pilotTrainingHud') && !el.disabled && visible(el)).slice(0,4)
       : [];
     if(next.length===direct.length && next.every((el,i)=>el===direct[i]))return;

@@ -43,7 +43,7 @@ test('Severed Dreams relief preserves clear slots and moves obstructed exits bef
     return {...s,x,y,z};
   });
   for(const group of relief)spawn(group);
-  assert.equal(exits().length,7);
+  assert.equal(exits().length,relief.length);
   const first=exits()[0];
   assert.equal(first.x,relief[0].position[0]-35);
   assert.equal(first.z,relief[0].position[2]);

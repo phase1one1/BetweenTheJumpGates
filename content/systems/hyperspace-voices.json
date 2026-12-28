@@ -1,0 +1,1360 @@
+{
+  "version": 1,
+  "rides": [
+    {
+      "id": "ride-chrysalis-fetch",
+      "mission": "ch1-chrysalis",
+      "node": "fetch",
+      "lines": [
+        {
+          "speaker": "Garibaldi, Babylon 5 security",
+          "text": "Captain, Garibaldi. One of my informants died in front of me today. He’d gone straight, and somebody killed him for talking to me."
+        },
+        {
+          "speaker": "Garibaldi, Babylon 5 security",
+          "text": "Get what you came for and get back. Don’t trust anybody. I don’t, and I’ve met them."
+        }
+      ]
+    },
+    {
+      "id": "ride-elder-home",
+      "mission": "side-elder",
+      "node": "home",
+      "lines": [
+        {
+          "speaker": "Ta’Ren, Babylon 5",
+          "text": "When I was a boy, the Centauri owned us. They put the G’Quan Eth in their wine. We hid ours, to burn for G’Quan."
+        },
+        {
+          "speaker": "Ta’Ren, Babylon 5",
+          "text": "For one hour, when the sun touched the mountain, we were free. Keep it warm, pilot."
+        }
+      ]
+    },
+    {
+      "id": "ride-coming-of-shadows-platform",
+      "mission": "ch2-coming-of-shadows",
+      "node": "platform",
+      "lines": [
+        {
+          "speaker": "G’Kar, Narn ambassador",
+          "text": "The Centauri Emperor came here to apologise to my people. He fell ill, so Dr. Franklin brought me his words."
+        },
+        {
+          "speaker": "G’Kar, Narn ambassador",
+          "text": "An apology! From a Centauri! I bought Mollari a drink. I, G’Kar, drank to the health of his Emperor."
+        },
+        {
+          "speaker": "G’Kar, Narn ambassador",
+          "text": "And while I drank, our colony in Quadrant 14 was burning. Mollari let me drink. I shall remember the taste of it."
+        },
+        {
+          "speaker": "G’Kar, Narn ambassador",
+          "text": "The families at the anchorage will ask if there is hope. Tell them that the Centauri owned us once. They went home. We are still here."
+        }
+      ]
+    },
+    {
+      "id": "ride-missing-liaison",
+      "mission": "side-missing",
+      "node": "liaison",
+      "lines": [
+        {
+          "speaker": "Nella Orr, by message",
+          "text": "It’s Nella. Sera always knew what kind of day I’d had before I said a word."
+        },
+        {
+          "speaker": "Nella Orr, by message",
+          "text": "A telepath can join the Corps, go to prison, or take the drugs. Her mother took the drugs."
+        },
+        {
+          "speaker": "Nella Orr, by message",
+          "text": "They took the telepathy away, and then the rest of her. Sera was nine. She decided nobody would ever know."
+        },
+        {
+          "speaker": "Nella Orr, by message",
+          "text": "That liaison will be very kind to you. They’re always kind. Don’t tell her more than she asks."
+        }
+      ]
+    },
+    {
+      "id": "ride-missing-wayfarer",
+      "mission": "side-missing",
+      "node": "wayfarer",
+      "lines": [
+        {
+          "speaker": "Nella Orr, by message",
+          "text": "It’s Nella. When you find Sera, tell her I still haven’t replaced the kettle. Then she’ll know I sent you, and not the Corps."
+        },
+        {
+          "speaker": "Nella Orr, by message",
+          "text": "And ask her if she’s eaten. She forgets when she’s scared."
+        }
+      ]
+    },
+    {
+      "id": "ride-kindness-farpoint",
+      "mission": "side-kindness",
+      "node": "farpoint",
+      "lines": [
+        {
+          "speaker": "Edda Pell, New Harbor",
+          "text": "It’s Edda. After a week with no heater they’ll all be in one room, under every blanket they own. Knock hard."
+        },
+        {
+          "speaker": "Edda Pell, New Harbor",
+          "text": "There are dried apples packed in with the loop. Those are from me."
+        }
+      ]
+    },
+    {
+      "id": "ride-shadow-dancing-muster",
+      "mission": "ch3-shadow-dancing",
+      "node": "vmuster",
+      "lines": [
+        {
+          "speaker": "Delenn, fleet channel",
+          "text": "Captain, this is Delenn. The Drazi are in this fleet, and the Brakiri."
+        },
+        {
+          "speaker": "Delenn, fleet channel",
+          "text": "I asked a Drazi captain why he had come. He was tired of burying his people one ship at a time."
+        },
+        {
+          "speaker": "Delenn, fleet channel",
+          "text": "My people fought the Shadows a thousand years ago. Most of these worlds had not yet built a ship."
+        },
+        {
+          "speaker": "Delenn, fleet channel",
+          "text": "They know what is coming, and they are here. No prophecy told me that. I find that I am glad to be surprised."
+        }
+      ]
+    },
+    {
+      "id": "ride-shadow-dancing-sorel",
+      "mission": "ch3-shadow-dancing",
+      "node": "sorel",
+      "lines": [
+        {
+          "speaker": "Gorash loading dock, open band",
+          "text": "Gorash, to any ship on this lane. We’ve got families who’ve slept on this dock for three nights. Is anybody coming?"
+        },
+        {
+          "speaker": "Gorash loading dock, open band",
+          "text": "We called every government we could think of. They were all very sorry."
+        },
+        {
+          "speaker": "Morden, by private channel",
+          "text": "Captain, it’s Morden. I’ve been listening to them as well. It must be difficult for you, with so much to carry."
+        },
+        {
+          "speaker": "Morden, by private channel",
+          "text": "You gave your word, and you’re keeping it. That’s rarer than you’d think. My associates never forget the people who help them."
+        }
+      ]
+    },
+    {
+      "id": "ride-quiet-cargo-rendezvous",
+      "mission": "ranger-quiet-cargo",
+      "node": "rendezvous",
+      "lines": [
+        {
+          "speaker": "Marcus Cole, by message",
+          "text": "How does one become a Ranger? In my case, by being spectacularly wrong. I ran a mining colony, and my brother came to warn me."
+        },
+        {
+          "speaker": "Marcus Cole, by message",
+          "text": "He’d joined the Rangers. I thought it was a cult with good tailoring. I told him that I had a schedule to keep."
+        },
+        {
+          "speaker": "Marcus Cole, by message",
+          "text": "The attack came, just as he’d said. The colony’s gone, and so is he. I took his place. Somebody ought to have listened to him."
+        },
+        {
+          "speaker": "Marcus Cole, by message",
+          "text": "The trainees you’re meeting think I’m terribly cheerful. I’d be grateful if you’d leave it at that."
+        }
+      ]
+    },
+    {
+      "id": "ride-long-watch-muster",
+      "mission": "ranger-long-watch",
+      "node": "muster",
+      "lines": [
+        {
+          "speaker": "Veshar, Ranger archivist, Minbar",
+          "text": "This is Veshar, on Minbar. I copied the records that you will carry. Each page is one thing that a Ranger saw."
+        },
+        {
+          "speaker": "Veshar, Ranger archivist, Minbar",
+          "text": "It gives the place, the hour, and what the enemy ship did. Some of the pages stop in the middle of a line."
+        },
+        {
+          "speaker": "Veshar, Ranger archivist, Minbar",
+          "text": "My teacher wrote page two hundred. He was a careful man, and he always finished his sentences. He did not finish that one."
+        },
+        {
+          "speaker": "Veshar, Ranger archivist, Minbar",
+          "text": "Rangers are taught to fear one thing only, to leave the work unfinished. Please help him to finish it."
+        }
+      ]
+    },
+    {
+      "id": "ride-long-night-picket",
+      "mission": "ch4-long-night",
+      "node": [
+        "picket",
+        "picketFiled",
+        "picketWatched",
+        "picketWatchedFiled"
+      ],
+      "lines": [
+        {
+          "speaker": "Centauri supply pilot, open band",
+          "text": "Escort, you also go to Narn? The Emperor’s guards have taken our barracks. I am told that it is an honour."
+        },
+        {
+          "speaker": "Centauri escort pilot, open band",
+          "text": "My captain was presented to His Majesty. He smiled until the doors were shut, and then he was sick."
+        },
+        {
+          "speaker": "Centauri supply pilot, open band",
+          "text": "And all of this to watch one Narn die. Great Maker, how dangerous can one Narn be?"
+        },
+        {
+          "speaker": "Centauri escort pilot, open band",
+          "text": "He was their ambassador. His Majesty wishes to hear him scream, and he will not. Do not ask me again, Tollo. Not on this channel."
+        }
+      ]
+    },
+    {
+      "id": "ride-into-the-fire-lift",
+      "mission": "ch4-into-the-fire",
+      "node": "lift",
+      "lines": [
+        {
+          "speaker": "Coriana VI, public channel",
+          "text": "Coriana Six, to the ships that are coming. There are six billion of us. We’ve been told to stay indoors. I don’t think indoors will help."
+        },
+        {
+          "speaker": "Coriana VI, public channel",
+          "text": "My daughter’s school is open. Her teacher said that whatever happens, they may as well finish the book."
+        },
+        {
+          "speaker": "Coriana VI, public channel",
+          "text": "I won’t ask if you can win. Thank you for standing in the way. That’s all."
+        }
+      ]
+    },
+    {
+      "id": "ride-endgame-records",
+      "mission": "side-endgame",
+      "node": "records",
+      "lines": [
+        {
+          "speaker": "Tomas Rusk, by message",
+          "text": "They made it easy for me. A form every morning, forty names on it, and I signed at the bottom. I was home by six."
+        },
+        {
+          "speaker": "Tomas Rusk, by message",
+          "text": "One day I knew one of the names. I signed that form too."
+        }
+      ]
+    },
+    {
+      "id": "ride-darkness-light-leg",
+      "mission": "ch4-darkness-light",
+      "node": "leg",
+      "lines": [
+        {
+          "speaker": "Marcus, fleet channel",
+          "text": "Commander, you’ve been on your feet for nineteen hours. There’s a chair directly behind you. I’ve tried it. It’s quite a good one."
+        },
+        {
+          "speaker": "Ivanova, fleet channel",
+          "text": "If I sit down, I’ll dream that you’re flying the ship. I’m Russian. I have enough nightmares."
+        },
+        {
+          "speaker": "Marcus, fleet channel",
+          "text": "Captain, would you speak to her, please? She hasn’t threatened me in over an hour. I’m getting worried."
+        },
+        {
+          "speaker": "Ivanova, fleet channel",
+          "text": "I’ll sit down when Sheridan’s out of that cell. And this is an open channel. The whole fleet can hear you being charming."
+        }
+      ]
+    },
+    {
+      "id": "ride-endgame-mars",
+      "mission": "ch4-endgame",
+      "node": "mars",
+      "lines": [
+        {
+          "speaker": "Sheridan, fleet channel",
+          "text": "Captain, it’s Sheridan. I took an oath to defend Earth. Not the man in the big office. Earth. So I’m going home."
+        },
+        {
+          "speaker": "Number One, Mars resistance",
+          "text": "Number One, on Mars. Clark bombed our domes because we wouldn’t take his orders. My people have been in tunnels ever since."
+        },
+        {
+          "speaker": "Sheridan, fleet channel",
+          "text": "I know. He won’t get a second chance at it. We’re coming as fast as these ships can move."
+        },
+        {
+          "speaker": "Number One, Mars resistance",
+          "text": "Don’t make me a speech, Sheridan. Earth’s been promising Mars things since before I was born. Get here, and then I’ll listen."
+        }
+      ]
+    },
+    {
+      "id": "ride-no-answer-post",
+      "mission": "ch5-no-answer",
+      "node": "post",
+      "lines": [
+        {
+          "speaker": "Centauri grain freighter, open band",
+          "text": "I have the honour to carry flour. This week the Alliance calls it contraband. What does one invade with flour?"
+        },
+        {
+          "speaker": "Narn ore freighter, open band",
+          "text": "Turn back, Centauri. They will shoot first and read your papers after. I am Narn. I know how that is done."
+        }
+      ]
+    },
+    {
+      "id": "ride-veil-approach",
+      "mission": "ch5-veil",
+      "node": "approach",
+      "lines": [
+        {
+          "speaker": "Vir Cotto, by private channel",
+          "text": "It’s Vir. Again. Sorry. When Londo’s heart stopped, I’d been angry at him for years. I mean, really angry."
+        },
+        {
+          "speaker": "Vir Cotto, by private channel",
+          "text": "And I asked the Great Maker for one more day of being yelled at."
+        },
+        {
+          "speaker": "Vir Cotto, by private channel",
+          "text": "If he looks thin, would you tell me? He’ll say he’s fine. Four years I’ve worked for him, and he’s never once been fine."
+        }
+      ]
+    },
+    {
+      "id": "ride-raider-yard-quiet",
+      "mission": "side-raider-yard",
+      "node": "quiet",
+      "lines": [
+        {
+          "speaker": "Kessa Dorn, by relay",
+          "text": "One of the Tamarind’s crew has a father at Proxima. He calls me every Friday, and he says sorry for bothering me."
+        },
+        {
+          "speaker": "Kessa Dorn, by relay",
+          "text": "I’ve told him the same thing since April. No news. He thanks me, and he hangs up."
+        },
+        {
+          "speaker": "Kessa Dorn, by relay",
+          "text": "It’s Friday tomorrow. I’d like to have something else to tell him."
+        }
+      ]
+    }
+  ],
+  "radio": [
+    {
+      "id": "radio-2258-the-line",
+      "years": [
+        2258
+      ],
+      "lines": [
+        {
+          "speaker": "ISN, Earth news",
+          "text": "This is ISN. It is ten years since the Minbari stopped their attack on Earth and surrendered. They have never told us why."
+        },
+        {
+          "speaker": "Freighter Marigold",
+          "text": "My dad flew that day. Twenty thousand went up, and two hundred came back. Don’t ask him why they stopped. Ask why he’s still here."
+        }
+      ]
+    },
+    {
+      "id": "radio-2258-dockers",
+      "years": [
+        2258
+      ],
+      "lines": [
+        {
+          "speaker": "Freighter Ondine",
+          "text": "I was at Babylon 5 when the dockers walked out. Cheap parts had killed one of them. The Senate sent a man to break the strike."
+        },
+        {
+          "speaker": "Freighter Marigold",
+          "text": "And he sent in the troops?"
+        },
+        {
+          "speaker": "Freighter Ondine",
+          "text": "He told the commander to use any means necessary. So the commander took the money out of the military budget, and he paid them."
+        }
+      ]
+    },
+    {
+      "id": "radio-2258-beacon-control",
+      "years": [
+        2258
+      ],
+      "lines": [
+        {
+          "speaker": "Epsilon beacon control",
+          "text": "All ships, Epsilon beacon control. Raiders hit three freighters this week. Fly in pairs if you can. If you can’t, keep talking to us."
+        },
+        {
+          "speaker": "Freighter Tansy",
+          "text": "Control, Tansy. I’m on my own out here. What should I talk about?"
+        },
+        {
+          "speaker": "Epsilon beacon control",
+          "text": "Anything but your cargo, Tansy. They’re listening too. Tell me what you think of the coffee on Babylon 5. That ought to take us to Vega."
+        }
+      ]
+    },
+    {
+      "id": "radio-2258-pilgrims",
+      "years": [
+        2258
+      ],
+      "lines": [
+        {
+          "speaker": "Pilgrim ship Josephine",
+          "text": "We’re bound for Babylon 5. Every race there has shown the others what it believes. We’ve got nine religions aboard, and we all want to see."
+        },
+        {
+          "speaker": "Freighter Ondine",
+          "text": "What did Earth show them? We’ve got hundreds."
+        },
+        {
+          "speaker": "Pilgrim ship Josephine",
+          "text": "So the commander lined up one of each, and he introduced them all by name. They say you couldn’t see the end of the line."
+        }
+      ]
+    },
+    {
+      "id": "radio-2259-new-president",
+      "years": [
+        2259
+      ],
+      "lines": [
+        {
+          "speaker": "ISN, Earth news",
+          "text": "President Clark says that his government will put Earth first. He took office the night that President Santiago’s ship exploded."
+        },
+        {
+          "speaker": "Freighter Marigold",
+          "text": "He got off that ship just before it blew up. They said he was ill. I hope I’m that lucky, the next time I’m ill."
+        }
+      ]
+    },
+    {
+      "id": "radio-2259-quadrant-37",
+      "years": [
+        2259
+      ],
+      "lines": [
+        {
+          "speaker": "Narn freighter Tu’Kal",
+          "text": "Do not fly to Quadrant 37. We had a base there, and ten thousand Narn. It was destroyed in minutes."
+        },
+        {
+          "speaker": "Freighter Ondine",
+          "text": "Who did it? The Centauri?"
+        },
+        {
+          "speaker": "Narn freighter Tu’Kal",
+          "text": "The Centauri do not have the strength. We have asked every race that does, and each of them says no. One of them is lying."
+        }
+      ]
+    },
+    {
+      "id": "radio-2259-green-purple",
+      "years": [
+        2259
+      ],
+      "lines": [
+        {
+          "speaker": "Epsilon beacon control",
+          "text": "Drazi freighter, you’re drifting off the lane. Who’s flying that ship?"
+        },
+        {
+          "speaker": "Drazi freighter",
+          "text": "Purple flies. Green has engine room. Is contest, every five years. Green cannot take order from Purple."
+        },
+        {
+          "speaker": "Epsilon beacon control",
+          "text": "Then here’s one from me. Purple, two degrees left. Green, give him more power. You can hit each other when you’re docked."
+        }
+      ]
+    },
+    {
+      "id": "radio-2259-front-door",
+      "years": [
+        2259
+      ],
+      "lines": [
+        {
+          "speaker": "Narn family ship",
+          "text": "We have left our farm. It is near the Centauri border. My grandfather would not leave, the last time that they came."
+        },
+        {
+          "speaker": "Freighter Tansy",
+          "text": "Maybe it won’t come to that again."
+        },
+        {
+          "speaker": "Narn family ship",
+          "text": "That is what my grandfather said. He dug in their mines for thirty years."
+        }
+      ]
+    },
+    {
+      "id": "radio-2260-short-calls",
+      "years": [
+        2260
+      ],
+      "lines": [
+        {
+          "speaker": "Freighter Marigold",
+          "text": "My brother on Earth used to talk for an hour. Now he tells me about the weather, and he hangs up."
+        },
+        {
+          "speaker": "Freighter Ondine",
+          "text": "Did you two fall out?"
+        },
+        {
+          "speaker": "Freighter Marigold",
+          "text": "No. His neighbour wears the Nightwatch armband. They pay him fifty credits a week to write down what people say. So now nobody says anything."
+        }
+      ]
+    },
+    {
+      "id": "radio-2260-lost-boy",
+      "years": [
+        2260
+      ],
+      "lines": [
+        {
+          "speaker": "Narn refugee ship",
+          "text": "To any ship. We got out of Narn, and we are looking for a boy. Ko’Dan, seven years old. He was put on a different ship."
+        },
+        {
+          "speaker": "Freighter Tansy",
+          "text": "Say the name again, slowly. I’m stopping at four ports this week. I’ll put it up in every one."
+        },
+        {
+          "speaker": "Narn refugee ship",
+          "text": "Ko’Dan. He has a scar on his left hand. He will not tell you that he is lost. He is Narn."
+        }
+      ]
+    },
+    {
+      "id": "radio-2260-centauri-inspection",
+      "years": [
+        2260
+      ],
+      "lines": [
+        {
+          "speaker": "Centauri patrol",
+          "text": "All ships on this lane will be inspected by the Centauri Republic, for your own protection. Kindly have your papers ready."
+        },
+        {
+          "speaker": "Brakiri trader",
+          "text": "Protection from whom? Last year this was our lane, and nobody inspected anyone."
+        },
+        {
+          "speaker": "Centauri patrol",
+          "text": "Then last year you were in danger, my dear captain, and nobody had the courtesy to tell you. Open your hold."
+        }
+      ]
+    },
+    {
+      "id": "radio-2260-ranger",
+      "years": [
+        2260
+      ],
+      "lines": [
+        {
+          "speaker": "Ranger, no name given",
+          "text": "Tansy, you told the last beacon about a black ship. When it passed you, did you hear anything?"
+        },
+        {
+          "speaker": "Freighter Tansy",
+          "text": "In a vacuum? No. … All right. I heard a scream. It wasn’t on the radio. Who is this?"
+        },
+        {
+          "speaker": "Ranger, no name given",
+          "text": "Somebody who believes you. If you see another one, put out your lights and don’t follow it."
+        }
+      ]
+    },
+    {
+      "id": "radio-2261-passenger-names",
+      "years": [
+        2261
+      ],
+      "lines": [
+        {
+          "speaker": "Freighter Ondine",
+          "text": "Are you still flying to Earth?"
+        },
+        {
+          "speaker": "Freighter Marigold",
+          "text": "Not since the last trip. The customs man wanted the name of everybody I’d carried from Babylon 5. All of them, back to New Year."
+        },
+        {
+          "speaker": "Freighter Marigold",
+          "text": "I said that I don’t keep a list. He said that was all right, because he did. Then he read me my own name."
+        }
+      ]
+    },
+    {
+      "id": "radio-2261-narn-wife",
+      "years": [
+        2261
+      ],
+      "lines": [
+        {
+          "speaker": "Narn cargo hand",
+          "text": "To any ship that has carried Narn. My wife was in the city when the Centauri dropped the rocks. Her name is Sha’Vel."
+        },
+        {
+          "speaker": "Freighter Tansy",
+          "text": "I’ve not met her. I’m sorry. How long have you been asking?"
+        },
+        {
+          "speaker": "Narn cargo hand",
+          "text": "Since it happened. A cook at Mokafa saw her alive on the third day. So I ask everyone now."
+        }
+      ]
+    },
+    {
+      "id": "radio-2261-mars-filters",
+      "years": [
+        2261
+      ],
+      "lines": [
+        {
+          "speaker": "Mars relief freighter",
+          "text": "I’ve got air filters for Mars. President Clark bombed the domes last year, and half of them still leak."
+        },
+        {
+          "speaker": "Freighter Ondine",
+          "text": "Do the soldiers let you land?"
+        },
+        {
+          "speaker": "Mars relief freighter",
+          "text": "The filters, yes. Not me. I was born there, so I might be a terrorist. I might be a terrorist with a load of air filters."
+        }
+      ]
+    },
+    {
+      "id": "radio-2261-minbari-brothers",
+      "years": [
+        2261
+      ],
+      "lines": [
+        {
+          "speaker": "Minbari transport",
+          "text": "We are builders, going home to Minbar. The warriors have driven the priests out of one of our cities, into the ice."
+        },
+        {
+          "speaker": "Freighter Tansy",
+          "text": "They killed them?"
+        },
+        {
+          "speaker": "Minbari transport",
+          "text": "No. That is forbidden to us. They only closed the gates. My brother is a warrior. I have asked him to explain the difference."
+        }
+      ]
+    },
+    {
+      "id": "radio-2262-mars-passports",
+      "years": [
+        2262
+      ],
+      "lines": [
+        {
+          "speaker": "ISN, Earth news",
+          "text": "This is ISN. Mars is a free world now, with a government of its own, and it has printed its first passports."
+        },
+        {
+          "speaker": "Mars freighter",
+          "text": "I was born there. All my life the form said Earth colony. Yesterday I wrote Mars, and the customs man shook my hand."
+        }
+      ]
+    },
+    {
+      "id": "radio-2262-same-crew",
+      "years": [
+        2262
+      ],
+      "lines": [
+        {
+          "speaker": "Freighter Ondine",
+          "text": "My new engineer was on one of Clark’s destroyers last year. My pilot flew for Sheridan. They worked it out at breakfast."
+        },
+        {
+          "speaker": "Freighter Marigold",
+          "text": "Did they fight?"
+        },
+        {
+          "speaker": "Freighter Ondine",
+          "text": "No. They’d been to the same academy. They went through their class, name by name, to see who was left."
+        }
+      ]
+    },
+    {
+      "id": "radio-2262-narn-seed",
+      "years": [
+        2262
+      ],
+      "lines": [
+        {
+          "speaker": "Narn grain ship",
+          "text": "We are taking seed to Narn. It will be the first planting in our valley since the Centauri bombed it."
+        },
+        {
+          "speaker": "Freighter Tansy",
+          "text": "Will anything grow there?"
+        },
+        {
+          "speaker": "Narn grain ship",
+          "text": "It must. My brother says that we should go and burn the Centauri fields instead. I have told him that he may, after the harvest."
+        }
+      ]
+    },
+    {
+      "id": "radio-2262-ranger-escort",
+      "years": [
+        2262
+      ],
+      "lines": [
+        {
+          "speaker": "White Star patrol",
+          "text": "Freighter Tansy, we will fly beside you as far as the beacon."
+        },
+        {
+          "speaker": "Freighter Tansy",
+          "text": "Why? Have I done something?"
+        },
+        {
+          "speaker": "White Star patrol",
+          "text": "No. The Alliance promised that these lanes would be safe. It seemed wrong to leave that to a piece of paper."
+        }
+      ]
+    }
+  ],
+  "logs": [
+    {
+      "id": "log-corinth",
+      "years": [
+        2258,
+        2259,
+        2260,
+        2261,
+        2262
+      ],
+      "hulls": [
+        "hyperion"
+      ],
+      "title": "They shot the beacon first",
+      "author": "Captain Miriam Osei, EAS Corinth",
+      "text": "12 March 2247. The Minbari blew up the beacon before they shot at us. We got away from them, and now we can’t find the way home. There are eighty-one of us. I’ve told the crew to write down who should be told, and what to say to them. Our cook came to ask me how you spell his daughter’s name. He knows how. He hasn’t slept for four days. None of us have."
+    },
+    {
+      "id": "log-lanark",
+      "years": [
+        2258,
+        2259,
+        2260,
+        2261,
+        2262
+      ],
+      "hulls": [
+        "hyperion"
+      ],
+      "title": "Late for the Battle of the Line",
+      "author": "Commander Ian Halloran, EAS Lanark",
+      "text": "2248. Earth has called in every ship that can fly, to stand between the Minbari and home. Our jump engine burned out on the way, and we drifted off the beacon. The chief says nine days to mend it. The battle will be over in one. When he told me, I was glad. It lasted about a second. I’m writing it down because I think some of the others were glad too, and they can’t look at each other."
+    },
+    {
+      "id": "log-gorash-rearguard",
+      "years": [
+        2260,
+        2261,
+        2262
+      ],
+      "hulls": [
+        "tloth"
+      ],
+      "title": "Two days, they said",
+      "author": "Captain Na’Resh, Narn cruiser Sho’Kar",
+      "text": "Our engines were slow, so the fleet left us at the beacon and went on to Gorash. They said that they would collect us in two days. It has been eleven. No ship has come back. My gunner says that they have won, and they are drinking without us. He says it every morning, and the crew are kind enough to laugh. Today the beacon stopped. We are going to look for the fleet."
+    },
+    {
+      "id": "log-no-hand-went-up",
+      "years": [
+        2260,
+        2261,
+        2262
+      ],
+      "hulls": [
+        "gquan"
+      ],
+      "title": "The order to surrender",
+      "author": "Captain Tu’Rok, Narn heavy cruiser Kha’Mak",
+      "text": "Our government has surrendered. Every warship must be handed to the Centauri. I read the order to my crew, and I asked who would fly her there. No hand went up. So we have left the lane and turned off the beacon receiver, and no Centauri will ever walk on this deck. I sent the young ones home. Nineteen of us would not go. My engineer asks what we are now, if Narn has fallen. I said that we are what is left of it."
+    },
+    {
+      "id": "log-straight-home",
+      "years": [
+        2260,
+        2261,
+        2262
+      ],
+      "hulls": [
+        "octurion"
+      ],
+      "title": "The admiral is late for dinner",
+      "author": "Navigator Dario Venn, Centauri battleship Valerius",
+      "text": "His lordship the admiral is late for a dinner at court. He wished to leave the lane and fly straight home. I told him that without a beacon there is no straight in hyperspace. He asked me who my father was. My father mends boats. I was sent to my cabin, and we have been flying straight home for six days. This morning he sent a man to ask me, very politely, where we are."
+    },
+    {
+      "id": "log-order-to-stop",
+      "years": [
+        2258,
+        2259,
+        2260,
+        2261,
+        2262
+      ],
+      "hulls": [
+        "sharlin"
+      ],
+      "title": "The end of the war with Earth",
+      "author": "Shaal Nerin, worker caste, Minbari war cruiser",
+      "text": "We were one hour from Earth when we were ordered to surrender. We were winning. No reason was given. Our captain read the order to us three times. Then he turned the ship away from the beacon. He said that he could not disobey, and that he could not go home and explain it. I am of the worker caste. I keep the air clean. I asked him how long he wished me to do so, and he did not answer me."
+    },
+    {
+      "id": "log-already-burning",
+      "years": [
+        2259,
+        2260
+      ],
+      "hulls": [
+        "vorchan"
+      ],
+      "title": "What we found at Quadrant 14",
+      "author": "Lieutenant Milo Tarrin, Centauri cruiser",
+      "text": "We were sent to destroy the Narn colony in Quadrant 14. When we came, it was already burning. The gate recorder says that its guns had been silent for two hours. We had not fired one shot. Our commander asked on the open channel who else was there. No one answered. Now he is to have a medal, and I am told to lose this log. We go home by an empty lane, on a drive that needs repair. I have asked for the repair twice.",
+      "word": "quadrant-14-burned"
+    },
+    {
+      "id": "log-locked-in",
+      "years": [
+        2261
+      ],
+      "hulls": [
+        "artemis"
+      ],
+      "title": "Locked in my cabin",
+      "author": "Captain Howard Pryce, Earthforce frigate Tamar",
+      "text": "I was ordered to fire on a colony until it gave in. I passed the order on, and nobody moved. My own crew walked me to my cabin and locked the door. They put the guns on safe, set the ship to jump, and took to the boats. There’s nobody steering. I felt us slide off the beacon around noon. They left me a hot dinner. I’d have had every one of them shot, and they left me a hot dinner.",
+      "word": "sleeping-choir"
+    },
+    {
+      "id": "log-agrippa-pilot",
+      "years": [
+        2260,
+        2261
+      ],
+      "hulls": [
+        "starfury"
+      ],
+      "title": "Who fired first at Babylon 5",
+      "author": "Lieutenant Paul Renner, Starfury pilot, EAS Agrippa",
+      "text": "I was in my cockpit with the radio on, so I heard it. Our captain told Babylon 5 to hand over the station and let our soldiers in. Captain Sheridan said that was against the law, and he asked us to think again. The shooting started after that. The news says they fired first. They didn’t. I had no ship to go back to, so I ran for the gate, and now I’ve lost the beacon. I’ve got air until about six.",
+      "word": "ultimatum-heard"
+    },
+    {
+      "id": "log-false-call",
+      "years": [
+        2258,
+        2259,
+        2260
+      ],
+      "hulls": [
+        "starfury"
+      ],
+      "title": "The man with the cough",
+      "author": "Lieutenant Grace Adomako, Earthforce patrol",
+      "text": "Somebody called for help, so I left the lane. It took me twenty minutes to find him. He was a box with a radio in it, playing the same call over and over. Then three raiders came up behind me. I got one, and I got away from the others, but they hit my beacon receiver. If you hear a man with a cough asking for help, don’t go. It’s only a recording. I wish I’d noticed that he coughs in the same place."
+    },
+    {
+      "id": "log-news-for-gkar",
+      "years": [
+        2261
+      ],
+      "hulls": [
+        "frazi"
+      ],
+      "title": "News for G’Kar",
+      "author": "Ka’Tal, Narn fighter pilot",
+      "text": "G’Kar went from port to port to look for his friend, Mr. Garibaldi. I was sent to tell him that Mr. Garibaldi has been found, and is safe at home. I came one hour too late. The Centauri had G’Kar in chains, and they were taking him to Narn. They saw me and chased me off the lane, and I cannot hear the beacon. Tell our people where he is. If you can reach him, tell him that his friend is safe.",
+      "word": "gkar-in-chains"
+    },
+    {
+      "id": "log-no-carrier",
+      "years": [
+        2262
+      ],
+      "hulls": [
+        "sentri"
+      ],
+      "title": "The night we left Narn",
+      "author": "Ensign Carlo Drusi, Centauri fighter pilot",
+      "text": "I was on patrol when the order came to leave Narn. The whole fleet went home in one night. I flew back to my carrier, and it wasn’t there. I followed them through the gate, and I have been calling for nine hours. Somebody must have counted the fighters. I think that he was one short, and he wanted to go home, so he wrote down the right number. My mother sold a house to buy me this post."
+    },
+    {
+      "id": "log-voice-on-dark-ship",
+      "years": [
+        2260,
+        2261,
+        2262
+      ],
+      "hulls": [
+        "nial"
+      ],
+      "title": "The voice on the dark ship",
+      "author": "Neshan, Minbari fighter pilot",
+      "text": "I followed a dark ship away from the beacon. My scanner found no cabin on it, no air and no crew. But a man’s voice came from it. It was human, and slow, as a man speaks in his sleep. He said, ‘I’ll see you at breakfast.’ He said it again and again. I should have turned back. I stayed because I thought that he might say who he was. He did not, and I can no longer find the beacon.",
+      "word": "voice-with-no-cabin"
+    },
+    {
+      "id": "log-raider-waiting",
+      "years": [
+        2258,
+        2259
+      ],
+      "hulls": [
+        "salt-jackal"
+      ],
+      "title": "Waiting for the carrier",
+      "author": "Joey Pell, raider",
+      "text": "These boats are too small to jump on their own. The carrier takes us in and out. She was meant to pick us up at four, and it’s gone nine. Rudd keeps saying she’s late. Rudd stopped answering a while ago. If you find this, my sister’s called Dina, and she’s got a shop at Proxima. She thinks I fly machine parts. Could you tell her I had an accident at work? Please don’t tell her the rest."
+    }
+  ],
+  "passing": [
+    {
+      "id": "pass-freighter-coffee",
+      "kind": "freighter",
+      "years": [
+        2258,
+        2259,
+        2260,
+        2261
+      ],
+      "speaker": "Freighter Marigold",
+      "text": "Morning, Captain. If you’re going to Babylon 5, don’t play cards with the Centauri ambassador. He cheats. I watched his hands, and I can’t see how."
+    },
+    {
+      "id": "pass-freighter-soup",
+      "kind": "freighter",
+      "years": [
+        2258,
+        2259,
+        2260,
+        2261,
+        2262
+      ],
+      "speaker": "Freighter Ondine",
+      "text": "Hello there. If you’re stopping at Cutter Anchorage, have the soup. Don’t ask if it’s spoo. It’s spoo."
+    },
+    {
+      "id": "pass-liner-window",
+      "kind": "liner",
+      "years": [
+        2258,
+        2259,
+        2260,
+        2261,
+        2262
+      ],
+      "speaker": "Liner Aurelia",
+      "text": "Good day, Captain. We’ve a little girl at window six who is waving at you. If you’ve got lights, would you flash them?"
+    },
+    {
+      "id": "pass-liner-wedding",
+      "kind": "liner",
+      "years": [
+        2258,
+        2259,
+        2260,
+        2261,
+        2262
+      ],
+      "speaker": "Liner Queen of Vega",
+      "text": "Passing on your left, Captain. We’ve got a wedding on deck two, human and Brakiri. Both mothers are aboard. Wish me luck."
+    },
+    {
+      "id": "pass-earth-scores",
+      "kind": "earth",
+      "years": [
+        2258,
+        2259
+      ],
+      "speaker": "Earthforce patrol",
+      "text": "Your papers check out, Captain. We’ve been out here nine weeks. If you know who won the baseball, I’d take it as a kindness."
+    },
+    {
+      "id": "pass-earth-hello",
+      "kind": "earth",
+      "years": [
+        2262
+      ],
+      "speaker": "Earthforce patrol",
+      "text": "No inspection today, Captain. We’ve been told to be friendlier than last year. So, good morning. Safe trip."
+    },
+    {
+      "id": "pass-narn-lane",
+      "kind": "narn",
+      "years": [
+        2258,
+        2259
+      ],
+      "speaker": "Narn cruiser",
+      "text": "Human ship. When the Minbari came for your world, we were the ones who sold you weapons. You are welcome. Pass."
+    },
+    {
+      "id": "pass-narn-glass",
+      "kind": "narn",
+      "years": [
+        2262
+      ],
+      "speaker": "Narn freighter",
+      "text": "Pilot, please give us room. We are carrying window glass home to Narn. There are four hundred windows, and I have promised all of them."
+    },
+    {
+      "id": "pass-centauri-lights",
+      "kind": "centauri",
+      "years": [
+        2258,
+        2259,
+        2260
+      ],
+      "speaker": "Centauri yacht",
+      "text": "My dear captain, this is the ship of House Deradi. In my grandfather’s day, a hundred ships would have dimmed their lights. No? A pleasant journey."
+    },
+    {
+      "id": "pass-centauri-escort",
+      "kind": "centauri",
+      "years": [
+        2261,
+        2262
+      ],
+      "speaker": "Centauri merchant",
+      "text": "Good day to you, gallant stranger. We used to travel with an escort. We no longer do, so I say good day to everyone."
+    },
+    {
+      "id": "pass-minbari-above",
+      "kind": "minbari",
+      "years": [
+        2258,
+        2259,
+        2260,
+        2261,
+        2262
+      ],
+      "speaker": "Minbari cruiser",
+      "text": "We greet you. Our gun ports are closed. We have learned that this is how your people prefer to be greeted."
+    },
+    {
+      "id": "pass-minbari-teacher",
+      "kind": "minbari",
+      "years": [
+        2258,
+        2259,
+        2260,
+        2261,
+        2262
+      ],
+      "speaker": "Minbari transport",
+      "text": "We are taking our teacher home to Minbar for her funeral. We ask only that you pass us slowly. Thank you."
+    },
+    {
+      "id": "pass-league-drazi",
+      "kind": "league",
+      "years": [
+        2258,
+        2259,
+        2260,
+        2261,
+        2262
+      ],
+      "speaker": "Drazi freighter",
+      "text": "You go that way. We go this way. Nobody is in the way. Good lane."
+    },
+    {
+      "id": "pass-league-brakiri",
+      "kind": "league",
+      "years": [
+        2258,
+        2259,
+        2260,
+        2261,
+        2262
+      ],
+      "speaker": "Brakiri trader",
+      "text": "Good trading to you, pilot. We left home with spices, and we are going back with six hundred chairs. My partner did the deal."
+    }
+  ],
+  "stranded": [
+    {
+      "id": "str-bright-penny",
+      "years": [
+        2258,
+        2259
+      ],
+      "ship": "Bright Penny",
+      "speaker": "Robin Harker, Bright Penny",
+      "call": "Hello? Bright Penny, four of us aboard. The jump engine’s cracked and we’ve drifted off the beacon. Dad says not to worry, so now I’m worried.",
+      "thanks": "It’s running! Dad’s gone to check on it again. He’s crying, but he’ll say it’s the fumes. Thank you. Thank you so much.",
+      "robbed": "You’re taking the cargo? That’s our whole year. Okay. Okay. Just please tell somebody where we are."
+    },
+    {
+      "id": "str-narn-children",
+      "years": [
+        2259,
+        2260
+      ],
+      "ship": "Sha’Nal",
+      "speaker": "Ru’Dak, Narn transport Sha’Nal",
+      "call": "Narn transport. Our steering has failed. I have thirty-one people aboard, and nine are children. The heat is going. We will pay what we can.",
+      "thanks": "The heat is back. The children are asleep, all nine. My people owe you for this, pilot, and I will see that they know it.",
+      "robbed": "Take it. The Centauri took more. But come aboard and carry it out yourself, past the children."
+    },
+    {
+      "id": "str-minbari-workers",
+      "years": [
+        2260,
+        2261
+      ],
+      "ship": "Tavari",
+      "speaker": "Zhaden, Minbari work ship Tavari",
+      "call": "We are nine workers of Minbar. Our engine has failed, and I cannot mend it with these tools. It is hard for me to ask.",
+      "thanks": "The engine is sound. You were under no obligation to stop. I have written down how you mended it, so that my apprentices can learn it.",
+      "robbed": "Those are our tools. They will bring you very little. I ask only that you leave us the lamps."
+    },
+    {
+      "id": "str-little-meg",
+      "years": [
+        2261
+      ],
+      "ship": "Little Meg",
+      "speaker": "Carol Dunne, Little Meg",
+      "call": "Little Meg, out of Proxima. Eleven of us, all from one street. A Starfury hit our drive as we jumped. We don’t know where we are.",
+      "thanks": "You never asked which side we were on. Everybody asks. There’s a lady here who wants to pray for you. I’d let her.",
+      "robbed": "It’s tins and blankets. We packed in ten minutes. There’s nothing in there worth doing this for."
+    },
+    {
+      "id": "str-velanna",
+      "years": [
+        2262
+      ],
+      "ship": "Velanna",
+      "speaker": "Lucan Maroli, Centauri merchant ship Velanna",
+      "call": "Merchant ship Velanna. Five aboard, and our power has failed. Two ships have passed us already. I believe that they saw we were Centauri.",
+      "thanks": "You stopped. Forgive me, I had prepared a speech to persuade you, and now I don’t need it. Thank you. From all five of us.",
+      "robbed": "I see. Yes, of course. Kindly leave the small red box. It is my wife’s medicine, and it is worth nothing to you."
+    },
+    {
+      "id": "str-drazi-pump",
+      "years": [
+        2258,
+        2259,
+        2260,
+        2261,
+        2262
+      ],
+      "ship": "Iron Heel",
+      "speaker": "Drazi freighter Iron Heel",
+      "call": "Six crew here. Fuel pump broke. Put in spare pump. Spare pump broke. Third pump is for different ship. Air is good for two days.",
+      "thanks": "Pump works. Crew is happy. Crew wants to give you lunch. It is not good lunch, but it is ours.",
+      "robbed": "You take cargo and you leave pump broken? All six of us are looking at your ship. We will know it again."
+    }
+  ],
+  "traps": [
+    {
+      "id": "trap-crew-count",
+      "years": [
+        2258,
+        2259
+      ],
+      "ship": "Lucky Strand",
+      "speaker": "Freighter Lucky Strand",
+      "call": "Mayday, freighter Lucky Strand! There’s six of us aboard and the engine’s dead. It’s freezing in here. Please hurry, all five of us are sick.",
+      "reveal": "Here’s one! Engines on, boys. Drop your cargo, pilot, and you can go home."
+    },
+    {
+      "id": "trap-wrong-gate",
+      "years": [
+        2258,
+        2259,
+        2260,
+        2261,
+        2262
+      ],
+      "ship": "Fair Wind",
+      "speaker": "Family ship Fair Wind",
+      "call": "Please help us. We came through the gate at Babylon 4 this morning, and our drive failed. I’ve got two children with me.",
+      "reveal": "Babylon 4? Did I say 4? That station’s been gone for years. Well, you came anyway. Open your hold."
+    },
+    {
+      "id": "trap-calm-voice",
+      "years": [
+        2259,
+        2260,
+        2261,
+        2262
+      ],
+      "ship": "Hollis Bay",
+      "speaker": "Freighter Hollis Bay",
+      "call": "Mayday. We are on fire. Eleven people are trapped. Please approach slowly, from the front, with your weapons switched off. Thank you.",
+      "reveal": "That’s close enough. There’s no fire. There are three ships behind you, and I’d like your cargo, please."
+    },
+    {
+      "id": "trap-wrong-oath",
+      "years": [
+        2259,
+        2260
+      ],
+      "ship": "Sha’Dur",
+      "speaker": "Narn refugee ship Sha’Dur",
+      "call": "Pilot! We are Narn, twenty of us, out of food and out of fuel. Great Maker, I thought that no one would ever come!",
+      "reveal": "No Narns here, I regret to say. My brother inherited our house, and I inherited this ship. Your cargo, if you please."
+    },
+    {
+      "id": "trap-lights-on",
+      "years": [
+        2261,
+        2262
+      ],
+      "ship": "Evening Star",
+      "speaker": "Liner Evening Star",
+      "call": "Liner Evening Star. We’ve had no power at all for nine days. We’re easy to find, just look for our lights. Forty passengers. Please come.",
+      "reveal": "No power, and all the lights on. I told him that didn’t make sense. Never mind. Take the ship, lads."
+    }
+  ],
+  "explorer": {
+    "ship": "EAS Amundsen",
+    "speaker": "Captain Ruth Adeyemi, survey ship Amundsen",
+    "call": "This is the Earth survey ship Amundsen. We’ve lost the beacon and we can’t find the lane. If you carry nav beacons, please drop one.",
+    "first": "We’ve got it! We can steer by that. She’s a big ship and she turns slowly. Put the next one further on, toward the lane.",
+    "second": "That’s two. My helmsman’s stopped swearing, so it must be working. Keep going. I’ve a lot of people back here watching your lights.",
+    "home": "There’s the lane. Captain Maynard of the Cortez told me I’d get lost out here, and I laughed at him. Thank you, Captain. We’re going home.",
+    "follow": "If you’ve no beacons, fly slowly toward the lane and stay in front of us. We’ll follow your lights."
+  },
+  "hunters": [
+    {
+      "id": "hunt-2258-short",
+      "years": [
+        2258
+      ],
+      "side": "raider",
+      "speaker": "Raider leader",
+      "text": "That’s a heavy load for one pilot. Open your hold and leave it here, and you can fly home. We don’t need the ship."
+    },
+    {
+      "id": "hunt-2258-call",
+      "years": [
+        2258
+      ],
+      "side": "raider",
+      "speaker": "Raider",
+      "text": "Don’t bother calling for help. It’s forty minutes to the nearest patrol, and we only need ten. Drop the cargo."
+    },
+    {
+      "id": "hunt-2259-border",
+      "years": [
+        2259
+      ],
+      "side": "raider",
+      "speaker": "Raider leader",
+      "text": "Every warship’s off watching the Narn and the Centauri. Nobody’s watching this lane but us. Drop your cargo."
+    },
+    {
+      "id": "hunt-2259-centauri",
+      "years": [
+        2259
+      ],
+      "side": "centauri",
+      "speaker": "Centauri captain",
+      "text": "Unknown ship, I believe that you are carrying goods for the Narn. Stop your engines, or I shall have to stop them for you."
+    },
+    {
+      "id": "hunt-2260-raider",
+      "years": [
+        2260
+      ],
+      "side": "raider",
+      "speaker": "Raider",
+      "text": "I used to be Earthforce. They threw me out for asking questions. Now I do this. Open the hold, and don’t touch your guns."
+    },
+    {
+      "id": "hunt-2260-centauri",
+      "years": [
+        2260
+      ],
+      "side": "centauri",
+      "speaker": "Centauri captain",
+      "text": "This lane belongs to the Centauri Republic. You were not told? Then I am telling you. Cut your engines and wait for my officers."
+    },
+    {
+      "id": "hunt-2261-search",
+      "years": [
+        2261
+      ],
+      "side": "earth",
+      "speaker": "Earthforce patrol",
+      "text": "Civilian ship, you’ve been to Babylon 5. By order of President Clark, shut down your engines and prepare to be searched."
+    },
+    {
+      "id": "hunt-2261-list",
+      "years": [
+        2261
+      ],
+      "side": "earth",
+      "speaker": "Earthforce pilot",
+      "text": "Your ship’s on my list, Captain. They don’t tell me why. Please stop. If you run, I’ve got orders to fire."
+    },
+    {
+      "id": "hunt-2262-hum",
+      "years": [
+        2262
+      ],
+      "side": "unknown",
+      "speaker": "Unknown ship",
+      "text": "No answer to your call. There is a hiss, and under it a low hum that rises as the ship turns toward you."
+    },
+    {
+      "id": "hunt-2262-echo",
+      "years": [
+        2262
+      ],
+      "side": "unknown",
+      "speaker": "Unknown ship",
+      "text": "Your own call comes back to you, a second late. Then every channel goes silent, and the ship changes course to follow you."
+    }
+  ],
+  "guide": {
+    "speaker": "Sensors",
+    "text": "Something very large has passed you. It answers no call and has no name on it. It flies straight, as if it knows where the lane is."
+  }
+}

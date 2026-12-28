@@ -409,7 +409,7 @@ export function advanceAmbientTraffic(world,dt=0) {
   advanceRaiders(world,dt,moveAlertTraffic);
   advanceBountyHunters(world,dt,moveAlertTraffic);
   advancePsiPursuit(world,dt,moveAlertTraffic);
-  advanceDarkContact(world,dt);
+  advanceDarkContact(world,dt,moveAlertTraffic);
   advanceFrontierEncounters(world,dt,moveAlertTraffic);
   advanceFleets(world,dt,moveAlertTraffic,followRoute,hullSpeedLimit);
 }
@@ -441,7 +441,8 @@ export function trafficSnapshot(world,contacts=trafficContacts(world)) {
       ...(craft.psiCorps && {psiCorps:true,psiTier:craft.psiTier,psiCop:!!craft.psiCop,psiPrincipal:!!craft.psiPrincipal}),
       ...(craft.hostileReason && aggressor && {hostileReason:craft.hostileReason}),armed:!!weapon,weaponName:weapon?.name,motivation:craft.motivation,flightPlan:craft.flightPlan,...fleet,...boardingFields(craft,undefined,world),
       ...(craft.captainTier && {captainTier:craft.captainTier,legalRole:craft.legalRole,
-        hostileNavy:!!hostileNavy(world,craft),...(navyWarship(craft) && {navyShip:true}),boardingRarePercent:captainTiers[craft.captainTier].rarePercent,boardingUniquePercent:captainTiers[craft.captainTier].uniquePercent ?? 0}),
+        hostileNavy:!!hostileNavy(world,craft),...(navyWarship(craft) && {navyShip:true}),boardingRarePercent:craft.salvageOdds?.Rare ?? captainTiers[craft.captainTier].rarePercent,boardingUniquePercent:craft.salvageOdds?.Unique ?? captainTiers[craft.captainTier].uniquePercent ?? 0}),
+      ...(craft.siteAdrift && {siteAdrift:true}),
       ...(craft.traitMarks && {traitMarks:craft.traitMarks}), // unique-traits hook: radar marks (Ivanova Watch Receiver, Choir of Nine)
       ...(craft.crippled && {crippled:true,shownHull:craft.crippledHull}),...(craft.unlit && {unlit:true}),
       ...(craft.missionCuts>0&&craft.missionAnchored&&!disabled&&{cutting:Math.min(1,Math.round((craft.missionPosted??0)/craft.missionCuts*100)/100)}), // how far it has cut into the hull it holds on to (maneuver `cuts`)

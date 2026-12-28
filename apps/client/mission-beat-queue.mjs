@@ -7,6 +7,7 @@
 //   leave it alone, C or Escape ends it, and it comes back after a page reload unless it was ended that way;
 // - a shot with a camera of its own ends with C or Escape, not with a flight key: a pilot who is steering when it starts would never see it. The rest
 //   of an exchange in the same picture then goes on over the radio too: the next line does not take the view again;
+// - shots that follow each other are one scene (`joined`): the view goes straight from one picture to the next, and a pilot who took it back keeps it;
 // - the sim never pauses: this only describes what the client shows (bars, label fade, camera turn, canon line, look arrow).
 // view(now) is the whole presentation state for one frame: ease weight 0..1 for the bars and the camera, the focus, the line, and the look
 // window (the arrow and the look key stay available for LOOK_AFTER_MS after the beat ends).
@@ -43,16 +44,19 @@ export function normalizeBeat(row,now){
   const framed=row.camera==='frame',label=ids(row.label,4);
   return {id:row.id,focus:{entityIds:ids(f.entityIds,framed?FRAME_SHIPS:8),x:f.x,y:f.y,z:f.z},seconds,...(framed&&{frame:normalizeFrame(row.frame)}),...(label.length&&{label}),
     ...(typeof row.sequence==='string'&&row.sequence&&{sequence:row.sequence}),
-    cue:row.cue==='critical' || row.cue==='triumph'?row.cue:null,camera:['gate-arrival','impact','watch','frame'].includes(row.camera)?row.camera:null,...(row.hold===true&&{hold:true}),line,continues:row.continues===true,expiresAt:row.expiresAt};
+    cue:row.cue==='critical' || row.cue==='triumph'?row.cue:null,camera:['impact','watch','frame'].includes(row.camera)?row.camera:null,...(row.arrival===true&&{arrival:true}),...(row.hold===true&&{hold:true}),line,continues:row.continues===true,expiresAt:row.expiresAt};
 }
 
 const pictureOf=beat=>beat.frame?JSON.stringify([beat.frame.from,beat.frame.place,beat.frame.radius,beat.frame.company?.[0]]):'';
 function sameShot(a,b){
-  if(!a?.line || !b?.line || a.camera!==b.camera || pictureOf(a)!==pictureOf(b))return false;
+  // The same picture stays as it is, with or without words; an ordinary beat holds its shot only through an exchange.
+  if(!a || !b || a.camera!=='frame' && (!a.line || !b.line) || a.camera!==b.camera || pictureOf(a)!==pictureOf(b))return false;
   const left=a.focus,right=b.focus;
   if(left.entityIds.length || right.entityIds.length)return left.entityIds[0]===right.entityIds[0];
   return left.x===right.x && left.y===right.y && left.z===right.z;
 }
+
+const joins=(a,b)=>!!a?.camera&&!!b?.camera&&!a.hold&&!b.hold;
 
 export function createMissionBeatQueue({now=()=>Date.now(),storage}={}){
   if(storage===undefined)try{storage=globalThis.sessionStorage;}catch{}
@@ -68,10 +72,10 @@ export function createMissionBeatQueue({now=()=>Date.now(),storage}={}){
   }
   const voiced=sequence=>!!sequence&&heard.has('voice:'+sequence);
   function start(beat,previous){
-    const at=now(),continuous=previous && at<=previous.endsAt+REPLY_GRACE_MS && sameShot(previous.beat,beat),voice=voiced(beat.sequence)||!!(continuous&&previous.voice);
-    current={beat,...(voice&&{voice}),shotId:continuous?previous.shotId:beat.id,startedAt:at,endsAt:Math.min(at+beat.seconds*1000,beat.expiresAt)};
+    const at=now(),close=previous && at<=previous.endsAt+REPLY_GRACE_MS,continuous=close && sameShot(previous.beat,beat),joined=close && joins(previous.beat,beat),voice=voiced(beat.sequence)||!!((continuous||joined)&&previous.voice);
+    current={beat,...(voice&&{voice}),...(joined&&{joined}),shotId:continuous?previous.shotId:beat.id,startedAt:at,endsAt:Math.min(at+beat.seconds*1000,beat.expiresAt)};
     // The encounter continues on its authored clock even if its camera is skipped.
-    if(beat.camera==='gate-arrival' && beat.cue==='critical')scoreWindow={id:beat.id,cue:beat.cue,endsAt:current.endsAt};
+    if(beat.arrival && beat.cue==='critical')scoreWindow={id:beat.id,cue:beat.cue,endsAt:current.endsAt};
     else if(beat.cue)scoreWindow=undefined;
     if(beat.cue)scoreEnd=undefined;
     if(!voice)look={beat,until:current.endsAt+(beat.hold?0:LOOK_AFTER_MS)};
@@ -130,7 +134,7 @@ export function createMissionBeatQueue({now=()=>Date.now(),storage}={}){
       const sequence=current.beat.sequence;
       if(sequence)remember(forget?sequence:'voice:'+sequence,now()+120000);
       if(sequence&&forget)queued=queued.filter(beat=>beat.sequence!==sequence);
-      if(!forget&&!current.beat.hold&&(sequence||current.beat.line))current.voice=true;
+      if(!forget&&!current.beat.hold&&(sequence||current.beat.line||current.beat.continues||joins(current.beat,queued[0])))current.voice=true;
       else current=undefined;
       if(look)look.until=Math.min(look.until,now()+LOOK_AFTER_MS);
     },
@@ -150,11 +154,11 @@ export function createMissionBeatQueue({now=()=>Date.now(),storage}={}){
         ...(look&&{look:{focus:look.beat.focus,id:look.beat.id,remaining:look.until-at}})};
       if(!current)return {live:false,weight:0,score,scoreEnd:end,look:{focus:look.beat.focus,id:look.beat.id,remaining:look.until-at}};
       const span=current.endsAt-current.startedAt,ease=Math.min(current.beat.hold?HOLD_EASE_MS:EASE_MS,span/2);
-      const entering=current.shotId===current.beat.id?smooth((at-current.startedAt)/ease):1;
-      const ongoing=current.beat.continues || sameShot(current.beat,queued[0]);
+      const entering=current.shotId===current.beat.id&&!current.joined?smooth((at-current.startedAt)/ease):1;
+      const ongoing=current.beat.continues || sameShot(current.beat,queued[0]) || joins(current.beat,queued[0]);
       const weight=ongoing?entering:Math.min(entering,smooth((current.endsAt-at)/ease));
-      return {live:true,weight,id:current.beat.id,shotId:current.shotId,focus:current.beat.focus,dialogue:!!current.beat.line,...(current.beat.hold&&{quiet:true}),
-        line:at<current.endsAt?current.beat.line:null,cue:at<current.endsAt?current.beat.cue:null,camera:current.beat.camera,...(current.beat.frame&&{frame:current.beat.frame}),...(current.beat.label&&{label:current.beat.label}),score,scoreEnd:end,
+      return {live:true,weight,...(current.joined&&{joined:true}),id:current.beat.id,shotId:current.shotId,focus:current.beat.focus,dialogue:!!current.beat.line,...(current.beat.hold&&{quiet:true}),
+        line:at<current.endsAt?current.beat.line:null,cue:at<current.endsAt?current.beat.cue:null,camera:current.beat.camera,...(current.beat.arrival&&{arrival:true}),...(current.beat.frame&&{frame:current.beat.frame}),...(current.beat.label&&{label:current.beat.label}),score,scoreEnd:end,
         look:{focus:current.beat.focus,id:current.beat.id,remaining:(look?.until??at)-at}};
     },
   };

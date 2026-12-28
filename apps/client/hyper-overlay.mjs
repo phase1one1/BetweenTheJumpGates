@@ -12,6 +12,8 @@ export const hyperSkipKey='Digit0';
 export const hyperBlindKey='KeyX';
 // Equal (=) launches a nav beacon: it is unbound in flight, while 9 is a flight option and Shift+9 the sight selector.
 export const hyperBeaconKey='Equal';
+// Minus flies to a wingmate and stays beside them; in a system it takes the gate after a friend who has jumped. The third key of that row.
+export const hyperWingKey='Minus';
 
 const num=value=>Number.isFinite(value)?value:undefined;
 
@@ -55,7 +57,7 @@ export function hyperCombatModel(hyper) {
     const out=num(site.leaveM) ?? 3400,distance=num(site.distanceM) ?? 0,away=Math.max(0,out-distance);
     const title=site.kind==='shadow'?'SHADOW VESSEL · RUN':site.kind==='psi'?'Psi Corps black operation · '+count+' ships':
       count>0?'Raiders guard the wreck · '+count:'Wreck ahead · board it';
-    const detail=site.kind==='shadow'?'It cannot be hurt. Fly '+kmText(away)+' to break away.':site.kind==='psi'?'Fight, or fly '+kmText(away)+' to break away.':
+    const detail=site.kind==='shadow'?'It is stronger than you. Fly '+kmText(away)+' to break away.':site.kind==='psi'?'Fight, or fly '+kmText(away)+' to break away.':
       (count>0?'Clear the guards, then close in to board. ':'Close in and slow down to board. ')+'The site is lost when you leave.';
     return {attackers:count,kind:'Site',title,detail,
       escape:{value:Math.min(1,distance/out),label:'Site edge · '+kmText(away)+' to leave'},timeLeft:undefined,site:true};
@@ -164,10 +166,17 @@ export function hyperOverlayText(hyper,extra={}) {
   const surgeSeconds=num(hyper.surge) ?? 0;
   const surge=surgeSeconds>0?{text:'Clean handoff +'+Math.round(100*(num(hyper.traits?.beamSurge?.bonus) ?? .25))+' %',seconds:surgeSeconds}:null;
   const shield=num(extra.shield)!==undefined?Math.round(Math.min(100,Math.max(0,extra.shield))):undefined;
+  // The other pilots of the trip, nearest first, and the key that flies this ship to them.
+  const here=hyper.pos,mates=(hyper.wing ?? []).filter(mate=>mate.name).map(mate=>({...mate,
+    awayM:here?Math.hypot(mate.x-here.x,mate.y-here.y,mate.lu*(hyper.metresPerLu ?? 4000)-here.z):0})).sort((a,b)=>a.awayM-b.awayM);
+  const follow=hyper.follow,wing=!mates.length?null:{
+    line:follow?(follow.beside?'Flying with '+follow.name+' · touch the controls to take the helm':'Flying to '+follow.name+' · '+kmText(follow.distanceM)+' · '+follow.seconds+' s'):
+      mates.map(mate=>mate.name+' · '+kmText(mate.awayM)+(mate.controlMode==='combat'?' · in a fight':'')).join('   '),
+    label:(follow?'Take the helm':'Fly with '+mates[0].name)+'  [-]',id:follow?undefined:mates[0].id,disabled:!!combat || hyper.state!=='lane' || !!hyper.dropping || !!hyper.skipping,hidden:!!combat};
   if(combat){button={label:'Drop out at next system',disabled:true,hidden:true};}
   const blind=combat?{label:'Blind exit  [Shift+X]',disabled:true,hidden:true}:{label:'Blind exit  [Shift+X]',disabled:hyper.state!=='lane',hidden:false};
   const battle=!combat && !hyper.dropping && hyper.state==='lane' ? battleIntelText(extra.battleIntel?.[hyper.next?.id]) : '';
-  return {title:hyperTitle,status,percent,shield,combat,route,destination:hyper.destinationName ?? '',button,blind,skip,beacon,beaconLine,zone,helm,travel,guidance,
+  return {title:hyperTitle,status,percent,shield,combat,route,destination:hyper.destinationName ?? '',button,blind,skip,beacon,beaconLine,wing,message:extra.message ?? '',zone,helm:follow && !combat?'Flight computer':helm,travel,guidance,
     battle:battle ? next+' · '+battle : '',
     traits:hyperTraitsLine(hyper.traits),prompt:combat?{kind:'combat',title:combat.title,detail:combat.detail}:hyperPrompt(hyper),surge,
     progressText:percent+' percent of the lane'+(eta===undefined?'':', '+eta+' seconds to go')};
@@ -183,6 +192,8 @@ body.in-hyperspace #chaseInstruments{display:none!important}
 #hyperOverlay .hyper-top{display:flex;flex-direction:column;align-items:center;gap:.35rem;padding:.4rem 0 .6rem;background:linear-gradient(180deg,#0a0203a8,#0a020300)}
 #hyperOverlay h2{margin:0;font-size:.74rem;letter-spacing:.2em;text-transform:uppercase;font-weight:600;color:#ffb59a;opacity:.85}
 #hyperOverlay .hyper-status{margin:0;font-size:.95rem;text-align:center}
+#hyperOverlay .hyper-message{margin:0;font-size:.85rem;color:#ffd7a0}
+#hyperOverlay .hyper-wing-line{font-size:.85rem;color:#5cf2a0}
 #hyperOverlay .hyper-battle{margin:0;max-width:20rem;overflow-wrap:anywhere;color:#ffd6ae;font-size:.8rem;line-height:1.3;text-align:right}
 #hyperOverlay .hyper-route{display:flex;justify-content:center;align-items:flex-start;gap:0;margin:.15rem 0 0;padding:0;list-style:none;width:max(20rem,min(38rem,56vw,calc(100vw - 50rem)))}
 #hyperOverlay .hyper-route li{position:relative;flex:1 1 0;min-width:0;text-align:center;padding-top:1rem;font-size:.74rem;color:#b59d97;display:flex;flex-direction:column;align-items:center}
@@ -259,9 +270,12 @@ body.in-hyperspace #chaseInstruments{display:none!important}
 }
 /* While the comms card is open the title and the route give way: only the status line shows, directly below the card, and the rest of the overlay stays where it is.
    The status line leaves the flow, so the top block keeps its height with padding; it also goes while the card is a choice (no room above the crosshair). */
+#hyperOverlay .hyper-top{transition:opacity .5s}
+body.lane-flyover #hyperOverlay .hyper-top{opacity:0}
 @supports (top:anchor(--flight-radio bottom)){
 body:has(#flightRadio:not([hidden])) #hyperOverlay .hyper-top{padding-bottom:calc(.6rem + 1.75rem);background:none}
-body:has(#flightRadio:not([hidden])) #hyperOverlay :is(h2,.hyper-route){visibility:hidden}
+body:has(#flightRadio:not([hidden])) #hyperOverlay :is(h2,.hyper-route,.hyper-message){visibility:hidden}
+body:has(#lawBanner:not([hidden])) #hyperOverlay :is(h2,.hyper-route,.hyper-message){visibility:hidden}
 body:has(#flightRadio:not([hidden])) #hyperOverlay .hyper-status{position:fixed;left:50%;top:calc(anchor(--flight-radio bottom,8rem) + .4rem);translate:-50% 0;width:max-content;max-width:36rem;padding:.15rem .7rem;background:#170d0ecc;font-size:.85rem}
 body:has(#flightRadio[data-source=choice]:not([hidden])) #hyperOverlay .hyper-status,body:has(#flightRadio:not([hidden])):has(#hud:not([hidden]) #flightWarnings>:not([hidden])) #hyperOverlay .hyper-status{display:none}
 }
@@ -274,6 +288,15 @@ body:has(#hyperOverlay:not([hidden])) #traitCues{left:auto;right:calc(12.8rem - 
 body:has(#traitStrip>span) #hyperOverlay .hyper-actions{width:11.2rem}
 body:has(#traitStrip>span) #hyperOverlay .hyper-actions button{min-height:2rem;padding:.3rem .8rem}
 body:has(#traitStrip>span) #hyperOverlay:not(.combat) .hyper-side{top:0}
+/* The target card needs the right side down to the weapons column: the exit buttons go side by side below it, and the notices go left,
+   as in a fight. A ship that can be boarded has the taller card, and the boarding panel covers the whole side, so the exit buttons go then (Shift+X still works). */
+@media (min-width:641px){
+body:has(#targetCard:not([hidden])) #hyperOverlay:not(.combat) .hyper-side{right:auto;left:0;top:calc(14% + 7.5rem)}
+body:has(#targetCard:not([hidden])) #hyperOverlay .hyper-actions{display:grid;grid-auto-flow:column;grid-template-rows:auto auto;gap:.2rem .4rem;width:21rem}
+body:has(#targetCard:not([hidden])) #hyperOverlay .hyper-actions button{min-height:1.8rem;padding:.2rem .4rem;font-size:.76rem}
+body:has(:is(#flightLaw[open],#reviewPrize:not([hidden]))) #hyperOverlay .hyper-actions{display:none}
+body:has(#targetCard:not([hidden])) #hyperOverlay .hyper-note{font-size:.68rem;line-height:1.2}
+}
 #hyperOverlay.still .hyper-lock i,#hyperOverlay.still .hyper-surge{transition:none}
 @media (prefers-reduced-motion:reduce){#hyperOverlay .hyper-lock i,#hyperOverlay .hyper-surge,#hyperOverlay::after{transition:none}}
 `;
@@ -293,7 +316,7 @@ export function edgeChevron(arrow,marker='exact') {
   return {angle,xPercent:Math.round((50+Math.cos(angle)*43)*10)/10,yPercent:Math.round((50+Math.sin(angle)*40)*10)/10,stale:marker==='stale'};
 }
 
-export function createHyperOverlay(doc,{onDropOut,onSkip,onBlind,onBeacon,reduced=()=>false}={}) {
+export function createHyperOverlay(doc,{onDropOut,onSkip,onBlind,onBeacon,onWing,reduced=()=>false}={}) {
   const style=doc.createElement('style');style.textContent=css;doc.head.append(style);
   const el=(tag,className,parent)=>{const node=doc.createElement(tag);if(className)node.className=className;parent?.append(node);return node;};
   const root=doc.createElement('section');
@@ -301,6 +324,7 @@ export function createHyperOverlay(doc,{onDropOut,onSkip,onBlind,onBeacon,reduce
   const top=el('div','hyper-top',root);
   const title=el('h2','',top);
   const status=el('p','hyper-status',top);status.setAttribute('role','status');status.setAttribute('aria-live','polite');
+  const message=el('p','hyper-message',top);message.hidden=true;message.setAttribute('role','status');
   const route=el('ol','hyper-route',top);route.setAttribute('aria-label','Route, with seconds to each stop');
   const mid=el('div','hyper-mid',root);
   const side=el('div','hyper-side',mid);
@@ -327,11 +351,13 @@ export function createHyperOverlay(doc,{onDropOut,onSkip,onBlind,onBeacon,reduce
   const travel=el('span','hyper-travel',readouts);
   const shield=el('span','hyper-shield',readouts);
   const guidance=el('span','hyper-helm',gauges);
+  const wingLine=el('span','hyper-wing-line',gauges);wingLine.hidden=true;
   const beaconInfo=el('span','hyper-helm hyper-beacons',gauges);
   const traits=el('span','hyper-traits',gauges);
   const actions=el('div','hyper-actions',bottom);
   const button=el('button','',actions);button.type='button';
   const battle=el('p','hyper-battle',actions);battle.hidden=true;
+  const wingButton=el('button','hyper-wing',actions);wingButton.type='button';wingButton.hidden=true;
   const skipButton=el('button','hyper-skip',actions);skipButton.type='button';skipButton.hidden=true;
   const beaconButton=el('button','hyper-beacon',actions);beaconButton.type='button';beaconButton.hidden=true;
   const blindButton=el('button','hyper-blind',actions);blindButton.type='button';
@@ -339,6 +365,7 @@ export function createHyperOverlay(doc,{onDropOut,onSkip,onBlind,onBeacon,reduce
   button.onclick=()=>onDropOut?.();
   skipButton.onclick=()=>{if(!skipButton.disabled)onSkip?.();};
   blindButton.onclick=()=>{if(!blindButton.disabled)onBlind?.();};
+  wingButton.onclick=()=>{if(!wingButton.disabled)onWing?.(latest?.wing?.id);};
   beaconButton.onclick=()=>{if(!beaconButton.disabled)onBeacon?.();};
   doc.body.append(root);
   const setText=(node,value)=>{if(node.textContent!==value)node.textContent=value;};
@@ -349,6 +376,11 @@ export function createHyperOverlay(doc,{onDropOut,onSkip,onBlind,onBeacon,reduce
     skip() {
       if(!latest?.skip || latest.skip.disabled)return false;
       onSkip?.();return true;
+    },
+    // Minus: fly with the nearest wingmate, or take the helm back; false when nobody else is on the lane.
+    wing() {
+      if(!latest?.wing || latest.wing.disabled)return false;
+      onWing?.(latest.wing.id);return true;
     },
     // Equal: launch a nav beacon; false when it is not available right now.
     beacon() {
@@ -426,6 +458,10 @@ export function createHyperOverlay(doc,{onDropOut,onSkip,onBlind,onBeacon,reduce
       setText(travel,view.travel);travel.hidden=!view.travel;
       setText(guidance,view.guidance);guidance.hidden=!view.guidance;
       setText(beaconInfo,view.beaconLine);beaconInfo.hidden=!view.beaconLine;
+      setText(wingLine,view.wing?.line ?? '');wingLine.hidden=!view.wing;
+      wingButton.hidden=!view.wing || view.wing.hidden;
+      if(view.wing){setText(wingButton,view.wing.label);wingButton.disabled=view.wing.disabled;}
+      setText(message,view.message);message.hidden=!view.message;
       beaconButton.hidden=!view.beacon;
       if(view.beacon){beaconButton.textContent=view.beacon.label;beaconButton.disabled=view.beacon.disabled;}
       shield.textContent=view.shield===undefined?'':'Shield '+view.shield+' %';shield.hidden=view.shield===undefined;

@@ -94,9 +94,15 @@ export function warrantFine(account,systemId) {
 
 // An order id far above the last one would block every later order of that pilot (review SRV-6); ids normally step by one.
 export const MAX_ORDER_JUMP=10000;
+const nextOrder=(pilot,order)=>!!pilot?.docked && Number.isSafeInteger(order?.id) && order.id>pilot.account.lastOrder && order.id<=(pilot.account.lastOrder??0)+MAX_ORDER_JUMP;
+// A room that does not take this order (a mission replay) still answers it, so no button does nothing.
+export function refusePortOrder(pilot,order,reason){
+  if(!nextOrder(pilot,order))return;
+  pilot.account.lastOrder=order.id;pilot.account.receipt=reason;
+}
 export function serviceOrder(pilot, order, world, context) {
   const testPurchase=world?.testMode && ['buyFleetHull','tradeHull','switchHull','buyOutfit','fitItem','storeItem','storeFactory','swapFactory','rearm','loadReserve','refit','installRetrofit','installRetrofitWeapon','swapRetrofitWeapon','removeRetrofit'].includes(order?.action);
-  if (!pilot?.docked || !order || !Number.isSafeInteger(order.id) || order.id<=pilot.account.lastOrder || order.id>(pilot.account.lastOrder??0)+MAX_ORDER_JUMP) return;
+  if (!nextOrder(pilot,order)) return;
   // A refusal always says why: the desk may still show the button for a moment after the port closes.
   if(world?.tradeRestricted && !testPurchase){pilot.account.lastOrder=order.id;pilot.account.receipt='Trade is suspended at this port. Nothing was bought or sold.';return;}
   if(world?.privatePort && !authorizedLocation(pilot.account,world.permit))return;
@@ -134,6 +140,7 @@ export function serviceOrder(pilot, order, world, context) {
     if (!fine) return;
     if (a.credits<fine) {a.receipt='Insufficient credits to settle the local warrant.';return;}
     a.credits-=fine;a.localHeat[port.systemId]=0;
+    if(pilot.replayBaseline)(pilot.replayBaseline.finesPaid??=[]).push(port.systemId);// paid with real credits, so it counts after the replay
     clearNavyMark(world,a,port.systemId);// the owning navy forgets the recent attack too (owner 2026-12-04)
     a.receipt='Local warrant cleared.'+(services.hangar?' Hangar services restored.':'');a.lawNotice=goodNews(a.receipt);
     return;

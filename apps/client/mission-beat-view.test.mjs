@@ -32,7 +32,7 @@ function rig(){
 }
 
 const focus={entityIds:['capital'],x:100,y:40,z:20};
-const gate={id:'arrival',focus,seconds:3,expiresAt:6000,camera:'gate-arrival'};
+const gate={id:'arrival',focus,seconds:3,expiresAt:6000,camera:'frame',arrival:true};
 const reply={id:'reply',focus,seconds:3,expiresAt:9000};
 
 test('adjacent subtitles hold a single shot across a late reply without extending the line',()=>{
@@ -83,14 +83,14 @@ test('the gate view starts before the contact resolves, then the exchange uses a
   state.now=2000;frame();
   assert.equal(state.selected,undefined);
   assert.equal(state.view,false);
-  assert.equal(state.spec.camera,'gate-arrival');
+  assert.equal(state.spec.camera,'frame');
   assert.ok(state.spec.weight>0);
 
   state.ready=true;
   view.update([gate,reply],true);
   frame();
-  assert.equal(state.selected,'traffic:capital');
-  assert.equal(state.view,true);
+  assert.equal(state.selected,undefined,'a shot with a camera of its own needs no target view');
+  assert.equal(state.view,false);
   state.now=4020;frame();
   assert.equal(view.view().id,reply.id);
   assert.equal(state.spec.camera,null);
@@ -105,10 +105,10 @@ test('the gate view starts before the contact resolves, then the exchange uses a
   assert.equal(state.spec.weight,0);
 });
 
-test('manual target-view release stops the gate shot and camera turn through the rest of the beat',()=>{
+test('manual target-view release stops the camera turn through the rest of the beat',()=>{
   const {state,view,frame}=rig();
   state.ready=true;
-  view.update([gate],true);
+  view.update([{...gate,camera:undefined}],true);
   state.now=2000;frame();
   assert.equal(state.view,true);
 
@@ -200,7 +200,7 @@ test('the look pointer shows where a ship is that the pilot is not looking at, a
 });
 
 test('the lower bar says how to leave for as long as a shot has the camera, and only then',()=>{
-  for(const camera of ['frame','gate-arrival']){
+  for(const camera of ['frame','impact']){
     const {state,view,frame}=rig();state.ready=true;
     view.update([{...gate,camera}],true);state.now=2500;frame();assert.equal(state.exit(),true,camera);
     view.skip();frame();assert.equal(state.exit(),false,camera+' left');

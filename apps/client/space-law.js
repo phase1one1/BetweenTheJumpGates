@@ -167,7 +167,7 @@ function createPrizeCard(container, targetId, send, plot, inspectLoot) {
       setText(name, (champion ? target.name+' · Captain '+champion.captain : target.name)+(tier?' · '+tier:''));
       setText(status, canceled ? 'Boarding interrupted. '+(inRange?'Send the team again.':'Return to boarding range and try again.')+(chargesText(target)&&'\n'+chargesText(target))
         : state==='disabled' ? 'Disabled · '+percent(target.hull/target.maxHull)+' hull\n'+(target.missionAction==='Destroy' ? 'Your orders: destroy it' : chargesText(target)||'Cease fire') : prizeStatus(target));
-      const odds=rewardPresentationOdds(rewardOdds({family:'boarding',key:target.championKey,captainTier:target.captainTier}));
+      const odds=rewardPresentationOdds(rewardOdds({family:'boarding',key:target.championKey,captainTier:target.captainTier,odds:target.salvageOdds}));
       const championElite=champion&&eliteDesign(gearTemplates.find(item=>item.namedId===champion.signatureId)?.id);
       const championDrops=champion?lootPercent(odds.Unique)+' '+champion.signatureName+
         (championElite&&odds['Elite Unique']?' · '+lootPercent(odds['Elite Unique'])+' '+championElite.name:''):'';
@@ -175,7 +175,7 @@ function createPrizeCard(container, targetId, send, plot, inspectLoot) {
       salvagePreview.hidden=!canPlot || !target.salvageRole || !!target.cooperativeRecovery || !!target.rescueAboard;
       const compact=pilot.account?.patrons?.compact;
       const faction=target.salvageFaction;
-      const key=[target.salvageRole,target.captainTier,target.championKey,compact,faction].join('/');
+      const key=[target.salvageRole,target.captainTier,target.championKey,compact,faction,odds.Unique,odds.Rare].join('/');
       if(!salvagePreview.hidden && key!==salvageKey){
         salvageKey=key;
         const common=boardingRewardPool(target.salvageRole,{faction});

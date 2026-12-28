@@ -483,3 +483,5 @@ body:has(#flightRadio:not([hidden])) .offscreen-more{visibility:hidden}
 #navigation #flightLaw[open]:has(.prize-model canvas){background:transparent}
 #navigation #flightLaw[open]:has(.prize-model canvas)::before{background:#0c1924}
 #lawBanner[data-tone=good]{background:#0f2b26ee;border-color:#6fcfae;color:#e2f7ee}
+#followFriend{display:block;margin:.35rem 0;border-color:#6fcfae;background:#0f2b26;color:#e2f7ee}
+#followFriend[hidden]{display:none}

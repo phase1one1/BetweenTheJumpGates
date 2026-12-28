@@ -15,19 +15,22 @@ export {wordXp,standingGrant};
 const unsettled=entry=>entry?.settled===false;
 
 // ---------- hearing ----------
+// `here` null: the piece was found, not told, so nobody has to stand in the room (a ship's log, foundPiece).
 function hearPiece(account,here,state,cat,id,dry){
   const piece=typeof id==='string'&&pieceOf(cat,id);
   if(!piece)return false;
   const word=dry?peekWord(account):wordOf(account);
   if(word.held[id])return true;
   const where=whereIs(piece.from);
-  if(!where||where.portId!==here.portId||!here.residents.has(piece.from)||!fits(piece,state,account))return false;
+  if(!fits(piece,state,account)||here&&(!where||where.portId!==here.portId||!here.residents.has(piece.from)))return false;
   if(dry)return true;
   word.held[id]={at:state.year,...(piece.conflict&&{settled:false})};
   if(piece.case)beginCase(word,piece.case,state.year);
   wordOf(account);
   return true;
 }
+/** A piece of news the pilot finds written down. False when it does not fit the year or the campaign yet. `dry` only asks. */
+export const foundPiece=(region,account,state,id,dry=false)=>!!state&&!!account&&hearPiece(account,null,state,catalogueOf(region),id,dry);
 function hearPrimer(account,here,state,cat,id,dry){
   const primer=typeof id==='string'&&cat.primers.find(entry=>entry.id===id);
   if(!primer)return false;

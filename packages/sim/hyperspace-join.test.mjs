@@ -65,12 +65,13 @@ test('a second pilot leaving the same gate on the same route within the window j
   assert.equal(Object.keys(r.region.hyper.instances).length,0);
 });
 
-test('outside the window, or on another route, a pilot gets a trip of their own',()=>{
+test('a pilot who leaves later shares the trip from the gate; another route is a trip of its own',()=>{
   const late=rig();
   late.leave('a');late.until(()=>inHyper(late.pilot('a')));
   tickN(late.region,25);
   late.leave('b');late.until(()=>inHyper(late.pilot('b')));
-  assert.notEqual(late.pilot('b').hyper.instance,late.pilot('a').hyper.instance);
+  assert.equal(late.pilot('b').hyper.instance,late.pilot('a').hyper.instance);
+  assert.ok(laneMetres(late.pilot('b').hyper)<500,'at the gate, not beside the first pilot');
 
   const other=rig();
   other.leave('a');other.until(()=>inHyper(other.pilot('a')));

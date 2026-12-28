@@ -43,7 +43,7 @@
 ["Asteroids and big hulls ahead",["mining-view","outer-asteroid-view","fleet-hulls","station-ports","kilo-station","planet-body","body-strike-view"],"partly","no","mining belts, battles","Avoids ships marked Avoid and nothing else."],
 ["A ship on fire or crippled",["cripple-view","hull-scorches"],"partly","partly","escorts","Only by the disabled mark."],
 ["Cloaked or shrouded ships",["cloak-view","shroud-look"],"no","no","Shadow, Minbari",""],
-["Gates and their vortex",["jumpgate-view","gate-crossing","gate-route-view","gate-arrival-shot","vortex-fx","transit-visual","lane-origin","hyper-site-nav"],"partly","yes","all","By the words on the marks."],
+["Gates and their vortex",["jumpgate-view","gate-crossing","gate-route-view","vortex-fx","transit-visual","lane-origin","hyper-site-nav"],"partly","yes","all","By the words on the marks."],
 ["Radar picture",["cockpit-radar"],"no","no","all fights","The same gap as the radar row above."],
 ["Scenery and picture quality",["npc-attachments","fleet-shader-warmup","arrival-preload","hull-finish","hull-lights","system-sky","flight-starfield","flight-sky-depth","environment-lighting","surface-finishes","sun-shadows","ship-effects","space-dust","hyper-backdrop","hyperspace-scene","signature-fx","beat-camera","battle-camera","chase-camera","home-framing","target-view","station","civil-ships","display-loadout","lead-weapon","target-parts","aim-assist","target-projection","flight-motion","shuttle","impact-shot","projectile-launch","target-model"],"-","-","none",""]],
 "sound":[

@@ -141,8 +141,11 @@ const deathCloud={camera:'frame',focus:'shadow-killer',from:[-.6,.3,.8],seconds:
 const planetKiller={camera:'frame',focus:'vorlon-killer',from:[.5,.3,-.8],seconds:5,cue:'critical'};
 const flagship={camera:'frame',focus:'white-two',from:[.3,.4,-.8],seconds:5,cue:'critical',line:null};
 // The lit side of the planet behind it, as for the Vorlons.
-const shadowsGo={camera:'frame',focus:'shadow-killer',from:[.1,.55,-.8],label:true,seconds:6.5,cue:'triumph',line:null};
+const shadowsGo={camera:'frame',focus:'shadow-killer',from:[.1,.55,-.8],label:true,seconds:5,cue:'triumph',line:null};
 const vorlonsGo=focus=>({camera:'frame',focus,from:[0,.6,-.8],label:true,seconds:7,line:null});
+// The cruiser that says it will take the second missile, between the two strikes.
+const volunteer=(id,group,spare)=>elapsed(id,66,[],{...channel('Minbari Sharlin, fleet channel','The Cloud prepares another launch. White Star Two, we will stand between you and the missile.'),speakerGroup:group},
+  {when:{all:[{not:down(group)},...(spare?[down(spare)]:[])]},beat:{camera:'frame',focus:group,from:[-.4,.35,-.8],seconds:7,cue:'critical',line:null}});
 const volley=(group)=>({type:'scriptedStrike',group,by:'shadow-killer',kind:'missile',aimGroup:'white-two',seconds:4});
 const depart=group=>({type:'jumpOut',group});
 const intercept=(id,after,group,backup,hail)=>[
@@ -154,7 +157,7 @@ const intercept=(id,after,group,backup,hail)=>[
 const wayHome={id:'gone',speaker:'Vega traffic',text:'Everybody through here asks me the same thing. Yes, it’s true. The Vorlons and the Shadows are gone, both of them. You’re cleared straight through.',systemId:'meridian_spur',trigger:{kind:'presence'}};
 
 export const intoTheFire={
-  id:'ch4-into-the-fire',version:44,kind:'campaign',chapter:4,quietReturn:true,
+  id:'ch4-into-the-fire',version:45,kind:'campaign',chapter:4,quietReturn:true,
   canon:{event:'Sheridan brings the Army of Light between the Shadows and Vorlons at Coriana VI. The First Ones destroy the Vorlon planet-killer. Sheridan and Delenn confront the ancients, who leave with Lorien.',episode:'Into the Fire',year:2261},
   title:'4.2 · Into the Fire',
   contact:{name:'Ves’Tara',role:'Relief convoy organiser',systemId:'copper_exchange',portId:'copper_exchange-port'},
@@ -280,18 +283,21 @@ export const intoTheFire={
         elapsed('holdouts-spent',54,[{type:'ceaseFire',groups:[holdouts]}]),
         // They are still on her when the missile lands, and it takes them too.
         elapsed('holdouts-caught',58,[{type:'cripple',group:holdouts,fatal:true}],null,{when:{not:down(holdouts)}}),
-        elapsed('minbari-volunteer',67,[],{...channel('Minbari Sharlin, fleet channel','The Cloud prepares another launch. White Star Two, we will stand between you and the missile.'),speakerGroup:'interceptor'},{when:{not:{all:[down('interceptor'),down('minbari')]}}}),
-        ...intercept('second-missile',72,'interceptor','minbari',ivanova('Second missile. The Minbari cruiser is crossing the line. Hold your fire!')),
+        // Both sacrifices are one scene: the Drazi ship, the cruiser that says it is next, and the cruiser.
+        volunteer('minbari-volunteer','interceptor'),volunteer('minbari-volunteer-reserve','minbari','interceptor'),
+        ...intercept('second-missile',73,'interceptor','minbari',ivanova('Second missile. The Minbari cruiser is crossing the line. Hold your fire!')),
         elapsed('witness',85,[],channel('Delenn, open channel','The Drazi. The Minbari. Each gave a life for a stranger. Which of you ordered them to do that?')),
         elapsed('questions',91,[],channel('Sheridan, open channel','The Vorlons keep asking us who we are. The Shadows keep asking us what we want. Well, look at all these ships! We’re the people who live here, and we want you to leave us alone.')),
+        // The ending is one scene, from here until both sides have gone. Lorien speaks from Sheridan's ship.
         elapsed('sheridan-pivot',97,[],channel('Sheridan, open channel','Now get the hell out of our galaxy! Both of you!'),{beat:flagship}),
-        elapsed('lorien',103,[],channel('Lorien, open channel','You are afraid to leave, because you think that you must go alone. You do not have to. I was the first of us all, and I will go with you.')),
-        // First the Death Cloud fades out, then the Vorlons go through their jump points. A ship is gone about four seconds after its order: each shot holds past that.
+        elapsed('lorien',102,[],channel('Lorien, open channel','You are afraid to leave, because you think that you must go alone. You do not have to. I was the first of us all, and I will go with you.'),{beat:{...flagship,from:[-.7,.2,-.6],seconds:8}}),
+        // First the Death Cloud fades out, then the Vorlons go through their jump points. A ship is gone about three seconds after its order: each shot holds past that.
         elapsed('shadows-seen',110,[],null,{beat:shadowsGo}),
-        elapsed('shadows-leave',111.5,shadowGroups.map(depart),null),
-        // The planet-killer is large enough to be seen leaving; its fleet goes round it.
-        elapsed('vorlons-seen',116.5,[],null,{beat:vorlonsGo('vorlon-killer')}),
-        elapsed('ancients-leave',118,vorlonGroups.map(depart),null)
+        elapsed('shadows-leave',111.2,shadowGroups.map(depart),null),
+        // The First Ones destroyed the planet-killer: its fleet is what is left to see.
+        elapsed('vorlons-seen',115,[],null,{when:{not:down('vorlon-fleet')},beat:vorlonsGo('vorlon-fleet')}),
+        elapsed('vorlons-seen-rear',115,[],null,{when:{all:[down('vorlon-fleet'),{not:down('vorlon-vanguard')}]},beat:vorlonsGo('vorlon-vanguard')}),
+        elapsed('ancients-leave',117,vorlonGroups.map(depart),null)
       ],
       // A place to be while they talk. It asks for nothing: the step ends when the ancients have gone.
       objective:{type:'wait',seconds:0,noHold:true,systemId,position:point(250,-850,100),radius:600,place:'Beside White Star 2',label:'Stand by with White Star 2',until:{all:ancientGroups.map(group=>({any:[down(group),{groupDeparted:group}]}))}},

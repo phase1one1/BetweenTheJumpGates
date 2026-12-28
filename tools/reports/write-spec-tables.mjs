@@ -825,7 +825,8 @@ add(table(['Load (A6.8)','Employer','Hull','Year','Cancelled by flag'],
 h2('A7','NPC captains, champions, traffic and hire','A captain tier is the skill of an NPC crew. The factors scale the ship it flies: throttle (fraction of the ship\'s own maximum), turn (fraction of its turn rates), gun cooldown, hull and shield structure, weapon damage. Credit bonus is added to the credits in the ship\'s purse, which are paid out when it is boarded; destroying the ship drops no credits. Rare and Unique are the chances in percent that a drop is Rare or Unique hardware.');
 h3('A7.1 Crew tiers');
 add(table(['Tier','Label','Throttle','Turn','Weave (1 = full)','Cooldown','Structure','Shield','Weapon damage','Credit bonus','Rare %','Unique %'],
-  crewRules.tierOrder.map(t=>{const c=crewRules.tiers[t];return [t,c.label,num(c.throttle),num(c.turn),c.weave!==undefined?num(c.weave):'1',num(c.cooldown),num(c.structure),num(c.shield),num(c.weaponDamage),num(c.creditBonus),num(c.rarePercent),num(c.uniquePercent??0)];})));
+  Object.keys(crewRules.tiers).map(t=>{const c=crewRules.tiers[t];return [t,c.label,num(c.throttle),num(c.turn),c.weave!==undefined?num(c.weave):'1',num(c.cooldown),num(c.structure),num(c.shield),num(c.weaponDamage),num(c.creditBonus),num(c.rarePercent),num(c.uniquePercent??0)];})));
+add('','`ancient` is only for Shadow ships met outside the story (9.4). No ordinary crew rolls it or is promoted to it.','');
 add('','Tier weights for traffic by legal role (percent), and the champion multiplier by system traffic class:','');
 add(table(['Role','Standard','Veteran','Champion'],Object.entries(crewRules.weights).map(([r,w])=>[r,w.standard,w.veteran,w.champion])));
 add(table(['Traffic class','Champion multiplier'],Object.entries(crewRules.trafficChampionMultiplier).map(([k,v])=>[k,num(v)])));

@@ -25,6 +25,8 @@ export function applyBeamPull(ship,input,dt,{radiusM,cruiseMps,endM,forced=false
   const beyond=ship.z-clamp(ship.z,0,endM);
   const off=Math.hypot(ship.x,ship.y,beyond);
   if(!forced && !(off<radiusM))return 0;
+  // A ship that thrusts with its nose off the beam's line is leaving it, or flying back along it: the beam lets go at once.
+  if(!forced && input?.thrust>0 && Math.cos(ship.yaw ?? 0)*Math.cos(ship.pitch ?? 0)<pullContent.letGoCos)return 0;
   const near=forced?1:1-off/radiusM;
   const thrust=input?.thrust ?? 0;
   const resist=forced?1:input?.brake===true?0:clamp(1+Math.min(0,thrust),0,1);
@@ -40,6 +42,31 @@ export function applyBeamPull(ship,input,dt,{radiusM,cruiseMps,endM,forced=false
   const carry=Math.max(0,cruiseMps*cruiseMult*weight-(ship.vz ?? 0));
   ship.z+=carry*dt;
   return carry;
+}
+
+// --- Flying with a wingmate (hyperspace-wing.mjs) ----------------------------------------------------------------------------
+
+export const wingFlight=content.wing;
+const turnTo=(from,to,most)=>{const d=Math.atan2(Math.sin(to-from),Math.cos(to-from));return from+clamp(d,-most,most);};
+/**
+ * Carry `ship` (lane metres) one tick toward `lead` ({x,y,z,vx,vy,vz,yaw,pitch,order}). A wingmate under way is flown beside, `besideM` off; one that
+ * has stopped or works at a wreck is left `holdM` of room. The speed eases in and out, so the ship neither jumps nor overshoots.
+ */
+export function applyWingFlight(ship,lead,dt) {
+  const w=wingFlight,pace=Math.hypot(lead.vx,lead.vy,lead.vz),moving=clamp((pace-w.slowMps[0])/(w.slowMps[1]-w.slowMps[0]),0,1);
+  const angle=lead.order*2.4,dx=lead.x+Math.cos(angle)*w.besideM*moving-ship.x,dy=lead.y+Math.sin(angle)*w.besideM*moving-ship.y,dz=lead.z-ship.z;
+  const away=Math.hypot(dx,dy,dz),speed=Math.min(w.maxMps,w.gainPerS*Math.max(0,away-w.holdM*(1-moving))),k=away>1e-6?speed/away:0,ease=Math.min(1,w.easePerS*dt);
+  ship.vx+=(dx*k+lead.vx*moving-ship.vx)*ease;ship.vy+=(dy*k+lead.vy*moving-ship.vy)*ease;ship.vz+=(dz*k+lead.vz*moving-ship.vz)*ease;
+  ship.x+=ship.vx*dt;ship.y+=ship.vy*dt;ship.z+=ship.vz*dt;ship.speed=Math.hypot(ship.vx,ship.vy,ship.vz);
+  // Far off the nose points where the ship is going; close by it turns the way the wingmate faces, or at a wingmate that is holding.
+  const far=away>600 || !moving,yaw=far?Math.atan2(dx,dz):lead.yaw ?? 0,pitch=far?Math.atan2(dy,Math.hypot(dx,dz)):lead.pitch ?? 0,most=w.turnPerS*dt;
+  ship.yaw=turnTo(ship.yaw ?? 0,yaw,most);ship.pitch=turnTo(ship.pitch ?? 0,pitch,most);ship.roll=turnTo(ship.roll ?? 0,0,most);
+}
+/** Back to a speed the ship can fly by itself, when the pilot takes the helm or a fight begins. */
+export function settleShip(ship) {
+  if(!ship)return;
+  const speed=Math.hypot(ship.vx,ship.vy,ship.vz),k=speed>wingFlight.settleMps?wingFlight.settleMps/speed:1;
+  ship.vx*=k;ship.vy*=k;ship.vz*=k;ship.speed=speed*k;
 }
 
 // --- Zones (distance from the nearest reference: the beam today, the pilot's own nav beacons in phase B) --------------------

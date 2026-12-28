@@ -13,7 +13,7 @@ test('the environment switch works only on a temporary host and only with a know
   assert.equal(forcedAmbushFromEnv({B5_TEST_FORCE_AMBUSH:'shadow'}),'shadow');
   assert.throws(()=>forcedAmbushFromEnv({B5_TEST_FORCE_AMBUSH:'raiders',B5_DEV_SAVE:'epsilon'}),/temporary host/);
   assert.throws(()=>forcedAmbushFromEnv({B5_TEST_FORCE_AMBUSH:'raiders',B5_PILOT_DATABASE_URL:'postgres://x'}),/temporary host/);
-  assert.throws(()=>forcedAmbushFromEnv({B5_TEST_FORCE_AMBUSH:'bogus'}),/raiders, centauri or shadow/);
+  assert.throws(()=>forcedAmbushFromEnv({B5_TEST_FORCE_AMBUSH:'bogus'}),/raiders, centauri, shadow/);
   assert.throws(()=>forceAmbush('bogus'));
 });
 

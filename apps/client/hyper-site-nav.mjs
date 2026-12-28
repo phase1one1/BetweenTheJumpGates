@@ -5,8 +5,23 @@
 export const transmissionEntityId=id=>'transmission:'+id;
 export const transmissionLabels={transmission:'Unidentified transmission',distress:'Automated distress signal'};
 
+// The signal the pilot chose with the waypoint key (V), for this trip; the nearest one until then, and again once the chosen one is gone.
+let chosen=null;
+export function chosenSignal(hyper) {
+  const list=hyper?.signals ?? [];
+  return chosen?.instance===hyper?.instance && list.find(signal=>signal.id===chosen.id) || hyper?.transmission;
+}
+/** Move the marker to the next signal, nearest first. Returns it, or null when there is none to choose. */
+export function cycleSignal(hyper,direction=1) {
+  const list=(hyper?.signals ?? []);
+  if(!list.length)return null;
+  const at=list.findIndex(signal=>signal.id===chosenSignal(hyper)?.id),next=list[(Math.max(0,at)+direction+list.length)%list.length];
+  chosen={instance:hyper.instance,id:next.id};
+  return next;
+}
+
 export function hyperTransmissionTarget(state) {
-  const t=state?.hyper?.transmission;
+  const t=chosenSignal(state?.hyper);
   if(!t || t.id===undefined || state.hyper.state==='fight' || state.hyper.combat?.active)return null;
   if(![t.x,t.y,t.z].every(Number.isFinite))return null;
   const stage=t.stage==='distress'?'distress':'transmission';

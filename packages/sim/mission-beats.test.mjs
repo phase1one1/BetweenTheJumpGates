@@ -39,8 +39,8 @@ test('a pilot sees one to four authored beats in every finale, and the real cont
   validateMissionDefinitions(missionDefinitions);
   for(const id of FINALES){
     const definition=missionDefinitions.find(item=>item.id===id),beats=beatEvents(definition);
-    assert.ok(beats.length>=1&&beatsShown(definition)<=(['ch4-endgame','ch5-fall'].includes(id)?5:4),id+' shows '+beatsShown(definition)+' beats on one path');
-    for(const {event} of beats){assert.ok(event.beat.seconds>=3&&event.beat.seconds<=({'gate-arrival':30,frame:20}[event.beat.camera]??8));assert.ok([null,'critical','triumph'].includes(event.beat.cue??null));}
+    assert.ok(beats.length>=1&&beatsShown(definition)<=(['ch2-twilight','ch4-endgame','ch5-fall'].includes(id)?5:4),id+' shows '+beatsShown(definition)+' beats on one path');
+    for(const {event} of beats){assert.ok(event.beat.seconds>=3&&event.beat.seconds<=({frame:20}[event.beat.camera]??8));assert.ok([null,'critical','triumph'].includes(event.beat.cue??null));}
   }
 });
 
@@ -54,7 +54,7 @@ test('validation rejects a beat or stage that is not well formed',()=>{
     ['extra field',e=>{e.beat.sound='boom';}],['stage unknown group',e=>{e.stage={group:'nobody',distance:2000,patience:10};}],
     ['stage too near',e=>{e.stage={group:'centauri-warship',distance:10,patience:10};}],['stage no patience',e=>{e.stage={group:'centauri-warship',distance:2000,patience:0};}],
     ['arrival of a group without a gate spawn',e=>{e.trigger.group='narn-cruiser';}],
-    ['unknown camera',e=>{e.beat.camera='planet';}],['arrival camera without a gate arrival trigger',e=>{e.trigger={kind:'elapsed'};}],
+    ['unknown camera',e=>{e.beat.camera='planet';}],['the old gate camera',e=>{e.beat.camera='gate-arrival';}],
     ['unsupported gate arrival phase',e=>{e.trigger.phase='charging';}],
     ['deferred hostility without a hold',(e,d)=>{delete d.nodes.sanctuaryBattle.events.find(item=>item.id==='warship-entry').effects[0].hold;}],
     ['gate prerequisite unknown group',(e,d)=>{d.nodes.sanctuaryBattle.enter[0].route.gateWaitForDestroyed='nobody';}],
@@ -146,10 +146,10 @@ test('2.3: C&C, Vettari and Sheridan reach a pilot in order, before the fighters
   const beats=missionBeatsFor(region,p);
   const arrival=beats.find(b=>b.id.endsWith(':beat:warship'));
   assert.ok(arrival,'the arrival beat is delivered: '+JSON.stringify(beats.map(b=>b.id)));
-  assert.deepEqual(Object.keys(arrival).sort(),['camera','cue','expiresAt','focus','id','line','seconds']);
+  assert.deepEqual(Object.keys(arrival).sort(),['arrival','camera','continues','cue','expiresAt','focus','frame','id','label','line','seconds']);
   assert.deepEqual(Object.keys(arrival.focus).sort(),['entityIds','x','y','z']);
-  assert.equal(arrival.cue,'critical');assert.equal(arrival.camera,'gate-arrival');assert.equal(arrival.line,null);
-  assert.ok(arrival.seconds>14&&arrival.seconds<=30);assert.ok(arrival.focus.entityIds.includes(String(warship.id)));
+  assert.equal(arrival.cue,'critical');assert.equal(arrival.camera,'frame');assert.equal(arrival.arrival,true);assert.equal(arrival.line,null);
+  assert.ok(arrival.seconds>=8&&arrival.seconds<=20);assert.ok(arrival.focus.entityIds.includes(String(warship.id)));
   for(const n of [arrival.focus.x,arrival.focus.y,arrival.focus.z,arrival.expiresAt])assert.ok(Number.isFinite(n));
   assert.ok(dist(arrival.focus,warship)<1,'the focus is the group centre');
   assert.ok(JSON.stringify(beats).length<2048,'beats stay tiny on the wire');
@@ -194,14 +194,14 @@ test('2.3: C&C, Vettari and Sheridan reach a pilot in order, before the fighters
     assert.ok(Math.abs(Math.cos(bearing-parleyPose.yaw))<.75,'the capital presents its broadside toward '+target.name);
   }
   const waveAt=driver.seconds;
-  assert.deepEqual([...seen.keys()],['warship']);
+  assert.deepEqual([...seen.keys()],['warship','sheridan'],'one scene in two pictures');
   assert.deepEqual([...radio.keys()],['vettari','sheridan']);
   assert.equal(radio.get('vettari').speaker,'Captain Vettari, Centauri warship');
   assert.match(radio.get('vettari').text,/Babylon 5.+Narn cruiser.+prepare to be boarded.+destroy you/);
   assert.equal(radio.get('sheridan').speaker,'Captain John Sheridan, Babylon 5');
   assert.match(radio.get('sheridan').text,/our protection/);
-  const opening=seen.get('warship');
-  assert.ok(waveAt-opening.at<=opening.seconds+2/30,'one continuous shot covers the exchange until the fighters engage');
+  const [opening,answer]=[seen.get('warship'),seen.get('sheridan')];
+  assert.ok(answer.at-opening.at<=opening.seconds+.3&&waveAt-answer.at<=answer.seconds+2/30,'the scene covers the exchange until the fighters engage');
   assert.ok(run.eventTimes['sanctuaryBattle:sheridan']-run.eventTimes['sanctuaryBattle:vettari']>=7-1/30);
   assert.ok(run.eventTimes['sanctuaryBattle:wave']-run.eventTimes['sanctuaryBattle:sheridan']>=7-1/30);
   run.beatEvents=[];// the live transmission is stored independently of the camera

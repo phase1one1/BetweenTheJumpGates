@@ -108,14 +108,14 @@ test('bad rows are ignored and fields are bounded', () => {
 });
 test('gate arrival camera is opt-in and survives the live queue view',()=>{
   const {q}=make();
-  q.update([beat('gate',{camera:'gate-arrival'})]);
-  assert.equal(q.view().camera,'gate-arrival');
+  q.update([beat('gate',{camera:'frame',arrival:true})]);
+  assert.equal(q.view().camera,'frame');
   assert.equal(normalizeBeat(beat('other',{camera:'unrecognised'}),0).camera,null);
   assert.equal(normalizeBeat(beat('old'),0).camera,null);
 });
 test('late focus ids update the live gate beat and the queued reply without restarting either',()=>{
   const {q,clock}=make();
-  const arrival=beat('gate',{camera:'gate-arrival',seconds:3});
+  const arrival=beat('gate',{camera:'frame',arrival:true,seconds:3});
   const reply=beat('reply',{seconds:3});
   q.update([arrival,reply].map(row=>({...row,focus:{...row.focus,entityIds:[]}})));
   assert.deepEqual(q.view().focus.entityIds,[]);
@@ -157,7 +157,7 @@ test('music: a critical beat holds the critical cue, a triumph beat is one victo
 
 test('music follows the actual gate shot across missing snapshots, then bridges the handoff without a peaceful cue',()=>{
   const {q,clock}=make(),director=createMusicDirector({stingerGap:0});
-  const row=beat('arrival',{seconds:4,camera:'gate-arrival',cue:'critical',expiresAt:20000});
+  const row=beat('arrival',{seconds:4,camera:'frame',arrival:true,cue:'critical',expiresAt:20000});
   const snap={systemId:'epsilon',pilots:[{id:'p',x:0,y:0,z:0}],traffic:[],targets:[],shots:[],missionBeats:[row]};
   q.update([row]);
   const next=state=>director.update(musicView(state,'p',q.view()),clock.t/1000);
@@ -176,7 +176,7 @@ test('music follows the actual gate shot across missing snapshots, then bridges 
 
 test('skipping the gate shot retains its encounter cue until its authored end; an unrelated beat gains no tail',()=>{
   const {q,clock}=make(),d=createMusicDirector();
-  const row=beat('arrival',{seconds:4,camera:'gate-arrival',cue:'critical',expiresAt:20000});
+  const row=beat('arrival',{seconds:4,camera:'frame',arrival:true,cue:'critical',expiresAt:20000});
   const snap={systemId:'epsilon',pilots:[{id:'p'}],missionBeats:[row]};
   q.update([row]);assert.equal(d.update(musicView(snap,'p',q.view()),clock.t/1000).cue,'critical');
   q.skip();clock.t+=50;q.update([row]);
@@ -189,9 +189,9 @@ test('skipping the gate shot retains its encounter cue until its authored end; a
 });
 
 test('every shot with a camera of its own ends with a fresh C or Escape in valid flight; ordinary beats retain their shortcuts',()=>{
-  const input={live:true,camera:'gate-arrival',validFlight:true,repeat:false};
+  const input={live:true,camera:'frame',arrival:true,validFlight:true,repeat:false};
   assert.equal(beatKeyAction({...input,code:'KeyW',flightKey:true}),null);
-  for(const camera of ['gate-arrival','impact','watch','frame'])for(const code of ['Escape','KeyC'])assert.equal(beatKeyAction({...input,camera,code}),'skip-consume',camera+' '+code);
+  for(const camera of ['impact','watch','frame'])for(const code of ['Escape','KeyC'])assert.equal(beatKeyAction({...input,camera,code}),'skip-consume',camera+' '+code);
   assert.equal(beatKeyAction({...input,code:'Escape',repeat:true}),null);
   assert.equal(beatKeyAction({...input,code:'Escape',validFlight:false}),null);
   assert.equal(beatKeyAction({...input,camera:null,code:'KeyW',flightKey:true}),'skip');
@@ -202,9 +202,9 @@ test('the real Sanctuary arrival keeps its authored critical cue after camera sk
   const encounter=chapterTwoMissions.find(mission=>mission.nodes?.sanctuaryBattle).nodes.sanctuaryBattle;
   const authored=encounter.events.find(event=>event.id==='warship').beat;
   const {q,clock}=make(),d=createMusicDirector();
-  const row={...authored,id:'sanctuary-arrival',focus:{entityIds:['capital'],x:0,y:0,z:0},expiresAt:100000};
+  const row={...authored,arrival:true,id:'sanctuary-arrival',focus:{entityIds:['capital'],x:0,y:0,z:0},expiresAt:100000};
   const snap={systemId:'epsilon',pilots:[{id:'p'}]};
-  assert.equal(authored.camera,'gate-arrival');assert.equal(authored.cue,'critical');
+  assert.equal(authored.camera,'frame');assert.equal(authored.cue,'critical');
   q.update([row]);q.skip();
   assert.equal(d.update(musicView(snap,'p',q.view()),clock.t/1000).cue,'critical');
   clock.t+=authored.seconds*1000-1;
@@ -216,7 +216,7 @@ test('the real Sanctuary arrival keeps its authored critical cue after camera sk
 test('invalid flight, reset and an unrelated cue clear a skipped gate score window',()=>{
   for(const action of ['invalid','reset','other']){
     const {q,clock}=make(),d=createMusicDirector();
-    const row=beat('gate',{seconds:4,camera:'gate-arrival',cue:'critical'});
+    const row=beat('gate',{seconds:4,camera:'frame',arrival:true,cue:'critical'});
     const snap={systemId:'epsilon',pilots:[{id:'p'}]};
     q.update([row]);q.skip();
     assert.equal(d.update(musicView(snap,'p',q.view()),clock.t/1000).cue,'critical');
@@ -233,7 +233,7 @@ test('invalid flight, reset and an unrelated cue clear a skipped gate score wind
 
 test('the handoff is bounded from the authored end even when the next update is late',()=>{
   const {q,clock}=make(),d=createMusicDirector();
-  const row=beat('gate',{seconds:4,camera:'gate-arrival',cue:'critical'});
+  const row=beat('gate',{seconds:4,camera:'frame',arrival:true,cue:'critical'});
   const snap={systemId:'epsilon',pilots:[{id:'p'}]};
   q.update([row]);q.skip();d.update(musicView(snap,'p',q.view()),1);
   clock.t=12000;assert.equal(d.update(musicView(snap,'p',q.view()),12).cue,'critical');
@@ -243,7 +243,7 @@ test('the handoff is bounded from the authored end even when the next update is 
 test('reset cancels an already started handoff',()=>{
   const {q,clock}=make(),d=createMusicDirector();
   const snap={systemId:'epsilon',pilots:[{id:'p'}]};
-  q.update([beat('gate',{seconds:4,camera:'gate-arrival',cue:'critical'})]);
+  q.update([beat('gate',{seconds:4,camera:'frame',arrival:true,cue:'critical'})]);
   d.update(musicView(snap,'p',q.view()),1);
   clock.t=5000;assert.equal(d.update(musicView(snap,'p',q.view()),5).cue,'critical');
   q.reset();assert.equal(d.update(musicView(snap,'p',q.view()),5.1).cue,'quiet.earth');
@@ -259,7 +259,7 @@ test('a victory stinger cannot interrupt a critical cinematic when a prior fight
 test('a gate handoff expires and never follows a pilot into another system or seat',()=>{
   for(const change of ['system','pilot','docked','hyper','expired']){
     const {q,clock}=make(),d=createMusicDirector();
-    const row=beat('gate',{seconds:4,camera:'gate-arrival',cue:'critical',expiresAt:20000});
+    const row=beat('gate',{seconds:4,camera:'frame',arrival:true,cue:'critical',expiresAt:20000});
     const snap={systemId:'epsilon',pilots:[{id:'p'},{id:'wing'}],missionBeats:[row]};
     q.update([row]);d.update(musicView(snap,'p',q.view()),1);
     clock.t+=4000;assert.equal(d.update(musicView(snap,'p',q.view()),5).cue,'critical');
@@ -298,6 +298,14 @@ test('a framed shot carries its picture, and Escape or C takes the view back, no
   }
 });
 
+test('shots that follow each other keep the bars and the camera: the view does not go back to the pilot between them',()=>{
+  let time=1000;const queue=createMissionBeatQueue({now:()=>time,storage:null}),low=[];
+  const row=(id,entity,more)=>({id,camera:'frame',frame:{from:'side'},focus:{entityIds:[entity],x:0,y:0,z:0},seconds:4,line:null,expiresAt:30000,...more});
+  queue.update([row('one','a',{continues:true})]);
+  for(let i=0;i<78;i++){time+=100;if(time>=4950)queue.update([row('two','b',{camera:'impact',frame:undefined})]);const view=queue.view();if(time>2000&&time<7900)low.push(view.weight);}
+  assert.ok(Math.min(...low)===1,'never less than the whole picture: '+Math.min(...low));
+  assert.ok(queue.view().weight<1,'the last one gives it back');
+});
 test('one press gives the view back for the whole of an exchange in one picture, and the words go on; a new picture may take it again',()=>{
   let time=1000;const queue=createMissionBeatQueue({now:()=>time,storage:null});
   const row=(id,more)=>({id,camera:'frame',frame:{from:'front',place:[0,0,0],radius:750},focus:{entityIds:['fleet'],x:0,y:0,z:0},seconds:4,line:{speaker:'Delenn',text:id},expiresAt:time+5500,...more});
@@ -309,5 +317,7 @@ test('one press gives the view back for the whole of an exchange in one picture,
   }
   time+=9000;queue.update([]);
   queue.update([row('later')]);assert.equal(queue.live(),true,'a shot of its own, some time later');
-  queue.skip();time+=4000;queue.update([row('elsewhere',{frame:{from:'side',place:[9,9,9],radius:100}})]);assert.equal(queue.live(),true,'another picture');
+  queue.skip();time+=4000;const side={frame:{from:'side',place:[9,9,9],radius:100}};
+  queue.update([row('at-once',side)]);assert.equal(queue.live(),false,'another picture at once is the same scene');
+  time+=9000;queue.update([]);queue.update([row('elsewhere',side)]);assert.equal(queue.live(),true,'another scene');
 });

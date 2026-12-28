@@ -27,7 +27,7 @@ export function createEnvironmentLighting(scene,{planet,atmosphere,fill,key,ecli
   eclipse.includeOnlyWithLayerMask=ECLIPSE_LIGHT_LAYER;
   eclipse.intensity=0;
   key.excludeWithLayerMask|=ECLIPSE_LIGHT_LAYER;
-  let system,occlusionAt,shade=0;
+  let system,occlusionAt,shade=0,away=null;
   // Keep surviving tags in place instead of rebuilding a set of every lit mesh each frame.
   const tagged=new Map();
   let frameStamp=0,nearby=new Set(),nextNearby=new Set();
@@ -83,8 +83,31 @@ export function createEnvironmentLighting(scene,{planet,atmosphere,fill,key,ecli
     [nearby,nextNearby]=[nextNearby,nearby];nextNearby.clear();
   }
 
+  // In hyperspace no star shines: a dim red from above picks out the edge of a hull and the rest of it stays dark (the series' ships are
+  // near-black shapes there). The star's own values are kept and come back with the first frame of ordinary space.
+  function hyperLight(){
+    if(!away || key.diffuse!==away.diffuse){
+      if(away)away.star={...away.star,diffuse:key.diffuse,intensity:key.intensity,direction:key.direction.clone()}; // another system's star was set meanwhile
+      else away={star:{diffuse:key.diffuse,specular:key.specular,intensity:key.intensity,direction:key.direction.clone()},fill:[fill.diffuse.clone(),fill.groundColor.clone(),fill.specular.clone(),fill.intensity]};
+      away.diffuse=key.diffuse=new Color3(1,.30,.24);key.specular=new Color3(.55,.14,.11);key.intensity=.5;key.direction.set(.28,-.9,.33);
+      fill.diffuse.set(.62,.13,.13);fill.groundColor.set(.15,.02,.03);fill.specular.set(.10,.02,.02);fill.intensity=.3;fill.direction.set(0,1,0);
+      bounce.setEnabled(false);
+    }
+  }
+  function starLight(){
+    if(!away)return;
+    const {star,fill:[diffuse,ground,specular,intensity]}=away,changed=key.diffuse!==away.diffuse;
+    if(!changed){key.diffuse=star.diffuse;key.intensity=star.intensity;key.direction.copyFrom(star.direction);}
+    key.specular=star.specular;
+    fill.diffuse.copyFrom(diffuse);fill.groundColor.copyFrom(ground);fill.specular.copyFrom(specular);fill.intensity=intensity;
+    away=null;system=undefined;
+  }
+
   return {
-    frame(nextSystem,cameraPosition,subject,dt){
+    // hyper: the ship flies in hyperspace this frame.
+    frame(nextSystem,cameraPosition,subject,dt,hyper=false){
+      if(hyper){clearEclipse();hyperLight();return;}
+      starLight();
       if(nextSystem!==system){
         clearEclipse();
         system=nextSystem;occlusionAt=systemOcclusion(system);

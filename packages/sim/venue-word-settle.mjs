@@ -2,6 +2,7 @@
 // reads its recorder; both halves settle and the answer arrives as an ordinary hail. One guarded step per world per tick; it costs a
 // glance at each pilot's held list unless a pair is open. The timer lives on the pilot, never in the save, so leaving, docking, jumping
 // or disconnecting midway simply loses the few seconds.
+import {readWreckLog} from './hyperspace-logs.mjs';
 import {simNow} from './sim-random.mjs';
 import {wordOf,leaveDock} from './word-state.mjs';
 import {catalogueOf,pieceOf} from './venue-word-core.mjs';
@@ -34,6 +35,7 @@ export function wordTick(region,dt,{commit,onError}={}){
       try{
         const account=pilot.account;
         if(!pilot.docked)leaveDock(account);
+        if(pilot.hyper?.wreckToRead && readWreckLog(region,pilot,region.missionGraph))commit?.();
         if(!account?.word?.held||!world.gate||pilot.docked||pilot.jump||pilot.disabled||pilot.trainingRecoverySeconds){delete pilot.wordSettle;continue;}
         const pair=openPair(account,cat,world.systemId);
         if(!pair||Math.hypot(pilot.x-world.gate.x,pilot.y-world.gate.y,pilot.z-world.gate.z)>SETTLE_RANGE){delete pilot.wordSettle;continue;}

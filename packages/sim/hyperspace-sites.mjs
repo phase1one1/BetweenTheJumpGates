@@ -8,13 +8,15 @@ import {bearingOf,laneMetres,metresPerMilli,unit} from './hyperspace-lane.mjs';
 // capitals, better captains and so better loot odds) and the likelier raiders guard it: three tiers, near, mid and far, set in
 // content/systems/hyperspace.json (sites.tiers). A rare site is not a wreck at all: a Shadow vessel coming through its own jump point
 // (run), or a Psi Corps black operation (a wing of psi-starfury, hostile).
+// Two more rare sites are calls for help (hyperspace-calls.mjs): a ship with people aboard ('stranded') and a raiders' decoy that sounds the same
+// ('trap'). A trip of capitalTrip.minLegs legs or more always holds a capital wreck, and now and then a lost survey ship ('explorer').
 // This module is pure data and bearings; hyperspace-site-ships.mjs puts the ships of a site into the lane world.
 export const siteRules=content.sites;
 const between=(range,key)=>range[0]+(range[1]-range[0])*unit(key);
 const pick=(list,key)=>list[Math.floor(unit(key)*list.length)%list.length];
 
 // TEST ONLY (and the temporary test host): force every site to one kind, 'loot', 'shadow' or 'psi'. Null in every real world.
-const siteKinds=['loot','shadow','psi'];
+const siteKinds=['loot','shadow','psi','stranded','trap','explorer'];
 let forcedKind=null;
 export function forceSites(kind) {
   if(kind!==null && !siteKinds.includes(kind))throw new Error('Unknown forced site kind '+kind+'.');
@@ -24,7 +26,7 @@ export function forcedSitesFromEnv(env) {
   const kind=env.B5_TEST_FORCE_SITE || null;
   if(kind===null)return null;
   if(env.B5_DEV_SAVE!==undefined || env.B5_PILOT_DATABASE_URL!==undefined)throw new Error('B5_TEST_FORCE_SITE is only for a temporary host.');
-  if(!siteKinds.includes(kind))throw new Error('B5_TEST_FORCE_SITE must be loot, shadow or psi.');
+  if(!siteKinds.includes(kind))throw new Error('B5_TEST_FORCE_SITE must be one of '+siteKinds.join(', ')+'.');
   return kind;
 }
 
@@ -49,6 +51,10 @@ export function captainOf(seed,id,band) {
   return weights.at(-1)[0];
 }
 
+const tierRank=['green','standard','veteran','elite','champion'];
+// A capital ship had a good crew: never less than a veteran captain.
+const capitalCaptain=captain=>tierRank.indexOf(captain)<tierRank.indexOf('veteran')?'veteran':captain;
+
 const cache=new WeakMap();
 // The sites of an instance, in route order: [{id,leg,x,y,z,offsetM,depth,band,kind,tier,captain,guarded,guardRoll,name}] (lane metres). `year` is the campaign year
 // (the Shadow only comes in its years); an unknown year never rolls a Shadow site.
@@ -70,20 +76,46 @@ export function sitesOf(instance) {
       const draw=unit('site-rare|'+seed+'|'+id);
       let kind='loot';
       if(draw<siteRules.rare.shadow && Number.isFinite(year) && siteRules.shadowYears.includes(year))kind='shadow';
-      else if(draw>=siteRules.rare.shadow && draw<siteRules.rare.shadow+siteRules.rare.psi)kind='psi';
-      if(forcedKind)kind=forcedKind;
+      else {
+        let from=siteRules.rare.shadow;
+        for(const other of ['psi','stranded','trap']){if(draw>=from && draw<from+siteRules.rare[other])kind=other;from+=siteRules.rare[other];}
+      }
+      if(forcedKind && forcedKind!=='explorer')kind=forcedKind;
       const tier=kind==='loot'?tierOf(seed,id,bandOf(offsetM)):'none',guarded=kind==='loot' && unit('site-guard|'+seed+'|'+id)<siteRules.tiers[bandOf(offsetM)].guard;
       // Guarded capitals (owner 2026-12-05): the guards are either at the wreck when the pilot arrives ('waiting') or jump in once the boarding
       // starts ('ambush'), never both. Every other guarded site keeps its sleeping guards.
       const guardMode=guarded?(tier==='capital' && unit('site-gmode|'+seed+'|'+id)<siteRules.capitalAmbush?'ambush':'waiting'):'none';
       sites.push({id,leg:index,x:Math.round(dx/norm*offsetM),y:Math.round(dy/norm*offsetM),z:Math.round((instance.nodes[index]+leg.lengthMilli*along)*metresPerMilli),
-        offsetM,depth:Math.round(depth*1000)/1000,kind,band:bandOf(offsetM),tier,captain:captainOf(seed,id,bandOf(offsetM)),
+        offsetM,depth:Math.round(depth*1000)/1000,kind,band:bandOf(offsetM),tier,captain:tier==='capital'?capitalCaptain(captainOf(seed,id,bandOf(offsetM))):captainOf(seed,id,bandOf(offsetM)),
         guarded,guardMode,guardRoll:unit('site-gn|'+seed+'|'+id),
         name:pick(siteRules.names,'site-name|'+seed+'|'+id)});
     }
   });
+  if(!forcedKind || forcedKind==='explorer')tripSites(instance,sites);
   cache.set(instance,{key,legs:instance.legs,sites});
   return sites;
+}
+
+// What a longer trip always or sometimes holds: a capital wreck within reach, and a survey ship that has lost the beacon. Both replace an ordinary
+// site of the leg (never its first, near one) or are added as one more.
+function tripSites(instance,sites) {
+  const legs=instance.legs.length,seed=instance.seed;
+  const place=(name,rule,index,row)=>{
+    const at=sites.findIndex(site=>site.leg===index && site.kind==='loot' && site.tier!=='capital' && !site.id.endsWith('.0')),leg=instance.legs[index];
+    const offsetM=Math.round(between(rule.offsetM,name+'-off|'+seed)),angle=unit(name+'-ang|'+seed)*Math.PI*2,dx=Math.cos(angle),dy=Math.sin(angle)*.4,norm=Math.hypot(dx,dy);
+    const id=at>=0?sites[at].id:'s'+index+'.'+sites.filter(site=>site.leg===index).length;
+    const site={id,leg:index,x:Math.round(dx/norm*offsetM),y:Math.round(dy/norm*offsetM),z:Math.round((instance.nodes[index]+leg.lengthMilli*between(siteRules.alongFraction,name+'-at|'+seed))*metresPerMilli),
+      offsetM,depth:Math.round(depthOf(offsetM)*1000)/1000,band:bandOf(offsetM),guardRoll:unit('site-gn|'+seed+'|'+id),name:pick(siteRules.names,'site-name|'+seed+'|'+id),...row(id,offsetM)};
+    if(at>=0)sites[at]=site;else sites.splice(sites.findLastIndex(other=>other.leg===index)+1,0,site);
+  };
+  const capital=siteRules.capitalTrip,explorer=siteRules.explorer;
+  if(legs>=capital.minLegs && !forcedKind && !sites.some(site=>site.tier==='capital'))place('trip-cap',capital,Math.floor(unit('trip-cap|'+seed)*legs),(id,offsetM)=>{
+    const guarded=unit('site-guard|'+seed+'|'+id)<capital.guard;
+    return {kind:'loot',tier:'capital',captain:capitalCaptain(captainOf(seed,id,bandOf(offsetM))),guarded,
+      guardMode:guarded?(unit('site-gmode|'+seed+'|'+id)<siteRules.capitalAmbush?'ambush':'waiting'):'none'};
+  });
+  if(legs>=explorer.minLegs && (forcedKind==='explorer' || unit('trip-exp|'+seed)<explorer.chance))
+    place('trip-exp',explorer,Math.floor(unit('trip-exp-leg|'+seed)*(legs-1)),()=>({kind:'explorer',tier:'none',captain:'standard',guarded:false,guardMode:'none'}));
 }
 
 export const siteStateOf=(instance,id)=>instance.siteState?.[id] ?? 'new';
@@ -101,25 +133,36 @@ export function guardCountOf(site,wing=1) {
   return Math.min(siteRules.guardsMax,base+siteRules.guardsPerExtraMember*Math.max(0,wing-1));
 }
 
-// The one green objective marker (plan 3(6)): the nearest live site inside the sensor reach of the pilot's zone. Far out it is a rough area
-// ("Unidentified transmission", the site's position moved by a seeded jitter); within distressM it is the exact ship ("Automated distress
-// signal", with the hull). Only loot sites ever become exact: a Shadow or Psi site stays a transmission. Positions are lane metres.
-export function transmissionOf(instance,member) {
-  const reach=siteRules.sensorM*(content.zones.radarRange[member.zone ?? 'clear'] ?? 1),at={x:member.u,y:member.v,z:laneMetres(member)};
-  let best=null;
+// The signals a pilot's sensors hold, nearest first: every site that is not finished, inside the sensor reach of the pilot's zone (a large ship is
+// heard from further off). The HUD marks one of them with the one green objective marker, and the pilot chooses which. Far out a signal is a rough
+// area with the size of what sends it ("Large ship", the position moved by a seeded jitter); within distressM it is the exact ship. A Shadow or Psi
+// site never becomes exact, and a trap sounds like any other call for help. Positions are lane metres.
+const maxSignals=8;
+const largeSite=site=>site.tier==='capital' || site.kind==='explorer';
+const callSite=site=>['stranded','trap','explorer'].includes(site.kind);
+const roughLabel=site=>site.kind==='explorer'?'Distress call · large ship':callSite(site)?'Distress call':site.kind==='loot'?(largeSite(site)?'Large ship':'Small ship'):'Unidentified transmission';
+const exactLabel=(instance,site)=>callSite(site)?roughLabel(site):'Automated distress signal · '+(fleetFits[hullOfSite(instance,site)]?.name ?? 'ship');
+// Where a site's ship is now: a survey ship on its way home has left its place.
+const placeOf=(instance,site)=>instance.sitePlace?.[site.id] ?? site;
+export function signalsOf(instance,member) {
+  if(instance.siteYear===undefined)return [];
+  const factor=content.zones.radarRange[member.zone ?? 'clear'] ?? 1,at={x:member.u,y:member.v,z:laneMetres(member)};
+  const heard=[];
   for(const site of sitesOf(instance)) {
-    if(siteStateOf(instance,site.id)!=='live')continue;
-    const distanceM=siteDistance(site,member);
-    if(distanceM<=reach && (!best || distanceM<best.distanceM))best={site,distanceM};
+    if(siteStateOf(instance,site.id)==='done')continue;
+    const place=placeOf(instance,site),distanceM=Math.hypot(place.x-at.x,place.y-at.y,place.z-at.z);
+    if(distanceM<=(largeSite(site)?siteRules.sensorLargeM:siteRules.sensorM)*factor)heard.push({site,place,distanceM});
   }
-  if(!best)return null;
-  const {site}=best,exact=site.kind==='loot' && best.distanceM<=siteRules.distressM;
-  let point={x:site.x,y:site.y,z:site.z};
-  if(!exact) {
-    const angle=unit('site-ja|'+instance.seed+'|'+site.id)*Math.PI*2,reachM=siteRules.jitterM*(.4+.6*unit('site-jr|'+instance.seed+'|'+site.id));
-    point={x:Math.round(site.x+Math.cos(angle)*reachM),y:Math.round(site.y+Math.sin(angle)*reachM*.4),z:Math.round(site.z+Math.sin(angle)*reachM)};
-  }
-  const distanceM=Math.round(Math.hypot(point.x-at.x,point.y-at.y,point.z-at.z)/100)*100;
-  return {id:site.id,...point,stage:exact?'distress':'transmission',distanceM,
-    label:exact?'Automated distress signal · '+(fleetFits[hullOfSite(instance,site)]?.name ?? 'ship'):'Unidentified transmission',...bearingOf(member.ship ?? {yaw:0,pitch:0},at,point)};
+  return heard.sort((a,b)=>a.distanceM-b.distanceM).slice(0,maxSignals).map(({site,place,distanceM:real})=>{
+    const exact=(site.kind==='loot' || callSite(site)) && real<=siteRules.distressM && siteStateOf(instance,site.id)==='live';
+    let point={x:Math.round(place.x),y:Math.round(place.y),z:Math.round(place.z)};
+    if(!exact) {
+      const angle=unit('site-ja|'+instance.seed+'|'+site.id)*Math.PI*2,reachM=siteRules.jitterM*(.4+.6*unit('site-jr|'+instance.seed+'|'+site.id));
+      point={x:Math.round(place.x+Math.cos(angle)*reachM),y:Math.round(place.y+Math.sin(angle)*reachM*.4),z:Math.round(place.z+Math.sin(angle)*reachM)};
+    }
+    const distanceM=Math.round(Math.hypot(point.x-at.x,point.y-at.y,point.z-at.z)/100)*100;
+    return {id:site.id,...point,stage:exact?'distress':'transmission',distanceM,label:exact?exactLabel(instance,site):roughLabel(site),...bearingOf(member.ship ?? {yaw:0,pitch:0},at,point)};
+  });
 }
+/** The nearest signal: what the marker shows until the pilot chooses another one. */
+export const transmissionOf=(instance,member)=>signalsOf(instance,member)[0] ?? null;

@@ -23,17 +23,17 @@ const rollRarity=(bytes,odds)=>{
   return percentile<odds.Regular?'Regular':percentile<odds.Regular+odds.Rare?'Rare':'Unique';
 };
 
-export function drawItem(bytes,{family='mission',key,compact,captainTier,salvageRole,faction,rewardFamily,odds:configuredOdds,namedGear}={}) {
+export function drawItem(bytes,{family='mission',key,compact,captainTier,salvageRole,faction,rewardFamily,odds:configuredOdds,namedGear,ownUniques}={}) {
   // A named patron gift (rewards.namedGear) for this pilot's compact replaces the random draw; it is never promoted. Others draw as before.
   const named=namedGearOutfit(namedGear,compact);
   if(named)return hardwareInstance(named,itemId(bytes));
   const odds=rewardOdds({family,key,captainTier,odds:configuredOdds});
-  const item=drawBaseItem(bytes,rollRarity(bytes,odds),{family,key,compact,salvageRole,faction,rewardFamily});
+  const item=drawBaseItem(bytes,rollRarity(bytes,odds),{family,key,compact,salvageRole,faction,rewardFamily,ownUniques});
   // Only salvage from a boarded ship can turn a Unique into an Elite Unique. No mission does (spec 19.2).
   return family==='boarding'&&promote(bytes,odds,item)?eliteInstance(item)??item:item;
 }
 
-function drawBaseItem(bytes,rarity,{family,key,compact,salvageRole,faction,rewardFamily}) {
+function drawBaseItem(bytes,rarity,{family,key,compact,salvageRole,faction,rewardFamily,ownUniques}) {
   const boarding=family==='boarding';
   const champion=boarding && Object.hasOwn(prizeChampions,key) && prizeChampions[key];
   const signature=champion && rarity==='Unique';
@@ -49,6 +49,9 @@ function drawBaseItem(bytes,rarity,{family,key,compact,salvageRole,faction,rewar
       (rarity!=='Rare' || item.qualityIndex===1+Math.floor(unit(bytes,8)*3)));
     if(rarity==='Unique')eligible.push(...(boarding ? boardingUniqueCatalog(salvageRole,{compact,faction}) : compact ? catalogItems.filter(item=>item.tier==='Unique' && item.permit===compact) : []));
     const origin=boarding && boardingFaction(faction);
+    // A ship whose Uniques are all of its own make (boarding-role.mjs salvageOwnUniques).
+    const own=ownUniques && origin && rarity==='Unique' ? eligible.filter(item=>outfitFaction(item)===origin) : [];
+    if(own.length)return hardwareInstance(pick(own,unit(bytes,4)),itemId(bytes));
     const weighted=origin ? eligible.flatMap(item=>outfitFaction(item)===origin?[item,item,item]:[item]) : eligible;
     return hardwareInstance(pick(weighted,unit(bytes,4)),itemId(bytes));
   }
@@ -116,13 +119,13 @@ export function attachRewardLedger(region,secret=randomBytes(32),checkpoint,{cha
       }
     };
     // `designs` gives one of these chapter designs instead of a draw (chapter-uniques.mjs).
-    world.sealLoot=(pilot,{key,destination,designs,family='mission',title,captainTier,salvageRole,faction,rewardFamily,odds,namedGear,defer=false,immediate=false})=>{
+    world.sealLoot=(pilot,{key,destination,designs,family='mission',title,captainTier,salvageRole,faction,rewardFamily,odds,namedGear,ownUniques,defer=false,immediate=false})=>{
       const ledger=pilot.account.rewardLedger ??= {sequence:0,issued:{},pending:[]};
       if (Object.hasOwn(ledger.issued,key)) return;
       const sequence=++ledger.sequence;
       const seedRef=JSON.stringify([pilot.legalId || pilot.id,key,family,sequence]);
       const draw=domain=>createHmac('sha256',secret).update(domain).update(seedRef).digest();
-      const gearBytes=draw('gear-v2'), gear=designs?drawDesign(gearBytes,designs):drawItem(gearBytes,{family,key,compact:pilot.account.patrons?.compact,captainTier,salvageRole,faction,rewardFamily,odds,namedGear});
+      const gearBytes=draw('gear-v2'), gear=designs?drawDesign(gearBytes,designs):drawItem(gearBytes,{family,key,compact:pilot.account.patrons?.compact,captainTier,salvageRole,faction,rewardFamily,odds,namedGear,ownUniques});
       if(!designs && gear.rarity!=='Regular' && title){
         const captain=family==='boarding' && prizeChampions[key]?.captain;
         gear.acquisition=family==='boarding'

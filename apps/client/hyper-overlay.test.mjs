@@ -132,7 +132,7 @@ test('the skip button and key call onSkip only when the skip is available',()=>{
   const overlay=createHyperOverlay(doc,{onSkip:()=>{skips++;}});
   const traits={hopSkips:{count:1,leanCost:3}};
   overlay.update(view({traits,skipsLeft:1,canSkip:true}));
-  const [, skipButton]=find(overlay.root,node=>node.tag==='button');
+  const [skipButton]=find(overlay.root,node=>node.className==='hyper-skip');
   assert.equal(skipButton.hidden,false);assert.match(skipButton.textContent,/\[0\]$/);
   skipButton.onclick();assert.equal(skips,1);
   assert.equal(overlay.skip(),true);assert.equal(skips,2);
@@ -202,7 +202,17 @@ test('the beam chevron shows on the screen edge only when the beam is off screen
   assert.ok(behind.xPercent>85 && behind.stale===true,'behind still points to the side it is nearest to');
 });
 
-import {hyperTransmissionTarget,projectLaneContact} from './hyper-site-nav.mjs';
+import {cycleSignal,hyperTransmissionTarget,projectLaneContact} from './hyper-site-nav.mjs';
+test('the waypoint key goes through the signals and keeps the one the pilot chose',()=>{
+  const signal=(id,x)=>({id,x,y:0,z:900,stage:'transmission',label:'Large ship',distanceM:x}),list=[signal('a',1000),signal('b',2000),signal('c',3000)];
+  const hyper=signals=>({state:'lane',instance:'cycle-1',signals,transmission:signals[0] ?? null}),shown=signals=>hyperTransmissionTarget({hyper:hyper(signals)})?.id;
+  assert.equal(shown(list),'transmission:a','the nearest first');
+  assert.equal(cycleSignal(hyper(list)).id,'b');assert.equal(shown([list[1],list[0],list[2]]),'transmission:b','kept while the order changes');
+  cycleSignal(hyper(list));cycleSignal(hyper(list));assert.equal(shown(list),'transmission:a','round again');
+  cycleSignal(hyper(list),-1);assert.equal(shown(list),'transmission:c');
+  assert.equal(shown([list[0]]),'transmission:a','the nearest again once the chosen one is gone');
+  assert.equal(cycleSignal(hyper([])),null);
+});
 test('the hyper.transmission view becomes one green objective target and projects through the lane camera; no site entity exists',()=>{
   // Fixture: the plan's contract, hyper.transmission = {id,x,y,z,stage,label,distanceM}.
   const far={hyper:{state:'lane',sites:[{id:'s0.1',x:1,y:0,z:1}],transmission:{id:'s0.1',x:100,y:0,z:3000,stage:'transmission',label:'Unidentified transmission',distanceM:9000}}};
@@ -225,7 +235,7 @@ test('the hyper.transmission view becomes one green objective target and project
 test('the title, route and top band give way to an open comms card, and the gear row sits beside the lane gauges',()=>{
   const doc=fakeDocument();createHyperOverlay(doc,{});
   const css=doc.head.children.find(node=>node.tag==='style').textContent;
-  assert.match(css,/:has\(#flightRadio:not\(\[hidden\]\)\) #hyperOverlay :is\(h2,\.hyper-route\)\{visibility:hidden\}/);
+  assert.match(css,/:has\(#flightRadio:not\(\[hidden\]\)\) #hyperOverlay :is\(h2,\.hyper-route,\.hyper-message\)\{visibility:hidden\}/);
   assert.match(css,/#hyperOverlay \.hyper-status\{position:fixed;[^}]*anchor\(--flight-radio bottom/);
   assert.match(css,/\[data-source=choice\]:not\(\[hidden\]\)\) #hyperOverlay \.hyper-status,[^{]*#flightWarnings[^{]*#hyperOverlay \.hyper-status\{display:none\}/);
   assert.match(css,/:has\(#flightRadio:not\(\[hidden\]\)\) #hyperOverlay \.hyper-top\{[^}]*background:none/,'the band never dims the card');
@@ -233,4 +243,15 @@ test('the title, route and top band give way to an open comms card, and the gear
   assert.match(css,/:has\(#hyperOverlay:not\(\[hidden\]\)\) #traitCues\{left:auto/);
   assert.doesNotMatch(css,/:has\(#traitCues[^{]*\.hyper-bottom/,'a gear notice never moves the lane gauges');
   assert.doesNotMatch(css,/\.hyper-mid\{[^}]*anchor/);
+});
+
+test('the wingmates of the trip have a line and a button: where they are, the way to them, and the helm back',()=>{
+  const wing=[{id:'b',name:'Ivy',x:0,y:3000,lu:1,controlMode:'flight'},{id:'c',name:'Rook',x:0,y:0,lu:1,controlMode:'combat'}];
+  const base={...view(),pos:{x:0,y:0,z:4000},metresPerLu:4000,wing};
+  const seen=hyperOverlayText(base).wing;
+  assert.equal(seen.id,'c','the nearest one');assert.match(seen.label,/Fly with Rook/);
+  assert.match(seen.line,/Rook .*in a fight/);assert.match(seen.line,/Ivy · 3/);
+  const going=hyperOverlayText({...base,follow:{id:'b',name:'Ivy',distanceM:3000,beside:false,seconds:3}}).wing;
+  assert.match(going.line,/Flying to Ivy .*3 s/);assert.match(going.label,/Take the helm/);
+  assert.equal(hyperOverlayText({...view(),wing:[]}).wing,null);
 });

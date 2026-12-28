@@ -5,6 +5,8 @@ import {createRegion,joinRegion,plotCourse,regionalState,tickRegion,locate} from
 import {initializeMissionSystem} from './mission-system.mjs';
 import {placeAtSlot} from './gate-test-support.mjs';
 import {combatWorlds,inHyper} from './hyperspace.mjs';
+import {laneWorldOf} from './hyperspace-lane-world.mjs';
+import {laneMetres} from './hyperspace-lane.mjs';
 import {forceAmbush,sightingRules,startSighting} from './hyperspace-ambush.mjs';
 
 const step=1/30;
@@ -37,18 +39,18 @@ test('content: a Shadow sighting is rare',()=>{
   assert.ok(sightingRules.chance<=.05,'a sighting is rare');
 });
 
-test('forced sighting: a Shadow vessel is published ahead, no combat, the trip is unaffected',()=>{
+test('a sighting: a Shadow vessel flies close over the pilot and is gone, no combat, the trip is unaffected',()=>{
   const r=rig({forced:'sighting',destination:'gorash'});
-  let seen=null;
+  let seen=null,close=Infinity,times=0;
   for(let i=0;i<30*300 && inHyper(r.pilot);i++){
     tickRegion(r.region,step);
-    const view=inHyper(r.pilot) && regionalState(r.region,'p').hyper;
-    if(view?.sighting)seen??={...view.sighting,lu:view.lu};
+    const ship=inHyper(r.pilot) && laneWorldOf(r.instance)?.traffic.find(item=>item.flyover),m=r.pilot.hyper;
+    if(ship){if(ship!==seen)times++;seen=ship;close=Math.min(close,Math.hypot(ship.x-m.u,ship.y-m.v,ship.z-laneMetres(m)));assert.equal(ship.aggressor,null);}
     assert.equal(combatWorlds(r.region).length,0,'a sighting never opens combat');
     assert.equal(r.pilot.hyper?.alert ?? null,null);
   }
-  assert.ok(seen,'the sighting reached the view');
-  assert.ok(seen.atLu>seen.lu && Math.abs(seen.side)===1 && seen.duration>5);
+  assert.ok(seen,'the vessel came');assert.equal(times,1);
+  assert.ok(close>60 && close<420,'over the pilot, not into them: '+Math.round(close));
   assert.equal(inHyper(r.pilot),false,'the trip ended on its own');
 });
 

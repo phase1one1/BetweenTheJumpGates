@@ -22,6 +22,7 @@ import {currentAutomationSilent,mountVolumeSettings,soundtrackStore,volumeStore}
 import {mountSoundCredits} from './sound-credits.mjs';
 import {cueSound} from './signature-fx.mjs';
 import {createMusicPlayer} from './music/music-player.js';
+import {createShadowScream} from './shadow-scream.mjs';
 import {createDemolitionAudio} from './demolition-audio.mjs';
 import {activeShatter} from './strike-presentation.mjs';
 import {dbToGain,engineVoiceFor,explosionClass,ownSpace,spatialize,targets,whineGain,worldReach,worldRefs} from './audio-mix.mjs';
@@ -98,6 +99,7 @@ export function createFlightAudio() {
   let lastShotId = 0;
   let shotSystem;
   const demolition=createDemolitionAudio((id,options)=>engine.play(id,options));
+  const scream=createShadowScream((id,options)=>context.state==='running' && engine.play(id,options));
   const updateHostileAlarm=createHostileContactAlarm(id=>engine.play(id));
   const lowConditionAlarm=createLowConditionAlarm();
   const missileLockWarning=createMissileLockWarning();
@@ -355,6 +357,7 @@ export function createFlightAudio() {
       vortices.update(state,pilot);
       const at = context.currentTime;
       demolition.update(state);
+      scream.update(state ?? {},pilot,at);
       ambience.update(pilot?.docked && pilot.portId,state?.emptyPort?'empty':section,state?.gateActivity?.phase==='open');
       const online=!!pilot && !pilot.docked && !pilot.trainingRecoverySeconds;
       const charge=online && (!pilot.jump || pilot.laneFlight)

@@ -93,7 +93,9 @@ import { createPilotEntry } from './pilot-entry.js';
 import {setText} from './dom-text.mjs';
 import {loadFeelSettings,saveFeelSettings} from './feel-settings.mjs';
 import {createSettingsPages} from './settings-pages.js';
-import {createHyperOverlay,hyperBeaconKey,hyperBlindKey,hyperSkipKey} from './hyper-overlay.mjs';
+import {cycleSignal} from './hyper-site-nav.mjs';
+import {friendToFollow} from './friend-chips.mjs';
+import {createHyperOverlay,hyperBeaconKey,hyperBlindKey,hyperSkipKey,hyperWingKey} from './hyper-overlay.mjs';
 import {createTraitCues} from './trait-cues.js';
 import {updateSavingIndicator} from './saving-indicator.js';
 
@@ -310,12 +312,14 @@ const chart=createCharts((site,hop)=>{
   },
   cancel:()=>room?.send('cancelCourse'),
 });
+byId('followFriend').onclick=()=>{room?.send('hyperFollow',null);byId('space').focus();};
 byId('cancelCourse').onclick=()=>{room?.send('cancelCourse');chart.clear();waypointOverride=null;byId('space').focus();};
 // Hyperspace placeholder (P1): a dark red overlay with the route progress and a drop-out button.
 const hyperOverlay=createHyperOverlay(document,{onDropOut:()=>room?.send('hyperDropOut'),
   onSkip:()=>{room?.send('hyperSkip');renderer?.hyperSkip?.();},
   onBlind:()=>room?.send('hyperBlind'),
   onBeacon:()=>room?.send('hyperBeacon'),
+  onWing:id=>{room?.send('hyperFollow',id ?? null);byId('space').focus();},
   reduced:()=>!feel.storyMotion});
 byId('openAtlas').onclick=()=>{reset();chart.open(chartState,pilot);};
 byId('atlas').addEventListener('close',()=>{if(active && !pilot?.docked)byId('space').focus();});
@@ -556,6 +560,14 @@ function dryFireTick(down,fire=primaryDown){
 }
 function reset() { clearHeld(); send({cancelCharge:true}); }
 function flightInputBlocked() { return Boolean(document.querySelector('dialog:modal')); }
+// What the flight computer last said on the lane, for a few seconds ("Kosh is flying to you"). Systems passed have the route strip.
+let laneSaid={text:'',until:0};
+function laneMessage(state) {
+  const text=state.hyper && (state.jumpMessage ?? '');
+  if(!state.hyper || /^(Passing|Entering hyperspace)/.test(text)){laneSaid={text:text || '',until:0};return '';}
+  if(text!==laneSaid.text)laneSaid={text,until:performance.now()+6000};
+  return performance.now()<laneSaid.until?laneSaid.text:'';
+}
 function normalBeatFlight(){return !!pilot && !pilot.docked && !pilot.jump && !pilot.trainingRecoverySeconds && !jumping && !hyperLane;}
 function toggleControls() {
   if (settings.open) settings.close();
@@ -609,6 +621,13 @@ window.addEventListener('keydown',event => {
   // Hyperspace: = launches a nav beacon (the same as its button); every digit and letter already has a flight meaning.
   if(active && hyperLane && event.code===hyperBeaconKey && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey && !flightInputBlocked() &&
       !['INPUT','SELECT','TEXTAREA'].includes(event.target.tagName)){event.preventDefault();if(!event.repeat)hyperOverlay.beacon();return;}
+  // - flies with a wingmate: on the lane to their side, in a system through the gate after them.
+  if(active && pilot && event.code===hyperWingKey && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey && !flightInputBlocked() &&
+      !['INPUT','SELECT','TEXTAREA'].includes(event.target.tagName) && (hyperLane || friendToFollow(chartState?.roster))){
+    event.preventDefault();if(event.repeat)return;
+    if(hyperLane)hyperOverlay.wing();else room?.send('hyperFollow',null);
+    return;
+  }
   // Hyperspace: 0 skips the next hop when the drive has that trait (the same as the Skip button).
   if(active && hyperLane && event.code===hyperSkipKey && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey && !flightInputBlocked() &&
       !['INPUT','SELECT','TEXTAREA'].includes(event.target.tagName)){event.preventDefault();if(!event.repeat)hyperOverlay.skip();return;}
@@ -793,6 +812,8 @@ byId('plotGate').onclick=()=>{
   waypointOverride='gate';byId('routeChart').open=false;byId('space').focus();
 };
 function cycleWaypoint(direction) {
+  // In hyperspace the same key goes through the signals the sensors hold.
+  if(chartState?.hyper?.state==='lane'){if(cycleSignal(chartState.hyper,direction))audio?.control('relay');byId('space').focus();return;}
   const stops=[null,...localDestinations().map(site=>site.id)];
   const current=Math.max(0,stops.indexOf(waypointOverride));
   const next=stops[(current+direction+stops.length)%stops.length];
@@ -843,7 +864,7 @@ setInterval(() => {
   if(live && !helmWasLive)rearmHeld();
   helmWasLive=live;
   showFlightStatus(live);
-  collisionWarning(chartState,pilot,performance.now()/1000); // collision-warning.mjs: paces itself to 10 Hz
+  collisionWarning(chartState?.hyper?.follow?null:chartState,pilot,performance.now()/1000); // collision-warning.mjs: paces itself to 10 Hz
   if (live) {
     try {padChanged=controller.poll(navigator.getGamepads?.());} catch {padChanged=controller.poll([]);}
   } else controller.clear();
@@ -945,10 +966,14 @@ function draw(state) {
   jumping=!!state.jump && !state.hyper?.combat?.active && !state.hyper?.flown;
   // A fight or a site is a normal flight world (owner 2026-12-05): the lane-only keys and destinations are for the open lane.
   hyperLane=!!state.hyper && state.hyper.state==='lane' && !state.hyper.dropping && !state.hyper.combat?.active;
+  const signals=hyperLane?state.hyper.signals?.length ?? 0:0,cycleText=signals>1?'Next signal of '+signals:'Cycle waypoint';
+  if(byId('navCycleLabel').textContent!==cycleText)byId('navCycleLabel').textContent=cycleText;
   // b5HyperOverride is a validation hook (tools/validation/hyperspace-look-edge.mjs): fields merged over the server's view.
   {
+    // The route strip gives way while a Shadow vessel goes over (hyperspace-company.mjs stepFlyover): that is where the pilot looks.
+    document.body.classList.toggle('lane-flyover',!!state.hyper && !!state.traffic?.some(ship=>String(ship.id).startsWith('lane-flyover-') && ship.kind!=='raider'));
     hyperOverlay.update(globalThis.b5HyperOverride && state.hyper ? {...state.hyper,...globalThis.b5HyperOverride} : state.hyper,
-      {shield:own?.maxShield?100*own.shield/own.maxShield:undefined,battleIntel:state.battleIntel});
+      {shield:own?.maxShield?100*own.shield/own.maxShield:undefined,battleIntel:state.battleIntel,message:laneMessage(state)});
   }
   pilot = own;
   if(!pilot || pilot.docked || pilot.trainingRecoverySeconds || jumping){byId('targetViewLabel').hidden=true;byId('forwardEdgeMarker').hidden=true;}
@@ -1112,7 +1137,7 @@ function draw(state) {
   setText(byId('bearing'),nav ? Math.round(nav.distance)+' m  ·  '+(Math.hypot(yawDegrees,pitchDegrees)<3 ? 'Ahead' : turnHint)+'  ·  '+destination.name+rangeHint : holdingPlace?'At the marker':'Free flight  ·  no marker');
   byId('hailWaypointNotice').hidden=performance.now()>=hailNoticeUntil;
   const braking=byId('brakingAdvice');
-  braking.hidden=pilot.docked || !nav || !(pilot.ratedAcceleration>0) || pilot.speed<20;
+  braking.hidden=pilot.docked || !!state.hyper?.follow || !nav || !(pilot.ratedAcceleration>0) || pilot.speed<20;
   if (!braking.hidden) {
     const distance=Math.ceil(pilot.speed**2/(2*pilot.ratedAcceleration));
     const approaching=(destination.x-pilot.x)*pilot.vx+(destination.y-pilot.y)*pilot.vy+(destination.z-pilot.z)*pilot.vz>0;
@@ -1146,6 +1171,10 @@ function draw(state) {
   };
   const stageText=routeStatusText(state.course,pilot,jumping);
   setText(byId('transitNotice'),jumping ? jumpHint[state.jump.phase] : stageText || (nearbySite?.kind==='gate' ? state.jumpMessage : ''));
+  // A friend has jumped from this gate: the button and its key take this ship after them.
+  const friend=!jumping && !state.hyper && !pilot.gateStage && !pilot.docked && friendToFollow(state.roster),followButton=byId('followFriend');
+  followButton.hidden=!friend;
+  if(friend)setText(followButton.firstElementChild,'Follow '+friend.name+' to '+(friend.destinationName ?? 'hyperspace'));
   // Route strip: "Next: Tau Ceti · 4 jumps to Narn", with the cancel control.
   const strip=pilot.interceptStage?'Battle intercept · Steer to take the helm':state.battleCue?.tracked?'Battle marked · You have the helm':routeStripText(state.course);
   byId('routeStrip').hidden=!strip;

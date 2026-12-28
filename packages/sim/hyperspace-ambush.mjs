@@ -11,6 +11,10 @@ import {cargoValueOf} from './raider-encounters.mjs';
 import {darkBase,effectiveLean,warIntensity,worldGraph} from './consequences.mjs';
 import {recoveryReadySeconds} from './pilot-defeat.mjs';
 import {travelAuthorized} from './location-access.mjs';
+import {hunterCall} from './hyperspace-talk.mjs';
+import {attackerOf,darkHull,keepWatch,rouse} from './shadow-passers.mjs';
+import {releaseChannel} from './boarding.mjs';
+import {settleShip,wingFlight} from './hyperspace-pull.mjs';
 import {laneEffects,laneMetres,metresPerLu,newShip,shipOfPilot,travelBoost,unit} from './hyperspace-lane.mjs';
 
 import {MILLI,advanceMember,etaSeconds,hyperSeat,milliPerSecond} from './hyperspace.mjs';
@@ -59,7 +63,7 @@ export function legWar(graph,instance,leg) {
 // TEST ONLY. A temporary host started with B5_TEST_FORCE_AMBUSH=raiders|centauri|shadow (apps/server/main.mjs refuses it anywhere
 // else) makes every leg's roll a hit of that kind, with or without a war lane or mission graph. Null in every real world.
 // 'sighting' forces the Shadow sighting (no combat) and 'none' a lane with no ambush or sighting at all (clean screenshots).
-const forcedKinds=['raiders','centauri','shadow','sighting','none'];
+const forcedKinds=['raiders','centauri','shadow','earth','unmarked','sighting','none'];
 let forcedKind=null;
 export function forceAmbush(kind) {
   if(kind!==null && !forcedKinds.includes(kind))throw new Error('Unknown forced ambush kind '+kind+'.');
@@ -71,7 +75,7 @@ export function forcedAmbushFromEnv(env) {
   const kind=env.B5_TEST_FORCE_AMBUSH || null;
   if(kind===null)return null;
   if(env.B5_DEV_SAVE!==undefined || env.B5_PILOT_DATABASE_URL!==undefined)throw new Error('B5_TEST_FORCE_AMBUSH is only for a temporary host.');
-  if(!forcedKinds.includes(kind))throw new Error('B5_TEST_FORCE_AMBUSH must be raiders, centauri or shadow (or sighting, none).');
+  if(!forcedKinds.includes(kind))throw new Error('B5_TEST_FORCE_AMBUSH must be raiders, centauri, shadow, earth or unmarked (or sighting, none).');
   return kind;
 }
 export const ambushDraw=(instance,leg)=>unit('ambush|'+instance.seed+'|'+leg);
@@ -89,10 +93,12 @@ export function warnMilli(instance,leg,rating=1) {
 }
 
 // Who attacks in a year. Raiders any year; generic Centauri warships in the Centauri years; in the Shadow years the raiders
-// are in Shadow service and one invulnerable scout watches. A year in both lists picks one seeded outcome per leg.
+// are in Shadow service and one scout watches (it hunts whoever fires on it, shadow-passers.mjs); President Clark's patrols in the Earth civil war (2261); ships that
+// answer no call in 2262. A year in several lists picks one seeded outcome per leg.
 export function ambushKind(instance,leg,year) {
   const options=[];
-  if(rules.shadowYears.includes(year))options.push('shadow');else options.push('raiders');
+  if(rules.shadowYears.includes(year))options.push('shadow');else if(rules.earthYears.includes(year))options.push('earth');else if(rules.unmarkedYears.includes(year))options.push('unmarked');
+  if(!rules.shadowYears.includes(year))options.push('raiders');
   if(rules.centauriYears.includes(year))options.push('centauri');
   return options[Math.floor(unit('ambush-kind|'+instance.seed+'|'+leg)*options.length)%options.length];
 }
@@ -105,11 +111,14 @@ export function attackerCount(year,wing) {
 const callsigns=['Toll Cutter','Red Pennant','Latchknife','Broken Seal','Blue Ransom','Waybill'];
 export function attackerSpecs(kind,count,instance,leg,wing=1) {
   const offset=Math.floor(unit('ambush-names|'+instance.seed+'|'+leg)*callsigns.length);
-  return Array.from({length:count},(_,i)=>{
+  // The ships that answer no call are medium warships: one fewer of them.
+  return Array.from({length:kind==='unmarked'?Math.max(1,count-1):count},(_,i)=>{
     const call=callsigns[(offset+i)%callsigns.length];
     // A wing of heavyCentauriWing or more draws one heavier generic Centauri warship (Vorchan) among the Sentri fighters.
     if(kind==='centauri' && i===0 && wing>=rules.heavyCentauriWing)return {hullId:rules.heavyCentauriHull,name:'Centauri warship '+call,faction:'centauri',crew:'centauri'};
     if(kind==='centauri')return {hullId:'sentri',name:'Centauri warship '+call,faction:'centauri',crew:'centauri'};
+    if(kind==='earth')return {hullId:i===0 && wing>=rules.heavyCentauriWing?'artemis':'starfury',name:'Earthforce patrol '+call,faction:'earth',crew:'earth'};
+    if(kind==='unmarked')return {hullId:'dark-ship',name:'Unresolved contact',faction:'outlaw',crew:'outlaw'};
     if(kind==='shadow')return {hullId:i===0?'salt-jackal':'starfury',name:'Shadow-pressed raider '+call,faction:'shadow',crew:'shadow'};
     return {hullId:i===0?'salt-jackal':'starfury',name:'Raider '+call,faction:'outlaw',crew:'outlaw'};
   });
@@ -129,13 +138,17 @@ function seats(region,instance) {
   return list;
 }
 
+const gapM=(a,b)=>Math.hypot(a.u-b.u,a.v-b.v,laneMetres(a)-laneMetres(b));
+
 // --- Trigger, warning and contact (lane side) ---------------------------------------------------------------
 
 export function tickAmbush(region,instance,hooks,dt) {
   const ambush=instance.ambush ??= {legs:{}};
-  const list=seats(region,instance).filter(seat=>eligible(seat.member));
-  // A Shadow sighting is a pure show: it ages here and is dropped when it is over. A thank-you hail fades the same way.
-  if(instance.sighting){instance.sighting.age+=dt;if(instance.sighting.age>=instance.sighting.duration+1)delete instance.sighting;}
+  const all=seats(region,instance).filter(seat=>eligible(seat.member));
+  // Only the pilots who fly together are met: somebody at a wreck far behind goes on in peace and may fly to the fight (hyperspace-wing.mjs).
+  const front=all.length && all.reduce((best,seat)=>seat.member.s>best.member.s?seat:best);
+  const list=all.filter(seat=>seat===front || gapM(seat.member,front.member)<=wingFlight.fightM);
+  // A thank-you hail fades.
   for(const seat of seats(region,instance))if(seat.member.hail){seat.member.hail.left-=dt;if(seat.member.hail.left<=0)delete seat.member.hail;}
   const open=Object.entries(ambush.legs).find(([,record])=>record.state==='warned' || record.state==='active');
   if(open) {
@@ -143,15 +156,15 @@ export function tickAmbush(region,instance,hooks,dt) {
     if(record.state!=='warned')return;
     record.timer=Math.max(0,record.timer-dt);
     if(record.timer<1e-9)record.timer=0;
-    for(const seat of list)seat.member.alert={kind:'ambush',inSeconds:record.timer};
+    for(const seat of all)seat.member.alert=list.includes(seat)?{kind:'ambush',inSeconds:record.timer}:null;
     if(record.timer>0)return;
-    for(const seat of list)seat.member.alert=null;
+    for(const seat of all)seat.member.alert=null;
     if(!list.length){record.state='done';return;}
     openFight(region,instance,Number(leg),record,list,hooks);
     return;
   }
   if(!list.length)return;
-  const lead=list.reduce((best,seat)=>seat.member.s>best.member.s?seat:best);
+  const lead=front;
   const leg=lead.member.node;
   if(leg>=instance.legs.length)return;
   const record=ambush.legs[leg] ??= {state:'new'};
@@ -161,7 +174,7 @@ export function tickAmbush(region,instance,hooks,dt) {
   // The roll, once per leg for the whole wing.
   const graph=worldGraph(lead.home) ?? region.missionGraph;
   const war=graph && legWar(graph,instance,leg);
-  const year=forcedKind ? (Number.isFinite(graph?.year) ? graph.year : forcedKind==='shadow' ? 2261 : 2259) : graph?.year;
+  const year=forcedKind ? (Number.isFinite(graph?.year) ? graph.year : ({shadow:2260,earth:2261,unmarked:2262})[forcedKind] ?? 2259) : graph?.year;
   // Lane mates fly the leg together, so it stays quiet only when every one of them is on a quiet way home.
   if(list.every(seat=>chanceQuiet(seat.home,seat.pilot))){quietLeg(instance,record,lead.member,leg,year);return;}
   if(forcedKind==='none'){Object.assign(record,{state:'done',hit:false});return;}
@@ -181,19 +194,17 @@ export function tickAmbush(region,instance,hooks,dt) {
 }
 
 // --- Sightings -----------------------------------------------------------------------------------------------------
-// A leg that is not ambushed may very rarely bring a Shadow sighting (no combat, no explanation). It comes from the instance seed.
+// A leg that is not ambushed may very rarely bring a Shadow vessel that flies over the pilots (hyperspace-company.mjs stepFlyover). It comes from the
+// instance seed, once a trip.
 export const sightingRules=rules.sighting;
 function quietLeg(instance,record,member,leg,year) {
   Object.assign(record,{state:'done',hit:false});
   if(Number.isFinite(year) && rules.sighting.years.includes(year) && unit('sight|'+instance.seed+'|'+leg)<rules.sighting.chance)startSighting(instance,member,leg);
 }
-// The vessel is timed to be beside the beam when the pilot reaches the spot (arriveFraction of the show), so the pilot always
-// sees the jump point open. Never near the end of the route, so the show is not cut off by arrival.
+// Never near the end of the route, so the arrival does not cut it off.
 export function startSighting(instance,member,leg) {
-  const sc=rules.sighting,perSecond=milliPerSecond(member.rating);
-  const atMilli=member.s+perSecond*sc.durationSeconds*sc.arriveFraction;
-  if(instance.sighting || atMilli>instance.totalMilli-perSecond*3)return false;
-  instance.sighting={leg,atLu:Math.round(atMilli)/MILLI,side:unit('sight-side|'+instance.seed+'|'+leg)<.5?-1:1,age:0,duration:sc.durationSeconds};
+  if(instance.sighting || instance.sighted || member.s>instance.totalMilli-milliPerSecond(member.rating)*rules.sighting.clearSeconds)return false;
+  instance.sighting={leg,side:unit('sight-side|'+instance.seed+'|'+leg)<.5?-1:1};
   return true;
 }
 
@@ -217,6 +228,7 @@ export function moveIntoFight(world,list,originM,message) {
   for(const seat of list) {
     const {pilot,member,home}=seat;
     const z=laneMetres(member)-originM;
+    if(member.follow){delete member.follow;delete member.wingLead;settleShip(member.ship);}
     member.fight={jump:pilot.jump,home:{x:pilot.x,y:pilot.y,z:pilot.z,yaw:pilot.yaw,pitch:pilot.pitch,roll:pilot.roll}};
     home.pilots.delete(pilot.id);
     pilot.jump=null;
@@ -252,28 +264,18 @@ function openFight(region,instance,leg,record,list,hooks) {
   }
   if(record.kind==='shadow') {
     const angle=unit('ambush-scout|'+instance.seed+'|'+leg)*Math.PI*2,lift=(unit('ambush-lift|'+instance.seed+'|'+leg)-.5)*600;
-    const scout={id:'ambush-scout-'+instance.id,kind:'dark-contact',darkContact:true,ambushScout:true,name:'Unidentified contact',hullId:'shadow-scout',
-      status:'Unidentified contact',angle,lift,age:0,x:0,y:0,z:0,yaw:0,pitch:0,vx:0,vy:0,vz:0,
-      hull:100,maxHull:100,shield:0,maxShield:0,armor:0,maxArmor:0,
-      invulnerable:true,boardable:false,disabled:false,destroyed:false,aggressor:null,alertSeconds:0};
-    holdScout(scout,anchor,0);
+    const scout=darkHull({id:'ambush-scout-'+instance.id,kind:'dark-contact',darkContact:true,ambushScout:true,name:'Unidentified contact',
+      status:'Unidentified contact',angle,lift,age:0,x:0,y:0,z:0,yaw:0,pitch:0,vx:0,vy:0,vz:0},'scout');
+    keepWatch(scout,anchor,rules.scoutRangeM,0);
     world.darkContacts.push(scout);entry.scoutId=scout.id;
   }
   record.state='active';
+  hunterCall(region,instance,record,list);
 }
 
 export function flyCombatPilot(instance,entry,pilot,dt) {
   const member=pilot.hyper;
   stepPilotMotion(pilot,dt,travelBoost(instance,member,entry.originM+pilot.z,pilot.x,pilot.y));
-}
-
-function holdScout(scout,anchor,dt) {
-  const before={x:scout.x,y:scout.y,z:scout.z};
-  scout.angle+=.012*dt;scout.age+=dt;
-  scout.x=anchor.x+Math.sin(scout.angle)*rules.scoutRangeM;scout.z=anchor.z+Math.cos(scout.angle)*rules.scoutRangeM;scout.y=anchor.y+scout.lift;
-  scout.yaw=scout.angle+Math.PI/2;scout.pitch=0;
-  if(dt>0){scout.vx=(scout.x-before.x)/dt;scout.vy=(scout.y-before.y)/dt;scout.vz=(scout.z-before.z)/dt;}
-  scout.aggressor=null;scout.alertSeconds=0;scout.npcTarget=null;
 }
 
 const liveAttackers=entry=>entry.world.raiders.filter(ship=>ship.ambush && !ship.destroyed && !ship.disabled && ship.hull>0);
@@ -301,7 +303,12 @@ export function tickFight(region,instance,dt) {
     moveAlertTraffic(world,ship,dt);
   }
   const scout=world.darkContacts.find(item=>item.id===entry.scoutId);
-  if(scout && !scout.destroyed && pilots.length)holdScout(scout,(targets[0] ?? pilots[0]),dt);
+  if(scout && !scout.destroyed && pilots.length) {
+    const attacker=attackerOf(scout,targets);
+    // Fired on, it joins the attackers.
+    if(attacker){rouse(scout,attacker);scout.dropAge=0;world.darkContacts=world.darkContacts.filter(item=>item!==scout);world.raiders.push(scout);}
+    else keepWatch(scout,(targets[0] ?? pilots[0]),rules.scoutRangeM,dt);
+  }
   tickWorld(world,dt);
   // A loot site has no end of its own: the pilot leaves it (stepFight).
   if(!entry.over && !entry.site) {
@@ -406,12 +413,19 @@ export function defeatFight(region,instance,seat,hooks) {
   return place;
 }
 
-// Close the fight when nobody is left in the combat world (or the instance is gone): the scout withdraws, the world is dropped.
+// Close the fight when nobody is left in the combat world (or the instance is gone): the scout withdraws, the world is dropped. Ships that were
+// disabled and not yet boarded stay behind on the lane (hyperspace-lane-world.mjs takes them in), so the pilots who won can still board them.
 export function finishFight(region,instance) {
   const entry=region.hyper?.combat?.[instance.id];
   if(!entry || entry.world.pilots.size)return false;
   const scout=entry.world.darkContacts.find(item=>item.id===entry.scoutId);
   if(scout){scout.destroyed=true;scout.withdrew=true;}
+  for(const ship of entry.world.traffic) {
+    if(!ship.disabled || !ship.boardable || ship.destroyed || !(ship.hull>0) || !['disabled','repelled','boarding'].includes(ship.boardingState))continue;
+    if(ship.boardingState==='boarding')releaseChannel(ship);
+    ship.z+=entry.originM;
+    (instance.leftPrizes ??= []).push(ship);
+  }
   delete region.hyper.combat[instance.id];
   const record=instance.ambush?.legs?.[entry.leg];
   if(record)record.state='done';

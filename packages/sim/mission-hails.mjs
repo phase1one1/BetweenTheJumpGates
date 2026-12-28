@@ -6,6 +6,7 @@ import {coverOf} from './mission-cover.mjs';
 import {nearPort} from './mission-step-rules.mjs';
 import {hailVisibleMs,sessionDigest,announceMissionHail} from './mission-hail-post.mjs';
 import {simNow} from './sim-random.mjs';
+import {laneRadioFor} from './hyperspace-talk.mjs';
 import {earlierRouteCalls} from './clash-aid.mjs';
 import {routeChatterFor} from './route-chatter.mjs';
 import {clearRadio,nextInTurn,queueInTurn,takeTurn} from './hail-turns.mjs';
@@ -152,6 +153,9 @@ export function missionRunHails(region,pilot,now=simNow(region)){
 }
 
 export function missionHailsFor(region,pilot,now=simNow(region)){
+  return [...laneRadioFor(pilot,now),...systemHailsFor(region,pilot,now)];
+}
+function systemHailsFor(region,pilot,now){
   const can=hearing(region,pilot);if(!can)return [];
   const {world,passed}=can,mine=(region.missionGraph?.runs??[]).filter(run=>run.members?.some(m=>m.id===missionPilotKey(pilot)));
   const hails=heardRunHails(region,pilot,can,now).map(({run,event:{id,speaker,text,expiresAt,urgent,interrupt,logOnly,automatic}})=>({id,speaker,text,expiresAt:clearRadio(run)&&!id.startsWith(run.id+':'+run.node+':')?0:expiresAt,...(urgent===true&&{urgent:true}),...(interrupt===true&&{interrupt:true}),...(logOnly===true&&{logOnly:true}),...(automatic===true&&{automatic:true})}));

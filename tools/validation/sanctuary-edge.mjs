@@ -64,7 +64,7 @@ try{
   const ranges=dockFlight.map(s=>distance(s.pilot.gateLocal,s.cruiser.gateLocal));
   checks.check('escort approached the marked cruiser',ranges.length>1&&ranges[0]>Math.min(...ranges)+500);
   const beatIds=new Set(exchange.flatMap(s=>s.view.beats.map(b=>b.id)));
-  checks.check('arrival requests one gate zoom',!!arrival&&beatIds.size===1&&exchange.some(s=>s.view.beats.some(b=>b.id.includes(':beat:warship')&&b.camera==='gate-arrival')),JSON.stringify([...beatIds]));
+  checks.check('arrival requests one gate zoom',!!arrival&&beatIds.size===1&&exchange.some(s=>s.view.beats.some(b=>b.id.includes(':beat:warship')&&b.arrival)),JSON.stringify([...beatIds]));
   for(const name of ['vettari','sheridan'])checks.check(name+' authored hail visible',moments.has(name+' hail'));
   const firstShown=exchange.findIndex(s=>s.view.live),presented=firstShown<0?[]:exchange.slice(firstShown);
   checks.check('camera presentation continuous through exchange',presented.length>2&&presented.every(s=>s.view.live||s.view.chase),JSON.stringify(presented.filter(s=>!s.view.live&&!s.view.chase).map(s=>s.t)));

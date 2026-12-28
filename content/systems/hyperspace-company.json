@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "passing": {
+    "firstSeconds": 3, "everySeconds": [5, 12], "aheadM": [3200, 5200], "sideM": [170, 420], "overtakenMps": [230, 330], "oncomingMps": 120,
+    "oncomingShare": 0.4, "greetShare": 0.45, "greetM": 1900, "behindM": 2200, "exitClearM": 5000,
+    "kinds": {
+      "freighter": {"weight": 40, "hulls": ["cargo", "bulk-freighter"], "faction": "civilian", "names": ["Freighter Long Haul", "Freighter Tansy", "Freighter Marigold"]},
+      "liner": {"weight": 14, "hulls": ["bulk-freighter"], "faction": "civilian", "names": ["Liner Aurelia", "Liner Queen of Vega"]},
+      "earth": {"weight": 14, "hulls": ["hyperion", "omega"], "faction": "earth", "names": ["Earthforce cruiser"]},
+      "narn": {"weight": 9, "hulls": ["gquan", "thentus"], "faction": "narn", "names": ["Narn cruiser"], "years": [2258, 2259, 2262]},
+      "centauri": {"weight": 9, "hulls": ["vorchan"], "faction": "centauri", "names": ["Centauri cruiser"]},
+      "minbari": {"weight": 7, "hulls": ["tinashi", "sharlin"], "faction": "minbari", "names": ["Minbari cruiser"]},
+      "league": {"weight": 7, "hulls": ["sun-hawk"], "faction": "drazi", "names": ["Drazi ship"]}
+    }
+  },
+  "guide": {"years": [2259, 2260, 2261], "lostSeconds": 22, "chance": 0.75, "speedMps": 300, "behindM": 900, "sideM": 420, "goneM": 700},
+  "talk": {"firstSeconds": 2.5, "gapSeconds": 1, "radioChance": 0.75, "againSeconds": 14, "minLeftSeconds": 9}
+}

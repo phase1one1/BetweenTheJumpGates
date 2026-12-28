@@ -303,7 +303,7 @@ test('the lane world ticks the ordinary world: the pilot is fired on by an awake
   assert.ok(r.pilot.hull+r.pilot.shield+r.pilot.armor<hull || world.shots.length>0 || world.impacts.length>0,'the guards fight');
 });
 
-test('caps hold over a whole trip: at most 6 live sites and 30 site ships, and a leg left behind is dropped',()=>{
+test('caps hold over a whole trip: at most 9 sites with ships and 30 site ships, and a leg left behind is set aside, not lost',()=>{
   const r=rig({sites:'loot',destination:'sol'});
   tickN(r.region,.2);
   const world=laneOf(r);
@@ -314,11 +314,15 @@ test('caps hold over a whole trip: at most 6 live sites and 30 site ships, and a
     r.member.s=Math.floor(milli);r.member.carry=milli-r.member.s;r.member.u=r.member.ship.x=0;r.member.v=r.member.ship.y=0;r.member.ship.z=z;
     r.member.node=leg;
     tickN(r.region,.3);
-    peakSites=Math.max(peakSites,sitesOf(r.instance).filter(s=>siteStateOf(r.instance,s.id)==='live').length);
+    peakSites=Math.max(peakSites,new Set([...world.traffic,...world.raiders].map(s=>s.siteId).filter(Boolean)).size);
     peakShips=Math.max(peakShips,siteShipCount(world));
     for(const site of sitesOf(r.instance))if(site.leg<leg-1 && !world.raiders.some(s=>s.siteId===site.id && !s.guardAsleep))assert.ok(!world.traffic.some(s=>s.siteId===site.id),'leg '+site.leg+' dropped at leg '+leg);
   }
   assert.ok(legs>=3,'a multi-hop trip');
+  // Back at the start, the first leg's wrecks are where they were.
+  r.member.s=100;r.member.carry=0;r.member.ship.z=100*metresPerMilli;r.member.node=0;tickN(r.region,.3);
+  const first=sitesOf(r.instance).filter(s=>s.leg===0);
+  assert.ok(first.length && first.every(site=>siteStateOf(r.instance,site.id)==='live' && world.traffic.some(s=>s.siteId===site.id)),'the wrecks of leg 0 are back');
   assert.ok(peakSites<=siteRules.maxSites && peakSites>0,'sites '+peakSites);
   assert.ok(peakShips<=siteRules.maxShips && peakShips>0,'ships '+peakShips);
 });
@@ -330,7 +334,7 @@ test('a distress beacon: the green marker is the rough area far out and the exac
   r.member.zone='clear';
   const far=transmissionOf(r.instance,r.member);
   assert.equal(far.stage,'transmission');
-  assert.equal(far.label,'Unidentified transmission');
+  assert.match(far.label,/^(Large|Small) ship$/,'the size, not yet the ship');
   const shown=sitesOf(r.instance).find(s=>s.id===far.id);
   assert.ok(Math.hypot(far.x-shown.x,far.z-shown.z)>0 && Math.hypot(far.x-shown.x,far.y-shown.y,far.z-shown.z)<=siteRules.jitterM+1,'the area is the site moved by the jitter');
   assert.deepEqual(transmissionOf(r.instance,r.member).x,far.x,'the jitter is deterministic');

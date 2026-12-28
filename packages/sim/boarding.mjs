@@ -11,7 +11,7 @@ import {reportCivilianAssault} from './npc-captains.mjs';
 import {traitPrizeCrew,traitRescueSection,traitSurveyBonus,traitSurveyScan} from './unique-traits.mjs';
 import {recoverableAmmo} from './boarding-ammo.mjs';
 import {startEliteBoarding,eliteBoardingExcursion,finishEliteBoarding,eliteBoardingRescue,sapperSalvage} from './elite-boarding.mjs';
-import {salvageRole} from './boarding-role.mjs';
+import {salvageDraw,salvageFaction,salvageRole} from './boarding-role.mjs';
 import {worldRegions} from './world-region.mjs';
 import {worldClockMs} from './tick-rate.mjs';
 import {recoveryContext,recoveryProblem,commitRecovery} from './mission-cargo-recovery.mjs';
@@ -263,6 +263,10 @@ export function resolvePrizeDamage(world,target,previousHull) {
   }else if(world.raiders?.includes(target)){
     world.raiders=world.raiders.filter(ship=>ship!==target);
     world.traffic.push(target);
+  }else if(world.darkContacts?.includes(target)){
+    world.darkContacts=world.darkContacts.filter(ship=>ship!==target);
+    delete target.darkContact;target.kind='raider';
+    world.traffic.push(target);
   }
   return true;
 }
@@ -502,7 +506,6 @@ function plunder(world,target,wing,sappers) {
   target.boardingRetryAt=0;
   target.prizeManifest=[];
   const total=Math.max(0,Math.floor(Number(target.cargoStock ?? target.stock ?? 0)) || 0); // mission boardables may carry no stock: treat as 0, never NaN
-  const role=salvageRole(target);
   target.lootManifest={revision:0,cargo:[{commodityId:target.manifest?.id || 'pressure-seals',quantity:total}],items:[],ammo:recoverableAmmo(target,sappers)};
   target.lootOwners={};
   target.prizeDestination ??= world.sites.find(site=>site.kind==='port')?.id ?? 'station';
@@ -518,7 +521,7 @@ function plunder(world,target,wing,sappers) {
     if(cargo.id!=='pressure-seals')Object.assign(entry,{commodityId:cargo.id,commodityName:cargo.name});
     target.prizeManifest.push(entry);
     member.account.credits+=payment;
-    const gear=world.sealLoot?.(member,{defer:true,key:target.prizeKey,title:target.prizeTitle,destination:target.prizeDestination,family:'boarding',captainTier:target.captainTier,salvageRole:role,faction:target.fleetFaction??target.faction});
+    const gear=world.sealLoot?.(member,{defer:true,key:target.prizeKey,title:target.prizeTitle,destination:target.prizeDestination,...salvageDraw(target)});
     if(gear){
       const ledger=member.account.rewardLedger;
       const claims=ledger.pending.filter(claim=>claim.key===target.prizeKey);
@@ -551,7 +554,7 @@ export function boardingFields(ship,now,world){
   now??=worldClockMs(world);
   const {boardable,boardingState,boardingPilotId,hatchBearings,prizeManifest,prizeDestination,breachChance}=ship;
   const recovery=world&&recoveryContext(worldRegions.get(world),world,ship);
-  return {boardable,...(recovery&&!recovery.pending&&{cooperativeRecovery:true}),...(world&&rescueAboard(world,ship)&&{rescueAboard:true}),...(ship.rescued&&{rescued:true}),salvageRole:salvageRole(ship),salvageFaction:ship.fleetFaction??ship.faction,disabled:ship.disabled,boardingState,boardingPilotId,boardingAttempts:ship.boardingAttempts ?? 0,hatchBearings,prizeManifest,prizeDestination,breachChance,lootManifest:ship.lootManifest,
+  return {boardable,...(recovery&&!recovery.pending&&{cooperativeRecovery:true}),...(world&&rescueAboard(world,ship)&&{rescueAboard:true}),...(ship.rescued&&{rescued:true}),salvageRole:salvageRole(ship),salvageFaction:salvageFaction(ship),...(ship.salvageOdds&&{salvageOdds:ship.salvageOdds}),...(ship.salvageOwnUniques&&{salvageOwnUniques:true}),disabled:ship.disabled,boardingState,boardingPilotId,boardingAttempts:ship.boardingAttempts ?? 0,hatchBearings,prizeManifest,prizeDestination,breachChance,lootManifest:ship.lootManifest,
     ...(ship.boardingMode==='hijack' && {boardingMode:'hijack'}),
     ...breachFields(ship,now),boardingRemainingMs:Math.min(5500,Math.max(0,(ship.boardingEndsAt || 0)-now))};
 }
@@ -571,6 +574,6 @@ export function repairCapturedPilot(pilot){
 
 export function prizeSnapshot(target,now) {
   const {prizeKey,prizeTitle,lootOwners,scuttleBy,...visible}=target;
-  return {...visible,salvageRole:salvageRole(target),salvageFaction:target.fleetFaction??target.faction,...breachFields(target,now),
+  return {...visible,salvageRole:salvageRole(target),salvageFaction:salvageFaction(target),...breachFields(target,now),
     boardingRemainingMs:Math.min(5500,Math.max(0,target.boardingEndsAt-now))};
 }

@@ -808,12 +808,12 @@ export function validateMissionDefinitions(definitions){
             if(event.beat.shelter!==undefined&&(event.beat.shelter!==true||!event.beat.camera))fail('beat shelter must be true, on a beat with a camera');
             if(event.beat.sequence!==undefined&&!readable(event.beat.sequence,64))fail('invalid beat sequence');
             if(event.beat.position!==undefined&&(!point(event.beat.position)||event.beat.camera&&!framed))fail('invalid beat position');
-            const maxBeat=event.beat.camera==='gate-arrival'?30:event.beat.camera==='impact'?18:framed?FRAME_SECONDS:8;
+            const maxBeat=event.beat.camera==='impact'?18:framed?FRAME_SECONDS:8;
             if(!groups.has(event.beat.focus)&&!(framed&&event.beat.focus===undefined)||!bounded(event.beat.seconds,3,maxBeat)||event.beat.cue!==null&&event.beat.cue!==undefined&&!['critical','triumph'].includes(event.beat.cue))fail('invalid event beat');
             if(event.beat.camera==='impact'){
               const strike=event.effects?.find(effect=>effect.type==='scriptedStrike'&&effect.group===event.beat.focus);
               if(!strike||event.beat.seconds<=(strike.seconds??4)+(strike.windupSeconds??0))fail('impact camera needs a matching strike and time to show the aftermath');
-            }else if(event.beat.camera!==undefined&&!framed&&(event.beat.camera!=='gate-arrival'||event.trigger.kind!=='gateArrival'||event.beat.focus!==event.trigger.group))fail('invalid event beat camera');
+            }else if(event.beat.camera!==undefined&&!framed)fail('invalid event beat camera');
             if(event.beat.line!==undefined&&event.beat.line!==null){keys(event.beat.line,['speaker','text'],'event beat line');for(const [field,limit] of [['speaker',80],['text',300]])if(!readable(event.beat.line[field],limit))fail('invalid event beat line '+field);}
           }
           if(event.unless!==undefined&&(!node.events.some(other=>other.id===event.unless&&other!==event)))fail('invalid unless event');

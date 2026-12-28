@@ -4,8 +4,12 @@ import {resolvePilotLoadoutSafe as resolvePilotLoadout} from './flight-content.m
 import {shipKeys,unit} from './hyperspace-lane.mjs';
 import {hyperLockRangeM} from './hyperspace-pull.mjs';
 import {worldGraph} from './consequences.mjs';
-import {siteRules,transmissionOf} from './hyperspace-sites.mjs';
-import {expireLegs,holdSleepers,spawnLegSites,steerGuards,updateSiteStates} from './hyperspace-site-ships.mjs';
+import {markSite,siteRules,sitesOf,transmissionOf} from './hyperspace-sites.mjs';
+import {hailCall,stepCalls} from './hyperspace-calls.mjs';
+import {flownOver,stepFlyover,stepGuide,stepHunters,stepPassing} from './hyperspace-company.mjs';
+import {stepTalk} from './hyperspace-talk.mjs';
+import {etaSeconds,exitIndex} from './hyperspace.mjs';
+import {holdSleepers,parkLegs,spawnLegSites,steerGuards,updateSiteStates,wake} from './hyperspace-site-ships.mjs';
 
 // The one lane world (owner 2026-12-05: "gameplay should work just like normal space"). Each hyperspace instance has a private world in
 // lane metres (z is metres along the beam) that runs the ordinary tick (flight.mjs `tick`): point defence, auto turrets, bursts, the
@@ -112,11 +116,32 @@ const siteYearOf=(region,instance,pilots)=>{
 };
 
 // A pilot's one hail for the transmission turning into an exact distress signal (once per site and pilot).
-function hailTransmission(instance,pilot) {
+function hailTransmission(region,instance,pilot) {
   const member=pilot.hyper,view=transmissionOf(instance,member);
-  if(!view || view.stage!=='distress' || member.hailedSites?.[view.id])return;
+  if(!view || view.stage!=='distress' || member.hailedSites?.[view.id] || flownOver(worlds.get(instance)))return;
   (member.hailedSites ??= {})[view.id]=true;
+  if(hailCall(region,instance,pilot,sitesOf(instance).find(site=>site.id===view.id)))return;
   member.hail={from:'Distress beacon',text:view.label+'. Bearing marked on your sensors.',left:8};
+}
+
+// Everybody on the lane who is not a wreck or its guard: the ships that call for help, the traffic on the beam, the guide of a lost pilot and the
+// talk on the radio. Each part fails on its own.
+const failedParts=new WeakSet();
+function company(region,instance,world,pilots,dt) {
+  const able=pilots.filter(pilot=>!pilot.disabled && !pilot.trainingRecoverySeconds && pilot.hull>0),sites=()=>sitesOf(instance);
+  const chased=world.raiders.some(ship=>ship.aggressor && !ship.guardAsleep && !ship.destroyed && !ship.disabled && ship.hull>0);
+  const guarded=fn=>{try{fn();}catch(error){if(!failedParts.has(instance)){failedParts.add(instance);console.error('lane company',instance.id,error);}}};
+  guarded(()=>stepCalls(region,instance,world,able,dt,{siteFor:id=>sites().find(site=>site.id===id),finish:site=>markSite(instance,site.id,'done'),wake}));
+  guarded(()=>{for(const wreck of world.traffic)if(wreck.siteWreck && !wreck.logRead && wreck.boardingState==='plundered'){
+    wreck.logRead=true;
+    const reader=able.find(pilot=>pilot.id===wreck.boardingPilotId) ?? able[0];
+    if(reader)reader.hyper.wreckToRead={hullId:wreck.hullId,key:instance.seed+'|'+wreck.siteId};// hyperspace-logs.mjs
+  }});
+  guarded(()=>stepPassing(region,instance,world,able,dt));
+  guarded(()=>stepGuide(region,instance,world,able,dt));
+  guarded(()=>stepFlyover(instance,world,able,dt));
+  guarded(()=>stepHunters(world,able,dt));
+  for(const pilot of able)guarded(()=>stepTalk(region,instance,region.get(instance.homes[pilot.id]),pilot,dt,{busy:chased || flownOver(world),secondsLeft:etaSeconds(instance,pilot.hyper,exitIndex(instance,pilot.hyper))}));
 }
 
 // One tick for every member flying on the lane: spawn the sites of the legs ahead, wake the guards, the energy mix, then the ordinary world
@@ -126,10 +151,12 @@ export function stepLaneWorld(region,instance,hooks,dt) {
   const world=worlds.get(instance) ?? (pilots.length ? laneWorld(region,instance,hooks) : null);
   if(!world)return;
   if(instance.siteYear===undefined && pilots.length)instance.siteYear=siteYearOf(region,instance,pilots);
+  // The ships that an ambush left disabled (hyperspace-ambush.mjs finishFight).
+  if(instance.leftPrizes){world.traffic.push(...instance.leftPrizes);delete instance.leftPrizes;}
   const legs=liveLegs(instance,pilots);
   const homeId=instance.route[0],portId=world.prizePortId;
   for(const leg of [...legs].sort((a,b)=>a-b))spawnLegSites(world,instance,leg,homeId,portId);
-  expireLegs(world,instance,legs);
+  parkLegs(world,instance,legs);
   const undo=swapIn(world,pilots);
   try {
     for(const pilot of pilots) {
@@ -144,11 +171,12 @@ export function stepLaneWorld(region,instance,hooks,dt) {
         console.error('lane energy mix',pilot.id,error);
       }
     }
+    company(region,instance,world,pilots,dt);
     steerGuards(world,pilots,dt);
     tickWorld(world,dt);
     holdSleepers(world,pilots);
     updateSiteStates(world,instance);
-    for(const pilot of pilots)hailTransmission(instance,pilot);
+    for(const pilot of pilots)hailTransmission(region,instance,pilot);
     if(world.shots.length>maxShots)world.shots.splice(0,world.shots.length-maxShots);
   } finally {
     undo();

@@ -286,6 +286,8 @@ export const soundEvents={
   // Demolition charges through the hull (demolition-audio.mjs): well under the music, never a combat blast.
   'station.charge':{category:'explosion',target:-31,source:{synth:'stationThud'},gap:.07,vary:false},
   'station.lastCharge':{category:'explosion',target:-23,source:{synth:'stationLastThud'},vary:false},
+  // A Shadow ship goes over (shadow-scream.mjs). Dry and in the middle of the head: the player gives it no direction.
+  'shadow.scream':{category:'explosion',target:-17,source:{synth:'shadowScream'},vary:false},
   'ui.kill':ui('accepted',{file:'comms_kill_confirm'}),
   'beam.hum.low':{category:'weaponHeavy',target:targets.fire.heavy+targets.sustainedBeamOffset,source:{synth:'beamHumLow'},loop:true},
   'beam.hum.high':{category:'weaponHeavy',target:targets.fire.heavy+targets.sustainedBeamOffset,source:{synth:'beamHumHigh'},loop:true},

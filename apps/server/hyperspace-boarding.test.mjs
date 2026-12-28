@@ -21,7 +21,7 @@ import {setInput} from '../../packages/sim/flight.mjs';
 import {createLawHud} from '../client/space-law.js';
 import {hyperView,inHyper,worldsOf} from '../../packages/sim/hyperspace.mjs';
 import {forceAmbush} from '../../packages/sim/hyperspace-ambush.mjs';
-import {sitesOf} from '../../packages/sim/hyperspace-sites.mjs';
+import {forceSites,sitesOf} from '../../packages/sim/hyperspace-sites.mjs';
 import {advanceBoarding,boardingDistance,BOARDING_RADIUS,BOARDING_SPEED} from '../../packages/sim/boarding.mjs';
 import {createBot} from '../../packages/sim/combat-bot.mjs';
 import {initializeMissionSystem} from '../../packages/sim/mission-system.mjs';
@@ -31,11 +31,11 @@ const step=1/30,ID='p',DEST='gorash';
 const fileOf=name=>fileURLToPath(new URL('../../.toolchain/dev-sessions/sortie-'+name+'.sqlite',import.meta.url));
 const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v));
 const rad=Math.PI/180;
-after(()=>forceAmbush(null));
+after(()=>{forceAmbush(null);forceSites(null);});
 
 // A seat in a real save, launched at the spawn, course plotted to Gorash: the gate autopilot flies to the gate and jumps.
 function launch({loadout='meridian-courier',cordon=false,dest=DEST}={}) {
-  forceAmbush('none');
+  forceAmbush('none');forceSites('loot');// wrecks only: no calls for help or traps on the way
   const name='hyper-brd-'+randomBytes(6).toString('hex'),key=saveSeatKey(randomBytes(32).toString('hex'));
   let fit=describeLoadout(loadout);
   // The owner's Gantry: coilgun secondary, a Cordon rotary on auto.
@@ -141,7 +141,7 @@ test('a loot site on the lane: the marker leads to it, the snapshot keeps the pi
   const r=launch();
   try {
     const seat=r.pilot,start=structuredClone(seat.account);
-    const site=nearest(sitesOf(r.instance).filter(s=>s.kind==='loot' && !s.guarded));
+    const site=nearest(sitesOf(r.instance).filter(s=>s.kind==='loot' && !s.guarded && s.tier!=='capital'));
     assert.ok(site,'the seeded lane has an unguarded loot site');
     assert.ok(run(r,600,()=>view(r)?.transmission),'a green marker appears');
     assert.ok(run(r,600,()=>wreckAt(r,site)),'the wreck exists before the pilot arrives');
@@ -191,7 +191,7 @@ test('a guarded site on the lane: the pilot wakes the guards, disables one with 
     const seat=r.pilot;
     // The starter ship cannot outlast a far site's four guards: this test is about the path (wake, disable, reward, board), not the odds.
     Object.assign(seat,{hull:50000,maxHull:50000,shield:50000,maxShield:50000,armor:50000,maxArmor:50000});
-    const site=nearest(sitesOf(r.instance).filter(s=>s.kind==='loot' && s.guarded));
+    const site=nearest(sitesOf(r.instance).filter(s=>s.kind==='loot' && s.guarded && s.tier!=='capital'));
     assert.ok(site,'the seeded lane has a guarded loot site');
     assert.ok(run(r,600,()=>guardsAt(r,site).length>0),'the guards exist before the pilot arrives');
     const world=laneOf(r),guards=guardsAt(r,site),bot=createBot({tracking:false});
@@ -263,7 +263,7 @@ test('secondary fire at a guarded site on the lane: the coilgun charges, fires o
   try {
     const seat=r.pilot;
     Object.assign(seat,{hull:50000,maxHull:50000,shield:50000,maxShield:50000,armor:50000,maxArmor:50000});
-    const site=nearest(sitesOf(r.instance).filter(s=>s.kind==='loot' && s.guarded));
+    const site=nearest(sitesOf(r.instance).filter(s=>s.kind==='loot' && s.guarded && s.tier!=='capital'));
     assert.ok(run(r,600,()=>guardsAt(r,site).length>0));
     assert.ok(run(r,500,()=>guardsAt(r,site).some(g=>!g.guardAsleep),()=>steer(r,site.id)),'flew by the marker until the guards woke');
     const world=laneOf(r),guards=guardsAt(r,site),bot=createBot({tracking:false});
@@ -325,7 +325,7 @@ test('a pilot flown on the lane can hail a ship of the lane world',()=>{
 test('destroying a site guard on the lane counts as a raider kill with the normal reward and notice',()=>{
   const r=launch(long);
   try {
-    const site=nearest(sitesOf(r.instance).filter(s=>s.kind==='loot' && s.guarded));
+    const site=nearest(sitesOf(r.instance).filter(s=>s.kind==='loot' && s.guarded && s.tier!=='capital'));
     assert.ok(run(r,600,()=>guardsAt(r,site).length>0));
     const guard=guardsAt(r,site)[0],seat=r.pilot;
     const kills=()=>serviceCounters(seat.account).kills ?? 0,before=kills();

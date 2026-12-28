@@ -1,0 +1,10 @@
+{
+  "tier": "ancient",
+  "scout": {"hullId": "shadow-scout", "odds": {"Regular": 78, "Rare": 20.5, "Unique": 1.5}},
+  "vessel": {"hullId": "shadow-vessel"},
+  "huntSeconds": 180,
+  "loseM": 14000,
+  "chase": {"beyondM": 1100, "gainMps": 160, "topMps": 900},
+  "watch": {"backOffMps": 230, "nearM": 2500},
+  "flyover": {"delaySeconds": 2, "behindM": 2000, "sideM": 700, "upM": 420, "overM": 80, "passMps": 260, "leaveMps2": 150, "awaySeconds": 10}
+}

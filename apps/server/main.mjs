@@ -49,11 +49,11 @@ import {cancelPilotTechnique,pilotTechniqueView,requestPilotTechniqueForWorld,se
 import {ACTIVE_SLOTS} from '../../packages/sim/pilot-training-active.mjs';
 import {resolvePilotLoadoutSafe} from '../../packages/sim/flight-content.mjs';
 import {refreshTrainingPower} from '../../packages/sim/pilot-training-power.mjs';
-import {portById} from '../../packages/sim/port-services.mjs';
+import {portById,refusePortOrder} from '../../packages/sim/port-services.mjs';
 import {transactionalPortOrder} from './retrofit-transaction.mjs';
 import { WebSocketTransport } from '@colyseus/ws-transport';
 import express from 'express';
-import {cancelCourse,createRegion,dropOutOfHyperspace,joinRegion,locate,pilotPlace,pilotRoster,plotCourse,regionalState,requestBeacon,requestBlindExit,requestHopSkip,requestJump,setWingJumpReady,tickRegion,wingJumpOptions} from '../../packages/sim/regional.mjs';
+import {cancelCourse,createRegion,dropOutOfHyperspace,flyWithWingmate,joinRegion,locate,pilotPlace,pilotRoster,plotCourse,regionalState,requestBeacon,requestBlindExit,requestHopSkip,requestJump,setWingJumpReady,tickRegion,wingJumpOptions} from '../../packages/sim/regional.mjs';
 import { clearInput, confirmRecovery, interactionPoint, removePilot, setInput } from '../../packages/sim/flight.mjs';
 import {hullRadius} from '../../packages/sim/formations.mjs';
 import {trafficContacts} from '../../packages/sim/flight-traffic.mjs';
@@ -187,9 +187,18 @@ export function createFlightRoom(hostHash,inviteHash,save,saves,arrivals,inciden
       this.onMessage=(type,handler)=>registerMessage(type,(client,...args)=>{
         // Each replay pilot has a context of their own; the starter's context (replayContext) owns the room.
         if(replayRoom && (!this.replayContext || this.replayContext.closed || !this.replayContexts.get(client.sessionId) || this.replayContexts.get(client.sessionId).closed))return;
-        if(replayRoom && ['fullMomentum','aimAssist','testMode','mageTool','duel','exchange','tradeRequest','bondedStorage','wingGift'].includes(type))return;
-        // A replay rewinds mission state only: ports offer repair and rearm, nothing that buys, sells or stores, and no loot is taken.
-        if(replayRoom && type==='portOrder' && !['repair','rearm'].includes(args[0]?.action))return;
+        if(replayRoom && ['fullMomentum','aimAssist','testMode','mageTool','duel','exchange','tradeRequest','wingGift'].includes(type))return;
+        // A replay rewinds mission state only: ports offer repair, rearm and the local fine, nothing that buys, sells or stores, and no loot is taken.
+        // What it does not offer is refused with a reason, never in silence (owner 2026-12-27: "Clicking does nothing").
+        if(replayRoom && type==='bondedStorage'){
+          const seq=args[0]?.seq;
+          client.send('bondedStorage',{available:false,ok:false,reason:'Outfits cannot be fitted or stored here. Return to the campaign first.',revision:0,items:[],options:{},count:0,lastSeq:0,...(Number.isSafeInteger(seq)&&{requestSeq:seq})});
+          return;
+        }
+        if(replayRoom && type==='portOrder' && !['repair','rearm','settleWarrant'].includes(args[0]?.action)){
+          refusePortOrder(locate(this.region,client.sessionId)?.pilots.get(client.sessionId),args[0],'Only repairs, ammunition and local fines are handled here. Return to the campaign for the rest.');
+          return;
+        }
         if(replayRoom && type==='lawOrder' && args[0]?.action==='takeLoot')return;
         if(replayRoom && type==='missionOrder' && (args[0]?.action==='accept'||String(args[0]?.action).startsWith('word')||args[0]?.runId!==this.replayContext.replay.checkpoint.sessionRunId))return;
         if(!replayRoom && replays?.parked(this,client) && type!=='campaignReplay')return;
@@ -339,6 +348,7 @@ export function createFlightRoom(hostHash,inviteHash,save,saves,arrivals,inciden
       // Shift+X on the lane: a blind exit to a random point of the nearest route system (no payload to check; the sim validates the state).
       this.onMessage('hyperBeacon',client=>requestBeacon(locate(this.region,client.sessionId),client.sessionId));
       this.onMessage('hyperBlind',client=>requestBlindExit(locate(this.region,client.sessionId),client.sessionId));
+      this.onMessage('hyperFollow',(client,id)=>flyWithWingmate(locate(this.region,client.sessionId),client.sessionId,typeof id==='string'?id:undefined));
       this.onMessage('hyperDropOut',client=>dropOutOfHyperspace(locate(this.region,client.sessionId),client.sessionId));
       this.onMessage('wingJumpReady',(client,ready)=>setWingJumpReady(locate(this.region,client.sessionId),client.sessionId,ready));
       this.onMessage('input', (client, intent) => {
@@ -802,9 +812,9 @@ export async function startHost(env = process.env, staticRoot = clientDist, {tes
             lockTarget:null,lockProgress:0});
       }
       (destination??context.world).pilots.set(context.client.sessionId,pilot);
-      // The replay flew the real ship: bring back damage, ammunition and credits spent; a ship lost there is lost for real.
+      // The replay flew the real ship: bring back damage, ammunition, credits spent and fines paid; a ship lost there is lost for real.
       if(replayPilot&&!apart)try{
-        const carried=replayCarryBack(pilot,replayPilot);
+        const carried=replayCarryBack(pilot,replayPilot,destination??context.world);
         if(carried.error)context.origin.diagLog?.serverError(carried.error,'replay carry-back');
         if(carried.lost){pilot.hull=0;recoverFromNpcDefeat(destination??context.world,pilot);}
       }catch(error){context.origin.diagLog?.serverError(error,'replay carry-back');}

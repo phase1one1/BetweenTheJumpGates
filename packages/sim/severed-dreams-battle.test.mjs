@@ -103,9 +103,10 @@ test('the ultimatum waits for the gate, protects the staged ship and keeps its f
   assert.equal(findMissionEntities(region,run,'ef-furies').length,0);
   assert.equal(missionSystemView(region,p,missionDefinitions).active.timeLeft,undefined);
   beginCombat(ctx);
-  const lines=['destroyer','illegal-orders','stand-down','refusal','weapons-free'];
+  const lines=['destroyer','illegal-orders','stand-down','refusal'];
   assert.ok(run.clockStart-run.eventTimes['secede:destroyer']>=lines.reduce((sum,id)=>sum+sdEvent(id).beat.seconds,0));
   for(const id of lines)assert.ok(run.hailEvents.find(h=>h.id.endsWith(':event:'+id)&&h.logOnly));
+  assert.ok(run.hailEvents.find(h=>h.id.endsWith(':event:weapons-free')&&!h.logOnly),'the pilot has his view back by then');
   assert.ok(lead.missionHostile&&!lead.missionHold&&!lead.invulnerable&&!lead.boardable);
   assert.equal(missionSystemView(region,p,missionDefinitions).active.timeLeft,sdEvent('jump-points').after);
   tick(ctx,3);
@@ -160,7 +161,7 @@ test('interceptors shoot at the pilot while siege destroyers hit the grid and id
   for(const [launch,arrival,reply] of [['second-launch','second-wave','siege-warning'],['third-wave','third-arrival','three-more']]){
     const times=run.eventTimes;
     assert.ok(times['secede:'+arrival]>=times['secede:'+launch]);
-    assert.ok(times['secede:'+reply]>=times['secede:'+arrival]+sdEvent(arrival).beat.seconds);
+    assert.ok(times['secede:'+reply]>=times['secede:'+arrival]+3);assert.ok(!sdEvent(arrival).beat,'no shot in the middle of the fight');
   }
   assert.ok(ships.every(s=>s.captainTier!=='champion'),'no destroyer is tougher than the others');
   assert.ok(ships.filter(s=>siege.has(s.id)).length>=2,'siege destroyers hit the station; the Roanoke may be rammed before she does');
@@ -174,7 +175,7 @@ test('interceptors shoot at the pilot while siege destroyers hit the grid and id
     assert.ok(fire.get(ship.id)?.size,ship.id+' directed its guns at the pilot: '+JSON.stringify([...fire].map(([id,set])=>[id,...set])));
   }
   assert.equal(contribution(ctx),battle.objective.grid.drawFireCap);
-  assert.equal(grid(ctx).percent,0,'drawing fire alone leaves the siege destroyers free to bombard');
+assert.equal(grid(ctx).percent,0,'drawing fire alone leaves the siege destroyers free to bombard');
   assert.equal(grid(ctx).bonusEarned,false);
 });
 
@@ -352,16 +353,16 @@ test('nobody speaks over Corwin while he tells the ships that the Churchill is g
   assert.ok(at('third-arrival')-at('churchill-gone')>=5,'time to read it');
 });
 test('the Churchill makes her run when a pilot who was shot down is back in flight, and does not wait for ever',()=>{
-  for(const back of [76,Infinity]){
-    const ctx=rig(),{region,run,p}=ctx;park(ctx);until(ctx,61);
+  for(const back of [67,Infinity]){
+    const ctx=rig(),{region,run,p}=ctx;park(ctx);until(ctx,60);
     Object.assign(p,{docked:true,portId:'station'});
     const [churchill]=findMissionEntities(region,run,'churchill'),at=id=>run.eventTimes['secede:'+id];
-    until(ctx,75);assert.ok(!churchill.destroyed&&!at('churchill-stays'),'she holds on');
+    until(ctx,Math.min(back-1,75));assert.ok(!churchill.destroyed&&!at('churchill-stays'),'she holds on');
     if(back<Infinity){const [x,y,z]=battle.objective.position;Object.assign(p,{docked:false,portId:null,x,y:y+1500,z});}
     until(ctx,107);
     assert.ok(churchill.destroyed,'she is gone before the relief comes');
     // Nobody comes: Babylon 5 may have sunk the Roanoke by then, and the Churchill is lost where she stands.
-    if(back<Infinity)assert.ok(at('churchill-rams')>at('churchill-runs')&&at('churchill-stays')-run.clockStart<78);
+    if(back<Infinity)assert.ok(at('churchill-rams')>at('churchill-runs')&&at('churchill-stays')-run.clockStart<73);
   }
 });
 test('turrets shot out before the station answers keep the station’s fire on that ship',()=>{
@@ -408,11 +409,11 @@ test('Delenn and the Earth captain stay on one shot through the complete exchang
   tick(ctx,111);
   assert.ok(!run.bombard&&!run.stationFire,'both station orders fall silent at stand-down');
   tick(ctx,32);
-  const sequence=['jump-points','more-earthforce','minbari','delenn','earth-reply','black-star','somewhere-else','withdraw'];
+  const sequence=['relief-read','more-earthforce','minbari','delenn','earth-reply','black-star','somewhere-else','withdraw'];
   for(let i=1;i<sequence.length;i++){
     const previous=sdEvent(sequence[i-1]),next=sdEvent(sequence[i]);
     assert.equal(previous.beat.focus,'minbari-fleet');
-    assert.ok(previous.beat.line&&!previous.hail);
+    assert.ok(previous.beat.line&&!previous.hail);assert.deepEqual([previous.beat.position,previous.beat.radius,previous.beat.from],[sdEvent('relief-read').beat.position,sdEvent('relief-read').beat.radius,sdEvent('relief-read').beat.from],'one picture');
     assert.equal(next.following,previous.id);
     assert.ok(next.afterBeat&&next.after===0);
     const elapsed=run.eventTimes['secede:'+next.id]-run.eventTimes['secede:'+previous.id];
@@ -497,9 +498,9 @@ test('all six Omegas use the gate and launch their wings from the bays before re
       }
     }
     const fleet=minbari.flatMap(group=>findMissionEntities(region,run,group));
-    const atRest=fleet.length===7&&fleet.every(ship=>!ship.missionVortex);
+    const atRest=fleet.length===4&&fleet.every(ship=>!ship.missionVortex);
     if(!formed&&atRest){
-      assert.equal(fleet.filter(ship=>ship.hullId==='sharlin').length,6);
+      assert.equal(fleet.filter(ship=>ship.hullId==='sharlin').length,3);
       assert.equal(fleet.filter(ship=>ship.hullId==='white-star').length,1);
       for(const ship of fleet)assert.ok(dist(ship,berth)<800,ship.id+' frames the bow');
     }
@@ -527,7 +528,7 @@ test('all six Omegas use the gate and launch their wings from the bays before re
   assert.deepEqual(arrivals,new Set(ids),'every incoming ship physically emerges');
   assert.deepEqual(exits,new Set(ids.filter(id=>!run.groups['ef-pair-b'].ids.includes(id))),'every survivor crosses the gate even after the node ends');
   assert.ok(formed,'the relief fleet held formation');
-  assert.equal(apertures.size,7,'only the White Star and six Sharlins opened independent points');
+  assert.equal(apertures.size,4,'only the White Star and three Sharlins opened independent points');
   assert.deepEqual(new Set(blue.keys()),new Set(apertures.keys()));
   for(const points of [[...blue.values()],[...apertures.values()]])for(const [i,a] of points.entries())for(const b of points.slice(i+1)){
     if(Math.abs(a.time-b.time)>3)continue;

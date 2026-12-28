@@ -50,13 +50,13 @@ const freePort = () => new Promise((res, rej) => {
 });
 
 // Windows virtual key codes for Input.dispatchKeyEvent (letters, digits and common keys).
-const SPECIAL = {Escape: 27, Enter: 13, Space: 32, Tab: 9, Backspace: 8, ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40, ShiftLeft: 16, ControlLeft: 17, AltLeft: 18, Period: 190, Semicolon: 186, Equal: 187, Quote: 222};
+const SPECIAL = {Escape: 27, Enter: 13, Space: 32, Tab: 9, Backspace: 8, ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40, ShiftLeft: 16, ControlLeft: 17, AltLeft: 18, Period: 190, Semicolon: 186, Equal: 187, Minus: 189, Quote: 222};
 const keyInfo = (code) => {
   if (/^Key[A-Z]$/.test(code)) return {key: code.slice(3).toLowerCase(), vk: code.charCodeAt(3)};
   if (/^Digit\d$/.test(code)) return {key: code.slice(5), vk: code.charCodeAt(5)};
   if (code === 'Semicolon') return {key: ';', vk: 186};
   if (code === 'Quote') return {key: "'", vk: 222};
-  if (SPECIAL[code]) return {key: code === 'Space' ? ' ' : code === 'Period' ? '.' : code === 'Equal' ? '=' : code.replace(/Left$/, ''), vk: SPECIAL[code]};
+  if (SPECIAL[code]) return {key: code === 'Space' ? ' ' : code === 'Period' ? '.' : code === 'Equal' ? '=' : code === 'Minus' ? '-' : code.replace(/Left$/, ''), vk: SPECIAL[code]};
   throw new Error('Unknown key code ' + code + ' (add it to SPECIAL in edge.mjs).');
 };
 

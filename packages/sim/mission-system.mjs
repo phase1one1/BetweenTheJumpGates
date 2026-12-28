@@ -949,7 +949,7 @@ export function advanceMissionSystem(region,dt,definitions,commit){
       if(node.clockFrom===event.id&&node.clockFrom!=='arrival')run.clockStart=run.elapsed;
       if(node.objective.grid)settleGridBonus(run,node.objective,event.id);
       if(event.hail&&launched){const {speaker,text,voice}=livingSpeaker(region,run,event.hail);for(const systemId of event.hail.anywhere?new Set(listeners.map(pilot=>pilotSystemId(region,pilot))):[event.hail.systemId]){announceMissionHail(run,run.node+':event:'+event.id,speaker,text,systemId,listeners.filter(pilot=>pilotSystemId(region,pilot)===systemId),undefined,undefined,{urgent:event.hail.urgent===true,logOnly:event.hail.logOnly===true});if(voice)run.hailEvents.at(-1).voice=voice;}}
-      if(event.beat&&launched){const beatSystem=event.beat.systemId??run.groups[event.beat.focus]?.systemId??record?.systemId;recordMissionBeat(run,event.id,event.beat,beatSystem,online.filter(pilot=>!pilot.docked&&!pilot.jump&&!pilot.disabled&&!pilot.trainingRecoverySeconds&&pilotSystemId(region,pilot)===beatSystem),region);}
+      if(event.beat&&launched){const beatSystem=event.beat.systemId??run.groups[event.beat.focus]?.systemId??record?.systemId??node.objective.systemId;recordMissionBeat(run,event.id,event.beat,beatSystem,online.filter(pilot=>!pilot.docked&&!pilot.jump&&!pilot.disabled&&!pilot.trainingRecoverySeconds&&pilotSystemId(region,pilot)===beatSystem),region);}
     },commit);}catch(error){
       if(fleetWorld){if(fleetLength!==undefined)fleetWorld.fleetWaves.length=fleetLength;fleetWorld.clash=priorClash;}
       if(error?.storageFatal||region.storageFatal)throw error;region.missionGraph.notice='Encounter could not be saved; retrying.';return;

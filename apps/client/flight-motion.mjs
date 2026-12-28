@@ -2,7 +2,7 @@ import { latchedInput, stepPilotMotion } from '../../packages/sim/flight.mjs';
 import {constrainSystemFlight} from '../../packages/sim/system-boundary.mjs';
 import {gateOfStage,stagingHelm,steeringInput} from '../../packages/sim/gate-staging.mjs';
 import {interceptHelm} from '../../packages/sim/route-intercept-helm.mjs';
-import {applyBeamPull} from '../../packages/sim/hyperspace-pull.mjs';
+import {applyBeamPull,applyWingFlight} from '../../packages/sim/hyperspace-pull.mjs';
 import { idleManeuver, lateralMotion, turnMotion } from '../../packages/sim/maneuver-motion.mjs';
 import {npcDriveLevel} from '../../packages/sim/drive-plume.mjs';
 import {stopOverdriveForInput} from '../../packages/sim/overdrive.mjs';
@@ -87,8 +87,13 @@ export function createFlightMotion() {
         // A hop skip runs with the pilot's hands off.
         const pull=base.laneFlight && laneBoost?.pull;
         if (pull?.forced) result.input={...idle,drift:false};
+        // Flying with a wingmate: the same carry as the sim's, toward where the wingmate will be, until the pilot steers.
+        const mate=pull && !pull.forced && laneBoost.follow?.lead,late=(time-baseAt)/1000;
+        if(mate && !steeringInput(manual))applyWingFlight(result,{...mate,x:mate.x+mate.vx*late,y:mate.y+mate.vy*late,z:mate.z+mate.vz*late},step/1000);
+        else {
         stepPilotMotion(result,step/1000,laneBoost,systemId);
         if (pull) applyBeamPull(result,result.input,step/1000,{...pull,cruiseMult:pull.cruiseMult});
+        }
         result.input=manual;
         if(!base.laneFlight && !base.combatFlight)constrainSystemFlight(result);
         time+=step;

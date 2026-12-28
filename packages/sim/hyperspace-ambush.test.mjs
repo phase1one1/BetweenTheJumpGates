@@ -9,12 +9,14 @@ import {applyHit} from './flight-combat.mjs';
 import {placeAtSlot} from './gate-test-support.mjs';
 import {initializeMissionSystem} from './mission-system.mjs';
 import {MILLI,combatWorlds,exportMember,inHyper} from './hyperspace.mjs';
-import {ambushChance,ambushDraw,ambushKind,attackerCount,attackerSpecs,escapeMetres,recoveryCandidates,rules,warnMilli} from './hyperspace-ambush.mjs';
+import {forceAmbush,ambushChance,ambushDraw,ambushKind,attackerCount,attackerSpecs,escapeMetres,recoveryCandidates,rules,warnMilli} from './hyperspace-ambush.mjs';
 import {recoveryReadySeconds} from './pilot-defeat.mjs';
 import {describeLoadout,replacementFit} from './flight-content.mjs';
 import {lane,laneMetres,metresPerMilli} from './hyperspace-lane.mjs';
 import {fleetFits} from './faction-fleet.mjs';
 import {capitalScale} from './capital-hulls.mjs';
+import {boardPirate,resolvePrizeDamage} from './boarding.mjs';
+import {eachLaneWorld,laneWorldOf} from './hyperspace-lane-world.mjs';
 
 const step=1/30;
 const tickN=(region,seconds)=>{for(let i=0;i<Math.round(seconds/step);i++)tickRegion(region,step);};
@@ -144,14 +146,17 @@ test('cargo value and hops skipped raise the chance the roll actually uses',()=>
 
 // --- composition ---------------------------------------------------------------------------------------------
 
-test('composition by year: raiders, Centauri in 2259-2260, Shadow raiders plus a scout in the Shadow years; scaled to the wing',()=>{
+test('composition by year: raiders, Centauri in 2259-2260, Shadow raiders plus a scout in 2260, Clark’s patrols in 2261, unmarked ships in 2262; scaled to the wing',()=>{
   const rig=setup(['a'],{year:2260});
-  for(const year of [2258,2262])assert.equal(ambushKind(rig.instance,4,year),'raiders');
-  assert.equal(ambushKind(rig.instance,4,2261),'shadow');
-  const kinds2259=new Set(),kinds2260=new Set();
-  for(let n=0;n<40;n++){rig.instance.seed=n;kinds2259.add(ambushKind(rig.instance,4,2259));kinds2260.add(ambushKind(rig.instance,4,2260));}
+  assert.equal(ambushKind(rig.instance,4,2258),'raiders');
+  const kinds2259=new Set(),kinds2260=new Set(),kinds2261=new Set(),kinds2262=new Set();
+  for(let n=0;n<40;n++){rig.instance.seed=n;kinds2261.add(ambushKind(rig.instance,4,2261));kinds2262.add(ambushKind(rig.instance,4,2262));kinds2259.add(ambushKind(rig.instance,4,2259));kinds2260.add(ambushKind(rig.instance,4,2260));}
   assert.deepEqual([...kinds2259].sort(),['centauri','raiders']);
   assert.deepEqual([...kinds2260].sort(),['centauri','shadow']);
+  assert.deepEqual([...kinds2261].sort(),['earth','raiders']);
+  assert.deepEqual([...kinds2262].sort(),['raiders','unmarked']);
+  assert.ok(attackerSpecs('earth',2,rig.instance,4).every(spec=>spec.faction==='earth'));
+  assert.ok(attackerSpecs('unmarked',3,rig.instance,4).length<3,'the heavier ships come in smaller numbers');
   assert.equal(attackerCount(2259,1),2);assert.equal(attackerCount(2259,3),4);assert.equal(attackerCount(2259,9),5);assert.equal(attackerCount(2261,1),3);
   const specs=attackerSpecs('shadow',3,rig.instance,4);
   assert.ok(specs.every(spec=>/^Shadow-pressed raider/.test(spec.name) && spec.faction==='shadow'));
@@ -329,13 +334,15 @@ test('reaching the destination ends the fight on arrival',()=>{
   assert.equal(combatWorlds(rig.region).length,0);
 });
 
+// A year in two lists draws one kind for a leg: force the Shadow one.
+const shadowFight=()=>{forceAmbush('shadow');try{return intoFight({year:2260});}finally{forceAmbush(null);}};
 test('win: all attackers destroyed or disabled ends the fight; the scout withdraws with it',()=>{
-  const rig=intoFight({year:2261});
+  const rig=shadowFight();
   const pilot=rig.ships[0],world=locate(rig.region,'a');
-  assert.ok(world.darkContacts.some(item=>item.ambushScout),'scout present in 2261');
+  assert.ok(world.darkContacts.some(item=>item.ambushScout),'scout present in 2260');
   const scout=world.darkContacts.find(item=>item.ambushScout);
   const attackers=world.raiders.filter(ship=>ship.ambush);
-  assert.equal(attackers.length,attackerCount(2261,1));
+  assert.equal(attackers.length,attackerCount(2260,1));
   attackers.forEach((ship,i)=>{if(i%2)Object.assign(ship,{hull:0,disabled:true});else Object.assign(ship,{hull:0,disabled:true,destroyed:true});});
   tickN(rig.region,.2);
   assert.equal(fighting(pilot),false);
@@ -344,23 +351,37 @@ test('win: all attackers destroyed or disabled ends the fight; the scout withdra
   assert.equal(combatWorlds(rig.region).length,0);
 });
 
-test('Shadow years: killable raiders in Shadow service plus one invulnerable scout that never fires and keeps its distance',()=>{
-  const rig=intoFight({year:2261});
+test('ships that are disabled in the fight stay behind on the lane and can be boarded there',()=>{
+  const api=shadowFight(),{region,instance,ships:[pilot]}=api,entry=region.hyper.combat[instance.id],world=entry.world;
+  const [prize]=world.raiders,scout=world.darkContacts[0];
+  const place=ship=>({x:ship.x,y:ship.y,z:ship.z+entry.originM});
+  for(const ship of [...world.raiders,scout]){
+    const before=ship.hull;Object.assign(ship,{hull:ship.maxHull*.1,vx:0,vy:0,vz:0,damageBy:{[pilot.id]:1}});assert.ok(resolvePrizeDamage(world,ship,before));}
+  const spots=new Map([prize,scout].map(ship=>[ship,place(ship)]));
+  assert.ok(until(region,()=>!fighting(pilot),10)<10);
+  tickRegion(region,step);tickRegion(region,step);
+  const lane=laneWorldOf(instance);
+  for(const [ship,spot] of spots){assert.ok(lane.traffic.includes(ship) && ship.boardingState==='disabled');assert.ok(Math.hypot(ship.x-spot.x,ship.y-spot.y,ship.z-spot.z)<30);}
+  eachLaneWorld(region,held=>{
+    held.randomPrize=()=>0;pilot.speed=0;Object.assign(pilot,{x:scout.x,y:scout.y+40,z:scout.z});
+    boardPirate(held,pilot,{action:'plunder',targetId:scout.id});assert.equal(scout.boardingState,'boarding');
+  });
+});
+
+test('Shadow years: killable raiders in Shadow service plus one scout that never fires first and keeps its distance',()=>{
+  const rig=shadowFight();
   const pilot=rig.ships[0],world=locate(rig.region,'a');
   const scout=world.darkContacts.find(item=>item.ambushScout);
   const raiders=world.raiders.filter(ship=>ship.ambush);
   assert.equal(world.darkContacts.length,1);
   assert.ok(raiders.every(ship=>ship.faction==='shadow' && /Shadow-pressed/.test(ship.name) && !ship.invulnerable));
-  assert.equal(scout.invulnerable,true);
+  assert.ok(!scout.invulnerable);
   assert.equal(scout.hullId,'shadow-scout');
   assert.equal(trafficWeapon(scout),null,'unarmed');
-  // Raiders can be damaged; the scout cannot.
+  // Raiders can be damaged.
   const hullBefore=raiders[0].hull+raiders[0].shield+raiders[0].armor;
   applyHit(raiders[0],{damage:30,damageType:'impact',fullRange:0,range:1,endDamage:1},0,{});
   assert.ok(raiders[0].hull+raiders[0].shield+raiders[0].armor<hullBefore);
-  const scoutBefore=[scout.hull,scout.shield,scout.armor];
-  applyHit(scout,{damage:900,damageType:'impact',fullRange:0,range:1,endDamage:1},0,{});
-  assert.deepEqual([scout.hull,scout.shield,scout.armor],scoutBefore);
   // For 20 s it stays out of every weapon's range and never fires.
   const shotsBy=new Set();
   let nearest=Infinity;
@@ -371,9 +392,14 @@ test('Shadow years: killable raiders in Shadow service plus one invulnerable sco
     for(const shot of world.shots)shotsBy.add(shot.ownerId);
     assert.equal(scout.aggressor,null);
   }
-  assert.ok(nearest>=rules.scoutRangeM-30,'scout watched from '+nearest+' m');
+  assert.ok(nearest>2800,'scout watched from '+nearest+' m');
   assert.ok(!shotsBy.has(scout.id));
   assert.ok(trafficSnapshot(world).some(ship=>ship.id===scout.id) || !fighting(pilot));
+  // Fired on, it joins the attackers.
+  if(!fighting(pilot))return;
+  applyHit(scout,{damage:30,damageType:'impact',fullRange:0,range:1,endDamage:1},0,null,{world,attackerId:pilot.id});
+  tickN(rig.region,.2);
+  assert.ok(world.raiders.includes(scout) && scout.aggressor===pilot.id && trafficWeapon(scout),'it hunts');
 });
 
 test('Centauri years: generic killable Centauri warships, no scout',()=>{

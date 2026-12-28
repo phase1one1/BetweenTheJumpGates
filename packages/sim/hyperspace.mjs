@@ -5,7 +5,7 @@ import {gatePoint,gateYaw} from './gate-frame.mjs';
 import {beamDistance,combineTraits,cruiseMps,laneMetres,laneState,laneView,lockRangeOf,metresPerMilli,noTraits} from './hyperspace-lane.mjs';
 import {slipstreamTraits} from './unique-traits.mjs';
 import {navView} from './hyperspace-beacons.mjs';
-import {transmissionOf} from './hyperspace-sites.mjs';
+import {signalsOf} from './hyperspace-sites.mjs';
 import {hyperLockRangeM} from './hyperspace-pull.mjs';
 
 // Hyperspace travel, phases P0 and P1 (docs/reviews/hyperspace-travel-contract.md).
@@ -262,16 +262,16 @@ export function joinLeader(region,instance) {
 // Returns {instance,leader} for a batch about to enter `route`, or null. `hostile(a,b)` says two pilots must not share a lane.
 export function joinableInstance(region,route,pilots,hostile=()=>false) {
   const window=content.lane.joinWindowSeconds ?? 0;
-  if(!(window>0))return null;
   for(const instance of Object.values(region.hyper?.instances ?? {})) {
     if(!sameRoute(instance.route,route) || instance.mode!=='lane' || region.hyper.combat?.[instance.id])continue;
-    if((instance.tick-instance.startTick)>window*ticksPerSecond)continue;
-    if(Object.values(instance.ambush?.legs ?? {}).some(record=>record.state==='warned' || record.state==='active'))continue;
-    const leader=joinLeader(region,instance);
+    // Close behind them the newcomer comes out beside the first pilot; later, or while a fight is on, at the gate, on the same trip.
+    const close=instance.tick-instance.startTick<=window*ticksPerSecond &&
+      !Object.values(instance.ambush?.legs ?? {}).some(record=>record.state==='warned' || record.state==='active');
+    const beside=close?joinLeader(region,instance):null,leader=beside ?? instance.members.map(id=>hyperSeat(region,instance,id)?.pilot).find(pilot=>pilot?.hyper);
     if(!leader)continue;
     const others=instance.members.map(id=>hyperSeat(region,instance,id)?.pilot).filter(Boolean);
     if(others.some(other=>pilots.some(pilot=>hostile(pilot,other) || hostile(other,pilot))))continue;
-    return {instance,leader};
+    return {instance,leader,beside:!!beside};
   }
   return null;
 }
@@ -281,12 +281,13 @@ export function joinableInstance(region,route,pilots,hostile=()=>false) {
 // slowed. On the beam, not beside it: the beam carries a ship at cruise only inside its pull radius (150 m), and a joiner placed 150 m to the
 // side was never carried, fell kilometres behind and was only an orange marker on the beam line (owner 2026-12-05).
 export const joinOffsetM=150;
-export function joinInstance(instance,leader,entries) {
+export function joinInstance(instance,leader,entries,beside=true) {
   const total=instance.totalMilli,base=leader.hyper,leadM=laneMetres(base);
   // Slots are never reused in a trip (a beacon belongs to its slot), so a leaver's slot does not pass to a joiner.
   instance.nextSlot ??= instance.members.length;
   for(const [index,{pilot,range,traits,rating}] of entries.entries()) {
     const member=attachMember(instance,pilot,instance.nextSlot++,effectiveRating(total,rating),rating,instance.route[0],{range,traits});
+    if(!beside)continue;// at the gate, like the first pilot of a trip
     const positionM=Math.max(0,leadM-joinOffsetM*(index+1)),milli=positionM/metresPerMilli,s=Math.floor(milli);
     const node=Math.max(0,instance.nodes.findLastIndex(at=>at<=s));
     Object.assign(member,{s,carry:milli-s,longitudinalOffsetM:0,node:Math.min(node,base.node),orb:Math.min(node,base.orb ?? 0),
@@ -326,7 +327,8 @@ export function etaSeconds(instance,member,index=exitIndex(instance,member)) {
 // Advance one member by one tick. Returns the events it produced, in order:
 // {type:'node',index} for each intermediate node passed and {type:'exit',index} when the exit node is reached.
 export function stepMember(instance,member,dt,positionM=laneMetres(member)+cruiseMps(member)*dt) {
-  const events=advanceMember(instance,member,positionM);
+  // A ship flying with a wingmate is a little off the beam: the exit takes it anyway.
+  const events=advanceMember(instance,member,positionM,true,!!member.wingLead && Math.hypot(member.u,member.v)<=2*content.lane.helm.autoRangeM);
   if(events.length || member.state!=='lane')return events;
   // A ship that flew through the exit plane wide of the beam and kept going is carried in after missedExitSeconds
   // (owner playtest 2026-12-03: stuck past a drop-out waypoint with no way to arrive). Turning back in time still works.
@@ -392,20 +394,13 @@ function wingOf(region,instance,pilot) {
     if(id===pilot.id)continue;
     const other=hyperSeat(region,instance,id)?.pilot.hyper;
     if(other)others.push({id,u:other.u,v:other.v,s:other.s,carry:other.carry,longitudinalOffsetM:other.longitudinalOffsetM,
-      fight:!!other.fight,skip:!!other.skip});
+      fight:!!other.fight,skip:!!other.skip,name:hyperSeat(region,instance,id).pilot.name});
   }
   return others;
 }
 
 function beamApproach(instance,member) {
   return beamDistance(member.u,member.v,laneMetres(member),0,instance.nodes[exitIndex(instance,member)]*metresPerMilli)<=content.lane.helm.autoRangeM;
-}
-
-// The Shadow sighting on this transit (hyperspace-ambush.mjs startSighting): where the vessel opens its jump point and how far
-// into the show the instance is. The client draws it; nothing in the sim reacts to it.
-function sightingOf(instance) {
-  const s=instance.sighting,rules=content.ambush.sighting;
-  return s && s.age<s.duration+1 ? {atLu:s.atLu,side:s.side,age:Math.round(s.age*10)/10,duration:s.duration,sideM:rules.sideM,startM:rules.lateralStartM} : null;
 }
 
 const angleWrap=angle=>Math.atan2(Math.sin(angle),Math.cos(angle));
@@ -415,7 +410,7 @@ export function hyperView(region,pilot,nameOf=id=>id) {
   const member=pilot?.hyper,instance=region.hyper?.instances?.[member?.instance];
   if(!member || !instance)return null;
   const hops=instance.legs.length,exit=exitIndex(instance,member),next=Math.min(member.node+1,hops);
-  const nearBeam=beamApproach(instance,member);
+  const nearBeam=beamApproach(instance,member),signals=member.fight?[]:signalsOf(instance,member);
   const maxZ=instance.nodes[exit]*metresPerMilli;
   const z=laneMetres(member),off=Math.hypot(member.u,member.v);
   const lookAhead=Math.max(0,Math.min(maxZ,z+Math.max(250,off)))-z;
@@ -443,7 +438,7 @@ export function hyperView(region,pilot,nameOf=id=>id) {
     exit:{index:exit,id:instance.route[exit],name:nameOf(instance.route[exit])},
     dropping:member.dropAt!==null,canDropOut:member.state==='lane' && next<hops && member.dropAt===null && !member.skip && !member.fight && nearBeam,
     ...laneView(instance,member,wingOf(region,instance,pilot)),beamBearing,lastKnown,alert:member.alert ? {kind:member.alert.kind,inSeconds:Math.max(0,Math.ceil(member.alert.inSeconds-1e-9)),...(member.alert.hail && {hail:member.alert.hail})} : null,
-    hail:member.hail ? {from:member.hail.from,text:member.hail.text} : null,sighting:sightingOf(instance),nav,transmission:member.fight?null:transmissionOf(instance,member),lockRangeM:Math.round(hyperLockRangeM(member)),
+    hail:member.hail ? {from:member.hail.from,text:member.hail.text} : null,nav,transmission:signals[0] ?? null,signals,lockRangeM:Math.round(hyperLockRangeM(member)),
     header:'Hyperspace · '+nameOf(instance.route[0])+' → '+nameOf(instance.route[hops]),
     text:eta===null?'Next waypoint · '+nameOf(instance.route[next]):(arriving?'Arriving at ':'Passing ')+nameOf(instance.route[next])+' · '+next+' of '+hops+' · ETA '+eta+' s'};
 }

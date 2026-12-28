@@ -19,7 +19,7 @@ import {affixContract,parseAffixedId} from './item-affixes.mjs';
 import {resolvePilotLoadout} from './flight-content.mjs';
 import {installedItem} from './loot-items.mjs';
 import {prizeChampions} from './prize-champions.mjs';
-import {salvageRole} from './boarding-role.mjs';
+import {salvageDraw} from './boarding-role.mjs';
 import {auxiliaryReactorSlot} from './systems-stock.mjs';
 import {pilotCapacitorMax} from './pilot-training-power.mjs';
 
@@ -427,7 +427,7 @@ export function traitPrizeCrew(world,target,pilot){
   if(!ready(S,'regimeMarines'))return;
   arm(S,'regimeMarines',R.regimeMarines.cooldown);
   const key=(target.prizeKey??target.id)+'|prize-crew';
-  const gear=world.sealLoot?.(pilot,{defer:true,key,title:target.prizeTitle,destination:target.prizeDestination,family:'boarding',captainTier:target.captainTier,salvageRole:salvageRole(target),faction:target.fleetFaction??target.faction});
+  const gear=world.sealLoot?.(pilot,{defer:true,key,title:target.prizeTitle,destination:target.prizeDestination,...salvageDraw(target)});
   let line='Prize crew: one extra loot roll';
   if(gear){
     const ledger=pilot.account.rewardLedger,claims=ledger.pending.filter(claim=>claim.key===key);

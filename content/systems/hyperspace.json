@@ -24,7 +24,8 @@
       "radiusM": 150,
       "lateralMaxMps": 120,
       "lateralGainPerS": 2.5,
-      "carryRampFraction": 0.5
+      "carryRampFraction": 0.5,
+      "letGoCos": 0.8
     },
     "lock": {
       "wingShareM": 200,
@@ -75,6 +76,20 @@
     },
     "damagedDriveFactor": 0.5
   },
+  "wing": {
+    "maxMps": 2400,
+    "gainPerS": 1.1,
+    "easePerS": 3,
+    "turnPerS": 2.2,
+    "besideM": 80,
+    "holdM": 350,
+    "slowMps": [60, 180],
+    "settleMps": 220,
+    "graceSeconds": 2,
+    "pressedM": 1500,
+    "joinFightM": 2500,
+    "fightM": 5000
+  },
   "zones": {
     "clearM": 4000,
     "fadingM": 10000,
@@ -105,15 +120,12 @@
     "heavyCentauriWing": 3,
     "heavyCentauriHull": "vorchan",
     "centauriYears": [2259, 2260],
-    "shadowYears": [2260, 2261],
+    "shadowYears": [2260], "earthYears": [2261], "unmarkedYears": [2262],
     "attackers": {"base": 2, "perExtraMember": 1, "max": 5, "yearBonus": {"2261": 1}},
     "sighting": {
-      "chance": 0.025,
+      "chance": 0.05,
       "years": [2259, 2260, 2261],
-      "durationSeconds": 12,
-      "arriveFraction": 0.9,
-      "sideM": 700,
-      "lateralStartM": 2600
+      "clearSeconds": 18
     }
   },
   "beacons": {"rangeM": 10000, "max": 5, "cooldownSeconds": 2, "ammoId": "navBeacon", "launcherId": "navBeaconLauncher"},
@@ -126,7 +138,10 @@
     "wakeM": 3000,
     "distressM": 4000,
     "jitterM": 1200,
-    "maxSites": 6,
+    "maxSites": 9,
+    "sensorLargeM": 24000,
+    "capitalTrip": {"minLegs": 3, "offsetM": [5500, 9000], "guard": 0.85},
+    "capitalOdds": {"Regular": 0, "Rare": 90, "Unique": 10},
     "maxShips": 30,
     "capitalAmbush": 0.5,
     "ambushArrivalM": [2000, 3000],
@@ -140,10 +155,13 @@
     },
     "guardsPerExtraMember": 1,
     "guardsMax": 4,
-    "rare": {"shadow": 0.035, "psi": 0.06},
+    "rare": {"shadow": 0.035, "psi": 0.06, "stranded": 0.07, "trap": 0.055},
+    "calls": {"hulls": ["cargo", "bulk-freighter"], "rescueM": 350, "rescueSeconds": 6, "rescueCredits": [700, 1500], "rescueStanding": 3, "robStanding": -4,
+      "trapM": 1500, "trapGuards": [2, 3], "trapArrivalM": [1200, 1800]},
+    "explorer": {"chance": 0.09, "minLegs": 3, "offsetM": [7000, 9500], "hullId": "hyperion", "callM": 4500, "speedMps": 260, "beaconReachM": 8000,
+      "beaconGainM": 900, "followM": 2500, "homeM": 3000, "credits": 3000, "standing": 6},
     "shadowYears": [2259, 2260, 2261],
     "psiWing": 3,
-    "shadow": {"hullId": "shadow-vessel"},
     "ordinary": ["starfury", "salt-jackal", "sentri", "frazi", "nial"],
     "champions": ["starfury", "salt-jackal", "frazi", "sentri", "artemis", "vorchan"],
     "capitals": ["hyperion", "tloth", "gquan", "octurion", "sharlin"],

@@ -4,6 +4,7 @@
 //   view does not show it all: something stands in the way, or the subject is too far for the lens or too near for the picture. Then it stands off
 //   the subject on the pilot's side of it, a little above the line through his ship, which is in the picture when it is in front of the lens.
 //   It glides there when the subject outgrows the view during the shot; it does not come back.
+// - A shot that follows another one at once (`joined`) is a cut to its picture as it is, without the zoom.
 // - The author may give the direction to look from as a vector, for a picture that is about one side of the subject.
 // - The side it looks from is chosen once, from the way the ships point when the shot begins, so a turn or a departure is seen and not followed.
 // - A ship that leaves or is lost stays in the picture where it was last seen: the camera is still there when the last one has gone.
@@ -78,8 +79,8 @@ export function createFrameShot(){
     reset(){state=null;},
     // ships: the ones on screen now [{id,x,y,z,r,yaw,extra?:[{x,y,z,r}]}] (`extra`: a jump point or gate they pass); place: {x,y,z,r} or undefined;
     // focus: where to look while no ship has been drawn yet. `stations` hide a subject from the pilot, but do not turn a camera beside it away.
-    frame({id,ships,place,focus,from='behind',pilot,bodies=[],stations=[],aspect,fov,talk,dt=0}){
-      if(state?.id!==id)state={id,seen:new Map(),lag:null,count:0};
+    frame({id,ships,place,focus,from='behind',pilot,bodies=[],stations=[],aspect,fov,talk,joined=false,dt=0}){
+      if(state?.id!==id)state={id,seen:new Map(),lag:null,count:0,time:joined?ZOOM:0};
       for(const ship of ships)state.seen.set(ship.id,{parts:[{x:ship.x,y:ship.y,z:ship.z,r:ship.r},...ship.extra??[]]});
       const spheres=[...[...state.seen.values()].flatMap(entry=>entry.parts),...(place?[place]:[])];
       const waiting=!spheres.length;
@@ -92,7 +93,7 @@ export function createFrameShot(){
       const own=state.own?fitView(spheres,pilot,lens):null;
       if(state.own&&!own&&state.view){state.own=false;state.leave={eye:{x:pilot.x,y:pilot.y,z:pilot.z},into:state.view.into,fov:state.shown,time:0};state.last=null;state.lag=null;}
       if(state.own){
-        const fit=own??state.view;state.time=(state.time??0)+Math.max(0,dt);
+        const fit=own??state.view;state.time+=Math.max(0,dt);
         // As below: what joins the picture moves it smoothly. So does a line that starts or ends, which moves the subject in it.
         const key=spheres.length+(talk?'t':'');
         if(state.view&&key!==state.key)state.lag={into:sub(state.view.into,fit.into),tan:state.view.tan-fit.tan};

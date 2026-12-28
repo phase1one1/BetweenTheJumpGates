@@ -19,6 +19,7 @@ const distDir = join(clientDir, 'dist');
 const loopback = '127.0.0.1';
 const windows = process.platform === 'win32';
 const readyMarker = 'Epsilon backend ready';
+const START_SECONDS = 180;
 
 function privateIPv4(ip) {
   if (!isIPv4(ip)) return false;
@@ -262,8 +263,12 @@ async function main() {
     child.stdin.write(`${JSON.stringify({ clientSlot:isolatedBuild ? gamePort : undefined,B5_BIND_HOST: behindRelay ? loopback : address, B5_PORT: String(backendPort),
       B5_PUBLIC_ORIGIN: values.lan ? origin : undefined, B5_INVITE: invite, B5_HOST_KEY:hostKey, B5_DEV_SAVE: values.save, B5_TEST_FORCE_AMBUSH: values.temporary ? process.env.B5_TEST_FORCE_AMBUSH : undefined,
       B5_PILOT_DATABASE_URL: pilotDatabase, B5_WORLDS:pilotDatabase ? '1' : undefined, B5_IMPORT_SQLITE: values['import-sqlite'] ? '1' : undefined })}\n`);
-    const initialized = await Promise.race([ready, childDone.then(() => false), delay(30_000, false, { ref: false })]);
+    // Loading the server from the Windows disk alone takes about 14 s, and a save with several worlds comes on top. A crash ends the wait at once.
+    const slow = setTimeout(() => console.log('Still starting: loading the server and the saved worlds…'), 20_000);
+    const initialized = await Promise.race([ready, childDone.then(() => false), delay(START_SECONDS * 1000, 'slow', { ref: false })]);
+    clearTimeout(slow);
     if (stopping) return;
+    if (initialized === 'slow') throw new Error(`The host did not start within ${START_SECONDS} seconds. The PC may be busy: try again.`);
     if (!initialized) throw new Error(windows ? 'The WSL host failed to start. Check Ubuntu-24.04 and the pinned Linux Node runtime.' : 'The flight host failed to start.');
 
     if (windows) {

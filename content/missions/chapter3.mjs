@@ -106,17 +106,16 @@ const sdFuries=(group,carrierGroup,tiers,extra={})=>({type:'spawn',group,carrier
   ships:tiers.map(tier=>({hullId:'starfury',name:'Earthforce Starfury',role:'attacker',canDisable:false,faction:'earth',tier})),
   hostile:true,formation:'loose',awake:true,...extra});
 // Frame Babylon 5's bow in the station's axes. Leave the central docking
-// approach clear and stagger the three pairs behind the White Star.
+// approach clear: one cruiser above the station and one on each side, the White Star below them in front.
 const sdBerth=landmarkPoint('epsilon','station');
 const sdCruiser={hullId:'sharlin',name:'Minbari war cruiser'};
 const sdMinbari=(group,x,y,z,ship=sdCruiser)=>({type:'spawn',group,systemId:'epsilon',
   position:[sdBerth[0]+x,sdBerth[1]+y,sdBerth[2]+z],ships:[{...ship,role:'support',invulnerable:true,faction:'minbari'}],
   hostile:false,arrival:'vortex',hold:true,formation:'loose'});
 const sdRelief=[
-  sdMinbari('minbari-fleet',0,330,360,{hullId:'white-star',name:'White Star'}),
-  sdMinbari('minbari-high-port',-310,590,-100),sdMinbari('minbari-high-starboard',310,590,-100),
-  sdMinbari('minbari-port',-570,155,60),sdMinbari('minbari-starboard',570,155,60),
-  sdMinbari('minbari-low-port',-430,-290,40),sdMinbari('minbari-low-starboard',430,-290,40)
+  sdMinbari('minbari-fleet',0,-260,420,{hullId:'white-star',name:'White Star'}),
+  sdMinbari('minbari-high',0,590,-200),
+  sdMinbari('minbari-port',-570,155,60),sdMinbari('minbari-starboard',570,155,60)
 ];
 const sdCapitalGroups=['ef-destroyer','ef-pair','ef-pair-b','earth-destroyers','ef-line-b','ef-line-c'];
 const sdFighterGroups=['ef-furies','ef-second','ef-second-b','ef-third','ef-third-b','ef-third-c'];
@@ -141,8 +140,11 @@ const vigilOrders=()=>({
     sdTimed('vigil-hesitate',10,[{type:'release',groups:['vigil-cutter']}],{when:pierHeld,trigger:{kind:'elapsed',since:'flight'}})
   ]
 });
-// Babylon 5 with the Minbari round her, for the whole exchange. The guns are silent by then.
-const sdFleetShot={camera:'frame',focus:'minbari-fleet',position:sdBerth,radius:750,from:'front'};
+// Babylon 5 with the Minbari round her, for the whole exchange. The guns are silent by then. Wide enough for all four jump points before they open.
+// Seen from above, behind the Minbari and to one side: past them, to the destroyers they are facing.
+// The berth is at the station's bow: her hull reaches 1,200 m back from it.
+const sdHull=back=>[sdBerth[0],sdBerth[1],sdBerth[2]-back];
+const sdFleetShot={camera:'frame',focus:'minbari-fleet',with:['minbari-high','minbari-port','minbari-starboard'],position:sdHull(0),radius:400,from:[.6,.5,-.75],label:true};
 const sdExchange=(id,following,seconds,speaker,text)=>sdTimed(id,0,[],{following,afterBeat:true,beat:{...sdFleetShot,seconds,line:{speaker,text}}});
 const sdHail=(speaker,text,urgent=false)=>({hail:{speaker,text,systemId:'epsilon',...(urgent&&{urgent:true})}});
 const sdEngage=(group,attackGroup)=>({type:'retarget',group,attackGroup});
@@ -155,11 +157,11 @@ const sdSmith='Captain Dexter Smith, EAS Agrippa';
 // One subtitle in the shot, one durable transcript in Comms. Each sequence
 // skips locally as a unit, without advancing the encounter for wingmates.
 const sdShot=(sequence,focus,seconds,speaker,text,options={})=>({
-  beat:{sequence,focus,seconds,line:{speaker,text},...options},
+  beat:{sequence,...(focus&&{focus}),seconds,line:{speaker,text},...options},
   hail:{speaker,text,systemId:'epsilon',urgent:true,logOnly:true}
 });
 const sdReply=(id,following,shot)=>sdTimed(id,0,[],{following,afterBeat:true,...shot});
-const sdStation=(seconds,speaker,text)=>sdShot('ultimatum','b5-wing',seconds,speaker,text,{camera:'frame',position:sdBerth,radius:600});
+const sdStation=(seconds,speaker,text)=>sdShot('ultimatum',undefined,seconds,speaker,text,{camera:'frame',systemId:'epsilon',position:sdHull(590),radius:400});
 const sdBattle=(id,after,effects,extra)=>sdTimed(id,after,effects,{following:'grid-opens',...extra});
 // An Earth destroyer that sides with the station. She holds beside the pilots' line and ends by ramming the Roanoke, which must be at its post by then.
 const sdChurchill='EAS Churchill';
@@ -167,11 +169,13 @@ const sdRoanokePost=sdNearStation(-620,80,1250),sdRamSpeed=60;
 const sdChurchillSpawn={type:'spawn',group:'churchill',systemId:'epsilon',position:sdNearStation(-260,170,800),
   ships:[{hullId:'omega',name:sdChurchill,role:'support',canDisable:false,scriptedHullFloor:.3,faction:'earth'}],
   hostile:false,arrival:'vortex',hold:true,anchored:true,attackGroup:'ef-destroyer',formation:'loose'};
+// Her last minute is one scene: Sheridan's order, her answer, the run and the blow.
+const sdLastRun={camera:'frame',focus:'churchill',with:['ef-pair-b'],from:'side',label:true};
 const sdAfloat={not:{groupDown:'churchill'}},sdRoanokeUp={not:{groupDown:'ef-pair-b'}};
 
 export const chapterThreeMissions=[
   {
-    id:'ch3-severed-dreams',version:47,kind:'campaign',chapter:3,
+    id:'ch3-severed-dreams',version:49,kind:'campaign',chapter:3,
     canon:{event:'Clark’s martial law and Nightwatch’s attempt to seize the station; Babylon 5 secedes from the Earth Alliance, Earth destroyers attack, Ivanova leads the station’s Starfuries until she has to eject, and Delenn arrives with the White Star and Minbari war cruisers',episode:'Point of No Return; Severed Dreams',year:2260},
     title:'3.1 · Severed Dreams',
     contact:{name:'Dr. Stephen Franklin',role:'Babylon 5 chief medical officer',systemId:'epsilon',portId:'station'},
@@ -276,12 +280,13 @@ export const chapterThreeMissions=[
         ],
         events:[
           {id:'destroyer',after:0,trigger:{kind:'gateArrival',group:'ef-destroyer'},effects:[],
-            ...sdShot('ultimatum','ef-destroyer',7,sdSmith,'Babylon 5, Captain Dexter Smith of the Agrippa. By order of President Clark, surrender your command and prepare to be boarded.',{camera:'gate-arrival',cue:'critical'})},
+            ...sdShot('ultimatum','ef-destroyer',8,sdSmith,'Babylon 5, Captain Dexter Smith of the Agrippa. By order of President Clark, surrender your command and prepare to be boarded.',{camera:'frame',from:'side',cue:'critical'})},
           sdReply('illegal-orders','destroyer',sdStation(6,sdSheridan,'Captain Smith, those orders are illegal. Think about what you’re doing. Those are your own people down here.')),
-          sdReply('stand-down','illegal-orders',sdShot('ultimatum','ef-destroyer',3,sdSmith,'You have my orders, Captain. Stand down your defense grid.',{camera:'frame',from:'front'})),
-          sdReply('refusal','stand-down',sdStation(3,sdSheridan,'No. Mr. Corwin, bring the defense grid online.')),
-          sdReply('weapons-free','refusal',sdStation(3,sdIvanova,'Alpha Leader to all squadrons. Weapons free.')),
-          {id:'grid-opens',after:0,following:'weapons-free',afterBeat:true,trigger:{kind:'gateArrival',group:'ef-destroyer',phase:'emerged'},
+          sdReply('stand-down','illegal-orders',sdShot('ultimatum','ef-destroyer',4,sdSmith,'You have my orders, Captain. Stand down your defense grid.',{camera:'frame',from:'front'})),
+          sdReply('refusal','stand-down',sdStation(4,sdSheridan,'No. Mr. Corwin, bring the defense grid online.')),
+          // The pilot has the view back for her order, three seconds before anybody fires.
+          sdReply('weapons-free','refusal',sdHail(sdIvanova,'Alpha Leader to all squadrons. Weapons free.',true)),
+          {id:'grid-opens',after:3,following:'weapons-free',trigger:{kind:'gateArrival',group:'ef-destroyer',phase:'emerged'},
             effects:[{type:'release',groups:['ef-destroyer']},{type:'stationFire',systemId:'epsilon',portId:'station',group:'ef-destroyer'},sdChurchillSpawn]},
           // Franklin's order was to stay with her until she is safe. She says when that is, once the ultimatum is over.
           sdBattle('ward-clear',4,[],{when:{groupDeparted:'open-hand'},...sdHail('Ada, Open Hand','Open Hand to our escort. We’re behind the planet, and nobody’s shooting at us. Dr. Franklin told you to stay with us till we were safe. We’re safe. Go and help them.')}),
@@ -293,9 +298,9 @@ export const chapterThreeMissions=[
             sdFuries('ef-second-b','ef-pair-b',['green','green'])
           ]),
           {id:'second-wave',after:0,trigger:{kind:'gateArrival',group:'ef-pair'},unless:'third-wave',effects:[],
-            ...sdShot('reinforcements','ef-pair',3,'Earthforce reinforcement commander','We’ll take the grid. Keep those fighters off us.',{camera:'frame',from:'front',cue:'critical'})},
-          // Said on the radio: the pilot is under fire and needs the view back.
-          sdReply('siege-warning','second-wave',sdHail(sdIvanova,'Two more. That siege destroyer’s lining up on the grid. Shoot out his turrets, and the station will do the rest.',true)),
+            // On the radio only, as all that comes during the fight: the pilot needs the view.
+            ...sdHail('Earthforce reinforcement commander','We’ll take the grid. Keep those fighters off us.',true)},
+          sdTimed('siege-warning',3,[],{following:'second-wave',...sdHail(sdIvanova,'Two more. That siege destroyer’s lining up on the grid. Shoot out his turrets, and the station will do the rest.',true)}),
           // Ivanova calls the grid's targets until she is hit. After that C&C does.
           sdExposed('ef-pair',sdIvanova,'His turrets are dark. Babylon 5, all batteries on the siege destroyer. Let’s see how he likes it.',{when:{all:[gridUp,{not:{eventFired:'ivanova-hit'}}]}}),
           sdExposed('ef-pair',sdCorwin,'C&C to all ships. The siege destroyer’s turrets are out, and every battery we have is going to him. Please don’t fly in front of them.',
@@ -312,18 +317,20 @@ export const chapterThreeMissions=[
             ...sdHail(sdCorwin,'Batteries are on the destroyers. All fighters, please keep theirs off the grid.')},
           sdBattle('churchill-hit',56,[{type:'cripple',group:'churchill',by:'ef-pair-b',underway:true},{type:'ceaseFire',groups:['churchill']}],
             {when:sdAfloat,...sdHail(sdChurchill,'Churchill. Forward guns are gone. We’re open to space on six decks. Engines still answer.',true)}),
-          sdBattle('churchill-ordered',60,[],{when:sdAfloat,...sdHail(sdSheridan,'Churchill, get out of there. You’ve done enough.',true)}),
           // Her end waits for a pilot who has been shot down and is on the way back out, but it is over before the relief comes.
-          // The Roanoke has to be near: a crowded gate can keep her. From 94 s it is too late for the run to be over before the relief.
+          // The Roanoke has to be near: a crowded gate can keep her. From 90 s it is too late for the run to be over before the relief.
           sdBattle('roanoke-near',45,[],{trigger:{kind:'range',group:'ef-pair-b',of:'churchill',distance:900},unless:'roanoke-late'}),
-          sdBattle('roanoke-late',94,[],{unless:'roanoke-near'}),
-          sdBattle('churchill-watched',63,[],{when:{any:[{eventFired:'roanoke-near'},{groupDown:'ef-pair-b'}]},stage:{group:'churchill',patience:30}}),
-          sdTimed('churchill-stays',0,[{type:'maneuver',group:'churchill',destination:sdRoanokePost,speed:sdRamSpeed}],{following:'churchill-watched',when:sdAfloat,...sdHail(sdChurchill,'No, sir. Not yet.',true)}),
-          // Both ships in the picture for the last of her run, the blow and the fire after it.
-          sdTimed('churchill-runs',3,[],{following:'churchill-stays',when:{all:[sdAfloat,sdRoanokeUp]},unless:'jump-points',beat:{camera:'frame',focus:'churchill',with:['ef-pair-b'],from:'side',seconds:5,label:true,cue:'critical',line:null}}),
-          {id:'churchill-rams',after:0,following:'churchill-runs',trigger:{kind:'range',group:'churchill',of:'ef-pair-b',distance:305},effects:[{type:'scriptedCollision'}]},
+          sdBattle('roanoke-late',90,[],{unless:'roanoke-near'}),
+          sdBattle('churchill-watched',61,[],{when:{any:[{eventFired:'roanoke-near'},{groupDown:'ef-pair-b'}]},stage:{group:'churchill',patience:30}}),
+          sdTimed('churchill-ordered',0,[],{following:'churchill-watched',when:sdAfloat,unless:'jump-points',
+            ...sdShot('churchill','churchill',4,sdSheridan,'Churchill, get out of there. You’ve done enough.',{...sdLastRun,cue:'critical'})}),
+          sdReply('churchill-stays','churchill-ordered',{when:sdAfloat,unless:'jump-points',effects:[{type:'maneuver',group:'churchill',destination:sdRoanokePost,speed:sdRamSpeed}],
+            ...sdShot('churchill','churchill',3,sdChurchill,'No, sir. Not yet.',sdLastRun)}),
+          // Both ships stay in the picture for the blow and the fire after it, while Corwin speaks on the radio.
+          sdReply('churchill-runs','churchill-stays',{when:{all:[sdAfloat,sdRoanokeUp]},unless:'jump-points',beat:{...sdLastRun,sequence:'churchill',seconds:5,line:null}}),
+          {id:'churchill-rams',after:0,following:'churchill-stays',trigger:{kind:'range',group:'churchill',of:'ef-pair-b',distance:305},effects:[{type:'scriptedCollision'}]},
           // Somebody sank the Roanoke first, or the Churchill lost her engines: she is lost where she stands.
-          sdBattle('churchill-lost',66,[{type:'cripple',group:'churchill',fatal:true}],{unless:'churchill-rams',when:{any:[{groupDown:'churchill'},{eventFired:'roanoke-late'},{all:[{groupDown:'ef-pair-b'},{eventFired:'churchill-watched'}]}]}}),
+          sdBattle('churchill-lost',69,[{type:'cripple',group:'churchill',fatal:true}],{unless:'churchill-rams',when:{any:[{groupDown:'churchill'},{eventFired:'roanoke-late'},{all:[{groupDown:'ef-pair-b'},{eventFired:'churchill-watched'}]}]}}),
           sdTimed('churchill-gone',1,[],{following:'churchill-rams',...sdHail(sdCorwin,'Churchill is off my board. She, uh, she rammed the Roanoke, sir. They’re both gone. …All ships, please close the gap.',true)}),
           sdTimed('churchill-gone-alone',1,[],{following:'churchill-lost',...sdHail(sdCorwin,'Churchill is off my board. …All ships, please close the gap.',true)}),
           sdBattle('third-wave',75,[
@@ -336,19 +343,21 @@ export const chapterThreeMissions=[
           ]),
           // Three seconds after they come: Corwin is still speaking of the Churchill.
           {id:'third-arrival',after:78,following:'grid-opens',trigger:{kind:'gateArrival',group:'earth-destroyers'},unless:'jump-points',effects:[],
-            ...sdShot('task-force','earth-destroyers',3,'Earthforce task force commander','Concentrate fire on Babylon 5. We’re taking that station.',{camera:'frame',from:'front',cue:'critical'})},
-          sdReply('three-more','third-arrival',sdHail(sdCorwin,'Three more destroyers at the gate, Captain. And we, uh … we’re not going to be able to do that again, sir.',true)),
+            ...sdHail('Earthforce task force commander','Concentrate fire on Babylon 5. We’re taking that station.',true)},
+          sdTimed('three-more',4,[],{following:'third-arrival',...sdHail(sdCorwin,'Three more destroyers at the gate, Captain. And we, uh … we’re not going to be able to do that again, sir.',true)}),
           sdBattle('screen-third',75,[sdEngage('b5-wing','ef-third'),sdEngage('ef-third','b5-wing')]),
           // Between Corwin's count and Sheridan's call: no shot holds the camera while she is hit.
           sdBattle('ivanova-hit',88,[],sdHail(sdIvanova,'Alpha Leader. I’m hit, I’m spinning, and I’ve got no thrusters. There’s a destroyer in the way.',true)),
           sdBattle('ivanova-ejects',91,[],sdHail(sdSheridan,'Ivanova, get out of there! Eject! That’s an order! … All right. We see her pod. Somebody pick her up.',true)),
           sdBattle('we-hold',98,[],sdHail(sdSheridan,'All ships, stay with us. A quarter of a million people live here. We’re all that stands between them and Clark.',true)),
           sdBattle('wings-hold',110,[{type:'ceaseFire',groups:[...sdFighterGroups,'b5-wing']}]),
+          // The camera is there before the jump points open.
+          sdBattle('relief-read',108.5,[],{beat:{...sdFleetShot,seconds:5.5,cue:'triumph',line:{speaker:sdCorwin,text:'Captain, I’m reading four new jump points. Right on top of us.'}}}),
           sdBattle('jump-points',110,[
             ...sdRelief,
             {type:'ceaseFire',groups:sdCapitalGroups}
-          ],{beat:{...sdFleetShot,seconds:4,cue:'triumph',line:{speaker:sdCorwin,text:'Captain, I’m reading seven new jump points. Right on top of us.'}}}),
-          sdExchange('more-earthforce','jump-points',3,sdSheridan,'More Earthforce?'),
+          ]),
+          sdExchange('more-earthforce','relief-read',3,sdSheridan,'More Earthforce?'),
           sdExchange('minbari','more-earthforce',3,sdCorwin,'Negative. Minbari.'),
           sdExchange('delenn','minbari',4,sdDelenn,'Babylon 5 is under Minbari protection. Turn back.'),
           sdExchange('earth-reply','delenn',5,sdEarthCaptain,'Ambassador, this is Earth Alliance territory. You have no authority here. Withdraw.'),
@@ -356,17 +365,20 @@ export const chapterThreeMissions=[
           sdExchange('somewhere-else','black-star',6,sdDelenn,'He is behind me. You are in front of me. If you value your lives, be somewhere else.'),
           sdTimed('withdraw',0,[{type:'release',groups:[...sdCapitalGroups,...sdFighterGroups],depart:true}],
             {following:'somewhere-else',afterBeat:true,...sdHail(sdEarthCaptain,'All Earthforce ships, cease fire. Make for the gate.')}),
-          sdTimed('minbari-withdraw',8,[{type:'release',groups:sdMinbariGroups,depart:true}],
-            {following:'withdraw',beat:{...sdFleetShot,seconds:4,line:{speaker:sdSheridan,text:'White Star, this is Babylon 5. They’re pulling out. Delenn, thank you.'}}}),
+          // Delenn stays until the last of them is through the gate, or until one of them has been stuck there for a while.
+          sdTimed('withdraw-late',45,[],{following:'withdraw'}),
+          sdTimed('last-gone',1,[],{following:'withdraw',when:{any:[{eventFired:'withdraw-late'},{all:sdCapitalGroups.map(group=>({any:[{groupDeparted:group},{groupDown:group}]}))}]},
+            beat:{...sdFleetShot,seconds:5,line:{speaker:sdSheridan,text:'White Star, this is Babylon 5. That’s the last of them. Delenn, thank you.'}}}),
+          sdTimed('minbari-withdraw',0,[{type:'release',groups:sdMinbariGroups,depart:true}],{following:'last-gone',afterBeat:true,beat:{...sdFleetShot,seconds:5,line:null}}),
           {id:'minbari-clear',after:0,following:'minbari-withdraw',afterBeat:true,trigger:{kind:'fleetClear',group:'minbari-fleet'},effects:[]}
         ],
-        objective:{type:'defend',groups:[...sdCapitalGroups,...sdFighterGroups],systemId:'epsilon',position:sdNearStation(-147,120,1292),radius:2450,minDamage:60,drawFireCredit:2,protectGroup:'open-hand',grid:{portId:'station',label:'B5 Defense Grid',capacity:844,unopposed:1.35,drawFireCap:30,until:'jump-points',bonusCredits:150},seconds:152,until:{eventFired:'minbari-clear'}},
+        objective:{type:'defend',groups:[...sdCapitalGroups,...sdFighterGroups],systemId:'epsilon',position:sdNearStation(-147,120,1292),radius:2450,minDamage:60,drawFireCredit:2,protectGroup:'open-hand',grid:{portId:'station',label:'B5 Defense Grid',capacity:844,unopposed:1.5,drawFireCap:30,until:'jump-points',bonusCredits:150},seconds:200,until:{eventFired:'minbari-clear'}},
         optional:{id:'prize',label:'Scan the abandoned Starfury for salvage (100 cr)',objective:{type:'scan',group:'prize',systemId:'epsilon',radius:300,duration:8},timeout:110},
         branches:[
           {when:{optionalComplete:true},next:'after',effects:[flag('ch3.lane','boarded'),credits(100)]},
           {when:{not:{optionalComplete:true}},next:'after',effects:[flag('ch3.lane','held')]}
         ],
-        timeout:170,onSuccess:'after',onFailure:'defenseFailed'
+        timeout:215,onSuccess:'after',onFailure:'defenseFailed'
       },
       defenseFailed:{
         title:'Babylon 5 held',
@@ -381,7 +393,7 @@ export const chapterThreeMissions=[
         instruction:'Dock at Babylon 5 and report to Franklin.',
         events:[sdTimed('clinic-dock',32,[],sdHail('Babylon 5 Dock Control','Clinic flight, you’re cleared to dock. Leave the gate approach clear for departing traffic. Franklin’s waiting for you.'))],
         text:'The defense grid held until Delenn’s Minbari cruisers came, and the Earthforce ships are pulling out. Station security has retaken the docks with help from G’Kar’s people. Dock at Babylon 5 to report to Franklin.',
-        hails:[{id:'docks-clear',speaker:'Commander Susan Ivanova, Medlab',text:'They fished me out, in case you wondered. The docks are ours. Clark’s marines cut their way in, and met Garibaldi and a great many angry Narn. Come on in. Mind the floor.',systemId:'epsilon',trigger:{kind:'presence'}}],
+        hails:[{id:'docks-clear',speaker:'Commander Susan Ivanova, Medlab',text:'This is Ivanova. Yes, I’m alive. I’m Russian, I was surprised too. Clark’s marines got aboard, and Garibaldi and the Narn threw them back out. It cost us. Dock when you’re ready, Civilian. And next time I say there’s a destroyer in the way, somebody move it.',systemId:'epsilon',trigger:{kind:'presence'}}],
         objective:{type:'dock',systemId:'epsilon',portId:'station',freshArrival:true},
         failWhen:{groupDestroyed:'open-hand'},
         // The copy a pilot kept in 1.3 is worth something once the original has gone missing.

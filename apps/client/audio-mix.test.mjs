@@ -341,7 +341,7 @@ test('rupture and jump preparation is silent, bounded and safe when the session 
   };
   engine.prepareRuptures(scheduler);
   engine.prepareRuptures(scheduler);
-  assert.equal(callbacks.size,6);
+  assert.equal(callbacks.size,7);
   const [heavy,late]=callbacks.values();
   heavy();
   assert.equal(played.length,0);

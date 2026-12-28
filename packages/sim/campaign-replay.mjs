@@ -9,6 +9,7 @@ import {applyAccessChanges} from './consequences.mjs';
 import {testMissionPredicate} from './mission-predicates.mjs';
 import {addPilot,interactionPoint} from './flight.mjs';
 import {combatSystems} from './flight-combat.mjs';
+import {clearNavyMark} from './npc-engagement.mjs';
 import {resolvePilotLoadoutSafe,describeLoadout,defaultLoadoutId} from './flight-content.mjs';
 
 // Replay records and rooms are separate from the official run and its reward receipt.
@@ -113,7 +114,7 @@ export function replayStartReason(region,livePilot,runId,definitions){
   return definition?replayCargoReason(livePilot,definition):'';
 }
 // One replay pilot, built from a live pilot's real ship and an account copy. Only mission state is rewound: the live account is never
-// touched while the copy flies, and replayCarryBack() returns the real changes (damage, ammunition, credits spent) on the way out.
+// touched while the copy flies, and replayCarryBack() returns the real changes (damage, ammunition, credits spent, fines paid) on the way out.
 export function buildReplayPilot(world,site,offer,definition,livePilot,key,id){
   addPilot(world,id,livePilot.name);
   const pilot=world.pilots.get(id),fit=resolvePilotLoadoutSafe(livePilot)??describeLoadout(defaultLoadoutId);
@@ -131,13 +132,13 @@ export function buildReplayPilot(world,site,offer,definition,livePilot,key,id){
 }
 
 // Copy back what a replay really changed on the real ship: damage, ammunition (never more than it had), credits spent (never gained),
-// retrofit progress. Mission cargo, story items, permits, reputation, pull and loot stay in the replay copy. A ship lost in the replay is
+// local fines paid with them, retrofit progress. Mission cargo, story items, permits, reputation, pull and loot stay in the replay copy. A ship lost in the replay is
 // reported as lost; the caller runs the normal loss path on the live pilot. Returns {lost}.
-export function replayCarryBack(livePilot,replayPilot){
+export function replayCarryBack(livePilot,replayPilot,liveWorld){
   const base=replayPilot?.replayBaseline;
   if(!livePilot||!replayPilot?.account||!base)return {lost:false,skipped:true};
   if((replayPilot.account.shipGeneration??0)>base.shipGeneration||replayPilot.destroyed||!(replayPilot.hull>0))return {lost:true};
-  const before={shield:livePilot.shield,armor:livePilot.armor,hull:livePilot.hull,ammo:livePilot.ammo,mountAmmo:copy(livePilot.mountAmmo??{}),credits:livePilot.account.credits,retrofit:copy(livePilot.account.activeRetrofit??null)};
+  const before={shield:livePilot.shield,armor:livePilot.armor,hull:livePilot.hull,ammo:livePilot.ammo,mountAmmo:copy(livePilot.mountAmmo??{}),credits:livePilot.account.credits,localHeat:copy(livePilot.account.localHeat??null),retrofit:copy(livePilot.account.activeRetrofit??null)};
   try{
     for(const field of ['shield','armor','hull']){
       const max=livePilot['max'+field[0].toUpperCase()+field.slice(1)];
@@ -147,11 +148,15 @@ export function replayCarryBack(livePilot,replayPilot){
     for(const [mount,rounds] of Object.entries(replayPilot.mountAmmo??{}))if(Number.isFinite(rounds)&&mount in (livePilot.mountAmmo??{}))livePilot.mountAmmo[mount]=Math.max(0,rounds);
     const spent=Math.max(0,base.credits-replayPilot.account.credits);
     if(Number.isFinite(spent)&&spent>0)livePilot.account.credits=Math.max(0,livePilot.account.credits-spent);
+    for(const systemId of base.finesPaid??[]){
+      if(livePilot.account.localHeat?.[systemId])livePilot.account.localHeat[systemId]=0;
+      clearNavyMark(liveWorld,livePilot.account,systemId);
+    }
     if(livePilot.account.activeRetrofit&&replayPilot.account.activeRetrofit)livePilot.account.activeRetrofit=copy(replayPilot.account.activeRetrofit);
   }catch(error){
     // One failure stays local: the live ship keeps what it had.
     Object.assign(livePilot,{shield:before.shield,armor:before.armor,hull:before.hull,ammo:before.ammo,mountAmmo:before.mountAmmo});
-    livePilot.account.credits=before.credits;if(before.retrofit)livePilot.account.activeRetrofit=before.retrofit;
+    livePilot.account.credits=before.credits;if(before.localHeat)livePilot.account.localHeat=before.localHeat;if(before.retrofit)livePilot.account.activeRetrofit=before.retrofit;
     return {lost:false,error};
   }
   return {lost:false};

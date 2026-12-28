@@ -8,7 +8,8 @@
 //   pos {x,y}, zone {id,haze,...}, speedMult,
 //   features [{id,kind:'storm',...}], wing [{id,x,y,lu}], alert {kind:'ambush',inSeconds},
 //   surge, skipsLeft, traits                              optional: absent means "on the beam, nothing special"
-// Look: slow red/orange clouds, lightning that lights them, a faint amber beam,
+// Look: crimson clouds with black holes in them that stand still in space (hyperspace-sky.js), banks of mist that the ship flies past
+// (hyperspace-mist.js), light that flares inside the clouds, a faint amber beam,
 // one glowing waypoint orb with the system's name on the beam at each system the route passes, storm cells, an orange vortex behind the start and a blue
 // one ahead at the exit. The pilot's own ship model is posed by the host (it is already in the scene) and lit red from below.
 import {Color3} from '@babylonjs/core/Maths/math.color.js';
@@ -25,12 +26,13 @@ import {Mesh} from '@babylonjs/core/Meshes/mesh.js';
 import {TransformNode} from '@babylonjs/core/Meshes/transformNode.js';
 import {VertexData} from '@babylonjs/core/Meshes/mesh.vertexData.js';
 import {createVortexSpirals} from './vortex-art.js';
-import {createHyperspaceSky} from './hyperspace-sky.js';
+import {createHyperspaceSky,SKY_FLASHES} from './hyperspace-sky.js';
+import {createHyperspaceMist,puffTexture} from './hyperspace-mist.js';
+import {createWreckStrobes} from './hyperspace-strobes.js';
 import {laneScale,defaultMetresPerLu,maxSlew,clamp,ease,orbWindow,orbRadius,createLaneClock,laneRenderPosition} from './hyperspace-lane-math.mjs';
 export {laneScale,defaultMetresPerLu,maxSlew,orbWindow,orbRadius,createLaneClock};
 import {routeTurns,createBendMap,bendRules} from '../../packages/sim/hyperspace-bends.mjs';
 import {arrange} from './galaxy-map.js';
-import {createFleetHull} from './fleet-hulls.js';
 
 import {HYPER_LAYER} from './render-layers.mjs';
 export const hyperLayer = HYPER_LAYER;
@@ -40,6 +42,8 @@ let metresPerLaneUnit = defaultMetresPerLu * laneScale;
 // How long the orange entry vortex stays behind the ship after the jump, and how long the camera takes to swing round from it.
 export const entrySeconds = 2.8;
 export const skipSeconds = 3.4;
+// How fast a far hull sinks into the red (squared exponential): a big ship still stands out as a dark shape 4 to 5 km off.
+const fogBase = .00015;
 
 function rng(seed) {
   let a = seed >>> 0;
@@ -57,32 +61,12 @@ function radialTexture(scene, name, stops, size = 128) {
   return texture;
 }
 
-function paintBolt(ctx, size, rand) {
-  ctx.clearRect(0, 0, size, size);
-  const path = [];
-  let x = size * (.3 + .4 * rand()), y = 0;
-  path.push([x, y]);
-  while (y < size * .96) { y += size * (.04 + .06 * rand()); x += (rand() - .5) * size * .16; path.push([x, y]); }
-  const branches = [];
-  for (let i = 3; i < path.length - 2; i += 2 + Math.floor(rand() * 2)) {
-    let [bx, by] = path[i]; const side = rand() < .5 ? -1 : 1, limb = [[bx, by]];
-    for (let s = 0; s < 3 + Math.floor(rand() * 3); s++) { bx += side * size * (.03 + .05 * rand()); by += size * (.02 + .04 * rand()); limb.push([bx, by]); }
-    branches.push(limb);
-  }
-  const stroke = (points, width, style) => {
-    ctx.strokeStyle = style; ctx.lineWidth = width; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-    ctx.beginPath(); points.forEach(([px, py], i) => i ? ctx.lineTo(px, py) : ctx.moveTo(px, py)); ctx.stroke();
-  };
-  for (const [w, style, set] of [[26, 'rgba(255,90,40,.12)'], [12, 'rgba(255,150,80,.35)'], [5, 'rgba(255,214,170,.85)'], [2.2, 'rgba(255,255,250,1)']])
-    for (const limb of [path, ...branches]) stroke(limb, limb === path ? w : w * .55, style);
-}
-
 export function createHyperspaceScene(scene, {quality = 'high', spirals} = {}) {
   const camera = new FreeCamera('hyperspace camera', new Vector3(0, 0, -50), scene);
   camera.minZ = .5; camera.maxZ = 6000; camera.fov = .92; camera.layerMask = hyperLayer;
   camera.inputs.clear();
 
-  // Bolts and the screen flash follow this rig, which is moved onto whichever camera
+  // The screen flash follows this rig, which is moved onto whichever camera
   // is drawing: the private chase camera on the lane, or the host's flight camera during an ambush (backdrop mode).
   const skyRig = new TransformNode('hyperspace sky rig', scene);
   const root = new TransformNode('hyperspace root', scene);
@@ -116,7 +100,8 @@ export function createHyperspaceScene(scene, {quality = 'high', spirals} = {}) {
   const flashLight = addLight(new PointLight('hyperspace lightning', new Vector3(0, 60, 40), scene));
   flashLight.diffuse = Color3.FromHexString('#ffd9c0'); flashLight.specular = Color3.FromHexString('#ffd9c0'); flashLight.intensity = 0; flashLight.range = 400;
 
-  const sky = track(createHyperspaceSky(scene));
+  const heavens = createHyperspaceSky(scene), sky = track(heavens.mesh), mist = createHyperspaceMist(scene, {quality});
+  track(mist.mesh);
 
   // --- beam ----------------------------------------------------------------------------------------------------------------------
   const beamTexture = new DynamicTexture('hyper beam', {width: 8, height: 512}, scene, true);
@@ -221,22 +206,39 @@ export function createHyperspaceScene(scene, {quality = 'high', spirals} = {}) {
   }
 
   // --- storms (built on demand from the view's feature list) ----------------------------------------------------------------
-  const stormTexture = radialTexture(scene, 'hyper storm', [[0, 'rgba(255,225,200,.5)'], [.35, 'rgba(255,120,60,.3)'], [.8, 'rgba(160,30,14,.14)'], [1, 'rgba(90,10,6,0)']], 128);
+  // A storm is a dark, churning knot of cloud, lit from inside when it discharges.
+  const stormPuff = puffTexture(scene, 'hyper storm', 90211), stormLight = puffTexture(scene, 'hyper storm light', 71993, 256, '255,88,46');// the light has the shape of the cloud it shines through
   const features = new Map();
   let featureSignature = '', lastFeatureList;
+  const stormCloud = glowMaterial('hyper storm cloud', stormPuff, {add: false, tint: [.085, .008, .012]});
+  stormCloud.diffuseTexture = null; stormCloud.emissiveTexture = null; stormCloud.opacityTexture = stormPuff; stormCloud.alpha = .97; stormCloud.fogEnabled = false;
   function buildStorm(feature) {
-    const sphere = track(MeshBuilder.CreatePlane('hyper storm ' + feature.id, {size: 1}, scene), {transient: true});
-    const material = glowMaterial('hyper storm ' + feature.id, stormTexture);
-    sphere.material = material; sphere.billboardMode = Mesh.BILLBOARDMODE_ALL; sphere.parent = laneRoot;
-    const rand = rng(hashString(feature.id));
-    return {kind: 'storm', mesh: sphere, material, rand, next: rand() * 1.2, pulse: 0, feature,
+    const node = new TransformNode('hyper storm ' + feature.id, scene); node.parent = laneRoot;
+    const rand = rng(hashString(feature.id)), puffs = [], glows = [];
+    for (let i = 0; i < 9; i++) {
+      const puff = track(MeshBuilder.CreatePlane('hyper storm cloud ' + feature.id, {size: 1}, scene), {transient: true});
+      const a = rand() * Math.PI * 2, out = i ? .28 + .42 * rand() : 0;
+      puff.material = stormCloud; puff.alphaIndex = 12; puff.billboardMode = Mesh.BILLBOARDMODE_ALL; puff.parent = node;
+      puff.position.set(Math.cos(a) * out, (rand() - .5) * .8, Math.sin(a) * out); puff.scaling.setAll(1.15 + .75 * rand());
+      puffs.push({mesh: puff, spin: (rand() - .5) * .16, turn: rand() * 6});
+    }
+    for (let i = 0; i < 5; i++) {
+      const glow = track(MeshBuilder.CreatePlane('hyper storm glow ' + feature.id, {size: 1}, scene), {transient: true});
+      glow.material = glowMaterial('hyper storm glow ' + feature.id, stormLight, {tint: [0, 0, 0]}); glow.material.fogEnabled = false; glow.material.alpha = 0;
+      // Three lights behind the dark clouds, two that break through.
+      glow.alphaIndex = i > 2 ? 13 : 11;
+      glow.billboardMode = Mesh.BILLBOARDMODE_ALL; glow.parent = node;
+      glow.position.set((rand() - .5) * .9, (rand() - .5) * .6, (rand() - .5) * .9); glow.scaling.setAll(.7 + 1.1 * rand()); glow.rotation.z = rand() * 6;
+      glows.push({mesh: glow, next: rand() * 2, pulse: 0});
+    }
+    return {kind: 'storm', node, puffs, glows, rand, feature,
       place(next) {
         this.feature = next;
         const q = map.place((next.x ?? 0) * scaleNow, (next.y ?? 0) * scaleNow, (next.atLu ?? 0) * metresPerLaneUnit);
-        sphere.position.set(q.x, q.y, q.z);
-        sphere.scaling.setAll(Math.max(60, (next.radiusM ?? 200) * scaleNow * 2.4));
+        node.position.set(q.x, q.y, q.z);
+        node.scaling.setAll(Math.max(60, (next.radiusM ?? 200) * scaleNow * 1.15));
       },
-      dispose() { material.dispose(); sphere.dispose(); }};
+      dispose() { for (const {mesh} of puffs) mesh.dispose(); for (const {mesh} of glows) { mesh.material.dispose(); mesh.dispose(); } node.dispose(); }};
   }
   function syncFeatures(list) {
     if (list === lastFeatureList && featureSignature) return;
@@ -293,10 +295,6 @@ export function createHyperspaceScene(scene, {quality = 'high', spirals} = {}) {
   }
 
   // --- wing markers, ambush vortices ---------------------------------------------------------------------------------------------
-  const wingSource = track(MeshBuilder.CreateCylinder('hyper wingmate', {diameterTop: 0, diameterBottom: 8, height: 18, tessellation: 3}, scene));
-  wingSource.rotation.x = Math.PI / 2; wingSource.bakeCurrentTransformIntoVertices();
-  wingSource.material = glowMaterial('hyper wingmate', null, {tint: [1, .6, .3]}); wingSource.material.alpha = .7; wingSource.parent = root; wingSource.setEnabled(false);
-  const wingMarks = new Map();
 
   // --- the two vortices ------------------------------------------------------------------------------------------------------------
   const spiral = spirals ?? createVortexSpirals(scene);
@@ -336,15 +334,22 @@ export function createHyperspaceScene(scene, {quality = 'high', spirals} = {}) {
     v.halo.scaling.setAll(2.4); v.halo.material.alpha = open * .95; v.throat.material.alpha = clamp(open * 1.3) * .45;
   }
 
-  // --- lightning bolts ----------------------------------------------------------------------------------------------------------------
-  const boltSize = 512;
-  const bolts = [0, 1].map(i => {
-    const texture = new DynamicTexture('hyper bolt ' + i, {width: boltSize, height: boltSize}, scene, true);
-    texture.hasAlpha = true;
-    const mesh = track(MeshBuilder.CreatePlane('hyper bolt ' + i, {size: 1}, scene));
-    const material = glowMaterial('hyper bolt ' + i, texture); mesh.material = material; mesh.parent = skyRig; mesh.setEnabled(false);
-    return {texture, mesh, material, age: 99, life: .3};
-  });
+  // --- light inside the clouds: a discharge far off is a few beats of light behind the cloud, never a drawn bolt ---------------------------
+  // A Shadow vessel is black in a dark place. The clouds behind it glow faintly, so that its outline can be seen.
+  const SHADE_REACH = 5000;
+  function shadeGlow(shades, eye) {
+    const glow = flares[flares.length - 1];
+    let near = null, best = SHADE_REACH;
+    for (const ship of shades ?? []) { const d = Math.hypot(ship.x - eye.x, ship.y - eye.y, ship.z - eye.z); if (d < best && d > 1) { best = d; near = ship; } }
+    glow.want = near ? .85 * (1 - best / SHADE_REACH) ** .5 : 0;
+    if (!near) return;
+    // The sky is turned back by the bend of the beam: so is the direction in it.
+    const x = (near.x - eye.x) / best, z = (near.z - eye.z) / best, c = Math.cos(skyYaw), s = Math.sin(skyYaw);
+    glow.x = x * c + z * s; glow.y = (near.y - eye.y) / best; glow.z = z * c - x * s;
+  }
+  const flares = Array.from({length: SKY_FLASHES}, () => ({x: 0, y: 1, z: 0, level: 0, age: 99, life: 1, power: 0, beat: 0}));
+  let flareIndex = 0;
+  const strobes = createWreckStrobes(scene, {track, material: name => glowMaterial(name, beaconGlow, {tint: [1, .82, .66]})});
 
   // --- speed streaks (a clean beacon handoff) ------------------------------------------------------------------------
   const streakSource = track(MeshBuilder.CreateBox('hyper speed streak', {width: .22, height: .22, depth: 1}, scene));
@@ -378,66 +383,16 @@ export function createHyperspaceScene(scene, {quality = 'high', spirals} = {}) {
   const screen = track(MeshBuilder.CreatePlane('hyper screen flash', {size: 1}, scene));
   screen.material = screenMaterial; screen.parent = skyRig; screen.position.z = 1.2; screen.scaling.set(4, 3, 1); screen.setEnabled(false);
 
-  // --- a Shadow sighting (contract 20.13): a vessel far off approaches the beam, opens its own dark jump point and leaves --------------
-  // The vessel opens the same blue jump portal as the other jump points (vortex('blue')), not a gate and not a dark spiral. The vessel is the existing Shadow vessel model, built on demand.
-  const shadowVortex = vortex('blue');
-  let shadowHull = null, sight = null;
-  const sightFrom = {x: 0, y: 0, z: 0}, sightTo = {x: 0, y: 0, z: 0};
-  function hideSighting() {
-    shadowVortex.node.setEnabled(false);
-    if (shadowHull) shadowHull.setEnabled(false);
-    sight = null;
-  }
-  function faceAlong(node, a, b, extra = 0) {
-    const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z;
-    node.rotation.set(-Math.atan2(dy, Math.hypot(dx, dz)), Math.atan2(dx, dz) + extra, 0);
-  }
-  // t: seconds into the show. The pilot reaches the spot at about 70 % of it, as the vessel is entering its vortex.
-  function showSighting(t, s) {
-    const T = s.duration, sc = scaleNow, z0 = s.atLu * metresPerLaneUnit;
-    if (t >= T) { hideSighting(); return; }
-    if (!shadowHull) {
-      shadowHull = createFleetHull(scene, 'shadow-vessel', 'hyper shadow sighting');
-      shadowHull.parent = laneRoot;
-      for (const mesh of shadowHull.getChildMeshes()) { mesh.layerMask = hyperLayer; mesh.isPickable = false; if (mesh.material) mesh.material.fogEnabled = false; }
-    }
-    const station = {x: s.side * s.sideM * sc, y: 140 * sc, z: z0}, start = {x: s.side * s.startM * sc, y: 520 * sc, z: z0 - 1000 * sc};
-    const dx = station.x - start.x, dy = station.y - start.y, dz = station.z - start.z, len = Math.hypot(dx, dy, dz), push = 600 * sc;
-    const ux = dx / len, uy = dy / len, uz = dz / len;
-    const approach = ease(clamp(t / (T * .5))), enter = ease(clamp((t - T * .62) / (T * .26)));
-    const lane = {x: start.x + dx * approach + ux * push * enter, y: start.y + dy * approach + uy * push * enter, z: start.z + dz * approach + uz * push * enter};
-    const ahead = {x: lane.x + ux * 60 * sc, y: lane.y + uy * 60 * sc, z: lane.z + uz * 60 * sc};
-    const p = map.place(lane.x, lane.y, lane.z), q = map.place(ahead.x, ahead.y, ahead.z);
-    shadowHull.setEnabled(enter < .985);
-    shadowHull.position.set(p.x, p.y, p.z); faceAlong(shadowHull, p, q);
-    const scale = sc * 3.5 * (1 - .93 * enter);
-    shadowHull.scaling.setAll(Math.max(.001, scale));
-    const fadeIn = clamp(t / 1.4);
-    for (const mesh of shadowHull.getChildMeshes()) mesh.visibility = fadeIn;
-    // The jump point opens straight ahead of the vessel, square to its heading, and closes once it has gone through.
-    const open = ease(clamp((t - T * .42) / (T * .14))) * (1 - ease(clamp((t - T * .86) / (T * .12))));
-    const centre = {x: station.x + ux * (push + 70 * sc), y: station.y + uy * (push + 70 * sc), z: station.z + uz * (push + 70 * sc)};
-    const c = map.place(centre.x, centre.y, centre.z), beyond = map.place(centre.x + ux * 60, centre.y + uy * 60, centre.z + uz * 60);
-    shadowVortex.node.setEnabled(open > .01);
-    if (open > .01) {
-      shadowVortex.node.position.set(c.x, c.y, c.z); faceAlong(shadowVortex.node, c, beyond);
-      shadowVortex.node.scaling.setAll((60 + 460 * open) * sc);
-      for (const layer of shadowVortex.discs) { layer.disc.scaling.setAll(layer.scale); layer.disc.rotation.z = t * layer.spin; layer.disc.material.alpha = open * (layer === shadowVortex.discs[0] ? .8 : .4); }
-      shadowVortex.halo.scaling.setAll(1.9); shadowVortex.halo.material.alpha = open * .55;
-      shadowVortex.throat.material.alpha = clamp(open * 1.3);
-    }
-  }
-
   // --- state -----------------------------------------------------------------------------------------------------------------------
   const clock = createLaneClock();
-  let active = false, activeTime = 0, skyPhase = 0, streakClock = 0, lightningClock = 2 + Math.random() * 2, flash = 0, boltIndex = 0;
+  let active = false, activeTime = 0, skyPhase = 0, streakClock = 0, lightningClock = 2 + Math.random() * 2, flash = 0, fineSky = quality !== 'low', skyYaw = 0, lastHeading = null;
   let shownX = 0, shownY = 0, lastX = 0, bank = 0, yawTrim = 0, swing = 1;
   let backdropOn = false, hostCam = null, hostMask = 0, arrivals = new Map();
   let skipAge = Infinity, lastNode = null, lastInstance, introFreeze = null;
   let maskedShip = null, maskedMeshCount = 0, maskedOriginals = new Map(), excludedLights = new Map(), lightCount = -1;
   let savedClear = null, savedFog = null, shownSurge = 0, shownAmbush = 0, hazeNow = 1;
   const frameStats = {lu: 0, orbs: 0, features: 0, sheets: 0, cloudParticles: 0, skyDraws: 0, lightning: 0, skipping: false, active: false};
-  const look = new Vector3(), shipQuat = Quaternion.Identity();
+  const eyeAt = new Vector3(), look = new Vector3(), shipQuat = Quaternion.Identity();
 
   function maskShip(shipRoot) {
     const count = shipRoot ? shipRoot.getChildMeshes().length : 0;
@@ -464,16 +419,17 @@ export function createHyperspaceScene(scene, {quality = 'high', spirals} = {}) {
     excludedLights = new Map(); lightCount = -1;
   }
 
-  function strike(reduced) {
-    if (reduced) return;
-    const bolt = bolts[boltIndex++ % bolts.length], rand = Math.random;
-    paintBolt(bolt.texture.getContext(), boltSize, rand); bolt.texture.update();
-    const depth = 500 + rand() * 1500, size = depth * (.55 + rand() * .5);
-    bolt.mesh.position.set((rand() - .5) * depth * 1.2, (rand() - .15) * depth * .6 + depth * .08, depth);
-    bolt.mesh.scaling.set(size, size, 1); bolt.mesh.rotation.z = (rand() - .5) * .5;
-    bolt.age = 0; bolt.life = .26 + rand() * .2; bolt.mesh.setEnabled(true);
-    flash = Math.max(flash, .75 + .25 * rand());
+  // A discharge somewhere around the ship. Its beats differ each time, so no two look alike.
+  function strike(hold = 0, soft = false) {
+    const flare = flares[flareIndex++ % (flares.length - 1)], yaw = Math.random() * Math.PI * 2, y = (Math.random() - .5) * 1.1, flat = Math.sqrt(1 - y * y);
+    Object.assign(flare, {x: Math.sin(yaw) * flat, y, z: Math.cos(yaw) * flat, age: 0, life: hold || .5 + .8 * Math.random(), power: soft ? .35 : .75 + .7 * Math.random(), beat: Math.random() * 40, held: hold > 0});
     frameStats.lightning++;
+  }
+  function flareLevel(flare) {
+    if (flare.age >= flare.life) return 0;
+    if (flare.held) return flare.power;
+    const k = flare.age / flare.life, beats = .45 + .55 * Math.max(0, Math.sin(flare.beat + flare.age * 31) * Math.sin(flare.beat * 1.7 + flare.age * 13));
+    return flare.power * Math.min(1, k * 9) * (1 - k) ** 1.4 * beats;
   }
 
   function placeVortex(v, laneZ, diameter, spinDirection, t, brightness, facing = 1) {
@@ -512,8 +468,7 @@ export function createHyperspaceScene(scene, {quality = 'high', spirals} = {}) {
   const api = {
     camera, root, hyperLayer, fovPush: 0,
     get active() { return active; },
-    // Kept for the host's quality setting; the lane has nothing left to scale (the current ribbons were removed).
-    setQuality() {},
+    setQuality(next) { mist.setQuality(next); fineSky = next !== 'low'; },
     stats() { return {...frameStats, active}; },
     setActive(on, {shipRoot} = {}) {
       on = !!on;
@@ -521,25 +476,25 @@ export function createHyperspaceScene(scene, {quality = 'high', spirals} = {}) {
       active = on;
       for (const light of lights) light.setEnabled(on);
       root.setEnabled(on);
-      for (const mesh of meshes) mesh.setEnabled(on && !(mesh === wingSource || mesh === streakSource));
+      for (const mesh of meshes) mesh.setEnabled(on && mesh !== streakSource);
       if (on) {
         savedClear = scene.clearColor.clone(); scene.clearColor.set(.012, .002, .002, 1);
         savedFog = {mode: scene.fogMode, color: scene.fogColor.clone(), density: scene.fogDensity};
-        scene.fogMode = 2; scene.fogColor.set(.16, .02, .015); scene.fogDensity = .00038;
+        scene.fogMode = 2; scene.fogColor.set(.19, .018, .022); scene.fogDensity = fogBase;
         activeTime = 0; swing = 1; lastNode = null; skipAge = Infinity; flash = 0; shownSurge = 0; shownAmbush = 0; hazeNow = 1;
         skyPhase = 0;
         clock.reset(0);
-        for (const [key] of wingMarks) removeWing(key);
         for (const item of [entry, exit, blindVortex, ...ambushVortices]) item.node.setEnabled(false);
         blindSpec = null;
-        for (const b of bolts) b.mesh.setEnabled(false);
-        for (const item of [wingSource, streakSource]) item.setEnabled(false);
+        for (const flare of flares) flare.age = 99;
+        skyYaw = 0; lastHeading = null;
+        streakSource.setEnabled(false);
         if (shipRoot) maskShip(shipRoot);
       } else {
         if (savedClear) scene.clearColor.copyFrom(savedClear);
         if (savedFog) { scene.fogMode = savedFog.mode; scene.fogColor.copyFrom(savedFog.color); scene.fogDensity = savedFog.density; }
         setBackdrop(false); unmaskShip(); releaseHostLights();
-        clearOrbs(); orbInstance = null; hideSighting(); bendKey = ''; bend = map = straight;
+        clearOrbs(); orbInstance = null; bendKey = ''; bend = map = straight;
         for (const item of features.values()) item.dispose();
         features.clear(); featureSignature = ''; lastFeatureList = null;
         frameStats.skyDraws = 0;
@@ -553,8 +508,8 @@ export function createHyperspaceScene(scene, {quality = 'high', spirals} = {}) {
     // Play the entry again from its first frame (validation and the future "enter hyperspace" cue).
     // replayIntro() restarts it; replayIntro(t) holds it at t seconds; replayIntro(null) releases a hold and lets it finish.
     replayIntro(freezeAt) { if (freezeAt === null) { introFreeze = null; activeTime = 10; return; } activeTime = freezeAt ?? 0; swing = 1; clock.reset(0); introFreeze = freezeAt ?? null; },
-    // Force a lightning strike that stays up for `hold` seconds (validation: a screenshot is slower than a bolt).
-    strike(hold = 0) { strike(false); if (hold) { const bolt = bolts[(boltIndex - 1) % bolts.length]; bolt.life = hold; } },
+    // Force a flare that stays lit for `hold` seconds (validation: a screenshot is slower than a flare).
+    strike(hold = 0) { strike(hold); },
     // One frame. frame: {dt, view, shipRoot, anchor:Vector3 (where the host has the ship), reduced:boolean, at:seconds}
     // backdrop: {camera, attackers:[{id,x,y,z}]} while an ambush is fought in the host's own flight view: the lane is drawn in true metres in the
     // combat frame behind the host's ships and effects, and the host keeps its own camera and ship poses.
@@ -635,35 +590,36 @@ export function createHyperspaceScene(scene, {quality = 'high', spirals} = {}) {
       // Haze follows the zone (owner 2026-12-04): thicker the further the ship is from the beam, so the beam and the lane fade out of sight.
       const hazeTarget = Number.isFinite(view.zone?.haze) ? view.zone.haze : 1;
       hazeNow += (hazeTarget - hazeNow) * (1 - Math.exp(-1.6 * dt));
-      scene.fogDensity = .00038 * hazeNow;
+      scene.fogDensity = fogBase * Math.sqrt(hazeNow);
       api.haze = hazeNow;
 
       const debug = globalThis.b5HyperDbg;
       const showSky = !debug?.noSky && !debug?.noSheets && !debug?.noHorizon;
-      sky.setEnabled(showSky);
+      sky.setEnabled(showSky); mist.mesh.setEnabled(showSky && !debug?.noMist);
+      // The ship on the beam turns with it, so the sky turns past at a bend. Off the beam the ship flies straight and so does its sky.
+      if (lastHeading !== null && Math.hypot(shownX, shownY) < 150 * posScale) skyYaw += heading0 - lastHeading;
+      lastHeading = heading0;
       if (showSky) {
-        skyPhase += dt * (reduced ? .22 : 1 + (skipping ? Math.sin(Math.PI * skipT) : 0));
-        sky.material.setFloat('phase', skyPhase);
-        sky.material.setFloat('flash', debug?.noFlash ? 0 : flash);
-        sky.material.setFloat('dark', Math.max(dark, Math.min(.7, (hazeNow - 1) * .29))); // the nebula dims with the haze: the fog alone cannot touch the sky
+        skyPhase += dt * (reduced ? .006 : .021) * (1 + (skipping ? 6 * Math.sin(Math.PI * skipT) : 0));
+        const eye = fight ? backdrop.camera : camera, engine = scene.getEngine();
+        const deep = Math.max(dark, clamp((hazeNow - 1) * .42, 0, .5)); // the clouds close in away from the beam
+        shadeGlow(fight ? backdrop.shades : null, eye.globalPosition);
+        heavens.frame({camera: eye, aspect: engine.getAspectRatio(eye), phase: skyPhase, dark: deep, yaw: skyYaw, detail: fineSky ? 1 : 0, lights: flares});
+        eyeAt.copyFrom(eye.globalPosition); eyeAt.z += zShip - visualShipZ;
+        mist.frame(eyeAt, {strength: (1 - .8 * dark) * Math.min(1.35, hazeNow), flash: flash * .5});
       }
       frameStats.skyDraws = showSky ? 1 : 0;
 
-      // Lightning (a pulse of cloud light only, when motion is reduced).
+      // Light inside the clouds (soft and rare when motion is reduced).
       lightningClock -= dt;
       if (lightningClock <= 0) {
-        lightningClock = 1.8 + Math.random() * 4.5;
-        if (!debug?.noFlash) {
-          if (reduced) flash = Math.max(flash, .16); else { strike(false); if (Math.random() < .35) setTimeout(() => active && !globalThis.b5HyperDbg?.noFlash && strike(false), 90 + Math.random() * 120); }
-        }
+        lightningClock = reduced ? 6 + Math.random() * 6 : 1.6 + Math.random() * 5;
+        if (!debug?.noFlash) strike(0, reduced);
       }
-      flash *= Math.exp(-(reduced ? 2.2 : 6.5) * dt);
-      for (const b of bolts) {
-        if (b.age > b.life) { if (b.mesh.isEnabled()) b.mesh.setEnabled(false); continue; }
-        b.age += dt;
-        const k = b.age / b.life, flick = k < .25 ? 1 : (Math.sin(b.age * 70) > -.2 ? 1 - k : .25 * (1 - k));
-        b.material.alpha = clamp(flick);
-        b.mesh.rotation.y = 0;
+      flash = 0;
+      for (const flare of flares) {
+        if (flare.want !== undefined) { flare.level += (flare.want - flare.level) * (1 - Math.exp(-2.5 * dt)); continue; }
+        flare.age += dt; flare.level = debug?.noFlash ? 0 : flareLevel(flare); flash = Math.max(flash, flare.level);
       }
       flashLight.intensity = debug?.noFlash ? 0 : flash * 2.5;
       flashLight.position.set(shipX, shipY + 70, shipZ + 30);
@@ -694,7 +650,10 @@ export function createHyperspaceScene(scene, {quality = 'high', spirals} = {}) {
         orb.node.setEnabled(true); { const q = map.place(0, 0, z); orb.node.position.set(q.x, q.y, q.z); }
         const pulse = reduced ? .8 : .72 + .28 * Math.sin(activeTime * 2.4 + index * 1.9);
         orb.body.scaling.setAll(radius * .5 * (1 + (reduced ? 0 : .04 * Math.sin(activeTime * 3 + index))));
-        orb.halo.scaling.setAll(radius * 3.3); orb.halo.visibility = globalThis.b5HyperDbg?.noHalo ? 0 : clamp(pulse * (1 - .85 * dark));
+        // The ship flies right through it: the orb dissolves in the last few hundred metres instead of filling the view as a flat disc.
+        const near = clamp((Math.abs(ahead) - 120 * scaleNow) / (650 * scaleNow));
+        orb.body.visibility = near;
+        orb.halo.scaling.setAll(radius * 3.3); orb.halo.visibility = globalThis.b5HyperDbg?.noHalo ? 0 : clamp(pulse * (1 - .85 * dark)) * (.12 + .88 * near);
         // The label is capped to a fraction of its distance and fades out well before the orb is close, so it never covers the HUD.
         const labelWidth = Math.min(radius * 5.6, Math.abs(ahead) * .26);
         orb.label.position.y = radius * 2.1; orb.label.scaling.set(labelWidth, labelWidth / 4, 1);
@@ -708,28 +667,18 @@ export function createHyperspaceScene(scene, {quality = 'high', spirals} = {}) {
       // Only the pilot's nav beacons are drawn here; sites are the HUD's green transmission marker.
       syncBeacons(view.nav?.beacons ?? []);
       for (const item of features.values()) {
-        item.next -= dt;
-        if (item.next <= 0 && !reduced) { item.next = .25 + item.rand() * 1.5; item.pulse = 1; }
-        item.pulse *= Math.exp(-9 * dt);
-        const shimmer = reduced ? 0 : .08 * Math.sin(activeTime * 1.7 + item.feature.atLu * 9);
-        item.material.alpha = clamp(.38 + .6 * item.pulse + shimmer) * (1 - .6 * dark);
-        item.mesh.rotation.z = reduced ? 0 : activeTime * .08;
-        if (item.pulse > .93 && !reduced) {
-          const distance = (item.feature.atLu - lu) * metresPerLaneUnit;
-          if (distance > 80 && distance < 1800 && lightningClock > .6) { lightningClock = .35; flash = Math.max(flash, .5); }
+        for (const puff of item.puffs) puff.mesh.rotation.z = puff.turn + (reduced ? 0 : activeTime * puff.spin);
+        for (const glow of item.glows) {
+          glow.next -= dt;
+          if (glow.next <= 0) { glow.next = (reduced ? 3 : .5) + item.rand() * 2.6; glow.pulse = .55 + .45 * item.rand(); }
+          glow.pulse *= Math.exp(-1.7 * dt);
+          const flicker = reduced ? .4 : .7 + .3 * Math.sin(activeTime * 37 + glow.next * 9);
+          glow.mesh.material.alpha = clamp(.38 + .62 * glow.pulse * flicker) * (1 - .6 * dark);
         }
       }
 
-      // Wingmates.
-      const seen = new Set();
-      for (const mate of view.wing ?? []) {
-        if (!mate?.id || !Number.isFinite(mate.lu)) continue;
-        seen.add(mate.id);
-        let mark = wingMarks.get(mate.id);
-        if (!mark) { mark = wingSource.createInstance('wing ' + mate.id); mark.layerMask = hyperLayer; mark.isPickable = false; mark.parent = laneRoot; wingMarks.set(mate.id, mark); }
-        const q = map.place((mate.x ?? 0) * scaleNow, (mate.y ?? 0) * scaleNow, mate.lu * metresPerLaneUnit); mark.position.set(q.x, q.y, q.z);
-      }
-      for (const key of [...wingMarks.keys()]) if (!seen.has(key)) removeWing(key);
+      // Ships adrift show a distress light.
+      strobes.frame(fight ? backdrop.wrecks ?? [] : [], eyeAt.copyFrom((fight ? backdrop.camera : camera).globalPosition), activeTime, reduced);
 
       // Entry vortex: behind the ship at the start of the lane, collapsing as it recedes.
       const sinceEntry = activeTime;
@@ -756,7 +705,7 @@ export function createHyperspaceScene(scene, {quality = 'high', spirals} = {}) {
       screen.setEnabled(level > .01);
       screenMaterial.alpha = level;
       screenMaterial.emissiveColor.set(whiteout > entryFlare ? .72 : 1, whiteout > entryFlare ? .88 : .72, whiteout > entryFlare ? 1 : .36);
-      if (level > .01 || bolts.some(bolt => bolt.mesh.isEnabled())) syncRig(fight ? backdrop.camera : camera);
+      if (level > .01) syncRig(fight ? backdrop.camera : camera);
 
       // Ambush warning: small orange vortices opening ahead on the beam.
       const alert = view.alert?.kind === 'ambush' ? view.alert : null;
@@ -809,32 +758,22 @@ export function createHyperspaceScene(scene, {quality = 'high', spirals} = {}) {
         darkDisc.scaling.setAll(60 + 300 * grow); darkDisc.rotation.z = skipT * 9; darkMaterial.alpha = dark;
       }
 
-      // A Shadow sighting, drawn from the instance's show clock (the server's age, advanced locally between snapshots).
-      const sighting = !ambushing ? view.sighting : null;
-      if (sighting && Number.isFinite(sighting.atLu)) {
-        const id = sighting.atLu + '|' + sighting.side;
-        if (!sight || sight.id !== id) sight = {id, t: sighting.age ?? 0};
-        else { sight.t += dt; if (Math.abs(sight.t - (sighting.age ?? 0)) > 1.5) sight.t = sighting.age ?? 0; }
-        const tNow = sight.t;
-        showSighting(tNow, sighting);
-        frameStats.sighting = tNow;
-      } else if (sight || shadowVortex.node.isEnabled()) { hideSighting(); frameStats.sighting = null; }
 
       frameStats.swing = swing; frameStats.activeTime = activeTime; frameStats.reduced = reduced; frameStats.fight = fight; frameStats.lu = lu; frameStats.orbs = shown.size; frameStats.features = features.size; frameStats.skipping = skipping;
       frameStats.bend = map.active; frameStats.heading = heading0;
-      frameStats.flash = flash; frameStats.bolts = bolts.filter(b => b.mesh.isEnabled()).length; frameStats.dark = dark;
+      frameStats.flash = flash; frameStats.dark = dark;
       frameStats.entryShown = entry.node.isEnabled(); frameStats.exitShown = exit.node.isEnabled(); frameStats.shipX = shownX; frameStats.shipY = shownY;
     },
     dispose() {
       api.setActive(false);
       clearBeacons();
       for (const item of features.values()) item.dispose();
+      stormCloud.dispose(); stormPuff.dispose(); stormLight.dispose();
       for (const mesh of meshes) if (!mesh.isDisposed()) mesh.dispose(false, true);
       for (const light of lights) light.dispose();
-      shadowHull?.dispose(); camera.dispose(); skyRig.dispose(); root.dispose();
+      camera.dispose(); skyRig.dispose(); root.dispose();
     },
   };
-  function removeWing(key) { wingMarks.get(key)?.dispose(); wingMarks.delete(key); }
   root.setEnabled(false);
   for (const mesh of meshes) mesh.setEnabled(false);
   return api;

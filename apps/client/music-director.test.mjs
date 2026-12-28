@@ -250,7 +250,7 @@ test('stingers: new mission results and won battles, at most one per 10 s',()=>{
 });
 
 test('relief still plays the real arrival shot and line when the defense grid is lost, without a victory cue',()=>{
-  const event=chapterThreeMissions.find(d=>d.nodes.secede).nodes.secede.events.find(e=>e.id==='jump-points');
+  const event=chapterThreeMissions.find(d=>d.nodes.secede).nodes.secede.events.find(e=>e.id==='relief-read');
   const queue=createMissionBeatQueue({now:()=>1000});
   queue.update([{...event.beat,id:'run:secede:beat:'+event.id,expiresAt:10000,focus:{x:1,y:2,z:3,entityIds:['fleet']}}]);
   const shot=queue.view();

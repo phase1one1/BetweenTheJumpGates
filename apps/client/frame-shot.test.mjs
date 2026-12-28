@@ -89,6 +89,11 @@ test('a shot is seen from the pilot’s own ship and zooms in until the subject 
   assert.ok(one.r/length(one)/Math.tan(near.fov/2)>.4,'one ship is large');
   assert.ok(near.aim.y/length(near.aim)>one.y/length(one),'and stands below the middle, clear of the radio box');
 });
+test('a shot that follows another at once is a cut to its whole picture, without the zoom',()=>{
+  const pilot={x:0,y:0,z:0},ships=column().map(ship=>({...ship,z:ship.z-4000})),args={ships,pilot,from:'front'};
+  const cut=createFrameShot().frame({id:'a',...args,joined:true,...lens}),end=settled(createFrameShot(),{id:'b',...args});
+  assert.ok(Math.abs(cut.fov-end.fov)<.01,cut.fov+' '+end.fov);
+});
 test('the camera leaves the pilot’s ship when that view shows nothing, or the author chose the side',()=>{
   const pilot={x:0,y:0,z:0},ship={id:'one',x:0,y:0,z:6000,r:120,yaw:0},own=args=>length(createFrameShot().frame({id:'a',ships:[ship],pilot,...lens,...args}).eye)<1;
   assert.ok(own());

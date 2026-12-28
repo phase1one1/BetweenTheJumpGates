@@ -14,7 +14,7 @@ import {optionalTargets} from './mission-objective-view.mjs';
 import {roleOf,roleTag,scanReadout,wardStateText,wardStateTag} from './mission-roles.mjs';
 import {attackOf,guardSets,hostileTraffic,inFight,markLabel,markTag,trainingDrone} from './flight-labels.mjs';
 import {projectWaypointCue,sameNavigationTarget} from './mission-navigation.mjs';
-import {friendIdsInFlight} from './friend-chips.mjs';
+import {friendIdsInFlight,laneMates} from './friend-chips.mjs';
 import {createObserveTracker} from './mission-observe.mjs';
 import { boardingApproach, chargesText, hatchSummary, openPrize, prizeStatus } from './space-law.js';
 import {sightVisible} from './target-view.mjs';
@@ -368,7 +368,8 @@ export function createFlightContactHud(reviewBoarding,onSelection) {
       contacts = [];
       roleShips=[];friendShips=[];
       guard=guardSets(state?.missionSystem);fight=inFight(state,pilot,guard);
-      const friends=friendIdsInFlight(state?.roster);
+      const friends=friendIdsInFlight(state?.roster),mates=laneMates(state?.hyper);
+      for(const mate of mates)friends.add(mate.id);
       const activeRun=state?.missionSystem?.active;
       // A customs scanner watching the pilot comes first; otherwise the pilot's own observation scan or position hold (mission-observe.mjs).
       const observeInfo=observeTracker(activeRun?.runId,pilot && !pilot.docked ? activeRun?.scans?.filter(row=>!(selected?.hostile&&row.optional&&row.state==='near')) : null,performance.now());
@@ -391,6 +392,8 @@ export function createFlightContactHud(reviewBoarding,onSelection) {
           if(friend)friendShips.push(entity);
           contacts.push({key:`pilots:${entity.id}`,group:'pilots',entity,friend,hostile:state.duel?.status==='active' && state.duel.opponentId===entity.id,label:displayLoadout(entity.loadoutId)?.hull?.name || 'Pilot ship'});
         }
+        // A wingmate on the lane is marked at any distance (a ship close by has its own row above).
+        if(!state.hyper?.combat?.active)for(const mate of mates)if(!friendShips.some(ship=>ship.id===mate.id))friendShips.push(mate);
         for (const entity of near(state.traffic)) {
           const label = entity.shrouded ? 'Unresolved contact' : entity.kind==='dark-contact' ? 'Unidentified contact' : entity.weaponName || (entity.armed === false ? 'Unarmed transport' :
             ({patrol:'EarthForce patrol',escort:'Visiting escort'})[entity.kind] || 'Civilian craft');

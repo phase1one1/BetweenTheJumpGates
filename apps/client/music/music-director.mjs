@@ -79,15 +79,15 @@ export function musicView(state,localId,presentation,encounters){
 }
 
 function presentedBeat(view){
-  if(view?.live && view.cue)return {id:view.id,cue:view.cue,camera:view.camera};
+  if(view?.live && view.cue)return {id:view.id,cue:view.cue,arrival:view.arrival};
   // Only a gate arrival keeps an encounter score after the pilot skips its camera.
-  if(view?.score)return {...view.score,camera:'gate-arrival'};
+  if(view?.score)return {...view.score,arrival:true};
 }
 
 // A chapter-finale beat's music cue (state.missionBeats, apps/client/mission-beat-queue.mjs): the newest unexpired beat that has one.
 export function liveBeatCue(state,wallNow=Date.now()){
   const rows=Array.isArray(state?.missionBeats)?state.missionBeats:[];
-  for(let i=rows.length-1;i>=0;i--){const row=rows[i];if((row?.cue==='critical'||row?.cue==='triumph')&&typeof row.id==='string'&&row.expiresAt>wallNow)return {id:row.id,cue:row.cue,camera:row.camera};}
+  for(let i=rows.length-1;i>=0;i--){const row=rows[i];if((row?.cue==='critical'||row?.cue==='triumph')&&typeof row.id==='string'&&row.expiresAt>wallNow)return {id:row.id,cue:row.cue,arrival:row.arrival};}
   return undefined;
 }
 
@@ -231,7 +231,7 @@ export function createMusicDirector({tensionCalmSeconds=6,calmSeconds=8,dropSeco
     }
     if(flying && view.beat?.cue==='critical' && has('critical') && cue!=='critical.countdown'){
       cue='critical';intensity=battle?Math.min(3,1+held):1;
-      align=view.beat.camera==='gate-arrival'?'arrival':'bar';
+      align=view.beat.arrival?'arrival':'bar';
     }
     if(flying && now<gateTailUntil && has('critical')){cue='critical';intensity=1;align='bar';}
     if(flying && view.strike && has('critical')){cue='critical';intensity=3;align='bar';}

@@ -1,6 +1,6 @@
 import content from '../../content/systems/hyperspace.json' with {type:'json'};
 import {idleManeuver} from './maneuver-motion.mjs';
-import {applyBeamPull,blindExitM,pullRadiusOf,zoneOf} from './hyperspace-pull.mjs';
+import {applyBeamPull,applyWingFlight,blindExitM,pullRadiusOf,wingFlight,zoneOf} from './hyperspace-pull.mjs';
 import {startEliteCooldown} from './elite-state.mjs';
 import {TICK_HZ} from './tick-rate.mjs';
 
@@ -218,9 +218,11 @@ export function stepLane(instance,member,input,dt,pilot) {
   const skipping=!!member.skip;
   const previousZone=member.zone;
   // A hop skip runs dark with the pilot's hands off: the beam carries the ship at the skip speed.
-  if(pilot)flyShip(pilot,ship,skipping?idleControls:input,dt,travelBoost(instance,member,z,ship.x,ship.y));
+  const lead=skipping?null:member.wingLead;
+  if(lead)applyWingFlight(ship,lead,dt);
+  else if(pilot)flyShip(pilot,ship,skipping?idleControls:input,dt,travelBoost(instance,member,z,ship.x,ship.y));
   else {ship.x+=ship.vx*dt;ship.y+=ship.vy*dt;ship.z+=ship.vz*dt;} // no pilot record (a bare lane rig): the ship coasts
-  applyBeamPull(ship,skipping?idleControls:input,dt,pullParams(instance,member,{forced:skipping}));
+  if(!lead)applyBeamPull(ship,skipping?idleControls:input,dt,pullParams(instance,member,{forced:skipping}));
   member.u=ship.x;member.v=ship.y;member.du=ship.vx;member.dv=ship.vy;
   member.alongVelocity=(ship.z-z)/dt;
   const result=laneEffects(instance,member,dt,!skipping,ship.z,input);
@@ -299,6 +301,15 @@ export function beginSkip(instance,member) {
   return skipped;
 }
 
+/** For the pilot's screen: the wingmate this ship is flying with, how far off, and the wingmate's motion for the client's prediction. */
+function followView(member) {
+  const lead=member.wingLead;
+  if(!member.follow || !lead)return null;
+  const away=Math.hypot(lead.x-member.u,lead.y-member.v,lead.z-laneMetres(member));
+  return {id:member.follow.id,name:member.follow.name,distanceM:Math.round(away),beside:away<=wingFlight.holdM*1.3,seconds:Math.ceil(away/wingFlight.maxMps+1.5),
+    lead:{x:round3(lead.x),y:round3(lead.y),z:round3(lead.z),vx:round3(lead.vx),vy:round3(lead.vy),vz:round3(lead.vz),yaw:round3(lead.yaw ?? 0),pitch:round3(lead.pitch ?? 0),order:lead.order}};
+}
+
 // --- View -------------------------------------------------------------------------------------------------
 
 export function laneView(instance,member,others) {
@@ -319,8 +330,9 @@ export function laneView(instance,member,others) {
       radarRange:zone.radarRange,haze:zone.haze,referenceKind:reference.kind,
       fix:{z:Math.round(member.fixM ?? 0)},staleS:Math.round((member.staleS ?? 0)*10)/10,staleLimitS:content.zones.staleSeconds},
     speedMult:Math.round(member.speedMult*1000)/1000,forwardThrust:travelBoost(instance,member,z,member.u,member.v).forwardThrust,lu:Math.round(lu*1000)/1000,metresPerLu,features,
-    wing:others.map(o=>({id:o.id,x:Math.round(o.u),y:Math.round(o.v),lu:round3(laneMetres(o)/metresPerLu),
+    wing:others.map(o=>({id:o.id,name:o.name,x:Math.round(o.u),y:Math.round(o.v),lu:round3(laneMetres(o)/metresPerLu),
       controlMode:o.fight?'combat':o.skip?'skip':'flight'})),
+    follow:followView(member),
     traits:member.traits ?? noTraits,skipsLeft:member.skipsLeft ?? 0,surge:Math.round((member.surge ?? 0)*10)/10,
     skipping:!!member.skip,canSkip:skipAllowed(instance,member),inStorm:!!member.inStorm,
     // The ship is flown in the lane frame like in normal space (its pose is in the snapshot pilot entry); one waypoint orb stands on the beam at each system.

@@ -169,6 +169,30 @@ test('the next line follows the authored end of a shot on the wing clock and adv
   assert.equal(missionBeatsFor(region,pilot,101)[0].continues,undefined);
 });
 
+// [mission, step, event, does another shot follow at once]
+const SCENES=[
+  ['ch3-severed-dreams','secede','destroyer',true],['ch3-severed-dreams','secede','illegal-orders',true],['ch3-severed-dreams','secede','refusal',false],
+  ['ch3-severed-dreams','secede','churchill-ordered',true],['ch3-severed-dreams','secede','churchill-stays',true],['ch3-severed-dreams','secede','churchill-runs',false],
+  ['ch3-severed-dreams','secede','relief-read',true],['ch3-severed-dreams','secede','somewhere-else',false],['ch3-severed-dreams','secede','last-gone',true],['ch3-severed-dreams','secede','minbari-withdraw',false],
+  ['ch4-into-the-fire','challenge','killer-charge',true],['ch4-into-the-fire','challenge','killer-strike',false],['ch4-into-the-fire','challenge','death-cloud',true],['ch4-into-the-fire','challenge','minbari-volunteer',true],
+  ['ch4-into-the-fire','challenge','second-missile',false],['ch4-into-the-fire','challenge','sheridan-pivot',true],['ch4-into-the-fire','challenge','lorien',true],['ch4-into-the-fire','challenge','shadows-seen',true],['ch4-into-the-fire','challenge','vorlons-seen',false],
+  ['ch4-endgame','closing','apollo-arrives',true],['ch4-endgame','closing','apollo-shot',false],
+  ['ch1-mind-war','depart','stranger',true],['ch1-mind-war','depart','raider-dark',false],
+  ['ch2-twilight','sanctuaryBattle','warship',true],['ch2-twilight','sanctuaryBattle','sheridan',false]
+];
+test('shots that follow each other at once are one scene, and the last of them gives the view back',()=>{
+  for(const [id,node,eventId,joined] of SCENES){
+    const region=createRegion(),definition=structuredClone(missionDefinitions.find(m=>m.id===id)),event=definition.nodes[node].events.find(e=>e.id===eventId);
+    const systemId=definition.nodes[node].objective.systemId??'epsilon',pilot=addPilot(region.get(systemId),'p','Pilot')??region.get(systemId).pilots.get('p');
+    pilot.docked=false;pilot.legalId='p';
+    const run={id:'r',stage:'active',node,definitionSnapshot:definition,members:[{id:'p'}],groups:{},receipts:[],eventTimes:{},elapsed:0};
+    region.missionGraph={runs:[run],flags:{}};
+    recordMissionBeat(run,eventId,{...event.beat,position:[0,0,0],radius:100},systemId,[pilot],region,100);
+    const [row]=missionBeatsFor(region,pilot,101);
+    assert.equal(row?.continues,joined||undefined,id+' '+eventId);
+  }
+});
+
 test('real catalog accepts event chaining but rejects circular dependencies and missing shot durations',()=>{
   const all=structuredClone(missionDefinitions),node=all.find(m=>m.id===mission.id).nodes.secede;
   const first=node.events.find(e=>e.id==='delenn'),next=node.events.find(e=>e.following===first.id&&e.afterBeat);

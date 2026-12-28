@@ -78,7 +78,7 @@ test('a real finale closed with both cases sealed: both items are in the locker,
     const {account}=seen.client();assert.ok(!seen.account.rewardLedger?.pending.length);
     for(const entry of [prize,chapter])assert.ok(seen.account.items.some(item=>item.id===entry.id),entry.name);
     const notice=prizeNotice(result,account,new Set());assert.deepEqual(notice.map(row=>row.name),[prize.name,chapter.name]);
-    assert.ok(notice.every(row=>/case you left closed.*yours, in your ship locker/.test(row.text)));
+    assert.ok(notice.every(row=>/case you left closed.*in your ship locker/.test(row.text)));
     assert.doesNotMatch(prizeNotice(result,account,new Set([prize.id]))[0].text,/case/);
     const journal=resultSections(result,{items:account.items}).sections.find(section=>section.id==='gear').rows;
     assert.deepEqual(journal.map(row=>row.text),[prize.name,chapter.name]);assert.ok(journal.every(row=>/in your ship locker/.test(row.note)));

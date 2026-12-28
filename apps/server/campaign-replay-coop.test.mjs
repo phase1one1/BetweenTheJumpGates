@@ -211,7 +211,8 @@ test('a replay carries real ship damage and spending back, gains nothing, strips
   assert.equal(JSON.stringify(pilot.account.items??null),itemsBefore);assert.equal(JSON.stringify(friendPilot.account.items??null),friendItems);
   assert.equal(local.region.missionGraph.replayOutcomes['real-fixture'].status,'success');
 
-  // Port services in a replay: repair and rearm only; buying anything is ignored.
+  // Port services in a replay: repair, rearm and the local fine; anything else is refused with a reason.
+  pilot.account.localHeat={...pilot.account.localHeat,epsilon:4};
   const second=await begin();
   const sp=replayPilotOf(second.room,second.starter.sessionId);
   const creditsBefore=sp.account.credits;
@@ -229,11 +230,24 @@ test('a replay carries real ship damage and spending back, gains nothing, strips
   plan.orders.forEach((order,n)=>second.starter.send('portOrder',{id:5002+n,...order}));
   await poll(()=>mountMagazine(sp,describePilotFit(sp),gun)===gun.rounds,'the replay magazine is full');
   assert.equal(sp.account.ammoReserve[gun.ammo],4);assert.equal(sp.account.credits,960-plan.price);
-  // A ship destroyed in the replay is lost for real: the normal defeat path runs on the live pilot.
-  const generation=pilot.account.shipGeneration||0;
-  sp.hull=0;recoverFromNpcDefeat(locate(second.room.region,second.starter.sessionId),sp);
-  assert.ok((sp.account.shipGeneration||0)>generation);
+  second.starter.send('portOrder',{id:5100,action:'buyOutfit',itemId:'anything'});
+  await poll(()=>/Return to the campaign/.test(sp.account.receipt),'a refused order says why');
+  const storage=new Promise(resolve=>second.starter.onMessage('bondedStorage',resolve));
+  second.starter.send('bondedStorage',{action:'view'});
+  const custody=await storage;assert.equal(custody.available,false);assert.match(custody.reason,/Return to the campaign/);
+  // A local fine paid here costs real credits, so the real warrant is cleared too (owner 2026-12-27).
+  second.starter.send('portOrder',{id:5101,action:'settleWarrant'});
+  await poll(()=>sp.account.localHeat.epsilon===0,'the fine is paid in the replay');
+  assert.equal(sp.account.credits,960-plan.price-100);assert.equal(pilot.account.localHeat.epsilon,4,'the parked pilot waits for the return');
   assert.equal((await request(second.starter,'return')).ok,true);
+  await poll(()=>locate(local.region,captain.sessionId)===world,'back after paying');
+  assert.equal(pilot.account.localHeat.epsilon,0);assert.equal(pilot.account.credits,creditsBefore-(sp.replayBaseline.credits-sp.account.credits));
+  // A ship destroyed in the replay is lost for real: the normal defeat path runs on the live pilot.
+  const third=await begin(),lost=replayPilotOf(third.room,third.starter.sessionId);
+  const generation=pilot.account.shipGeneration||0;
+  lost.hull=0;recoverFromNpcDefeat(locate(third.room.region,third.starter.sessionId),lost);
+  assert.ok((lost.account.shipGeneration||0)>generation);
+  assert.equal((await request(third.starter,'return')).ok,true);
   await poll(()=>locate(local.region,captain.sessionId)&&(pilot.account.shipGeneration||0)>generation,'loss applied to the live pilot');
   assert.ok(pilot.trainingRecoverySeconds>0||pilot.hull>=0);
   await captain.leave();await friend.leave();

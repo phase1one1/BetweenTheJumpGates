@@ -56,6 +56,7 @@ export function soundTestCatalog(catalogue=weapons){
     {label:'Jump gate · departure',descriptor:{kind:'event',id:'gate.charge',world:'gate'},world:true},
     {label:'Jump gate · arrival',descriptor:{kind:'event',id:'gate.arrival',world:'gate'},world:true},
     {label:'Jump point · blue arrival',descriptor:{kind:'event',id:'vortex.arrive',world:'gate'},world:true},
+    {label:'Shadow ship · scream',descriptor:{kind:'event',id:'shadow.scream'}},
     {label:'Jump point · gold departure',descriptor:{kind:'event',id:'vortex.depart',world:'gate'},world:true},
     {label:'Gate aperture insertion',descriptor:{kind:'event',id:'gate.insertion'},world:false},
     {label:'Gate priming hum, staged (2.5 s)',descriptor:{kind:'gatePrime',level:1},world:true,events:[]},

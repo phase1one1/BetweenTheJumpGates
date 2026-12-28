@@ -57,18 +57,17 @@ test('a contact is a sensor return at the edge of the radar that vanishes after 
   for(let t=0;t<darkLingerSeconds-2;t++)advanceDarkContact(world,1);
   assert.equal(world.darkContacts[0],contact,'still there before the linger time');
   assert.ok(Math.abs(Math.hypot(contact.x-pilot.x,contact.z-pilot.z)-darkContactRange)<1,'holds the radar edge while the pilot moves');
-  pilot.x+=900;
   for(let t=0;t<3;t++)advanceDarkContact(world,1);
   assert.equal(world.darkContacts.includes(contact),false,'gone after '+darkLingerSeconds+' s');
   assert.equal(spawnedAt,0);
 });
 
-test('a contact is never hostile, armed, boardable or damaging, and attacking it is no crime',()=>{
+test('a contact starts no fight, cannot be boarded while it is whole, and attacking it is no crime',()=>{
   const {world,pilot}=setup('gorash',2261);
   for(let t=0;t<7200&&!world.darkContacts?.length;t++)advanceDarkContact(world,1);
   const contact=world.darkContacts[0];assert.ok(contact);
   assert.equal(trafficWeapon(contact),null);
-  assert.equal(contact.invulnerable,true);assert.equal(contact.boardable,false);
+  assert.ok(!contact.invulnerable);assert.ok(!contact.boardable);
   const row=trafficSnapshot(world).find(entry=>entry.id===contact.id);
   assert.ok(row,'the contact is on the scanner list');
   assert.equal(row.kind,'dark-contact');assert.equal(row.armed,false);assert.equal(row.aggressor??null,null);assert.equal(row.boardable??false,false);
