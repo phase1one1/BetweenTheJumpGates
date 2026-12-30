@@ -1,6 +1,7 @@
 import {TransformNode} from '@babylonjs/core/Meshes/transformNode.js';
 import {makeStationBuilder,seeded,basis,IDENT,rotY,vunit,vcross,loft,tank,truss,module,mast,dish,turretPod,bayHead,conduit,antennaFarm} from './station-kit.js';
 import {kitMaterials,KITS} from './station-kit-paint.js';
+import {stepped} from './build-queue.js';
 
 // Narn Relief Anchorage (narn-port, plan 2.3): a massive armoured wedge in the G'Quan and T'Loth hull language. The
 // narrow armoured prow points aft (-Z); the broad stern carries the hangar face on the berth side (+Z). A tall swept
@@ -17,16 +18,18 @@ const SECS=[[-178,3,5],[-150,14,18],[-112,30,34],[-60,48,50],[0,60,60],[50,66,64
 const lerpSec=(z,k)=>{for(let i=1;i<SECS.length;i++)if(SECS[i][0]>=z){const a=SECS[i-1],b=SECS[i],t=(z-a[0])/(b[0]-a[0]);return a[k]+(b[k]-a[k])*t;}return SECS.at(-1)[k];};
 const wAt=z=>lerpSec(z,1),hAt=z=>lerpSec(z,2);
 
-export function buildNarnHero(scene,root,material,{seed=1907}={}){
+export const buildNarnHero=stepped(function*(scene,root,material,{seed=1907}={}){
   const m=kitMaterials(scene,material,'narn'),kit=KITS.narn,r=seeded(seed);
   const B=makeStationBuilder(scene),K={B,m,kit,r};
   const sensor=new TransformNode('narn keel sensor',scene);sensor.parent=root;
 
+  yield;
   // ---- Main wedge hull, armour belts and dorsal plate courses. ----
   loft(K,root,m.hull,SECS.map(([z,w,h])=>({z,pts:armour(w,h)})),{caps:[true,false]});
   for(const [z0,z1] of [[-128,-118],[-70,-56],[-6,6],[60,70]])
     loft(K,root,m.accent,[z0,z1].map(z=>({z,pts:armour(wAt(z)+1.6,hAt(z)+1.6)})));
   for(const [z0,z1] of [[-123.5,-122.5],[-63.5,-62.5],[64.5,65.5]])loft(K,root,m.trim,[z0,z1].map(z=>({z,pts:armour(wAt(z)+2.2,hAt(z)+2.2)})));
+  yield;
   // Bevelled armour plates down the spine deck and the shoulders.
   for(let z=-140;z<86;z+=6.5){const w=wAt(z),h=hAt(z),top=h*.5;
     for(const [x,ww,mat] of [[-w*.14,w*.2,(Math.round(z/6.5))%3?m.hull:m.accent],[w*.14,w*.2,(Math.round(z/6.5))%3?m.hull:m.accent],[w*.6,w*.2,m.hull],[-w*.6,w*.2,m.hull]]){
@@ -39,11 +42,13 @@ export function buildNarnHero(scene,root,material,{seed=1907}={}){
     B.box(root,r()<.5?m.dark:m.trim,[s*(w*.96+.6),y,z],[1.8,2+r()*4,3+r()*8]);}
   for(const s of [-1,1])conduit(K,root,[[s*30,-16,-110],[s*48,-22,-60],[s*60,-26,0],[s*64,-27,50]],{r:.9,every:7});
   for(const s of [-1,1])conduit(K,root,[[s*12,18,-120],[s*18,26,-60],[s*22,31,0]],{r:.7,every:6});
+  yield;
   // Prow: an armoured ram with a heavy gun mount and ring ribs.
   for(const z of [-160,-148,-136])loft(K,root,m.dark,[z-1.2,z+1.2].map(zz=>({z:zz,pts:armour(wAt(zz)+1.2,hAt(zz)+1.2)})));
   B.beam(root,m.dark,[0,-2,-178],[0,-2,-200],3,3);B.beam(root,m.trim,[0,-2,-196],[0,-2,-206],1.6,1.6);
   for(const s of [-1,1])B.at(IDENT,[s*12,5,-142],1,()=>turretPod(K,root,2.2));
 
+  yield;
   // ---- Dorsal keel and ventral fin. ----
   const keel=[[-118,0],[70,0],[90,4],[70,30],[36,62],[6,86],[-14,92],[-30,84],[-84,30]];
   B.slab(root,m.hull,keel,9,(a,b,t)=>[t,18+b,a]);
@@ -58,10 +63,12 @@ export function buildNarnHero(scene,root,material,{seed=1907}={}){
   B.at(basis([0,0,1],[0,1,0],[-1,0,0]),[4,8,0],1,()=>dish(K,sensor,9));
   B.box(sensor,m.beacon,[0,13,0],[1.2,1.2,1.2]);
   sensor.position.set(0,18+74,-30);
+  yield;
   // Keel armour: bevelled plates on both faces in staggered courses, and a serrated leading edge.
   for(let row=0;row<6;row++)for(let z=-100+row*9;z<60-row*8;z+=12){const y=18+8+row*12;if(r()<.15)continue;
     for(const sd of [-1,1])B.hexa(root,row%2?m.hull:m.accent,(sx,sy,sz)=>[sd*(sy<0?6:7.3),y+sx*(sy<0?5.4:4.6),z+(row%2)*6+sz*(sy<0?5.6:4.8)],6);}
   for(let i=0;i<14;i++){const t=(i+.5)/14,a0=keel[7],a1=keel[6],z=-84+t*54,y=18+30+t*54;B.hexa(root,m.dark,(sx,sy,sz)=>[sx*2.2,y+sy*1.6,z+(sz<0?0:-5)+(sy>0?-2:0)]);}
+  yield;
   // Armour skirts along both chines: angled plates with dark gaps and a weapon blister every few plates.
   for(const sd of [-1,1])for(let z=-136;z<90;z+=10){const w=wAt(z+5),h=hAt(z+5);
     B.hexa(root,(z/10)%3?m.hull:m.accent,(sx,sy,sz)=>[sd*(w+(sx>0?2.6:-.4)-(sy>0?0:1.8)),h*.06+sy*h*.12+(sx>0?-1:0),z+5+sz*4.4],6);
@@ -71,6 +78,7 @@ export function buildNarnHero(scene,root,material,{seed=1907}={}){
   B.slab(root,m.hull,ventral,8,(a,b,t)=>[t,-22+b,a]);
   for(let i=1;i<ventral.length;i++)B.beam(root,m.trim,[0,-22+ventral[i-1][1],ventral[i-1][0]],[0,-22+ventral[i][1],ventral[i][0]],9,1.4,[1,0,0]);
 
+  yield;
   // ---- Armour wings (port torn at the tip), weapon blisters, tanker cradles. ----
   for(const side of [1,-1])B.at(side>0?IDENT:MIRROR_X,[0,0,0],1,()=>{
     const torn=side<0;
@@ -119,6 +127,7 @@ export function buildNarnHero(scene,root,material,{seed=1907}={}){
     B.hexa(root,m.hull,(sx,sy,sz)=>[sx<0?40:58,-10+sy*(sx<0?14:8),sz<0?-80:94]);
   });
 
+  yield;
   // ---- Stern hangar face (berth side): main bay head and two side hangar slits with white floods. ----
   bayHead(K,root,{z0:78,z1:130,W:38,H:24,bw:20,bh:9,by:-2,depth:12,chamfer:.28,taper:.12,sideModules:false});
   B.fan(root,m.dark,armour(56,52).map(([x,y])=>[x*.97,y*.97,96.2]),[0,0,1]);
@@ -134,6 +143,7 @@ export function buildNarnHero(scene,root,material,{seed=1907}={}){
   mast(K,root,[24,28,94],20);
   B.at(IDENT,[-26,28,84],1,()=>antennaFarm(K,root,8,6,seed+9));
 
+  yield;
   // ---- Cargo deck under the stern (its top at y -60, never forward of the bay): landing spots, stores, a control cabin and a crane. ----
   const top=-60,[z0,z1]=[46,131],W=126;
   B.box(root,m.dark,[0,top-2,(z0+z1)/2],[W*2,4,z1-z0]);
@@ -161,11 +171,12 @@ export function buildNarnHero(scene,root,material,{seed=1907}={}){
   for(const s of [-1,1])for(let k=0;k<4;k++)B.box(root,m.glow,[-14+s*13.2,top+8.5,72+k*4],[.4,1.5,2.4]);
   B.beam(root,m.trim,[18,top,96],[18,top+24,96],2.6,2.6);B.beam(root,m.trim,[8,top+24,96],[52,top+24,96],2,2.4);
   B.beam(root,m.dark,[18,top+30,96],[50,top+25,96],.7,.7);B.beam(root,m.dark,[44,top+23,96],[44,top+9,96],.4,.4);B.box(root,m.accent,[44,top+7,96],[7,4,5]);
+  yield;
   // Rows of lit cabins along the wing edges and the foot of the keel: people live here.
   for(const s of [-1,1])for(let k=0;k<15;k++)if(k%5!==4)B.box(root,m.glow,[s*6.4,25,-86+k*9],[.4,1.6,4.6]);
   for(const s of [-1,1])for(let k=0;k<11;k++)B.box(root,m.glow,[s*(66+k*9.4),-24.8,k%2?98.6:97],[4.2,1.7,.5]);
 
-  const meshes=B.build();
+  const meshes=yield* B.buildSteps();
   return {meshes,rotating:[sensor],animate(t){sensor.rotation.y=t*.25;m.blink(t);},
     detail:{target:[0,-2,128],dir:[.45,.2,1],dist:120}};
-}
+});

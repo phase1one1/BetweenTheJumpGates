@@ -342,6 +342,7 @@ const fleetBoxes={
   'shadow-vessel':[...loft(battlecrabCore.map(([z,w,h])=>[z,w,-h,h])),...sides(side=>battlecrabLimbs.flatMap(limbBoxes(side)))],
   'shadow-wreck':[...loft(shadowWreckCore.map(([z,w,h,y])=>[z,w,y-h,y+h]),-9),...shadowWreckLimbs.flatMap(limbBoxes(1))],
   'shadow-planet-killer':planetKillerBoxes(),
+  'ground-building':[box(0,0,0,46,34,46)],'roof-lamp':[box(0,0,0,4,6,4)],'rescue-roof':[box(0,0,0,46,34,46)],'ground-house':[box(0,0,0,24,13,18)],'signal-mast':[box(0,0,0,9,46,9),box(0,14,0,22,14,22),box(0,-20,0,20,8,20)],
   'cargo-crate':[box(0,0,0,5.6,5.6,9.6),box(0,6.6,1,2.4,1.2,3.6)],
   'earthforce-one':earthforceOneBoxes().map(([x,y,z,hx,hy,hz])=>box(x,y,z,2*hx,2*hy,2*hz)),// that layout gives half sizes
   // Torn pieces of an Earth ship (earth-wreck.mjs).

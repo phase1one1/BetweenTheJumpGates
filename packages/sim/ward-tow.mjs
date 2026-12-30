@@ -12,7 +12,6 @@ export const TOW_MIN=100,TOW_MAX=1500;
 export const TOW_SLACK=1.15;// the line holds a little past its length, so a pilot at the very edge does not lose it again and again
 export const TOW_WARN=.7;// from this share of the line's length on, the panel warns that it is running out
 const LOST_SHOWN=15;// seconds the panel says why a tow was lost
-const LINE_GAP=20;// seconds between two of the ship's own words about the tow
 const line=value=>typeof value==='string'&&value.length>0&&value.length<=300&&value===value.trim()&&!/\p{Cc}/u.test(value);
 export function towProblem(tow){
   if(!tow||typeof tow!=='object'||Array.isArray(tow)||Object.keys(tow).some(key=>!['distance','taken','lost'].includes(key)))return 'a tow is {distance, taken, lost}';
@@ -33,10 +32,11 @@ export function stepTow(run,world,ship,wing,dt,now=simNow(world)){
     next=holding??[...wing].sort((a,b)=>gap(ship,a)-gap(ship,b)).find(pilot=>gap(ship,pilot)<=tow.distance),had=state.by;
   state.by=next?.id??null;
   if(next)state.away=Math.round(gap(ship,next));else delete state.away;
+  // Each of the two lines is said once, however often the line parts; the panel says every time why it did.
   const say=(key,text)=>{
-    if(!text||!wing.length||state.clock-(state[key]??-Infinity)<LINE_GAP)return;
+    if(!text||!wing.length||state[key]!==undefined)return;
     state[key]=state.clock;state.words=(state.words??0)+1;
-    announceMissionHail(run,'tow:'+ship.id+':'+state.words,ship.name,text,world.systemId,wing);
+    announceMissionHail(run,'tow:'+ship.id+':'+state.words,ship.name,text,world.systemId,wing,undefined,undefined,{ships:[ship]});
   };
   if(state.by&&!had&&state.takenAt===undefined&&tow.taken){
     state.readAt=state.clock+radioBusyFor(run,now)+readSeconds(tow.taken);// her words may have to wait for the call before them

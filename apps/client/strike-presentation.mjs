@@ -1,6 +1,8 @@
+import {BREAK} from './shatter-plan.mjs';
+
 // Shared presentation timing for a planet-killing strike. A missing or malformed row stays silent.
 export function activeShatter(state){
-  return (Array.isArray(state?.bodyStrikes)?state.bodyStrikes:[]).find(s=>s?.kind==='shatter' && Number.isFinite(s.age) && Number.isFinite(s.charge) && s.age>=0 && s.charge>=0 && s.age<s.charge+4);
+  return (Array.isArray(state?.bodyStrikes)?state.bodyStrikes:[]).find(s=>s?.kind==='shatter' && Number.isFinite(s.age) && Number.isFinite(s.charge) && s.age>=0 && s.charge>=0 && s.age<s.charge+BREAK);
 }
 
 // Move the visual origin from the snapshot's ship centre to its forward emitter.

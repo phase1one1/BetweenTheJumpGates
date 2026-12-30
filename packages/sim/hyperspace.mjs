@@ -5,7 +5,6 @@ import {gatePoint,gateYaw} from './gate-frame.mjs';
 import {beamDistance,combineTraits,cruiseMps,laneMetres,laneState,laneView,lockRangeOf,metresPerMilli,noTraits} from './hyperspace-lane.mjs';
 import {slipstreamTraits} from './unique-traits.mjs';
 import {navView} from './hyperspace-beacons.mjs';
-import {signalsOf} from './hyperspace-sites.mjs';
 import {hyperLockRangeM} from './hyperspace-pull.mjs';
 
 // Hyperspace travel, phases P0 and P1 (docs/reviews/hyperspace-travel-contract.md).
@@ -410,7 +409,7 @@ export function hyperView(region,pilot,nameOf=id=>id) {
   const member=pilot?.hyper,instance=region.hyper?.instances?.[member?.instance];
   if(!member || !instance)return null;
   const hops=instance.legs.length,exit=exitIndex(instance,member),next=Math.min(member.node+1,hops);
-  const nearBeam=beamApproach(instance,member),signals=member.fight?[]:signalsOf(instance,member);
+  const nearBeam=beamApproach(instance,member);
   const maxZ=instance.nodes[exit]*metresPerMilli;
   const z=laneMetres(member),off=Math.hypot(member.u,member.v);
   const lookAhead=Math.max(0,Math.min(maxZ,z+Math.max(250,off)))-z;
@@ -438,7 +437,7 @@ export function hyperView(region,pilot,nameOf=id=>id) {
     exit:{index:exit,id:instance.route[exit],name:nameOf(instance.route[exit])},
     dropping:member.dropAt!==null,canDropOut:member.state==='lane' && next<hops && member.dropAt===null && !member.skip && !member.fight && nearBeam,
     ...laneView(instance,member,wingOf(region,instance,pilot)),beamBearing,lastKnown,alert:member.alert ? {kind:member.alert.kind,inSeconds:Math.max(0,Math.ceil(member.alert.inSeconds-1e-9)),...(member.alert.hail && {hail:member.alert.hail})} : null,
-    hail:member.hail ? {from:member.hail.from,text:member.hail.text} : null,nav,transmission:signals[0] ?? null,signals,lockRangeM:Math.round(hyperLockRangeM(member)),
+    hail:member.hail ? {from:member.hail.from,text:member.hail.text} : null,nav,lockRangeM:Math.round(hyperLockRangeM(member)),
     header:'Hyperspace · '+nameOf(instance.route[0])+' → '+nameOf(instance.route[hops]),
     text:eta===null?'Next waypoint · '+nameOf(instance.route[next]):(arriving?'Arriving at ':'Passing ')+nameOf(instance.route[next])+' · '+next+' of '+hops+' · ETA '+eta+' s'};
 }

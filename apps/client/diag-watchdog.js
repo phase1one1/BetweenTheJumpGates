@@ -1,7 +1,7 @@
 // Diagnostic watchdog: records render-loop stalls, state-message gaps and frame errors, and batches them to the host
 // (room.send('clientDiag',[...])) at most once every FLUSH_MS. Always on, no saved state, never throws into the frame.
 // The host writes them to logs/diag/<save>.jsonl (apps/server/diag-log.mjs).
-export const FRAME_GAP_MS=250,STATE_GAP_MS=500,FLUSH_MS=5000,BATCH_MAX=20,QUEUE_MAX=60,WATCH_MS=1000,SLOW_ACTION_MS=2000;
+export const WORK_WAIT_MS=1000,FRAME_GAP_MS=250,STATE_GAP_MS=500,FLUSH_MS=5000,BATCH_MAX=20,QUEUE_MAX=60,WATCH_MS=1000,SLOW_ACTION_MS=2000;
 // The host closes the connection on a message over 8 KB (maxPayload, apps/server/main.mjs), so a batch stops at MESSAGE_MAX_BYTES.
 // The same error is recorded once per ERROR_QUIET_MS; the next record carries how often it came in between (`count`).
 export const MESSAGE_MAX_BYTES=7*1024,ERROR_QUIET_MS=60*1000,ERRORS_KEPT=40;
@@ -26,9 +26,9 @@ export const HEARTBEAT_KEY='b5DiagHeartbeat',HEARTBEAT_MAX_AGE_MS=10*60*1000;
 const sessionStore=()=>({get:()=>sessionStorage.getItem(HEARTBEAT_KEY),set:value=>sessionStorage.setItem(HEARTBEAT_KEY,value),remove:()=>sessionStorage.removeItem(HEARTBEAT_KEY)});
 
 export function createDiagWatchdog({now=()=>performance.now(),wall=()=>Date.now(),send=()=>{},context=()=>({}),sceneProbe=()=>({}),hidden=()=>false,heap=()=>globalThis.performance?.memory?.usedJSHeapSize,
-  store=sessionStore,panel=()=>'',domNodes=()=>document.getElementsByTagName('*').length}={}){
+  store=sessionStore,panel=()=>'',work=null,domNodes=()=>document.getElementsByTagName('*').length}={}){
   let lastFrame=0,lastState=0,lastFlush=-Infinity,stuckFrameReported=0,stuckStateReported=0,lastActionName='';
-  const queue=[];
+  const queue=[],spans=new Map();// spans: frame-gap record -> [from, to], until the browser has said what ran in it (work: frame-work.js)
   // Heartbeat: a hard hang cannot report itself, so once a second the page writes {time, last action, open panel} to sessionStorage
   // (it survives a reload of the same tab). A page that starts and finds a heartbeat without the clean flag (pagehide sets it) knows
   // the previous page in this tab froze; it reports a client-hang with what the pilot was doing. Never throws.
@@ -100,6 +100,10 @@ export function createDiagWatchdog({now=()=>performance.now(),wall=()=>Date.now(
   function flush(force=false){
     const t=now();
     if(dropped||!queue.length||(!force&&t-lastFlush<FLUSH_MS))return;
+    // The browser reports long tasks a moment after they end: a fresh stall waits for that.
+    if(!force)for(const [,to] of spans.values())if(t-to<WORK_WAIT_MS)return;
+    for(const [entry,[from,to]] of spans)try{Object.assign(entry,work(from,to));}catch{}
+    spans.clear();
     lastFlush=t;
     const batch=[];let bytes=5;
     while(queue.length&&batch.length<BATCH_MAX){
@@ -113,7 +117,10 @@ export function createDiagWatchdog({now=()=>performance.now(),wall=()=>Date.now(
     /** Call at the top of every render-loop frame. */
     frame(){
       const t=now();
-      if(lastFrame&&t-lastFrame>FRAME_GAP_MS&&!hidden())record('frame-gap',t-lastFrame,stuckFrameReported?{ended:true}:{});
+      if(lastFrame&&t-lastFrame>FRAME_GAP_MS&&!hidden()){
+        record('frame-gap',t-lastFrame,stuckFrameReported?{ended:true}:{});
+        if(work&&queue.at(-1)?.kind==='frame-gap'){spans.set(queue.at(-1),[lastFrame,t]);if(spans.size>QUEUE_MAX)spans.delete(spans.keys().next().value);}
+      }
       lastFrame=t;stuckFrameReported=0;flush();
     },
     /** Call when a state message has been applied. */

@@ -30,6 +30,8 @@ import {psiContext,psiServiceMultiplier,psiHoldNotice,settlePsiFine} from './psi
 import {deliverFleetShip} from './fleet-transport.mjs';
 import {clampCapacitor} from './pilot-training-power.mjs';
 import {needsRepair,repairPrice} from './repair-price.mjs';
+import {groundLookOf,openPort} from './ground-look.mjs';
+import {rebuildOrder} from './ground-districts.mjs';
 
 export const {commodity} = directory;
 const listed = [...directory.ports.map(port=>({...port,systemId:"epsilon"})), ...region.ports,...galaxyPorts];
@@ -108,7 +110,7 @@ export function serviceOrder(pilot, order, world, context) {
   if(world?.privatePort && !authorizedLocation(pilot.account,world.permit))return;
   // The ancients have left (patron-departure.mjs): their homeworld berths no longer trade. The pilot is moved out on the next tick.
   if(world?.privatePort && !patronRoadOpen(worldRegions.get(world)?.missionGraph,world.permit)){pilot.account.receipt='The '+(world.name||'homeworld')+' berth is closed. Its makers have gone beyond the Rim.';return;}
-  const port=world?.privatePort ?? portById.get(pilot.portId);
+  const graph=world&&worldGraph(world),listed=world?.privatePort ?? portById.get(pilot.portId),groundLook=graph&&groundLookOf(graph,world.systemId),port=openPort(listed,groundLook);
   if(port?.id!==pilot.portId)return;
   if (!port || (world && world.systemId!==port.systemId)) return;
   if(world?.sites.find(site=>site.id===port.id)?.destroyed){pilot.account.lastOrder=order.id;pilot.account.receipt='This port is out of service. Nothing was bought or sold.';return;}
@@ -126,6 +128,9 @@ export function serviceOrder(pilot, order, world, context) {
   const services=testPurchase?priced:unionQuote(priced,a,port.id,commercialContext(a,port.id,port.systemId,world));
   a.lastOrder=order.id;
   if(pilot.psiHoldSeconds>0){a.receipt=psiHoldNotice(pilot);return;}
+  // Goods handed over to mend a district of a landing site (ground-districts.mjs).
+  const built=rebuildOrder(pilot,order,graph,groundLook?.look);
+  if(built){a.receipt=built;return;}
   if(order.action==='deliverFleetShip'){
     a.receipt=deliverFleetShip(worldRegions.get(world),portById,world,pilot,order);return;
   }
@@ -158,7 +163,7 @@ export function serviceOrder(pilot, order, world, context) {
       a.activeRetrofit={...a.activeRetrofit,fitId:pilot.loadoutId,revision:a.activeRetrofit.revision+1};
     return;
   }
-  if(commodityOrder(pilot,order,world,port))return;
+  if((port===listed||port.services.market)&&commodityOrder(pilot,order,world,port))return;
   if (!testPurchase && (a.localHeat?.[port.systemId] || 0)>=2 && ['purchaseHull','fitItem','refit','loadReserve'].includes(order.action)) {
     a.receipt='Local warrant: the hangar refused your exchange or refit.';return;
   }

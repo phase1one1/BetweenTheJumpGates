@@ -29,18 +29,18 @@ export function gateLabelClear({x,y,width,height},block,pivotY,topLimit) {
   return {y:moved,alpha:up?alpha*unit((moved-topLimit)/fade):alpha};
 }
 
-// The reticle block in CSS pixels, from the flight HUD's own elements. Its size is read ten times a second (a layout
-// read); its place follows the reticle's translate every frame.
+// The reticle block in CSS pixels, from the flight HUD's own elements. Its size is a layout read, taken twice a second and
+// when the window changes; its place follows the reticle's translate every frame.
 function reticleBlockReader() {
-  let box=null,readAt=-Infinity;
+  let box=null,readAt=-Infinity,size='';
   return ()=>{
     const reticle=globalThis.document?.getElementById('reticle');
     if(!reticle || reticle.hidden)return null;
     const [x,y]=String(reticle.style.translate).split(' ').map(parseFloat);
     if(!Number.isFinite(x) || !Number.isFinite(y))return null;
-    const now=performance.now();
-    if(now-readAt>100) {
-      readAt=now;
+    const now=performance.now(),viewport=globalThis.innerWidth+'x'+globalThis.innerHeight;
+    if(now-readAt>500 || viewport!==size) {
+      readAt=now;size=viewport;
       const own=reticle.getBoundingClientRect(),cx=own.left+own.width/2,cy=own.top+own.height/2;
       const rects=[own,...[...reticle.children].map(child=>child.getBoundingClientRect()).filter(r=>r.width>0 && r.height>0)];
       box={left:Math.min(...rects.map(r=>r.left))-cx,right:Math.max(...rects.map(r=>r.right))-cx,
@@ -52,11 +52,11 @@ function reticleBlockReader() {
 
 // Route furniture at a gate: a name label above the gate and the flash at the vortex mouth when a ship enters or emerges.
 // Visual only. `B` is the scene's Babylon namespace object (see scene.js).
-export function createGateRouteView(B,scene) {
-  let label,labelTexture,labelText='',labelWanted=false,labelAnchor=null,gateAt=null,flashMaterial,shown=false;
+// flashOf(kind): the material of an 'orange' or 'blue' flash (vortex-fx.js).
+export function createGateRouteView(B,scene,{flashOf}={}) {
+  let label,labelTexture,labelText='',labelWanted=false,labelAnchor=null,gateAt=null,shown=false;
   const flashes=new Map();
   const reticleBlock=reticleBlockReader();
-  const flashBlue=new B.Color3(.85,.97,1),flashOrange=new B.Color3(1,.72,.34);
 
   function build() {
     if(label)return;
@@ -117,13 +117,8 @@ export function createGateRouteView(B,scene) {
   function flashMesh(id) {
     let mesh=flashes.get(id);
     if(mesh)return mesh;
-    flashMaterial??=(()=>{
-      const material=new B.StandardMaterial('gate transit flash',scene);
-      material.emissiveColor=new B.Color3(.85,.97,1);material.disableLighting=true;material.alpha=.8;material.backFaceCulling=false;
-      return material;
-    })();
-    mesh=B.MeshBuilder.CreateSphere('gate transit flash',{diameter:1,segments:10},scene);
-    mesh.material=flashMaterial.clone('gate transit flash '+id);mesh.isPickable=false;mesh.setEnabled(false);
+    mesh=B.MeshBuilder.CreateDisc('gate transit flash',{radius:1,tessellation:32},scene);
+    mesh.billboardMode=B.Mesh.BILLBOARDMODE_ALL;mesh.isPickable=false;mesh.setEnabled(false);
     flashes.set(id,mesh);
     return mesh;
   }
@@ -153,12 +148,12 @@ export function createGateRouteView(B,scene) {
       if(gateYawOf(gate)){const lane=gateLocal(gate,{x,y,z}),spot=gatePoint(gate,lane.x,lane.y,gateClipZ);mesh.position.set(spot.x,spot.y,spot.z);}
       else mesh.position.set(x,y,gate.z+gateClipZ);
       mesh.scaling.setAll(18+70*amount);
-      mesh.material.alpha=.15+.7*amount;
+      mesh.visibility=.15+.85*amount;
       // Entry flares yellow-orange, exit blue-white (canon colours, see the canon imagery note).
-      mesh.material.emissiveColor=kind==='exit'?flashBlue:flashOrange;
+      mesh.material=flashOf(kind==='exit'?'blue':'orange');
     },
     prune(liveIds) {
-      for(const [id,mesh] of flashes)if(!liveIds.has(id)){mesh.material.dispose();mesh.dispose();flashes.delete(id);}
+      for(const [id,mesh] of flashes)if(!liveIds.has(id)){mesh.dispose();flashes.delete(id);}
     },
   };
 }

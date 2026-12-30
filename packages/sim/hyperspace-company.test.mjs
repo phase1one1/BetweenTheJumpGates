@@ -8,7 +8,7 @@ import {missionHailsFor} from './mission-hails.mjs';
 import {placeAtSlot} from './gate-test-support.mjs';
 import {inHyper} from './hyperspace.mjs';
 import {forceAmbush} from './hyperspace-ambush.mjs';
-import {forceSites,signalsOf,siteRules,sitesOf,siteStateOf} from './hyperspace-sites.mjs';
+import {forceSites,largeSite,siteRules,sitesOf,siteStateOf} from './hyperspace-sites.mjs';
 import {callRules,explorerRules,voiceOfCall} from './hyperspace-calls.mjs';
 import {guideRules,passingRules} from './hyperspace-company.mjs';
 import {laneVoices,missionSpeaks} from './hyperspace-talk.mjs';
@@ -62,14 +62,20 @@ test('a trip of three legs or more always holds a capital wreck, usually guarded
   assert.ok(boardingRewardPool('heavy',{faction:'earth'}).length>boardingRewardPool('heavy').length,'the navy adds its own gear');
 });
 
-test('the pilot has every signal in reach to choose from, with its size; a large ship is heard from further off',()=>{
+test('nothing in the view gives a site away; a large ship adrift says so, for its light',()=>{
   const r=rig({destination:'sol',year:2258});tickN(r.region,.2);
-  const seen=new Map(),view=regionalState(r.region,'p').hyper;
-  assert.deepEqual(view.transmission,view.signals[0] ?? null,'the nearest one is the default');
-  for(let milli=200;milli<r.instance.totalMilli-300;milli+=300){put(r,{x:0,y:0,z:milli*metresPerMilli});r.member.zone='clear';for(const signal of signalsOf(r.instance,r.member))seen.set(signal.id,signal);}
-  for(const site of sitesOf(r.instance).filter(site=>site.tier==='capital'))assert.ok(seen.has(site.id),'the capital wreck '+site.id+' shows from the beam');
-  assert.ok([...seen.values()].some(signal=>/Large ship|Automated/.test(signal.label)));
-  assert.ok(siteRules.sensorLargeM>siteRules.sensorM);
+  const large=sitesOf(r.instance).filter(largeSite);assert.ok(large.some(site=>site.tier==='capital'));
+  let seen=0;
+  for(let leg=0;leg<r.instance.legs.length;leg++) {
+    put(r,{x:0,y:0,z:r.instance.nodes[leg]*metresPerMilli+100});tickN(r.region,.2);
+    const state=regionalState(r.region,'p');
+    assert.equal(state.hyper.signals,undefined);assert.equal(state.hyper.transmission,undefined);
+    for(const ship of state.traffic.filter(ship=>ship.siteAdrift)) {
+      const site=sitesOf(r.instance).find(row=>ship.id.endsWith('-'+row.id));
+      assert.equal(!!ship.siteLarge,largeSite(site),ship.id);seen+=Number(!!ship.siteLarge);
+    }
+  }
+  assert.ok(seen>0,'a large ship was met, however far off the beam');
 });
 
 function callRig(kind,opts) {
@@ -104,8 +110,8 @@ test('robbing them instead costs standing, and they say so',()=>{
   assert.ok(standingOf(c.pilot.account,'civilian')<before);
 });
 test('a trap sounds like any call; its raiders come through once the pilot is close',()=>{
-  const c=callRig('trap'),signal=signalsOf(c.instance,{...c.member,u:c.site.x,v:c.site.y}).find(s=>s.id===c.site.id);
-  assert.match(signal?.label ?? 'Distress call',/^Distress call$/);
+  const c=callRig('trap');
+  assert.equal(c.ship().siteAdrift,true,'it carries the same light');
   put(c,{x:c.site.x,y:c.site.y,z:c.site.z-3000});tickN(c.region,.5);
   assert.ok(heard(c).includes(c.voice.call));
   assert.equal(c.world().raiders.filter(s=>s.siteId===c.site.id).length,0,'nobody there');

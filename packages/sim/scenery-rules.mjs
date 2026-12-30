@@ -14,7 +14,33 @@ export function fallingFireProblem(fire){
   if(!between(fire.rate,.1,6)||fire.rate*(fire.warnSeconds+FALL_AFTER)>MAX_FALLING)return 'fallingFire rate must be 0.1 to 6 shots a second, at most '+MAX_FALLING+' in the air';
   return between(fire.damage,.01,1)?null:'fallingFire damage is a share of the full shield, above 0 up to 1';
 }
-// Node field `distantBattle: {systemId, position, spread?, busy?, sides?}`: flashes and beams far behind the real fight, drawn by the client
+// Node field `debrisFront` (debris-front.mjs): a wall of debris that moves along a lane.
+export const FRONT_BITE=.5;// seconds between two hits on a pilot who is in it
+export const FRONT_HULL_LEFT=.25;// it never takes a pilot's hull below this share
+export function debrisFrontProblem(front,groupShips,events=[]){
+  const known=['systemId','from','to','speed','radius','label','groups','damage','warnSeconds','following','after'],spot=value=>Array.isArray(value)&&value.length===3&&value.every(Number.isFinite);
+  if(!front||typeof front!=='object'||Array.isArray(front)||Object.keys(front).some(key=>!known.includes(key)))return 'debrisFront is {'+known.join(', ')+'}';
+  if(!spot(front.from)||!spot(front.to)||!between(Math.hypot(...front.to.map((n,i)=>n-front.from[i])),500,60000))return 'debrisFront needs from and to, 500 to 60000 m apart';
+  if(!between(front.speed,5,400)||!between(front.radius,200,8000))return 'debrisFront speed must be 5 to 400 m/s and its radius 200 to 8000 m';
+  if(!between(front.damage,.002,.08)||!between(front.warnSeconds,3,60))return 'debrisFront damage must be 0.002 to 0.08 of a pilot’s health a second, with warnSeconds 3 to 60';
+  if(typeof front.label!=='string'||!front.label.length||front.label.length>40||front.label!==front.label.trim())return 'debrisFront needs a label of up to 40 characters';
+  if(front.after!==undefined&&!between(front.after,0,600))return 'debrisFront after must be 0 to 600 seconds';
+  if(front.following!==undefined&&!events.some(event=>event?.id===front.following))return 'debrisFront follows an event of its own step';
+  if(!Array.isArray(front.groups)||!front.groups.length||front.groups.length>12||new Set(front.groups).size!==front.groups.length)return 'debrisFront needs 1 to 12 groups';
+  const wrong=front.groups.find(group=>{const ships=groupShips(group);return !ships||ships.some(ship=>ship.invulnerable);});
+  return wrong===undefined?null:'debrisFront can only take ships this mission spawns that can be lost: '+wrong;
+}
+export const frontLength=front=>Math.hypot(...front.to.map((n,i)=>n-front.from[i]));
+/** The front's state, if it belongs to the run's current visit to the step. */
+export const frontState=(run,front)=>front&&run.debrisFront?.node===run.node&&run.debrisFront.visit===(run.history?.length??0)?run.debrisFront:null;
+/** The row the client draws. It is sent from the start of the step, so the picture is ready before the front moves. */
+export function debrisFrontRow(run,node,systemId){
+  const spec=node?.debrisFront;
+  if(!spec||spec.systemId!==systemId)return null;
+  const long=frontLength(spec),state=frontState(run,spec);
+  return {id:run.id+':'+run.node,from:spec.from.map(Math.round),dir:spec.to.map((n,i)=>Math.round((n-spec.from[i])/long*1e4)/1e4),radius:spec.radius,speed:spec.speed,gone:Math.round(state?.gone??0),long:Math.round(long)};
+}
+// Node field `distantBattle:{systemId, position, spread?, busy?, sides?}`: flashes and beams far behind the real fight, drawn by the client
 // alone (apps/client/distant-battle-view.js). position: the direction it is seen in. No ship, no shot and no rule stands behind it.
 export const BATTLE_SIDES=Object.freeze({shadow:'#b04cff',minbari:'#6fd2ff',vorlon:'#a8ff9e',earth:'#ff9a4a',narn:'#ff5a3c',centauri:'#ffd257',drazi:'#7dff6a',raider:'#ff6a4a'});
 export function distantBattleProblem(battle){

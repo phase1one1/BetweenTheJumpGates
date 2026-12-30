@@ -92,6 +92,8 @@ function moteData(){
   return {positions,motes,indices};
 }
 
+const DUST_BRIGHTNESS=.6; // on the colour, not the opacity: the brightest motes are already at full opacity
+
 // Nearest surface edge to the ship, among asteroids, ports and other hulls. Run a few times a second, not every frame.
 function surroundings(point,{world,rocks,planets}){
   let rockGap=Infinity,hullGap=Infinity,orbit=0;
@@ -156,6 +158,7 @@ export function createSpaceDust(scene,{diag}={}){
         tint.set(.62*sun.r+.12,.62*sun.g+.14,.62*sun.b+.17);
         tint.x+=(.66*sun.r-tint.x)*blend.rock*.7;tint.y+=(.52*sun.g-tint.y)*blend.rock*.7;tint.z+=(.40*sun.b-tint.z)*blend.rock*.7;
         tint.x+=(.48-tint.x)*blend.orbit*.6;tint.y+=(.62-tint.y)*blend.orbit*.6;tint.z+=(.82-tint.z)*blend.orbit*.6;
+        tint.scaleInPlace(DUST_BRIGHTNESS);
         const at=camera.position;
         far.set(wrapOffset(at.x,DUST_FAR.box),wrapOffset(at.y,DUST_FAR.box),wrapOffset(at.z,DUST_FAR.box));
         // The grit box sits on the ship, where the skimming happens.

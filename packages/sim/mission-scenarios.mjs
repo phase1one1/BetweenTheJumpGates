@@ -12,7 +12,8 @@ import {fleetFits,fleetGateBusy} from './faction-fleet.mjs';
 import {hasOwnJumpPoint} from './mission-transit.mjs';
 import {locate,pilotSystemId} from './regional.mjs';
 import {shipSpeedScale} from './ship-speed.mjs';
-import {behaviourSpeed,flyToward,slewFacing,steerVelocity,watchNearest} from './npc-performance.mjs';
+import {behaviourSpeed,flyToward,npcLimits,slewFacing,steerVelocity,watchNearest} from './npc-performance.mjs';
+import {buildingLost} from './ground-building.mjs';
 import {keepOutOfPlanet,worldBodies} from './planet-flight.mjs';
 import {isFighterClass} from './npc-strafe.mjs';
 import {shroudPull} from './mission-shroud.mjs';
@@ -677,9 +678,15 @@ function moveMissionEntitiesStep(region,run,dt,contacts,records){
 const FIT_FIELDS=['loadoutId','hullId','cockpitId','shield','maxShield','armor','maxArmor','hull','maxHull','ammo','maxAmmo','mountAmmo','weaponControls','pointDefenseStatus',
   'cargoCapacity','trainingRecoverySeconds','shieldDelay','lockTarget','lockProgress','chargeProgress','chargeTripped'];
 const snapshotFit=pilot=>Object.fromEntries(FIT_FIELDS.map(field=>[field,Object.hasOwn(pilot,field)?structuredClone(pilot[field]):undefined]));
+// Compacted runs are settled summaries nothing mutates (MIS-2): shared, not cloned. An ended story run keeps its definition for the replay library, most
+// of its size, and nothing changes that one either. A long campaign holds megabytes of them, so only the rest of such a run is cloned.
+function runCopy(run){
+  if(run.compacted)return run;
+  if(run.stage==='active'||!run.definitionSnapshot)return structuredClone(run);
+  const copy=structuredClone({...run,definitionSnapshot:null});copy.definitionSnapshot=run.definitionSnapshot;return copy;
+}
 export function missionTransaction(region,operation,commit){
-  // Compacted runs are settled summaries nothing mutates (MIS-2): share them instead of cloning; every other run is cloned in full.
-  const {runs,...rest}=region.missionGraph,graph={...structuredClone(rest),runs:runs.map(run=>run.compacted?run:structuredClone(run))};
+  const {runs,...rest}=region.missionGraph,graph={...structuredClone(rest),runs:runs.map(runCopy)};
   const worlds=[...region.values()].map(world=>({world,traffic:structuredClone(world.traffic),sites:structuredClone(world.sites),impactCount:world.impacts.length,serial:world.serial,
     prices:structuredClone(world.missionPrices),stock:structuredClone(world.missionStock),marketStock:world.marketStock,dockingClosed:world.dockingClosed,tradeRestricted:world.tradeRestricted,independentDispatch:world.independentDispatch,campaignFlight:structuredClone(world.campaignFlight)}));
   const pilots=[...region.values()].flatMap(world=>[...world.pilots.values()]).map(pilot=>({pilot,account:structuredClone(pilot.account),portId:pilot.portId,x:pilot.x,y:pilot.y,z:pilot.z,fit:snapshotFit(pilot)}));
@@ -697,6 +704,15 @@ export function missionTransaction(region,operation,commit){
 // A hostile spawned with `post` (a capital that comes out of the jumpgate) flies to its firing post, then holds it for the rest of the scene: it turns and
 // fires from there (anchored). Returns true while it is under way.
 const POST_ARRIVED=60,POSTED_MAX=300,TURN_IN=250;// a `maneuver` may ask for a closer stop (`within`), such as a craft that has to touch a hull
+// `turnIn` (metres): a huge ship brakes and turns evenly over that whole stretch, so that it comes to rest with its nose already on `facing`.
+const postSpeed=ship=>Math.min((ship.missionPostSpeed??MISSION_ATTACKER_SPEED)*shipSpeedScale,npcLimits(ship).speedLimit);
+const turnInBraking=ship=>postSpeed(ship)**2/(2*ship.missionPostTurnIn);
+function evenTurn(ship,facing,left){
+  const own=npcLimits(ship),within=ship.missionPostWithin??POST_ARRIVED;
+  const seconds=Math.max(.05,Math.SQRT2*(Math.sqrt(left)-Math.sqrt(Math.min(left,within)))/Math.sqrt(turnInBraking(ship)));
+  const yaw=Math.atan2(facing[0],facing[2])-ship.yaw,pitch=Math.atan2(facing[1],Math.hypot(facing[0],facing[2]))-ship.pitch;
+  return {...own,yaw:Math.min(own.yaw,Math.abs(Math.atan2(Math.sin(yaw),Math.cos(yaw)))/seconds),pitch:Math.min(own.pitch,Math.abs(pitch)/seconds)};
+}
 function stepFiringPost(run,world,ship,dt){
   if(!ship.missionPost)return false;
   delete ship.missionPosted;
@@ -705,12 +721,13 @@ function stepFiringPost(run,world,ship,dt){
   // Each ship of a group keeps its own formation slot at the post (the spawn's line or wedge offsets), so a group never stacks on one point.
   const slot=collisionTarget?[collisionTarget.x,collisionTarget.y,collisionTarget.z]:[ship.missionPost[0]+(ship.missionOffset??-35)+35,ship.missionPost[1],ship.missionPost[2]+(ship.missionTrail??0)];
   const postYaw=ship.missionPostYaw;// a `blind` maneuver (a wreck nobody steers) goes round nothing on its way
-  const facing=ship.missionPostFacing&&Math.hypot(slot[0]-ship.x,slot[1]-ship.y,slot[2]-ship.z)<TURN_IN?ship.missionPostFacing:null;// turns in for the last stretch
-  const distance=flyToward(ship,slot,(ship.missionPostSpeed??MISSION_ATTACKER_SPEED)*shipSpeedScale,dt,{...(!ship.missionPostBlind&&{world}),face:postYaw===undefined&&!facing,avoidPlanet:worldBodies(world),...(collisionTarget&&{collisionTarget})});
-  if(facing)slewFacing(ship,...facing,dt);
+  const turnIn=ship.missionPostTurnIn,left=Math.hypot(slot[0]-ship.x,slot[1]-ship.y,slot[2]-ship.z);
+  const facing=ship.missionPostFacing&&left<(turnIn??TURN_IN)?ship.missionPostFacing:null;// turns in for the last stretch
+  const distance=flyToward(ship,slot,(ship.missionPostSpeed??MISSION_ATTACKER_SPEED)*shipSpeedScale,dt,{...(!ship.missionPostBlind&&{world}),face:postYaw===undefined&&!facing,avoidPlanet:worldBodies(world),...(collisionTarget&&{collisionTarget}),...(facing&&turnIn&&{accel:turnInBraking(ship)})});
+  if(facing)slewFacing(ship,...facing,dt,turnIn?evenTurn(ship,facing,left):undefined);
   if(postYaw!==undefined)slewFacing(ship,Math.sin(postYaw),0,Math.cos(postYaw),dt);
   ship.status='Moving to its firing post';
-  if(distance<(ship.missionPostWithin??POST_ARRIVED)){delete ship.missionPost;delete ship.missionPostSpeed;delete ship.missionPostYaw;delete ship.missionPostWithin;delete ship.missionPostBlind;delete ship.missionPostFacing;ship.missionAnchored=true;ship.missionPosted=0;Object.assign(ship,{vx:0,vy:0,vz:0,speed:0,status:'Holding position'});return false;}
+  if(distance<(ship.missionPostWithin??POST_ARRIVED)){delete ship.missionPost;delete ship.missionPostSpeed;delete ship.missionPostYaw;delete ship.missionPostWithin;delete ship.missionPostBlind;delete ship.missionPostFacing;delete ship.missionPostTurnIn;ship.missionAnchored=true;ship.missionPosted=0;Object.assign(ship,{vx:0,vy:0,vz:0,speed:0,status:'Holding position'});return false;}
   ship.speed=Math.hypot(ship.vx,ship.vy,ship.vz);return true;
 }
 export function retireMissionEntities(region,run){
@@ -847,7 +864,7 @@ export function rememberMissionEntities(region,run){
     if(strained.length||run.wardStrain)syncWardStrain(run,group,strained.filter(entry=>record.ids.includes(entry.id)));
     for(const id of record.ids){
       const ship=byId.get(id);
-      if(ship){rememberOutcome(record,ship);observed.push(ship);}
+      if(ship){rememberOutcome(record,ship);observed.push(ship);if(ship.destroyed)buildingLost(region.missionGraph,run,ship);}
     }
   }
   return observed;

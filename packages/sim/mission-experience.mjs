@@ -99,7 +99,9 @@ export function createExperienceTracker({stallSeconds=20,deadAirSeconds=30,defin
       const ships=Object.keys(run.groups).flatMap(group=>findMissionEntities(region,run,group)).filter(ship=>!ship.destroyed&&ship.hull>0);
       // stall (a ward at the stop its route names is not stalled)
       const here=ship=>wing.some(pilot=>pilotSystemId(region,pilot)===run.groups[ship.missionGroup]?.systemId);
-      const stalled=ships.some(ship=>isEscortWard(ship)&&ship.missionJoined&&!ship.missionArrived&&!ship.missionDeparted&&!ship.missionGateDone&&ship.missionWardState!=='stopped'&&!ship.disabled&&ship.speed<STILL_SPEED&&here(ship));
+      // nor is one holding short until a named hostile dies, while that hostile is still there (the ward's card says so)
+      const heldShort=ship=>ship.status==='Holding for hostile destruction'&&findMissionEntities(region,run,ship.missionRoute?.gateWaitForDestroyed).some(target=>!target.destroyed&&target.hull>0);
+      const stalled=ships.some(ship=>isEscortWard(ship)&&ship.missionJoined&&!ship.missionArrived&&!ship.missionDeparted&&!ship.missionGateDone&&ship.missionWardState!=='stopped'&&!ship.disabled&&ship.speed<STILL_SPEED&&!heldShort(ship)&&here(ship));
       if(stalled){node.stall+=dt;node.stalledSeconds+=dt;node.worstStall=Math.max(node.worstStall,node.stall);}else node.stall=0;
       // contact
       // A disabled hostile (a spared deserter left dead in the water) is no threat, and neither is one that is leaving (opening its own jump

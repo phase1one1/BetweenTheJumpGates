@@ -5,7 +5,7 @@ import {vortexSeconds} from '../../packages/sim/jump-timing.mjs';
 
 test('outside the vortex phases the hull is untouched',()=>{
   for(const jump of [null,undefined,{phase:'charging',remaining:3},{phase:'queued',remaining:5}])
-    assert.deepEqual(transitVisual(jump),{stretch:1,squeeze:1,flash:0,phase:null});
+    assert.deepEqual(transitVisual(jump),{stretch:1,squeeze:1,flash:0,fov:0,phase:null});
 });
 
 test('entry stretches the hull along its axis as it accelerates and flashes at the vortex mouth',()=>{
@@ -31,7 +31,7 @@ test('exit relaxes from a stretched hull to its true shape, with a flash as it e
 test('reduced motion never stretches the hull and the flash is dim and short',()=>{
   for(const phase of ['crossing','arriving'])for(let t=0;t<=1.001;t+=.05){
     const full=transitVisual({phase,remaining:vortexSeconds*(1-t)}),calm=transitVisual({phase,remaining:vortexSeconds*(1-t)},true);
-    assert.equal(calm.stretch,1);assert.equal(calm.squeeze,1);
+    assert.equal(calm.stretch,1);assert.equal(calm.squeeze,1);assert.equal(calm.fov,0);
     assert.ok(calm.flash<=.35+1e-9);
     assert.ok(calm.flash<=full.flash+1e-9);
   }
@@ -39,6 +39,13 @@ test('reduced motion never stretches the hull and the flash is dim and short',()
   const short=t=>transitVisual({phase:'crossing',remaining:vortexSeconds*(1-t)},true);
   const lit=(f)=>Array.from({length:101},(_,i)=>f(i/100)).filter(v=>v.flash>0).length;
   assert.ok(lit(short)<lit(wide));
+});
+
+test('the view opens as the ship is drawn in, is widest where the lane takes over, and has settled when the ship is out',()=>{
+  const fov=(phase,t)=>transitVisual({phase,remaining:vortexSeconds*(1-t)}).fov;
+  assert.equal(fov('crossing',0),0);assert.ok(fov('crossing',.9)>fov('crossing',.5));
+  assert.ok(Math.abs(fov('crossing',1)-fov('arriving',0))<1e-9);assert.ok(fov('crossing',1)<=.09,'a few degrees');
+  assert.ok(fov('arriving',.5)<fov('arriving',.1));assert.equal(fov('arriving',1),0);
 });
 
 test('passing through an intermediate gate gives one brief flash and never a free-flying hull',()=>{

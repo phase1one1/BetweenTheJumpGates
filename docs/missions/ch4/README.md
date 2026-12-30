@@ -14,6 +14,7 @@ The year the ancients stop pretending. The Vorlons burn Ventari, a Narn cooperat
 | side | [`ch4-long-night`](ch4-long-night.md) | Ha'Rin, bar | Mokafa | 4.1 resolved, Narn not yet free |
 | 4.2 | [`ch4-into-the-fire`](ch4-into-the-fire.md) | Ves'Tara, bar | Mokafa | 4.1 resolved |
 | 4.3 | [`side-proxima`](side-proxima.md) | Ivanova, in person | Babylon 5, Command | 4.2 resolved, year 2261 |
+| side | [`side-yedor-roof`](side-yedor-roof.md) | Shaal, Blue Sector | Minbar | 4.2 resolved, 2261 |
 | retired | [`side-endgame`](side-endgame.md) | Tomas Rusk, in person | Babylon 5, Zócalo | 4.3 resolved, year 2261 |
 
 ## Forks and camps

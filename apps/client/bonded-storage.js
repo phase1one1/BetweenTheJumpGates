@@ -62,7 +62,7 @@ export function createBondedStorage({send,release,openTrade}={}){
  }
  bulk.onclick=()=>{const quote=model?.depositAll;if(!quote?.enabled||pending)return;review('Store '+quote.count+' outfits?','Custody fee: '+fmt.format(quote.feeCr)+' cr total. Only the quoted unequipped outfits will move. Installed equipment and cargo stay aboard.',{action:'deposit',all:true,depositToken:quote.token,expectedCount:quote.count,revision:model.revision},'Store '+quote.count+' · '+fmt.format(quote.feeCr)+' cr');};
  function install(item,source='bonded',preferredMount){
-  if(pending||confirm?.open)return;const fit=describePilotFit(pilot),revision=model.revision;
+  if(pending||confirm?.open)return;const fit=describePilotFit(pilot),revision=model?.revision;// a part from the locker needs no answer about the storage
   // One click, one prompt: a chosen or unambiguous mount goes straight to the order; the dialog is only the mount picker or the refusal reason.
   const plan=installPlan(fit,item,preferredMount),lockMount=item.outfitId&&slotMount(fit,item.outfitId,preferredMount);
   if(plan.kind==='direct'){if(source==='ship'){desk.send?.({action:'fitItem',itemId:item.id,...(plan.mountId&&{mountId:plan.mountId})});refresh();}else mutate({action:'install',itemIds:[item.id],mountId:plan.mountId,revision});return;}

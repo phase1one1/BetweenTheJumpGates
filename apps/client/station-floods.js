@@ -55,12 +55,16 @@ function glowTexture(scene){
 }
 const flat=(scene,name)=>{const mat=new StandardMaterial(name,scene);mat.disableLighting=true;mat.diffuseColor=Color3.Black();mat.specularColor=Color3.Black();mat.emissiveColor=Color3.White();return mat;};
 
+/** Gives the model's materials the floods' shader, when the port has floods. Changes no light. */
+export function takeFloods(root,portId){
+  if(standingLights(portId).floods.length)for(const mesh of root.getChildMeshes(false))if(takesFloods(mesh.material))new StationFloods(mesh.material);
+}
 /** Lights the station `root` stands for (its children are the model). `frame`: the node in which the marker of the port is the origin and the axes are the system's. */
 export function mountStationFloods(scene,root,portId,frame){
   const {floods,lamps,piers}=standingLights(portId),pool=poolsOf(scene);
   pool.color.fill(0);
   if(!lamps.length)return null;
-  if(floods.length)for(const mesh of root.getChildMeshes(false))if(takesFloods(mesh.material))new StationFloods(mesh.material);
+  takeFloods(root,portId);
   const lampRoot=new TransformNode('station lamps',scene);lampRoot.parent=frame;
   const n=lamps.length,positions=new Float32Array(n*12),glass={positions:[],indices:[],colors:[]},glow={indices:[],uvs:[],colors:[]};
   // A box of eight corners in one flat colour.

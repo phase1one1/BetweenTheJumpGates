@@ -17,7 +17,7 @@
 export const ARCHETYPE_IDS=Object.freeze(['babylon5','surface','spindle','ring','cluster','yard','spire']);
 export const KIT_IDS=Object.freeze(['earthforce','civil','centauri','narn','minbari','drazi','league','frontier','vorlon','shadow','haven']);
 export const ROLE_IDS=Object.freeze(['trade','defense','science','rescue','clinic','shipyard','breakers','refinery','foundry','mining']);
-export const FORM_IDS=Object.freeze(['squat','sphere','disc','crystal','small','platform','spar','freight','wedge','organic','spined','palace']);
+export const FORM_IDS=Object.freeze(['squat','sphere','disc','crystal','small','platform','spar','freight','wedge','organic','spined','palace','oldcity','farm','sea','survey','circle','crystalcity']);
 export const LEAGUE_MARKINGS=Object.freeze(['brakiri','markab','vree','mokafa']);
 
 const T=(r=1,g=1,b=1)=>Object.freeze([r,g,b]);
@@ -29,13 +29,15 @@ export const STATION_DESIGNS=Object.freeze({
   'station':d('babylon5','earthforce',['defense'],1001,{hero:true,heroBuilder:'babylon5',weathering:.2}),
   'surface':d('surface','civil',['science'],1013,{weathering:.4}),
   'harbor':d('yard','civil',['trade','refinery'],1031,{form:'freight',weathering:.45}),
-  'harbor-surface':d('surface','civil',['trade'],1049),
+  'harbor-surface':d('surface','civil',['trade'],1049,{form:'sea'}),
   'spur':d('yard','earthforce',['mining','refinery'],1063,{weathering:.7,tint:T(.96,.94,.9)}),
-  'spur-surface':d('surface','frontier',['science'],1087),
-  'coriana-surface':d('surface','civil',[],1103),
-  // `palace`: a landing site with its own buildings (palace-site.mjs); a surface port without a form is the weather station.
+  'spur-surface':d('surface','frontier',['science'],1087,{form:'survey'}),
+  'coriana-surface':d('surface','civil',[],1103,{form:'farm'}),
+  // `palace`: a landing site with its own buildings (palace-site.mjs); `oldcity` and later forms: site-layouts.mjs.
+  // A surface port without a form is the weather station.
   'centauri_prime-surface':d('surface','centauri',[],1109,{form:'palace',weathering:.05}),
-  'narn-surface':d('surface','narn',[],1123,{weathering:.6}),
+  'narn-surface':d('surface','narn',[],1123,{form:'oldcity',weathering:.6}),
+  'minbar-surface':d('surface','minbari',[],1127,{form:'crystalcity',weathering:0}),
   // Neutral.
   'wayfarer-port':d('cluster','civil',['rescue','trade'],1117,{weathering:.5}),
   'riftwatch-port':d('cluster','civil',['science'],1129,{tint:T(.95,.97,1.02),weathering:.35}),
@@ -80,7 +82,7 @@ export const STATION_DESIGNS=Object.freeze({
   'vorlon_approach-port':d('spire','vorlon',[],1433,{form:'organic',hero:true,heroBuilder:'vorlon_approach',weathering:0}),
   'vorlon_homeworld-port':d('spire','vorlon',[],2271,{form:'organic',hero:true,heroBuilder:'vorlon_homeworld',weathering:0}),
   'zhadum-port':d('spire','shadow',[],2273,{form:'spined',hero:true,heroBuilder:'zhadum',weathering:0}),
-  'outer_veil-port':d('surface','haven',[],1439),
+  'outer_veil-port':d('surface','haven',[],1439,{form:'circle'}),
   'silent_archive-port':d('cluster','haven',['science'],1447,{form:'small',weathering:.2}),
 });
 

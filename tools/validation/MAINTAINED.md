@@ -16,7 +16,7 @@ element id a listed script queries must still exist in `apps/client`. Add a row 
 | `ambush-staging-host.mjs` | host | Staging host for ambush-staging-edge.mjs (pinned Linux Node in WSL). Stages a real generated one-jump escort contract into epsilon through the real |
 | `ammo-default-edge.mjs` | check | Headless Edge check: the Outfitter ammunition inspector defaults to what the pilot can afford. |
 | `apotheosis-lane-host.mjs` | host | Staging host for apotheosis-lane-edge.mjs and apotheosis-tow-edge.mjs: the real 4.1, walked to the climb. |
-| `apotheosis-tow-edge.mjs` | check | Headless Edge flythrough of 4.1: the looters, Night Scale on the tow line, Ventari burning behind, the gate. Filmstrips. |
+| `apotheosis-tow-edge.mjs` | check | Headless Edge flythrough of 4.1: the raiders, Night Scale on the tow line, Ventari burning behind, the gate. Filmstrips. |
 | `bake-orbital-native.mjs` | tool | Rebuild orbital WebPs with the project's Edge CDP harness, no network. |
 | `caravan-edge.mjs` | check | Live browser check of the Caravan freighter: shipyard card at Babylon 5, buy and board through the shipyard |
 | `caravan-host.mjs` | host | Staging host for caravan-edge.mjs (Linux Node in WSL, started by startStagingHost). Real sim paths only. |

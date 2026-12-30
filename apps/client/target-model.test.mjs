@@ -84,18 +84,18 @@ test('target card fits without repeated writes and realigns on resize, panel mov
   assert.equal(camera.viewport.width,modelRect().width/browser.innerWidth);
 
   movePanel(460);
-  frame(220);
+  frame(260); // a panel that moved is seen within the quarter second
   assert.deepEqual(widthWrites,['232px','','285px']);
   assert.equal(camera.viewport.height,modelRect().height/720);
   browser.innerWidth=640;
-  frame(330);
+  frame(370);
   assert.equal(widthWrites.at(-1),'');
   assert.equal(camera.viewport.width,130/640);
   assert.deepEqual(holeWrites.at(-2),['targetCard','--hw','130px']);
 
   browser.innerWidth=1280;
   board();
-  frame(440);
+  frame(480);
   assert.deepEqual(widthWrites,['232px','','285px','']);
   assert.equal(camera.viewport.width,300/1280);
   assert.ok(holeWrites.some(([id,key,value])=>id==='targetCard' && key==='--hw' && value==='0px'));

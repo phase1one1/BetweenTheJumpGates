@@ -33,7 +33,7 @@ export function accountPull(account){
 }
 // The pilot's personal snapshot for predicates: the consequences record plus the pull and compact the pull/compact predicates read.
 export function personalWithPull(account){
-  return {...peekAccountConsequences(account),pull:peekPull(account),compact:account?.patrons?.compact??null,compactBroken:account?.patrons?.broken===true?account.patrons.brokenFrom??'any':null,word:wordPersonal(account),road:roadTrust(account),commission:rangerCommission(account)};
+  return {...peekAccountConsequences(account),pull:peekPull(account),compact:account?.patrons?.compact??null,compactBroken:account?.patrons?.broken===true?account.patrons.brokenFrom??'any':null,...(account?.patrons?.withdrawn?.length&&{compactWithdrawn:[...account.patrons.withdrawn]}),word:wordPersonal(account),road:roadTrust(account),commission:rangerCommission(account)};
 }
 export function testPullPredicate(spec,personal){return (Number(personal?.pull?.[spec.side])||0)>=spec.min;}
 // P5 compact scenes: {pullLeads: side} holds when that side is ahead or level with the other, and above zero (both brokers on a tie).
@@ -41,11 +41,12 @@ export function testPullLeadsPredicate(side,personal){
   const own=Number(personal?.pull?.[side])||0,other=Number(personal?.pull?.[otherSide(side)])||0;
   return own>0&&own>=other;
 }
-// {compactBroken: 'vorlon'|'shadow'|'any'}: the pilot has broken that compact (or any compact). A compact can be broken only once.
+// {compactBroken: 'vorlon'|'shadow'}: that compact ended, by the pilot's break or by the patron's withdrawal, and is not offered again.
+// {compactBroken: 'any'}: the pilot has broken a compact. That can be done only once.
 export const compactBrokenValues=Object.freeze(['vorlon','shadow','any']);
 export function testCompactBrokenPredicate(value,personal){
   const broken=personal?.compactBroken??null;
-  return value==='any'?broken!==null:broken===value;
+  return value==='any'?broken!==null:broken===value||personal?.compactWithdrawn?.includes(value)===true;
 }
 export function testCompactPredicate(value,personal){
   const held=personal?.compact??null;

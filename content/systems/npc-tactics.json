@@ -12,7 +12,32 @@
       "veteran": {"chance": 0.75, "reaction": 0.42, "rest": 5.5},
       "elite": {"chance": 0.9, "reaction": 0.3, "rest": 4.5},
       "champion": {"chance": 1, "reaction": 0.24, "rest": 4}
+    },
+    "missile": {
+      "breakSeconds": 1.4, "best": 1.25, "watch": 4,
+      "tiers": {
+        "green": {"chance": 0.35, "spread": 2.6},
+        "standard": {"chance": 0.5, "spread": 1.8},
+        "veteran": {"chance": 0.65, "spread": 1.1},
+        "elite": {"chance": 0.75, "spread": 0.7},
+        "champion": {"chance": 0.85, "spread": 0.5}
+      }
     }
+  },
+  "pairs": {
+    "range": 2500, "chaseRange": 1800, "chaseCosine": 0.94, "astern": 320, "extend": 1.35,
+    "tiers": {
+      "green": {"chance": 0.2, "notice": 2.5},
+      "standard": {"chance": 0.55, "notice": 1.6},
+      "veteran": {"chance": 0.75, "notice": 1.1},
+      "elite": {"chance": 0.9, "notice": 0.8},
+      "champion": {"chance": 1, "notice": 0.6}
+    }
+  },
+  "habits": {
+    "fallBack": {"kind": "fallBack", "hulls": ["thentus", "maximus", "tinashi", "torotha"], "tiers": ["veteran", "elite", "champion"], "shield": 0.25, "quiet": 1.5, "limit": 9, "restart": 4, "restore": 0.5},
+    "dash": {"kind": "dash", "hulls": ["dagkar", "hyperion", "artemis", "olympus", "tloth"], "tiers": ["veteran", "elite", "champion"], "inside": 450, "seconds": 4, "rest": 14},
+    "feint": {"kind": "feint", "tiers": ["champion"], "every": 3, "short": 0.45}
   },
   "styles": {
     "steady": {"breakRange": 230, "spread": 1, "throttle": 1, "evade": 0.8},

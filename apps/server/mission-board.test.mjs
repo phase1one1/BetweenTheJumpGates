@@ -42,23 +42,24 @@ test('the live board posts and clears emergency orders within an epoch without r
   const graph=region.missionGraph;
   const board=()=>generateMissionContracts('board-relief',graph.year,graph.contractEpoch??0,{graph});
   const offers=()=>{const snapshot={systemId:world.systemId};engine.project(pilot,snapshot);return snapshot.missionSystem.contracts;};
+  const second=()=>{for(let n=0;n<30;n++)engine.tick(1/30);};// a new board is built over several ticks
   const normal=board(),before=offers();
   assert.ok(!before.some(row=>row.id.endsWith('-relief')));
   const id='ragesh-seed-test';
   recordIncidentEffect(graph,world.systemId,{id,headline:'A shipment lost',body:'Test loss near Ragesh.'},
     {type:'price',commodityId:'preserved-food',commodityName:'Preserved food',multiplier:1.25,relief:{total:12,remaining:12,premium:.25}});
   const revision=graph.worldRevision;
-  engine.tick(.1);
+  second();
   const during=offers(),emergency=during.find(row=>row.id.endsWith('-relief'));
   assert.ok(emergency?.offerRevision>revision);
   assert.equal(during.length,before.length);
   assert.deepEqual(board().filter(def=>def.contact.portId!=='ragesh-port'),normal.filter(def=>def.contact.portId!=='ragesh-port'));
   const active=()=>activeIncidentRelief(graph,world.systemId,'preserved-food');
   receiveIncidentRelief(graph,world,active(),4,'Trader');
-  engine.tick(.1);
+  second();
   assert.equal(graph.worldRevision,emergency.offerRevision,'the bid stays the same while it can accept a full lot');
   receiveIncidentRelief(graph,world,active(),8,'Trader');
-  engine.tick(.1);
+  second();
   assert.ok(graph.worldRevision>emergency.offerRevision);
   assert.equal(graph.contractEpoch??0,0);
   assert.deepEqual(offers().map(row=>row.id),before.map(row=>row.id));

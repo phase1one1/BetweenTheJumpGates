@@ -12,6 +12,7 @@
 import {caseUses} from './venue-word-core.mjs';
 import {moorings} from '../../content/missions/empty-cradles.mjs';
 import {raiderYard} from '../../content/missions/raider-yard.mjs';
+import {yedorRoof,kilnStreet} from '../../content/missions/ground-missions.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {missionDefinitions} from '../../content/missions/index.mjs';
@@ -45,11 +46,13 @@ const stopsThere=item=>item.type==='wait'&&!!item.position&&(item.maxSpeed>0||it
 const waitOutsidePacing=item=>item.type==='wait'&&!(item.until&&item.seconds===0)&&!(stopsThere(item)&&item.seconds<WAIT[0])&&(item.seconds<WAIT[0]||item.seconds>WAIT[1]);
 // A wait with an optional fight in it is flown, not waited out.
 const foughtWait=node=>['destroy','disable','down'].includes(node.optional?.objective.type);
+// A few seconds in which somebody is heard is a line being said, not idle time.
+const spokenWait=(node,item)=>item.type==='wait'&&item.seconds<WAIT[0]&&(node.events??[]).some(event=>event.hail&&(event.trigger?.kind??'elapsed')==='elapsed'&&event.after<item.seconds);
 const chapters=missionDefinitions.filter(definition=>definition.chapter!==undefined);
 const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
 const site=(systemId,portId)=>{const s=region.get(systemId).sites.find(entry=>entry.id===portId);return s&&[s.x,s.y,s.z];};
 const gateOf=systemId=>{const g=region.get(systemId).gate;return [g.x,g.y,g.z];};
-const authoredSites=[sanctuary,corianaFront,stagingLine,marsJam,earthGrid,proximaBlockade,zagrosRaid,fallOrbit,deltaGate,moorings,raiderYard];
+const authoredSites=[sanctuary,corianaFront,stagingLine,marsJam,earthGrid,proximaBlockade,zagrosRaid,fallOrbit,deltaGate,moorings,raiderYard,yedorRoof,kilnStreet];
 function atEncounterSite(effect){
   // Authored sites can validate several widely separated offsets and their connecting routes as one formation.
   if(authoredSites.some(site=>site.systemId===effect.systemId&&Object.values(site.points).some(point=>distance(effect.position,point)<1)))return true;
@@ -258,7 +261,7 @@ for(const definition of chapters){
     for(const {id,node,before} of walk(definition)){
       for(const item of leafObjectives(node.objective)){
         // Waits. One that runs beside a fight is the length of the fight, not idle time.
-        if(waitOutsidePacing(item)&&!item.until?.eventFired&&!item.until?.heardOut/* it ends on a cue, so it is no idle time */&&!routes(node)&&!node.battle&&!foughtWait(node)&&!stand(node,item)&&!immediateGorashLaunch(definition,id,node,item))problems.push(id+': wait '+item.seconds+' s outside '+WAIT.join('-')+' s');
+        if(waitOutsidePacing(item)&&!item.until?.eventFired&&!item.until?.heardOut/* it ends on a cue, so it is no idle time */&&!routes(node)&&!node.battle&&!foughtWait(node)&&!spokenWait(node,item)&&!stand(node,item)&&!immediateGorashLaunch(definition,id,node,item))problems.push(id+': wait '+item.seconds+' s outside '+WAIT.join('-')+' s');
         // Positions inside the system boundary.
         for(const point of [item.position,item.destination].filter(Boolean))if(Math.hypot(...point)>=SYSTEM_RADIUS)problems.push(id+': objective point outside the system boundary');
         // A landing scene is a leg too: the pilot must reach its berth for the scene to open.

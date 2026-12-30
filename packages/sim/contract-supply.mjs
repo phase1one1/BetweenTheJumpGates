@@ -5,10 +5,14 @@ import {jumpTree} from './mission-routes.mjs';
 import {tradeOpen} from './campaign-era.mjs';
 import {commodityRows,commodityTotal} from './market-quotes.mjs';
 import {warMultiplier} from './war-economy.mjs';
+import {waitsForDistricts} from './ground-districts.mjs';
 import {activeIncidentReliefs} from './incident-relief.mjs';
 import commodities from '../../content/systems/commodities.json' with {type:'json'};
 
-export const contractPorts=ports.filter(port=>port.services.market);
+// Ports whose market opens only when a district is rebuilt (ground-districts.mjs) post contracts then, and no other port sends a pilot there.
+export const contractPorts=ports.filter(port=>port.services.market&&!waitsForDistricts(port.id));
+export const waitingPorts=ports.filter(port=>port.services.missions&&waitsForDistricts(port.id));
+const buyerOf=item=>[...contractPorts,...waitingPorts].find(row=>row.id===item.portId);
 const contractMarketAsks=new Map(contractPorts.map(port=>[port.id,new Map(commodityRows(port.id).map(row=>[row.id,row.buy]))]));
 // Lower case in running text, except goods named after a place or a people (`properName`).
 export const goodsText=id=>{
@@ -72,14 +76,14 @@ function knownSellers(account,port,id,year,{elsewhere=false,soldOut=false}={}){
 export const knownSeller=(...args)=>knownSellers(...args)[0];
 /** The seller a step sends this pilot to, the one sourceText recommends: the nearest known one, or the nearest that asks no more than the fee. */
 export function sellerFor(account,item,graph,{fee=Infinity,...options}={}){
-  const rows=knownSellers(account,contractPorts.find(row=>row.id===item.portId),item.commodityId,graph?.year,{...options,soldOut:item.soldOut});
+  const rows=knownSellers(account,buyerOf(item),item.commodityId,graph?.year,{...options,soldOut:item.soldOut});
   return (rows.find(row=>orderPrice(row.port,item.commodityId,item.quantity,graph)<=fee)??rows[0])?.port;
 }
 /** Where to get the goods, for this pilot. A seller that asks more than the `fee` is named with its price, and the nearest known one that asks less
     after it. `purse`: the pilot's credits, given on an offer, which then says when they don't cover the goods. Ore has no seller: its card says to mine it. */
 export function sourceText(account,item,graph,systemNames,{fee=Infinity,purse=Infinity,...options}={}){
   if(item.commodityId==='ore')return '';
-  const port=contractPorts.find(row=>row.id===item.portId),rows=knownSellers(account,port,item.commodityId,graph?.year,{...options,soldOut:item.soldOut});
+  const port=buyerOf(item),rows=knownSellers(account,port,item.commodityId,graph?.year,{...options,soldOut:item.soldOut});
   if(!rows.length)return 'You haven’t docked anywhere that sells it.';
   const place=row=>sellerText(row,systemNames,port),price=row=>orderPrice(row.port,item.commodityId,item.quantity,graph);
   const near=rows[0],asked=price(near),fair=asked>fee&&rows.find(row=>price(row)<=fee),buy=fair||near,cost=price(buy);

@@ -24,11 +24,13 @@ function permitCard(root,facts,{plot,breakSpent=false}){
 }
 
 export function compactPanel(parent,summary,options={}){
-  if(!summary||(!summary.compact&&!summary.haven&&!summary.broken))return null;
+  const ended=(summary?.withdrawn??[]).filter(patron=>patron!==summary.compact?.permit);
+  if(!summary||(!summary.compact&&!summary.haven&&!summary.broken&&!ended.length))return null;
   const section=add(parent,'section',undefined,'pilot-compact');section.dataset.compactPanel='true';
   add(section,'h3','Your compact');
   if(summary.compact)permitCard(section,summary.compact,{...options,breakSpent:summary.broken});
   else if(summary.broken&&summary.brokenFrom)add(section,'p','You broke the '+(permitNames[summary.brokenFrom]??'compact')+'. A compact can be broken only once, and it is not offered again.');
+  for(const patron of ended)add(section,'p',(patron==='vorlon'?'The Vorlons':'Mr Morden’s associates')+' ended your compact for what you did. It is not offered again.');
   if(summary.haven)permitCard(section,summary.haven,options);
   return section;
 }

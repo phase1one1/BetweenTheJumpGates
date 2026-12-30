@@ -1,6 +1,6 @@
 // What each side of a question is worth, from the mission's own data: credits, standing, gear, licences, attention, people, and the patron.
 const SHORT={permit:row=>'permit '+row.permit,access:row=>'access '+(row.zone??row.stationId??''),psiHeat:row=>`Psi Corps attention ${row.amount>0?'+':''}${row.amount}`,price:row=>`price of ${row.commodityId} ×${row.multiplier}`,
-  item:row=>'item '+(row.name??row.id??''),breakCompact:()=>'the compact broken'};
+  item:row=>'item '+(row.name??row.id??''),breakCompact:()=>'the compact broken',withdrawCompact:()=>'the compact ends'};
 /** [{node,title,answers:[{id,label,pull,credits,standing,other}]}] for every question with more than one answer. */
 export function worthOf(definition){
   const gear=definition.rewards?.gearWhen,family=definition.rewards?.rewardFamily;

@@ -7,6 +7,7 @@ import {CreateDecal} from '@babylonjs/core/Meshes/Builders/decalBuilder.js';
 import {Mesh} from '@babylonjs/core/Meshes/mesh.js';
 import {VertexData} from '@babylonjs/core/Meshes/mesh.vertexData.js';
 import {createEmergencyBeacons} from './hull-emergency-beacons.js';
+import {AHEAD,stepped} from './build-queue.js';
 
 // Burn variants: irregular outlines (harmonics with unequal phases), off-centre hot spots, uneven cracks, some stretched, some blotchy. None is a regular star.
 // harm: [frequency, amplitude, phase]; stretch/turn shape the footprint; hot: hot-spot offset; crack: crack frequency; ragged: edge noise; glow: share of the slag ring that glows.
@@ -19,7 +20,7 @@ const VARIANTS=[
   {harm:[[3,.15,2.4],[5,.13,.6],[13,.09,1.1]],stretch:1.3,turn:-1.3,hot:[-.05,-.16],crack:7,ragged:.12,glow:.5}];
 export const BURN_VARIANTS=VARIANTS.length;
 
-function scorchFinish(scene,v=0){
+const scorchFinish=stepped(function*(scene,v=0){
   const spec=VARIANTS[v%VARIANTS.length];
   const texture=new DynamicTexture('Scorched plating '+v,{width:128,height:128},scene,true);
   const ctx=texture.getContext(),image=ctx.createImageData(128,128);
@@ -27,7 +28,7 @@ function scorchFinish(scene,v=0){
   const seams=new DynamicTexture('Exposed hull seams '+v,{width:128,height:128},scene,true);
   const mask=seams.getContext().createImageData(128,128);
   const cos=Math.cos(spec.turn),sin=Math.sin(spec.turn);
-  for(let y=0;y<128;y++)for(let x=0;x<128;x++){
+  for(let y=0;y<128;y++){if(y&&y%32===0)yield;for(let x=0;x<128;x++){
     const ux=(x-64)/61,uy=(y-64)/56;
     // Turn then stretch, so a streak runs along its own axis.
     const dx=(ux*cos+uy*sin)/Math.sqrt(spec.stretch),dy=(-ux*sin+uy*cos)*Math.sqrt(spec.stretch)/1.0,angle=Math.atan2(dy,dx);
@@ -46,7 +47,7 @@ function scorchFinish(scene,v=0){
     const fire=Math.min(1,Math.max(0,1-hr*3.4)+slag*1.3*spec.glow+split);
     mask.data[i]=mask.data[i+1]=mask.data[i+2]=255*fire;
     mask.data[i+3]=255;
-  }
+  }}
   seams.getContext().putImageData(mask,0,0);seams.update();
   ctx.putImageData(image,0,0);texture.hasAlpha=true;texture.update();
   const material=new StandardMaterial('Char and oxidized rim '+v,scene);
@@ -54,7 +55,7 @@ function scorchFinish(scene,v=0){
   material.specularColor=Color3.Black();material.ambientColor=new Color3(.38,.32,.3);
   material.backFaceCulling=false;material.disableDepthWrite=true;material.zOffset=-2;
   return {material,seams};
-}
+});
 
 // Stable per-mark look from the ship id and mark id: variant, turn and proportions never change across reloads, detail changes or other screens.
 export function markLook(shipId,markId){
@@ -106,11 +107,43 @@ export function damageSeverity(ship){
   return Math.max(wound,damaged?Math.max(.6,1-fraction):1-fraction);
 }
 
-export function createHullScorches(scene){
+/** The triangles of a mesh that a mark's box can touch. The box is CreateDecal's own: at `position`, facing along `normal`, turned by `angle`. */
+export function trianglesInMark(mesh,{position,normal,size,angle=0}){
+  const indices=mesh.getIndices(),at=mesh.getVerticesData('position'),near=[];
+  const box=Matrix.RotationYawPitchRoll(-Math.atan2(normal.z,normal.x)-Math.PI/2,Math.atan2(normal.y,Math.hypot(normal.x,normal.z)),angle)
+    .multiply(Matrix.Translation(position.x,position.y,position.z));
+  const m=mesh.getWorldMatrix().multiply(Matrix.Invert(box)).m,half=[size.x/2,size.y/2,size.z/2];
+  // For each corner: which of the six sides it lies beyond. A triangle with all three beyond the same side is clear of the box.
+  const beyond=new Uint8Array(at.length/3);
+  for(let v=0,k=0;k<at.length;v++,k+=3)for(let axis=0;axis<3;axis++){
+    const p=at[k]*m[axis]+at[k+1]*m[4+axis]+at[k+2]*m[8+axis]+m[12+axis];
+    if(p>half[axis])beyond[v]|=1<<axis;else if(p<-half[axis])beyond[v]|=8<<axis;
+  }
+  for(let i=0;i<indices.length;i+=3)if(!(beyond[indices[i]]&beyond[indices[i+1]]&beyond[indices[i+2]]))near.push(indices[i],indices[i+1],indices[i+2]);
+  return near;
+}
+// CreateDecal makes several objects for every triangle it is given: 25 ms for the Nial's 70,000. It gets only those the mark can touch.
+function cutMark(name,mesh,options){
+  const near=trianglesInMark(mesh,options);
+  mesh.getIndices=()=>near;
+  try{return CreateDecal(name,mesh,options);}finally{delete mesh.getIndices;}
+}
+
+/**
+ * With a queue (build-queue.js) the burn textures are painted in slices before the first hit.
+ * `paceMs`: the time a frame may take for new marks; those left over follow in the next ones. The first mark of a frame is always drawn.
+ */
+export function createHullScorches(scene,{queue=null,paceMs=Infinity,clock=()=>performance.now()}={}){
   const caches=new WeakMap();
   const active=new Set();
   const finishes=[];
-  const finishOf=v=>finishes[v]??=scorchFinish(scene,v);
+  const jobOf=v=>'burn mark '+v;
+  let spent=0;
+  for(let v=0;queue&&v<VARIANTS.length;v++)queue.add(jobOf(v),scorchFinish.steps(scene,v),{rank:AHEAD-1,done:finish=>{finishes[v]=finish;}});
+  function finishOf(v){
+    if(!finishes[v])queue?.finish(jobOf(v));
+    return finishes[v]??=scorchFinish(scene,v);
+  }
   function projectBeam(root,point,origin){
     const panels=caches.get(root)?.panels;
     if(!panels||!origin)return;
@@ -140,7 +173,7 @@ export function createHullScorches(scene){
     const baseline=!cache;
     if(!cache){
       if(!scars?.length&&!entity)return;
-      cache={root,marks:new Map(),panels:[root,...root.getChildMeshes()].filter(m=>m.getTotalVertices?.()>0 &&
+      cache={root,marks:new Map(),cold:new Set((scars??[]).map(scar=>scar.id)),panels:[root,...root.getChildMeshes()].filter(m=>m.getTotalVertices?.()>0 &&
         !m.material?.disableDepthWrite && !m.billboardMode && !/exhaust|plume|muzzle flash/i.test(m.name))};
       caches.set(root,cache);
       active.add(cache);
@@ -152,8 +185,14 @@ export function createHullScorches(scene){
     for(const [id,mark] of cache.marks){
       if(!(id===0&&critical)&&!requested.some(scar=>scar.id===id)){mark.mesh?.dispose();mark.hot?.dispose();cache.marks.delete(id);}
     }
-    for(const scar of requested)if(!cache.marks.has(scar.id))project(scar);
-    if(critical&&!cache.marks.has(0)&&![...cache.marks.values()].some(mark=>mark.mesh))project({id:0});
+    let waiting=false;
+    for(const scar of requested)if(!cache.marks.has(scar.id)){
+      if(spent>=paceMs){waiting=true;break;}
+      const start=clock();
+      project(scar);
+      spent+=clock()-start;
+    }
+    if(critical&&!waiting&&!cache.marks.has(0)&&![...cache.marks.values()].some(mark=>mark.mesh))project({id:0});
     function project({id,point,size}){
       const matrix=root.computeWorldMatrix(true);
       for(const panel of cache.panels)panel.computeWorldMatrix(true);
@@ -175,7 +214,7 @@ export function createHullScorches(scene){
       if(hit?.pickedPoint){
         const normal=hit.getNormal(true,true) ?? direction;
         if(Vector3.Dot(normal,direction)<0)normal.scaleInPlace(-1);
-        decal=CreateDecal('Hull scorch '+id,hit.pickedMesh,{position:hit.pickedPoint,normal,
+        decal=cutMark('Hull scorch '+id,hit.pickedMesh,{position:hit.pickedPoint,normal,
           size:new Vector3(size*1.28*look.along,size*look.across,size*.9),angle:look.angle,localMode:true});
         decal.material=finishOf(look.variant).material;
         decal.isPickable=false;
@@ -186,7 +225,7 @@ export function createHullScorches(scene){
       // Existing persisted marks are cold on first exposure. Only newly
       // published contacts receive the short thermal cooling sequence.
       let hot=null;
-      if(decal&&point&&!baseline&&entity){
+      if(decal&&point&&!cache.cold.delete(id)&&!baseline&&entity){
         // DynamicTexture.clone creates an empty canvas; share the already
         // uploaded burn texture while owning only the animated material.
         hot=heatedFinish(scene,finishOf(look.variant),'Fresh hull strike '+id);
@@ -197,6 +236,7 @@ export function createHullScorches(scene){
   }
   // `far` holds the roots outside the detail gate (scene.js): their marks stay drawn but cooling, vapour and beacons stop updating until they are near again.
   function frame(now,far,quality='high'){
+    spent=0;
     for(const cache of active){
       const {root,entity}=cache;
       if(far?.has(root)){cache.vapor?.setEnabled(false);continue;}

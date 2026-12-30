@@ -10,10 +10,12 @@ import {systemProfiles} from './galaxy-sortie.mjs';
 import {gateEntrance} from './jump-timing.mjs';
 import {planetAltitude,planetBody,planetDetour,protectOrbit} from './planet-flight.mjs';
 import {createRegion} from './regional.mjs';
+import {groundSites} from './ground-districts.mjs';
+import {landmarkPoint} from './mission-routes.mjs';
 import {shipBoxes} from './ship-boxes.mjs';
 import {stationBodies} from './station-bodies.mjs';
 
-const xyz=([x,y,z])=>({x,y,z});
+const xyz=([x,y,z])=>({x,y,z}),hypot=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
 
 test('all orbital hulls, gate rails and version 7 contract coordinates clear the planet',()=>{
   const oldPlanet=[-4500,-1300,4500],oldFarDistance=1900+600;
@@ -41,10 +43,13 @@ test('all orbital hulls, gate rails and version 7 contract coordinates clear the
 });
 
 test('authored encounters and the full routes between spawn and destination clear the orbit shell',()=>{
+  // A landing site is there to be flown over: what a mission puts on its ground, and a marker in the air above it, may be low.
+  const pads=Object.entries(groundSites).map(([portId,site])=>landmarkPoint(site.systemId,portId)).map(xyz);
+  const overSite=at=>pads.some(pad=>hypot(at,pad)<1200)&&planetAltitude(at)>=0;
   function inspect(record,context){
     if(!record || typeof record!=='object')return;
     for(const key of ['position','destination']){
-      if(Array.isArray(record[key]))assert.ok(planetAltitude(xyz(record[key]))>planetBody.clearance,context+' '+key);
+      if(Array.isArray(record[key]))assert.ok(planetAltitude(xyz(record[key]))>planetBody.clearance||overSite(xyz(record[key])),context+' '+key);
     }
     if(record.position && Array.isArray(record.route?.destination)){
       const a=record.position,ab=record.route.destination.map((v,i)=>v-a[i]);

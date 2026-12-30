@@ -32,8 +32,8 @@ export function inFight(state,pilot,guard){
 }
 /** Which side of an attack on a guarded ship this one is on: 'ward', 'attacker' or ''. */
 export const attackOf=(ship,guard)=>ship&&guard.hit.has(ship.id)?'ward':ship&&guard.by.has(ship.id)?'attacker':'';
-/** The word for a mission ship: the attack going on comes first; only a ship the pilot is asked to keep safe is "Protect", one that came to help is an ally. */
-export const markTag=(ship,role,guard)=>({ward:'Under attack'+hullText(ship),attacker:'Attacker'})[attackOf(ship,guard)]??(role==='protect'&&!guard.wards.has(ship.id)&&roleTag(ship,role)===roleVerbs.protect?'Ally':roleTag(ship,role));
+/** The word for a mission ship: the attack going on comes first; only a ship the pilot is asked to keep safe is "Protect", one that came to help is an ally, and one without power is adrift. */
+export const markTag=(ship,role,guard)=>({ward:'Under attack'+hullText(ship),attacker:'Attacker'})[attackOf(ship,guard)]??(role==='protect'&&!guard.wards.has(ship.id)&&roleTag(ship,role)===roleVerbs.protect?(ship.disabled?'Adrift':'Ally'):roleTag(ship,role));
 
 // The same figure as the target card: a crippled ship of the story shows what is left of it, not what it can still take.
 const hullShare=ship=>ship.crippled&&!ship.disabled&&ship.shownHull<1?ship.shownHull:ship.maxHull>0?ship.hull/ship.maxHull:NaN;

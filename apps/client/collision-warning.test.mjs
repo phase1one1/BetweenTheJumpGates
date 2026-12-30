@@ -122,6 +122,23 @@ test('a ship flying ahead at the same speed never reads as parked: not on first 
   assert.ok(seen,'a ship that stops ahead warns');
 });
 
+test('the ship on his tow line warns only when braking now would just miss her; any other ship warns in good time',()=>{
+  const far=(towedBy,z,vz)=>{
+    const {state,pilot}=scene({z,vz}),update=createCollisionWarning({});Object.assign(pilot,{x:9000,ratedAcceleration:200});
+    state.traffic=[{id:'night',name:'Night Scale',kind:'traffic',hullId:'cargo',x:9000,y:0,z:0,yaw:0,pitch:0,hull:100,maxHull:100,disabled:!towedBy,...(towedBy&&{towedBy})}];
+    let out;for(let i=0;i<3;i++){out=update(state,pilot,i*.1);step(state,pilot);}return out;
+  };
+  assert.equal(far(undefined,-400,150).visible,true,'a stranger');
+  assert.equal(far('p',-400,150).visible,false,'the ship beside him');
+  const close=far('p',-230,150);assert.equal(close.visible,true);assert.match(close.line,/TOO CLOSE · Night Scale/);
+});
+test('the ship that comes at a pilot who hardly moves is named',()=>{
+  const {state,pilot}=scene({z:0,vz:0}),update=createCollisionWarning({});Object.assign(pilot,{x:9000,vz:-10});
+  const comer={id:'comer',name:'Long Tare',kind:'traffic',hullId:'cargo',x:9000,y:0,z:700,yaw:0,pitch:0,hull:100,maxHull:100};state.traffic=[comer];
+  let out;for(let i=0;i<5;i++){out=update(state,pilot,i*.1);state.tick+=3;comer.z-=30;}
+  assert.equal(out.visible,true);assert.match(out.hint,/Long Tare is moving at you/);
+});
+
 test('the ship on tow, or the hull the pilot hides under, asks for steering and never for the brake',()=>{
   const text=warningText({name:'Night Scale',disabled:true,closing:18,gap:21.4,seconds:1.2,side:'left'},{alongside:true});
   assert.equal(text.line,'TOO CLOSE · Night Scale · left');assert.doesNotMatch(text.hint,/Brake/);

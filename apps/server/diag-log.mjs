@@ -3,6 +3,7 @@
 // save name, never host keys or invite codes. Retains a current file and one rotated file. Writes never throw into the tick.
 import {appendFile,mkdir,rename,stat} from 'node:fs/promises';
 import {dirname,join,resolve} from 'node:path';
+import {PerformanceObserver} from 'node:perf_hooks';
 import {fileURLToPath} from 'node:url';
 
 const repoRoot=fileURLToPath(new URL('../..',import.meta.url));
@@ -72,7 +73,8 @@ export function cleanClientRecord(raw){
     weapon:text(raw.weapon,64),targetId:text(raw.targetId,64),targetKind:text(raw.targetKind,32),activeMeshes:num(raw.activeMeshes),totalMeshes:num(raw.totalMeshes),
     particleSystems:num(raw.particleSystems),activeParticleSystems:num(raw.activeParticleSystems),asteroidMeshes:num(raw.asteroidMeshes),
     usedJSHeapSize:num(raw.usedJSHeapSize),materials:num(raw.materials),textures:num(raw.textures),
-    counter:text(raw.counter,40),start:num(raw.start),end:num(raw.end),count:num(raw.count),panel:text(raw.panel,64)};
+    counter:text(raw.counter,40),start:num(raw.start),end:num(raw.end),count:num(raw.count),panel:text(raw.panel,64),
+    busyMs:num(raw.busyMs),gpu:text(raw.gpu,90)};
   for(const key of Object.keys(out))if(out[key]===undefined)delete out[key];
   return out;
 }
@@ -97,17 +99,31 @@ export function commitRecord(record){
 
 // One process steps every room, back to back whenever its timers fire, so a slow step in one room holds up all the others. What is logged is
 // therefore the whole fire: how long all rooms took together and which of them took it. Kept per log file, like the writers.
-const fires=new Map(); // log file -> {steps, start, end, rooms: Map(room -> ms), open, close}
+const fires=new Map(); // log file -> {steps, start, end, rooms: Map(room -> ms), phases: Map(phase -> ms), systems and parts: Map(name -> ms), longest, mark, partMark, cpu, cpuEnd, open, close}
+// Processor time this thread has had, in ms. Much less of it than of the clock means the process was waiting for the PC (or WSL was paused), not working.
+const cpuTime=()=>{const used=process.threadCpuUsage?.();return used?(used.user+used.system)/1000:undefined;};
+// The pauses in which Node cleared up memory (garbage collection), newest last. One watcher for the process, started with the first log.
+const PAUSES_KEPT=200,pauses=[];let pauseWatch;
+function keepPauses(entries){pauses.push(...entries);if(pauses.length>PAUSES_KEPT)pauses.splice(0,pauses.length-PAUSES_KEPT);}
+function watchPauses(){if(pauseWatch!==undefined)return;try{pauseWatch=new PerformanceObserver(list=>keepPauses(list.getEntries()));pauseWatch.observe({entryTypes:['gc']});}catch{pauseWatch=null;}}
+function pausedBetween(from,to){
+  if(!pauseWatch)return undefined;
+  keepPauses(pauseWatch.takeRecords());
+  return pauses.reduce((sum,{startTime,duration})=>sum+Math.max(0,Math.min(to,startTime+duration)-Math.max(from,startTime)),0);
+}
+const addTime=(map,name,ms)=>map.set(name,(map.get(name)??0)+ms);
+const mostTime=map=>Object.fromEntries([...map].sort((a,b)=>b[1]-a[1]).slice(0,4).map(([name,ms])=>[name,num(ms)]));
 function fireFor(file){
   const key=resolve(file);
-  if(!fires.has(key))fires.set(key,{steps:0,end:undefined,rooms:new Map(),open:false,close(){}});
+  if(!fires.has(key))fires.set(key,{steps:0,end:undefined,rooms:new Map(),phases:new Map(),systems:new Map(),parts:new Map(),longest:0,open:false,close(){}});
   return fires.get(key);
 }
 
 /** room: the name every line of this log carries, so rooms that share one file can be told apart. */
 export function createDiagLog({env=process.env,room,now=()=>new Date(),warn=message=>console.warn(message)}={}){
-  if(env.B5_DIAG_LOG==='0')return {enabled:false,flush(){},clientDiag(){},serverError(){},seat(){},serverTick(){},checkpoint(){},commit(){},timeTick:fn=>fn,timeCheckpoint:fn=>fn};
+  if(env.B5_DIAG_LOG==='0')return {enabled:false,flush(){},clientDiag(){},serverError(){},seat(){},serverTick(){},checkpoint(){},commit(){},phase(){},part(){},timeTick:fn=>fn,timeCheckpoint:fn=>fn};
   const file=diagLogPath(env),save=env.B5_DEV_SAVE?String(env.B5_DEV_SAVE):'temporary';
+  watchPauses();
   let warned=false;
   function warning(error){if(!warned){warned=true;try{warn('Diagnostic log: '+(error?.message??error));}catch{}}}
   const lastClientAt=new Map();
@@ -126,9 +142,10 @@ export function createDiagLog({env=process.env,room,now=()=>new Date(),warn=mess
   };
   function closeFire(fire){
     if(!fire.open)return;
-    fire.open=false;
+    fire.open=false;fire.cpuEnd=cpuTime();
     const ms=fire.end-fire.start,rooms=[...fire.rooms].sort((a,b)=>b[1]-a[1]);
-    if(ms>SLOW_TICK_MS)append({kind:'server-tick',durationMs:num(ms),steps:fire.steps,room:rooms[0]?.[0],
+    if(ms>SLOW_TICK_MS)append({kind:'server-tick',durationMs:num(ms),cpuMs:num(fire.cpuEnd-fire.cpu),gcMs:num(pausedBetween(fire.start,fire.end)),steps:fire.steps,longestStepMs:num(fire.longest),room:rooms[0]?.[0],
+      ...(fire.phases.size&&{phases:mostTime(fire.phases)}),...(fire.systems.size&&{systems:mostTime(fire.systems),parts:mostTime(fire.parts)}),
       ...(rooms.length>1&&{rooms:Object.fromEntries(rooms.slice(0,6).map(([name,spent])=>[name,num(spent)]))})});
   }
   // The timers of one fire all run before the next setImmediate. A gap counts only for a room that has stepped before: the time
@@ -138,14 +155,14 @@ export function createDiagLog({env=process.env,room,now=()=>new Date(),warn=mess
     return (...args)=>{
       const fire=fireFor(file),start=performance.now(),name=room??'room';
       if(!fire.open){
-        if(stepped&&start-fire.end>SLOW_TICK_MS)append({kind:'server-tick-gap',durationMs:num(start-fire.end),room:'host'});
-        Object.assign(fire,{open:true,start,steps:0,rooms:new Map(),close:()=>closeFire(fire)});
+        if(stepped&&start-fire.end>SLOW_TICK_MS)append({kind:'server-tick-gap',durationMs:num(start-fire.end),cpuMs:num(cpuTime()-fire.cpuEnd),room:'host'});
+        Object.assign(fire,{open:true,start,cpu:cpuTime(),steps:0,longest:0,rooms:new Map(),phases:new Map(),systems:new Map(),parts:new Map(),close:()=>closeFire(fire)});
         setImmediate(fire.close);
       }
-      stepped=true;
+      stepped=true;fire.mark=fire.partMark=start;
       try{return fn(...args);}
       finally{
-        fire.end=performance.now();fire.steps++;
+        fire.end=performance.now();fire.mark=undefined;fire.steps++;fire.longest=Math.max(fire.longest,fire.end-start);
         fire.rooms.set(name,(fire.rooms.get(name)??0)+fire.end-start);
       }
     };
@@ -184,6 +201,10 @@ export function createDiagLog({env=process.env,room,now=()=>new Date(),warn=mess
     commit:(record)=>{const line=commitRecord(record);if(!line)return;if(line.kind==='commit-confirmed'&&!(line.ms>=SLOW_COMMIT_MS||line.attempts>1))return;append(line);},
     /** Time a room's simulation step. One line per timer fire of all rooms, and one for a long wait between two fires. */
     timeTick:timedStep,
+    /** Inside a step: the time since the step began, or since the last call, went to this part of it. */
+    phase(name){const fire=fireFor(file),now=performance.now();if(fire.mark===undefined)return;addTime(fire.phases,name,now-fire.mark);fire.mark=fire.partMark=now;},
+    /** Inside a phase that steps star systems (tickRegion's note): the time since the last call went to this part of this system. */
+    part(system,part){const fire=fireFor(file),now=performance.now();if(fire.mark===undefined)return;addTime(fire.systems,system,now-fire.partMark);addTime(fire.parts,part,now-fire.partMark);fire.partMark=now;},
     timeCheckpoint:fn=>timed('checkpoint',SLOW_CHECKPOINT_MS,fn)
   };
 }

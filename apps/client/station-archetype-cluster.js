@@ -1,24 +1,27 @@
 import {TransformNode} from '@babylonjs/core/Meshes/transformNode.js';
 import {makeStationBuilder,seeded,IDENT,UPRIGHT,basis,rotZ,radiatorFin} from './station-kit.js';
 import {accentModule,spineAccent,onHull,MIRROR_X,placeRoles,factionHead,module,tank,truss,mast,dish,conduit,antennaFarm,dockArm,collectorFin,turretPod,seededPort} from './station-roles.js';
+import {stepped} from './build-queue.js';
 
 // Cluster archetype (plan 2.2: modules and tanks on a truss frame; frontier pickets, relief posts, survey camps).
 // A lattice spine along Z with seeded cross-truss nodes; pressurised modules hang on the node ends, tank packs and
 // radiator wings aft, a small rotating hab ring, a docking head on the berth face (+Z) and role modules on the node tops.
 // Forms: 'small' (pickets: fewer nodes, 0.75 scale), 'platform' (a broad deck under the modules), 'spar' (Drazi spar hub:
 // two long berth spars). The haven kit grows pale crystal shards from the modules.
-export function buildCluster(scene,root,K0,{seed=1,roles=[],form=null}={}){
+export const buildCluster=stepped(function*(scene,root,K0,{seed=1,roles=[],form=null}={}){
   const r=seededPort(seed),B=makeStationBuilder(scene),K={...K0,B,r},m=K.m,st=K.kit.style||{};
   const spin=new TransformNode('cluster hab ring (rotating)',scene);spin.parent=root;
   const S=form==='small'?.75:1,haven=st.fin==='crystal',drazi=st.rib==='bolted'&&st.arms===2,narn=st.rib==='armour';
   B.push(IDENT,[0,0,0],S);
   const Z0=-84-Math.round(r()*24),Z1=34+Math.round(r()*12),stack=r()<.55,nodes=form==='small'?[-56,0]:[-62,-18,22].slice(0,2+(r()<.6?1:0));
 
+  yield;
   // ---- Spine: square truss with a core pipe and conduits. ----
   truss(K,root,[0,0,Z0],[0,0,Z1],14,Math.round((Z1-Z0)/10),{bar:1.1});
   B.lathe(root,m.dark,[[Z0,3.4],[Z1,3.4]],12);
   for(const a of [.6,2.2,3.9,5.4])conduit(K,root,[[Math.cos(a)*5.4,Math.sin(a)*5.4,Z0+4],[Math.cos(a)*5.4,Math.sin(a)*5.4,Z1-2]],{r:.55});
 
+  yield;
   // ---- Nodes: hub block, cross trusses, modules on the ends (seeded size, accent bands), node-top role sites. ----
   const sites=[];
   nodes.forEach((z,ni)=>{
@@ -44,6 +47,7 @@ export function buildCluster(scene,root,K0,{seed=1,roles=[],form=null}={}){
   });
 
   spineAccent(K,root,Z0+10,Z1-6,9);
+  yield;
   // ---- Rotating hab ring on the spine (aft), four spokes. ----
   const RZ=nodes.length>2?-40:-28,RR=(form==='small'?24:30)+Math.round(r()*10);
   B.lathe(spin,m.hull,[[RZ-4,RR-3],[RZ-4,RR+3],[RZ+4,RR+3],[RZ+4,RR-3],[RZ-4,RR-3]],64,{tile:4});
@@ -53,6 +57,7 @@ export function buildCluster(scene,root,K0,{seed=1,roles=[],form=null}={}){
   for(let i=0;i<4;i++){const a=i*Math.PI/2+Math.PI/4;B.radial(spin,m.hull,a,[9,RR-3],[2.4,2.4],[RZ-1.6,RZ+1.6]);B.radial(spin,m.dark,a,[9,RR-3],[.6,.6],[RZ+1.6,RZ+2.2],undefined,0,true);}
   B.lathe(spin,m.dark,[[RZ-3,9],[RZ-3,11],[RZ+3,11],[RZ+3,9]],24);
 
+  yield;
   // ---- Aft: tank pack, radiator wings, power block, antenna farm. ----
   const tn=4+Math.floor(r()*3);for(let i=0;i<tn;i++){const a=(i+.5)*2*Math.PI/tn;B.at(IDENT,[Math.cos(a)*12,Math.sin(a)*12,Z0+18],1,()=>tank(K,root,5,18,{mat:i%2?m.accent:m.hull}));}
   B.lathe(root,m.hull,[[Z0-10,4],[Z0-8,12],[Z0+4,13],[Z0+7,9]],16,{tile:5});
@@ -60,6 +65,7 @@ export function buildCluster(scene,root,K0,{seed=1,roles=[],form=null}={}){
   if(!haven)for(const a of [0,Math.PI])radiatorFin(K,root,a,[14,form==='small'?52:74],[Z0+2,Z0+16],{taper:.85});
   B.at(onHull(Math.PI/2),[0,13,Z0+2],1,()=>antennaFarm(K,root,7,5,seed+9));
 
+  yield;
   // ---- Form extras. ----
   if(form==='platform'){ // a broad armoured deck under the modules, landing lamps along its edge
     B.slab(root,m.accent,[[-80,-50],[80,-50],[92,-20],[92,20],[80,46],[-80,46],[-92,20],[-92,-20]],4,(a,b,t)=>[a,-24+t,b-20]);
@@ -75,6 +81,7 @@ export function buildCluster(scene,root,K0,{seed=1,roles=[],form=null}={}){
       B.box(root,m.beacon,[126,15,26],[1.2,1.2,1.2]);});
   }
 
+  yield;
   // ---- Docking head and berth arms on the berth face. ----
   factionHead(K,root,{z0:Z1,z1:Z1+30,W:20,H:15,style:narn||drazi?'wedge':null});
   if(roles.includes('trade')||roles.includes('rescue'))B.at(IDENT,[20,-6,Z1+10],1,()=>{const cr=dockArm(K,root,form==='small'?24:34,{w:5,h:4,cradle:14});
@@ -84,6 +91,6 @@ export function buildCluster(scene,root,K0,{seed=1,roles=[],form=null}={}){
 
   placeRoles(K,root,roles,sites.filter((s,i)=>i%2===0).concat(sites.filter((s,i)=>i%2===1)).map(s=>({...s,scale:1.05})),{seed});
   B.pop();
-  const meshes=B.build(),turn=(seed%2?1:-1)*.08;
+  const meshes=yield* B.buildSteps(),turn=(seed%2?1:-1)*.08;
   return {meshes,rotating:[spin],animate(t){spin.rotation.z=turn*t;m.blink?.(t);},detail:{target:[0,-2,(Z1+28)*S],dir:[.42,.18,1],dist:70}};
-}
+});

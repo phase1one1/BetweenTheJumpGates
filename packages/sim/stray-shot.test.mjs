@@ -147,6 +147,15 @@ test('ramming a ship until it is disabled counts as an attack, the same as a dis
   assert.deepEqual(record(rammed.pilot),record(shot.pilot));
 });
 
+test('a ship of the side he flies for forgives the bump, and still tells him',()=>{
+  const {region,world,pilot,craft}=stage();
+  craft.maxHull=craft.hull=Math.max(craft.hull,5000);pilot.account.missionSide={faction:craft.fleetFaction ?? craft.faction};
+  reactToAttack(world,craft,pilot,40,false,{cause:'collision'});
+  assert.match(pilot.account.lawNotice ?? '',/Watch where you.re flying/);assert.notEqual(craft.aggressor,pilot.id);
+  pilot.account.lawNotice='';reactToAttack(world,craft,pilot,40,false,{});
+  assert.equal(pilot.account.lawNotice,'','a stray shot is forgiven without a word');
+});
+
 test('flying into a protected freighter costs a warning, no heat and no report, however much it takes off; the same damage by gunfire is an attack',()=>{
   const bumped=stage(),shot=stage();
   for(const [each,cause] of [[bumped,'collision'],[shot,'fire']]){

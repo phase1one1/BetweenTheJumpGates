@@ -20,6 +20,7 @@ import {huntBands} from '../../packages/sim/standing-hunters.mjs';
 import {buildEncounterTransit} from '../../packages/sim/encounter-transit.mjs';
 import {seasonIncidents} from '../../packages/sim/encounter-seasons.mjs';
 import {attachRestrictedSystems} from '../../apps/server/restricted-systems.mjs';
+import {setDistrict} from '../../packages/sim/ground-districts.mjs';
 import {locate} from '../../packages/sim/regional.mjs';
 import {tick} from '../../packages/sim/flight.mjs';
 import {stampWorldWar} from '../../packages/sim/faction-war.mjs';
@@ -459,16 +460,27 @@ const scenarios={
     if(s.region.missionGraph.flags['ch1.ioScan']!=='stamp')throw Error('the scan did not begin');
     return s.payload();
   },
-  // 4.1, the last transport still climbing to the gate and the pilot beside her: on the pilot's line once her drive has died
-  'apotheosis-climb'(){
+  // 4.1 with the radio dead: a Vorlon captain who kept silent at the dock and has just warned a ship, so his compact ends at the next dock
+  'apotheosis-dead-radio'(){
+    const s=session('Corpus Lamp');
+    s.pilot.account.patrons={...(s.pilot.account.patrons??{}),compact:'vorlon'};
+    const run=play(s,mission('ch4-apotheosis'),{stopAtNode:'warnSilent',prefer:['silent']});
+    if(run.node!=='warnSilent')throw Error('ch4-apotheosis stopped at '+run.node);
+    const [boat]=findMissionEntities(s.region,run,'clinic');
+    place(s.region,s.pilot,'kar_desh_belt',{position:[boat.x+300,boat.y,boat.z]});simulate(s,3);
+    if(run.node!=='warnSilent'||!s.region.missionGraph.flags['ch4.warnedInFlight'])throw Error('nobody was warned at '+run.node);
+    return s.payload();
+  },
+  // 4.1 ahead of the debris: Ventari broken, the front on the lane and Night Scale on the pilot's line
+  'apotheosis-debris'(){
     const s=session('Corpus Climb');
-    const run=play(s,mission('ch4-apotheosis'),{stopAtNode:'burn'});
-    if(run.node!=='burn')throw Error('ch4-apotheosis stopped at '+run.node);
-    for(let i=0;i<34;i++){
+    const run=play(s,mission('ch4-apotheosis'),{stopAtNode:'eclipse'});
+    for(let i=0;i<130&&['eclipse','shot','run'].includes(run.node)&&!(run.node==='run'&&run.elapsed>12);i++){
+      for(const group of ['raid-a','raid-b','duel-vorlon','duel-shadow'])if(run.groups[group])for(const ship of findMissionEntities(s.region,run,group)){ship.hull=0;ship.destroyed=true;}
       const [ship]=findMissionEntities(s.region,run,'coop-night-scale');
-      place(s.region,s.pilot,'kar_desh_belt',{position:[ship.x+200,ship.y,ship.z]});simulate(s,1);
+      place(s.region,s.pilot,'kar_desh_belt',{position:[ship.x+(run.node==='run'?200:3000),ship.y,ship.z]});simulate(s,1);
     }
-    if(run.node!=='burn')throw Error('the climb ended early');
+    if(run.node!=='run'||!findMissionEntities(s.region,run,'coop-night-scale')[0]?.missionTow?.by)throw Error('no tow ahead of the debris at '+run.node);
     return s.payload();
   },
   // 3.3 route N under way: the lifepods of the retired battlefield (made with the code before the rebuild), then the Neshara's boats
@@ -600,6 +612,16 @@ scenarios['under-cover']=()=>{
   place(s.region,s.pilot,'centauri_prime',{position:[site.x,site.y+300,site.z-300]});simulate(s,12,.1);
   s.region.missionGraph.flags['ch5.palace']='burning';
   if(!runNow(s).scanProgress)throw Error('no scan under way');
+  return s.payload();
+};
+
+// Over a landing site (2026-12-28): buildings on the ground, districts lit by a run under way, others rebuilt or part mended by hand.
+scenarios['ground-roof']=()=>{
+  const s=session('Corpus Lift'),run=play(s,mission('side-yedor-roof'),{stopAtNode:'holdList',prefer:['list']}),graph=s.region.missionGraph;
+  if(run.node!=='holdList')throw Error('did not reach the roof');
+  for(const [portId,id,state] of [['narn-surface','market','repaired'],['narn-surface','homes','ruined'],['coriana-surface','fields','ruined']])setDistrict(graph,portId,id,state);
+  place(s.region,s.pilot,'minbar',{position:run.definitionSnapshot.nodes.holdList.objective.position});simulate(s,12,.1);
+  if(!runNow(s).lit||graph.groundWorks['minbar-surface']?.healing?.state!=='burning'||!findMissionEntities(s.region,runNow(s),'hall').length)throw Error('the healers\u2019 quarter does not burn');
   return s.payload();
 };
 
@@ -748,6 +770,18 @@ function stageParts(saved){
   return saved;
 }
 
+/** --stage-crews: a fighter breaking from a missile beside its mate, and a frigate in the middle of a shield restart (npc-maneuver, npc-wing, npc-habits). */
+function stageCrews(saved){
+  const world=Object.values(saved.worlds).find(each=>(each.traffic??[]).filter(ship=>ship.missionHostile&&ship.hull>0).length>=1);
+  if(!world)throw Error('no hostile ship to stage');
+  const one=world.traffic.find(ship=>ship.missionHostile&&ship.hull>0);
+  Object.assign(one,{captainTier:'champion',evade:{rest:4,aimed:0,react:0,slip:.9,count:3,missile:412,breakAt:0,way:[.8,.1,-.59]},pair:{wait:.1,held:2,want:'bait',role:'bait'}});
+  (world.raiders??=[]).push({id:'corpus-crew-raider',hullId:'thentus',name:'Raider frigate',kind:'raider',x:one.x+900,y:one.y,z:one.z,yaw:0,pitch:0,vx:0,vy:0,vz:0,
+    maxHull:299,hull:240,maxArmor:138,armor:60,maxShield:42,shield:3,legalRole:'pirate',captainTier:'champion',creditStock:88,aggressor:Object.values(saved.seats)[0]?.pilot?.id??null,alertSeconds:12,
+    shieldReserveSpent:true,shieldRestartRemaining:2.2,combatReadout:'Shield relay restarting',habit:{on:5,rest:0,count:1,quiet:1.6,pool:303}});
+  return saved;
+}
+
 mkdirSync(outDir,{recursive:true});
 const only=option('only');
 for(const [name,make] of Object.entries(scenarios)){
@@ -755,6 +789,7 @@ for(const [name,make] of Object.entries(scenarios)){
   const saved=make();
   if(option('stage-primus')===true)stagePrimus(saved);
   if(option('stage-parts')===true)stageParts(saved);
+  if(option('stage-crews')===true)stageCrews(saved);
   let text=JSON.stringify(saved);
   const gz=text.length>1_000_000;
   const file=join(outDir,label+'-'+name+(gz?'.json.gz':'.json'));

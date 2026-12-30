@@ -2,6 +2,7 @@ import {TransformNode} from '@babylonjs/core/Meshes/transformNode.js';
 import {makeStationBuilder,seeded,IDENT,basis,rotZ,vunit,vcross,module,tank,truss,ribRing,mast,dish,turretPod,dockArm,reactorEnd,bayHead,conduit,antennaFarm,b5Fin} from './station-kit.js';
 import {kitMaterials,KITS} from './station-kit-paint.js';
 import {yardGantry,cargoRack} from './station-roles.js';
+import {stepped} from './build-queue.js';
 
 // Io Transfer Point (sol-port, plan 2.3; B3 2026-12-05): the EarthForce freight hub at Jupiter, built in Babylon 4 and
 // Babylon 5 language. One long axial spine, berth face +Z: aft reactor and hull-plated heat radiators (no solar cells),
@@ -13,11 +14,12 @@ import {yardGantry,cargoRack} from './station-roles.js';
 const MIRROR_X=basis([-1,0,0],[0,1,0],[0,0,1]);
 const onHull=a=>{const up=[Math.cos(a),Math.sin(a),0],z=[0,0,1];return basis(vunit(vcross(up,z)),up,z);};
 
-export function buildIoHero(scene,root,material,{seed=1151}={}){
+export const buildIoHero=stepped(function*(scene,root,material,{seed=1151}={}){
   const m=kitMaterials(scene,material,'earthforce'),kit=KITS.earthforce,r=seeded(seed);
   const B=makeStationBuilder(scene),K={B,m,kit,r,kitId:'earthforce'};
   const drum=new TransformNode('io rotating drum',scene);drum.parent=root;
 
+  yield;
   // Babylon 4 armour collar: a stepped ring carrying radial armour plates, and turret pods on the diagonals.
   const collar=(z,R,pods=true)=>{
     B.lathe(root,m.trim,[[z-4,R-4],[z-4,R+2],[z-2.5,R+4],[z+2.5,R+4],[z+4,R+2],[z+4,R-4]],40);
@@ -26,17 +28,20 @@ export function buildIoHero(scene,root,material,{seed=1151}={}){
     if(pods)for(let i=0;i<(pods===8?8:4);i++){const a=Math.PI/4+i*Math.PI/(pods===8?4:2);B.at(onHull(a),[Math.cos(a)*(R+5.2),Math.sin(a)*(R+5.2),z],1,()=>turretPod(K,root,1.9));}
   };
 
+  yield;
   // ---- Aft: reactor, hub, radiators. ----
   reactorEnd(K,root,-236,26,{vanes:8});
   B.lathe(root,m.hull,[[-206,18],[-204,28],[-200,32],[-164,32],[-160,26]],24);
   for(const z of [-196,-170])B.lathe(root,m.trim,[[z-1,31.8],[z-1,33],[z+1,33],[z+1,31.8]],24);
   for(let i=0;i<24;i++){const a=(i+.5)*Math.PI/12;B.radial(root,i%3?m.dark:m.accent,a,[31.6,33.4],[5,4.4],[-192,-186],undefined,0,true);
     B.radial(root,m.glow,a,[32.1,32.3],[1.4,1.4],[-182,-174],undefined,0,true);}
+  yield;
   // Babylon 5 collector blades: pointed dark-cell blades on spines, in two rows on the diagonals.
   for(let k=0;k<4;k++){const a=Math.PI/4+k*Math.PI/2;for(const zc of [-195,-173])b5Fin(K,root,a,33,72,zc,18);}
   for(let i=0;i<8;i++){const a=(i+.5)*Math.PI/4;conduit(K,root,[[Math.cos(a)*32.6,Math.sin(a)*32.6,-204],[Math.cos(a)*32.6,Math.sin(a)*32.6,-162]],{r:.6});}
   collar(-158,32);
 
+  yield;
   // ---- Twin rotating habitat drums (one frame), split by a heavy static armour collar. ----
   const RD=54;
   for(const [Z0,Z1] of [[-152,-116],[-104,-68]]){const zc=(Z0+Z1)/2;
@@ -52,6 +57,7 @@ export function buildIoHero(scene,root,material,{seed=1151}={}){
     for(let i=0;i<120;i++){const a=i*Math.PI/60;B.radial(drum,m.glow,a,[RD+.1,RD+.4],[1.1,1.1],[zc-5.4,zc-4.6],undefined,0,true);B.radial(drum,m.glow,a,[RD+.1,RD+.4],[1.1,1.1],[zc+4.6,zc+5.4],undefined,0,true);}}
   collar(-110,44);collar(-64,32);
 
+  yield;
   // ---- Core spine and the cargo yards (z -60 .. 76). ----
   B.lathe(root,m.dark,[[-162,9],[112,9]],16);
   truss(K,root,[0,0,-60],[0,0,78],26,12,{bar:1.4});
@@ -61,6 +67,7 @@ export function buildIoHero(scene,root,material,{seed=1151}={}){
   for(const z of [-36,-12,12,36,60])B.at(onHull(Math.PI/2),[0,13,z],1,()=>cargoRack(K,root,{cols:5,rows:4,deep:3}));
   for(let i=0;i<8;i++){const x=i%2?11:-11,z=-38+Math.floor(i/2)*30;B.at(IDENT,[x,-24,z],1,()=>tank(K,root,7,18,{bands:3,mat:i%3===1?m.accent:m.hull}));
     B.beam(root,m.dark,[x*.4,-12,z],[x,-17,z],2,2);}
+  yield;
   // Cargo-transfer frame: two great square portals round the yards, joined at the corners, with crane bridges and
   // slung container pods (the silhouette that tells Io from any spindle).
   const FS=78;
@@ -76,6 +83,7 @@ export function buildIoHero(scene,root,material,{seed=1151}={}){
   for(let z=-54;z<74;z+=8)B.box(root,m.glow,[0,-14.6,z],[1.6,.3,1.6]);
   collar(78,30,8);
 
+  yield;
   // ---- Forward hub and neck. ----
   B.lathe(root,m.hull,[[82,28],[84,40],[86,46],[94,46],[106,32],[110,22]],64);
   B.lathe(root,m.trim,[[93.4,45.9],[93.4,46.8],[95,46.8],[95,42]],32);
@@ -84,6 +92,7 @@ export function buildIoHero(scene,root,material,{seed=1151}={}){
     B.radial(root,m.glow,a+Math.PI/16,[38,40],[.6,.6],[100.6,101],[99.2,99.6],0,true);}
   for(let i=0;i<12;i++){const a=r()*2*Math.PI;B.radial(root,r()<.5?m.dark:m.accent,a,[45.5,47+r()*1.5],[3+r()*3,3],[85.5,92],undefined,0,true);}
 
+  yield;
   // ---- Docking head, bay, arms, freighter. ----
   const HZ0=110,HZ1=150,HW=34,HH=26,by=-3;
   bayHead(K,root,{z0:HZ0,z1:HZ1,W:HW,H:HH,bw:17,bh:8.5,by,depth:12,chamfer:.4,taper:.3});
@@ -98,6 +107,7 @@ export function buildIoHero(scene,root,material,{seed=1151}={}){
     if(side>0){module(K,root,[cr[0],0,cr[2]+8],[10,9,40],{chamfer:.3});B.box(root,m.accent,[cr[0],4.8,cr[2]+8],[4.4,.6,30]);B.box(root,m.dark,[cr[0],0,cr[2]-13],[7,7,4]);}
   });
 
+  yield;
   // ---- Gate-traffic buoys on outrigger booms, marking the approach lane. ----
   for(let k=0;k<4;k++){const a=Math.PI/4+k*Math.PI/2,c=Math.cos(a),s=Math.sin(a),p0=[c*40,s*40,98],p1=[c*92,s*92,170];
     truss(K,root,p0,p1,4,8,{bar:.6});
@@ -109,7 +119,7 @@ export function buildIoHero(scene,root,material,{seed=1151}={}){
       B.beam(root,m.dark,[0,3.4,0],[0,9,0],.4,.4);B.box(root,m.beacon,[0,9.4,0],[.8,.8,.8]);
     });}
 
-  const meshes=B.build();
+  const meshes=yield* B.buildSteps();
   return {meshes,rotating:[drum],animate(t){drum.rotation.z=t*.05;m.blink(t);},
     detail:{target:[0,by,HZ1-2],dir:[.42,.18,1],dist:110}};
-}
+});

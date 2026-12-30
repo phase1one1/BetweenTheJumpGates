@@ -7,7 +7,7 @@ import {flyBattle} from './sanctuary-flight-support.mjs';
 
 for(const choice of ['refuse','bounty'])for(const mode of ['idle','follow','fight']){
   test(`2.3 ${choice}: ${mode} pilot`,t=>{
-    let ward,warship,scoutsAt,reserve=0,hold=0,gateAt,downAt,wardFire=0,reservesAttacked=false;
+    let ward,warship,scoutsAt,reserve=0,hold=0,gateAt,downAt,wardFire=0,reservesAttacked=false,strikePressed=false;
     const {run,driver}=flyBattle(choice,1,mode,({region,run,driver})=>{
       ward??=findMissionEntities(region,run,'narn-cruiser')[0];
       warship??=findMissionEntities(region,run,'centauri-warship')[0];
@@ -18,6 +18,7 @@ for(const choice of ['refuse','bounty'])for(const mode of ['idle','follow','figh
       if(scoutsAt===undefined&&run.groups['centauri-scouts'])scoutsAt=driver.seconds;
       reserve=Math.max(reserve,run.groups['centauri-reserve']?.ids?.length??0);
       reservesAttacked ||= run.eventTimes?.['sanctuaryBattle:reserve-attack']!==undefined;
+      strikePressed ||= run.eventTimes?.['sanctuaryBattle:strike-pressed']!==undefined;
     });
     t.diagnostic(`Outcome ${run.node} at ${driver.seconds.toFixed(1)} s, ward hull ${Math.round(ward.hull)}, ward gun damage ${Math.round(wardFire)}`);
     assert.ok(scoutsAt>0&&warship,'the hunt and the gate arrival both took place');
@@ -25,6 +26,7 @@ for(const choice of ['refuse','bounty'])for(const mode of ['idle','follow','figh
     if(choice==='bounty'&&mode!=='follow'){
       assert.equal(reservesAttacked,mode==='idle','the reserves exploit an intact strike against the cruiser');
     }
+    if(choice==='bounty'||mode!=='follow')assert.equal(strikePressed,choice==='refuse'&&mode==='idle','the second flight joins a strike that nobody has thinned, and only without the bounty');
     if(mode==='fight'){
       assert.equal(run.node,'cruiserEscaped','a solo pilot can save the ward by intercepting its attackers');
       assert.ok(ward.hull>0&&hold>2&&wardFire>0,'the ward holds off the firing line and contributes real gun damage');

@@ -46,7 +46,7 @@ const plain={travel:'Reach the rendezvous',dock:'Dock at the named berth',delive
 const usesGroups=until=>(until.all??until.any)?.some(usesGroups)??!!(until.groupDown||until.groupDeparted||until.groupExited);
 const friendly=(definition,group)=>Object.values(definition?.nodes??{}).some(node=>[...node.enter??[],...(node.events??[]).flatMap(event=>event.effects??[])].some(effect=>effect.type==='spawn'&&effect.group===group&&effect.hostile===false));
 // What the step's own `until` waits for, or null when it is something the pilot must not be told in advance (a scripted event without a call).
-function untilLine(until,definition){
+function untilLine(until,definition,settled=()=>false){
   const ships=group=>groupShipNames(definition,group)||'the marked ships';
   if(until.groupExited){
     const action={jump:'jump out',gate:'clear the gate',dock:'dock',carrier:'return to the carrier'}[until.groupExited.kind]??'depart';
@@ -55,9 +55,12 @@ function untilLine(until,definition){
   if(until.heardOut)return 'Wait until everybody has spoken';
   if(until.groupDeparted)return 'Wait for '+ships(until.groupDeparted)+' to leave';
   if(until.groupDown)return 'Hold on until '+ships(until.groupDown)+' is out of the fight';
-  // Every friend away or lost: name them all as the ones to see off.
+  // Every friend away or lost: name those still here as the ones to see off.
   const seenOff=(until.all??[]).map(child=>child.groupDeparted??child.any?.find(row=>row.groupDeparted)?.groupDeparted);
-  if(seenOff.length>1&&seenOff.every(group=>group&&friendly(definition,group)))return 'Wait for '+seenOff.map(ships).join(', ').replace(/, ([^,]*)$/,' and $1')+' to leave';
+  if(seenOff.length>1&&seenOff.every(group=>group&&friendly(definition,group))){
+    const here=seenOff.filter(group=>!settled(group));
+    return 'Wait for '+(here.length?here:seenOff).map(ships).join(', ').replace(/, ([^,]*)$/,' and $1')+' to leave';
+  }
   if(until.all&&until.all.length>1&&until.all.some(usesGroups))return 'Hold on until the fighting is over';
   if(until.eventFired){
     // The speaker stays unnamed: whoever calls may be the surprise.
@@ -66,15 +69,15 @@ function untilLine(until,definition){
   }
   // A friend who gets away or is lost: the line says what the pilot hopes for, not the loss.
   const children=until.any??until.all??[],hoped=until.any?children.filter(child=>!(child.groupDown&&friendly(definition,child.groupDown))):children;
-  for(const child of [...hoped,...children]){const line=untilLine(child,definition);if(line)return line;}
+  for(const child of [...hoped,...children]){const line=untilLine(child,definition,settled);if(line)return line;}
   return null;
 }
-function waitLine(item,definition,waited=0,changed=false){
+function waitLine(item,definition,waited=0,changed=false,settled){
   if(item.noHold&&item.label)return changed?'Stand by':item.label;
   if(item.position&&!item.noHold)return 'Hold within '+item.radius+' m of the marker';
   // Passive timers also run during mobile escorts and battles. Only a
   // positioned wait can require a pilot to stop at the marker.
-  if(item.until)return untilLine(item.until,definition)??'Hold on until this is over';
+  if(item.until)return untilLine(item.until,definition,settled)??'Hold on until this is over';
   // `label` says what the time is for: "Franklin and Lyta are aboard · 26 s". It counts down.
   const left=Math.max(1,Math.ceil(item.seconds-waited));
   return item.seconds?(item.label?item.label+' · ':'Wait ')+left+' s':'Stand by';
@@ -96,15 +99,15 @@ export function objectiveLabel(item){
 export const GATE_DESTINATION_RANGE=1500;
 // `here` (optional): the pilot's system, so a trip that is over on coming out of the gate somewhere else says to jump.
 // `live` (optional): `waited`, the seconds of a wait that have passed, `gone`, the names of the group's ships that are out of the fight, and
-// `changed`: another text of the step's `instructions` has taken the place of the first order.
-export function objectiveLine(definition,item,world=null,here,{waited=0,gone=[],came=0,changed=false}={}){
+// `changed`: another text of the step's `instructions` has taken the place of the first order; `settled(group)`, whether a group has left or is lost.
+export function objectiveLine(definition,item,world=null,here,{waited=0,gone=[],came=0,changed=false,settled}={}){
   const names=item.group?groupShipNames(definition,item.group,gone,came):'',ships=names?'the '+names:'the marked ships';
   switch(item.type){
     case 'travel':{
       const [x,y,z]=item.position??[],gate=world?.gate;
       return here&&item.systemId!==here&&gate&&Math.hypot(gate.x-x,gate.y-y,gate.z-z)<=item.radius?'Jump to '+(item.place??systemNames[item.systemId]):item.place?'Fly to the marker · '+item.place:plain.travel;
     }
-    case 'wait':return waitLine(item,definition,waited,changed);
+    case 'wait':return waitLine(item,definition,waited,changed,settled);
     case 'dock':return !item.orLeave&&portById.has(item.portId)?'Dock at '+portById.get(item.portId).name:dockLine(item);
     case 'deliver':return plain.deliver+(portById.has(item.portId)?' to '+portById.get(item.portId).name:'');
     // A run that ends in open space past somebody who is not the law (mission-step-rules.mjs `listening`): hide, or keep what you carry.

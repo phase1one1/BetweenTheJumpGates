@@ -172,7 +172,7 @@ test('`noBoarding` on a spawn ship: the stopped ship is never offered',()=>{
 });
 
 test('ch4-apotheosis: the tow tells its speed and reach, warns before the line parts and says why it did',()=>{
-  const c=stage('ch4-apotheosis','burn'),[ship]=c.ships('coop-night-scale');
+  const c=stage('ch4-apotheosis','shot'),[ship]=c.ships('coop-night-scale');c.h.place(c.pilot,'kar_desh_belt',[ship.x+3000,ship.y,ship.z]);
   for(let i=0;i<60&&!ship.missionRoute?.tow;i++)c.tick(1);
   const limit=ship.missionRoute.tow.distance;
   const text=()=>c.view().objectives.map(item=>item.progress).join(' | ');

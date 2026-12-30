@@ -109,5 +109,5 @@ export function reportWard(region,run,world,ship,mates,wing,hop,dt,contacts){
   ship.missionWardHails=(ship.missionWardHails??0)+1;
   const speaker=state==='gathering'?mates.find(mate=>wardStateOf(mate)==='gate'):state==='following'?ship:['arrived','pressed'].includes(state)?mates.find(mate=>wardStateOf(mate)===state):mates[0];
   const landed={all:mates.every(mate=>wardStateOf(mate)==='arrived'),near:nearest(speaker,wing)<=ESCORT_RANGE};
-  announceMissionHail(run,'ward:'+ship.id+':'+ship.missionWardHails,speaker.name,wardHailText[state](mates.length>1,ship.missionRoute?.stop,hop,landed),world.systemId,wing,undefined,undefined,{automatic:true});
+  announceMissionHail(run,'ward:'+ship.id+':'+ship.missionWardHails,speaker.name,wardHailText[state](mates.length>1,ship.missionRoute?.stop,hop,landed),world.systemId,wing,undefined,undefined,{automatic:true,ships:[speaker]});
 }

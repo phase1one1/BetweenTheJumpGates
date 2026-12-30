@@ -20,6 +20,7 @@ export const leadLines={
   'Sella Varn':'“The office upstairs wouldn’t want me sending you. {person}, at {port}. Ask about {about}. And please, you didn’t have it from me.”',
   'Jora Bellan':'“A driver came through on the last casting run. He said {person}, at {port}, knows something about {about}. I pour metal, I can’t tell you more than that. But he wasn’t a man who makes things up.”',
   'Mar’Tesh':'“{person} has something to tell about {about}, and few have asked. It is hard, to know a thing and not be asked. Go to {port}. Listen until it is finished.”',
+  'Na’Vash':'“Eat, and I will tell you. {person} knows something about {about}. {port}, in {system}. A driver told me while I filled her bowl. Go and hear it from {person}.”',
   'Ka’Teth':'“I give evidence about what I have seen. I have not seen this. {person} can speak about {about}. {port}, in {system}. Go and take the statement.”',
   'Ivo Marr':'“There’s someone. {person}. {port}, in {system}. It’s about {about}. I caught a little of it on the relay and… no. You should hear it there.”',
   'Kel’Rosh':'“There is one you should hear. {person}, at {port}. It is about {about}. I have turned it over all shift. I do not like it.”',

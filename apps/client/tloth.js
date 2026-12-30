@@ -4,6 +4,7 @@ import {TransformNode} from '@babylonjs/core/Meshes/transformNode.js';
 import {Color3} from '@babylonjs/core/Maths/math.color.js';
 import {StandardMaterial} from '@babylonjs/core/Materials/standardMaterial.js';
 import {canvasTexture,scratchLayer,blurLayer} from './hull-canvas.js';
+import {stepped} from './build-queue.js';
 
 // Narn T'Loth-class assault cruiser, built from the reference images (2026-12-04).
 // References (private study copies, docs/reviews/evidence/ship-refs/tloth/): side and top views from the scaled fan
@@ -153,7 +154,7 @@ function tlothFinishes(scene){
 const WINDOW=()=>[.5,.5],REDGLOW=()=>[.84,.5];
 
 // The model is authored in game metres (110 m hull, engine cans to the command pod), bow toward +Z.
-export function createTLoth(scene,name){
+export const createTLoth=stepped(function*(scene,name){
   const F=tlothFinishes(scene);
   const root=new TransformNode(name,scene);
   const buckets=new Map();
@@ -161,6 +162,7 @@ export function createTLoth(scene,name){
   const P=(l,y,x)=>[L(l),Y(y),Z(x)];                       // px (lateral, y down, x along) -> metres
   const planar=(v,n)=>{const ax=Math.abs(n[0]),ay=Math.abs(n[1]),az=Math.abs(n[2]);
     return ay>=ax&&ay>=az?[v[2]/TILE,v[0]/TILE]:ax>=az?[v[2]/TILE,v[1]/TILE]:[v[0]/TILE,v[1]/TILE];};
+  yield;
   // Flat convex polygon facing `out` (outward hint).
   function poly(mat,pts,out,uvf=planar){
     let n=[0,0,0];
@@ -172,6 +174,7 @@ export function createTLoth(scene,name){
     for(const v of pts){b.p.push(...v);b.uv.push(...uvf(v,nOut));}
     for(let i=1;i<pts.length-1;i++)b.ix.push(...(facing?[base,base+i+1,base+i]:[base,base+i,base+i+1]));
   }
+  yield;
   // End cap triangulated from its centre.
   function capFan(mat,pts,out){
     let n=[0,0,0];
@@ -183,6 +186,7 @@ export function createTLoth(scene,name){
     for(const v of [c,...pts]){b.p.push(...v);b.uv.push(...planar(v,nOut));}
     for(let k=0;k<N;k++){const i=base+1+k,j=base+1+(k+1)%N;b.ix.push(...(facing?[base,j,i]:[base,i,j]));}
   }
+  yield;
   // Lofted faceted solid through [x px, section [lateral, y] px] stations (x increasing). matOf(mid px [l,y,x],
   // outward normal) picks each facet's finish.
   function loft(stations,matOf,{capStart,capEnd}={}){
@@ -204,6 +208,7 @@ export function createTLoth(scene,name){
     if(capStart)capFan(capStart,rings[0],[0,0,-1]);
     if(capEnd)capFan(capEnd,rings.at(-1),[0,0,1]);
   }
+  yield;
   // Box from px ranges (axis aligned): lateral, y, x.
   function box(mat,[l0,l1],[y0,y1],[x0,x1]){
     const c=P((l0+l1)/2,(y0+y1)/2,(x0+x1)/2),h=[L(Math.abs(l1-l0))/2,L(Math.abs(y1-y0))/2,L(Math.abs(x1-x0))/2];
@@ -212,6 +217,7 @@ export function createTLoth(scene,name){
       const out=[0,0,0];out[ax]=s;poly(mat,pts,out);
     }
   }
+  yield;
   // Square rod between two px points, `t` px thick.
   function rod(mat,a,b,t=3){
     const A=P(...a),Bp=P(...b),d=unit(sub(Bp,A)),ref=Math.abs(d[1])<.9?[0,1,0]:[1,0,0];
@@ -220,6 +226,7 @@ export function createTLoth(scene,name){
     for(let k=0;k<4;k++){const c0=c[k],c1=c[(k+1)%4];
       poly(mat,[A.map((v,n)=>v+c0[n]),A.map((v,n)=>v+c1[n]),Bp.map((v,n)=>v+c1[n]),Bp.map((v,n)=>v+c0[n])],c0.map((v,n)=>v+c1[n]));}
   }
+  yield;
   // Smooth surface of revolution about the axis from px point `a` along unit metre-space `dir`: profile rows
   // [distance px, radius px]; a radius under .05 px is one pole vertex.
   function smooth(mat,a,dir,profile,sides,{uvf=(t,s)=>[s*3,t*1.5]}={}){
@@ -240,9 +247,11 @@ export function createTLoth(scene,name){
       }
     }
   }
+  yield;
   // Flat disc of radius r px centred on px point c, facing metre-space `out`.
   const disc=(mat,c,r,sides,out,uvf)=>{const C=P(...c),f=unit(out),ref=Math.abs(f[1])<.9?[0,1,0]:[1,0,0],u=unit(cross(f,ref)),w=cross(f,u);
     poly(mat,Array.from({length:sides},(_,k)=>{const th=k*2*Math.PI/sides;return C.map((v,n)=>v+(u[n]*Math.cos(th)+w[n]*Math.sin(th))*L(r));}),f,uvf);};
+  yield;
   // Closed prism between a lower and an upper outline of the same point count (px points [l,y,x]).
   function prism(mat,lower,upper){
     const lo=lower.map(p=>P(...p)),up=upper.map(p=>P(...p)),N=lo.length;
@@ -251,6 +260,7 @@ export function createTLoth(scene,name){
     for(let k=0;k<N;k++){const q=[lo[k],lo[(k+1)%N],up[(k+1)%N],up[k]],m=q.reduce((t,v)=>t.map((x,j)=>x+v[j]/4),[0,0,0]);
       poly(mat,q,sub(m,c));}
   }
+  yield;
   // Quad laid on a blade face (side s, outer o=+1 / inner o=-1) over x0..x1, y0..y1, lifted `lift` px.
   const faceQuad=(mat,s,o,[x0,x1],[y0,y1],uvf,lift=.4)=>{
     const at=(x,y)=>P(s*(B+o*(bladeX(x,y)+lift)),y,x);
@@ -258,6 +268,7 @@ export function createTLoth(scene,name){
   };
   const S=[-1,1];
 
+  yield;
   // Blades: two tall wedges side by side, a pointed diamond section with a narrow ridge top and bottom.
   const bx=[92,100,130,160,205,245,277,310,331.5,363.6,394,448,492,500,523,570,615];
   for(const s of S){
@@ -338,12 +349,15 @@ export function createTLoth(scene,name){
       rod('engine',[s*(lin+4),235.5,AFT_CORE+4],[s*(lin+4),235.5,420],3);rod('engine',[s*(lout-6),225.5,312],[s*(lout-6),225.5,420],3);}
   }
 
+  yield;
   // Core lens hull (top view x 250..495, +-36), octagonal, centre y=226.
   const cw=x=>lerpTable([[250,5],[260,8.5],[280,13.5],[300,23],[320,30],[360,36],[440,36],[460,30.5],[480,20.5],[495,14]],x);
   const ch=x=>lerpTable([[250,6],[280,14],[320,22],[360,25],[440,25],[470,20],[495,10]],x);
   loft([250,260,280,300,320,360,400,440,460,480,495].map(x=>[x,octagon(cw(x),ch(x),226)]),()=>'spine',{capEnd:'spine'});
+  yield;
   // Lit windows along the core flanks.
   for(const s of S)for(let x=330;x<=430;x+=12)poly('lights',[[x,228],[x+4,228],[x+4,231],[x,231]].map(([xx,y])=>P(s*(cw(xx)+.3),y,xx)),[s,0,0],WINDOW);
+  yield;
   // Pagoda tower on the core (x=394): four separate disc plates stepping in on a stem, a cap and twin spires; three
   // plates on a stem below the core (3q-01, front-01).
   const plate=(y,r,t,up=1)=>smooth('tower',[0,y,394],[0,up,0],[[0,0],[.01,r-1],[.6,r],[t-.6,r],[t,r-1],[t+.01,0]],16);
@@ -353,11 +367,14 @@ export function createTLoth(scene,name){
   for(const x of [-3,3])rod('dark',[x,176,394],[x*.6,145,394],1.6);
   smooth('dark',[0,249,394],[0,-1,0],[[0,9],[37,7],[37.01,0]],12);
   for(const [y,r] of [[259,19],[269,23],[279,16]])plate(y,r,3.2,-1);
+  yield;
   // Spine to the pod (top view x 480..600, +-14), green strip on top.
   loft([[480,octagon(14,7,218)],[630,octagon(12,7,218)]],()=>'spine');
   poly('green',[[-6,480],[6,480],[6,626],[-6,626]].map(([l,x])=>P(l,210.85,x)),[0,1,0]);
+  yield;
   // Spine fin (3q-01): a thin raked green fin ahead of the core.
   prism('green',[[-1.2,211,560],[-1.2,211,610],[-1.2,190,592]],[[1.2,211,560],[1.2,211,610],[1.2,190,592]]);
+  yield;
   // Command pod: disc r=31 at x=610, y 201..223, green rim band, vertical mast and three forward antennas.
   // Polish 2026-12-04: a wedge notch at the front of the disc (ortho top, 3q-01): two flat walls from an apex 6 px
   // ahead of the centre, opening at +-32 degrees; the rim band and spikes stop at the notch and the antennas leave
@@ -368,6 +385,7 @@ export function createTLoth(scene,name){
   const notchEdge=POD.beta-Math.asin(POD.a*Math.sin(POD.beta)/34.4);
   notchedPod('spine','frame',podProfile,POD.y,0);
   notchedPod('green',null,[[9,34.4],[15,34.4]],POD.y,0,true);
+  yield;
   // Notched surface of revolution about the pod's vertical axis: smooth outside the notch, flat walls inside it
   // (radius clamped to the wedge lines). band: an open band (no notch walls).
   function notchedPod(mat,wallMat,profile,y0,grow,band=false){
@@ -394,9 +412,11 @@ export function createTLoth(scene,name){
   for(let k=0;k<8;k++){const a=(k+.5)*Math.PI/4;if(Math.abs(a)<notchEdge+.12||Math.abs(a-2*Math.PI)<notchEdge+.12)continue;
     rod('dark',[Math.sin(a)*33,213,640+Math.cos(a)*33],[Math.sin(a)*41,213,640+Math.cos(a)*41],2);}
   rod('dark',[0,190,640],[0,234,640],2.5);
+  yield;
   // Five antennas splaying forward and slightly down out of the notch (3q-01; ortho-01 top view shows three to x=690).
   for(const [l,y] of [[-14,216],[-6,221],[0,213],[6,221],[14,216]])rod('dark',[l*.15,213,POD.x+POD.a+3],[l,y,735],1.5);
 
+  yield;
   // Sockets for drive plumes, bow braking jets and maneuvering banks (ship-effects.js), in root metres.
   const driveSockets=S.flatMap(s=>[182,254].map(y=>[L(s*B),Y(y),Z(20)-.2,L(17)]));
   const brakeSockets=S.map(s=>[L(s*B),Y(YC),Z(598)+.3,1.1]);
@@ -405,13 +425,15 @@ export function createTLoth(scene,name){
   for(const [l,y,z,d] of maneuverBanks){const lp=l/K,zp=z/K+ZC,dp=d/K;
     box('dark',[lp-Math.sign(lp)*4,lp+Math.sign(lp)*.5].sort((a,b)=>a-b),[YC-dp*.6,YC+dp*.6],[zp-dp,zp+dp]);}
 
+  yield;
   // One mesh per finish.
   for(const [mat,{p,uv,ix}] of buckets){
     const data=new VertexData();data.positions=p;data.uvs=uv;data.indices=ix;data.normals=[];
     VertexData.ComputeNormals(p,ix,data.normals);
+    yield;
     const mesh=new Mesh(name+' '+F[mat].name,scene);data.applyToMesh(mesh);
     mesh.material=F[mat];mesh.isPickable=false;mesh.parent=root;
   }
   root.metadata={driveSockets,maneuverBanks,brakeSockets};
   return root;
-}
+});

@@ -375,7 +375,9 @@ export function createFlightRoom(hostHash,inviteHash,save,saves,arrivals,inciden
           }
           return;
         }
-        if(entry && !this.clients.length)return;
+        // The campaign stands still while nobody is connected, and while every connected pilot is away in a mission replay (a replay is a
+        // world of its own in this process). One pilot who stays behind, joins or comes back early sets it going again.
+        if(this.clients.length?!replayRoom&&this.clients.every(seat=>replays?.parked(this,seat)):entry)return;
         const checkpointsBefore=save?.checkpointCount;
         // Every step is guarded (review SRV-1): a throw escaping this timer would shut the whole host down.
         try{this.exchange.tick();}catch(error){diagLog.serverError(error,'exchange.tick');}
@@ -383,9 +385,11 @@ export function createFlightRoom(hostHash,inviteHash,save,saves,arrivals,inciden
         if(this.region.storageFatal)return;
         // One bad seat or ship must not kill the host (owner crash 2026-11-28): log the stack and keep the loop running.
         for(const world of worldsOf(this.region))setPilotTrainingContext(world,trainingContext);
-        try{tickRegion(this.region,dt);}catch(error){diagLog.serverError(error,'tick');}
+        try{tickRegion(this.region,dt,{note:diagLog.part});}catch(error){diagLog.serverError(error,'tick');}
+        diagLog.phase('region');
         if(this.region.storageFatal)return;
         try{this.missions.tick(dt);}catch(error){diagLog.serverError(error,'missions.tick');}
+        diagLog.phase('missions');
         if(replayRoom)replays.settle(this.replayContext);
         try{this.playtestLog.tick(this.region,dt);}catch(error){diagLog.serverError(error,'playtestLog.tick');}
         if(this.region.storageFatal)return;
@@ -398,6 +402,7 @@ export function createFlightRoom(hostHash,inviteHash,save,saves,arrivals,inciden
         for (const world of worldsOf(this.region)) try{advanceBoarding(world,commitPrize,undefined,prizes);}catch(error){diagLog.serverError(error,'boarding');}
         try{eachLaneWorld(this.region,world=>advanceBoarding(world,commitPrize,undefined,prizes));}catch(error){diagLog.serverError(error,'lane boarding');}
         if(frame%30===0)try{this.exchange.expire();}catch(error){diagLog.serverError(error,'exchange.expire');}
+        diagLog.phase('other');
         if (frame % 2 === 0 && this.clients.length) {
           const onlinePilots=new Set(Array.from(this.clients,seat=>seat.sessionId).filter(id=>locate(this.region,id)));
           const snapshots=[];
@@ -487,11 +492,13 @@ export function createFlightRoom(hostHash,inviteHash,save,saves,arrivals,inciden
             diagLog.serverError(error,'project/send',seat.auth?.name);
           }
         }
+        diagLog.phase('snapshots');
         // Timer and progress checkpoints serialize the whole campaign (about 2 MB, 6-9 ms; diag 2026-12-02). They run after the snapshots
         // are on the wire, on a snapshot frame, and never in a tick that already ran a checkpoint (a commit waits for PostgreSQL, 25-60 ms):
         // the next snapshot is due two frames later, and a tick never serializes the campaign twice.
         if(!this.region.storageFatal)
           try{save?.tick(this.region,frame,{hold:frame%2!==0 || save.checkpointCount!==checkpointsBefore});}catch(error){diagLog.serverError(error,'save.tick');}
+        diagLog.phase('save');
       }), 30);
       // With patches disabled before a simulation interval exists, Colyseus
       // installs a fallback clock timer that consumes our accumulator's time.

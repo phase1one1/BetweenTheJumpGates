@@ -194,7 +194,7 @@ function pred(p,depth=0){
   if(p.compact)return one('compact',p.compact==='none'?'the pilot has no compact':'the pilot holds the '+cap(p.compact)+' compact');
   if(p.flies)return one('flies','the pilot flies a '+(hullName(p.flies)??fail('hull '+p.flies)));
   if(p.commission)return one('commission',{open:'Delenn’s commission is still open to the pilot',held:'the pilot has a White Star, or has earned one',closed:'the pilot can no longer have a White Star'}[p.commission]??fail('commission '+p.commission));
-  if(p.compactBroken)return one('compactBroken',p.compactBroken==='any'?'the pilot has broken a compact':'the pilot has broken the '+cap(p.compactBroken)+' compact');
+  if(p.compactBroken)return one('compactBroken',p.compactBroken==='any'?'the pilot has broken a compact':'the pilot has broken or lost the '+cap(p.compactBroken)+' compact');
   if(p.pull){const {side,min}=p.pull;return one('pull',pullMark(side)+' pull '+min+' or more');}
   if(p.road)return one('road','trust with the hidden road '+[p.road.min!==undefined&&signed(p.road.min)+' or more',p.road.max!==undefined&&signed(p.road.max)+' or less'].filter(Boolean).join(' and '));
   if(p.pullLeads)return one('pullLeads',pullMark(p.pullLeads)+' pull leads or ties');
@@ -278,6 +278,7 @@ function spawnText(m,e){
   if(e.arrival)bits.push(arrivals[e.arrival]??fail('unknown arrival '+e.arrival));
   if(e.near)bits.push('they appear '+pos(e.near.offset)+' m from where the group '+e.near.group+' is at that moment');
   if(e.faces)bits.push('its ships face '+pos(e.faces)+' when they appear');
+  if(e.roll)bits.push('banked '+e.roll+' rad');
   if(e.hold)bits.push('held until released');
   if(e.hostileOnRelease)bits.push('friendly until then'+(e.hostileOnRelease==='protected'?' and protected':''));
   if(e.awake)bits.push('awake at once');
@@ -320,8 +321,9 @@ function effect(m,e){
     case 'road':return 'on success, a private road for the acting pilot: '+sys(e.from)+' to '+sys(e.to);
     case 'grant':return 'on success, '+(e.order?'an order for a ship worth up to '+e.order.maxValueCr+' cr ('+e.order.hulls.map(hullName).join(', ')+')'+(e.order.change?', with the change':''):list(e.outfits.map(row=>row.grade+' '+poolName(row)+' (`'+row.outfit+'`)'+(row.ifOwned?' (if owned, the first one lacked of '+row.ifOwned.map(outfit=>'`'+outfit+'`').join(', ')+')':''))));
     case 'breakCompact':return 'breaks the pilot’s compact at once';
+    case 'withdrawCompact':return 'the '+cap(e.patron)+' compact of the pilot whose act this is ends when the mission is settled, whatever its outcome';
     case 'unload':return 'puts '+g(e.id)+' ashore';
-    case 'cargo':return e.register?'registers cargo '+g(e.id)+' with the authorities':'loads '+g(e.id)+' “'+e.name+'” ('+(e.quantity?plural(e.quantity,'hold unit'):'no hold space')+(e.contraband?', contraband':'')+(e.inspection==='patrol'?', patrols inspect it':e.inspection?fail('inspection '+e.inspection):'')+')';
+    case 'cargo':return e.register?'registers cargo '+g(e.id)+' with the authorities':'loads '+g(e.id)+' “'+e.name+'” ('+(e.quantity?plural(e.quantity,'hold unit'):'no hold space')+(e.contraband?', contraband':'')+(e.lift?', lifted aboard a ship within '+num(e.lift.radius)+' m of '+pos(e.lift.position)+' in '+sys(e.lift.systemId):'')+(e.inspection==='patrol'?', patrols inspect it':e.inspection?fail('inspection '+e.inspection):'')+')';
     case 'security':return 'security '+signed(e.level)+' in '+sys(e.systemId)+(e.until==='year'?' until the year ends':fail('security until '+e.until));
     case 'price':return goods(e.commodityId)+' price in '+sys(e.systemId)+' ×'+e.multiplier;
     case 'year':return 'the year becomes at least '+e.value;
@@ -332,11 +334,12 @@ function effect(m,e){
       return 'order '+g(e.group)+(others?' to attack only '+list(others.map(g),'or'):' onto '+g(e.attackGroup))+(e.combatStandoff?', standing off '+e.combatStandoff+' m':'')+(e.escortGraceSeconds!==undefined?', after '+e.escortGraceSeconds+' s of held fire'+(e.escortWaitSeconds?', waiting up to '+e.escortWaitSeconds+' s for a pilot':''):'');
     }
     case 'unmask':return g(e.group)+' is unmasked for good';
+    case 'district':return 'district `'+e.districtId+'` of the landing site `'+e.portId+'` is '+e.state;
     case 'ceaseFire':return 'cease fire: '+groupsText(e.groups);
     case 'jumpOut':return 'jump out '+g(e.group)+(e.withGroups?' together with '+groupsText(e.withGroups):'');
     case 'cripple':if(e.dark)return g(e.group)+' puts its lights out and stands down';return (e.fatal?'destroy ':e.underway?'scar ':e.wreck?'make a falling wreck of ':'cripple ')+g(e.group)+(e.by?' with a beam from '+g(e.by):'')+(e.underway?e.hullShown!==undefined?', her hull down to '+percent(e.hullShown)+' at most':'':e.fatal?'':', shown at '+percent(e.hullShown??0.15)+' hull');
-    case 'maneuver':return 'move '+g(e.group)+' to '+pos(e.destination)+' at '+e.speed+' m/s'+(e.within?', to within '+e.within+' m':'')+(e.facing?', nose towards '+pos(e.facing):'')+(e.cuts?', cutting into the hull there for '+e.cuts+' s':'')+(e.presses?', still an attacker':'')+(e.blind?', turning aside for nothing':'');
-    case 'reroute':return 'reroute '+g(e.group)+' to '+pos(e.destination)+(e.speed!==undefined?' at '+e.speed+' m/s':'')+(e.abreast?', '+e.abreast+' m apart':'')+(e.independent===undefined?'':e.independent?', on its own':', as the pilot’s ward')+(e.stop?' '+stopText(e.stop):'')+(e.tow?', '+towText(e.tow):'');
+    case 'maneuver':return 'move '+g(e.group)+' to '+pos(e.destination)+' at '+e.speed+' m/s'+(e.within?', to within '+e.within+' m':'')+(e.facing?', nose towards '+pos(e.facing)+(e.turnIn?', turning over the last '+e.turnIn+' m':''):'')+(e.cuts?', cutting into the hull there for '+e.cuts+' s':'')+(e.presses?', still an attacker':'')+(e.blind?', turning aside for nothing':'');
+    case 'reroute':return 'reroute '+g(e.group)+' to '+pos(e.destination)+(e.speed!==undefined?' at '+e.speed+' m/s':'')+(e.abreast?', '+e.abreast+' m apart':'')+(e.independent===undefined?'':e.independent?', on its own':', as the pilot’s ward')+(e.gateDeparture?', leaves by the gate'+(e.pace?', paced':''):'')+(e.stop?' '+stopText(e.stop):'')+(e.tow?', '+towText(e.tow):'');
     case 'stationFire':return portName(e.systemId,e.portId)+' fires on '+g(e.group)+(e.delay?', from '+e.delay+' s on':'');
     case 'count':return 'count '+g(e.id)+' '+(e.amount>0?'+':'')+e.amount;
     case 'bombard':return g(e.group)+' fires on '+(e.at?g(e.at)+' in '+sys(e.systemId):portName(e.systemId,e.portId))+(e.aims?', walking its shots over '+list(e.aims.map(pos))+' from the berth':'')+(e.nose?', bow first':'')+(e.burn?', '+e.burn+' s a beam':'')+(e.delay?', after '+e.delay+' s':'')+(e.aim?', aimed at '+pos(e.aim):'')+(e.priority?' (kept up beside the orders of other groups)':'');
@@ -449,7 +452,7 @@ function objective(m,o,id){
       const end=spawn?.route?.gateDeparture?'leave by the gate':raw&&wardGateHop(raw,id,o)?'reach the gate and cross it with the pilot':'arrive';
       return 'escort '+names(raw,o.group)+' to within '+o.radius+' m of '+pos(o.destination)+' in '+sys(o.systemId)+'; at least '+o.minSurvivors+' must '+end;
     }
-    case 'scan':return 'scan '+names(raw,o.group)+' in '+sys(o.systemId)+' for '+o.duration+' s within '+o.radius+' m at '+(o.maxSpeed??25)+' m/s or less'+(o.keeps?'; a scan that stops keeps its seconds':'')+(o.task?'; no scan but work beside it: “'+o.task.line+'”, shown as “'+o.task.doing+'”':'');
+    case 'scan':return 'scan '+names(raw,o.group)+' in '+sys(o.systemId)+' for '+o.duration+' s within '+o.radius+' m '+(o.view?'and in the pilot’s view'+(o.maxSpeed?', at '+o.maxSpeed+' m/s or less':''):'at '+(o.maxSpeed??25)+' m/s or less')+(o.keeps?'; a scan that stops keeps its seconds':'')+(o.task?'; no scan but work beside it: “'+o.task.line+'”, shown as “'+o.task.doing+'”':'');
     case 'destroy':return 'destroy '+names(raw,o.group);
     case 'disable':return 'disable '+names(raw,o.group)+' without destroying it';
     case 'down':return 'destroy or disable '+names(raw,o.group)+(o.label?', on the panel "'+o.label+'"':'');
@@ -549,6 +552,7 @@ function hailText(h,several){
   if(h.slot)notes.push('slot '+h.slot);
   if(h.urgent)notes.push('urgent');
   if(h.inTurn)notes.push('in turn');
+  if(h.lamp)notes.push('by signal lamp');
   if(h.speakerGroup)notes.push('said by '+g(h.speakerGroup)+', ends if they are destroyed');
   return speakerName(h.speaker)+(notes.length?' ['+notes.join('; ')+']':'')+': '+quote(h.text);
 }
@@ -558,7 +562,7 @@ function eventLine(m,e,several){
   if(e.fleetEncounter)out.push('fleet clash '+g(e.fleetEncounter.row)+' at '+pos(e.fleetEncounter.position)+', along a line turned '+degrees(e.fleetEncounter.axis));
   const b=e.beat,line=b?.line;
   void e.hail?.systemId;// printed here if hails play in several systems, else once on the Speakers line
-  if(e.hail&&!(line&&line.text===e.hail.text))out.push('hail, '+speakerName(e.hail.speaker)+(e.hail.anywhere?' [in whichever system the pilots are]':several?' ['+sys(e.hail.systemId)+']':'')+(e.hail.urgent?' [urgent]':'')+(e.hail.speakerGroup?' [said by '+g(e.hail.speakerGroup)+', ends if they are destroyed]':'')+(e.hail.logOnly?' [comms log only]':'')+': '+quote(e.hail.text));
+  if(e.hail&&!(line&&line.text===e.hail.text))out.push('hail, '+speakerName(e.hail.speaker)+(e.hail.anywhere?' [in whichever system the pilots are]':several?' ['+sys(e.hail.systemId)+']':'')+(e.hail.urgent?' [urgent]':'')+(e.hail.speakerGroup?' [said by '+g(e.hail.speakerGroup)+', ends if they are destroyed]':'')+(e.hail.lamp?' [by signal lamp]':'')+(e.hail.logOnly?' [comms log only]':'')+': '+quote(e.hail.text));
   if(b){
     const bits=[b.seconds+' s'];
     if(b.camera)bits.push({impact:'impact shot',frame:'framed shot'}[b.camera]??fail('camera '+b.camera));
@@ -622,7 +626,9 @@ function step(m,id){
   if(n.designation)add('Designation of '+groupsText(n.designation.groups)+': lock '+n.designation.lockSeconds+' s, mark '+n.designation.holdSeconds+' s, allied damage ×'+n.designation.multiplier+(n.designation.shroudLock?', shrouded ships take '+n.designation.shroudLock+'× the lock time':'')+'.');
   if(n.music)add('Music: '+(typeof n.music==='string'?n.music:'the cue '+g(n.music.cue)+', once'+(n.music.peak!==undefined?', its peak at '+n.music.peak+' s':''))+'.');
   if(n.quiet)add('Quiet view: the HUD fades and the view holds '+pos(n.quiet.position)+' in '+sys(n.quiet.systemId)+'.');
-  if(n.radio)add('Radio: earlier lines leave the screen as the step begins, and no route chatter is heard.');
+  if(n.radio?.systemId)add('The radio is dead in '+sys(n.radio.systemId)+', shown as “'+n.radio.label+'”: a ship is heard within '+num(n.radio.within)+' m, and signal lamps are seen.');
+  else if(n.radio)add('Radio: earlier lines leave the screen as the step begins, and no route chatter is heard.');
+  if(n.debrisFront){const f=n.debrisFront;add('Debris front in '+sys(f.systemId)+' from '+pos(f.from)+' to '+pos(f.to)+' at '+num(f.speed)+' m/s, '+num(f.radius)+' m across its half width: it destroys '+list(f.groups.map(g))+' and costs a pilot '+percent(f.damage)+' of shield, armour and hull together a second, never below a quarter of the hull; the warning comes '+f.warnSeconds+' s ahead'+(f.following?'; it starts '+(f.after?f.after+' s after':'with')+' the event '+g(f.following):f.after?'; it starts '+f.after+' s in':'')+'; the panel calls it “'+f.label+'” and shows its distance to '+g(f.groups[0])+'.');}
   if(n.fallingFire)add('Falling fire within '+n.fallingFire.radius+' m of '+pos(n.fallingFire.position)+' in '+sys(n.fallingFire.systemId)+': '+n.fallingFire.rate+' a second, each line shown '+n.fallingFire.warnSeconds+' s ahead, '+percent(n.fallingFire.damage)+' of the full shield.');
   if(n.lanes)add('Jump lanes open to the pilot for this step only: '+n.lanes.map(([from,to])=>sys(from)+' to '+sys(to)).join(', ')+'.');
   if(n.guard)add('Guarded on the panel: '+groupsText(n.guard)+'.');
@@ -848,9 +854,9 @@ out.push('## Generated contracts: text pools','');
 out.push('Section 11.10 says how contracts are built. These pools in `content/missions/contract-variety.json` give them titles, reasons, names and voices. The rules of each row are complete. Reasons and lines are cut to their first sentences.','');
 out.push('- **Filters.** A row is open when every filter it has is met: the people of the posting port, the year, the system, the place of the job, the goods, and the story flags (“needs” a flag that is set, “not after” a flag that is not set).');
 out.push('- **Picking a row.** Take the rows open at that port. A row with a system or flag filter stands in the list three times, one with a people or year filter twice, any other once. Order the list by a seeded roll for each row, with copies evenly spread. Each new board moves on by a step of about 38% of the list’s length that shares no factor with it, so every row comes up before any repeats. If a row does not suit the job (place, goods, work system or destination), take the next one that does.');
-out.push('- **Blanks** filled by the game: `{here}` posting system, `{work}` system of the job, `{dest}` destination, `{gang}`, `{captain}`, `{ship}`, `{goods}`, `{giver}`.');
+out.push('- **Blanks** filled by the game: `{here}` posting system, `{work}` system of the job, `{dest}` destination, `{gang}`, `{captain}`, `{ship}`, `{goods}`, `{giver}`, `{place}` the settlement.');
 out.push('- **Lengths:** title 48 characters, reason 200, job 105, cargo name 28, topic title 40, topic text 240, radio line 300, name 40. A captain’s taunt has at most 25 words.','');
-const families={shakedown:'Intercept, robbery: raiders stop ships on a lane',lair:'Intercept, hideout: strike a raider base',bounty:'A named captain leads the raiders',rival:'A captain who got away comes back',operation:'Operation: three linked fights against one gang',strike:'Strike: break a navy picket',convoy:'Convoy: escort freighters',delivery:'Delivery: carry one named cargo',observation:'Observation: look at a contact',supply:'Supply: bring goods to a port that lacks them',favour:'Favour: a person at the port asks for help'};
+const families={shakedown:'Intercept, robbery: raiders stop ships on a lane',lair:'Intercept, hideout: strike a raider base',bounty:'A named captain leads the raiders',rival:'A captain who got away comes back',operation:'Operation: three linked fights against one gang',strike:'Strike: break a navy picket',defence:'Defence: keep raiders off a settlement on a planet',convoy:'Convoy: escort freighters',delivery:'Delivery: carry one named cargo',observation:'Observation: look at a contact',supply:'Supply: bring goods to a port that lacks them',favour:'Favour: a person at the port asks for help'};
 for(const family of Object.keys(variety.premises)){
   const rows=pool.premises[family];
   out.push('### '+(families[family]??fail('contract family '+family)),'');
@@ -874,7 +880,7 @@ for(const hull of Object.keys(variety.haulers)){
 }
 out.push('','### Radio lines','');
 out.push('A line may belong to certain peoples (every freighter that says it must be theirs) or to certain gangs. Two times in three such a line is chosen when one fits; otherwise the draw is among all that fit.','');
-const lineUse={haulerCall:'A freighter calls for help',haulerThanks:'A freighter gives thanks',raiderTaunt:'The raiders’ leader taunts the pilot',convoyCall:'The convoy master’s first call',runnerBreaks:'A courier breaks away',runnerStopped:'The courier is stopped',runnerGone:'The courier escapes',callerSignals:'A ship calls for help',callerSilenced:'The calling ship is silenced',callerAnswered:'Help for the raiders arrives',heavyComing:'A heavier ship is on the way',heavyWarning:'The port warns of the heavier ship',surrender:'Raiders surrender',operationStart:'An operation begins',operationHideout:'Orders for the hideout',operationCaptain:'Orders for the captain',siteThanks:'Thanks for a cleared site',operationThanks:'Thanks for a finished operation'};
+const lineUse={defenceCall:'A settlement under attack calls',defenceLost:'It has lost its first building',defenceThanks:'The raiders are beaten',haulerCall:'A freighter calls for help',haulerThanks:'A freighter gives thanks',raiderTaunt:'The raiders’ leader taunts the pilot',convoyCall:'The convoy master’s first call',runnerBreaks:'A courier breaks away',runnerStopped:'The courier is stopped',runnerGone:'The courier escapes',callerSignals:'A ship calls for help',callerSilenced:'The calling ship is silenced',callerAnswered:'Help for the raiders arrives',heavyComing:'A heavier ship is on the way',heavyWarning:'The port warns of the heavier ship',surrender:'Raiders surrender',operationStart:'An operation begins',operationHideout:'Orders for the hideout',operationCaptain:'Orders for the captain',siteThanks:'Thanks for a cleared site',operationThanks:'Thanks for a finished operation'};
 for(const key of Object.keys(variety.lines)){
   out.push('- **'+(lineUse[key]??fail('lines '+key))+'**');
   for(const r of pool.lines[key])out.push('   - '+(r.cultures?cultures(r.cultures):r.gangs?list(r.gangs.map(g),'or'):'Anyone')+': '+gist(r.text,90,20));

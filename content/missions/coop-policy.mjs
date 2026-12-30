@@ -35,7 +35,7 @@ function reserveFinishSites(resources,finish){
 const endsInSuccess=node=>[node.onSuccess,node.onFailure,...[...node.choices??[],...node.branches??[],...node.failureBranches??[]].map(row=>row.next)].includes('success');
 export function applyGeneratedCoopPolicy(definition){
  const base='contract-'+(/^contract-([a-z]+)/.exec(definition.id)?.[1]??'');let finish;
- if(['contract-intercept','contract-strike','contract-favour','contract-observation','contract-operation'].includes(base))finish=Object.fromEntries(Object.entries(definition.nodes).filter(([,node])=>endsInSuccess(node)).map(([id])=>[id,atCompletion()]));
+ if(['contract-intercept','contract-strike','contract-favour','contract-observation','contract-operation','contract-defence'].includes(base))finish=Object.fromEntries(Object.entries(definition.nodes).filter(([,node])=>endsInSuccess(node)).map(([id])=>[id,atCompletion()]));
  else if(base==='contract-convoy')finish=Object.fromEntries(Object.entries(definition.nodes).filter(([,node])=>node.onSuccess==='success').map(([id])=>[id,atCompletion()]));// the last leg of the gate route
  else if(base==='contract-recovery')finish={file:dock(definition.contact.systemId,definition.contact.portId)};
  else if(base==='contract-delivery'){const o=definition.nodes.carry.objective;finish={carry:dock(o.systemId,o.portId)};}

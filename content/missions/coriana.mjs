@@ -12,6 +12,8 @@ const ivanova=text=>channel('Ivanova, fleet channel',text);
 const sheridan=text=>channel('Sheridan, White Star 2',text);
 const cue=(focus,seconds,cue='critical')=>({focus,seconds,cue,line:null});
 const chargeWarning=ivanova('Cease fire, all wings. The Vorlon planet-killer’s charging. Clear that line!');
+// A pilot who filmed one at Ventari (4.1) brought the sign home, so she calls it sooner.
+const filmed={flag:'ch4.filmed',equals:true},filmWarning=ivanova('Cease fire, all wings. The Vorlon planet-killer’s stopped dead, and thanks to your film, Civilian, we all know what it does next. Clear that line!');
 const elapsed=(id,after,effects,hail,extra={})=>({id,after,trigger:{kind:'elapsed'},effects,...(hail&&{hail}),...extra});
 const orders=(group,[attackGroup,...otherTargets])=>({type:'retarget',group,attackGroup,otherTargets});
 const advance=(group,destination,speed)=>({type:'maneuver',group,destination,speed});
@@ -157,7 +159,7 @@ const intercept=(id,after,group,backup,hail)=>[
 const wayHome={id:'gone',speaker:'Vega traffic',text:'Everybody through here asks me the same thing. Yes, it’s true. The Vorlons and the Shadows are gone, both of them. You’re cleared straight through.',systemId:'meridian_spur',trigger:{kind:'presence'}};
 
 export const intoTheFire={
-  id:'ch4-into-the-fire',version:45,kind:'campaign',chapter:4,quietReturn:true,
+  id:'ch4-into-the-fire',version:47,kind:'campaign',chapter:4,quietReturn:true,
   canon:{event:'Sheridan brings the Army of Light between the Shadows and Vorlons at Coriana VI. The First Ones destroy the Vorlon planet-killer. Sheridan and Delenn confront the ancients, who leave with Lorien.',episode:'Into the Fire',year:2261},
   title:'4.2 · Into the Fire',
   contact:{name:'Ves’Tara',role:'Relief convoy organiser',systemId:'copper_exchange',portId:'copper_exchange-port'},
@@ -175,7 +177,7 @@ export const intoTheFire={
     families:{
       title:'One place left',at:{systemId:'copper_exchange',portId:'copper_exchange-port'},
       departLine:'Ves’Tara folds the list down the middle. “I cross a name off when the pilot comes back. See that I get to cross off yours.”',
-      text:'Ves’Tara’s list covers both sides of a sheet of paper. She turns it over. There is one empty line.\n\nVes’Tara: “Sheridan’s taking every ship he can find to Coriana Six. Millions of people down there. The Vorlons mean to burn it because the Shadows have a base there. The Shadows will fight them over it, and neither asks who lives in between. If he puts himself between them, they will both look at him instead. That is the plan. I asked twice.”\n\nShe puts a finger on the blank line. “White Star Two. His ship. I need an escort who’ll stay with him.”',
+      text:'Ves’Tara’s list covers both sides of a sheet of paper. She turns it over. There is one empty line.\n\nVes’Tara: “Sheridan’s taking every ship he can find to Coriana Six. Six billion people down there. The Vorlons mean to burn it because the Shadows have a base there. The Shadows will fight them over it, and neither asks who lives in between. If he puts himself between them, they will both look at him instead. That is the plan. I asked twice.”\n\nShe puts a finger on the blank line. “White Star Two. His ship. I need an escort who’ll stay with him.”',
       voices:[{speaker:'Ves’Tara',text:'My uncle Ta’Ren has sent a Narn fighter to help you guard Sheridan’s ship. He says it’s for the families on Ka’Dar, the ones you brought out of Narn.',when:{flag:'ch2.reliefSurvived',equals:true}}],
       objective:{type:'choice'},choices:[{id:'go',next:'lift',label:'Put my name down',consequence:'Form up with Sheridan at Coriana VI.'}]
     },
@@ -265,10 +267,13 @@ export const intoTheFire={
       events:[
         elapsed('rescue',0,[outcome('relieved')],ivanova('White Star Two’s disabled. Rescue wing, take over the screen. Get a tow on her! Civilian, your escort’s over. Stay with the fleet.'),{when:down('white-two')}),
         elapsed('leader-left',0,[],ivanova('Time’s up, Civilian, and there’s still a flight leader on Sheridan. The fleet’s taking over your post. Stay with us.'),{when:{all:[result('absent'),{not:down('white-two')}]}}),
+        elapsed('killer-charge-known',0,[{type:'chargeBeam',group:'vorlon-killer',seconds:8}],{...filmWarning,logOnly:true},
+          {when:{all:[result('held'),filmed]},beat:{...planetKiller,line:{speaker:filmWarning.speaker,text:filmWarning.text}}}),
         elapsed('killer-charge',3,[{type:'chargeBeam',group:'vorlon-killer',seconds:5}],{...chargeWarning,logOnly:true},
-          {when:result('held'),beat:{...planetKiller,line:{speaker:chargeWarning.speaker,text:chargeWarning.text}}}),
+          {when:{all:[result('held'),{not:filmed}]},beat:{...planetKiller,line:{speaker:chargeWarning.speaker,text:chargeWarning.text}}}),
         // After a lost screen Ivanova has just said why: no story shot over it.
-        elapsed('killer-charge-quiet',3,[{type:'chargeBeam',group:'vorlon-killer',seconds:5}],chargeWarning,{when:{not:result('held')}}),
+        elapsed('killer-charge-quiet',3,[{type:'chargeBeam',group:'vorlon-killer',seconds:5}],chargeWarning,{when:{all:[{not:result('held')},{not:filmed}]}}),
+        elapsed('killer-charge-quiet-known',3,[{type:'chargeBeam',group:'vorlon-killer',seconds:5}],filmWarning,{when:{all:[{not:result('held')},filmed]}}),
         elapsed('killer-strike',8,[{type:'scriptedStrike',group:'vorlon-killer',from:point(23000,2500,3800),kind:'beam',ancient:true,windupSeconds:2,seconds:2}],null,impact('vorlon-killer',12,sheridan('Look, where the stars are bending! It’s the First Ones. Lorien asked them to come, and they came!'))),
         elapsed('death-cloud-warning',21,[release([holdouts])],ivanova('The Shadows’ planet-killer, the Death Cloud, has a missile lock on White Star Two. She can’t outrun it.')),
         elapsed('holdouts-turn',21,[orders(holdouts,['sunhawks'])],null,{when:{all:[down('drazi'),{not:down('sunhawks')}]}}),// the one that volunteers is then from the main force

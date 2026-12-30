@@ -3,6 +3,8 @@ import {vortexPalettes,createVortexSpirals} from './vortex-art.js';
 import {PointLight} from '@babylonjs/core/Lights/pointLight.js';
 import {Color3} from '@babylonjs/core/Maths/math.color.js';
 import {switchLight} from './light-switch.js';
+import {holdStill} from './still-world.js';
+import {gateClipZ} from '../../packages/sim/jump-timing.mjs';
 const railEnd = 57;
 
 const palettes = vortexPalettes;
@@ -127,9 +129,18 @@ export function createJumpgateFactory(B, scene, mat) {
     sets[kind] = {field, stream: streamMaterial, filament: filamentMaterial, flash: glow('gate · ignition '+kind, flashOf(kind))};
   }
 
+  // All gates are alike: the one of the system just left serves in the next.
+  let spare = null;
   return function makeGate(id) {
-    const root = new B.TransformNode('jumpgate '+id, scene);
-    const booms = [];
+    const gate = spare ?? buildGate();
+    spare = null;
+    gate.root.name = 'jumpgate '+id;
+    gate.root.setEnabled(true);
+    return gate;
+  };
+  function buildGate() {
+    const root = new B.TransformNode('jumpgate', scene);
+    const booms = [],frames = [];
     const staticMeshes = new Map();
     function retain(mesh) {
       if (!staticMeshes.has(mesh.material)) staticMeshes.set(mesh.material,[]);
@@ -180,6 +191,7 @@ export function createJumpgateFactory(B, scene, mat) {
         batch.name = material.name;
         batch.parent = root;
         batch.isPickable = false;
+        frames.push(batch);
       }
     }
 
@@ -213,6 +225,9 @@ export function createJumpgateFactory(B, scene, mat) {
     spill.specular=Color3.FromHexString(palettes.orange.spillSpecular);spill.intensity=0;spill.setEnabled(false);
     // Dispose with its owner even when a system change removes a gate.
     root.onDisposeObservable.addOnce(()=>spill.dispose());
+    // The frame never moves within the gate: its matrices are set again only when the gate itself is placed elsewhere.
+    let still;
+    let openSpread = 0;
     let active = false, opened = false, igniting = false, kindShown = 'orange';
     // Collapse after the vortex has done its work: a client-only coda (the sim drops the activity the moment the last ship is through).
     let collapse = null, lastSpread = 1, lastOpenTime = 0, lastKind = 'orange';
@@ -232,8 +247,9 @@ export function createJumpgateFactory(B, scene, mat) {
         core.setEnabled(open); field.setEnabled(open); shear.setEnabled(open); wisps.setEnabled(open);
       }
     }
+    const mouthFactor = 2 * gateDiameterRatio / (1 + gateDiameterRatio);
     function pose(spread, openTime, spin) {
-      const mouthFactor = 2 * gateDiameterRatio / (1 + gateDiameterRatio);
+      openSpread = spread;
       core.scaling.setAll(spread);
       field.scaling.set(spread * mouthFactor, spread * mouthFactor, spread);
       shear.scaling.setAll(spread * mouthFactor * (1 + Math.sin(openTime * 7) * .026));
@@ -259,8 +275,25 @@ export function createJumpgateFactory(B, scene, mat) {
         }
       }
     }
-    return {
+    const gate = {
       root,
+      /** The gate is no longer needed: shut it at once and keep it for the next system. */
+      release() {
+        if (spare || root.isDisposed()) {root.dispose(); return;}
+        collapse = null; active = igniting = false;
+        showVortex(false); setKind('orange');
+        for (const boom of booms) for (const part of Object.values(boom)) part.setEnabled(false);
+        switchLight(spill,false); spill.intensity = 0;
+        root.setEnabled(false);
+        spare = gate;
+      },
+      // The open funnel's mouth in world space for the star lens, or null while the gate is shut.
+      mouth() {
+        if (!opened) return null;
+        const yaw = root.rotation.y, p = root.position;
+        return {x: p.x + Math.sin(yaw) * gateClipZ, y: p.y, z: p.z + Math.cos(yaw) * gateClipZ,
+          radius: 44 * root.scaling.x * mouthFactor * openSpread, open: openSpread};
+      },
       // activity: the sim's {phase:'charging'|'open', elapsed}. extra: {kind:'orange'|'blue', prime:0..1 while the gate wakes for an
       // armed jump, reduced:boolean}. Phases of one jump as the player sees them:
       //  prime   (client, while the ship flies to its slot)  energy pulses crawl along the four arms, terminals warm up
@@ -268,6 +301,7 @@ export function createJumpgateFactory(B, scene, mat) {
       //  open    (sim 'open', 2.2 s)                         full funnel, ions spiral, the ship flies in (or out)
       //  collapse(client, after the activity ends)           the funnel winds up, shrinks and snaps shut with a last flash
       animate(activity, extra = {}) {
+        (still ??= holdStill(root, frames)).sync();
         const kind = extra.kind === 'blue' ? 'blue' : 'orange';
         const reduced = !!extra.reduced;
         const now = performance.now() / 1000;
@@ -333,5 +367,6 @@ export function createJumpgateFactory(B, scene, mat) {
         pose(spread, openTime, palette.spin);
       },
     };
-  };
+    return gate;
+  }
 }

@@ -13,7 +13,7 @@ export function createFlightShortcuts({airborne,steering,resume}){
   strip.append(help,previous,next,done);hud.append(strip);
   let scope=null,slots=[],page=0,returnToFlight=false,timer;
   const marked=new Map();
-  const visible=el=>el.isConnected && el.getClientRects().length>0 && el.checkVisibility();
+  const visible=el=>el.isConnected && el.checkVisibility(); // needs styles only; asking for rectangles would lay the page out
   const modal=()=>document.activeElement?.closest('dialog:modal') ?? document.querySelector('dialog:modal');
   const radio=document.getElementById('flightComms');
   function currentScope(){

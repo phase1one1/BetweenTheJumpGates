@@ -2,6 +2,7 @@ import {TransformNode} from '@babylonjs/core/Meshes/transformNode.js';
 import {makeStationBuilder,IDENT,UPRIGHT,vadd,vscale,loft,tube} from './station-kit.js';
 import {kitMaterials,KITS} from './station-kit-paint.js';
 import {factionHead,bez,seededPort} from './station-roles.js';
+import {stepped} from './build-queue.js';
 
 // Z'ha'dum outer landing beacon (zhadum-port, plan 2.3; B3 2026-12-05). Shadow vessel language: a black chitin body,
 // almost light-absorbing, with a twisted star-section spire rising out of it; a crown of long thin curved spines splaying
@@ -9,11 +10,12 @@ import {factionHead,bez,seededPort} from './station-roles.js';
 // chitin shells; dim purple veins down the spines; pod modules on stalks; a ribbed, spined docking maw on the berth face
 // (+Z); a slowly turning beacon crown on the spire and the landing beacon at its tip.
 
-export function buildZhadumHero(scene,root,material,{seed=2273}={}){
+export const buildZhadumHero=stepped(function*(scene,root,material,{seed=2273}={}){
   const m=kitMaterials(scene,material,'shadow'),kit=KITS.shadow,r=seededPort(seed);
   const B=makeStationBuilder(scene),K={B,m,kit,r,kitId:'shadow'};
   const crown=new TransformNode('zhadum beacon crown',scene);crown.parent=root;crown.position.y=128;
 
+  yield;
   // ---- Body: a flattened chitin bulb and the twisted spire. ----
   B.at(UPRIGHT,[0,0,0],1,()=>{
     B.lathe(root,m.hull,[[-74,.5],[-60,8],[-40,20],[-18,32],[0,38],[16,36],[30,28],[44,17],[54,9]],40,{tile:10});
@@ -31,6 +33,7 @@ export function buildZhadumHero(scene,root,material,{seed=2273}={}){
       B.lathe(root,m.collector,[[-72,4],[-62,11],[-50,18],[-40,22]],8,{tile:10,arc:[a0+.4,a0+1.2]});}
   });
 
+  yield;
   // ---- Spines: the great lower crown, the upper crown and claws. Veins glow faintly along the long ones. ----
   const spine=(a,y0,r0,ctrl,end,rad,n=10,vein=false)=>{const o=[Math.sin(a),0,Math.cos(a)];
     const P=bez(vadd(vscale(o,r0),[0,y0,0]),vadd(vscale(o,ctrl[0]),[0,ctrl[1],0]),vadd(vscale(o,end[0]),[0,end[1],0]),n);
@@ -40,10 +43,12 @@ export function buildZhadumHero(scene,root,material,{seed=2273}={}){
     spine(a,-6,32,[long?118:92,long?48:30],[long?178:130,long?-112:-70],long?4.2:3,12,long);}
   for(let i=0;i<10;i++){const a=i*Math.PI/5+.35;spine(a,30,24,[60,70],[96,48+r()*30],2.4,8,i%2===0);}
   for(let i=0;i<6;i++){const a=i*Math.PI/3+.5;spine(a,-50,14,[34,-80],[30,-126],3,8);}
+  yield;
   // Small barbs up the spire.
   for(let i=0;i<22;i++){const y=60+r()*140,a=r()*2*Math.PI,rr=Math.max(2,15-(y-44)*.08),o=[Math.sin(a),0,Math.cos(a)],len=8+r()*18*(1-(y-60)/180);
     const base=vadd(vscale(o,rr*.8),[0,y,0]);tube(K,root,m.accent,[base,vadd(vadd(base,vscale(o,len*.8)),[0,len*.6,0])],[1.8,.12],{seg:6,side:[Math.cos(a),0,-Math.sin(a)]});}
 
+  yield;
   // ---- The maw on the berth face. ----
   // Docking maw: a ribbed chitin throat out of the bulb, curved jaw spines round a dim purple-lit mouth.
   factionHead(K,root,{z0:26,z1:74,W:26,H:18});
@@ -51,17 +56,19 @@ export function buildZhadumHero(scene,root,material,{seed=2273}={}){
   for(let i=0;i<12;i++){const a=i*Math.PI/6,c=Math.cos(a),s=Math.sin(a);
     tube(K,root,m.hull,[[c*15,s*10,72],[c*21,s*14,84],[c*16,s*11,96],[c*9,s*6,100]],[2.4,1.8,.9,.12],{seg:6,side:[0,0,1]});}
   B.box(root,m.bay,[0,0,73.8],[14,8,.4]);for(let k=0;k<4;k++)B.box(root,m.glow,[0,-9+k*.2,60+k*3.4],[8,.2,1]);
+  yield;
   // Pod modules on stalks under the waist, each with a dim eye (berths for Shadow craft).
   for(let i=0;i<5;i++){const a=i*2*Math.PI/5+.6,o=[Math.sin(a),0,Math.cos(a)],base=vadd(vscale(o,26),[0,-30,0]),pod=vadd(vscale(o,58),[0,-62,0]);
     tube(K,root,m.hull,[base,vadd(vscale(o,44),[0,-40,0]),pod],[4,3,2.4],{seg:8,side:[o[2],0,-o[0]]});
     tube(K,root,m.accent,[vadd(pod,[0,8,0]),vadd(pod,[0,2,0]),vadd(pod,[0,-6,0]),vadd(pod,[0,-14,0])],[3,8,8,1],{seg:12,side:[o[2],0,-o[0]]});
     B.box(root,m.bay,vadd(pod,vscale(o,7.6)),[2,2,2]);}
+  yield;
   // Turning beacon crown on the spire: curved spines with dim lamps; the landing beacon at the tip.
   for(let i=0;i<8;i++){const a=i*Math.PI/4,o=[Math.sin(a),0,Math.cos(a)];const P=bez(vscale(o,10),vadd(vscale(o,34),[0,10,0]),vadd(vscale(o,40),[0,-16,0]),8);
     tube(K,crown,m.hull,P,P.map((_,k)=>Math.max(.15,2.6*(1-k/8))),{seg:6,side:[o[2],0,-o[0]]});B.box(crown,m.glow,vadd(P[4],[0,2.2,0]),[1.2,1.2,1.2]);}
   tube(K,crown,m.hull,Array.from({length:9},(_,j)=>{const a=j*Math.PI/4;return [Math.sin(a)*11,0,Math.cos(a)*11];}),Array.from({length:9},()=>2.2),{seg:6,caps:false});
   B.box(root,m.bay,[0,234,0],[2.4,2.4,2.4]);
 
-  const meshes=B.build();
+  const meshes=yield* B.buildSteps();
   return {meshes,rotating:[crown],animate(t){crown.rotation.y=t*.02;m.blink?.(t);},detail:{target:[0,0,80],dir:[.45,.25,1],dist:100}};
-}
+});

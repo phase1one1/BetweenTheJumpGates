@@ -12,7 +12,9 @@ import {advanceDarkContact} from './dark-contact.mjs';
 import {advanceFrontierEncounters} from './frontier-encounters.mjs';
 import {crewShip} from './npc-pilots.mjs';
 import {strafeStep} from './npc-strafe.mjs';
-import {fleeFraction,flightStyle,slipStep} from './npc-maneuver.mjs';
+import {fleeFraction,flightStyle,missileThreat,slipStep} from './npc-maneuver.mjs';
+import {asternOf,baitExtend,pairRole} from './npc-wing.mjs';
+import {endHabit,feintReach,habitOf,habitStep} from './npc-habits.mjs';
 import {behaviourSpeed,brakingSpeed,flyToward,npcLimits,slewFacing,steerVelocity} from './npc-performance.mjs';
 import {planetDetour,worldBodies} from './planet-flight.mjs';
 import {fleetVelocity} from './fleet-clearance.mjs';
@@ -174,7 +176,10 @@ export function reactToAttack(world,craft,pilot,dealt=0,finished=false,{cause='f
   reportCivilianAssault(world,craft,pilot,deliberate);
   if(craft.bountyContract)return;
   if(craft.kind==='raider' && !craft.fleetFaction && !missionSelfDefense)return;
-  if(pilot.account?.missionSide && pilot.account.missionSide.faction===(craft.fleetFaction ?? craft.faction))return;// flying their mission: a stray hit is forgiven, no retaliation
+  if(pilot.account?.missionSide && pilot.account.missionSide.faction===(craft.fleetFaction ?? craft.faction)){// flying their mission: a stray hit is forgiven, no retaliation; of a collision she still tells him
+    if(bump&&!again&&!craft.silent)pilot.account.lawNotice=craft.name+': Watch where you’re flying!';
+    return;
+  }
   // The freighter has already broadcast its distress call and committed to the gate.
   if(world.fleetWaves?.some(wave=>wave.escapeApproach && wave.members.includes(craft)))return;
   // A stray round from a pilot who is fighting someone else (a mission hostile near a traffic lane) does not turn an ambient fleet on
@@ -247,11 +252,11 @@ export function moveAlertTraffic(world,craft,dt,options={}) {
   }
   craft.alertSeconds=Math.max(0,(craft.alertSeconds ?? 0)-dt);
   if(!target || target.destroyed || (target.disabled && target.frontierRole!=='freighter') || target.docked || target.jump || target.trainingRecoverySeconds || protectedPilot(world,target)) {
-    craft.defendingWing=null;craft.npcTarget=null;
+    craft.defendingWing=null;craft.npcTarget=null;endHabit(craft);
     craft.alertSeconds=0;craft.aggressor=null;craft.combatDisengageSeconds=0;return false;
   }
   // The mark lapsed (or was paid off) and the pilot has stopped firing: an on-sight navy attacker lets go and goes back to its route.
-  if(target.account && shouldStandDown(world,craft,target)){standDown(craft);return false;}
+  if(target.account && shouldStandDown(world,craft,target)){endHabit(craft);standDown(craft);return false;}
   const dx=target.x-craft.x,dy=target.y-craft.y,dz=target.z-craft.z;
   const range=Math.max(1,Math.hypot(dx,dy,dz)),side=Math.sin(world.tick/(2*TICK_HZ)+(craft.flightCrew?.phase ?? 0));
   // Planets are solid: a pursuit line through the globe is flown round it (the steering vector only; range and aim stay on the target).
@@ -271,7 +276,7 @@ export function moveAlertTraffic(world,craft,dt,options={}) {
   const reach=engagementWeapon(craft,weapon),policy=npcTacticalPolicy(craft,reach);
   // Break off: below BREAK_OFF_HULL_FRACTION of its hull, or the share its style or order names (npc-maneuver.mjs), an armed ship flees to the jumpgate (npc-engagement.mjs). A disabled ship cannot;
   // mission story ships keep their authored behaviour (rank-scaled contract spawns flee in mission-scenarios.mjs).
-  if(engaged && craft.hireOwnerId==null && !craft.missionEntity && !craft.bountyContract && !craft.ambush && dueToBreakOff(craft,fleeFraction(craft))){beginBreakOff(world,craft);return false;}
+  if(engaged && craft.hireOwnerId==null && !craft.missionEntity && !craft.bountyContract && !craft.ambush && dueToBreakOff(craft,fleeFraction(craft))){endHabit(craft);beginBreakOff(world,craft);return false;}
   // Closing: while the pilot (or opted-in mission NPC) is outside weapon range, close at the ship's own closing throttle,
   // straight in until it is inside the preferred band (a latch, so it does not stop at the edge of range).
   // Wing roles (npc-wing.mjs): the flagship holds a longer stand-off (wingStandoff) and flankers circle the other way (wingSide).
@@ -292,6 +297,7 @@ export function moveAlertTraffic(world,craft,dt,options={}) {
     craft.combatDisengageSeconds=(craft.combatDisengageSeconds ?? 0)+dt;
   else craft.combatDisengageSeconds=0;
   if(craft.combatDisengageSeconds>=npcTactics.disengageSeconds || (!craft.alertSeconds && !craft.npcTarget && !engaged)) {
+    endHabit(craft);
     craft.defendingWing=null;craft.npcTarget=null;craft.alertSeconds=0;craft.aggressor=null;craft.combatDisengageSeconds=0;return false;
   }
   // A fast escort makes attack runs only with guns; while it can still fire long-range missiles it holds its standoff band instead.
@@ -304,16 +310,31 @@ export function moveAlertTraffic(world,craft,dt,options={}) {
     // the battles a pilot can join are balanced on it (route-clash-pacing.test.mjs).
     const style=!swing&&target.account?styled:undefined;
     // Only a ship fighting a pilot dodges: a wingman clipped by a stray shot flies on, and an old hit is forgotten.
-    const slip=style&&!closing?slipStep(craft,target,style,[dx/range,dy/range,dz/range],range,dt):null;
-    if(!style)delete craft.stung;
-    strafeStep(craft,swing??target,dt,{speed:closing?behaviourSpeed(craft,'closing'):Math.min(limits.speedLimit,behaviourSpeed(craft,'attackRun')*(style?.throttle??1)),turnRate:limits.yaw,accel:limits.accel,maxSpeed:limits.speedLimit,weave:captainTiers[craft.captainTier]?.weave??1,world,face:false,
-      style,slip,mates:style&&(()=>wingmates(world,craft,target))});craft.returningToRoute=true;
+    const slip=style?slipStep(craft,target,style,[dx/range,dy/range,dz/range],range,dt,{threat:missileThreat(world,craft),closing}):null;
+    if(!style){delete craft.stung;delete craft.pair;}
+    const mates=style&&(()=>wingmates(world,craft,target));
+    // Two against one: the ship the pilot isn't chasing makes its runs from astern, the other runs longer (npc-wing.mjs).
+    const role=style&&!closing?pairRole(craft,target,mates,dt):null,habit=style?habitOf(craft,true):null;
+    const reachOut=style&&(pass=>feintReach(habit,pass)*(role==='bait'?baitExtend:1));
+    strafeStep(craft,swing??(role==='tail'?asternOf(target):target),dt,{speed:closing?behaviourSpeed(craft,'closing'):Math.min(limits.speedLimit,behaviourSpeed(craft,'attackRun')*(style?.throttle??1)),turnRate:limits.yaw,accel:limits.accel,maxSpeed:limits.speedLimit,weave:captainTiers[craft.captainTier]?.weave??1,world,face:false,
+      style,slip,mates,reach:reachOut});craft.returningToRoute=true;
     // While the pilot is inside weapon range the hull keeps facing it (the break-away leg only changes where the ship flies), so it never
     // turns its back on a pilot it is still shooting at. The nose turns at the ship's own limits, from where it was.
     if(range<=reach.range)slewFacing(craft,dx,dy,dz,dt,limits);
     else slewFacing(craft,craft.vx,craft.vy,craft.vz,dt,limits);
     return true;
   }// fighters and fast escorts (Vorchan, Dagkar): attack runs (npc-strafe.mjs)
+  // A good frigate crew has one trick of its own against a pilot (npc-habits.mjs). A ship ordered at a ward or in a lane ambush flies plainly.
+  const tricky=engaged&&target.account&&!craft.missionAttackGroup&&!craft.ambush,moving=craft.habit?.on>0||craft.habit&&craft.shieldRestartRemaining>0;
+  if(!tricky)endHabit(craft);
+  const trick=tricky&&(moving||!closing&&!swing)?habitStep(craft,habitOf(craft),[dx/range,dy/range,dz/range],range,dt):null;
+  if(trick){
+    const way=trick.way??[-dx/range,-dy/range,-dz/range],speed=behaviourSpeed(craft,'breakOff');
+    steerVelocity(craft,fleetVelocity(world,craft,{x:way[0]*speed,y:way[1]*speed,z:way[2]*speed}),dt);
+    slewFacing(craft,...(trick.way??[dx,dy,dz]),dt);// it backs away with its bow on the pilot, and runs past nose first
+    craft.returningToRoute=true;
+    return true;
+  }
   const approach=engaged ? (closing ? 1 : Math.max(-.85,Math.min(1,(range-preferred)/Math.max(150,preferred*policy.band)))) : -1;
   const lateral=(engaged ? (closing ? policy.lateral*.25 : policy.lateral) : .28)*(craft.wingSide ?? 1)*(engaged ? captainTiers[craft.captainTier]?.weave??1 : 1);
   // The AI layer asks for a fraction of the ship's own maximum (npc-tactics.json throttle): the closing throttle while outside weapon range,
@@ -442,12 +463,13 @@ export function trafficSnapshot(world,contacts=trafficContacts(world)) {
       ...(craft.hostileReason && aggressor && {hostileReason:craft.hostileReason}),armed:!!weapon,weaponName:weapon?.name,motivation:craft.motivation,flightPlan:craft.flightPlan,...fleet,...boardingFields(craft,undefined,world),
       ...(craft.captainTier && {captainTier:craft.captainTier,legalRole:craft.legalRole,
         hostileNavy:!!hostileNavy(world,craft),...(navyWarship(craft) && {navyShip:true}),boardingRarePercent:craft.salvageOdds?.Rare ?? captainTiers[craft.captainTier].rarePercent,boardingUniquePercent:craft.salvageOdds?.Unique ?? captainTiers[craft.captainTier].uniquePercent ?? 0}),
-      ...(craft.siteAdrift && {siteAdrift:true}),
+      ...(craft.siteAdrift && {siteAdrift:true,...(craft.siteLarge && {siteLarge:true})}),...(craft.missionEntity && craft.roll && {roll:Math.round(craft.roll*1e4)/1e4}), // a mission ship that flies banked (spawn `roll`)
+      ...(craft.combatReadout && !disabled && {combatReadout:craft.combatReadout}), // what a good crew is doing right now (npc-habits.mjs)
       ...(craft.traitMarks && {traitMarks:craft.traitMarks}), // unique-traits hook: radar marks (Ivanova Watch Receiver, Choir of Nine)
       ...(craft.crippled && {crippled:true,shownHull:craft.crippledHull}),...(craft.unlit && {unlit:true}),
       ...(craft.missionCuts>0&&craft.missionAnchored&&!disabled&&{cutting:Math.min(1,Math.round((craft.missionPosted??0)/craft.missionCuts*100)/100)}), // how far it has cut into the hull it holds on to (maneuver `cuts`)
       ...(missionRole && {missionRole}),
-      ...(craft.missionEntity&&kind==='raider'&&standingDown(craft)&&{stoodDown:true}),
+      ...(craft.missionEntity&&kind==='raider'&&!craft.grounded&&standingDown(craft)&&{stoodDown:true}),
       ...(craft.missionEntity&&craft.invulnerable&&{storyProtected:true}),
       ...(craft.missionOpenFire&&{openFire:true}), // the pilot may fire on it: no crime (mission-effects.mjs openFire)
       ...partsView(craft), // engines, turrets and launchers of a capital ship (capital-parts.mjs)

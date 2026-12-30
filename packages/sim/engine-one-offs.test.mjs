@@ -22,6 +22,7 @@ const EXCEPTIONS={
   // Test and evaluation harnesses.
   'chapter5-fixture.mjs':{missions:['ch5-fall','ch5-ragged-edge'],reason:'harness: chapter 5 test fixture'},
   'mind-war-evaluation.mjs':{missions:['ch1-mind-war'],reason:'harness: evaluates one mission'},
+  'chapter4-apotheosis-support.mjs':{missions:['ch4-apotheosis'],reason:'harness: puts pilots at the scale at Ventari and flies 4.1 for its tests'},
   'convoy-flight-support.mjs':{contractTypes:1,reason:'harness: picks the convoys of the board for the convoy tests'},
   'telepaths-support.mjs':{missions:['ch5-tragedy'],reason:'harness: takes a pilot to any step of 5.1, or of the mission it is given, for the tests'},
   'movements-flight-support.mjs':{missions:['ch5-movements'],reason:'harness: takes a pilot to the yard or to Centauri Prime in 5.5 for its tests'},

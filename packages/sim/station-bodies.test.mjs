@@ -96,13 +96,13 @@ test('Kilo follows the Epsilon III surface and its overhead landing lane clears 
   assert.equal(contact(kilo,approach,site),null,'the courier reaches the marker clear of the buildings');
 });
 
-test('every planet landing site is the Kilo weather station on the planet surface, with a clear overhead lane',()=>{
-  for(const system of ['new_harbor','meridian_spur']){
+test('every planet landing site stands on the planet surface, with a clear overhead lane',()=>{
+  for(const system of ['new_harbor','meridian_spur','coriana','narn','minbar']){
     const world=createWorld(system),pad=world.sites.find(s=>s.surface);
     assert.ok(pad,system);
     const body=stationBodies(world).find(b=>b.id===pad.id);
     assert.ok(Math.abs(planetAltitude(body))<1e-8,system);
-    assert.equal(body.boxes,stationBodies(createWorld('epsilon')).find(b=>b.id==='surface').boxes);
+    assert.ok(body.boxes.length>4,system);
     assert.equal(contact(body,pad),null,system);
   }
 });

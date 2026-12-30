@@ -370,7 +370,8 @@ test('The Long Watch: the black ship looks as the pilot passes, and only then',(
   assert.equal(look.camera,'frame');assert.deepEqual(look.focus.entityIds,[String(black().id)]);assert.equal(game.run().node,'opens');assert.match(look.line.text,/We cannot fight that/);assert.ok(!game.said('Arashan is going now'));
   game.fly(40,point,{until:()=>game.run().node==='kell'});assert.equal(game.run().node,'kell');assert.ok(game.said('Arashan is going now'));game.choose('hold');
   game.fly(8,point);assert.ok(!game.said('It’s level with you'));
-  game.fly(3,()=>near(black(),900));assert.ok(game.said('It’s level with you'),'while it is, and the view still shows it');
+  // The look comes some seconds after the pilot is close, so that the view does not leave the ship twice in a row.
+  game.fly(16,()=>near(black(),900),{until:()=>game.said('It’s level with you')});assert.ok(game.said('It’s level with you'),'while the pilot stays beside it');
 });
 
 for(const start of ['deedsDefault','deedsWitness'])test('culture-house: '+start+' offers two answers of equal weight and neither costs anything up front',()=>{

@@ -5,6 +5,7 @@ import {Color3} from '@babylonjs/core/Maths/math.color.js';
 import {StandardMaterial} from '@babylonjs/core/Materials/standardMaterial.js';
 import {FresnelParameters} from '@babylonjs/core/Materials/fresnelParameters.js';
 import {canvasTexture,tileWave} from './hull-canvas.js';
+import {stepped} from './build-queue.js';
 
 // Minbari Torotha-class assault frigate, built from the reference images (2026-12-04).
 // The Torotha is a Babylon 5 Wars design: no CGI exists. References (private study copies,
@@ -151,11 +152,12 @@ function torothaFinishes(scene){
 }
 
 // The model is authored in game metres (74 m), bow toward +Z.
-export function createTorotha(scene,name){
+export const createTorotha=stepped(function*(scene,name){
   const F=torothaFinishes(scene);
   const root=new TransformNode(name,scene);
   const buckets=new Map();
   const bucket=mat=>{if(!buckets.has(mat))buckets.set(mat,{p:[],uv:[],ix:[]});return buckets.get(mat);};
+  yield;
   // Smooth surface through rings of points (each ring closed, same count); the seam column is duplicated for UVs.
   // uvf(ringIndex, k/N) -> [u,v]. Faces are wound outward from each ring pair's local axis.
   function surface(mat,rings,uvf,{capStart=false,capEnd=false}={}){
@@ -182,6 +184,7 @@ export function createTorotha(scene,name){
         b.ix.push(...(dot(n,along)>0?[ci,q,p]:[ci,p,q]));}
     }
   }
+  yield;
   // Tube along a path of points with per-point radius; rings are perpendicular to the local path direction.
   // radius may be a number or [rx, ry] for an elliptic section (rx along `side`, ry along `upHint` x tangent).
   function tube(mat,path,radii,sides,upHint=[0,1,0]){
@@ -198,6 +201,7 @@ export function createTorotha(scene,name){
   }
   const S=[-1,1];
 
+  yield;
   // Main body: one loft from the rounded nose through the forward hull, the neck, the spine and the central bulb to
   // the tail spike (mini-top-01 plan widths). 24 points round each superellipse section; the seam runs along the keel.
   const bodyS=[0,.002,.005,.01,.016,.025,.035,.05,.065,.08,.1,.125,.15,.175,.2,.225,.25,.275,.3,.325,.35,.375,.4,.425,
@@ -206,6 +210,7 @@ export function createTorotha(scene,name){
   const bodyRing=s=>Array.from({length:SEG},(_,k)=>bodyPoint(s,-Math.PI/2+k*2*Math.PI/SEG));
   const bodyRings=bodyS.map(bodyRing);
   const around=bodyRings.map(r=>{let p=0;for(let k=0;k<SEG;k++)p+=Math.hypot(...sub(r[(k+1)%SEG],r[k]));return Math.max(1,Math.round(p/TILE));});
+  yield;
   // Seen end-on, the wrapped UVs stack the mottling into rings round the nose and tail, so both ends take a planar
   // (x, y) projection instead: the forward hull through its shoulders (s 0 .. .45, everything that shows head-on or
   // from astern round the waist), blending back to the wrapped UVs over s .45 .. .60, and the stern from s .86, blending
@@ -214,21 +219,25 @@ export function createTorotha(scene,name){
   // it swept about 6.7 tiles across the nose face: the rings). Between s .60 and .74 the UVs are unchanged.
   const smooth=x=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x);};
   const poleW=s=>s<.6?1-smooth((s-.45)/.15):smooth((s-.74)/.12);
+  yield;
   // NOSE_DEPTH mixes a little of the length into the nose projection, so the shoulders seen from above don't streak.
   const NOSE_SPREAD=.5,NOSE_DEPTH=.3;
   surface('hull',bodyRings,(i,q)=>{const s=bodyS[i],w=poleW(s),k=Math.round(q*SEG)%SEG,p=bodyRings[i][k],sp=NOSE_SPREAD,A=around[i],
     s0=s<.6?.45:.86,dz=NOSE_DEPTH*Math.abs(Z(s0)-Z(s))*NOSE_SPREAD/TILE;
     return [q*A*(1-w)+(p[0]*sp/TILE+3+dz)*w,-Z(s)/TILE*(1-w)+(p[1]*sp/TILE+(s<.6?7:11)-Z(s0)/TILE+dz)*w];});
+  yield;
   // Short lateral lobes beside the aft bulb, ending in small tips at s .88-.895 (top-01 stern close-up).
   for(const sx of S){
     const LOBE=[[.765,.026,.002],[.78,.029,.009],[.81,.033,.0135],[.84,.035,.014],[.865,.036,.011],[.88,.037,.006],[.895,.038,.0012]];
     tube('hull',LOBE.map(([s,x])=>[sx*L*x,0,Z(s)]),LOBE.map(([,,r])=>[L*r,L*r*.85]),12);
   }
 
+  yield;
   // Tail pods: long cigars on lines slightly diverging aft (+-.125 L at s .62 to +-.14 L at .91), each ending in a
   // tapering tip (mini-top-01 plan). Lens-round section, 16 sides.
   const POD_R=[[.6,0],[.603,.006],[.612,.011],[.63,.015],[.67,.0175],[.72,.018],[.78,.0175],[.81,.017],[.835,.016],
     [.855,.015],[.875,.0135]];
+  yield;
   // The last 15 % of each pod (s .886 .. .936) flattens into a leaf blade about 1.5 m wide and thin, a flame-like
   // lick (mini-01); [s, half-width, half-thickness] as fractions of L.
   const BLADE0=.886,BLADE1=.936;
@@ -238,6 +247,7 @@ export function createTorotha(scene,name){
     const h=t<.35?r0*.9+(.0042-r0*.9)*(t/.35)**.8:.0042*Math.sqrt(Math.max(0,1-((t-.35)/.65)**2));
     POD_R.push([s,w,h]);
   }
+  yield;
   // The aft third sweeps up out of the mid plane and the tip curls up and aft: about .10 L (7 m) above the mid plane
   // at the tip (mini-01: all four miniatures show two flame-like tips rising at the stern's aft corners). Over the
   // blade the curl bends progressively aft, 20 degrees by the tip, so the lick trails rather than stands up.
@@ -253,6 +263,7 @@ export function createTorotha(scene,name){
     const path=POD_R.map(([s])=>podPoint(sx,s));
     tube('hull',path,POD_R.map(([,r,h])=>h==null?[L*r,L*r*.9]:[L*r,L*h]),16);
   }
+  yield;
   // Tail blades: thin lens plates from inside the spine out to the pods. The leading edge sweeps concavely from the
   // neck (s .46) to the pod root (s .63); the trailing edge runs nearly straight across at the notch apex (s .74) and
   // sweeps aft into the pod in a fillet (to s .80), framing the black notch between each pod and the central spike (mini-top-01).
@@ -269,6 +280,7 @@ export function createTorotha(scene,name){
     surface('blade',rings,(i,q)=>[q*4,L*(.03+(.125-.03)*BT[i])/TILE]);
   }
 
+  yield;
   // Flank scales: four overlapping ovals per side on the forward hull's shoulders, s .25 .. .44; each oval's aft end
   // lies outboard of its fore end (tilted ~25 deg in plan, mini-top-01) and they wrap down the flank as ribs (mini-01).
   const SCALES=[[.24,.26,.05,.016,.016],[.295,.22,.068,.022,.021],[.355,.14,.062,.02,.019],[.41,.05,.052,.017,.016]];
@@ -289,6 +301,7 @@ export function createTorotha(scene,name){
     surface('scales',rings,(i,q)=>[q,steps[i]]);
   }
 
+  yield;
   // Nose tines: a slim rod on each flank, rooted in the shoulder (s .22) and running forward just off the hull at
   // about .082 L from the centre line to a point at s .105, with a knob at s .135 where a short strut ties it to the
   // hull; nothing projects past the nose outline (top-01: the tine runs show at s .10 .. .20 only). A low ridge runs
@@ -306,12 +319,14 @@ export function createTorotha(scene,name){
     tube('scales',ridge,rs.map((s,i)=>i===0||i===rs.length-1?L*.001:L*.0038),8);
   }
 
+  yield;
   // Sockets for drive plumes, bow braking jets and maneuvering banks (ship-effects.js), in root metres.
   const driveSockets=[[0,0,Z(1)-.3,1.4]];
   const brakeSockets=S.map(sx=>[sx*L*.03,0,Z(.012),.8]);
   const maneuverBanks=[];
   for(const sx of S)maneuverBanks.push([sx*(bodyW(.2)+.3),0,Z(.2),1],[sx*(podX(.84)+L*.016),podY(.84),Z(.84),.9]);
 
+  yield;
   // One mesh per finish.
   for(const [mat,{p,uv,ix}] of buckets){
     const data=new VertexData();data.positions=p;data.uvs=uv;data.indices=ix;data.normals=[];
@@ -323,9 +338,10 @@ export function createTorotha(scene,name){
     for(const ids of groups.values())if(ids.length>1){
       const sum=unit(ids.reduce((t,i)=>add(t,n.slice(i*3,i*3+3)),[0,0,0]));
       for(const i of ids)n.splice(i*3,3,...sum);}
+    yield;
     const mesh=new Mesh(name+' '+F[mat].name,scene);data.applyToMesh(mesh);
     mesh.material=F[mat];mesh.isPickable=false;mesh.parent=root;
   }
   root.metadata={driveSockets,maneuverBanks,brakeSockets};
   return root;
-}
+});

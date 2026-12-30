@@ -5,7 +5,7 @@ import {addPilot} from './flight.mjs';
 import {initializeMissionSystem,missionOrder,advanceMissionSystem} from './mission-system.mjs';
 import {applyMissionEffect,findMissionEntities,retireMissionEntities} from './mission-scenarios.mjs';
 import {validateMissionDefinitions} from './mission-graph.mjs';
-import {VORTEX_HOLD_SECONDS,VORTEX_TAIL_SECONDS,beginJumpOut,beginVortexArrival,stepMissionVortex,vortexView} from './jump-fx.mjs';
+import {VORTEX_HOLD_SECONDS,VORTEX_TAIL_SECONDS,beginJumpOut,beginVortexArrival,stepMissionVortex,vortexView,vortexTiming} from './jump-fx.mjs';
 import {SHATTER_SECONDS} from './body-strike.mjs';
 import {testBrief} from './test-brief.mjs';
 import bodyStrikes from '../../content/systems/body-strikes.json' with {type:'json'};
@@ -34,16 +34,17 @@ test('both planet-killers open hull-sized jump points and fly through them',()=>
     const arrival=vortexView(ship);
     assert.ok(arrival.radius>minRadius && arrival.radius<maxRadius,hullId+' arrival radius '+arrival.radius);
     assert.ok(ship.z<arrival.z-arrival.radius);
-    stepMissionVortex(ship,VORTEX_HOLD_SECONDS);
-    assert.equal(ship.z,30);
+    stepMissionVortex(ship,vortexTiming(arrival).hold);
+    assert.ok(Math.abs(ship.z-30)<1e-6);
     assert.ok(ship.z>arrival.z+arrival.radius);
     beginJumpOut(ship);
     const {anchor,radius}=ship.missionVortex;
     assert.equal(radius,arrival.radius);
     assert.equal(ship.missionHoldFire,true);assert.equal(ship.aggressor,null);assert.equal(ship.npcTarget,null);assert.equal(ship.alertSeconds,0);
-    stepMissionVortex(ship,1.2);assert.equal(ship.z,30);
-    stepMissionVortex(ship,.4);assert.ok(ship.z>30);assert.ok(ship.z<anchor[2]);
-    stepMissionVortex(ship,1.4);assert.ok(ship.z>anchor[2]+radius*.99);assert.equal(ship.missionDeparted,true);
+    const {open,hold}=vortexTiming(ship.missionVortex);
+    stepMissionVortex(ship,open);assert.ok(Math.abs(ship.z-30)<1e-6);
+    stepMissionVortex(ship,(hold-open)/4);assert.ok(ship.z>30);assert.ok(ship.z<anchor[2]);
+    stepMissionVortex(ship,hold);assert.ok(ship.z>anchor[2]+radius*.99);assert.equal(ship.missionDeparted,true);
   }
 });
 

@@ -1,23 +1,16 @@
 import {Color3} from '@babylonjs/core/Maths/math.color.js';
 import {StandardMaterial} from '@babylonjs/core/Materials/standardMaterial.js';
-import {DynamicTexture} from '@babylonjs/core/Materials/Textures/dynamicTexture.js';
-import {Texture} from '@babylonjs/core/Materials/Textures/texture.js';
 import {VertexData} from '@babylonjs/core/Meshes/mesh.vertexData.js';
+import {canvasTexture} from './hull-canvas.js';
 import {sharlinCrest, sharlinVentral} from '../../packages/sim/sharlin-layout.mjs';
 
 const finishes = new WeakMap();
 const sides = [-1, 1];
 
-function sharlinFinishes(scene) {
-  if (finishes.has(scene)) return finishes.get(scene);
-  const ceramic = new StandardMaterial('Sharlin banded ceramic', scene);
-  const shadow = new StandardMaterial('Sharlin indigo recess', scene);
-  const ports = new StandardMaterial('Sharlin port lights', scene);
-  const textureSize = 256;
-  const texture = new DynamicTexture('Sharlin ceramic pattern', textureSize, scene, true);
-  const context = texture.getContext();
+function* paintCeramic(context, textureSize) {
   const pixels = context.createImageData(textureSize, textureSize);
   for (let y = 0; y < textureSize; y++) {
+    if (y % 64 === 0) yield;
     for (let x = 0; x < textureSize; x++) {
       const u = x / textureSize * Math.PI * 2;
       const v = y / textureSize * Math.PI * 2;
@@ -32,9 +25,14 @@ function sharlinFinishes(scene) {
     }
   }
   context.putImageData(pixels, 0, 0);
-  texture.update(false);
-  texture.wrapU = texture.wrapV = Texture.WRAP_ADDRESSMODE;
-  ceramic.diffuseTexture = texture;
+}
+
+function sharlinFinishes(scene) {
+  if (finishes.has(scene)) return finishes.get(scene);
+  const ceramic = new StandardMaterial('Sharlin banded ceramic', scene);
+  const shadow = new StandardMaterial('Sharlin indigo recess', scene);
+  const ports = new StandardMaterial('Sharlin port lights', scene);
+  ceramic.diffuseTexture = canvasTexture(scene, 'Sharlin ceramic pattern', 256, 256, paintCeramic, true, false);
   ceramic.specularColor = Color3.FromHexString('#293047');
   ceramic.specularPower = 34;
   ceramic.backFaceCulling = false;

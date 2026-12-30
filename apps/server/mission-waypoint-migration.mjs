@@ -19,7 +19,7 @@ const routes={
 // (a test in save-migrations.test.mjs fails then). ch4-into-the-fire is left behind on purpose: migrateCorianaApproach below covers it.
 const reviewedVersions={
   'ch2-coming-of-shadows':36,'side-missing':30,'ch3-ship-of-tears':46,'ch3-shadow-dancing':61,
-  'ch4-apotheosis':33,'ch4-long-night':27,'ch4-into-the-fire':24,'side-proxima':34,'side-endgame':14,'ch5-movements':41
+  'ch4-apotheosis':39,'ch4-long-night':27,'ch4-into-the-fire':24,'side-proxima':34,'side-endgame':14,'ch5-movements':42
 };
 export const waypointMissions=Object.keys(routes);
 export const waypointReviewed=(id,version)=>[routes[id].version+1,routes[id].latest,reviewedVersions[id]].includes(version);

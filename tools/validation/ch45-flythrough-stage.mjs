@@ -56,6 +56,11 @@ export function stageNode(h, {missionId, nodeId, seed = {}}) {
     const node = run.definitionSnapshot.nodes[run.node], scene = sceneOf(run.definitionSnapshot, run.node), objective = node.objective;
     if (objective.type === 'dock') { h.place(pilot, objective.systemId, [0, 0, 0], {portId: objective.portId}); advanceMissionSystem(h.region, .5, missionDefinitions); continue; }
     if (objective.type === 'travel') { h.place(pilot, objective.systemId, objective.position); advanceMissionSystem(h.region, .5, missionDefinitions); continue; }
+    if (!node.choices) {// a step that only waits
+      const waiting = run.node;
+      for (let half = 0; half < 400 && run.node === waiting; half++) advanceMissionSystem(h.region, .5, missionDefinitions);
+      continue;
+    }
     if (scene?.kind === 'landing') h.place(pilot, scene.systemId, [0, 0, 0], {portId: scene.portId});
     const wanted = path[path.indexOf(run.node) + 1];
     const choice = node.choices?.find((c) => c.next === wanted) ?? node.choices?.[0];

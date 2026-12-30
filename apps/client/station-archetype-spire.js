@@ -1,6 +1,7 @@
 import {TransformNode} from '@babylonjs/core/Meshes/transformNode.js';
 import {makeStationBuilder,seeded,IDENT,UPRIGHT,basis,rotY,rotZ,vadd,vsub,vscale,vunit,vcross,crescentOutline,spire,loft,loft as import_loft,facetBlade,reactorEnd,tank} from './station-kit.js';
 import {onTower,onHull,placeRoles,factionHead,formOf,mast,dockArm,sweep,bez,crystalKeel,accentModule,seededPort} from './station-roles.js';
+import {stepped} from './build-queue.js';
 
 // Spire archetype (plan 2.2): a vertical keel with tiers, crowns and blades; berth face +Z at the podium.
 // By kit form: plated (Centauri, B3: a horizontal station hull with a hab ring, crescent radiators, docking pylons and
@@ -8,7 +9,7 @@ import {onTower,onHull,placeRoles,factionHead,formOf,mast,dockArm,sweep,bez,crys
 // cyan seams, crystal ring arcs), organic (Vorlon: seamless bulb and tail with turning petal shells and glow pores), chitin (Shadow: a twisted black spined spire on claw
 // legs with faint purple veins). Forms: 'squat' (shorter, wider), 'small' (0.7 scale).
 
-export function buildSpire(scene,root,K0,{seed=1,roles=[],form=null}={}){
+export const buildSpire=stepped(function*(scene,root,K0,{seed=1,roles=[],form=null}={}){
   const r=seededPort(seed),B=makeStationBuilder(scene),K={...K0,B,r},m=K.m,kf=formOf(K);
   const spin=new TransformNode('spire ring (rotating)',scene);spin.parent=root;
   const S=form==='small'?.72:1,squat=form==='squat';
@@ -140,6 +141,7 @@ export function buildSpire(scene,root,K0,{seed=1,roles=[],form=null}={}){
     dockY=-20;sitesR=20;
   }
 
+  yield;
   // ---- Docking head on the keel (crystal, organic, chitin; the Centauri hull builds its own) and role modules. ----
   if(!ownHead){const z0=kf==='crystal'?(layout==='lying'?112:16):kf==='organic'?18:14,z1=z0+30;headZ=z1;
     B.at(IDENT,[0,dockY,0],1,()=>factionHead(K,root,{z0,z1,W:18,H:14}));}
@@ -147,6 +149,6 @@ export function buildSpire(scene,root,K0,{seed=1,roles=[],form=null}={}){
   if(kf==='plated')placeRoles(K,root,roles,sites,{seed});
   else if(kf==='crystal')placeRoles(K,root,roles.filter(x=>x!=='trade'),sites.slice(2),{seed});
   B.pop();
-  const meshes=B.build(),turn=(seed%2?1:-1)*.05;
+  const meshes=yield* B.buildSteps(),turn=(seed%2?1:-1)*.05;
   return {meshes,rotating:[spin],animate(t){spin.rotation[axis]=turn*t;m.blink?.(t);},detail:{target:[0,dockY*S,headZ*S-2],dir:[.42,.18,1],dist:70}};
-}
+});

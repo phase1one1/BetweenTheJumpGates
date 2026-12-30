@@ -522,7 +522,8 @@ export function focusSystems(region) {
   }
   return awake;
 }
-export function tickRegion(region,dt) {
+/** note(system, part), optional: called as each part of a system's step ends, for a host that times them (apps/server/diag-log.mjs). */
+export function tickRegion(region,dt,{note}={}) {
   if (!Number.isFinite(dt) || dt<=0 || dt>1) return;
   const shadowWar=shadowWarActive(region);
   if(region.npcWarPhase!==shadowWar){
@@ -550,7 +551,8 @@ export function tickRegion(region,dt) {
       for(const pilot of world.pilots.values())if(pilot.course?.engage)engageCourse(region,world,pilot);
       prepareGateStaging(region,world,{resolvePath:revalidatePath,dt});
       for(const pilot of world.pilots.values())stepBattleIntercept(world,pilot,dt);
-      tick(world,dt);
+      note?.(world.systemId,'upkeep');
+      tick(world,dt,note&&(part=>note(world.systemId,part)));
       if(!region.trainingReplay)stepCareer(world.pilots.values(),dt,region.missionGraph?.year);
       for(const pilot of world.pilots.values()){
         observeBerth(world,pilot);
@@ -558,6 +560,7 @@ export function tickRegion(region,dt) {
         stepEliteSurvey(world,pilot,dt);
       }
     }catch(error){reportRegionError(region,error,world.systemId);}
+    note?.(world.systemId,'upkeep');
   }
   const authorityPhase=(region.values().next().value?.belligerents??[]).filter(row=>row.kind==='occupation').map(row=>row.id).join('|');
   if(region.npcAuthorityPhase!==authorityPhase){commissionNpcRoutes(region,shadowWar);region.npcAuthorityPhase=authorityPhase;}
@@ -579,6 +582,7 @@ export function tickRegion(region,dt) {
   }
   const reserved=pilotReservedSystems(region);
   transferFleetWaves(region,world=>reserved.has(world.systemId) || !!withdrawalGateActivity(world));
+  note?.('between systems','travel');
 }
 
 // A pilot on a hyperspace lane flies like in normal space: the snapshot is the snapshot of an empty flight space in the lane frame,

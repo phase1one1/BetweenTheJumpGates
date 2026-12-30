@@ -7,6 +7,7 @@ import {createShadowFade} from './shadow-fade.js';
 import {cloneWreckTree} from './capital-breakup.js';
 import {FALL_AFTER,MAX_FALLING} from '../../packages/sim/scenery-rules.mjs';
 import {createDistantBattleView} from './distant-battle-view.js';
+import {createDebrisFrontView} from './debris-front-view.js';
 
 const clamp=value=>Math.max(0,Math.min(1,value));
 export function createMissionSceneryView(B,scene,{pilotModel,shipModel}){
@@ -23,7 +24,7 @@ export function createMissionSceneryView(B,scene,{pilotModel,shipModel}){
     mat.backFaceCulling=false;if(additive){mat.alphaMode=B.Engine.ALPHA_ADD;mat.disableDepthWrite=true;mat.alpha=.999;}
     return mat;
   };
-  const lights=createPortLightsView(B,scene,{glowTexture}),fade=createShadowFade({modelFor:shipModel,cloneTree:cloneWreckTree}),battle=createDistantBattleView(B,scene,{glowTexture,material}),cuts=createHullCutView(B,scene,{shipModel,glowTexture,material});
+  const lights=createPortLightsView(B,scene,{glowTexture}),fade=createShadowFade({modelFor:shipModel,cloneTree:cloneWreckTree}),battle=createDistantBattleView(B,scene,{glowTexture,material}),cuts=createHullCutView(B,scene,{shipModel,glowTexture,material}),front=createDebrisFrontView(B,scene);
 
   // The tow line: a cable from the pilot's stern to the towed ship, with a clamp of light at each end.
   let tows=[],towKit;const towMeshes=new Map();
@@ -90,6 +91,7 @@ export function createMissionSceneryView(B,scene,{pilotModel,shipModel}){
   return {
     sync(state,seconds){
       lights.sync(state,seconds);fade.sync(state,seconds);syncTows(state);battle.sync(state,seconds);cuts.sync(state,seconds);
+      if(state.debrisFront||front.active())front.sync(state.debrisFront??null,seconds,state.systemId);
       fallRow=state.fallingFire??null;fallAt=seconds;
       if(fallRow&&!fall)buildFall();
     },
@@ -99,10 +101,11 @@ export function createMissionSceneryView(B,scene,{pilotModel,shipModel}){
       if(cuts.active())cuts.frame(seconds,reduced);
       if(tows.length)drawTows(seconds,reduced);
       if(fall)drawFall(seconds,reduced);
+      if(front.active())front.frame(seconds,reduced);
       battle.frame(seconds,reduced);
     },
     dispose(){
-      lights.dispose();fade.dispose();battle.dispose();cuts.dispose();
+      lights.dispose();fade.dispose();battle.dispose();cuts.dispose();front.dispose();
       for(const entry of towMeshes.values())for(const mesh of allOf(entry))mesh.dispose();towMeshes.clear();
       if(towKit)for(const mat of Object.values(towKit))mat.dispose(false,false);
       if(fall){for(const slot of fall.slots)for(const mesh of Object.values(slot))mesh.dispose();for(const mat of fall.materials)mat.dispose(false,false);fall.soft.dispose();}

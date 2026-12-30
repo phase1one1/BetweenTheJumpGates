@@ -1,0 +1,83 @@
+{
+  "narn-surface": {
+    "systemId": "narn", "place": "the old city of Narn", "raided": "ruined",
+    "title": "Rebuilding",
+    "intro": "The Centauri have gone and the city is still in ruins. Bring what a district needs and its people will do the building.",
+    "faction": "narn",
+    "standingName": "Narn",
+    "standing": 3,
+    "pay": {"preserved-food": 42, "medical-supplies": 62, "machine-spares": 64, "circuit-modules": 52, "relief-cloth": 52, "luminous-prisms": 122, "anvil-alloy": 118},
+    "districts": [
+      {"id": "water", "name": "The water works", "x": -262, "z": 40, "radius": 135, "building": {"x": -288, "z": 18}, "goods": {"machine-spares": 4, "circuit-modules": 3},
+        "opens": "Clean water and light in the streets", "done": "The pumps are running. Lights are coming on along the streets."},
+      {"id": "market", "name": "The market square", "x": 20, "z": 205, "radius": 130, "building": {"x": 12, "z": 286}, "goods": {"preserved-food": 6, "relief-cloth": 4}, "service": "market",
+        "opens": "A trading post here", "done": "The first stalls are open. You can trade here now."},
+      {"id": "homes", "name": "The lower town", "x": 285, "z": 105, "radius": 150, "building": {"x": 262, "z": 64}, "goods": {"medical-supplies": 4, "relief-cloth": 6}, "service": "bar",
+        "opens": "A place to eat and talk", "done": "Families are moving back in. Somebody has opened a kitchen."},
+      {"id": "council", "name": "The council hall", "x": 12, "z": -215, "radius": 150, "building": {"x": 12, "z": -222, "up": 22}, "goods": {"anvil-alloy": 2, "circuit-modules": 4}, "service": "missions",
+        "opens": "Contracts from the council", "done": "The council has a roof again. It has work for pilots."},
+      {"id": "temple", "name": "The temple of G’Quan", "x": -250, "z": -235, "radius": 120, "building": {"x": -262, "z": -245, "up": 26}, "goods": {"luminous-prisms": 2, "machine-spares": 2},
+        "opens": "The fire on the tower", "done": "The fire is burning on the tower again. You can see it from orbit."}
+    ],
+    "arrivals": [
+      "The Centauri lamps are gone. Most of the old city is broken walls, and people are clearing stones by hand. A few of them stop to see who has landed.",
+      "One part of the old city is mended. The rest is still broken walls, with cooking fires among them.",
+      "Two parts of the old city are mended. There are carts in the streets.",
+      "More of the old city is standing than not. Someone on the pad knows your ship and waves you in.",
+      "One district is left to mend. Children run along the edge of the pad until a guide chases them off.",
+      "The old city stands again. The new stone is paler than the old, so you can see what was lost."
+    ]
+  },
+  "minbar-surface": {
+    "systemId": "minbar", "place": "Yedor",
+    "title": "Rebuilding",
+    "intro": "The war between the castes burnt parts of Yedor. The worker caste is mending them. Bring what a quarter needs and it goes straight to them.",
+    "faction": "minbari",
+    "standingName": "Minbari",
+    "standing": 3,
+    "pay": {"medical-supplies": 62, "machine-spares": 64, "circuit-modules": 52, "relief-cloth": 52, "luminous-prisms": 122},
+    "districts": [
+      {"id": "temple", "name": "The temple quarter", "x": -230, "z": -200, "radius": 130, "building": {"x": -160, "z": -222}, "goods": {"luminous-prisms": 2, "relief-cloth": 3},
+        "opens": "The temple’s light", "done": "The spires are lit again, and the temple doors are open to every caste."},
+      {"id": "healing", "name": "The house of healing", "x": 40, "z": -230, "radius": 125, "building": {"x": 38, "z": -216}, "goods": {"medical-supplies": 5, "circuit-modules": 2},
+        "opens": "Beds for the wounded", "done": "The wards are open. The wounded of all three castes lie side by side in them."},
+      {"id": "workers", "name": "The workers’ quarter", "x": 280, "z": 80, "radius": 140, "building": {"x": 246, "z": 96}, "goods": {"machine-spares": 5, "circuit-modules": 2},
+        "opens": "Workshops", "done": "The workshops are running. They have more to mend than they can count."},
+      {"id": "river", "name": "The river quarter", "x": -220, "z": 130, "radius": 140, "building": {"x": -196, "z": 58}, "goods": {"machine-spares": 3, "relief-cloth": 4},
+        "opens": "The bridges", "done": "The bridges stand, and boats are out on the river."}
+    ],
+    "arrivals": [
+      "Every quarter of the city is broken. The river is grey with ash.",
+      "One quarter of the city stands. The rest is dark.",
+      "Half the city is lit. The other half is dark, and very quiet.",
+      "One quarter of the city is still dark. Workers cross the terrace with tools on their shoulders and nod to you.",
+      "The city is whole. The new crystal is clearer than the old, and nobody has tried to hide it."
+    ]
+  },
+  "coriana-surface": {
+    "systemId": "coriana", "place": "the settlement on Coriana VI", "raided": true,
+    "title": "Repairs",
+    "intro": "Raiders hit the settlement. Bring what a part of it needs and the settlers will put it right.",
+    "faction": "earth",
+    "standingName": "Earth",
+    "standing": 2,
+    "pay": {"preserved-food": 42, "medical-supplies": 62, "machine-spares": 64, "circuit-modules": 52, "relief-cloth": 52},
+    "districts": [
+      {"id": "homes", "name": "The domes", "x": 190, "z": -20, "radius": 95, "building": {"x": 158, "z": -34}, "goods": {"machine-spares": 3, "relief-cloth": 4},
+        "opens": "Homes for forty families", "done": "The domes hold air again. The families are back in."},
+      {"id": "fields", "name": "The greenhouses", "x": -180, "z": 100, "radius": 90, "building": {"x": -168, "z": 112}, "goods": {"machine-spares": 2, "preserved-food": 4},
+        "opens": "The settlement’s own food", "done": "The greenhouses are glazed and planted."},
+      {"id": "water", "name": "The water plant", "x": -155, "z": -115, "radius": 60, "building": {"x": -168, "z": -98}, "goods": {"machine-spares": 3, "circuit-modules": 2},
+        "opens": "Clean water", "done": "The tanks are filling."},
+      {"id": "relay", "name": "The relay mast", "x": 25, "z": -205, "radius": 50, "building": {"x": 44, "z": -198}, "goods": {"circuit-modules": 5},
+        "opens": "A signal that reaches the gate", "done": "The mast is up. The settlement can call for help again."}
+    ],
+    "arrivals": [
+      "The settlement is burnt from one end to the other. People are carrying what they can out of the huts.",
+      "One part of the settlement is working. The rest is burnt or boarded up.",
+      "Half the settlement is working. The other half is boarded up.",
+      "One part of the settlement is left to mend. Someone has painted your ship’s name on the beacon pole.",
+      "Every dome is lit. The patches are a different white from the rest."
+    ]
+  }
+}

@@ -10,7 +10,8 @@ import {pullSides,compactValues,compactBrokenValues} from './pull.mjs';
 import {offerApproaches} from './mission-offers.mjs';
 import {NAMED_KILLERS} from './named-killer.mjs';
 import {stationLightsProblem} from './station-lights.mjs';
-import {distantBattleProblem,fallingFireProblem,pageProblem} from './scenery-rules.mjs';
+import {debrisFrontProblem,distantBattleProblem,fallingFireProblem,pageProblem} from './scenery-rules.mjs';
+import {radioProblem} from './radio-silence.mjs';
 import {hasPartsHull} from './capital-hulls.mjs';
 import {hullParts} from './capital-parts.mjs';
 import {BRIEF_REQUIRED,briefProblems} from './mission-brief.mjs';
@@ -45,7 +46,7 @@ import {isNavalLicence,navalDealer} from './naval-commissions.mjs';
 import {globalResourceFootprint} from './mission-resources.mjs';
 import {stationEffectProblem} from './station-breakup.mjs';
 import {grantProblem} from './mission-grants.mjs';
-import {scanLeaves} from './mission-scan.mjs';
+import {SCAN_VIEW_RADIUS,scanLeaves} from './mission-scan.mjs';
 import {commissionStates} from './white-star.mjs';
 import {FRAME_SECONDS,frameProblem,quietProblem,scoredMusicProblem,shakeProblem} from './node-presentation.mjs';
 import {patrolPostProblem} from './patrol-post.mjs';
@@ -55,6 +56,8 @@ import {venueWord,wordThreads} from '../../content/systems/venue-word.mjs';
 import {cases} from '../../content/systems/word/cases/index.mjs';
 import {caseStates} from './word-state.mjs';
 const wordTellable=id=>venueWord.some(piece=>piece.id===id)||wordThreads.some(thread=>thread.chapters.some(chapter=>thread.id+':'+chapter.chapter===id));
+import {districtProblem,isGroundBuilding} from './ground-building.mjs';
+import {DISTRICT_STATES} from './ground-districts.mjs';
 import {contactById,contactAvailableDuring,contactEffectProblem,validContactFlagKey,rememberMarks,accessStationById,accessZoneById,accessEffectProblem} from './consequences.mjs';
 
 // Encounter event trigger kinds (read by mission-flight-coverage.mjs): the outcome kinds take a group, the rest are listed beside them.
@@ -64,7 +67,7 @@ export const objectiveTypes=new Set(['travel','dock','destroy','disable','down',
 // E10 (mission design plan 2026-11-27): lean, influence, war, relief, debt, stock and outpost are no longer mission effects. The world
 // reads (dark contacts, hail variants, war prices) come from the canon envelope by year; missions write only these types. P5 chapter 2
 // adds `permit`: a personal permit (haven token or compact) staged for the pilot who chose it and granted at a successful settlement.
-export const effectTypes=new Set(['spawn','launchWing','transit','retarget','maneuver','reroute','cargo','unload','credits','reputation','price','security','flag','count','year','contact','access','psiHeat','breakCompact','permit','grant','road','bodyStrike','jumpOut','ceaseFire','stationFire','bombard','release','chargeBeam','hailBurst','cripple','asteroidBlast','scriptedStrike','standoff','stationBreakup','runningLights','stationLights','scriptedCollision','collect','unmask']);
+export const effectTypes=new Set(['spawn','launchWing','transit','retarget','maneuver','reroute','cargo','unload','credits','reputation','price','security','flag','count','year','contact','access','psiHeat','breakCompact','withdrawCompact','permit','grant','road','district','bodyStrike','jumpOut','ceaseFire','stationFire','bombard','release','chargeBeam','hailBurst','cripple','asteroidBlast','scriptedStrike','standoff','stationBreakup','runningLights','stationLights','scriptedCollision','collect','unmask']);
 export const permitValues=Object.freeze(['haven','vorlon','shadow']);
 // Definition kinds. `compact` (P5 chapter 2, coordinator decision 7) is a broker's compact scene: repeatable per pilot like a contract,
 // and its "Sign / Not yet" fork is exempt from the order/ambition rule (the pull that brought the broker is already the choice).
@@ -94,7 +97,7 @@ function contactTarget(kind,item){
   if(item.min!==undefined&&item.max!==undefined&&item.min>item.max)fail('inverted '+kind+' range');
 }
 // Generated contracts (kind 'contract') may not write the personal and patron types; those stay authored.
-const generatedForbidden=new Set(['security','access','contact','psiHeat','breakCompact','permit','grant','road']);
+const generatedForbidden=new Set(['security','access','contact','psiHeat','breakCompact','withdrawCompact','permit','grant','road']);
 // E1/E2 predicates, shared by `when` predicates and by requirements.pull / requirements.compact (offers).
 function pullTarget(item){
   keys(item,['side','min'],'pull predicate');
@@ -220,22 +223,22 @@ function keys(value,allowed,label){
 export const objectiveFields={
   travel:['type','systemId','position','radius','departureActor','sameShip','patience','place'],dock:['type','systemId','portId','freshArrival','orLeave'],destroy:['type','group'],disable:['type','group'],down:['type','group','label'],board:['type','group','rescue'],recover:['type','group','cargo'],
   escort:['type','group','systemId','destination','radius','minSurvivors'],deliver:['type','cargo','systemId','portId'],
-  smuggle:['type','cargo','systemId','portId','mustAvoidDetection','detectorGroup','detectionRadius','scannerLabel','pursuitStartFactor','pursueOnActivation','inspectionResponse','scanSeconds','cover','position','radius','until','listening','carries'],scan:['type','group','systemId','position','radius','duration','maxSpeed','keeps','task'],
+  smuggle:['type','cargo','systemId','portId','mustAvoidDetection','detectorGroup','detectionRadius','scannerLabel','pursuitStartFactor','pursueOnActivation','inspectionResponse','scanSeconds','cover','position','radius','until','listening','carries'],scan:['type','group','systemId','position','radius','duration','maxSpeed','keeps','task','view'],
   supply:['type','commodityId','quantity','systemId','portId','mined','soldOut'],
   defend:['type','group','groups','systemId','position','radius','minDamage','seconds','until','grid','creditGroups','protectGroup','drawFireCredit','drawFireCap'],
   wait:['type','seconds','until','position','systemId','radius','noHold','maxSpeed','label','place'],choice:['type','systemId','group'],all:['type','objectives'],any:['type','objectives']
 };
 export const effectFields={
   launchWing:['type','group'],unload:['type','id'],
-  spawn:['type','near','faces','unopposed','group','carrierGroup','sharedPoint','systemId','position','ships','route','formation','hostile','hostileOnRelease','attackGroup','defendGroup','defendFightersOnly','defendRadius','slot','attackPattern','awake','escortGraceSeconds','escortWaitSeconds','chance','when','arrival','hold','anchored','follow','post','postYaw','returnPortId','onward','background','join','afterTargets','closesIn'],
+  spawn:['type','near','faces','roll','unopposed','group','carrierGroup','sharedPoint','systemId','position','ships','route','formation','hostile','hostileOnRelease','attackGroup','defendGroup','defendFightersOnly','defendRadius','slot','attackPattern','awake','escortGraceSeconds','escortWaitSeconds','chance','when','arrival','hold','anchored','follow','post','postYaw','returnPortId','onward','background','join','afterTargets','closesIn'],
   asteroidBlast:['type','group','rocks','radius','damage'],stationLights:['type','systemId','portId','row','state','color','times','seconds','uneven'],
   stationBreakup:['type','systemId','portId','levels','darkSeconds','breakSeconds','charges'],runningLights:['type','systemId','groups','spacing'],
   scriptedStrike:['type','group','by','from','kind','aimGroup','seconds','ancient','windupSeconds'],
-  bodyStrike:['type','systemId','kind','by','chargeSeconds','flag','city'],standoff:['type','change'],chargeBeam:['type','group','seconds'],cripple:['type','group','by','hullShown','fatal','underway','wreck','dark'],hailBurst:['type','systemId','lines','spacing'],jumpOut:['type','group','withGroups'],ceaseFire:['type','groups'],unmask:['type','group'],stationFire:['type','systemId','portId','group','delay'],bombard:['type','systemId','portId','group','delay','aim','priority','aims','at','nose','burn'],release:['type','groups','count','depart','recoverGroup','resume','unlit'],
-  transit:['type','group','systemId','position','route','returnPortId'],retarget:['type','group','attackGroup','attackPattern','escortGraceSeconds','escortWaitSeconds','otherTargets','combatMovement','combatStandoff'],maneuver:['type','group','destination','speed','within','facing','cuts','presses','blind'],reroute:['type','group','destination','speed','abreast','independent','stop','tow'],cargo:['type','id','name','quantity','contraband','register','inspection'],credits:['type','amount','scope','timing'],reputation:['type','faction','amount','why'],
+  district:['type','portId','districtId','state'],bodyStrike:['type','systemId','kind','by','chargeSeconds','flag','city'],standoff:['type','change'],chargeBeam:['type','group','seconds'],cripple:['type','group','by','hullShown','fatal','underway','wreck','dark'],hailBurst:['type','systemId','lines','spacing'],jumpOut:['type','group','withGroups'],ceaseFire:['type','groups'],unmask:['type','group'],stationFire:['type','systemId','portId','group','delay'],bombard:['type','systemId','portId','group','delay','aim','priority','aims','at','nose','burn'],release:['type','groups','count','depart','recoverGroup','resume','unlit'],
+  transit:['type','group','systemId','position','route','returnPortId'],retarget:['type','group','attackGroup','attackPattern','escortGraceSeconds','escortWaitSeconds','otherTargets','combatMovement','combatStandoff'],maneuver:['type','group','destination','speed','within','facing','turnIn','cuts','presses','blind'],reroute:['type','group','destination','speed','abreast','independent','stop','tow','gateDeparture','pace'],cargo:['type','id','name','quantity','contraband','register','inspection','lift'],credits:['type','amount','scope','timing'],reputation:['type','faction','amount','why'],
   price:['type','systemId','commodityId','multiplier','layer'],security:['type','systemId','level','until'],flag:['type','key','value'],count:['type','id','amount'],year:['type','value'],
   contact:['type','contactId','trust','debt','flag','value','scope','remember','confidence'],access:['type','stationId','zone','grant'],psiHeat:['type','amount','scope','reason','flat','to'],
-  breakCompact:['type'],permit:['type','permit','orCredits'],grant:['type','order','outfits'],road:['type','from','to']
+  breakCompact:['type'],withdrawCompact:['type','patron'],permit:['type','permit','orCredits'],grant:['type','order','outfits'],road:['type','from','to']
 };
 function predicate(test,depth=0){
   if(!test||typeof test!=='object'||depth>4)fail('invalid or too deep predicate');
@@ -319,7 +322,8 @@ function objective(item,groups,depth=0){
   if(item.label!==undefined&&(!readable(item.label,40)||item.type!=='down'&&!item.noHold&&(item.position||item.until||!(item.seconds>0))))fail('a wait label names what a plain wait is for');
   if(['travel','scan'].includes(item.type)&&!item.group&&!point(item.position))fail('objective needs a position or group');
   if(item.pursuitStartFactor!==undefined&&!bounded(item.pursuitStartFactor,1.5,6.5))fail('invalid pursuit start factor');
-  if(['travel','scan','escort'].includes(item.type)&&!bounded(item.radius,10,2500))fail('invalid objective radius');
+  if(item.view!==undefined&&item.view!==true)fail('scan view must be true');
+  if(['travel','scan','escort'].includes(item.type)&&!bounded(item.radius,10,item.view?SCAN_VIEW_RADIUS:2500))fail('invalid objective radius');
   if(['destroy','disable','down','board','recover','escort'].includes(item.type)&&!groups.has(item.group))fail('unknown group '+item.group);
   if(item.group&&!groups.has(item.group))fail('unknown group '+item.group);
   const openEnd=item.type==='smuggle'&&item.portId===undefined;// a smuggle run may end at a point in space instead of a berth
@@ -390,6 +394,7 @@ function effect(item,context={}){
   }
   if(item.type==='access'){const problem=accessEffectProblem(item);if(problem)fail(problem);}
   if(item.type==='count'){const problem=counterEffectProblem(item);if(problem)fail(problem);}
+  if(item.type==='withdrawCompact'&&!['vorlon','shadow'].includes(item.patron))fail('withdrawCompact names the vorlon or the shadow patron');
   if(item.type==='permit'&&!permitValues.includes(item.permit))fail('permit must be haven, vorlon or shadow');
   if(item.type==='permit'&&item.orCredits!==undefined&&(!Number.isSafeInteger(item.orCredits)||!bounded(item.orCredits,1,10000)))fail('permit orCredits must be 1 to 10000 credits');
   if(item.type==='road'){const problem=roadEffectProblem(item);if(problem)fail('road: '+problem);}
@@ -413,7 +418,9 @@ function effect(item,context={}){
     if(!item.group||!systems.has(item.systemId)||!point(item.position)||!Array.isArray(item.ships)||!item.ships.length)fail('invalid spawn');
     let count=0;
     for(const ship of item.ships){
-      keys(ship,['hullId','name','role','count','disabled','invulnerable','faction','stock','credits','tier','tierShift','boardingRetry','killableBy','friendGuard','sectorGuard','markGuard','scriptedHullFloor','canDisable','toughness','shrouded','withdrawAt','jumpOutAt','fleeAt','flightStyle','battleDamage','partsRecover','solo','noQuarter','unlit','silent','takeAlive','noBoarding','watches'],'spawn ship');
+      keys(ship,['hullId','name','role','count','disabled','invulnerable','faction','stock','credits','tier','tierShift','boardingRetry','killableBy','friendGuard','sectorGuard','markGuard','scriptedHullFloor','canDisable','toughness','shrouded','withdrawAt','jumpOutAt','fleeAt','flightStyle','battleDamage','partsRecover','solo','noQuarter','unlit','silent','takeAlive','noBoarding','watches','district'],'spawn ship');
+      if(ship.district!==undefined&&(!isGroundBuilding(ship)||districtProblem(ship.district?.portId,ship.district?.districtId)))fail('district needs a ground building and a known {portId, districtId}');
+      if(isGroundBuilding(ship)&&((ship.count??1)!==1||ship.disabled||item.route||item.arrival||item.attackGroup||item.hold!==true))fail('a ground building stands alone and held, with no orders');
       if(ship.watches!==undefined&&(ship.watches!==true||ship.disabled))fail('watches must be true, on a working ship');
       if(ship.noBoarding!==undefined&&(ship.noBoarding!==true||ship.takeAlive||ship.boardingRetry))fail('noBoarding must be true, on a ship nobody is asked to board');
       if(ship.takeAlive!==undefined&&(ship.takeAlive!==true||item.hostile!==true||ship.invulnerable||ship.disabled||ship.killableBy||ship.shrouded||ship.withdrawAt!==undefined||ship.canDisable===false))fail('takeAlive must be true, on a hostile mortal ship that can be disabled');
@@ -471,6 +478,7 @@ function effect(item,context={}){
     if(item.formation&&!['loose','screen','convoy','line'].includes(item.formation))fail('unknown formation');
   }
   if(item.type==='stationBreakup'||item.type==='runningLights'){const problem=stationEffectProblem(item,sites);if(problem)fail(problem);}
+  if(item.type==='district'&&(districtProblem(item.portId,item.districtId)||!DISTRICT_STATES.includes(item.state)))fail('a district effect needs a known portId, districtId and state');
   if(item.type==='bodyStrike'&&(!systems.has(item.systemId)||!['shatter','bombard','glass','burning'].includes(item.kind)||(item.kind==='burning'?!item.city||item.by!==undefined:!readable(item.by,64))||!bounded(item.chargeSeconds,0,60)||item.flag!==undefined&&(item.kind!=='shatter'||!readable(item.flag,64))||item.city!==undefined&&(!['bombard','burning'].includes(item.kind)||!point(item.city)||item.city.every(value=>value===0))))fail('invalid bodyStrike');
   if(item.type==='scriptedStrike'&&(!readable(item.group,64)||!['beam','missile','internal'].includes(item.kind)||(item.kind==='internal'?item.by!==undefined||item.from!==undefined:(item.by===undefined)===(item.from===undefined))||item.by!==undefined&&!readable(item.by,64)||item.from!==undefined&&(!point(item.from)||item.from.some(value=>Math.abs(value)>50000))||item.seconds!==undefined&&!bounded(item.seconds,2,12)||item.aimGroup!==undefined&&(item.kind!=='missile'||!readable(item.aimGroup,64))))fail('invalid scriptedStrike');
   if(item.type==='scriptedStrike'){
@@ -493,6 +501,7 @@ function effect(item,context={}){
   if(item.post!==undefined&&(item.type!=='spawn'||!item.hostile||!point(item.post)))fail('invalid post');
   if(item.near!==undefined&&(item.type!=='spawn'||!item.near||Object.keys(item.near).sort().join()!=='group,offset'||!readable(item.near.group,64)||item.near.group===item.group||!point(item.near.offset)||item.arrival||item.carrierGroup||item.route))fail('near needs {group, offset}, on a spawn that is simply there');
   if(item.faces!==undefined&&(item.type!=='spawn'||!point(item.faces)))fail('invalid faces');
+  if(item.roll!==undefined&&(item.type!=='spawn'||!bounded(item.roll,-Math.PI,Math.PI)))fail('roll must be a spawn field between minus pi and pi');
   if(item.postYaw!==undefined&&(!item.post||!bounded(item.postYaw,-Math.PI,Math.PI)))fail('invalid firing post yaw');
   if(item.depart!==undefined&&(item.type!=='release'||item.depart!==true))fail('invalid release depart');
   if(item.resume!==undefined&&(item.type!=='release'||item.resume!==true||item.depart))fail('resume lifts a cease-fire, on a release that stays');
@@ -524,14 +533,17 @@ function effect(item,context={}){
   }
   if(item.type==='asteroidBlast'&&(!readable(item.group,64)||!Array.isArray(item.rocks)||item.rocks.length<1||item.rocks.length>5||
     item.rocks.some(p=>!point(p)||p.some(v=>Math.abs(v)>50000))||!bounded(item.radius,100,4000)||!bounded(item.damage,1,1e6)))fail('invalid asteroid blast');
+  if(item.type==='maneuver'&&item.turnIn!==undefined&&(!bounded(item.turnIn,250,3000)||!item.facing))fail('maneuver turnIn must be 250 to 3000 metres, with facing');
   if(item.type==='maneuver'&&(!readable(item.group,64)||!point(item.destination)||!bounded(item.speed,5,250)||item.within!==undefined&&!bounded(item.within,1,60)||item.facing!==undefined&&(!point(item.facing)||!item.facing.some(Boolean))||item.cuts!==undefined&&(!bounded(item.cuts,5,300)||!item.facing)||[item.presses,item.blind].some(value=>value!==undefined&&value!==true)))fail('invalid mission maneuver');
   if(item.type==='reroute'){routeStop(item);routeTow(item);}
   if(item.type==='reroute'&&item.abreast!==undefined&&!bounded(item.abreast,20,500))fail('reroute abreast must be 20 to 500 metres');
+  if(item.type==='reroute'&&(item.gateDeparture!==undefined&&(item.gateDeparture!==true||item.independent!==true)||item.pace!==undefined&&(item.pace!==true||!item.gateDeparture)))fail('a reroute gateDeparture must be true, on an independent route, and pace needs it');
   if(item.type==='reroute'&&item.independent!==undefined&&typeof item.independent!=='boolean')fail('reroute independent must be true or false');
   if(item.type==='reroute'&&(!readable(item.group,64)||!point(item.destination)||!routeSpeed(item.speed)))fail('invalid mission reroute');
   if(item.type==='retarget'&&item.combatMovement!==undefined&&typeof item.combatMovement!=='boolean')fail('invalid retarget combat movement');
   if(item.type==='retarget'&&item.combatStandoff!==undefined&&(!Number.isFinite(item.combatStandoff)||item.combatStandoff<200||item.combatStandoff>10000))fail('invalid retarget combat standoff');
   if(item.type==='cargo'&&(!item.id||!item.register&&(!item.name||!Number.isSafeInteger(item.quantity)||!bounded(item.quantity,0,20))))fail('invalid cargo lot');
+  if(item.type==='cargo'&&item.lift!==undefined){keys(item.lift,['systemId','position','radius'],'cargo lift');if(!neighbors[item.lift.systemId]||!point(item.lift.position)||!bounded(item.lift.radius,20,2000))fail('a cargo lift needs a system, a position and a radius of 20 to 2000 m');}
   if(item.type==='unload'&&!readable(item.id,64))fail('unload needs a cargo id');
   if(item.type==='cargo'&&['contraband','register'].some(field=>item[field]!==undefined&&typeof item[field]!=='boolean'))fail('invalid cargo policy');
   if(item.type==='cargo'&&item.inspection!==undefined&&item.inspection!=='patrol')fail('unknown cargo inspection policy');
@@ -543,7 +555,7 @@ function effect(item,context={}){
 }
 function voiceLines(voices){
   const lines=Array.isArray(voices)?voices.filter((voice,index,all)=>voice?.slot===undefined||all.findIndex(other=>other?.slot===voice.slot)===index):[];
-  if(lines.length<1||lines.length>6||voices.length>16)fail('node voices must contain 1–6 lines, with up to 16 variants');
+  if(lines.length<1||lines.length>6||voices.length>20)fail('node voices must contain 1–6 lines, with up to 20 variants');
   for(const voice of voices){
     keys(voice,['speaker','text','when','slot'],'voice');
     if(voice.slot!==undefined&&!readable(voice.slot,64))fail('invalid voice slot');
@@ -560,10 +572,13 @@ function apartPages(pages){
     if(page.voices!==undefined)voiceLines(page.voices);
   }
 }
-export function validateMissionDefinitions(definitions){
+/** `passed` (optional): a WeakSet of definitions that have passed before and have not been changed since. Only what they mean together (ids and
+ * prerequisites) is checked again; the rest join the set when the whole catalog passes. */
+export function validateMissionDefinitions(definitions,{passed}={}){
   if(!Array.isArray(definitions))fail('catalog must be an array');
   const ids=new Set();
   for(const definition of definitions){
+    if(passed?.has(definition)){if(ids.has(definition.id))fail('duplicate or invalid mission id');ids.add(definition.id);continue;}
     keys(definition,['id','version','kind','title','contact','premise','stakes','brief','requirements','start','nodes','rewards','resolutionYear','policyVersion','concurrencyKey','resources','completion','chapter','canon','offer','contract','side','sideHelp','retired','reopens','closingHails','apart','quietReturn','patrolPost'],'definition');
     if(definition.patrolPost!==undefined){const problem=patrolPostProblem(definition.patrolPost);if(problem)fail(problem);requireSystem(definition.patrolPost.systemId);}
     // `apart` (optional): flown in a private copy of the world, outside the campaign's years (apart-flight.mjs).
@@ -744,7 +759,7 @@ export function validateMissionDefinitions(definitions){
     for(const lot of patrolLots)if(!Object.values(definition.nodes).some(node=>leafObjectives(node.objective).some(item=>item.type==='smuggle'&&item.cargo===lot.id&&groups.has(item.detectorGroup))))fail('patrol cargo needs a real owned detector');
     const defendedGroups=new Set();
     for(const [id,node] of Object.entries(definition.nodes)){
-      keys(node,['title','instruction','instructions','text','italicParagraphs','objective','onSuccess','onFailure','failureBranches','onDisabled','timeout','timeoutImpact','clockLabel','clock','enter','enterOnArrival','alone','choices','branches','failWhen','alert','alertWhen','speaker','hails','voices','at','departLine','events','optional','departureChoice','requirePresence','noRetry','clockFrom','battle','designation','ward','music','radio','quiet','fallingFire','distantBattle','page','lure','counter','disguise','lanes','sky','standoff','stays','shake','guard','nameTags','stay','clockLast','keepsCargo'],'node');
+      keys(node,['title','instruction','instructions','text','italicParagraphs','objective','onSuccess','onFailure','failureBranches','onDisabled','timeout','timeoutImpact','clockLabel','clock','enter','enterOnArrival','alone','choices','branches','failWhen','alert','alertWhen','speaker','hails','voices','at','departLine','events','optional','departureChoice','requirePresence','noRetry','clockFrom','battle','designation','ward','music','radio','quiet','fallingFire','debrisFront','distantBattle','page','lure','counter','disguise','lanes','sky','standoff','stays','shake','guard','nameTags','stay','clockLast','keepsCargo'],'node');
       if(node.shake!==undefined){const problem=shakeProblem(node.shake,node.objective?.type==='choice');if(problem)fail(problem);if(node.shake.systemId!==undefined)requireSystem(node.shake.systemId);}
       {const problem=guardProblem(node,groups)??(node.stay===undefined?null:stayProblem(node.stay,systems)??(leafObjectives(node.objective).some(item=>item.position||item.destination||item.portId||item.group)?'stay needs a step without a place of its own':null));if(problem)fail(problem);}
       if(node.clockLast!==undefined&&(node.timeout===undefined||node.objective?.grid||!bounded(node.clockLast,1,1800)))fail('clockLast needs a timeout and 1 to 1800 seconds');
@@ -757,7 +772,13 @@ export function validateMissionDefinitions(definitions){
       // A mood tag, or one scored cue with the time of its peak (node-presentation.mjs).
       if(node.music!==undefined&&typeof node.music==='object'){const problem=scoredMusicProblem(node.music);if(problem)fail(problem);}
       else if(node.music!==undefined&&!missionMusicTags.includes(node.music))fail('unknown node music '+String(node.music).slice(0,24)+' (allowed: '+missionMusicTags.join(', ')+')');
-      if(node.radio!==undefined&&node.radio!=='clear')fail("radio must be 'clear'");
+      if(node.debrisFront!==undefined){const front=node.debrisFront,problem=debrisFrontProblem(front,group=>spawnByGroup.get(group)?.ships,node.events)??(systems.has(front.systemId)?null:'debrisFront in an unknown system');if(problem)fail(problem);}
+      if(node.radio!==undefined){
+        const problem=radioProblem(node.radio,systems);if(problem)fail(problem);
+        // A line that nobody could hear is a mistake in the script: with the radio dead it is a ship's own voice or a lamp's.
+        const silent=node.radio!=='clear'?[...node.hails??[],...(node.events??[]).map(event=>event.hail)].find(hail=>hail?.systemId===node.radio.systemId&&(hail.inTurn||!hail.lamp&&!hail.speakerGroup&&!hail.logOnly)):null;
+        if(silent)fail('with a dead radio a hail needs lamp or speakerGroup, and no inTurn: '+String(silent.text).slice(0,40));
+      }
       if(node.noRetry!==undefined&&node.noRetry!==true)fail('noRetry must be true');
       if(node.keepsCargo!==undefined&&node.keepsCargo!==true)fail('keepsCargo must be true');
       if(node.clockFrom!==undefined&&(!(node.timeout>0)||!['arrival','launch'].includes(node.clockFrom)&&
@@ -881,12 +902,13 @@ export function validateMissionDefinitions(definitions){
             if(event.trigger.kind!=='proximity'||event.effects.length)fail('fleet encounter needs a proximity trigger and no other effects');
           }
           for(const item of event.effects){
-            if(!['spawn','retarget','maneuver','reroute','flag','count','bodyStrike','jumpOut','ceaseFire','stationFire','bombard','release','launchWing','chargeBeam','hailBurst','cripple','asteroidBlast','scriptedStrike','standoff','stationBreakup','runningLights','stationLights','collect','unmask'].includes(item.type)&&!isContactEffect(item))fail('unsupported encounter effect');
+            if(!['spawn','retarget','maneuver','reroute','flag','count','district','bodyStrike','jumpOut','ceaseFire','stationFire','bombard','release','launchWing','chargeBeam','hailBurst','cripple','asteroidBlast','scriptedStrike','standoff','stationBreakup','runningLights','stationLights','collect','unmask','withdrawCompact'].includes(item.type)&&!isContactEffect(item))fail('unsupported encounter effect');
             if(item.type==='spawn'&&(item.when||item.chance!==undefined&&item.chance<1))fail('encounter spawns must be unconditional');
             if(item.type==='spawn'&&event.trigger.kind!=='elapsed'&&item.systemId!==spawnByGroup.get(event.trigger.group)?.systemId)fail('encounter spawn must be local');
           }
           if(event.hail!==undefined){
-            keys(event.hail,['speaker','text','systemId','urgent','logOnly','speakerGroup','anywhere'],'encounter hail');
+            keys(event.hail,['speaker','text','systemId','urgent','logOnly','speakerGroup','anywhere','lamp'],'encounter hail');
+            if(event.hail.lamp!==undefined&&event.hail.lamp!==true)fail('hail lamp must be true');
             if(event.hail.anywhere!==undefined&&(event.hail.anywhere!==true||event.trigger.kind!=='elapsed'))fail('an encounter hail heard anywhere needs a timed event');
             if(event.hail.speakerGroup!==undefined&&spawnByGroup.get(event.hail.speakerGroup)?.systemId!==event.hail.systemId)fail('encounter hail speaker must be local');
             if(event.hail.urgent!==undefined&&typeof event.hail.urgent!=='boolean')fail('invalid encounter hail urgency');
@@ -901,7 +923,8 @@ export function validateMissionDefinitions(definitions){
         if(!Array.isArray(node.hails)||node.hails.length>16)fail('node hails must contain at most 16 transmissions');
         if(new Set(node.hails.map(h=>h?.id)).size!==node.hails.length)fail('duplicate node hail ids');
         for(const hail of node.hails){
-          keys(hail,['id','speaker','text','systemId','trigger','when','slot','urgent','interrupt','expect','speakerGroup','inTurn'],'hail');
+          keys(hail,['id','speaker','text','systemId','trigger','when','slot','urgent','interrupt','expect','speakerGroup','inTurn','lamp'],'hail');
+          if(hail.lamp!==undefined&&hail.lamp!==true)fail('hail lamp must be true');
           if(hail.inTurn!==undefined&&(hail.inTurn!==true||hail.urgent||hail.interrupt))fail('a hail inTurn waits for the one before it, so it cannot be urgent');
           if(hail.speakerGroup!==undefined&&!groups.has(hail.speakerGroup))fail('invalid hail speaker group');
           if(hail.expect!==undefined&&hail.expect!=='success')fail('invalid beat expectation');
@@ -1037,9 +1060,11 @@ export function validateMissionDefinitions(definitions){
       }
       return next;
     }
-    function flow(id,available){
+    // `earlier`: groups that events of the steps before this one may have brought. They are not certain, so only what waits for them itself may name them:
+    // an event (skipped while its groups are not there) and an optional objective.
+    function flow(id,available,earlier=new Set()){
       if(terminals.has(id))return;
-      const signature=id+':'+[...available].sort().join(',');if(flowVisits.has(signature))return;flowVisits.add(signature);
+      const signature=id+':'+[...available].sort().join(',')+'|'+[...earlier].sort().join(',');if(flowVisits.has(signature))return;flowVisits.add(signature);
       const node=definition.nodes[id],present=applyGroups(node.enter,available);
       const staged=new Set(present);
       function checkFailureGroups(test,guaranteed=false){
@@ -1070,7 +1095,7 @@ export function validateMissionDefinitions(definitions){
           if(item.type==='spawn')staged.add(item.group);
           if(item.type==='launchWing')references.push(item.group);
         }
-        for(const group of references){const spawn=spawnByGroup.get(group);if(!present.has(group)&&!eventSpawned.has(group)||spawn?.when&&!event.when||spawn?.chance!==undefined&&spawn.chance<1)fail('encounter group is not guaranteed '+group);}
+        for(const group of references){const spawn=spawnByGroup.get(group);if(!present.has(group)&&!eventSpawned.has(group)&&!earlier.has(group)||spawn?.when&&!event.when||spawn?.chance!==undefined&&spawn.chance<1)fail('encounter group is not guaranteed '+group);}
         checkFailureGroups(event.when,true);
       }
       for(const hail of node.hails??[])checkFailureGroups(hail.when);
@@ -1092,13 +1117,14 @@ export function validateMissionDefinitions(definitions){
         if(item.detectorGroup&&!present.has(item.detectorGroup))fail('customs detector unavailable on this branch '+item.detectorGroup);
         if(item.cover&&!present.has(item.cover.group))fail('cover group unavailable on this branch '+item.cover.group);
       }
-      if(node.optional?.objective.group&&!present.has(node.optional.objective.group)&&!eventSpawned.has(node.optional.objective.group))fail('optional group unavailable on this branch '+node.optional.objective.group);
+      if(node.optional?.objective.group&&!present.has(node.optional.objective.group)&&!eventSpawned.has(node.optional.objective.group)&&!earlier.has(node.optional.objective.group))fail('optional group unavailable on this branch '+node.optional.objective.group);
       if(node.optional?.objective.until)checkFailureGroups(node.optional.objective.until);
-      for(const exit of [node.onSuccess,node.onFailure,node.onDisabled,...failureEdges(node)].filter(Boolean))flow(exit,present);
+      const brought=eventSpawned.size?new Set([...earlier,...eventSpawned]):earlier;
+      for(const exit of [node.onSuccess,node.onFailure,node.onDisabled,...failureEdges(node)].filter(Boolean))flow(exit,present,brought);
       // On a choice, branches are evaluated after the answer effects and use its continuation as the fallback.
       const afterChoices=node.choices?.map(choice=>applyGroups(choice.effects,present))??[present];
-      for(const [index,choice] of (node.choices??[]).entries())flow(choice.next,afterChoices[index]);
-      for(const branch of node.branches??[])for(const after of afterChoices)flow(branch.next,applyGroups(branch.effects,after));
+      for(const [index,choice] of (node.choices??[]).entries())flow(choice.next,afterChoices[index],brought);
+      for(const branch of node.branches??[])for(const after of afterChoices)flow(branch.next,applyGroups(branch.effects,after),brought);
     }
     flow(definition.start,new Set());
   }
@@ -1114,6 +1140,7 @@ export function validateMissionDefinitions(definitions){
     visiting.delete(id);checked.add(id);
   }
   for(const id of ids)prerequisiteChain(id);
+  for(const definition of definitions)passed?.add(definition);
   return definitions;
 }
 export {testMissionPredicate} from './mission-predicates.mjs';

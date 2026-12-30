@@ -38,6 +38,7 @@ import {createShadowFighter} from './shadow-fighter.js';
 import {createThunderbolt} from './thunderbolt.js';
 import {createSaltJackal} from './salt-jackal.js';
 import {createCargoCrate} from './cargo-crate.js';
+import {createGroundBuilding,createGroundHouse,createRescueRoof,createRoofLamp,createSignalMast} from './ground-structures.js';
 import {createEarthforceOne} from './earthforce-one.js';
 import {earthWreckBuilders} from './earth-wreck.js';
 import {createGalleryScout} from './gallery-scout.js';
@@ -75,7 +76,7 @@ const designs={
   technomage:['technomage',50,19,37],'sun-hawk':['drazi',78,33,96],
 };
 const ancientBuilders={'vorlon-fighter':createVorlonFighter,'vorlon-transport':createVorlonTransport,
-  'vorlon-planet-killer':createVorlonPlanetKiller,'shadow-planet-killer':createShadowPlanetKiller,'earthforce-one':createEarthforceOne,'cargo-crate':createCargoCrate,...earthWreckBuilders,
+  'vorlon-planet-killer':createVorlonPlanetKiller,'shadow-planet-killer':createShadowPlanetKiller,'earthforce-one':createEarthforceOne,'cargo-crate':createCargoCrate,'ground-building':createGroundBuilding,'ground-house':createGroundHouse,'rescue-roof':createRescueRoof,'roof-lamp':createRoofLamp,'signal-mast':createSignalMast,...earthWreckBuilders,
   'gallery-scout':createGalleryScout,'gallery-breacher':createGalleryBreacher,'gallery-carrier':createGalleryCarrier};
 export const isFleetHull=id=>Object.hasOwn(designs,id)||Object.hasOwn(ancientBuilders,id);
 const freightLoads=new WeakMap();

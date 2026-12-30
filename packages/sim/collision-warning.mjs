@@ -91,8 +91,9 @@ export function predictContacts(view,pilot,ships,{horizon=LOOK_AHEAD}={}) {
     const closing=-axes.reduce((sum,k,i)=>sum+(finite(pilot['v'+k])-finite(body['v'+k]))*hit.normal[i],0);
     if (!(closing>0)) continue;
     const seconds=hit.time*horizon;
+    const own=-axes.reduce((sum,k,i)=>sum+finite(pilot['v'+k])*hit.normal[i],0);// his own part of the closing speed: braking takes away no more than that
     const relative=Math.hypot(...axes.map(k=>finite(pilot['v'+k])-finite(body['v'+k])));
-    found.push({id:body.id,name:body.name??(body.oreRock?'Asteroid':'Obstacle'),seconds,closing,gap:relative*seconds,
+    found.push({id:body.id,name:body.name??(body.oreRock?'Asteroid':'Obstacle'),seconds,closing,own,gap:relative*seconds,
       strength:collisionStrength(closing,ship),disabled:!!body.disabled,ship,body});
   }
   return found.sort((a,b)=>a.seconds-b.seconds);
@@ -112,8 +113,11 @@ export function harmful(contactInfo) {
 }
 
 // The contact that needs the pilot's attention now, or null: harmful, closing, and inside the notice window.
-export function collisionAlert(pilot,contacts,{window=warningWindow(pilot)}={}) {
-  return contacts.find(hit=>harmful(hit) && hit.seconds<=window) ?? null;
+// `beside(hit)`: a ship he has to stay close to (the one on his tow line). Flying near her is his order, so she is only reported when braking now would
+// just miss her: within the distance the closing speed takes to kill, plus a second to react.
+export const unavoidable=(pilot,hit,stretch=1)=>hit.gap<=stretch*(hit.closing**2/(2*(pilot.ratedAcceleration>0 ? pilot.ratedAcceleration : Infinity))+hit.closing*REACTION);
+export function collisionAlert(pilot,contacts,{window=warningWindow(pilot),beside=()=>false}={}) {
+  return contacts.find(hit=>harmful(hit) && (beside(hit) ? unavoidable(pilot,hit) : hit.seconds<=window)) ?? null;
 }
 
 // Convenience for tests and server-side checks: predict and decide in one call.

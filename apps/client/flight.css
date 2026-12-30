@@ -374,20 +374,23 @@ body[data-low-condition] #integrityGauges{outline:2px solid #f17569;outline-offs
   #chaseInstruments{font-size:12px}
   .chase-instrument-body{width:min(68vw,calc(98vw - clamp(5rem,min(19vw,28vh),19rem) - .5rem));grid-template-columns:minmax(0,1fr);gap:.35em}
 }
-/* Warning row: combat alert, nuclear launch and reactor breach each get one line at the top, above the comms card (z-index 13), never covered.
+/* Warning row: combat alert, nuclear launch, reactor breach and a strike on the planet each get one line at the top, above the comms card (z-index 13), never covered.
    While any shows, --flight-warning-shift pushes the card, the law banner and the aftermath notice down below it. */
 #flightWarnings{position:fixed;top:clamp(4.7rem,12vh,7.25rem);left:50%;transform:translateX(-50%);z-index:14;display:flex;flex-wrap:wrap;justify-content:center;gap:6px;width:max-content;max-width:36rem;pointer-events:none}
-#flightWarnings>:is(#combatWarning,#blastWarning,#nuclearLaunchWarning){box-sizing:border-box;min-width:0;padding:.3rem .75rem;background:#331b20f2;border-left:3px solid #ff886c;color:#ffe0cf;font-size:.9rem;line-height:1.4;white-space:nowrap;text-align:left}
+#flightWarnings>:is(#combatWarning,#blastWarning,#nuclearLaunchWarning,#strikeWarning){box-sizing:border-box;min-width:0;padding:.3rem .75rem;background:#331b20f2;border-left:3px solid #ff886c;color:#ffe0cf;font-size:.9rem;line-height:1.4;white-space:nowrap;text-align:left}
 #flightWarnings>[hidden]{display:none}
 #combatWarning{max-width:100%;overflow:hidden;text-overflow:ellipsis}
 #flightWarnings:has(>#blastWarning:not([hidden])) #combatWarning{max-width:16rem}
-#flightWarnings:has(>#nuclearLaunchWarning:not([hidden])) #combatWarning{display:none}
+#flightWarnings:has(>#nuclearLaunchWarning:not([hidden])) #combatWarning,#flightWarnings:has(>#strikeWarning:not([hidden])):has(>#blastWarning:not([hidden])) #combatWarning{display:none}
+/* Beside a strike the combat alert gives way: one line, the combat text cut short. */
+#flightWarnings:has(>#strikeWarning:not([hidden])):not(:has(>:is(#blastWarning,#nuclearLaunchWarning):not([hidden]))){flex-wrap:nowrap}
+#strikeWarning{flex-shrink:0;border-left-color:#ff8040;color:#ffd9a0;font-family:ui-monospace,Consolas,monospace;font-weight:700}
 #flightWarnings strong{color:#ffad75}
 #nuclearLaunchWarning{border-left-color:#ff6d56}
 #nuclearLaunchWarning span::before,#blastWarning span::before{content:" · "}
 body{--flight-warning-shift:0rem;--flight-warning-end:0rem}
 body:not(.in-hyperspace):has(#hud:not([hidden]) #flightWarnings>:not([hidden])){--flight-warning-shift:2.35rem;--flight-warning-end:calc(clamp(4.7rem,12vh,7.25rem) + 2.35rem)}
-body:not(.in-hyperspace):has(#hud:not([hidden]) #flightWarnings>#nuclearLaunchWarning:not([hidden])):has(#hud:not([hidden]) #flightWarnings>#blastWarning:not([hidden])){--flight-warning-shift:4.6rem;--flight-warning-end:calc(clamp(4.7rem,12vh,7.25rem) + 4.6rem)}
+body:not(.in-hyperspace):has(#hud:not([hidden]) #flightWarnings>:is(#nuclearLaunchWarning,#strikeWarning):not([hidden])):has(#hud:not([hidden]) #flightWarnings>#blastWarning:not([hidden])),body:not(.in-hyperspace):has(#hud:not([hidden]) #flightWarnings>#nuclearLaunchWarning:not([hidden])):has(#hud:not([hidden]) #flightWarnings>#strikeWarning:not([hidden])){--flight-warning-shift:4.6rem;--flight-warning-end:calc(clamp(4.7rem,12vh,7.25rem) + 4.6rem)}
 #oreReadout{display:block;color:#f1ce97}
 
 #playerTrade[open]{width:min(84rem,96vw);display:grid;grid-template-columns:minmax(17rem,1fr) minmax(0,2fr);gap:.65rem 1rem}

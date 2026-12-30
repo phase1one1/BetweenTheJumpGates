@@ -47,3 +47,10 @@ test('the tracker shows Scan complete after the last scan ends the mission, but 
  assert.equal(track('r',[],200).text,'Scan complete');assert.equal(track('r',undefined,3000).text,'Scan complete');assert.equal(track(undefined,undefined,4300),null);
  const fail=createObserveTracker();fail('r',[row(1)],0);assert.equal(fail('r',[],100),null);
 });
+test('filming a ship says to get closer, to face it, and never names a speed it does not ask for',()=>{
+ const row={id:'optional',kind:'scan',optional:true,view:true,subject:'Planet-killer',task:'Filming the weapon',duration:10,radius:9000,elapsed:0,speed:210},text=extra=>observeReadout({...row,...extra}).text;
+ assert.equal(text({state:'near',distance:12000,blocked:'range'}),'Filming the weapon: move within 9 km and keep it in front of you · 12 km away');
+ assert.equal(text({state:'near',distance:7000,blocked:'view'}),'Filming the weapon: turn to face it · 7 km away');
+ assert.equal(text({state:'scanning',distance:7000,elapsed:4,mine:true}),'Filming the weapon · 6 s left');
+ assert.equal(text({state:'stopped',reason:'view'}),'Stopped: keep it in front of you');
+});

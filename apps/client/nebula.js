@@ -2,6 +2,7 @@ import {RawTexture} from '@babylonjs/core/Materials/Textures/rawTexture.js';
 import {Constants} from '@babylonjs/core/Engines/constants.js';
 import {gasStrip,nebulaLook,WIDTH,HEIGHT} from './nebula.mjs';
 import {createSkyBelt} from './sky-belt.js';
+import {dithered} from './dither.mjs';
 
 export function createNebula(B,scene,stars){
   const texture=RawTexture.CreateRGBATexture(gasStrip(),WIDTH,HEIGHT,scene,false,false,Constants.TEXTURE_BILINEAR_SAMPLINGMODE);
@@ -23,6 +24,7 @@ export function createNebula(B,scene,stars){
         gasLight+=edge*density.g*(.2+1.6*grain);
         gasLight+=vec3(.45,.40,.32)*density.b*grain;
         gl_FragColor=vec4(gasLight,1.);
+        ${dithered('gl_FragColor.rgb')}
     `,
   });
   const {belt,plain,warped}=sky;

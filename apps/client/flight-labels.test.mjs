@@ -61,5 +61,6 @@ test('the mission marker and the selected ship say it too when the guarded ship 
   assert.equal(markTag({id:'other'},'protect',guard),'Protect');
   assert.equal(markTag({id:'raider'},'target',guard),'Attacker');
   assert.equal(markTag({id:'helper'},'protect',guard),'Ally');
+  assert.equal(markTag({id:'helper',disabled:true},'protect',guard),'Adrift','a ship without power helps nobody');
   assert.equal(markTag({id:'crippled',disabled:true,missionAction:'Recover'},'protect',guard),'Recover shipment','a ship to take something off says so, guarded or not');
 });

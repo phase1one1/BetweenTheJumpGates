@@ -26,7 +26,7 @@ import {shipBudgetFor,trafficProfile} from './traffic-profile.mjs';
 import {securityWeights} from './local-effects.mjs';
 import {rangerCourierActive} from './campaign-era.mjs';
 import {encounterSites,resolveEncounterSite} from './encounter-locations.mjs';
-import {waveDuration,fleetWeapons,fit,capital,fleetFits,navies,factionNames,charterRandom,weighted,navyHull,member,slotFor,wingDelay,npcShipCount,localOffset,effectiveTime} from './fleet-roster.mjs';
+import {waveDuration,fleetWeapons,fit,capital,fleetFits,navies,factionNames,charterRandom,weighted,navyHull,member,slotFor,hasFighters,wingDelay,npcShipCount,localOffset,effectiveTime} from './fleet-roster.mjs';
 
 // Exports that moved to the split-out combat modules, re-exported so importers need no change.
 export {fleetWeapons,fleetFits,retiredHullIds,currentHullId,factionNames,charterRandom,weighted,navyHull,member,slotFor,npcShipCount,activeFleetContacts} from './fleet-roster.mjs';
@@ -426,7 +426,10 @@ function alignedRoutePose(world,gate,wave,seconds,slot,craft,toFrame) {
     z:z-stationKeeping*Math.sin(yaw)+trail*Math.cos(yaw),yaw:yaw+escort*.09*Math.cos(phase),pitch:pitch+escort*.035*Math.sin(phase)};
 }
 
-const waveEnd=wave=>waveDuration+Math.max(...wave.members.map(craft=>localOffset(wave,craft)));
+function waveEnd(wave){
+  const fighterWave=hasFighters(wave);
+  return waveDuration+Math.max(...wave.members.map(craft=>localOffset(wave,craft,fighterWave)));
+}
 const arrivingUntil=wave=>vortexSeconds+Math.max(...wave.members.map(craft=>wingDelay(wave,craft)));
 const mobileForGate=craft=>!craft.disabled && !craft.destroyed && (craft.hull===undefined || craft.hull>0);
 const readyForGate=craft=>mobileForGate(craft) && !craft.retreating && !craft.withdrawal && !craft.returningToRoute && !craft.rejoiningAfterContact;

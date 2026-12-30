@@ -4,7 +4,7 @@
 import {spatialize,worldReach,worldRefs} from './audio-mix.mjs';
 import {audioWorldKey} from './audio-world-key.mjs';
 import {fadesAway} from './shadow-fade.js';
-import {VORTEX_HOLD_SECONDS,VORTEX_TAIL_SECONDS} from '../../packages/sim/jump-fx.mjs';
+import {VORTEX_HOLD_SECONDS,VORTEX_TAIL_SECONDS,vortexTiming} from '../../packages/sim/jump-fx.mjs';
 
 const duration=VORTEX_HOLD_SECONDS+VORTEX_TAIL_SECONDS;
 const maxVoices=4;
@@ -39,7 +39,9 @@ export function createVortexPlayback(context,stage,engine){
       const fx=row?.vortex;
       if(!fx || row.id==null || fadesAway(row) || (fx.kind!=='arrive' && fx.kind!=='depart') ||
          ![fx.x,fx.y,fx.z,fx.age,fx.radius].every(Number.isFinite) || fx.radius<=0 ||
-         fx.age<0 || fx.age>=duration || (fx.kind==='depart' && fx.age>VORTEX_HOLD_SECONDS))continue;
+         fx.age<0)continue;
+      const {hold,tail}=vortexTiming(fx);
+      if(fx.age>=hold+tail || (fx.kind==='depart' && fx.age>hold))continue;
       const id=JSON.stringify([fx.shared??row.id,fx.kind,fx.x,fx.y,fx.z]);
       // A stale packet can outlast a completed source. Keep a short bounded
       // memory while that aperture is still reported.

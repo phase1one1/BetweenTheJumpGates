@@ -21,6 +21,8 @@ const request=(room,action,fields={})=>new Promise((resolve,reject)=>{
   room.send('campaignReplay',{action,...fields});
 });
 
+const advances=async world=>{const from=world.tick;await new Promise(resolve=>setTimeout(resolve,400));return world.tick>from;};
+
 // Co-op replay (owner 2026-12-05): every other pilot in the origin world follows the starter into the same replay room.
 test('pilots follow a replay starter into one replay room, leave on their own, and nothing reaches the real world',{timeout:60000},async t=>{
   const port=Number(process.env.B5_TEST_PORT || 3940),origin='http://127.0.0.1:'+port,invite='campaign-replay-coop-invite';
@@ -81,6 +83,14 @@ test('pilots follow a replay starter into one replay room, leave on their own, a
   await poll(()=>notice,'follow notice');await poll(()=>seen,'roster and mission in the follower snapshot');
   assert.equal(first.room.region.missionGraph.runs.length,1);
 
+  // The campaign stands still while everyone is in the replay, the replay itself goes on, and a pilot who joins meanwhile sets it going.
+  assert.equal(await advances(world),false,'nobody is left in the campaign');
+  assert.ok(await advances(locate(first.room.region,first.starter.sessionId)),'the replay runs');
+  const late=await connect().joinOrCreate('epsilon',{invite,name:'Latecomer'});late.onMessage('state',()=>{});
+  assert.ok(await advances(world),'a pilot who joins finds a living world');
+  await late.leave();await poll(()=>local.clients.length===2,'latecomer gone');
+  assert.equal(await advances(world),false,'still again once they left');
+
   // 2. A follower cannot settle an active replay or overwrite the starter's automatic result.
   assert.equal((await request(first.follower,'preview')).ok,false);
   assert.equal(local.region.missionGraph.replayOutcomes?.['coop-fixture'],undefined,'a follower never settles');
@@ -94,6 +104,7 @@ test('pilots follow a replay starter into one replay room, leave on their own, a
   await poll(()=>locate(local.region,friend.sessionId)===world,'follower restored');
   assert.ok(locate(first.room.region,first.starter.sessionId));assert.equal(locate(first.room.region,first.follower.sessionId),undefined);
   assert.equal(friendPilot.docked,true);assert.equal(friendPilot.portId,'station');
+  assert.ok(await advances(world),'the campaign runs for the one who came back first');
   await poll(()=>returned.friend.length===1,"follower returned notice");assert.equal(returned.captain.length,0);
 
   // 3. Settlement is today's rule and belongs to the starter: their last completed mission is overwritten, a follower settles nothing.
@@ -129,6 +140,7 @@ test('pilots follow a replay starter into one replay room, leave on their own, a
   assert.equal((await request(second.starter,'return')).ok,true);
   await poll(()=>locate(local.region,captain.sessionId)===world&&locate(local.region,friend.sessionId)===world,'everyone back');
   assert.equal(accounts(),before);
+  assert.ok(await advances(world),'and for everyone after the replay');
   await poll(()=>returned.captain.length===1&&returned.friend.length===1,'returned notices');
 
   // 5. A follower who drops mid-replay is restored; the replay goes on for the starter.

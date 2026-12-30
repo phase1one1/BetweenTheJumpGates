@@ -77,13 +77,19 @@ if(crossingTag>0. && (crossingTag<.5 || crossingTag>2.)){
   bool crossingBlue=crossingTag>2.;
   float unscale=crossingBlue?.5:2.;
   float depthMetres=crossingDepth*unscale;
+  vec3 hue=crossingBlue?vec3(.025,.58,1.):vec3(1.,.47,.015);
+  // The light of the mouth on every face turned to it: it grows as a ship is drawn in, and falls away behind one that comes out.
+  if(depthMetres<170.){
+    float reach=1.-smoothstep(6.,170.,depthMetres);
+    float facing=max(0.,dot(normalW,gateCut.xyz)*unscale);
+    color.rgb+=max(vec3(0.),1.-color.rgb)*hue*(reach*reach*(.10+.42*facing))*(.30+.70*baseColor.rgb*diffuseColor);
+  }
   if(depthMetres<32.){
     // A face parallel to the aperture must not flash all at once.
     float sweep=1.-smoothstep(.82,.998,abs(dot(normalW,gateCut.xyz)*unscale));
     float seam=1.-smoothstep(1.25,3.8,depthMetres);
     float band=1.-smoothstep(1.,11.,depthMetres);
     float wash=1.-smoothstep(0.,32.,depthMetres);
-    vec3 hue=crossingBlue?vec3(.025,.58,1.):vec3(1.,.47,.015);
     // Separate a white-hot edge from the mouth with a band of saturated
     // reflected colour. Preserve the base plate variation further aboard.
     vec3 spill=hue*(.78*wash*wash+.27*band)+vec3(.79*seam);

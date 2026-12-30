@@ -301,16 +301,20 @@ test('optional objective freezes its completion or expiry separately from requir
  }
 });
 
-test('optional scan completes at its deadline or stops when time expires',()=>{
- for(const duration of [3,4]){
+test('an optional scan that has begun is finished though its time is up; one that has not begun closes',()=>{
+ for(const [duration,begun] of [[3,true],[4,true],[4,false]]){
   const config=mission({type:'wait',seconds:6});config.nodes.work.optional={id:'signal',label:'Record the signal',objective:{type:'scan',systemId:'epsilon',position:[2000,0,2000],radius:150,duration},timeout:3};
-  const c=context([config]),run=accept(c);Object.assign(c.lead,{docked:false,x:2000,y:0,z:2000});
-  let action=missionSystemView(c.region,c.lead,c.definitions).active.actions.find(row=>row.objectiveId==='optional');assert.equal(action.flightObserve,true);assert.equal(action.enabled,true);
-  assert.ok(missionOrder(c.region,c.lead,{action:'interact',runId:run.id,objectiveId:'optional'},c.definitions));
-  action=missionSystemView(c.region,c.lead,c.definitions).active.actions.find(row=>row.objectiveId==='optional');assert.equal(action.label,'Record the signal · recording');assert.equal(action.observing,true);assert.equal(action.reason,undefined);step(c,3);
-  assert.equal(run.optionalProgress.status,duration===3?'complete':'failed');if(duration===4)assert.equal(run.scans.optional.interrupted,true);
-  action=missionSystemView(c.region,c.lead,c.definitions).active.actions.find(row=>row.objectiveId==='optional');assert.equal(action.label,duration===3?'Record the signal · complete':'Record the signal · closed');assert.equal(action.reason,undefined);
-  step(c,3);assert.equal(run.stage,'success');assert.equal(run.history[0].optional.status,duration===3?'complete':'failed');
+  const c=context([config]),run=accept(c),row=()=>missionSystemView(c.region,c.lead,c.definitions).active.actions.find(item=>item.objectiveId==='optional');Object.assign(c.lead,{docked:false,x:2000,y:0,z:2000});
+  assert.equal(row().flightObserve,true);assert.equal(row().enabled,true);
+  if(begun){
+   assert.ok(missionOrder(c.region,c.lead,{action:'interact',runId:run.id,objectiveId:'optional'},c.definitions));
+   assert.equal(row().label,'Record the signal · recording');assert.equal(row().observing,true);assert.equal(row().reason,undefined);
+  }else Object.assign(c.lead,{x:9000});
+  step(c,3);
+  if(begun&&duration===4)assert.equal(run.optionalProgress?.status,undefined,'still running');
+  step(c,1.1);assert.equal(run.optionalProgress.status,begun?'complete':'failed');
+  assert.equal(row().label,begun?'Record the signal · complete':'Record the signal · closed');assert.equal(row().reason,undefined);
+  step(c,2);assert.equal(run.stage,'success');assert.equal(run.history[0].optional.status,begun?'complete':'failed');
  }
 });
 

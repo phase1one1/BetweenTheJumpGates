@@ -1,6 +1,9 @@
 // Staging host for planet-site-edge.mjs (runs under Linux Node in WSL, started by startStagingHost).
 // Command "stage": {system, siteId, pos:[east,up,north], look:[east,up,north]} places the pilot in that system at a point in the
 // landing site's ground frame, facing the look point. Real sim only; it sets the pilot's starting state, nothing else.
+import {setDistrict} from '../../packages/sim/ground-districts.mjs';
+import {buildingSpawns, raiseBuilding} from '../../packages/sim/ground-building.mjs';
+import {fleetFits} from '../../packages/sim/faction-fleet.mjs';
 import {serveStaging} from './lib/host.mjs';
 import {kiloGroundFrame} from '../../packages/sim/kilo-site.mjs';
 
@@ -8,6 +11,22 @@ await serveStaging({
   commands: {
     // {flag, value}: sets a campaign flag, for the looks in content/systems/ground-looks.json.
     flag(cmd, h) { (h.region.missionGraph.flags ??= {})[cmd.flag] = cmd.value; return 'set'; },
+    // {portId, works: {districtId: state}}: what the campaign has recorded for a site's districts (packages/sim/ground-districts.mjs).
+    districts(cmd, h) { for (const [id, state] of Object.entries(cmd.works)) setDistrict(h.region.missionGraph, cmd.portId, id, state); return 'set'; },
+    // {system, portId, cargo: {goodId: count}, credits}: docks the pilot with these goods aboard.
+    dock(cmd, h) {
+      const p = h.pilotOf(), site = h.region.get(cmd.system).sites.find((s) => s.id === cmd.portId);
+      h.place(p, cmd.system, [site.x, site.y, site.z], {portId: cmd.portId});
+      Object.assign(p.account, {commodityCargo: {...cmd.cargo}, credits: cmd.credits ?? 5000}); return 'docked';
+    },
+    // {portId, rows}: puts mission buildings on the site to look at (packages/sim/ground-building.mjs).
+    buildings(cmd, h) {
+      for (const [n, spawn] of buildingSpawns('look', cmd.portId, cmd.rows).entries()) {
+        const [spec] = spawn.ships, fit = fleetFits[spec.hullId], ship = {id: 'look-' + spec.hullId + n, kind: 'freighter', hullId: spec.hullId, name: spec.name, faction: 'civilian', hull: fit.hull, maxHull: fit.hull, armor: 0, maxArmor: 0, shield: 0, maxShield: 0, missionEntity: true, missionRun: 'look', missionGroup: 'look'};
+        raiseBuilding(ship, spawn.position, spec); h.region.get(spawn.systemId).traffic.push(ship);
+      }
+      return 'built';
+    },
     stage(cmd, h) {
       const world = h.region.get(cmd.system), site = world.sites.find((s) => s.id === cmd.siteId);
       if (!site) return 'no such site';

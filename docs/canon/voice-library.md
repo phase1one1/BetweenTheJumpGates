@@ -31,7 +31,8 @@ The "by season" notes, the peoples' speech and the entries for Neroon, Corwin an
 ## Ivanova (`ivanova`, 2258-2261)
 
 Voice:
-- Clipped orders, no wasted syllable: rank, verb, done. She never pads an order with "please" or explains it twice.
+- Whole, brisk sentences. She lists the bad news in order, one thing after another, and ends on something dry. Never a string of two- or three-word fragments ("New destroyers. Shadow technology."): that is not her.
+- In a fight the orders get short, but each is still a sentence with a verb. She never pads an order with "please" or explains it twice.
 - Deadpan sarcasm as armour. The joke arrives flat, often as a one-line threat or a dry understatement ("request denied, have a nice day" energy).
 - Russian fatalism, worn proudly: she expects the worst, says so, and then fights anyway. She plays "it's a Russian thing" for laughs and means it.
 - "Ivanova is God" swagger in command: she treats her authority as a law of nature and enjoys it a little too much.
@@ -45,6 +46,8 @@ Original, in the voice of Ivanova:
 - (threat) "You have ten seconds to change course. I'm counting in Russian, and Russian numbers are very short."
 - (reassurance, gruff) "You're still alive. That puts you ahead of most of my plans."
 - (banter) "Optimism is a luxury, Mr. Garibaldi. I left mine in my other uniform."
+- (briefing, 2261) "He's sent a welcoming committee: brand new destroyers, with Shadow technology built into the hulls. Our Earthforce ships wouldn't last five minutes, and there's no time to tell them all to meet somewhere else."
+- (order, 2261) "We leave in twenty minutes. If you can't be ready in twenty minutes, be ready in fifteen."
 
 Signature phrases (verbatim):
 - "Ivanova is always right." — A Voice in the Wilderness, Part 1 (S1, 2258). Existing entry.
@@ -123,7 +126,7 @@ Original, 2262:
 
 Signature phrases: none confirmed short enough. Candidates seen once each ("I really hate it when you get heroic", Soul Hunter) are not character-defining enough to add.
 
-## Zack Allan (`zack_allan`, 2262)
+## Zack Allan (`zack_allan`, 2261-2262)
 
 Voice:
 - Laconic, wry, a regular guy who knows he's out of his depth and does the job anyway.
@@ -136,6 +139,9 @@ Original, in the voice of Zack:
 - (banter) "Sure, I'll get right on that. Right after I find out who I'm supposed to arrest this week."
 
 **Deeper.** His sentences run on and collect things: "I've had guys", "so then", a comparison that goes one step too far and is funny because he means it. He grumbles about uniforms, meals and people who went to better schools, and holds a grudge cheerfully. By 2261-2262 he is chief and good at it, and worries about Garibaldi sideways, by turning up. He is tongue-tied about Lyta: he starts the sentence, hears himself, and talks about a door instead. With Bester he doesn't bother to be polite. He never jokes when shots are fired: then he shouts the same word twice.
+
+Original, 2261:
+- (ashamed) "I called him a traitor. I said it in front of my whole shift. So now I've got to go tell my whole shift. I figured I'd practice on you."
 
 Original, 2262:
 - (complaint) "They sent me a new uniform. It fits great, if I ever grow another shoulder."

@@ -15,7 +15,7 @@ test('every flown step of every live mission has an instruction',()=>{
   assert.deepEqual(live.flatMap(missing),[]);
 });
 test('an instruction starts with a verb, ends its sentence, is not the story title, and its distances and times are the objective’s',()=>{
-  const verbs=/^(Attack|Board|Buy|Carry|Come|Cut|Destroy|Disable|Dock|Find|Fly|Follow|Get|Go|Hide|Hold|Join|Jump|Keep|Land|Lead|Leave|Listen|Look|Mark|Mine|Move|Protect|Reach|Return|Run|Scan|Select|Shoot|Stay|Stop|Take|Turn|Undock|Wait|Watch)\b/;
+  const verbs=/^(Attack|Board|Buy|Carry|Come|Cut|Destroy|Disable|Dock|Find|Fly|Follow|Get|Go|Hide|Hold|Join|Jump|Keep|Land|Lead|Leave|Listen|Look|Mark|Mine|Move|Protect|Reach|Return|Run|Scan|Select|Shoot|Stay|Stop|Take|Turn|Undock|Wait|Watch|You could)\b/;// "You could": an offer the pilot may leave
   for(const definition of live)for(const [id,node] of flown(definition)){
     const text=node.instruction,at=definition.id+'.'+id;
     if(!text)continue;

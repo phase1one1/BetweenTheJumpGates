@@ -79,6 +79,19 @@ export function createFlightContactHud(reviewBoarding,onSelection) {
   // Keep collision work bounded in large fleets. Even after this budget every
   // caption still avoids the instruments, selected contact and first labels.
   function reserve(box){if(placedCaptions.length<48)placedCaptions.push(box);}
+  // The collision warning and the centre notice change with the fight. Their boxes are read when their words or the window
+  // change and otherwise four times a second, not every frame.
+  const warningBoxes=new Map();
+  function warningBox(element){
+    const text=element.textContent,size=globalThis.innerWidth+'x'+globalThis.innerHeight,now=performance.now();
+    let entry=warningBoxes.get(element);
+    if(!entry || entry.text!==text || entry.size!==size || now-entry.at>250){
+      const box=element.getBoundingClientRect();
+      entry={text,size,at:now,box:{left:box.left,top:box.top,right:box.right,bottom:box.bottom,width:box.width}};
+      warningBoxes.set(element,entry);
+    }
+    return entry.box;
+  }
   // Fixed HUD panels plus the right-hand control stack; the transient mission panels are looked up each time the bounds are sampled.
   const panels=[moreCue,...['#flightWarnings','#assignment','#flightOrders','#chaseRadar','#navigation','#targetCard'].map(selector=>document.querySelector(selector)).filter(Boolean)];
   const transientPanels='.mission-phase-alert,.mission-aftermath,.mission-hail';
@@ -99,9 +112,18 @@ export function createFlightContactHud(reviewBoarding,onSelection) {
       if(size?.inlineSize)captionMetrics.set(entry.target,{width:size.inlineSize,height:size.blockSize});
     }
   });
-  // CLI-3: only schedule panel reads here, outside observer delivery.
-  let boundsFrame=0;
-  const boundsObserver=new ResizeObserver(()=>{if(boundsFrame)return;boundsFrame=requestAnimationFrame(()=>{boundsFrame=0;cacheBounds();});});
+  // CLI-3: only schedule panel reads here, outside observer delivery. A readout whose size changes with its numbers reports many
+  // times a second, so the panels are read at most four times a second: at once after a quiet spell, else when the quarter is up.
+  const RESAMPLE_MS=250;
+  let pending=false,sampledAt=-Infinity;
+  function resample(){
+    if(pending)return;
+    pending=true;
+    const read=()=>requestAnimationFrame(()=>{pending=false;sampledAt=performance.now();cacheBounds();});
+    const wait=sampledAt+RESAMPLE_MS-performance.now();
+    if(wait>0)setTimeout(read,wait);else read();
+  }
+  const boundsObserver=new ResizeObserver(resample);
   for(const element of [...groups,...panels,reticle,weapons,byId('chaseInstruments'),document.querySelector('body>header')].filter(Boolean))boundsObserver.observe(element);
   window.addEventListener('resize',cacheBounds);
   // The hyperspace overlay is created after this HUD. Observe its readouts once
@@ -110,10 +132,10 @@ export function createFlightContactHud(reviewBoarding,onSelection) {
   const overlayWatch=new MutationObserver(records=>{
     if(!records.some(record=>[...record.addedNodes].some(node=>node.id==='hyperOverlay')))return;
     observeHyper();overlayWatch.disconnect();
-    if(!boundsFrame)boundsFrame=requestAnimationFrame(()=>{boundsFrame=0;cacheBounds();});
+    resample();
   });
   if(byId('hyperOverlay'))observeHyper();else overlayWatch.observe(document.body,{childList:true});
-  const panelWatch=new MutationObserver(records=>{if(!boundsFrame&&records.some(record=>record.target.matches?.(transientPanels+',#hyperOverlay,'+hyperPanels)))boundsFrame=requestAnimationFrame(()=>{boundsFrame=0;cacheBounds();});});
+  const panelWatch=new MutationObserver(records=>{if(records.some(record=>record.target.matches?.(transientPanels+',#hyperOverlay,'+hyperPanels)))resample();});
   panelWatch.observe(document.body,{subtree:true,attributes:true,attributeFilter:['hidden']});
 
   const targetCard = byId('targetCard');
@@ -517,8 +539,8 @@ export function createFlightContactHud(reviewBoarding,onSelection) {
       const marker=pilot && !pilot.docked && missionTarget;
       // Warnings win: the collision warning and the centre notice are obstacles before any caption is placed.
       const warnings=[byId('collisionWarning'),combat.textContent?combat:null].filter(element=>element && !element.hidden)
-        .map(element=>element.getBoundingClientRect()).filter(box=>box.width>0);
-      placedCaptions=[...groupBounds,...panelBounds,...warnings.map(box=>({left:box.left,top:box.top,right:box.right,bottom:box.bottom}))];
+        .map(warningBox).filter(box=>box.width>0);
+      placedCaptions=[...groupBounds,...panelBounds,...warnings];
       if(!reticle.hidden){
         const {x,y}=boresight;
         placedCaptions.push({left:x-25,right:x+25,top:y-25,bottom:y+25});
@@ -540,8 +562,7 @@ export function createFlightContactHud(reviewBoarding,onSelection) {
       if((objective.dataset.role||'')!==(markerRole||''))objective.dataset.role=markerRole||'';
       if((objective.dataset.attack||'')!==attackOf(marker,guard))objective.dataset.attack=attackOf(marker,guard);
       objective.classList.toggle('disabled', Boolean(marker?.disabled));
-      // A hyperspace transmission (hyper-site-nav.mjs) is an objective marker that reads its own label, and gives way to the ship's own contact once that is selectable.
-      const markerShown=Boolean(marker && !markerSelected && !(marker.transmission && contacts.some(item=>distance(item.entity,marker)<=marker.radius+120)));
+      const markerShown=Boolean(marker && !markerSelected);
       const selectedRole=selected?.role||'';
       if((contact.dataset.role||'')!==selectedRole)contact.dataset.role=selectedRole;
       if((contact.dataset.attack||'')!==attackOf(selected?.entity,guard))contact.dataset.attack=attackOf(selected?.entity,guard);
@@ -549,7 +570,7 @@ export function createFlightContactHud(reviewBoarding,onSelection) {
       contact.classList.toggle('hostile', Boolean(selected?.hostile && !selected.entity.disabled));
       contact.classList.toggle('disabled', Boolean(selected?.entity.disabled));
       place(contact,lockPoint,selected ? `${selectedRole?markTag(selected.entity,selectedRole,guard)+' · ':''}${crewTierShort(selected.entity)?crewTierShort(selected.entity)+' · ':''}${selected.entity.name}${wardStateTag(selected.entity)} · ${range(distance(pilot,selected.entity))}` : '',width,height);
-      place(objective,markerShown ? project(marker,marker.group) : null,markerShown ? (markerRole ? markTag(marker,markerRole,guard)+' · '+marker.name : marker.transmission ? marker.name : 'Mission · '+marker.objectiveLabel)+' · '+range(distance(pilot,marker)) : '',width,height);
+      place(objective,markerShown ? project(marker,marker.group) : null,markerShown ? (markerRole ? markTag(marker,markerRole,guard)+' · '+marker.name : 'Mission · '+marker.objectiveLabel)+' · '+range(distance(pilot,marker)) : '',width,height);
       const waypointPoint=projectWaypointCue(nav,marker,lockPoint && selected,project);
       place(waypoint,waypointPoint,waypointPoint ? `${nav.name} · ${range(distance(pilot,nav))}` : '',width,height);
       // Every other role ship gets its own bracket (on screen) or edge arrow (off screen) in the role colour.

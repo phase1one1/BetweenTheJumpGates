@@ -61,3 +61,19 @@ test('waits without a station to hold and dialogue need no waypoint',()=>{
   assert.equal(missingMissionMarker({objectiveType:'wait'},{type:'wait',seconds:5}),false);
   assert.equal(missingMissionMarker({objectiveType:'choice'},{type:'choice'}),false);
 });
+
+test('a ward holding short until a named hostile dies is not stalled while that hostile is there',()=>{
+  const route={destination:at(0,0,4000),speed:40,independent:true,gateDeparture:true,gateWaitForDestroyed:'boss',gateHoldPosition:at(0,0,2000)};
+  const def=definition({title:'Short of the gate',text:'Hold.',objective:{type:'escort',group:'ward',systemId:'sol',destination:at(0,0,4000),radius:250,minSurvivors:1},onSuccess:'success',
+    enter:[spawn('ward',at(0,0,0),[{hullId:'gquan',name:'Ward',role:'passenger-ferry'}],{hostile:false,route}),spawn('boss',at(0,0,9000),[{hullId:'octurion',name:'Boss',role:'attacker'}],{hostile:true,hold:true})]});
+  const {region,p,run}=rig(3,def),[ward]=ships(region,run,'ward'),[boss]=ships(region,run,'boss');
+  Object.assign(p,{docked:false,portId:null});
+  region.get('sol').pilots.set(p.id,p);region.get('epsilon').pilots.delete(p.id);
+  Object.assign(ward,{missionJoined:true,speed:0,status:'Holding for hostile destruction'});
+  const stall=()=>{const tracker=createExperienceTracker({definitions:[def]});for(let i=0;i<30;i++)tracker.sample(region,1);return tracker.report()[0].nodes[0].worstStall;};
+  assert.equal(stall(),0);
+  ward.status='Mission convoy under way';
+  assert.equal(stall(),30,'standing still for no stated reason still counts');
+  ward.status='Holding for hostile destruction';boss.destroyed=true;boss.hull=0;
+  assert.equal(stall(),30,'and so does a hold with nothing left to wait for');
+});

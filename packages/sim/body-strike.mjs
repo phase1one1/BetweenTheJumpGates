@@ -5,11 +5,12 @@
 // is one-off and cosmetic: no damage, no world state. The strike is recorded on the run (`run.bodyStrikes`, additive, at most MAX_STRIKES) and
 // shown only to the run's members that are in that system, through their own snapshot (`bodyStrikes`). A `shatter` with a flag also sets
 // that flag in the mission state; the debris field then stays for every pilot whose campaign flags hold a flag listed in
-// content/systems/body-strikes.json (`bodyShattered` in their snapshot). The client draws it (apps/client/body-strike-view.js).
+// content/systems/body-strikes.json (`bodyShattered` in their snapshot; `wound` there is the direction from the planet's centre the beam came from, so
+// that the field a pilot comes back to is the one the strike left). `bodyStrikeAhead`: the step the run is on will shatter the planet; it holds that direction. The client draws it (apps/client/body-strike-view.js).
 import strikeBodies from '../../content/systems/body-strikes.json' with {type:'json'};
 
 export const MAX_STRIKES=4;
-export const SHATTER_SECONDS=16;// after the charge: the beam, the flash and the expanding shell
+export const SHATTER_SECONDS=24;// after the charge: the beam, the crust failing, the break and the pieces drifting out (apps/client/shatter-plan.mjs)
 export const BOMBARD_LIMIT_SECONDS=900;
 export const GLASS_SECONDS=16;// `glass` (failure cinematic): beams from the ships onto the planet's face, scorch spreading; never a lasting world change
 export const MAX_GLASS_SHIPS=6;
@@ -23,6 +24,14 @@ export function startBodyStrike(region,state,run,effect,receipt){
   if(effect.kind==='shatter'&&effect.flag)state.flags[effect.flag]=true;
 }
 
+// Whether a step of a mission shatters a planet of this system: its pilots' clients build the scene ahead of it, in idle time.
+const planned=new WeakMap();
+function shatterPlanned(node,systemId){
+  if(!node)return false;
+  if(!planned.has(node))planned.set(node,[...(node.enter??[]),...(node.events??[]).flatMap(event=>event.effects??[])].filter(effect=>effect.type==='bodyStrike'&&effect.kind==='shatter').map(effect=>effect.systemId));
+  return planned.get(node).includes(systemId);
+}
+
 const keyOf=pilot=>pilot.legalId||pilot.id;
 // Every living ship of the group (at most MAX_GLASS_SHIPS), for a glass strike's beams.
 function strikers(region,run,group){
@@ -33,7 +42,7 @@ function strikers(region,run,group){
 function striker(region,run,group){
   const record=run.groups?.[group],world=record&&region.get(record.systemId);
   const ship=world?.traffic.find(entry=>record.ids.includes(entry.id)&&!entry.destroyed&&entry.hull>0);
-  return ship?[Math.round(ship.x),Math.round(ship.y),Math.round(ship.z)]:null;
+  return ship?{id:ship.id,at:[Math.round(ship.x),Math.round(ship.y),Math.round(ship.z)]}:null;
 }
 // The viewer's own rows (spread into their snapshot): nothing at all unless a strike is on or a listed flag is held.
 export function bodyStrikeView(region,world,pilot){
@@ -42,17 +51,18 @@ export function bodyStrikeView(region,world,pilot){
   const out={},clock=graph.clock??0,key=keyOf(pilot),strikes=[];
   const name=strikeBodies.find(entry=>entry.systemId===world.systemId)?.name??bodyNames[world.systemId]??world.systemName??world.systemId;// the planet's name for the HUD alert
   for(const run of graph.runs??[]){
-    if(run.stage!=='active'||!run.bodyStrikes?.length||!run.members?.some(member=>member.id===key))continue;
-    for(const strike of run.bodyStrikes){
+    if(run.stage!=='active'||!run.members?.some(member=>member.id===key))continue;
+    if(shatterPlanned(run.definitionSnapshot?.nodes?.[run.node],world.systemId))out.bodyStrikeAhead=strikeBodies.find(entry=>entry.systemId===world.systemId)?.wound??[0,1,0];
+    for(const strike of run.bodyStrikes??[]){
       if(strike.systemId!==world.systemId)continue;
       const age=Math.max(0,clock-strike.at);
       if(strike.kind==='shatter'?age>strike.charge+SHATTER_SECONDS:strike.kind==='glass'?run.node!==strike.node||age>GLASS_SECONDS:run.node!==strike.node||age>BOMBARD_LIMIT_SECONDS)continue;
       const from=striker(region,run,strike.by),froms=strike.kind==='glass'?strikers(region,run,strike.by):null;
-      strikes.push({id:strike.id,kind:strike.kind,charge:strike.charge,name,age:Math.round(age*100)/100,...(from&&{from}),...(strike.city&&{city:strike.city}),...(froms?.length&&{froms})});
+      strikes.push({id:strike.id,kind:strike.kind,charge:strike.charge,name,age:Math.round(age*100)/100,...(from&&{from:from.at}),...(from&&strike.kind==='shatter'&&{ship:from.id}),...(strike.city&&{city:strike.city}),...(froms?.length&&{froms})});
     }
   }
   if(strikes.length)out.bodyStrikes=strikes;
   const shattered=strikeBodies.find(entry=>entry.systemId===world.systemId&&graph.flags?.[entry.flag]);
-  if(shattered)out.bodyShattered={name:shattered.name??world.systemId};
-  return strikes.length||shattered?out:null;
+  if(shattered)out.bodyShattered={name:shattered.name??world.systemId,...(shattered.wound&&{wound:shattered.wound})};
+  return Object.keys(out).length?out:null;
 }

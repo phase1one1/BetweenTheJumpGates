@@ -3,7 +3,7 @@ import {Mesh} from '@babylonjs/core/Meshes/mesh.js';
 import {VertexData} from '@babylonjs/core/Meshes/mesh.vertexData.js';
 import {TransformNode} from '@babylonjs/core/Meshes/transformNode.js';
 import {StandardMaterial} from '@babylonjs/core/Materials/standardMaterial.js';
-import {DynamicTexture} from '@babylonjs/core/Materials/Textures/dynamicTexture.js';
+import {canvasTexture} from './hull-canvas.js';
 import {planetKillerDesignFocus,planetKillerPoint,planetKillerScale,planetKillerStretch} from '../../packages/sim/vorlon-ships.mjs';
 
 // Original procedural meshes for the canon Vorlon fighter, transport and planet-killer, interpreted from the reference
@@ -25,13 +25,15 @@ function lattice(seed,n){
   };
 }
 function paint(scene,name,pixel){
-  const texture=new DynamicTexture(name,size,scene,true),ctx=texture.getContext(),image=ctx.createImageData(size,size);
-  for(let y=0;y<size;y++)for(let x=0;x<size;x++){
-    const [r,g,b]=pixel(x,y),i=(x+y*size)*4;
-    image.data[i]=r;image.data[i+1]=g;image.data[i+2]=b;image.data[i+3]=255;
-  }
-  ctx.putImageData(image,0,0);texture.update(false);
-  texture.wrapU=texture.wrapV=DynamicTexture.WRAP_ADDRESSMODE;texture.anisotropicFilteringLevel=4;
+  const texture=canvasTexture(scene,name,size,size,function*(ctx){
+    const image=ctx.createImageData(size,size);
+    for(let y=0;y<size;y++){if(y%64===0)yield;for(let x=0;x<size;x++){
+      const [r,g,b]=pixel(x,y),i=(x+y*size)*4;
+      image.data[i]=r;image.data[i+1]=g;image.data[i+2]=b;image.data[i+3]=255;
+    }}
+    ctx.putImageData(image,0,0);
+  },true,false);
+  texture.anisotropicFilteringLevel=4;
   return texture;
 }
 function finishes(scene){

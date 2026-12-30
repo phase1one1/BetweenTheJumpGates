@@ -9,12 +9,14 @@ import {applyCampaignZones} from './campaign-era.mjs';
 import {fleetFits,currentHullId} from './faction-fleet.mjs';
 import {unknownHulls} from './fleet-roster.mjs';
 import {formationSlots} from './formations.mjs';
+import {applyDistrict,isGroundBuilding,raiseBuilding} from './ground-building.mjs';
 import {clearFleetSpawn} from './fleet-clearance.mjs';
 import {pilotSystemId} from './regional.mjs';
 import {stageContactEffect,stageAccessEffect} from './consequences.mjs';
 import {stageGrant} from './mission-grants.mjs';
 import {stagePsiHeatEffect,syncPsiYear} from './psi-heat.mjs';
 import {breakCompact} from './compact-break.mjs';
+import {stageCompactEnd} from './mission-compact-end.mjs';
 import {authorizedLocation} from './location-access.mjs';
 import {testMissionPredicate} from './mission-graph.mjs';
 import {BREAK_OFF_HULL_FRACTION} from './npc-engagement.mjs';
@@ -191,6 +193,7 @@ function spawnWing(run,effect,world,specs,ids,first,position,role,hostileRelease
     const arrival=arrivalMode(effect.arrival,hullId);
     if(arrival!=='gate'&&arrival!=='shared'&&!effect.carrierGroup)clearFleetSpawn(world,ship);
     if(effect.faces)Object.assign(ship,runHeading({x,y,z},{x:effect.faces[0],y:effect.faces[1],z:effect.faces[2]}));// optional: the point the ships look at when they appear
+    if(effect.roll)ship.roll=effect.roll;// optional: flies banked by that many radians (a flat hull that shows its broad side)
     if(arrival==='vortex'){
       // A posted formation emerges facing its next leg, with parallel tracks.
       if(effect.post)Object.assign(ship,runHeading({x,y,z},{x:effect.post[0],y:effect.post[1],z:effect.post[2]}));
@@ -198,6 +201,7 @@ function spawnWing(run,effect,world,specs,ids,first,position,role,hostileRelease
     }
     if(arrival==='gate'&&world.gate){ship.missionGateIncoming={phase:'waiting',elapsed:0};ship.inTransit=true;Object.assign(ship,arrivalPose(world.gate,0,0,0));}
     if(spec.disabled){ship.hull=Math.max(1,fit.hull*.08);ship.shield=0;ship.armor=0;ship.boardingState='disabled';}
+    if(isGroundBuilding(ship))raiseBuilding(ship,position,spec);
     ids.push(id);world.traffic.push(ship);
   }
   if(!effect.hostile)spawnLanes(world.traffic.slice(-specs.length),effect.route);
@@ -223,7 +227,8 @@ export function stepWaves(region,run){
   }
   if(!run.waves.length)delete run.waves;
 }
-export function applyMissionEffect(region,state,run,effect,receipt){
+/** `by`: the pilot a story event fired for (mission-compact-end.mjs eventActor), where that is known. */
+export function applyMissionEffect(region,state,run,effect,receipt,by){
   if(run.receipts.includes(receipt))return;
   const members=missionPilots(region,run),world=region.get(effect.systemId);
   if(effect.type==='spawn'){
@@ -380,6 +385,9 @@ export function applyMissionEffect(region,state,run,effect,receipt){
     const actor=members.find(pilot=>missionPilotKey(pilot)===(run.actor??run.carrier));
     if(!actor)throw Error('The pilot breaking the compact is not present.');
     breakCompact(actor);
+  }else if(effect.type==='withdrawCompact'){
+    // The patron ends the compact of the pilot whose act this is (`by`: the pilot a proximity event fired for), staged until the mission is settled.
+    stageCompactEnd(run,effect,by);
   }else if(effect.type==='permit'){
     // Personal, actor only (nobody signs a compact for a wingmate): staged beside the access rows, granted at a successful settlement.
     const member=run.members.find(entry=>entry.id===(run.actor??run.carrier));
@@ -415,7 +423,7 @@ export function applyMissionEffect(region,state,run,effect,receipt){
       orderSharedDeparture(system,leaders,escorts);
     }
   }else if(effect.type==='jumpOut'){
-    // An existing group leaves through its own jump point (jump-fx.mjs): it stops firing, opens one where it is and is removed about 3 s later.
+    // An existing group leaves through its own jump point (jump-fx.mjs): it stops firing, opens one where it is and is removed once it is through (3 s; longer for a giant).
     for(const ship of findMissionEntities(region,run,effect.group)){
       if(ship.destroyed||ship.disabled||ship.hull<=0)continue;
       Object.assign(ship,{aggressor:null,npcTarget:null,alertSeconds:0,missionHoldFire:true});
@@ -424,11 +432,11 @@ export function applyMissionEffect(region,state,run,effect,receipt){
   }else if(effect.type==='reroute'){
     // A new leg for a ship on a route (an escort ward or a convoy) in its own system: it sets out from where it is for `destination` at `speed` (its hull's own when there is none), by way of `stop` if it has one.
     // Only the route changes, so a ward keeps every escort rule (waiting for the escort, the gate hop at its last leg).
-    // `abreast`: the ships fly side by side, that many metres apart. `independent`: true sends them on without the pilot, false makes them the pilot's ward.
+    // `abreast`: the ships fly side by side, that many metres apart. `independent`: true sends them on without the pilot, false makes them the pilot's ward. `gateDeparture`: out through the gate, at full speed, or with `pace` at `speed`.
     const able=ship=>!ship.destroyed&&!ship.disabled&&ship.hull>0&&!!ship.missionRoute,rerouted=findMissionEntities(region,run,effect.group).filter(able);
     for(const ship of rerouted){
       const {stop,speed,tow,...route}=ship.missionRoute;if(effect.speed!==undefined)delete ship.missionLane;// a new leg drops the stop and the speed the old one had
-      ship.missionRoute={...route,destination:[...effect.destination],...(effect.speed!==undefined&&{speed:effect.speed}),...(effect.independent!==undefined&&{independent:effect.independent}),...(effect.stop&&{stop:structuredClone(effect.stop)}),...(effect.tow&&{tow:{...effect.tow}})};delete ship.missionStop;delete ship.missionTow;
+      ship.missionRoute={...route,destination:[...effect.destination],...(effect.speed!==undefined&&{speed:effect.speed}),...(effect.independent!==undefined&&{independent:effect.independent}),...(effect.gateDeparture&&{gateDeparture:true}),...(effect.pace&&{pace:true}),...(effect.stop&&{stop:structuredClone(effect.stop)}),...(effect.tow&&{tow:{...effect.tow}})};delete ship.missionStop;delete ship.missionTow;
       ship.missionArrived=false;ship.missionAtGate=false;
     }
     if(effect.abreast)abreastLanes(rerouted,effect.destination,effect.abreast);
@@ -436,7 +444,7 @@ export function applyMissionEffect(region,state,run,effect,receipt){
     // A scripted approach reuses the firing-post movement, with its guns held through arrival at the destination.
     for(const ship of findMissionEntities(region,run,effect.group)){
       if(ship.destroyed||ship.disabled||ship.hull<=0)continue;
-      delete ship.missionPostYaw;delete ship.missionPostWithin;delete ship.missionPostFacing;if(effect.within)ship.missionPostWithin=effect.within;if(effect.facing)ship.missionPostFacing=[...effect.facing];delete ship.missionCuts;if(effect.cuts)ship.missionCuts=effect.cuts;
+      delete ship.missionPostYaw;delete ship.missionPostWithin;delete ship.missionPostFacing;if(effect.within)ship.missionPostWithin=effect.within;if(effect.facing)ship.missionPostFacing=[...effect.facing];delete ship.missionPostTurnIn;if(effect.turnIn)ship.missionPostTurnIn=effect.turnIn;delete ship.missionCuts;if(effect.cuts)ship.missionCuts=effect.cuts;
       if(effect.presses)ship.missionPresses=true;else delete ship.missionPresses;
       if(effect.blind)ship.missionPostBlind=true;else delete ship.missionPostBlind;
       Object.assign(ship,{missionPost:[...effect.destination],missionPostSpeed:effect.speed,missionHold:false,missionAnchored:false,
@@ -511,6 +519,8 @@ export function applyMissionEffect(region,state,run,effect,receipt){
         });
       }
     }
+  }else if(effect.type==='district'){
+    applyDistrict(state,run,effect);
   }else if(effect.type==='bodyStrike'){
     startBodyStrike(region,state,run,effect,receipt);
   }else if(effect.type==='chargeBeam'){

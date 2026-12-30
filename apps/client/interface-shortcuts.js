@@ -34,7 +34,7 @@ export function installInterfaceShortcuts({activateFlight}){
   back.type=next.type='button';
   back.textContent='[ Previous shortcuts';next.textContent='Next shortcuts ]';
   pages.append(back,count,next);
-  const visible=el=>el.isConnected && !el.closest('[inert]') && el.checkVisibility() && el.getClientRects().length>0;
+  const visible=el=>el.isConnected && !el.closest('[inert]') && el.checkVisibility(); // needs styles only; asking for rectangles would lay the page out
   const usable=el=>visible(el) && !el.matches(':disabled,[aria-disabled="true"]');
   const screen=()=>document.activeElement?.closest('dialog:modal') || [...document.querySelectorAll('dialog:modal')].at(-1) ||
     (!port.hidden?port:!brief.hidden?brief:hud);

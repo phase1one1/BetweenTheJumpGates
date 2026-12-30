@@ -158,7 +158,7 @@ export function hyperOverlayText(hyper,extra={}) {
     label:hyper.skipping?'Running dark…':'Skip next hop ('+skipsLeft+' left)',
     disabled:!canSkip || !!hyper.skipping,key:hyperSkipKey}:null;
 
-  // Nav beacons (owner 2026-12-04): the launch button with the beacons left, a line for the nearest own beacon,. Sites are not listed here (the one green marker shows them).
+  // Nav beacons (owner 2026-12-04): the launch button with the beacons left, a line for the nearest own beacon. Sites are not listed anywhere.
   const nav=hyper.nav;
   const beacon=nav?.launcher?{label:'Launch nav beacon  ['+(hyperBeaconKey==='Equal'?'=':hyperBeaconKey)+'] · '+(nav.carried ?? 0)+' left',disabled:!!combat || hyper.state!=='lane' || !(nav.carried>0) || (nav.cooldown ?? 0)>0,key:hyperBeaconKey}:null;
   const near=nav?.nearest;

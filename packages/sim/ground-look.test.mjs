@@ -18,10 +18,11 @@ test('a landing site below a galaxy station is listed after it, and the first po
   assert.equal(sites[1].surface,true);
 });
 
-test('the palace court has its own buildings; other landing sites keep the weather station',()=>{
-  const body=(systemId,id)=>stationBodies({systemId,sites:[siteOf(id)]})[0],palace=body('centauri_prime','centauri_prime-surface'),plain=body('coriana','coriana-surface');
+test('each landing site has its own buildings, and the way down to every pad is open',()=>{
+  const body=(systemId,id)=>stationBodies({systemId,sites:[siteOf(id)]})[0],palace=body('centauri_prime','centauri_prime-surface'),plain=body('epsilon','surface');
   assert.ok(spread(palace)>spread(plain)*2,'the palace is wide');
-  assert.deepEqual(body('new_harbor','harbor-surface').boxes,plain.boxes);
+  const sets=['new_harbor/harbor-surface','meridian_spur/spur-surface','coriana/coriana-surface','narn/narn-surface','minbar/minbar-surface','epsilon/surface'].map(name=>JSON.stringify(body(...name.split('/')).boxes));
+  assert.equal(new Set(sets).size,sets.length,'no two places share their buildings');
   // The way down to the pad is open: nothing stands over it between the deck and the approach marker.
   const site=siteOf('centauri_prime-surface'),ground=kiloGroundFrame(site),{pad}=palaceLayout;
   assert.ok(Math.hypot(site.x-ground.x,site.y-ground.y,site.z-ground.z)>60);

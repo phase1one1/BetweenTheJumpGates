@@ -46,18 +46,18 @@ test('the guess names the ships a new campaign really has on station, surest fir
   for(const id of Object.keys(systemNames))assert.ok(TERRAINS.includes(systemTerrain(id,systemProfiles[id].culture)));
 });
 
-function rig({hulls={minbar:['nial','sharlin','torotha'],narn:['frazi']},slow=false,prepareHull}={}){
+function rig({hulls={minbar:['nial','sharlin','torotha'],narn:['frazi']},slow=false,prepareHull,...places}={}){
   const log=[],errors=[];let held=[],left=0,finish=null,now=0;
   const images={
     hold(terrains){if(String(terrains)!==String(held))log.push('hold '+terrains);left=terrains.filter(t=>!held.includes(t)).length*2;held=terrains;},
     loadNext(){if(!left)return false;left--;log.push('image');return slow?new Promise(done=>{finish=done;}):Promise.resolve();},
   };
   const queue=createArrivalPreload({images,hullsFor:id=>hulls[id]??[],skyTerrains:id=>id==='sol'?['basalt','desert']:[],
-    prepareHull:prepareHull??(id=>{log.push(id);return true;}),onError:error=>errors.push(error)});
+    prepareHull:prepareHull??(id=>{log.push(id);return Promise.resolve(true);}),onError:error=>errors.push(error),...places});
   return {log,errors,queue,held:()=>held,finish:()=>finish?.(),
     async run(state,ms,frameMs=16){for(const end=now+ms;now<end;){
       now+=frameMs;const before=log.filter(x=>!x.startsWith('hold')).length;
-      queue.frame(state,'me',now,frameMs);
+      this.ahead=queue.frame(state,'me',now,frameMs);
       assert.ok(log.filter(x=>!x.startsWith('hold')).length-before<=1,'one job a frame');
       await Promise.resolve();await Promise.resolve();await Promise.resolve();
     }}};
@@ -107,7 +107,7 @@ test('a changed exit, a lost ship and a fight each stop the old work',async()=>{
 });
 
 test('a hull that cannot be built is reported once and the rest go on; a disposed view does nothing',async()=>{
-  const built=[],r=rig({prepareHull(id){if(id==='nial')throw Error('no nial');built.push(id);return true;}});
+  const built=[],r=rig({prepareHull(id){if(id==='nial')throw Error('no nial');built.push(id);return Promise.resolve(true);}});
   await r.run(lane('minbar'),15000);
   await r.run(landed('minbar'),9000);
   await r.run(lane('minbar'),15000);
@@ -132,6 +132,30 @@ test('a trip builds a limited number of hulls, and a slow machine still gets the
   assert.deepEqual(none.queue.stats().built,[],'everything there already');
 });
 
+test('the moons and the station come before the ships, the town after them, and a trip that ends lets them go',async()=>{
+  const place=name=>system=>{log.push(name+' '+system);return system==='minbar'&&Promise.resolve();};let gone=0;
+  const r=rig({first:[place('moon'),place('station')],last:[place('town')],forget:()=>gone++}),{log}=r;
+  await r.run(lane('minbar'),15000);
+  assert.deepEqual(log,['hold ice','image','image','moon minbar','station minbar','nial','sharlin','torotha','town minbar']);
+  assert.ok(r.ahead);
+  await r.run(lane('minbar',{combat:{active:true}}),100);
+  assert.equal(r.ahead,false,'nothing is built ahead in a fight, not even the rest of a started build');
+  gone=0;
+  await r.run(landed('minbar'),1000);
+  assert.equal(gone,0,'arrived: the station is about to be used');
+  assert.equal(r.ahead,false,'what is still missing is now asked for by the scene');
+  await r.run({...lane('narn'),pilots:me({disabled:true})},100);
+  assert.ok(gone);
+});
+
+test('a hull that fails in one of its later steps is not tried again',async()=>{
+  const asked=[],r=rig({prepareHull:id=>{asked.push(id);return Promise.resolve(id!=='nial');}});
+  await r.run(lane('minbar'),15000);await r.run(landed('minbar'),9000);await r.run(lane('minbar'),15000);
+  assert.equal(asked.filter(id=>id==='nial').length,1);
+  assert.deepEqual(r.queue.stats().failed,['nial']);
+  assert.deepEqual([...r.queue.stats().built],['sharlin','torotha']);
+});
+
 test('a hull template is built once, ahead or on demand',t=>{
   const engine=new NullEngine(),scene=new B.Scene(engine);t.after(()=>engine.dispose());
   let builds=0;
@@ -141,7 +165,7 @@ test('a hull template is built once, ahead or on demand',t=>{
   assert.ok(scene.meshes.every(mesh=>!mesh.isEnabled()),'nothing to see');
   assert.ok(templates.fleetHull('sharlin','first').isEnabled());
   assert.equal(builds,1);
-  assert.equal(templates.prepareFleet('omega'),false,'a hull with its own moving parts has no template');
+  assert.equal(templates.prepareFleet('cargo'),false,'a hull with its own moving parts has no template');
   assert.equal(builds,1);
   scene.dispose();
   assert.equal(templates.size,0);

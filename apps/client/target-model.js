@@ -11,9 +11,19 @@ import {TARGET_MODEL_LAYER} from './render-layers.mjs';
 // viewport laid over the card's model area (the card's background has a matching window, see flight.css). The ship's meshes carry one extra
 // layer bit that only this camera has, and a dark backdrop plane on that layer alone gives the window its background.
 const BIT=TARGET_MODEL_LAYER,REFRESH_MS=100;
+// Where the card's window stands is a layout read. It is taken again at once for a new subject, another host box or a resized window or
+// card, and otherwise four times a second, which follows a panel that moves the card.
+const LAYOUT_MS=250;
 export const SPACE_BACKDROP='#0a1a24',HYPER_BACKDROP='#2a0807'; // the card's model window: normal space, and the dark red of hyperspace (owner 2026-12-05)
 export function createTargetModel(scene,canvas,readSelection,roots,mainCamera){
   let camera,backdrop,subject,tagged=new Set(),nextRefresh=0,viewport,radius=0;
+  let nextLayout=0,placedHost,placedSize,resized=false,watched;
+  const sizes=typeof ResizeObserver==='undefined'?undefined:new ResizeObserver(()=>{resized=true;});
+  function watch(next){
+    if(next===watched)return;
+    watched=next;sizes?.disconnect();
+    if(next)for(const element of [next,canvas,document.querySelector('.chase-stores')])if(element?.nodeType===1)sizes?.observe(element);
+  }
   const forward=new Vector3(),right=new Vector3(),screenUp=new Vector3(),offset=new Vector3(),view=new Matrix(),radii=new WeakMap();
   const engine=scene.getEngine();
   // The canvas lives in the Target lock card, or in the Flight law & boarding panel while that panel shows a disabled prize (space-law.js
@@ -75,7 +85,7 @@ export function createTargetModel(scene,canvas,readSelection,roots,mainCamera){
   }
   function stop(){
     if(!subject&&!viewport)return;
-    subject=undefined;viewport=undefined;untag();hole(null);
+    subject=undefined;viewport=undefined;placedHost=undefined;untag();hole(null);watch(null);
     if(camera)camera.setEnabled(false);
     if(backdrop)backdrop.setEnabled(false);
     if(scene.activeCameras?.length){scene.activeCameras=[];scene.activeCamera=mainCamera;}
@@ -102,16 +112,19 @@ export function createTargetModel(scene,canvas,readSelection,roots,mainCamera){
     if(!camera)create();
     if(now>=nextRefresh || subject!==root){
       nextRefresh=now+REFRESH_MS;
-      const nextHost=canvas?.closest('#targetCard,#flightLaw');
-      const rect=fitHeight(nextHost);
-      if(!rect){stop();return;}
-      const frameRect=engine.getRenderingCanvasClientRect();
-      viewport??=new Viewport(0,0,0,0);
-      viewport.x=(rect.left-frameRect.left)/frameRect.width;
-      viewport.y=1-(rect.bottom-frameRect.top)/frameRect.height;
-      viewport.width=rect.width/frameRect.width;
-      viewport.height=rect.height/frameRect.height;
-      camera.aspect=rect.width/rect.height;hole(rect,nextHost);
+      const nextHost=canvas?.closest('#targetCard,#flightLaw'),size=window.innerWidth+'x'+window.innerHeight;
+      if(!viewport || resized || subject!==root || nextHost!==placedHost || size!==placedSize || now>=nextLayout){
+        nextLayout=now+LAYOUT_MS;placedHost=nextHost;placedSize=size;resized=false;
+        const rect=fitHeight(nextHost);
+        if(!rect){stop();return;}
+        const frameRect=engine.getRenderingCanvasClientRect();
+        viewport??=new Viewport(0,0,0,0);
+        viewport.x=(rect.left-frameRect.left)/frameRect.width;
+        viewport.y=1-(rect.bottom-frameRect.top)/frameRect.height;
+        viewport.width=rect.width/frameRect.width;
+        viewport.height=rect.height/frameRect.height;
+        camera.aspect=rect.width/rect.height;hole(rect,nextHost);watch(nextHost);
+      }
       if(subject!==root){untag();radius=0;}
       subject=root;
       const meshes=root.getChildMeshes(false,mesh=>mesh.isVisible && mesh.isEnabled() && !mesh.material?.disableDepthWrite);
@@ -167,5 +180,5 @@ export function createTargetModel(scene,canvas,readSelection,roots,mainCamera){
     tint=next;
     if(backdrop)backdrop.material.emissiveColor=Color3.FromHexString(tint);
   }
-  return {frame,setBackdrop,dispose(){stop();backdrop?.material?.dispose();backdrop?.dispose();camera?.dispose();}};
+  return {frame,setBackdrop,dispose(){stop();sizes?.disconnect();backdrop?.material?.dispose();backdrop?.dispose();camera?.dispose();}};
 }

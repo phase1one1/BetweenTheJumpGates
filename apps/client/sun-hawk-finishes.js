@@ -13,9 +13,10 @@ function seeded(seed) {
 
 // The same alloy has staggered seams, slight variation in paint thickness,
 // and finer abrasion. Most of the major overlaps have real bevels in the hull.
-function paintAlloy(ctx, w, h, marked = false) {
+function* paintAlloy(ctx, w, h, marked = false) {
   const random = seeded(marked ? 77 : 28), image = ctx.createImageData(w, h);
   for (let y = 0; y < h; y++) {
+    if (y % 64 === 0) yield;
     for (let x = 0; x < w; x++) {
       const u = x / w * tau, v = y / h * tau;
       const cloud = 11 * Math.sin(3 * u + .73 * Math.sin(2 * v)) * Math.cos(2 * v + u)
@@ -90,9 +91,10 @@ function paintFurnace(ctx, w, h) {
 
 // Longitudinal bands bend around hot pockets in the reactor lining. Keep the
 // perimeter red so the core reads as recessed machinery through the ribs.
-function paintReactor(ctx, w, h) {
+function* paintReactor(ctx, w, h) {
   const random = seeded(102), image = ctx.createImageData(w, h);
   for (let y = 0; y < h; y++) {
+    if (y % 64 === 0) yield;
     for (let x = 0; x < w; x++) {
       const u = x / w * tau, v = y / h * tau;
       const bend = .72 * Math.sin(4 * u + 3 * v) + .58 * Math.cos(6 * v - 3 * u);

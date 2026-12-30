@@ -29,7 +29,7 @@ export function retireShip(world,ship,line,berth){
   const text=line?releaseLine(ship):'Operation ended · returning to the jumpgate';
   ship.missionHostile=false;ship.aggressor=null;ship.npcTarget=null;ship.alertSeconds=0;ship.missionRetiring=true;
   if(ship.missionInspectionTarget){delete ship.missionInspectionTarget;ship.missionRole='avoid';}
-  delete ship.missionCeased;delete ship.missionPost;delete ship.missionPostSpeed;delete ship.missionPostYaw;delete ship.missionPostWithin;delete ship.missionPostBlind;delete ship.missionPostFacing;delete ship.missionPosted;delete ship.missionCuts;delete ship.missionPresses;delete ship.missionDepart;ship.missionHold=false;ship.missionHoldFire=false;ship.missionAnchored=false;// a held, ceased or posted ship flies out again
+  delete ship.missionCeased;delete ship.missionPost;delete ship.missionPostSpeed;delete ship.missionPostYaw;delete ship.missionPostWithin;delete ship.missionPostBlind;delete ship.missionPostFacing;delete ship.missionPostTurnIn;delete ship.missionPosted;delete ship.missionCuts;delete ship.missionPresses;delete ship.missionDepart;ship.missionHold=false;ship.missionHoldFire=false;ship.missionAnchored=false;// a held, ceased or posted ship flies out again
   ship.status=text;
   if(ship.missionRecoverGroup)return;
   if(berth){

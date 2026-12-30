@@ -19,8 +19,9 @@ export function globalResourceFootprint(definition){
  function effects(list){for(const e of list??[]){
   if(e.type==='flag')writes.add('flag:'+e.key);
   else if(e.type==='bodyStrike'){if(e.flag)writes.add('flag:'+e.flag);}// cosmetic strike; a shatter flag is a campaign flag write
+  else if(e.type==='district')writes.add('district:'+e.portId+':'+e.districtId);
   else if(e.type==='price')writes.add('price:'+e.systemId+':'+e.commodityId);
-  else if(!['spawn','launchWing','transit','retarget','maneuver','reroute','cargo','unload','credits','reputation','year','breakCompact','permit','grant','security','road','jumpOut','ceaseFire','stationFire','bombard','release','count','cripple','chargeBeam','standoff','hailBurst','scriptedCollision','scriptedStrike','asteroidBlast','stationBreakup','runningLights','stationLights','collect','unmask',...personalConsequenceEffects].includes(e.type))throw Error('Unreviewed mission effect '+e.type);
+  else if(!['spawn','launchWing','transit','retarget','maneuver','reroute','cargo','unload','credits','reputation','year','breakCompact','withdrawCompact','permit','grant','security','road','jumpOut','ceaseFire','stationFire','bombard','release','count','cripple','chargeBeam','standoff','hailBurst','scriptedCollision','scriptedStrike','asteroidBlast','stationBreakup','runningLights','stationLights','collect','unmask',...personalConsequenceEffects].includes(e.type))throw Error('Unreviewed mission effect '+e.type);
   if(e.type==='spawn')predicates(e.when);
  }}
  predicates(definition.requirements?.when);predicates(definition.rewards?.gearWhen);

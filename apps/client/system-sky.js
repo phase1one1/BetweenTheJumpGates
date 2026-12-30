@@ -3,6 +3,7 @@ import {systemBodies,systemStar,starAngularDegrees,starLuminosity} from '../../p
 import {createPlanetBody} from './planet-body.js';
 import {blackbodyRgb,keyIntensity,skyDiameterDegrees,toward} from './star-colour.mjs';
 import {FLIGHT_SKY_SCALE} from './flight-sky-depth.mjs';
+import {ditherAt} from './dither.mjs';
 
 const SUN_DISTANCE=45000*FLIGHT_SKY_SCALE;
 // Looks of the bodies besides the system's primary planet (which scene.js dresses per system). All of them are drawn by planet-body.js, the
@@ -18,12 +19,40 @@ export const skyTerrains=systemId=>systemBodies(systemId).filter(body=>!body.pri
 /** The soft disc and glow of a star, baked in its colour; alpha falls from the disc edge out to the glow's rim. */
 function starTexture(B,scene,rgb,core) {
   const N=256,texture=new B.DynamicTexture('star disc',{width:N,height:N},scene,true),ctx=texture.getContext(),c=N/2;
-  const css=(v,a)=>`rgba(${v.map(n=>Math.round(n*255)).join(',')},${a})`,hot=toward(rgb,1,.3);
-  const g=ctx.createRadialGradient(c,c,0,c,c,c);
-  g.addColorStop(0,css(hot,1));g.addColorStop(core*.9,css(hot,1));g.addColorStop(core,css(rgb,.85));
-  g.addColorStop(core*1.8,css(rgb,.5));g.addColorStop(core*3,css(rgb,.2));g.addColorStop(core*5,css(rgb,.06));g.addColorStop(1,css(rgb,0));
-  ctx.clearRect(0,0,N,N);ctx.fillStyle=g;ctx.fillRect(0,0,N,N);
+  const hot=toward(rgb,1,.3);
+  // Painted pixel by pixel rather than with a canvas gradient, so the faint glow can be dithered before it is rounded.
+  const stops=[[0,hot,1],[core*.9,hot,1],[core,rgb,.85],[core*1.8,rgb,.5],[core*3,rgb,.2],[core*5,rgb,.06],[1,rgb,0]];
+  // The colour depends only on the radius, so work it out once per step of radius: this runs in the arrival frame.
+  const STEPS=1024,ramp=new Float32Array((STEPS+1)*4);
+  for(let step=0,i=1;step<=STEPS;step++) {
+    const r=step/STEPS;while(stops[i][0]<r&&i<stops.length-1)i++;
+    const [a0,c0,o0]=stops[i-1],[a1,c1,o1]=stops[i],t=(r-a0)/(a1-a0);
+    for(let n=0;n<3;n++)ramp[step*4+n]=(c0[n]+(c1[n]-c0[n])*t)*255;
+    ramp[step*4+3]=(o0+(o1-o0)*t)*255;
+  }
+  const image=ctx.createImageData(N,N),data=image.data;
+  for(let y=0,k=0;y<N;y++)for(let x=0;x<N;x++) {
+    const dx=x+.5-c,dy=y+.5-c,at=Math.min(STEPS,Math.round(Math.sqrt(dx*dx+dy*dy)/c*STEPS))*4;
+    const noise=ditherAt(x,y); // one for the pixel; the image clamps to 0..255
+    for(let n=0;n<4;n++)data[k++]=Math.floor(ramp[at+n]+noise);
+  }
+  ctx.putImageData(image,0,0);
   texture.hasAlpha=true;texture.update();
+  return texture;
+}
+
+const CORONA_SPAN=1.05; // its width over its distance: about 55 degrees
+function coronaGlow(B,scene,rgb) {
+  const N=128,texture=new B.DynamicTexture('star corona',{width:N,height:N},scene,true),ctx=texture.getContext(),image=ctx.createImageData(N,N),data=image.data,c=N/2;
+  const pale=toward(rgb,1,.25);
+  for(let y=0,k=0;y<N;y++)for(let x=0;x<N;x++,k+=4) {
+    const dx=(x+.5-c)/c,dy=(y+.5-c)/c,r=Math.hypot(dx,dy),a=Math.atan2(dy,dx),fall=Math.max(0,1-r);
+    // Uneven streamers, as round an eclipsed sun.
+    const rays=.8+.2*Math.sin(a*5+1.3+2*r)*Math.sin(a*3-.7)+.08*Math.sin(a*17+3*r),light=(.62*Math.exp(-r*4.6)+.2*Math.exp(-r*1.9))*fall*rays;
+    for(let n=0;n<3;n++)data[k+n]=255*pale[n];
+    data[k+3]=Math.floor(255*Math.min(1,light)+ditherAt(x,y));
+  }
+  ctx.putImageData(image,0,0);texture.hasAlpha=true;texture.update();
   return texture;
 }
 
@@ -32,10 +61,13 @@ function starTexture(B,scene,rgb,core) {
  * strength) and the bodies besides the primary planet (Sol: Luna and Mars), each drawn by planet-body.js like the primary. Hyperspace has neither: its camera only sees its own layer.
  */
 export function createSystemSky(B,scene,{key,engine,camera}) {
-  let system=null,sun=null,sunMaterial=null,sunTexture=null,bodies=[];
+  let system=null,sun=null,sunMaterial=null,sunTexture=null,corona=null,coronaTexture=null,bodies=[];
   const baseKey={diffuse:key.diffuse.clone(),intensity:key.intensity};
 
-  function disposeSun() {sunTexture?.dispose();sunMaterial?.dispose();sun?.dispose();sunTexture=sunMaterial=sun=null;}
+  function disposeSun() {
+    sunTexture?.dispose();sunMaterial?.dispose();sun?.dispose();sunTexture=sunMaterial=sun=null;
+    coronaTexture?.dispose();corona?.material.dispose();corona?.dispose();corona=coronaTexture=null;
+  }
   function disposeBodies() {
     for(const {view} of bodies)view.dispose();
     bodies=[];
@@ -56,6 +88,12 @@ export function createSystemSky(B,scene,{key,engine,camera}) {
     sun.alphaIndex=-1;
     const [dx,dy,dz]=star.direction;
     sun.position.set(dx*SUN_DISTANCE,dy*SUN_DISTANCE,dz*SUN_DISTANCE);
+    // The corona: a wide, faint light that is only seen while a great hull covers the disc, so that the hull's outline stands against it.
+    const wide=SUN_DISTANCE*.97;
+    corona=B.MeshBuilder.CreatePlane('star corona',{size:wide*CORONA_SPAN},scene);coronaTexture=coronaGlow(B,scene,rgb);
+    const veil=sunMaterial.clone('star corona material');veil.emissiveTexture=veil.opacityTexture=coronaTexture;
+    corona.material=veil;corona.isPickable=false;corona.billboardMode=B.Mesh.BILLBOARDMODE_ALL;corona.infiniteDistance=true;corona.alwaysSelectAsActiveMesh=true;
+    corona.alphaIndex=-2;corona.position.set(dx*wide,dy*wide,dz*wide);corona.setEnabled(false);
     // The key light is the star: its colour (pulled toward white so the hulls stay readable), its direction and a mild strength.
     const lit=toward(rgb,1,.35);
     key.diffuse=new B.Color3(lit[0],lit[1],lit[2]);
@@ -84,9 +122,10 @@ export function createSystemSky(B,scene,{key,engine,camera}) {
     extraBodies:()=>bodies.map(entry=>entry.body),
     /** The same bodies with the view that draws each: for a mission sky (mission-sky.js). */
     views:()=>bodies.map(({body,view})=>({id:body.id,view})),
-    /** Keep the star at its place in the sky and show or hide the sky for a fight or a site. */
-    frame(visible) {
+    /** Keep the star at its place in the sky and show or hide the sky for a fight or a site. cover: how much of the star a great hull hides, 0..1. */
+    frame(visible,cover=0) {
       sun?.setEnabled(visible);
+      if(corona){corona.setEnabled(visible&&cover>.02);corona.visibility=cover*cover*(3-2*cover);}
       for(const {view} of bodies)for(const mesh of view.meshes())mesh.setEnabled(visible);
     },
     meshes:()=>[sun,...bodies.flatMap(entry=>entry.view.meshes())].filter(Boolean),

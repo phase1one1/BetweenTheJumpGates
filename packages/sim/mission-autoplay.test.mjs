@@ -11,6 +11,7 @@ import assert from 'node:assert/strict';
 import {addPilot} from './flight.mjs';
 import {advanceMissionSystem} from './mission-system.mjs';
 import {definitions,playedDefinitions,wholeSuite,prepare,tickWorlds,newRegion} from './mission-autoplay-support.mjs';
+import {shownClock} from './mission-objective-lines.mjs';
 import {walkMission,exercised,scenesSeen,venuePath} from './mission-walk.mjs';
 
 const idleSeconds=20;
@@ -73,20 +74,30 @@ for(const definition of playedDefinitions){
 // ---- 3. failure paths and their warnings --------------------------------------------------------------------------------------
 // A node can end in failure by a timeout, a failWhen predicate, or an objective that can be lost. Each such node should say so to
 // the player through an authored alert or a hail (the node text is always shown, but it is not a warning).
+// A countdown on the mission panel warns of a time limit by itself, if it shows for the last minute (half of a shorter limit).
+const countsDown=node=>shownClock(node,{elapsed:node.timeout-Math.min(60,node.timeout/2),clockStart:0}).timeLeft!==undefined;
+// A branch marked `turn` is a change of situation: the engine records no failure for it, so there is nothing to warn about.
+const turns=(node,cause)=>!!node.failureBranches?.some(branch=>branch.turn&&!branch.when&&(!branch.cause||branch.cause===cause));
 const losable=objective=>objective.objectives?objective.objectives.some(losable):['escort','disable','board','recover','smuggle','deliver'].includes(objective.type);
 export function silentFailurePaths(defs=definitions){
   const rows=[];
   for(const definition of defs)for(const [id,node] of Object.entries(definition.nodes)){
     if(node.objective.type==='choice')continue;
-    const reasons=[node.timeout&&'timeout '+node.timeout+' s',node.failWhen&&'failWhen',losable(node.objective)&&'objective can be lost'].filter(Boolean);
+    const reasons=[node.timeout&&!turns(node,'timeout')&&!countsDown(node)&&'timeout '+node.timeout+' s',node.failWhen&&!turns(node,'condition')&&'failWhen',losable(node.objective)&&'objective can be lost'].filter(Boolean);
     if(!reasons.length)continue;
     if(node.alert||node.hails?.length)continue;
     rows.push(definition.id+'/'+id+' ('+reasons.join(', ')+')');
   }
   return rows;
 }
-// Known gap, reported rather than failed: these nodes can fail (timeout or failWhen) with no authored alert or hail. Content is
-// owned by another agent; remove the todo once each has an alert or a hail.
+test('failure warnings: a panel countdown and a turn of the story count as told, a hidden limit and a silent loss do not',()=>{
+  const rows=node=>silentFailurePaths([{id:'m',nodes:{n:{objective:{type:'travel'},...node}}}]);
+  assert.deepEqual(rows({timeout:600}),[]);
+  assert.deepEqual(rows({failWhen:{eventFired:'x'},failureBranches:[{cause:'condition',turn:true,next:'on'}]}),[]);
+  assert.equal(rows({timeout:600,clockLast:5}).length,1);
+  assert.equal(rows({failWhen:{eventFired:'x'}}).length,1);
+  assert.equal(rows({failWhen:{eventFired:'x'},failureBranches:[{cause:'timeout',turn:true,next:'on'}]}).length,1);
+});
 test('failure warnings: nodes that can fail by timeout or failWhen announce it',()=>{
   const hard=silentFailurePaths().filter(row=>/timeout|failWhen/.test(row));
   assert.deepEqual(hard,[],'failure paths with no alert or hail: '+hard.join(' | '));

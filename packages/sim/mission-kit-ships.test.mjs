@@ -93,6 +93,23 @@ test('tow: the ship moves only while a pilot is near, says its lines, and tells 
   assert.ok(lines.includes('We have lost you! Come back!'));
   assert.equal(regionalState(region,p.id).traffic.find(row=>row.id===ship.id).towedBy,undefined);
 });
+test('tow: let go and picked up again, more than once, it flies on each time, and each of its lines is said once',()=>{
+  const def=towDef({distance:350,taken:'We feel you. Slowly.',lost:'You’re leaving? Tell me you’re coming back.'});
+  validateMissionDefinitions([def]);
+  const rigged=rig(14,def),{region,run,p}=rigged,ward=()=>ships(region,run,'ward')[0],lines=new Map();
+  const beside=gap=>()=>{const ship=ward();if(ship)Object.assign(p,{x:ship.x+gap,y:ship.y,z:ship.z});for(const hail of run.hailEvents??[])lines.set(hail.id,hail.text);};
+  for(let time=1;time<=3;time++){
+    const from=ward()?.z??at(0,0,0)[2];
+    step(rigged,10,beside(200));
+    assert.ok(ward().z>from+100,'pick-up '+time);
+    step(rigged,6,beside(900));
+    const stopped=ward().z;step(rigged,3,beside(900));
+    assert.ok(Math.abs(ward().z-stopped)<2,'let go '+time);
+    assert.equal(ward().missionTow.by,null);
+  }
+  const said=text=>[...lines.values()].filter(line=>line===text).length;
+  assert.deepEqual([said('We feel you. Slowly.'),said('You’re leaving? Tell me you’re coming back.')],[1,1]);
+});
 test('tow: a pilot who leaves strands nothing, a wingmate can take over, and a reroute starts or ends a tow',()=>{
   const start=towDef(undefined);delete start.nodes.burn.enter[0].route.tow;
   start.nodes.burn.events=[timed('dies',3,[{type:'reroute',group:'ward',destination:at(0,0,8000),speed:60,tow:{distance:350}}]),timed('fixed',30,[{type:'reroute',group:'ward',destination:at(0,0,8000),speed:60}])];

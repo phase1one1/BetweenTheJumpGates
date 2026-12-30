@@ -1,17 +1,18 @@
+// These run for every pair of hulls that fly in formation, in every system, each tick: plain arithmetic, no loops over the axes.
 const axes=['x','y','z'];
 const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
-const sub=(a,b)=>a.map((v,i)=>v-b[i]);
+const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
-const position=p=>axes.map(k=>p[k]);
+const position=p=>[p.x,p.y,p.z];
 const angles=['yaw','pitch','roll'];
 const wrapped=v=>Math.atan2(Math.sin(v),Math.cos(v));
 function frame(p) {
-  const [y,t,r]=angles.map(k=>p[k] || 0);
+  const y=p.yaw || 0,t=p.pitch || 0,r=p.roll || 0;
   const cy=Math.cos(y),sy=Math.sin(y),ct=Math.cos(t),st=Math.sin(t),cr=Math.cos(r),sr=Math.sin(r);
   return [[cy*cr+sy*st*sr,-ct*sr,-sy*cr+cy*st*sr],
     [cy*sr-sy*st*cr,ct*cr,-sy*sr-cy*st*cr],[sy*ct,st,cy*ct]];
 }
-const rotate=(v,basis)=>axes.map((_,i)=>v[0]*basis[0][i]+v[1]*basis[1][i]+v[2]*basis[2][i]);
+const rotate=([x,y,z],[a,b,c])=>[x*a[0]+y*b[0]+z*c[0],x*a[1]+y*b[1]+z*c[1],x*a[2]+y*b[2]+z*c[2]];
 export function localContactPoint(pose,point) {
   const delta=sub(position(point),position(pose));
   return frame(pose).map(axis=>dot(delta,axis));
@@ -31,22 +32,28 @@ export function hullBound(boxes) {
   return radiusCache.get(boxes);
 }
 
-const poseCache=new WeakMap();
+const poseCache=new WeakMap(),localBoxes=new WeakMap();
+const inHull=boxes=>{
+  let local=localBoxes.get(boxes);
+  if(!local)localBoxes.set(boxes,local=boxes.map(b=>({center:position(b),frame:frame(b),half:[b.hx,b.hy,b.hz],radius:Math.hypot(b.hx,b.hy,b.hz)})));
+  return local;
+};
 function boxesAt(boxes,pose) {
   const cached=poseCache.get(boxes);
-  if(cached && angles.every(k=>pose[k]===cached.pose[k])) return cached.oriented;
+  if(cached && pose.yaw===cached.pose.yaw && pose.pitch===cached.pose.pitch && pose.roll===cached.pose.roll) return cached.oriented;
   const basis=frame(pose);
-  const oriented=boxes.map(b=>{
-    const axes=frame(b).map(v=>rotate(v,basis));
-    const extent=i=>b.hx*Math.abs(axes[0][i])+b.hy*Math.abs(axes[1][i])+b.hz*Math.abs(axes[2][i]);
-    return {center:rotate(position(b),basis),axes,half:[b.hx,b.hy,b.hz],radius:Math.hypot(b.hx,b.hy,b.hz),
-      ex:extent(0),ey:extent(1),ez:extent(2)};
+  const oriented=inHull(boxes).map(({center,frame:[u,v,w],half,radius})=>{
+    const a=rotate(u,basis),b=rotate(v,basis),c=rotate(w,basis);
+    return {center:rotate(center,basis),axes:[a,b,c],half,radius,
+      ex:half[0]*Math.abs(a[0])+half[1]*Math.abs(b[0])+half[2]*Math.abs(c[0]),
+      ey:half[0]*Math.abs(a[1])+half[1]*Math.abs(b[1])+half[2]*Math.abs(c[1]),
+      ez:half[0]*Math.abs(a[2])+half[1]*Math.abs(b[2])+half[2]*Math.abs(c[2])};
   });
   poseCache.set(boxes,{pose,oriented});
   return oriented;
 }
 function support(box,n) {
-  return box.half.reduce((sum,h,i)=>sum+h*Math.abs(dot(box.axes[i],n)),0);
+  return box.half[0]*Math.abs(dot(box.axes[0],n))+box.half[1]*Math.abs(dot(box.axes[1],n))+box.half[2]*Math.abs(dot(box.axes[2],n));
 }
 // Local envelopes include the orientation of each box. The radial maximum
 // of a box is at a corner, including for long swept wings and angled fins.
@@ -125,20 +132,20 @@ export function compoundSweep(a0,a1,aBoxes,b0,b1,bBoxes) {
   if(separated(a0,a1,b0,b1,ra+rb+1e-6))return null;
   const start=sub(position(a0),position(b0)),end=sub(position(a1),position(b1)),delta=sub(end,start);
   const lengthSq=dot(delta,delta),closest=lengthSq ? Math.max(0,Math.min(1,-dot(start,delta)/lengthSq)) : 0;
-  if (Math.hypot(...start.map((v,i)=>v+closest*delta[i]))>ra+rb) return null;
-  const turn=(p,q)=>angles.map(k=>wrapped((q[k] || 0)-(p[k] ?? 0)));
+  if (Math.hypot(start[0]+closest*delta[0],start[1]+closest*delta[1],start[2]+closest*delta[2])>ra+rb) return null;
+  const turn=(p,q)=>[wrapped((q.yaw || 0)-(p.yaw ?? 0)),wrapped((q.pitch || 0)-(p.pitch ?? 0)),wrapped((q.roll || 0)-(p.roll ?? 0))];
   const da=turn(a0,a1),db=turn(b0,b1);
-  const arc=ds=>ds.reduce((sum,v)=>sum+Math.abs(v),0);
+  const arc=ds=>Math.abs(ds[0])+Math.abs(ds[1])+Math.abs(ds[2]);
   // Midpoint boxes enclose the rotating boxes throughout each short interval
   // when expanded by the maximum angular displacement of any vertex.
   const motion=arc(da)*ra+arc(db)*rb;
   const count=Math.max(1,Math.min(64,Math.ceil(motion/.3))),pad=motion/(2*count);
-  const pose=(q,ds,t)=>Object.fromEntries(angles.map((k,i)=>[k,(q[k] || 0)-ds[i]*(1-t)]));
-  const travel=delta.map(v=>v/count);
+  const pose=(q,ds,t)=>({yaw:(q.yaw || 0)-ds[0]*(1-t),pitch:(q.pitch || 0)-ds[1]*(1-t),roll:(q.roll || 0)-ds[2]*(1-t)});
+  const travel=[delta[0]/count,delta[1]/count,delta[2]/count];
   for (let step=0;step<count;step++) {
     const mid=(step+.5)/count;
     const aa=boxesAt(aBoxes,pose(a1,da,mid)),bb=boxesAt(bBoxes,pose(b1,db,mid));
-    const relative=start.map((v,i)=>v+travel[i]*step);
+    const relative=[start[0]+travel[0]*step,start[1]+travel[1]*step,start[2]+travel[2]*step];
     let first=null;
     for (const a of aa) for (const b of bb) {
       const hit=sweepBoxes(a,b,relative,travel,pad);

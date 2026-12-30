@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createDiagWatchdog,wireBytes,FLUSH_MS,BATCH_MAX,ERROR_QUIET_MS} from './diag-watchdog.js';
+import {createFrameWork} from './frame-work.js';
+import {createDiagWatchdog,wireBytes,WORK_WAIT_MS,FLUSH_MS,BATCH_MAX,ERROR_QUIET_MS} from './diag-watchdog.js';
 
 function make(extra={}){
   let t=1000;const sent=[];
@@ -176,4 +177,25 @@ test('one record too large for any message is dropped and does not block the one
   let huge=true;const {diag,sent}=make({context:()=>huge?{targetId:'x'.repeat(20000)}:{}});
   diag.linkDown();diag.error(new Error('huge'));huge=false;diag.error(new Error('small'));diag.linkUp();
   assert.deepEqual(sent.flat().map(r=>r.message),['small',undefined]);
+});
+
+test('a stall says how long the page was at work, once the browser has reported it',()=>{
+  const seen=[],{diag,sent,advance}=make({work:(from,to)=>{seen.push([from,to]);return {busyMs:40,message:'build@main.js:9 40 ms'};}});
+  diag.frame();advance(900);diag.frame();
+  assert.equal(sent.length,0,'the browser has not reported yet');
+  advance(WORK_WAIT_MS);diag.watch();
+  assert.deepEqual([sent[0][0].kind,sent[0][0].durationMs,sent[0][0].busyMs,sent[0][0].message],['frame-gap',900,40,'build@main.js:9 40 ms']);
+  assert.deepEqual(seen,[[1000,1900]]);
+});
+
+test('long tasks count only for the part inside the stall, and the longest scripts are named',()=>{
+  const feeds={};
+  class Observer{static supportedEntryTypes=['longtask','long-animation-frame'];constructor(tell){this.tell=tell;}observe({type}){feeds[type]=entries=>this.tell({getEntries:()=>entries});}}
+  const {work}=createFrameWork({Observer});
+  assert.deepEqual(work(0,1000),{busyMs:0});
+  feeds.longtask([{startTime:900,duration:300},{startTime:1500,duration:100}]);
+  const script=(startTime,duration,sourceFunctionName)=>({startTime,duration,sourceFunctionName,sourceURL:'http://host/assets/main-1.js?key=x',sourceCharPosition:7});
+  feeds['long-animation-frame']([{startTime:900,duration:800,scripts:[script(1000,150,'paint'),script(1500,90,'link'),script(1600,5,'tiny')]}]);
+  assert.deepEqual(work(1000,2000),{busyMs:300,message:'paint@main-1.js:7 150 ms; link@main-1.js:7 90 ms'});
+  assert.equal(createFrameWork({Observer:undefined}).work(0,1),null);
 });

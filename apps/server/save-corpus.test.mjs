@@ -15,6 +15,7 @@ import {attachRestrictedSystems} from './restricted-systems.mjs';
 import {createRegion,locate,tickRegion} from '../../packages/sim/regional.mjs';
 import {missionOrder,missionSystemView,advanceMissionSystem} from '../../packages/sim/mission-system.mjs';
 import {findMissionEntities} from '../../packages/sim/mission-scenarios.mjs';
+import {place} from '../../packages/sim/mission-autoplay-support.mjs';
 import {chapterUniqueTable} from '../../packages/sim/chapter-uniques.mjs';
 import {missionDefinitions} from '../../content/missions/index.mjs';
 import {generateMissionContracts} from '../../packages/sim/mission-contracts.mjs';
@@ -150,6 +151,38 @@ for(const [name,towed] of [['v7-before-tow-apotheosis-climb.json',false],['v7-to
       assert.equal(run.node,'strike');assert.equal(pulled,towed);
       const ship=night();assert.ok(!ship||ship.missionDeparted&&!ship.destroyed,'Night Scale jumped');
       assert.equal(region.missionGraph.flags['ch4.coopSurvivors'],count,'nobody more is lost');// the towed save had already lost Long Tare
+    }finally{save.close();}
+  });
+
+// 4.1 was rebuilt around a dead radio and a planet that breaks, and its debris and film rules changed after that (2026-12-30). A run saved in any step
+// of an earlier form keeps that form and finishes in it.
+const old=name=>'v34-before-radio-apotheosis-'+name;
+for(const [name,start,steps] of [[old('belt'),'belt',['burn','strike','home']],[old('deciden'),'decideN',['burn','strike','home']],[old('burn'),'burn',['strike','home']],[old('strike'),'strike',['home']],[old('home'),'home',[]],
+  ...['v35-radio','v36-film-debris'].flatMap(label=>[[label+'-apotheosis-dead-radio','warnSilent',['eclipse','shot','run','tally','home']],[label+'-apotheosis-debris','run',['tally','home']]])])
+  test('a 4.1 of an earlier form plays on to its end: '+name+', saved at '+start,()=>{
+    const saved=load(name+'.json'),{save,region}=open(saved);
+    try{
+      const [[key,seat]]=Object.entries(saved.seats);assert.ok(save.join(region,'corpus-0',key,seat.name,seat.loadoutId));
+      const [run]=region.missionGraph.runs,pilot=()=>locate(region,'corpus-0').pilots.get('corpus-0'),seen=[],version=run.definitionVersion;
+      assert.equal(run.node,start);assert.equal(run.definitionSnapshot.nodes.eclipse===undefined,name.startsWith('v34'));
+      for(let i=0;i<9000&&run.stage==='active';i++){
+        if(seen.at(-1)!==run.node)seen.push(run.node);
+        const {objective,choices}=run.definitionSnapshot.nodes[run.node];
+        for(const group of ['looters','looters2','raid','raid2','raid-a','raid-b','duel-vorlon','duel-shadow'])for(const ship of findMissionEntities(region,run,group)){ship.hull=0;ship.destroyed=true;}
+        if(objective.type==='choice'){
+          const choice=choices.find(row=>!row.when)??choices[0];
+          assert.ok(missionOrder(region,pilot(),{action:'choose',runId:run.id,runRevision:run.revision,choiceId:choice.id},missionDefinitions),run.node+': '+region.missionGraph.notice);continue;
+        }
+        const [night]=findMissionEntities(region,run,'coop-night-scale'),leaf=objective.objectives?.find(row=>row.portId)??objective;
+        if(leaf.type==='dock')place(region,pilot(),leaf.systemId,{portId:leaf.portId});
+        else if(night&&!night.missionDeparted)place(region,pilot(),'kar_desh_belt',{position:[night.x+200,night.y,night.z]});
+        else if(leaf.position)place(region,pilot(),leaf.systemId,{position:leaf.position});
+        pilot().hull=pilot().maxHull;
+        tickRegion(region,.1);advanceMissionSystem(region,.1,missionDefinitions);
+      }
+      assert.equal(run.stage,'success',seen.join(' > '));assert.equal(run.definitionVersion,version,'it keeps the form it was saved in');
+      for(const step of steps)assert.ok(seen.includes(step),step+' in '+seen.join(' > '));
+      assert.ok(region.missionGraph.flags['canon.karDeshDestroyed']);
     }finally{save.close();}
   });
 

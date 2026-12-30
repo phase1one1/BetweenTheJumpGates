@@ -27,6 +27,7 @@ export function createOperations({send,sendDuel,pause,selected,radio,plot,naviga
   const trade=get('hailTrade'),parley=createParleyUi(readback,list,send,radio),duels=createDuelHail(sendDuel,openComms,radio,memory);
   const distress=createDistressRadio(openComms,send,radio,plot,memory);
   const orders=get('missionOrders'),options=get('missionOptions');
+  const RADIO_BACK='Radio back',RADIO_BACK_MS=6000;let radioBackUntil=0,radioSystem;
   const missionHails=createMissionHailQueue(),earlierLines=createEarlierLines();
   const hud=createFlightRadioHud(get('hud'),{focusFlight:()=>get('space').focus({preventScroll:true}),play:playTransmission});
   const replyHunter=get('replyHunter');
@@ -223,12 +224,16 @@ export function createOperations({send,sendDuel,pause,selected,radio,plot,naviga
     const lines=mission.message?.lines??[];
     const scripted=earlierLines.lead(lines,now);
     const ambient=lines.findLast(isBattleHail);
-    const missionView=line=>line&&{...line,channel:line.channel??(isBattleHail(line)?'battle':'mission'),dismiss:()=>{missionHails.dismiss();renderRadio();}};
+    const missionView=line=>line&&{...line,...(line.lamp&&{silent:true}),channel:line.channel??(isBattleHail(line)?'battle':'mission'),dismiss:()=>{missionHails.dismiss();renderRadio();}};
     const callView=call&&{id:'pilot:'+call.id+':'+call.until,speaker:call.name,text:'Requesting contact on the local flight channel.',
       readback:call.name+' · Requesting contact on the local flight channel.',channel:'direct',controls:answer};
     const duel=duels.hail();
-    // A step that asks for silence (its `radio` is clear): a relayed mayday or a captain's greeting waits until it is over.
-    const quiet=state.missionSystem?.active?.radio==='clear',rescue=quiet?undefined:distress.hail();
+    // A step that asks for silence (its `radio` is clear): a relayed mayday or a captain's greeting waits until it is over. With a dead radio
+    // (packages/sim/radio-silence.mjs) nobody calls at all, and the box shows a flat line whenever nothing reaches the pilot.
+    const quiet=state.missionSystem?.active?.radio,dead=quiet?.dead===true;
+    if(dead)radioBackUntil=now+RADIO_BACK_MS;
+    // For a few seconds after a dead radio the box says that it works again, over the first call if there is one.
+    const back=!dead&&now<radioBackUntil&&state.systemId===radioSystem,rescue=quiet?undefined:distress.hail();
     if(rescue&&rescue.id!==distressId){distressId=rescue.id;distressUntil=now+12000;}
     const warrant=hunter&&{id:'warrant:'+(hunter.bountyContract??hunter.id),source:'warrant',speaker:hunter.name,title:'Incoming demand',
       text:hunter.bountyHail||'Local warrant confirmed. Hail to negotiate a payoff.',faction:hunter.faction,channel:'direct',controls:replyHunter};
@@ -236,9 +241,13 @@ export function createOperations({send,sendDuel,pause,selected,radio,plot,naviga
     if(reply?.expiresAt<=now)reply=undefined;
     if(champion?.expiresAt<=now)champion=undefined;
     const beatView=beat?.line&&{...beat.line,id:'beat:'+beat.id,source:'beat',channel:'mission'};
-    let hail=[choice,beatView,!beat?.dialogue&&callView,!dialog.open&&duel?.needsReply&&duel,tradeHail?.needsReply&&tradeHail,reply,
-      missionView(scripted),now<distressUntil&&rescue,now<hunterUntil&&warrant,missionView(ambient),rescue,warrant,!dialog.open&&duel,tradeHail,champion]
+    let hail=(dead?[choice,beatView,!dialog.open&&duel?.needsReply&&duel,tradeHail?.needsReply&&tradeHail,reply,missionView(scripted),
+      !beat&&{id:'radio-dead',source:'silence',speaker:quiet.label,silent:true,ownDismiss:true}]:
+      [choice,beatView,!beat?.dialogue&&callView,!dialog.open&&duel?.needsReply&&duel,tradeHail?.needsReply&&tradeHail,reply,
+      missionView(scripted),now<distressUntil&&rescue,now<hunterUntil&&warrant,missionView(ambient),rescue,warrant,!dialog.open&&duel,tradeHail,champion])
       .find(row=>row&&!dismissed.has(row.id));
+    if(dead)radioSystem=state.systemId;
+    if(back&&!beat)hail=hail?{...hail,title:hail.title??RADIO_BACK}:{id:'radio-back',source:'silence',speaker:RADIO_BACK,silent:true,ownDismiss:true};
     // A fleet entering together gets one voice. A snapshot gap or a dock cycle does not replay a captain's introduction.
     // Nobody introduces himself in the middle of a battle, near the pilot or a few kilometres off, or over a story shot.
     const fighting=state.missionSystem?.active?.music==='battle'||hostilesInSensorRange(state,pilot);
@@ -317,5 +326,5 @@ export function createOperations({send,sendDuel,pause,selected,radio,plot,naviga
     }
   }
   return {update,receive,reset,openComms,toggleComms,openHireRadio:hiredRadio.open,
-    setBeatHail:view=>{beat=view;renderRadio();},setIdentity:identity=>{memory.setIdentity(identity);missionHails.setIdentity(identity);}};
+    setBeatHail:view=>{beat=view?.dialogue?view:undefined;renderRadio();},setIdentity:identity=>{memory.setIdentity(identity);missionHails.setIdentity(identity);}};
 }

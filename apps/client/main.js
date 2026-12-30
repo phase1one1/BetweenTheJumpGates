@@ -31,7 +31,7 @@ import {contactSpeedLimit} from '../../packages/sim/jump-timing.mjs';
 import {createRecoveryReceipt} from './recovery-receipt.js';
 import {gateActivationRange} from '../../packages/sim/jump-timing.mjs';
 import {planetAltitude} from '../../packages/sim/planet-flight.mjs';
-import {arrivalReportOf} from '../../packages/sim/ground-look.mjs';
+import {arrivalReportOf,openPort} from '../../packages/sim/ground-look.mjs';
 import {systemBodies} from '../../packages/sim/system-bodies.mjs';
 import {SYSTEM_RADIUS} from '../../packages/sim/outer-asteroids.mjs';
 import {createOperations} from './operations.js';
@@ -71,6 +71,7 @@ import { Client } from '@colyseus/sdk';
 import { createFlightScene } from './scene.js';
 import {createHomeMenu} from './home-menu.js';
 import {createDiagWatchdog,installDiagWatchdog} from './diag-watchdog.js';
+import {createFrameWork} from './frame-work.js';
 import {markStable} from './state-key.js';
 import {accountParts,missionParts,stateParts,withKept} from '../../packages/sim/sent-on-change.mjs';
 import {setRedrawSink} from './redraw-watch.js';
@@ -93,7 +94,6 @@ import { createPilotEntry } from './pilot-entry.js';
 import {setText} from './dom-text.mjs';
 import {loadFeelSettings,saveFeelSettings} from './feel-settings.mjs';
 import {createSettingsPages} from './settings-pages.js';
-import {cycleSignal} from './hyper-site-nav.mjs';
 import {friendToFollow} from './friend-chips.mjs';
 import {createHyperOverlay,hyperBeaconKey,hyperBlindKey,hyperSkipKey,hyperWingKey} from './hyper-overlay.mjs';
 import {createTraitCues} from './trait-cues.js';
@@ -812,8 +812,7 @@ byId('plotGate').onclick=()=>{
   waypointOverride='gate';byId('routeChart').open=false;byId('space').focus();
 };
 function cycleWaypoint(direction) {
-  // In hyperspace the same key goes through the signals the sensors hold.
-  if(chartState?.hyper?.state==='lane'){if(cycleSignal(chartState.hyper,direction))audio?.control('relay');byId('space').focus();return;}
+  if(chartState?.hyper?.state==='lane')return; // nothing to choose on a lane
   const stops=[null,...localDestinations().map(site=>site.id)];
   const current=Math.max(0,stops.indexOf(waypointOverride));
   const next=stops[(current+direction+stops.length)%stops.length];
@@ -888,6 +887,7 @@ const diag=installDiagWatchdog(createDiagWatchdog({
       targetId,targetKind:targetId?(renderer?.describeObject?.(targetId)??'other'):null};
   },
   sceneProbe:()=>renderer?.diagProbe?.()??{},
+  work:createFrameWork().work,
   panel:()=>{
     const modal=document.querySelector('dialog:modal');
     if(modal)return 'dialog:'+(modal.id||modal.className||'?');
@@ -966,8 +966,7 @@ function draw(state) {
   jumping=!!state.jump && !state.hyper?.combat?.active && !state.hyper?.flown;
   // A fight or a site is a normal flight world (owner 2026-12-05): the lane-only keys and destinations are for the open lane.
   hyperLane=!!state.hyper && state.hyper.state==='lane' && !state.hyper.dropping && !state.hyper.combat?.active;
-  const signals=hyperLane?state.hyper.signals?.length ?? 0:0,cycleText=signals>1?'Next signal of '+signals:'Cycle waypoint';
-  if(byId('navCycleLabel').textContent!==cycleText)byId('navCycleLabel').textContent=cycleText;
+  if(byId('navCycle').hidden!==hyperLane)byId('navCycle').hidden=hyperLane;
   // b5HyperOverride is a validation hook (tools/validation/hyperspace-look-edge.mjs): fields merged over the server's view.
   {
     // The route strip gives way while a Shadow vessel goes over (hyperspace-company.mjs stepFlyover): that is where the pilot looks.
@@ -1199,7 +1198,7 @@ function draw(state) {
   byId('port').toggleAttribute('data-empty',!!state.emptyPort);
   byId('hud').hidden = !!pilot.docked;
   if (pilot.docked) {
-    const port=state.portDirectory?.find(p=>p.id===pilot.portId) || portById.get(pilot.portId ?? 'station') || {id:'unlisted',name:'Local port',berth:'Arrivals',kind:'station',services:{}};
+    const port=openPort(state.portDirectory?.find(p=>p.id===pilot.portId) || portById.get(pilot.portId ?? 'station') || {id:'unlisted',name:'Local port',berth:'Arrivals',kind:'station',services:{}},state.groundLook);
     const debrief=port.id==='station' && mission.stage==='complete';
     byId('port').classList.toggle('surface',port.kind==='planet');
     byId('port').dataset.system=systemId;

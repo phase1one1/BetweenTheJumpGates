@@ -3,6 +3,7 @@ import {clampCapacitor,trainingCapacitorMax,trainingShieldMax} from '../../packa
 import {currentGateLayout,gatePoint} from '../../packages/sim/gate-frame.mjs';
 import {boardingTargets} from '../../packages/sim/boarding.mjs';
 import {migrateSave,migrateRegion} from './save-migrations.mjs';
+import {checkpointText} from './checkpoint-text.mjs';
 import {releaseEscrow} from './exchange.mjs';
 import {applySignature} from '../../packages/sim/loot-items.mjs';
 import {gradeOfOutfit,hardwareInstance} from '../../packages/sim/hardware-inventory.mjs';
@@ -508,7 +509,7 @@ function sortieSave(name,saved,write,close,owned=false,active=new Map(),behind) 
     const payload={version,appliedMigrations,worlds,hyper:exportRegionHyper(region),missionGraph:region.missionGraph,...(owned && {memberships:Object.fromEntries(memberships)}),seats:Object.fromEntries(seats),gifts:Object.fromEntries(giftRows),fullMomentum:region.fullMomentum===true,aimAssist:region.aimAssist!==false,testMode:region.testMode===true};
     const built=performance.now();
     try{
-      const text=JSON.stringify(payload);
+      const text=checkpointText(payload);
       const serialized=performance.now();
       const async=!deferTo && typeof behind?.commit==='function';
       const retry=commits.isRetry();

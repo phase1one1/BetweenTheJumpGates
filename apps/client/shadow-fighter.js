@@ -4,6 +4,7 @@ import {TransformNode} from '@babylonjs/core/Meshes/transformNode.js';
 import {Color3} from '@babylonjs/core/Maths/math.color.js';
 import {StandardMaterial} from '@babylonjs/core/Materials/standardMaterial.js';
 import {canvasTexture as hullCanvas} from './hull-canvas.js';
+import {kept} from './steps.mjs';
 import {fighterBody,fighterPort,fighterTubes} from '../../packages/sim/shadow-fighter-layout.mjs';
 
 // Shadow fighter ("Shadow flyer"), built from the canon PTEN/Warner CGI renders (2026-12-04). The measured shape (top,
@@ -25,10 +26,10 @@ function canvasTexture(scene,label,paint){
 }
 // Tileable crackle: distance to the nearest cell wall for every texel (jittered Voronoi, wrapped), with a per-cell
 // wall thickness so the veins vary like the reference's.
-function crackle(){
+function* crackle(){
   const random=seeded(7121),sites=Array.from({length:CELLS*CELLS},()=>[.05+random()*.9,.05+random()*.9,random()]);
   const edge=new Float32Array(TEX*TEX),owner=new Int32Array(TEX*TEX);
-  for(let y=0;y<TEX;y++)for(let x=0;x<TEX;x++){
+  for(let y=0;y<TEX;y++){if(y%32===0)yield;for(let x=0;x<TEX;x++){
     const u=x*CELLS/TEX+.15*Math.sin(y*4*Math.PI/TEX),v=y*CELLS/TEX+.14*Math.sin(x*6*Math.PI/TEX);
     const col=Math.floor(u),row=Math.floor(v);
     let d1=Infinity,d2=Infinity,best=0;
@@ -38,28 +39,31 @@ function crackle(){
       if(d<d1){d2=d1;d1=d;best=id;}else if(d<d2)d2=d;
     }
     edge[y*TEX+x]=(d2-d1)/(.5+.8*sites[best][2]);owner[y*TEX+x]=best;
-  }
+  }}
   return {edge,owner,sites};
 }
 function skinTextures(scene){
-  const {edge,owner,sites}=crackle(),ridge=new Float32Array(TEX*TEX);
+  const field=kept(function*(){
+  const {edge,owner,sites}=yield* crackle(),ridge=new Float32Array(TEX*TEX);
   // The canon fighter's veins are broad (about 0.35 of a cell), wider than the scout's.
   for(let i=0;i<ridge.length;i++){const t=Math.min(1,edge[i]/.34);ridge[i]=1-t*t*(3-2*t);}
-  const diffuse=canvasTexture(scene,'shadow fighter crackle',ctx=>{
-    const img=ctx.createImageData(TEX,TEX);
-    for(let y=0;y<TEX;y++)for(let x=0;x<TEX;x++){
+  return {ridge,owner,sites};
+  });
+  const diffuse=canvasTexture(scene,'shadow fighter crackle',function*(ctx){
+    const {ridge,owner,sites}=yield* field.steps(),img=ctx.createImageData(TEX,TEX);
+    for(let y=0;y<TEX;y++){if(y%128===0)yield;for(let x=0;x<TEX;x++){
       const i=y*TEX+x,a=x*2*Math.PI/TEX,b=y*2*Math.PI/TEX,w=Math.min(1,ridge[i]*1.3);
       // Iridescence: the veins drift between steel blue and blue-violet over a few cells; the cells stay black glass.
       const shift=.5+.25*Math.sin(a*2+b)+.2*Math.sin(3*b-a+1.3),cell=sites[owner[i]][2];
       const wall=[58+6*shift,80-2*shift,130+6*shift].map(c=>c*(.84+.22*cell));
       const pit=[5+4*cell,6+4*cell,10+6*cell];
       const k=4*i;for(let c=0;c<3;c++)img.data[k+c]=pit[c]+(wall[c]-pit[c])*w;img.data[k+3]=255;
-    }
+    }}
     ctx.putImageData(img,0,0);
   });
   // Normal map from the wall ridges: raised veins, cells sunk between them.
-  const bump=canvasTexture(scene,'shadow fighter crackle relief',ctx=>{
-    const img=ctx.createImageData(TEX,TEX),h=(x,y)=>ridge[((y+TEX)%TEX)*TEX+(x+TEX)%TEX];
+  const bump=canvasTexture(scene,'shadow fighter crackle relief',function*(ctx){
+    const {ridge}=yield* field.steps(),img=ctx.createImageData(TEX,TEX),h=(x,y)=>ridge[((y+TEX)%TEX)*TEX+(x+TEX)%TEX];
     for(let y=0;y<TEX;y++)for(let x=0;x<TEX;x++){
       const dx=(h(x+1,y)-h(x-1,y))*2.2,dy=(h(x,y+1)-h(x,y-1))*2.2,n=Math.hypot(dx,dy,1),k=4*(y*TEX+x);
       img.data[k]=(-dx/n*.5+.5)*255;img.data[k+1]=(-dy/n*.5+.5)*255;img.data[k+2]=(1/n*.5+.5)*255;img.data[k+3]=255;

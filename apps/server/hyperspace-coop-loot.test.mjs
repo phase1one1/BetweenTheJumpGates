@@ -66,9 +66,7 @@ const snapshot=(r,id)=>{const state=regionalState(r.region,id);return {state,me:
 const targetOf=(state,shipId)=>[...state.targets,...state.traffic].find(ship=>ship.id===shipId);
 const byBearing=b=>{const az=b.azimuth*rad,el=b.elevation*rad,off=Math.hypot(az,el);return {turn:clamp(az*2.6,-1,1),look:clamp(el*3,-1,1),thrust:off<.25?1:.2};};
 const steer=(r,id,site)=>{
-  const pilot=r.pilots[id],tm=hyperView(r.region,pilot)?.transmission;
-  if(tm?.id===site.id)return byBearing(tm);
-  const m=pilot.hyper;
+  const pilot=r.pilots[id],m=pilot.hyper;
   return byBearing(bearingOf(m.ship,{x:m.u,y:m.v,z:m.ship.z},site));
 };
 function approach(pilot,target) {

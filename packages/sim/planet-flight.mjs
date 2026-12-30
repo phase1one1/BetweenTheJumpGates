@@ -168,7 +168,7 @@ function detourAround(planetBody,from,to,margin) {
 /** Keeps an NPC ship out of the planet after it has moved from `start` (the player's rule: protectOrbit). One failure stays local. */
 export function keepOutOfPlanet(world,ship,start,dt) {
   const all=worldBodies(world);
-  if(!all || !start || !(dt>0))return;
+  if(!all || !start || !(dt>0) || ship.grounded)return;
   if(![ship.x,ship.y,ship.z,start.x,start.y,start.z].every(Number.isFinite))return;
   const travel=Math.hypot(ship.x-start.x,ship.y-start.y,ship.z-start.z);
   const near=all.filter(body=>Math.hypot(start.x-body.x,start.y-body.y,start.z-body.z)<=shellOf(body)+travel+1);

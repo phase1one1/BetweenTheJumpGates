@@ -5,6 +5,7 @@ import {Color3} from '@babylonjs/core/Maths/math.color.js';
 import {StandardMaterial} from '@babylonjs/core/Materials/standardMaterial.js';
 import {FresnelParameters} from '@babylonjs/core/Materials/fresnelParameters.js';
 import {canvasTexture,tileWave} from './hull-canvas.js';
+import {stepped} from './build-queue.js';
 
 // Minbari Tinashi-class war frigate, built from the reference images (2026-12-04).
 // References (private study copies, docs/reviews/evidence/ship-refs/tinashi/):
@@ -162,11 +163,12 @@ function tinashiFinishes(scene){
 const atlasUV=([rx,ry,rw,rh],s,t)=>[(rx+s*rw)/512,1-(ry+(1-t)*rh)/256];
 
 // The model is authored in game metres (110 m), bow toward +Z.
-export function createTinashi(scene,name){
+export const createTinashi=stepped(function*(scene,name){
   const F=tinashiFinishes(scene);
   const root=new TransformNode(name,scene);
   const buckets=new Map();
   const bucket=mat=>{if(!buckets.has(mat))buckets.set(mat,{p:[],uv:[],ix:[]});return buckets.get(mat);};
+  yield;
   // Smooth surface through rings of points (each ring closed, same count); a seam column is duplicated for UVs.
   // uvf(ringIndex, k/N) -> [u,v]. Faces are wound outward from each ring's centroid axis.
   function surface(mat,rings,uvf,{capStart=false,capEnd=false}={}){
@@ -195,6 +197,7 @@ export function createTinashi(scene,name){
         b.ix.push(...(dot(n,along)>0?[ci,q,p]:[ci,p,q]));}
     }
   }
+  yield;
   // Flat convex polygon facing `out`, planar UVs (metres / TILE).
   function poly(mat,pts,out,uvf){
     let n=[0,0,0];
@@ -206,6 +209,7 @@ export function createTinashi(scene,name){
     for(const v of pts){b.p.push(...v);b.uv.push(...(uvf?uvf(v):[v[2]/TILE,(v[0]+v[1])/TILE]));}
     for(let i=1;i<pts.length-1;i++)b.ix.push(...(facing?[base,base+i+1,base+i]:[base,base+i,base+i+1]));
   }
+  yield;
   // Prism: convex outline (points) extruded along `axis` by +-half; flat faces.
   function prism(mat,outline,axis,half){
     const A=outline.map(p=>p.map((v,j)=>v-axis[j]*half)),Bp=outline.map(p=>p.map((v,j)=>v+axis[j]*half));
@@ -214,6 +218,7 @@ export function createTinashi(scene,name){
     for(let i=0;i<outline.length;i++){const j=(i+1)%outline.length,mid=outline[i].map((v,q)=>(v+outline[j][q])/2);
       poly(mat,[A[i],A[j],Bp[j],Bp[i]],sub(mid,c));}
   }
+  yield;
   // Surface of revolution about the axis through `a` along unit `f`: profile rows [distance, radius].
   function lathe(mat,a,f,profile,sides,{caps=false}={}){
     f=unit(f);const ref=Math.abs(f[1])<.9?[0,1,0]:[1,0,0],u=unit(cross(f,ref)),w=cross(f,u);
@@ -223,6 +228,7 @@ export function createTinashi(scene,name){
   }
   const S=[-1,1];
 
+  yield;
   // Body: four tubes (upper and lower lobe, each a merged port/starboard pair) with rounded bow prongs (3q-02, 3q-01).
   const tubeS=[0,.002,.006,.012,.02,.03,.045,.06,.08,.1,.125,.16,.2,.25,.3,.35,.4,.45,.5,.55,.6,.65,.7,.74,.77,.79,
     .81,.825,.84,.85,.856];
@@ -232,12 +238,14 @@ export function createTinashi(scene,name){
   for(const sx of S)for(const sy of S)
     surface('hull',tubeS.map(s=>tubeRing(s,sx,sy)),(i,q)=>[q*2+(sx>0?0:.5),-Z(tubeS[i])/TILE]);
 
+  yield;
   // Slot backing: a rounded core between the lobes, recessed about 0.65 tube radii from the lobes' flanks (3q-01).
   const coreS=[.07,.074,.082,.095,.12,.18,.3,.45,.6,.72,.8];
   const coreRing=s=>{const k=s<.082?Math.sqrt(Math.max(.05,(s-.07)/.012)):1,w=(C(s)+.34*1.12*B(s))*k,h=(G(s)+.6*B(s))*k;
     return Array.from({length:16},(_,j)=>{const th=j*2*Math.PI/16,c=Math.cos(th),d=Math.sin(th);
       return [w*Math.sign(c)*Math.abs(c)**.5,h*Math.sign(d)*Math.abs(d)**.5,Z(s)];});};
   surface('backing',coreS.map(coreRing),(i,q)=>[q,-Z(coreS[i])/TILE],{capStart:true});
+  yield;
   // Ribs: 18 violet slats across each flank slot, s .10 .. .77; outer edge slightly convex, ends hidden in the tubes.
   const ribs=[];
   for(let i=0;i<18;i++)ribs.push(.1+i*(.77-.1)/17);
@@ -246,16 +254,19 @@ export function createTinashi(scene,name){
     const outer=[];for(let k=0;k<=6;k++){const y=-ym+k*2*ym/6;outer.push([sx*(C(s)+rx*(.8+.07*(1-(y/ym)**2))),y,z]);}
     prism('ribs',[[sx*x0,-ym,z],...outer,[sx*x0,ym,z]],[0,0,1],.72);
   }
+  yield;
   // Bow emitter: a stack of four rounded plates in the mouth, on the core's front (3q-02 bow).
   for(let i=0;i<4;i++){const y=-2.1+i*1.4;
     lathe('emitter',[0,y,Z(.072)-.6],[0,0,1],[[0,1.25],[1.4,1.35],[2.2,1.1],[2.45,.01]],12,{caps:true});}
 
+  yield;
   // Tail cone: soft-diamond section from inside the lobes' ends to the point (3q-01 ridge lines, mini-side profile).
   const coneS=[.775,.79,.8,.82,.84,.87,.9,.93,.95,.97,.985,1];
   const coneRing=s=>Array.from({length:24},(_,k)=>{const th=k*2*Math.PI/24,c=Math.cos(th),d=Math.sin(th),e=2/1.5;
     return [Math.max(coneW(s),.001)*Math.sign(c)*Math.abs(c)**e,Math.max(coneH(s),.001)*Math.sign(d)*Math.abs(d)**e,Z(s)];});
   surface('hull',coneS.map(coneRing),(i,q)=>[q*2,-Z(coneS[i])/TILE],{capStart:true});
 
+  yield;
   // Fins: crescent (sickle) blades whose tips hook aft (3q-01), each defined by a spine table [t, z, h, half-chord,
   // chord angle, half-thickness]; h is measured along the fin direction d from its base point. Lens (elliptic)
   // section; the root half in the darker violet structure finish, the outer blade near the lobe blue (3q-01).
@@ -263,6 +274,7 @@ export function createTinashi(scene,name){
   // tip stands 0.25 L above the lobe top (3q-01).
   const FIN_D=[[0,-20,7,12,0,1.5],[.2,-20.5,13,8.6,.2,1.15],[.4,-23,19.5,5.2,.5,.8],[.6,-26.5,24,4.2,.85,.6],
     [.8,-31,27.5,3.6,1.2,.42],[.92,-35.5,29,2.4,1.45,.28],[1,-40.5,29.3,.25,1.55,.08]];
+  yield;
   // Ventral blades: broad roots; the tips sweep only a little aft, so the fins hang down under their guns (3q-01, 3q-02).
   const FIN_V=[[0,-18,-2.5,13.5,0,2.1],[.2,-18.5,5,10,.25,1.6],[.4,-20,12,7,.55,1.05],[.6,-23.5,18,5,.9,.65],
     [.8,-27,22.5,4,1.1,.45],[.92,-30,24.5,2.6,1.3,.3],[1,-33.5,25,.25,1.4,.08]];
@@ -283,6 +295,7 @@ export function createTinashi(scene,name){
     surface('blade',bladeT.map(ring),uv(bladeT));
     return at;
   }
+  yield;
   // Dorsal root pylon: a raised structure block on the upper lobe's top groove, s .53 .. .81 (0.25 L long), standing
   // 0.062 L (6.8 m) above the lobe top, flat-sided with rounded top edges; the blade rises out of it (3q-01).
   const pylonTop=z=>lerpTable([[-33.5,10.5],[-31.5,17],[-29.5,20],[-9,20],[-6,17.5],[-3.5,11]],z);
@@ -294,6 +307,7 @@ export function createTinashi(scene,name){
     pts.push([-w,8.5]);return pts.map(([x,y])=>[x,y,z]);};
   surface('root',pylonZ.map(pylonRing),(i,q)=>[q*2,-pylonZ[i]/TILE],{capStart:true,capEnd:true});
   const dorsal=fin(FIN_D,[0,11,0],[0,1,0],0,0,.4);
+  yield;
   // Ventral fins: from the lower tubes, hanging 19 degrees off the vertical; the near tip falls 0.21 L below the lobe
   // underside (3q-01).
   const splay=19*Math.PI/180,ventral=[];
@@ -301,6 +315,7 @@ export function createTinashi(scene,name){
     const base=[sx*C(.68),-(G(.68)+B(.68)),0],d=[sx*Math.sin(splay),-Math.cos(splay),0];
     ventral.push({sx,base,d,at:fin(FIN_V,base,d,-1,6,.45)});
   }
+  yield;
   // White Minbari script (about 0.05 L blocks) on all three fin roots (3q-01) and a faint window strip on the ventral
   // roots (3q-02, toned down).
   function decal(at,rect,[t0,t1],[u0,u1],side){
@@ -319,6 +334,7 @@ export function createTinashi(scene,name){
     poly('atlas',[[x,y1,zf],[x,y1,za],[x,y0,za],[x,y0,zf]],[side,0,0],v=>atlasUV(ATLAS_SCRIPT,side>0?(zf-v[2])/(zf-za):(v[2]-za)/(zf-za),(v[1]-y0)/(y1-y0)));
     for(const {at} of ventral){decal(at,ATLAS_SCRIPT,[.2,.36],[-.15,.4],side);decal(at,ATLAS_PORTS,[.38,.43],[-.55,.15],side);}
   }
+  yield;
   // Fin guns: one mount block per ventral fin at ~57 % span on the leading edge, two parallel barrels 1.5 m apart and
   // 0.1 L long pointing forward (3q-01, 3q-02).
   const muzzles=[];
@@ -331,6 +347,7 @@ export function createTinashi(scene,name){
       lathe('guns',p,[0,0,1],[[0,.5],[.8,.5],[1,.34],[10.4,.3],[10.6,.42],[11,.42],[11.2,.01]],12);
       muzzles.push([p[0],p[1],p[2]+11]);}
   }
+  yield;
   // Intake ring at the dorsal pylon's nose (3q-02 grey ring; 3q-01 dark fringe), vanes inside.
   {const c=[0,14.2,-4.8];
     lathe('hull',[c[0],c[1],c[2]-1],[0,0,1],[[0,2.2],[.2,2.75],[1.4,2.8],[2,2.5],[2.15,2.05],[1.8,1.95],[.3,1.95],[0,2.2]],20);
@@ -341,19 +358,22 @@ export function createTinashi(scene,name){
     for(let k=0;k<10;k++){const a=k*Math.PI/5,a2=a+.35,p=(r,an,z)=>[c[0]+Math.cos(an)*r,c[1]+Math.sin(an)*r,z];
       poly('vanes',[p(.5,a,c[2]+.2),p(1.95,a,c[2]+.2),p(1.95,a2,c[2]+1.2),p(.5,a2,c[2]+.7)],[Math.cos(a+1.7),Math.sin(a+1.7),.4]);}}
 
+  yield;
   // Sockets for drive plumes, bow braking jets and maneuvering banks (ship-effects.js), in root metres.
   const driveSockets=[[0,0,Z(1)-.3,2.2]];
   const brakeSockets=S.map(sx=>[sx*C(0),0,Z(0)+.4,.9]);
   const maneuverBanks=[];
   for(const s of [.3,.7])for(const sx of S)maneuverBanks.push([sx*(C(s)+1.12*B(s)+.3),-(G(s)+B(s)),Z(s),1.1]);
 
+  yield;
   // One mesh per finish.
   for(const [mat,{p,uv,ix}] of buckets){
     const data=new VertexData();data.positions=p;data.uvs=uv;data.indices=ix;data.normals=[];
     VertexData.ComputeNormals(p,ix,data.normals);
     const mesh=new Mesh(name+' '+F[mat].name,scene);data.applyToMesh(mesh);
     mesh.material=F[mat];mesh.isPickable=false;mesh.parent=root;
+    yield;
   }
   root.metadata={driveSockets,maneuverBanks,brakeSockets,gunMuzzles:muzzles};
   return root;
-}
+});

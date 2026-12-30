@@ -24,7 +24,7 @@ const HOLDS=60; // m/s: a scan with a lower limit than this asks for a ship that
 /** What ends the step: 'clock', 'hold' (staying still or staying put), or 'pilot' (it is over when the pilot has done something). */
 export function paceOf(node){
   const leaves=leavesOf(node?.objective),pace=item=>{
-    if(item.type==='scan')return (item.duration??0)>0&&(item.maxSpeed??25)<=HOLDS?'hold':'pilot';
+    if(item.type==='scan')return (item.duration??0)>0&&(item.maxSpeed??(item.view?Infinity:25))<=HOLDS?'hold':'pilot';
     if(item.type==='wait'){
       if(node.lure||node.standoff)return 'pilot';
       if(item.until){const by=untilPace(node,item.until);return by==='others'?'clock':by;}
@@ -43,7 +43,7 @@ export function mechanicsOf(node){
   const tags=new Set(),pace=paceOf(node);
   for(const item of leavesOf(node.objective)){
     if(item.type==='smuggle')tags.add(item.cover?'hide against a ship':item.listening?'keep out of hearing':item.detectorGroup?'slip past a scanner':'fly to');
-    else if(item.type==='scan')tags.add((item.maxSpeed??25)<=HOLDS&&(item.duration??0)>0?'hold still for a scan':'scan');
+    else if(item.type==='scan')tags.add((item.maxSpeed??(item.view?Infinity:25))<=HOLDS&&(item.duration??0)>0?'hold still for a scan':'scan');
     else if(item.type==='wait'){if(leavesOf(node.objective).length===1)tags.add(node.lure||node.standoff?'':pace==='hold'?'hold a place':pace==='clock'?'wait for a clock':'watch until it is over');}
     else tags.add(LEAF[item.type]??item.type);
   }

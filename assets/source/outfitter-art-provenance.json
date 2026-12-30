@@ -2322,6 +2322,57 @@
       "export": "Stored as delivered (WebP, quality 85, with alpha).",
       "reviewNotes": "Long light brown hair, dark high-collared shirt, long dark coat, hands folded; no badge, no gloves.",
       "approval": "Requested and supplied by the owner on December 26, 2026."
+    },
+    {
+      "file": "outcome-beds.webp",
+      "path": "apps/client/mission-art/side-yedor-roof/outcome-beds.webp",
+      "sha256": "c610a7f83fed14dabc131b70b1a6767462edb2ae18988f4996e73df8e41a52e8",
+      "kind": "mission outcome",
+      "name": "The beds in the dining hall",
+      "tool": "OpenAI ImageGen through Codex, run by the owner on 2026-12-28.",
+      "prompt": "The brief is docs/plans/codex-art-20261228.md. The exact prompts stay with the masters in the owner's checkout.",
+      "reference": "shaal.webp (likeness), minbar-port.jpg (place and light)",
+      "runtimeDimensions": [
+        1280,
+        720
+      ],
+      "export": "Stored as delivered (WebP, quality 86).",
+      "reviewNotes": "Shaal matches the portrait, soot on the forearms; the healer holds a slate instead of paper. No text.",
+      "approval": "Requested and supplied by the owner on December 28, 2026."
+    },
+    {
+      "file": "outcome-radio.webp",
+      "path": "apps/client/mission-art/side-kiln-street/outcome-radio.webp",
+      "sha256": "4cb7f7d00e531e33dd685b2fef91e785d5a81ae0a0d2de3ab5031897c7f495b4",
+      "kind": "mission outcome",
+      "name": "The radio in the corridor",
+      "tool": "OpenAI ImageGen through Codex, run by the owner on 2026-12-28.",
+      "prompt": "The brief is docs/plans/codex-art-20261228.md. The exact prompts stay with the masters in the owner's checkout.",
+      "reference": "ta-ren.webp (likeness), side-elder/outcome-rite.webp (Narn faces and clothes)",
+      "runtimeDimensions": [
+        1280,
+        720
+      ],
+      "export": "Stored as delivered (WebP, quality 86).",
+      "reviewNotes": "Fourteen listeners, two of them children; Ta’Ren writes on a slate. No text.",
+      "approval": "Requested and supplied by the owner on December 28, 2026."
+    },
+    {
+      "file": "narn-surface.jpg",
+      "path": "apps/client/social/narn-surface.jpg",
+      "sha256": "9758fe9d23c13c343ef15c3cda194f69b53b985ba897ac05518e2c1cde7cb3f5",
+      "kind": "venue background",
+      "name": "The Lower Town Kitchen",
+      "tool": "OpenAI ImageGen through Codex, run by the owner on 2026-12-28.",
+      "prompt": "The brief is docs/plans/codex-art-20261228.md. The exact prompts stay with the masters in the owner's checkout.",
+      "reference": "the earlier narn-surface.jpg (place and light), side-elder/outcome-rite.webp (Narn faces and clothes)",
+      "runtimeDimensions": [
+        1600,
+        900
+      ],
+      "export": "Cropped to 16:9 from the 1672×941 master, JPEG quality 86.",
+      "reviewNotes": "Na’Vash sets out a bowl; the newer pale wall is on the right. No text.",
+      "approval": "Requested and supplied by the owner on December 28, 2026."
     }
   ]
 }

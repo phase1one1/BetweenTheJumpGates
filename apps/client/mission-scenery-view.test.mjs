@@ -9,6 +9,7 @@ import {createHullTemplates} from './hull-templates.js';
 import {cloneWreckTree} from './capital-breakup.js';
 import {createShadowFade,fadeAt,fadesAway} from './shadow-fade.js';
 import {createVortexPlayback} from './vortex-playback.mjs';
+import {blankCanvases} from './blank-canvas-support.mjs';
 import {VORTEX_HOLD_SECONDS} from '../../packages/sim/jump-fx.mjs';
 
 test('a sweep whitens the windows one after another and leaves every one of them dark',()=>{
@@ -28,7 +29,7 @@ test('a flash signal shows as many flashes as were asked for, with dark between 
 // The Shadow hull's own builder needs the bundler (fleet-paint.js), so a real hull that loads here stands in: what matters is the sharing.
 test('a hull that shares its instances is drawn fainter while its sister ship stays solid, and it comes back whole if it does not leave after all',t=>{
   const engine=new NullEngine(),scene=new Scene(engine);engine.getCaps().instancedArrays=true;t.after(()=>engine.dispose());
-  engine.createCanvas=(width,height)=>({width,height,getContext:()=>({createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),putImageData(){}})});
+  blankCanvases(t,engine);
   const templates=createHullTemplates(scene,(scene,id,name)=>createVorlonTransport(scene,name)),leaving=templates.fleetHull('shadow-vessel','leaving'),staying=templates.fleetHull('shadow-vessel','staying');
   const drawn=root=>root.getChildMeshes().filter(mesh=>mesh.isEnabled()&&mesh.isVisible&&mesh.getTotalVertices()>0),before=drawn(leaving).length;
   assert.ok(before>0&&drawn(leaving).some(mesh=>mesh.isAnInstance),'the ships of this class share instances');

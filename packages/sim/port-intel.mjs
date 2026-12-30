@@ -1,5 +1,6 @@
 import {commodityRows,commodityTotal} from './commodity-market.mjs';
 import {portById} from './port-services.mjs';
+import {groundLookOf,openPort} from './ground-look.mjs';
 import {stocked} from './ship-shop.mjs';
 import {authorizedLocation,travelAuthorized} from './location-access.mjs';
 import {simNow} from './sim-random.mjs';
@@ -14,14 +15,13 @@ export function observeBerth(world,pilot,now=simNow(world)) {
     lastBerth.delete(pilot);
     return;
   }
-  const port=world.privatePort ?? portById.get(pilot.portId);
+  const graph=worldGraph(world),port=openPort(world.privatePort ?? portById.get(pilot.portId),graph&&groundLookOf(graph,world.systemId));
   if(!port || port.id!==pilot.portId || port.systemId!==world.systemId)return;
   const stock=world.marketStock?.[port.id] ?? {};
   const warrant=(pilot.account.localHeat?.[world.systemId] ?? 0)>=2;
-  const graph=worldGraph(world);
   const zones=zoneQuotesFor(pilot.account,port.id,world);
   const prices=effectivePrices(world),terms=commercialContext(pilot.account,port.id,port.systemId,world);
-  const signature=JSON.stringify([port.id,!!world.tradeRestricted,!!world.dockingClosed,warrant,stock,
+  const signature=JSON.stringify([port.id,Object.keys(port.services),!!world.tradeRestricted,!!world.dockingClosed,warrant,stock,
     graph?.worldRevision,graph?.year,prices,zones,terms]);
   if(lastBerth.get(pilot)===signature)return;
   lastBerth.set(pilot,signature);

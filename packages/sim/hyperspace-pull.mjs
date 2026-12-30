@@ -89,7 +89,7 @@ export function zoneOf(distanceM,scale=1) {
     bounds:zoneBounds.map(bound=>bound*scale)};
 }
 
-// The lock range in hyperspace (owner 2026-12-05: 3 km in clear space), one rule for players and NPCs: the clear range times the zone's
+// The lock range in hyperspace (zones.lockM in clear space), one rule for players and NPCs: the clear range times the zone's
 // radar factor. A member's zone id is `member.zone`. The sim puts the number on a ship as `hyperLockRangeM` (lock-cap.mjs) while it is
 // flown on the lane, so findLock and the NPC launches limit a lock without knowing about zones; normal space has no such field.
 export const hyperLockRangeM=member=>content.zones.lockM*(content.zones.radarRange[member?.zone ?? 'clear'] ?? 1)*(member?.eliteCourierMountId ? .9 : 1);

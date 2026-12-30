@@ -11,10 +11,12 @@ import {MAX_ACTIVE_CONTRACTS,CONTRACTS_MIN_FOR_FAVOUR} from './local-effects.mjs
 import {contactPrograms} from './contact-confidence.mjs';
 import {navalDealer,navalDealerEra,navalLicenceLabel} from './naval-commissions.mjs';
 import {contractSite,contractDistance,FAIR_PACE,fairTimeout,flightDistance,minuteWords} from './contract-sites.mjs';
-import {contractPay,expectedMinutes,SURVIVOR_CREDITS} from './contract-pay.mjs';
-import {contractPorts,emergencySupplyOrders,goodsText,orderText,supplyCandidates,supplyCost} from './contract-supply.mjs';
+import {contractPay,expectedMinutes,BUILDING_CREDITS,SURVIVOR_CREDITS} from './contract-pay.mjs';
+import {contractPorts,emergencySupplyOrders,goodsText,orderText,supplyCandidates,supplyCost,waitingPorts} from './contract-supply.mjs';
+import {groundLookOf,openPort} from './ground-look.mjs';
 import {contractTopic,contractText,contractGang,contractCaptain,contractFreighters,contractLine} from './contract-variety.mjs';
 import {RAIDER_TAUNT,jobLine} from './contract-bounty.mjs';
+import {defencePlan,defendablePorts} from './contract-defence.mjs';
 import {addTwist,operationPlan,twistOf,twistOffsets} from './contract-twists.mjs';
 import {tradeOpen} from './campaign-era.mjs';
 import {seedHash,seedRoll} from './seed-roll.mjs';
@@ -85,13 +87,14 @@ export function contractBrief(definition){
   const carry=Object.values(definition.nodes).map(node=>node.objective).find(objective=>objective.type==='deliver');
   const supply=Object.values(definition.nodes).map(node=>node.objective).find(objective=>objective.type==='supply');
   const goods=supply?goodsText(supply.commodityId):'';
-  const saved=definition.rewards.perSurvivor,extra=saved?', plus '+saved.credits+' cr for each '+(saved.beyond?'extra freighter that arrives':'freighter saved'):'';
+  const saved=definition.rewards.perSurvivor,extra=saved?', plus '+saved.credits+' cr for each '+(saved.beyond?'extra freighter that arrives':saved.noun+' saved'):'';
   const several=definition.nodes[definition.start]?.enter?.find(effect=>effect.group==='relief')?.ships.length>1,varied=!!info.job;
   const enemy=strikeNames[info.enemy]??'enemy',optionalPass=definition.nodes.observe?.optional?.id==='close-pass'?' A closer visual pass is optional.':'';
   const table={
     intercept:{job:'Raiders are shaking down traffic near '+work+'. Find them and put a stop to it.',success:'Destroy the marked ships. Pays '+pay+extra+'.',failure:'The raiders get away, time runs out or you lose your ship. No payment.',risks:['armed-opposition','time-pressure'],recommend:'Combat-capable ship recommended'},
     strike:{job:(info.issuerName??'The issuer')+' will pay to see the '+enemy+' picket near '+work+' cleared off the lane.',success:'Destroy the marked '+enemy+' picket. Pays '+pay+'.',failure:'The picket survives, time runs out or you lose your ship. No payment.',risks:['armed-opposition','time-pressure'],recommend:'Combat-capable ship recommended'},
     operation:{job:info.job,success:'Win all three fights. Pays '+pay+' and a piece of equipment. The fights you win still pay a part if you have to stop.',failure:'Time runs out in one of the fights, or you leave the operation. You keep only the pay for the parts you finished.',risks:['armed-opposition','time-pressure'],recommend:'Combat-capable ship recommended'},
+    defence:{job:info.job,success:'Destroy the raiders before every building is lost. Pays '+pay+extra+'.',failure:'All three buildings are lost, time runs out or you lose your ship. No payment.',risks:['armed-opposition','time-pressure'],recommend:'Combat-capable ship recommended'},
     favour:{job:'One of the regulars wants a toll flight near '+work+' broken up. Good money, and something rare on top.',success:'Destroy the marked flight. Pays '+pay+' plus a piece of equipment.',failure:'The flight gets away, time runs out or you lose your ship. No payment.',risks:['armed-opposition','time-pressure'],recommend:'Combat-capable ship recommended'},
     convoy:{job:'A relief freighter needs cover for '+(info.jumps??1)+(info.jumps===1?' jump':' jumps')+' to '+(systemNames[info.destinationId]??'its rendezvous')+'. Stay with it. It waits at each gate and goes through when you jump.',success:(several?'Get at least one freighter':'Get the freighter')+' to the rendezvous. Pays '+pay+extra+'.',failure:several?'Every freighter is lost or time runs out. Expect raiders in every system after the first. The freighters won’t survive them without you. No payment.':'The freighter is lost or time runs out. Expect raiders in every system after the first. It won’t survive them without you. No payment.',risks:['armed-opposition','escort-at-risk','time-pressure'],recommend:'Combat-capable ship recommended'},
     recovery:{job:'Someone has stolen a civilian ship in '+here+'. Disable it, don’t destroy it, and see the recovery through to the station.',success:'Take the ship intact, keep the witness alive and file the recovery. Pays '+pay+'.',failure:'The ship is destroyed, the witness is lost or time runs out. No payment.',risks:['armed-opposition','escort-at-risk','time-pressure'],recommend:'Combat-capable ship recommended'},
@@ -164,6 +167,7 @@ const CONVOY_OLD_START=[1300,110,1400];
 const convoyStart=(systemId,seed)=>portSidePoint(systemId,seed,[gateStop(systemId)])??CONVOY_OLD_START;
 const convoyEnd=systemId=>rendezvousPoint(systemId)??[250,70,650];
 const RAIDER_HOLD=36;// seconds a pilot has before raiders fire on a ward: a fighter needs them to fly in anyway, a frigate's long gun does not
+const DEFENCE_WAKES=4200;// m from the buildings at which the settlement calls. The raiders fire once a pilot is there (ESCORT_ARRIVAL_RANGE)
 const SECOND_WAVE=60;// seconds into the last leg: the first raiders have had their fight by then
 // How the leader of the raiders hails the pilot. A named captain says something else (contract-bounty.mjs).
 const tauntHail=(key,group,systemId,gang)=>({id:RAIDER_TAUNT,speaker:'Raider lead',speakerGroup:group,text:contractLine('raiderTaunt',key,{},{gang:gang?.id}),systemId,trigger:{kind:'proximity',group,distance:2800}});
@@ -427,13 +431,46 @@ function buildOperation(port,issuer,state,epoch,seed,year,flags){
   return finish(definition,{portId});
 }
 
+// Defence of a settlement on a planet in this system or the next (contract-defence.mjs). Drawn by its own roll, after the port's other postings.
+export const DEFENCE_CHANCE=.4;
+function buildDefence(port,issuer,state,epoch,seed,year,flags,graph){
+  const systemId=port.systemId,portId=port.id,key=seed+':'+portId,job=key+':'+epoch+':defence';
+  if(seedRoll(job)>=DEFENCE_CHANCE)return null;
+  const targets=defendablePorts(graph,[systemId,...(neighbors[systemId]??[])].filter(id=>tradeOpen(id,year)));
+  if(!targets.length)return null;
+  const target=targets[seedHash(job+':where')%targets.length],plan=defencePlan(graph,target,job),work=plan.systemId,route=work===systemId?[systemId]:[systemId,work],jumps=route.length-1;
+  const gang=contractGang({key:key+':defence',epoch,systemId:work,year,culture:systemProfiles[work]?.culture}),metres=contractDistance(route,portPoint(systemId,portId),plan.position);
+  const facts={culture:issuer.culture,year,flags},voice=systemNames[systemId]+' control',values={here:systemNames[systemId],work:systemNames[work],place:plan.place,gang:gang.name};
+  const text=contractText('defence',{key,epoch,...facts,here:systemId,work,values}),topic=contractTopic(text.topic,facts),risk=routeRisk(route,year,flags,issuer);
+  const minutes=expectedMinutes({metres,jumps,fights:1}),timeout=fairTimeout({metres,jumps,task:210,least:jumps?360:300}),caller=plan.place[0].toUpperCase()+plan.place.slice(1);
+  const call=kind=>({speaker:caller,text:contractLine(kind,job,{place:plan.place}),systemId:work});
+  return finish({id:'contract-defence-'+portId+'-'+epoch,version:1,kind:'contract',title:text.title,premise:text.premise,
+    stakes:'Destroy the raiders. Each building that still stands pays a bonus. A building that is lost stays a ruin until somebody brings what it takes to rebuild it.',
+    contact:{name:issuer.name,role:'Contracts terminal',systemId,portId},requirements:{minYear:2258,maxYear:2262},start:'defend',
+    rewards:{credits:contractPay('defence',{minutes,jumps,war:risk.war,piracy:risk.piracy,frontier:state.frontier}),perSurvivor:{group:'buildings',noun:'building',credits:BUILDING_CREDITS}},
+    nodes:{defend:{title:'Defend '+plan.place,instruction:'Fly down to '+plan.place+' and destroy the raiders before they burn it.',
+      text:'Raiders are coming down on '+plan.place+'. Destroy them. They are after '+plan.names[0]+', '+plan.names[1]+' and '+plan.names[2]+'.',
+      alert:'Every building that burns stays a ruin until it is rebuilt.',
+      enter:[...plan.wards,{type:'spawn',group:'raiders',systemId:work,position:plan.position,ships:[{hullId:'salt-jackal',name:'Raider',role:'attacker'}],formation:'screen',hostile:true,attackGroup:'buildings',attackPattern:'split',escortGraceSeconds:12}],
+      events:[{id:'attack',after:0,trigger:{kind:'proximity',group:'buildings',distance:DEFENCE_WAKES},effects:[],hail:call('defenceCall')},
+        {id:'first-lost',after:0,trigger:{kind:'down',group:'buildings',losses:1},effects:[],hail:call('defenceLost')}],
+      hails:[tauntHail(job,'raiders',work,gang)],
+      objective:{type:'destroy',group:'raiders'},failWhen:{groupDestroyed:'buildings'},timeout,onSuccess:'success',onFailure:'failure'}},
+    closingHails:{success:call('defenceThanks')},
+    contract:{issuer:{id:issuer.id,name:issuer.name,standing:issuer.standing},port:portId,epoch,workSystemId:work,war:state.war,relationshipChapter:year-2257,job:text.job,...(topic&&{topic}),
+      effect:{type:'security',systemId:work,level:1},minutes,gang,jumps,route,risk:risk.note,issuerName:issuer.name,rankScaled:true,variedPacks:true,variant:'defence'}},{portId});
+}
+
 // All offers for one contract epoch: for every port with a market, 3-5 postings drawn from its system's live state, now and then an operation, plus one favour
 // contract that only a pilot with three completed contracts for that issuer can accept (offered by a named resident of the venue).
-export function generateMissionContracts(seed,year=2258,epoch=0,{flags={},graph}={}){
-  const out=[];
+export const generateMissionContracts=(seed,year,epoch,context)=>[...missionContractBatches(seed,year,epoch,context)].flat();
+/** The same offers, one port at a time, for a caller that spreads the work over several ticks. */
+export function* missionContractBatches(seed,year=2258,epoch=0,{flags={},graph}={}){
   const reliefByPort=new Map(emergencySupplyOrders(graph).map(row=>[row.portId,row]));
-  for(const port of contractPorts){
+  const opened=graph?waitingPorts.filter(port=>openPort(port,groundLookOf(graph,port.systemId)).services.missions):[];
+  for(const port of [...contractPorts,...opened]){
     if(!tradeOpen(port.systemId,year))continue;
+    const out=[];
     const issuer=contractIssuer(port,{year,flags}),state=systemState(port.systemId,year,flags,issuer),value=hash(seed+':'+epoch+':'+port.id);
     const relief=reliefByPort.get(port.id),boardState=relief?{...state,relief}:state;
     for(const template of pickTemplates(port,boardState,value)){
@@ -442,6 +479,8 @@ export function generateMissionContracts(seed,year=2258,epoch=0,{flags={},graph}
     }
     const operation=buildOperation(port,issuer,state,epoch,seed,year,flags);
     if(operation)out.push(operation);
+    const defence=graph&&buildDefence(port,issuer,state,epoch,seed,year,flags,graph);
+    if(defence)out.push(defence);
     const favour=build(port,issuer,state,'favour',epoch,seed,year,flags);
     if(favour)out.push(favour);
     const dealer=navalDealer(port.id);
@@ -473,8 +512,8 @@ export function generateMissionContracts(seed,year=2258,epoch=0,{flags={},graph}
       }
       out.push(privateOffer);
     }
+    yield out;
   }
-  return out;
 }
 
 export {recordContractWork,contractsDone} from './local-effects.mjs';

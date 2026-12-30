@@ -1,6 +1,6 @@
 import content from '../../content/systems/hyperspace.json' with {type:'json'};
 import {fleetFits} from './faction-fleet.mjs';
-import {bearingOf,laneMetres,metresPerMilli,unit} from './hyperspace-lane.mjs';
+import {laneMetres,metresPerMilli,unit} from './hyperspace-lane.mjs';
 
 // Loot sites (owner 2026-12-04, replacing the Mayday; reworked 2026-12-05). Every leg of a trip seeds a few sites 3 to 15 km off the beam:
 // wrecks of ships that were caught in the dark. The sites are a pure function of the instance seed, the leg and the campaign year, so a
@@ -133,36 +133,17 @@ export function guardCountOf(site,wing=1) {
   return Math.min(siteRules.guardsMax,base+siteRules.guardsPerExtraMember*Math.max(0,wing-1));
 }
 
-// The signals a pilot's sensors hold, nearest first: every site that is not finished, inside the sensor reach of the pilot's zone (a large ship is
-// heard from further off). The HUD marks one of them with the one green objective marker, and the pilot chooses which. Far out a signal is a rough
-// area with the size of what sends it ("Large ship", the position moved by a seeded jitter); within distressM it is the exact ship. A Shadow or Psi
-// site never becomes exact, and a trap sounds like any other call for help. Positions are lane metres.
-const maxSignals=8;
-const largeSite=site=>site.tier==='capital' || site.kind==='explorer';
-const callSite=site=>['stranded','trap','explorer'].includes(site.kind);
-const roughLabel=site=>site.kind==='explorer'?'Distress call · large ship':callSite(site)?'Distress call':site.kind==='loot'?(largeSite(site)?'Large ship':'Small ship'):'Unidentified transmission';
-const exactLabel=(instance,site)=>callSite(site)?roughLabel(site):'Automated distress signal · '+(fleetFits[hullOfSite(instance,site)]?.name ?? 'ship');
-// Where a site's ship is now: a survey ship on its way home has left its place.
-const placeOf=(instance,site)=>instance.sitePlace?.[site.id] ?? site;
-export function signalsOf(instance,member) {
-  if(instance.siteYear===undefined)return [];
-  const factor=content.zones.radarRange[member.zone ?? 'clear'] ?? 1,at={x:member.u,y:member.v,z:laneMetres(member)};
-  const heard=[];
+// Nothing marks a site: a pilot finds it by the distress light of its ship (client, hyperspace-strobes.js). A large ship's light carries much further.
+export const largeSite=site=>site.tier==='capital' || site.kind==='explorer';
+/** The nearest ship adrift whose distress signal a pilot can read (sites.distressM): {site, name}, or null. A Shadow or Psi site sends none. */
+export function distressNear(instance,member) {
+  if(instance.siteYear===undefined)return null;
+  let best=null;
   for(const site of sitesOf(instance)) {
-    if(siteStateOf(instance,site.id)==='done')continue;
-    const place=placeOf(instance,site),distanceM=Math.hypot(place.x-at.x,place.y-at.y,place.z-at.z);
-    if(distanceM<=(largeSite(site)?siteRules.sensorLargeM:siteRules.sensorM)*factor)heard.push({site,place,distanceM});
+    if(['shadow','psi'].includes(site.kind) || siteStateOf(instance,site.id)!=='live')continue;
+    const place=instance.sitePlace?.[site.id] ?? site; // a survey ship on its way home has left its place
+    const distanceM=Math.hypot(place.x-member.u,place.y-member.v,place.z-laneMetres(member));
+    if(distanceM<=siteRules.distressM && !(best?.distanceM<=distanceM))best={site,distanceM};
   }
-  return heard.sort((a,b)=>a.distanceM-b.distanceM).slice(0,maxSignals).map(({site,place,distanceM:real})=>{
-    const exact=(site.kind==='loot' || callSite(site)) && real<=siteRules.distressM && siteStateOf(instance,site.id)==='live';
-    let point={x:Math.round(place.x),y:Math.round(place.y),z:Math.round(place.z)};
-    if(!exact) {
-      const angle=unit('site-ja|'+instance.seed+'|'+site.id)*Math.PI*2,reachM=siteRules.jitterM*(.4+.6*unit('site-jr|'+instance.seed+'|'+site.id));
-      point={x:Math.round(place.x+Math.cos(angle)*reachM),y:Math.round(place.y+Math.sin(angle)*reachM*.4),z:Math.round(place.z+Math.sin(angle)*reachM)};
-    }
-    const distanceM=Math.round(Math.hypot(point.x-at.x,point.y-at.y,point.z-at.z)/100)*100;
-    return {id:site.id,...point,stage:exact?'distress':'transmission',distanceM,label:exact?exactLabel(instance,site):roughLabel(site),...bearingOf(member.ship ?? {yaw:0,pitch:0},at,point)};
-  });
+  return best && {site:best.site,name:fleetFits[hullOfSite(instance,best.site)]?.name ?? 'ship'};
 }
-/** The nearest signal: what the marker shows until the pilot chooses another one. */
-export const transmissionOf=(instance,member)=>signalsOf(instance,member)[0] ?? null;

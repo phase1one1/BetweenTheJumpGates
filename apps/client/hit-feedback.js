@@ -27,10 +27,15 @@ export function createHitFeedback({reticle,gauges,doc=globalThis.document}){
     edge.style.cssText='position:fixed;inset:0;pointer-events:none;opacity:0;z-index:5';
     doc.body.append(edge);
   }
+  // The animation each element is playing. Asking the element (getAnimations) would make the browser lay the page out mid-frame.
+  const playing=new Map();
+  const stop=element=>{playing.get(element)?.cancel();playing.delete(element);};
   const play=(element,frames,duration,easing='ease-out')=>{
     if(!element?.animate)return;
-    element.getAnimations?.().forEach(a=>a.cancel());
-    return element.animate(frames,{duration,easing});
+    stop(element);
+    const animation=element.animate(frames,{duration,easing});
+    playing.set(element,animation);
+    return animation;
   };
   function showHit(event,hit,weapon){
     if(event.kind==='kill'){
@@ -87,7 +92,7 @@ export function createHitFeedback({reticle,gauges,doc=globalThis.document}){
     },
     reset(){
       seen.clear();primed=false;lastTick=-1;beamPulse=undefined;
-      for(const element of [hitMarker,killMarker,breakMarker,edge])element?.getAnimations?.().forEach(a=>a.cancel());
+      for(const element of [...playing.keys()])stop(element);
     },
   };
 }

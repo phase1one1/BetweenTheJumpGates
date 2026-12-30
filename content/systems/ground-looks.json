@@ -1,4 +1,15 @@
 [
+  {"systemId":"centauri_prime","portId":"centauri_prime-surface","flag":"canon.centauriWithdrawn","equals":true,"look":"ruined",
+    "arrivalReport":"The fires are out. The great dome is still open to the sky, and masons have begun to stack its stones along the edge of the court. The guards ask for your papers twice."},
   {"systemId":"centauri_prime","portId":"centauri_prime-surface","flag":"ch5.palace","equals":"burning","look":"burning",
-    "arrivalReport":"The great dome is broken open and nobody is on the guide frequency. Smoke lies over the court. The guards on the palace steps wave you down by hand."}
+    "arrivalReport":"The great dome is broken open and nobody is on the guide frequency. Smoke lies over the court. The guards on the palace steps wave you down by hand."},
+  {"systemId":"coriana","portId":"coriana-surface","minYear":2262,"look":"farmed",
+    "arrivalReport":"Prefab domes ring the landing field, and past the last of the huts there are fields, green to the edge of the sea. There is no port here, only a beacon on a pole."},
+  {"systemId":"narn","portId":"narn-surface","flag":"canon.narnFreed","equals":true,"look":"ruined"},
+  {"systemId":"narn","portId":"narn-surface","flag":"canon.ancientsDeparted","equals":true,"look":"ruined"},
+  {"systemId":"narn","portId":"narn-surface","minYear":2262,"look":"ruined"},
+  {"systemId":"narn","portId":"narn-surface","flag":"canon.narnSurrender","equals":true,"look":"occupied",
+    "arrivalReport":"Most of the old city is broken walls. The Centauri have put lamps and guard posts round the pad, and two soldiers watch you climb down. Nobody else comes near."},
+  {"systemId":"narn","portId":"narn-surface","minYear":2260,"look":"occupied",
+    "arrivalReport":"Most of the old city is broken walls. The Centauri have put lamps and guard posts round the pad, and two soldiers watch you climb down. Nobody else comes near."}
 ]

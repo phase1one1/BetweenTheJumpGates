@@ -66,8 +66,8 @@ const gateCorsairs={type:'spawn',group:'kell-corsairs',systemId:'teshar_gate',po
 const gateControl='Psi Draconis Control';
 const corsairBeat={id:'corsairs',after:0,trigger:{kind:'elapsed'},effects:[],beat:{camera:'frame',focus:'kell-corsairs',from:'front',seconds:5,cue:'critical',line:null},
   hail:{speaker:gateControl,text:'Two armed ships on the gate approach, Captain. The gate is open to you. Go now.',systemId:'teshar_gate'}};
-// The black ship as you pass it: it turns to look, and does nothing.
-const blackShipLooks=[{id:'black-ship-looks',after:6,trigger:{kind:'proximity',group:'shadow-vessel',distance:1600},effects:[],beat:{camera:'frame',focus:'shadow-vessel',from:'front',seconds:4}},
+// The black ship as you pass it: it turns to look, and does nothing. Late enough to be a scene of its own after the corsairs.
+const blackShipLooks=[{id:'black-ship-looks',after:11,trigger:{kind:'proximity',group:'shadow-vessel',distance:1600},effects:[],beat:{camera:'frame',focus:'shadow-vessel',from:'front',seconds:4}},
   {id:'level-with-you',after:1,following:'black-ship-looks',trigger:{kind:'elapsed'},effects:[],hail:{speaker:gateControl,text:'It’s level with you, Captain. It isn’t shooting. I don’t know why it isn’t shooting. Keep going.',systemId:'teshar_gate'}}];
 // Kell starts beside the rendezvous and runs away from the gate. He never fires: he is a chase, and he is gone just before the clock runs out.
 const kellStart=offset(teshOffLane,[450,60,-550]),outerMarker=lerp(teshGate,kellStart,3);
@@ -234,7 +234,7 @@ export const rangerMissions=[
     }
   },
   {
-    id:'ranger-long-watch',version:15,kind:'arc',chapter:3,sideHelp:'holds',
+    id:'ranger-long-watch',version:16,kind:'arc',chapter:3,sideHelp:'holds',
     canon:{event:'A White Star meets a Shadow vessel it cannot fight, and has to run',episode:'Messages from Earth',year:2260},
     title:'The Long Watch',
     contact:marcusContact,

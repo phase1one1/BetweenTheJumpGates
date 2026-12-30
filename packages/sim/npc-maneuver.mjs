@@ -6,6 +6,7 @@ import {BREAK_OFF_HULL_FRACTION} from './npc-engagement.mjs';
 // a wingman, flies as a pack, slips aside when hit and when it runs. The style comes from `craft.flightStyle` (a mission spawn or any other
 // spawner may set it), else from the ship's faction. The hull's speed, acceleration and turn limits hold for all of it.
 const {styles,factionStyles,evasion}=npcTactics;
+const missileRules=evasion.missile;
 
 export const unit=(x,y,z)=>{const l=Math.hypot(x,y,z)||1;return [x/l,y/l,z/l];};
 /** A stable 0 to 1 value from a text: crews decide from their id and a count, so a world replays the same way. */
@@ -54,17 +55,64 @@ export function breakPlan(craft,target,style,los,pass,speed,mates){
 }
 
 /**
+ * The pilot's missile that will reach the ship first: {id, seconds, direction}, or null. Only missiles a pilot locked on this ship count, and only
+ * inside the crew's watch time.
+ */
+export function missileThreat(world,craft){
+  if(!missileRules)return null;
+  let threat=null;
+  for(const shot of world.shots??[]){
+    if(shot.kind!=='missile'||shot.lockId!==craft.id||shot.interceptHealth<=0||!world.pilots.has(shot.ownerId))continue;
+    const x=craft.x-shot.x,y=craft.y-shot.y,z=craft.z-shot.z,range=Math.hypot(x,y,z)||1,d=shot.direction;
+    const closing=((d.x*shot.speed-(craft.vx??0))*x+(d.y*shot.speed-(craft.vy??0))*y+(d.z*shot.speed-(craft.vz??0))*z)/range;
+    const seconds=closing>1?range/closing:Infinity;
+    if(seconds<=missileRules.watch&&(!threat||seconds<threat.seconds))threat={id:shot.id,seconds,direction:d};
+  }
+  return threat;
+}
+
+/**
+ * Break across a missile's path, once per missile. The crew picks its moment when it first sees the missile: the best moment give or take the tier's
+ * spread, so a green crew often goes too early or too late. A crew that is resting from its last move has nothing left for it: a pilot who makes it
+ * dodge the guns, or who fires a second missile after the first, hits.
+ */
+function missileBreak(craft,style,e,threat){
+  if(e.missile!==threat.id){
+    const tier=own(missileRules.tiers,craft.captainTier) ?? missileRules.tiers.standard;
+    e.missile=threat.id;e.count++;
+    const reacts=roll(craft,'missile',e.count)<Math.min(1,tier.chance*style.evade);
+    e.breakAt=reacts?Math.max(.15,missileRules.best+(roll(craft,'moment',e.count)*2-1)*tier.spread):0;
+  }
+  if(!(e.breakAt>0)||threat.seconds>e.breakAt)return;
+  e.breakAt=0;
+  if(e.rest>0||e.slip>0)return;
+  // Across the missile's path, on the side the ship already drifts to.
+  const d=threat.direction,flat=Math.hypot(d.x,d.z),rise=roll(craft,'rise',e.count)*.8-.4;
+  let across=flat>1e-6?[d.z/flat,0,-d.x/flat]:[1,0,0];
+  const drift=across[0]*(craft.vx??0)+across[2]*(craft.vz??0);
+  if(Math.abs(drift)>1?drift<0:roll(craft,'side',e.count)<.5)across=across.map(value=>-value);
+  e.way=unit(across[0],rise,across[2]);
+  e.react=0;e.slip=missileRules.breakSeconds;
+  e.rest=(own(evasion.tiers,craft.captainTier) ?? evasion.tiers.standard).rest;
+}
+
+/**
  * Break when hit: one short sideways slip after a pilot's hit (`craft.stung`, combat-strike.mjs), or after the pilot being fought has held
  * the nose on the ship, then a rest. Fire from other NPCs never sets it off: allied wings would miss more and lose battles a pilot joins. The tier sets how often it reacts, how soon and how long it rests. Returns the sideways direction while the slip lasts, else null.
- * `craft.evade` is plain saved data: seconds of rest, held aim, reaction and slip left, and the number of chances taken.
+ * With a `threat` (missileThreat) it may break across that missile's path instead. `closing`: still outside weapon range, where only a missile is dodged.
+ * `craft.evade` is plain saved data: seconds of rest, held aim, reaction and slip left, the number of chances taken, the last missile seen, when to
+ * break from it and the way of that break.
  */
-export function slipStep(craft,target,style,los,range,dt){
+export function slipStep(craft,target,style,los,range,dt,{threat=null,closing=false}={}){
   const hit=craft.stung===true;
   if(hit)delete craft.stung;
   if(!(style.evade>0)){if(craft.evade)delete craft.evade;return null;}
+  if(closing&&!threat&&!(craft.evade?.slip>0))return null;
   const e=craft.evade ??= {rest:0,aimed:0,react:0,slip:0,count:0};
+  if(threat)missileBreak(craft,style,e,threat);
   if(e.slip>0){
     e.slip=Math.max(0,e.slip-dt);
+    if(e.way){const way=e.way;if(!e.slip)delete e.way;return way;}
     // Sideways to the ship's own path, mostly level, always to the side the crew committed to.
     const h=unit(craft.vx||los[0],craft.vy||0,craft.vz||los[2]),flat=Math.hypot(h[0],h[2]);
     const side=roll(craft,'side',e.count)<.5?-1:1,rise=roll(craft,'rise',e.count)*.8-.4;
@@ -78,6 +126,7 @@ export function slipStep(craft,target,style,los,range,dt){
     return null;
   }
   if(e.rest>0){e.rest=Math.max(0,e.rest-dt);e.aimed=0;return null;}
+  if(closing)return null;
   const aimed=Boolean(target.account)&&range<=evasion.aimRange&&noseOn(target,los,evasion.aimCosine);
   e.aimed=aimed?e.aimed+dt:0;
   if(!hit&&e.aimed<evasion.aimSeconds)return null;

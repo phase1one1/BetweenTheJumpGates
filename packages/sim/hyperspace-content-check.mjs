@@ -7,8 +7,6 @@ const maxLine=180,maxLog=420;
 
 /** The newer rules in hyperspace.json: the sure capital wreck, its salvage, calls for help and the lost survey ship. */
 export function checkHyperspaceTrip(r,sites,refs) {
-  r.number(sites.sensorLargeM,'sites.sensorLargeM',{positive:true});
-  if(sites.sensorLargeM<sites.sensorM)r.error('sites.sensorLargeM','a large ship must be heard at least as far off as a small one');
   for(const [key,rule] of [['capitalTrip',sites.capitalTrip],['explorer',sites.explorer]]) {
     r.number(rule?.minLegs,'sites.'+key+'.minLegs',{positive:true});
     if(!isRange(rule?.offsetM))r.error('sites.'+key+'.offsetM','must be [low, high]');

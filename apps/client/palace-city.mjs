@@ -1,6 +1,7 @@
 import shore from './palace-shore.json' with {type:'json'};
 import {palaceLayout} from '../../packages/sim/palace-site.mjs';
 import {seeded} from './body-strike-layout.js';
+import {kept} from './steps.mjs';
 
 // The capital around the palace on Centauri Prime, as numbers only: where the painted globe has land, the avenues, and every house. All in
 // the palace's ground frame (x east, z toward the sea). palace-shore.json is the coast of the painted globe under the site, one bit a cell
@@ -34,7 +35,6 @@ const inland=(()=>{
 export const coastDistance=inland;
 
 // Worked out the first time it is asked for: most pilots never see this city.
-const once=make=>{let made;return ()=>made??=make();};
 // Avenues: from the palace gates to the quarters, a road round the precinct and an outer ring. [half width, points].
 export const avenues=[
   [7,[[-262,-60],[-335,20],[-400,120],[-375,255]]],[7,[[-262,-120],[-420,-130],[-610,-75],[-820,20],[-960,130]]],
@@ -83,13 +83,13 @@ export function built(x,z){
 /** Whether a place is on the palace terraces, or within `margin` metres of one. */
 export const inPrecinct=(x,z,margin=0)=>palaceLayout.terraces.some(t=>Math.abs(x-t.x)<t.width/2+margin&&Math.abs(z-t.z)<t.depth/2+margin);
 
-export const palaceHouses=once(()=>{
+export const palaceHouses=kept(function*(){
   const random=seeded(2262),rows=[],between=([a,b],t)=>a+(b-a)*t;
   for(const p of plazas)rows.push({x:p.x,z:p.z,turn:0,width:13,depth:13,height:11,kind:'temple',tone:.5,quarter:quarterAt(p.x,p.z).quarter.id,plaza:true});
   for(const quarter of quarters){
     const {block,gap,wide,fill,mix}=quarter,c=Math.cos(quarter.turn),s=Math.sin(quarter.turn),back=quarter.deep[1]+1,across=2*back+7,along=block+7,reach=Math.ceil(480/across);
     // A block is two rows of lots back to back, each lot of its own width; the streets between blocks wander a little.
-    for(let bv=-reach;bv<=reach;bv++)for(let bu=-Math.ceil(480/along);bu<=Math.ceil(480/along);bu++)for(const side of [-1,1])for(let cursor=0;cursor<block-4.5;){
+    for(let bv=-reach;bv<=reach;bv++,yield)for(let bu=-Math.ceil(480/along);bu<=Math.ceil(480/along);bu++)for(const side of [-1,1])for(let cursor=0;cursor<block-4.5;){
       const roll=Array.from({length:8},random),grand=roll[1]>.965;
       let width=between(quarter.lot,roll[3])*(roll[2]<wide?2.3:1),depth=between(quarter.deep,roll[4]);
       if(grand)width=depth=Math.min(quarter.deep[1],11.5);
@@ -113,9 +113,9 @@ export const palaceHouses=once(()=>{
 });
 
 /** The waterfront: short segments along the coast where the city is built up, for the quay wall and its lamps. */
-export const quay=once(()=>{
+export const quay=kept(function*(){
   const lines=[],s=8,level=(x,z)=>landNear(x,z)-.56;
-  for(let z=-420;z<520;z+=s)for(let x=-1000;x<1000;x+=s){
+  for(let z=-420;z<520;z+=s,yield)for(let x=-1000;x<1000;x+=s){
     const corner=[[x,z],[x+s,z],[x+s,z+s],[x,z+s]],value=corner.map(p=>level(...p)),cuts=[];
     for(let k=0;k<4;k++){const p=value[k],q=value[(k+1)%4],a=corner[k],b=corner[(k+1)%4];if(p*q<0){const t=p/(p-q);cuts.push([a[0]+t*(b[0]-a[0]),a[1]+t*(b[1]-a[1])]);}}
     if(cuts.length===2&&built(x,z)>.5)lines.push(cuts);
@@ -124,14 +124,16 @@ export const quay=once(()=>{
 });
 
 // Trees: in lines along the avenues, in the palace gardens, and loose among the outer houses.
-export const palaceTrees=once(()=>{
+export const palaceTrees=kept(function*(){
   const random=seeded(1897),rows=[],plant=(x,z,height,y)=>rows.push({x,z,height:height*(.8+.4*random()),y});
   for(const {half,a,b} of segments){
     const length=Math.hypot(b[0]-a[0],b[1]-a[1]),dx=(b[0]-a[0])/length,dz=(b[1]-a[1])/length;
     for(let t=8;t<length;t+=13)for(const side of [-1,1]){const x=a[0]+dx*t-dz*side*(half-1.4),z=a[1]+dz*t+dx*side*(half-1.4);if(landNear(x,z)>.8&&inland(x,z)>14&&!plazas.some(p=>Math.hypot(x-p.x,z-p.z)<p.radius))plant(x,z,5);}
   }
+  yield;
   for(const p of plazas)for(let i=0;i<12;i++)plant(p.x+(p.radius-4)*Math.cos((i+.5)*.5236),p.z+(p.radius-4)*Math.sin((i+.5)*.5236),5);
   for(let i=0;i<900;i++){const x=-1050+2050*random(),z=-880+1300*random();if(built(x,z)<.75&&built(x,z)>.02&&landNear(x,z)>.9&&inland(x,z)>25&&!inPrecinct(x,z,14)&&avenueDistance(x,z)>4)plant(x,z,6);}
+  yield;
   // The park between the palace walls and the quarters.
   for(let i=0;i<900;i++){const x=-280+584*random(),z=-380+540*random();if(!inPrecinct(x,z,3)&&inPrecinct(x,z,24)&&(z<117||Math.abs(x-12)>125)&&landNear(x,z)>.8&&avenueDistance(x,z)>1)plant(x,z,6);}
   const top=id=>palaceLayout.terraces.find(t=>t.id===id).top,mid=palaceLayout.pad.x;

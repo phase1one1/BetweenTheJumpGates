@@ -98,8 +98,8 @@ export function createMissionHailQueue({wallNow=()=>Date.now(),storage}={}){
   const merge=(lines,arrived,preference)=>limitLines(currentBattlePhases([...(live(lines)??[]).filter(line=>permitted(line,preference)),...arrived]));
   const view=lines=>{
     const last=lines.at(-1);
-    return {id:last.id,speaker:last.speaker,text:last.text,lines:lines.map(({id,speaker,text,urgent,faction,event,channel,automatic})=>({
-      id,speaker,text,...(urgent&&{urgent}),...(automatic&&{automatic}),...(faction&&{faction}),...(event&&{event}),...(channel&&{channel}),
+    return {id:last.id,speaker:last.speaker,text:last.text,lines:lines.map(({id,speaker,text,urgent,faction,event,channel,automatic,lamp})=>({
+      id,speaker,text,...(lamp&&{lamp}),...(urgent&&{urgent}),...(automatic&&{automatic}),...(faction&&{faction}),...(event&&{event}),...(channel&&{channel}),
     }))};
   };
   return {
@@ -121,7 +121,7 @@ export function createMissionHailQueue({wallNow=()=>Date.now(),storage}={}){
         if(!event || typeof event.id!=='string' || !event.id || heard.has(event.id) || seen.has(event.id) || typeof event.speaker!=='string' || typeof event.text!=='string' || !Number.isFinite(event.expiresAt) || event.expiresAt<=wallNow())continue;
         seen.add(event.id);
         arrived.push({id:event.id,speaker:event.speaker,text:event.text,expiresAt:event.expiresAt,urgent:event.urgent===true,
-          faction:event.faction,event:event.event,channel:event.channel,automatic:event.automatic===true});
+          faction:event.faction,event:event.event,channel:event.channel,automatic:event.automatic===true,...(event.lamp===true&&{lamp:true})});
       }
       if(!dialogue)for(const line of arrived)remember(line.id,line.expiresAt);
       // Keep other transmissions ahead of ambient chatter. Within a

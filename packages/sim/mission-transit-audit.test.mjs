@@ -11,6 +11,7 @@ import {transitAudit,auditTransitOrders} from './mission-transit-audit.mjs';
 // 5.5's rows (2026-12-25) come from its approved plan: the fleets that bombard Centauri Prime open jump points, as they do in 5.6: Narn heavy cruisers
 // open their own in the series, and the Drazi go through with them. The two events are one arrival at two times.
 // 3.1's Churchill (an Omega) and 5.6's Captain Vorro (an Octurion) come out of their own jump points: capital ships have jump engines. Vorro's two Vorchans come home with him.
+// 4.1's Vorlon fighters come out of the jump points that the Vorlon fleet opens for them, as they do in 4.2.
 // side-quiet-road's Minbari warship opens her own point where there is no gate: that is the scene, from its approved script.
 const legacy=`
 side-quiet-road door minbari torotha 1 arrival
@@ -21,7 +22,11 @@ ch5-fall standoff home3 vorchan 1 arrival
 ch5-fall standoff home4 octurion 1 arrival
 ranger-long-watch opens shadow-vessel shadow-vessel 1 arrival
 ranger-quiet-cargo hour black-ship shadow-vessel 1 arrival
-ch4-apotheosis burn pk vorlon-planet-killer 1 arrival jumpOut
+ch4-apotheosis eclipse pk vorlon-planet-killer 1 arrival jumpOut
+ch4-apotheosis eclipse raid-b vorlon-fighter 2 arrival
+ch4-apotheosis eclipse raid-a vorlon-fighter 2 arrival
+ch4-apotheosis eclipse vorlon-wing vorlon-fighter 2 arrival
+ch4-apotheosis eclipse duel-vorlon vorlon-fighter 1 arrival
 ch4-into-the-fire convergence shadow-fleet shadow-vessel 8 arrival jumpOut
 ch4-into-the-fire convergence shadow-vanguard shadow-vessel 4 arrival jumpOut
 ch4-into-the-fire convergence shadow-fighters shadow-fighter 8 arrival jumpOut

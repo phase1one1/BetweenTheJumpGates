@@ -97,9 +97,11 @@ export function restoreCargo(region,run,undone){
     carrier.account.missionCargo={...lot,...(note&&{detectionNote:note})};
   }
 }
+// `lift` {systemId, position, radius} on the effect: the lot comes aboard a ship that flies there, instead of at a berth.
 export function cargoPickupPilot(region,run,effect,releasedCargo=[]){
-  const location=cargoPickupLocation(run),world=region.get(location?.systemId);
-  const local=missionPilots(region,run).filter(pilot=>locate(region,pilot.id)===world&&pilot.docked&&pilot.portId===location.portId&&!pilot.jump&&!pilot.disabled&&!pilot.trainingRecoverySeconds);
+  const {lift}=effect,location=lift?{systemId:lift.systemId}:cargoPickupLocation(run),world=region.get(location?.systemId);
+  const there=lift?pilot=>!pilot.docked&&pilot.hull>0&&!pilot.destroyed&&Math.hypot(pilot.x-lift.position[0],pilot.y-lift.position[1],pilot.z-lift.position[2])<=lift.radius:pilot=>pilot.docked&&pilot.portId===location.portId;
+  const local=missionPilots(region,run).filter(pilot=>locate(region,pilot.id)===world&&there(pilot)&&!pilot.jump&&!pilot.disabled&&!pilot.trainingRecoverySeconds);
   // A lot whose delivery leg already failed (scanned and seized, or lost with its ship) can never be delivered: it frees the hold slot for this run's next pickup.
   const released=pilot=>pilot.account.missionCargo?.runId===run.id&&(releasedCargo.includes(pilot.account.missionCargo.id)||failedLot(run,pilot.account.missionCargo.id));
   const open=local.filter(pilot=>!pilot.account.missionCargo||released(pilot));
@@ -109,6 +111,7 @@ export function cargoPickupPilot(region,run,effect,releasedCargo=[]){
   if(!pilot){
     const berth=world?.sites.find(site=>site.id===location?.portId)?.name??location?.portId??'the proven pickup berth';
     const needed=effect.quantity+' free hold '+(effect.quantity===1?'unit':'units');
+    if(lift&&!local.length)throw Object.assign(Error('Fly a joined ship to the marker to take '+effect.name+' aboard; '+needed+' required.'),{pickupAbsent:true});
     if(!local.length)throw Object.assign(Error('Dock a joined pilot at '+berth+' to collect '+effect.name+'; '+needed+' required.'),{pickupAbsent:true});// pickupAbsent: nobody is at the berth (MIS-8 unstick)
     if(!open.length)throw Error('The pilots on this mission at '+berth+' already carry mission shipments. Deliver the current shipment or abandon its operation before collecting '+effect.name+'; '+needed+' required.');
     const label=open.every(p=>free(p)===0)?'Cargo hold full.':'Not enough cargo space.';

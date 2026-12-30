@@ -20,6 +20,7 @@ import {fightingRetreat} from './fleet-withdraw.mjs';
 import {distressHit} from './distress-rescue.mjs';
 import {npcCapacitor,npcCooldown,rechargeNpcCapacitors} from './npc-energy.mjs';
 import {rechargeNpcShields} from './npc-shields.mjs';
+import {beginShieldRestart,stepShieldRestart,tendHabits} from './npc-habits.mjs';
 import {derivePilotTrainingEffects} from './pilot-training.mjs';
 import {pilotColdPoint} from './pilot-training-runtime.mjs';
 import {shotProfile} from './hit-volumes.mjs';
@@ -342,17 +343,9 @@ export function maneuverChampions(world,dt) {
     }
     if(champion.tactic==='shieldRestart'){
       if(ship.shield<=ship.maxShield*.25 && !ship.shieldReserveSpent){
-        ship.shieldReserveSpent=true;
-        ship.shieldRestartRemaining=4;
-        ship.combatReadout='Shield relay restarting · guns offline · hit to interrupt';
+        beginShieldRestart(ship,4);
       }
-      if(ship.shieldRestartRemaining>0){
-        ship.shieldRestartRemaining=Math.max(0,ship.shieldRestartRemaining-dt);
-        if(ship.shieldRestartRemaining===0){
-          ship.shield=Math.min(ship.maxShield,ship.shield+ship.maxShield*.5*eliteShieldRecoveryFactor(ship));
-          ship.combatReadout='Shield relay restored · reserve spent';
-        }
-      }
+      stepShieldRestart(ship,dt);
     }
   }
 }
@@ -362,6 +355,7 @@ export function rechargeNpcs(world,dt) {
   const ships=[...world.targets,...trafficContacts(world)];
   rechargeNpcCapacitors(ships,dt,world.tick);
   rechargeNpcShields(ships,dt);
+  tendHabits(ships,dt);
   recoverParts(ships,dt);
 }
 

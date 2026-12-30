@@ -64,14 +64,14 @@ const leaves=objective=>objective.objectives?objective.objectives.flatMap(leaves
 const brings=effects=>!!effects?.some(effect=>effect.type==='release'||effect.type==='spawn'&&(effect.hostile||effect.hostileOnRelease));
 const later=node=>[...node.events??[],...node.choices??[],...node.branches??[]].some(row=>brings(row.effects));
 
-// Whether a fight or a piece of work is still to come from this step of a mission. The step's own `enter` effects have already run.
+// Whether a fight or a piece of work is still to come from this step of a mission: a step that is lost with its ships (`failWhen`) counts as work. The step's own `enter` effects have already run.
 export function workLeft(definition,nodeId){
   const seen=new Set(),queue=[nodeId];
   while(queue.length){
     const id=queue.pop(),node=definition.nodes[id];
     if(!node||seen.has(id))continue;
     seen.add(id);
-    if(leaves(node.objective).some(item=>workTypes.has(item.type))||later(node)||id!==nodeId&&brings(node.enter))return true;
+    if(node.failWhen||leaves(node.objective).some(item=>workTypes.has(item.type))||later(node)||id!==nodeId&&brings(node.enter))return true;
     queue.push(...missionEdges(node));
   }
   return false;

@@ -103,6 +103,9 @@ export const skyNodes=(next,branches)=>({
       {...say('straight-down-late',2,approachControl,'They’re firing on the palace now. They’ve stopped right over it and they’re firing straight down. Captain, please, the ships. Somebody ought to get out.'),following:'then-the-palace'},
       {id:'pair-3',after:53,trigger:{kind:'elapsed'},effects:[pair]},
       say('second-wave',67,leader,'Second flight, go! Leave the armed one. Take the slow ones!',{effects:[{type:'release',groups:['fighters-2']}]}),
+      // The city calls while the palace burns: the flight down is too short for it, and docking clears the radio.
+      say('lamps',78,'A voice on every channel','Is anybody there? This is the Street of Lamps. We have children here. Is there anybody at all?'),
+      say('bridge',88,'Another voice','Third bridge. The third bridge is down. We can’t get across. Hello?'),
       {...say('first-lost',0,approachControl,'They’ve hit one of the family ships. She’s gone. There were ninety people on her. … Captain, please, stay with the others.'),trigger:{kind:'down',group:'families',losses:1}},
       {...say('third-lost',0,approachControl,'That’s three of them gone, Captain. Three! Please don’t let them take another one.'),trigger:{kind:'down',group:'families',losses:3}},
       {id:'lost',after:0,trigger:{kind:'down',group:'families',losses:4},effects:[]},
@@ -127,9 +130,7 @@ export const skyNodes=(next,branches)=>({
       ...['fighters-1','fighters-2'].map((group,i)=>({type:'maneuver',group,destination:sky.wave[i],speed:160}))],
     events:[say('last-away',.5,approachControl,'That’s the last of the family ships, Captain. The ones that got through are away. They’re safe. … Thank you.'),
       say('children',7,nakesh,'Fighters, let the rest of them go. There are children in those ships. There were children at Quadrant 14, and nobody called anyone back. … I am calling you back.'),
-      say('lamps',19,'A voice on every channel','Is anybody there? This is the Street of Lamps. We have children here. Is there anybody at all?'),
-      say('bridge',26,'Another voice','Third bridge. The third bridge is down. We can’t get across. Hello?'),
-      say('sixty',32,approachControl,'I have sixty calls. I’m one person. I’m answering them in order. Hello, Street of Lamps. Hello. I’m here.')],
+      say('sixty',16,approachControl,'I have sixty calls. I’m one person. I’m answering them in order. Hello, Street of Lamps. Hello. I’m here.')],
     objective:{type:'deliver',cargo:'vir-message',systemId:prime,portId:palacePort},
     branches,onSuccess:next,onFailure:'grounded'
   },

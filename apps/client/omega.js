@@ -83,8 +83,10 @@ function platePanels(ctx,W,H){
   }
 }
 // Material study only: use the same painted atlas and mesh UVs as the regular Omega.
-function hybridPaint(painter,seed){return (ctx,w,h)=>{
-  painter(ctx,w,h);
+function hybridPaint(painter,seed){return function*(ctx,w,h){
+  const steps=painter(ctx,w,h);
+  if(steps)yield* steps;
+  yield;
   ctx.fillStyle='rgba(6,5,9,.48)';ctx.fillRect(0,0,w,h);
   const r=seeded(seed);
   for(let i=0;i<w*h/1150;i++){
@@ -129,9 +131,10 @@ function omegaFinishes(scene,hybrid=false){
 const DRUM_SIDE=[0,0,1024,768],DRUM_TOP=[0,768,1024,80],SWATCH=[0,848,1024,16],DRUM_CAP=[0,864,1024,160];
 // Vent patch in drum-side fractions [u0,v0,u1,v1]: 22 px of the 122 px drum, across the three centre bands.
 const VENT=[.41,.345,.59,.655];
-function paintDrum(ctx){
+function* paintDrum(ctx){
   const [,,W,H]=DRUM_SIDE;
   panels(ctx,0,0,W,H,23,86,30);
+  yield;
   const band=(f0,f1,fill)=>{for(const [a,b] of [[f0,f1],[1-f1,1-f0]]){ctx.fillStyle=fill;ctx.fillRect(0,a*H,W,(b-a)*H);}};
   const lattice=(f0,f1,color)=>{
     for(const [a,b] of [[f0,f1],[1-f1,1-f0]]){
@@ -176,6 +179,7 @@ function paintDrum(ctx){
   ctx.fillStyle='#2d2e31';ctx.fillRect(0,0,6,H);ctx.fillRect(W-6,0,6,H);
   ctx.fillStyle='#8a8b8e';ctx.fillRect(SWATCH[0],SWATCH[1],SWATCH[2],SWATCH[3]);
   // Seen from above: rows of dark window slots with blue light (omega-top-01).
+  yield;
   const [,ty,,th]=DRUM_TOP;
   panels(ctx,0,ty,W,th,5,70,28);
   for(let i=0;i<24;i++){
@@ -227,6 +231,12 @@ const DZ0=Z(379),DZ1=Z(501),DH=L(103.5),EZ0=Z(25),EZ1=Z(120);
 // Drum cross-section, one quadrant (half-width, height above the spine) in px, from the rear view; mirrored 4 ways.
 // Round 7 (review of rear-01/front-01): waist +-15 at 66..74, wings +-31 at 77..89, flat-topped cap +-13 at 91..103.
 const DRUM_QUADRANT=[[38,0],[38,46],[35.5,49],[35.5,61],[15,64],[15,74],[31,77],[31,89],[13,91],[13,101],[11,103]];
+
+function spinHabitat(root){
+  const scene=root.getScene(),rotor=root.getChildTransformNodes(true).find(node=>node.name==='habitat axle');
+  const observer=scene.onBeforeRenderObservable.add(()=>{if(root.isEnabled())rotor.rotation.z+=Math.min(100,scene.getEngine().getDeltaTime())*.00015;});
+  root.onDisposeObservable.addOnce(()=>scene.onBeforeRenderObservable.remove(observer));
+}
 
 // The model is authored in game metres (264 m long), bow toward +Z, spine on the Z axis.
 export function createOmega(scene,name,hybrid=false){
@@ -558,8 +568,7 @@ export function createOmega(scene,name,hybrid=false){
     const mesh=new Mesh(name+' '+F[mat].name+(rotating?' drum':''),scene);data.applyToMesh(mesh);
     mesh.material=F[mat];mesh.isPickable=false;mesh.parent=rotating?rotor:root;
   }
-  const observer=scene.onBeforeRenderObservable.add(()=>{rotor.rotation.z+=Math.min(100,scene.getEngine().getDeltaTime())*.00015;});
-  root.onDisposeObservable.addOnce(()=>scene.onBeforeRenderObservable.remove(observer));
-  root.metadata={driveSockets,maneuverBanks,brakeSockets};
+  spinHabitat(root);
+  root.metadata={driveSockets,maneuverBanks,brakeSockets,animate:spinHabitat};
   return root;
 }

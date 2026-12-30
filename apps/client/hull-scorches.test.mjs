@@ -5,7 +5,8 @@ import {Scene} from '@babylonjs/core/scene.js';
 import {MeshBuilder} from '@babylonjs/core/Meshes/meshBuilder.js';
 import {TransformNode} from '@babylonjs/core/Meshes/transformNode.js';
 import {Vector3} from '@babylonjs/core/Maths/math.vector.js';
-import {createHullScorches} from './hull-scorches.js';
+import {createHullScorches,trianglesInMark} from './hull-scorches.js';
+import {CreateDecal} from '@babylonjs/core/Meshes/Builders/decalBuilder.js';
 import {createWhiteStar} from './white-star.js';
 
 // Compare Babylon objects with assert.ok(a===b): a failing assert.equal copies the whole scene into its report (scripts/test.mjs, memory cap).
@@ -102,4 +103,37 @@ test('the real White Star resolves an aft shot onto its model skin',t=>{
   const hit=fx.projectBeam(target,[0,0,-25],new Vector3(32,0,-80));
   assert.ok(hit?.surface.isDescendantOf(target));
   assert.ok(hit.local.every(Number.isFinite));
+});
+
+test('old marks that do not fit in one frame follow in the next ones, and stay cold',t=>{
+  const {scene,root}=setup(t);
+  let now=0;
+  const fx=createHullScorches(scene,{paceMs:4,clock:()=>now+=5}); // every mark takes longer than a frame may give
+  const entity={id:'hulk',hull:100,maxHull:100},points=[[10,0,0],[0,10,0],[0,0,10]];
+  const scars=points.map((point,i)=>({id:i+1,point,size:2}));
+  for(let frame=1;frame<=3;frame++){
+    fx.sync(root,scars,entity,frame);
+    fx.sync(root,scars,entity,frame);
+    assert.equal(fx.stats().hulk.decals,frame);
+    assert.ok(!scene.getMeshByName('Hull scorch '+frame).material.emissiveTexture,'an old mark does not glow');
+    fx.frame(frame);
+  }
+  fx.sync(root,[...scars,{id:4,point:[-10,0,0],size:2}],entity,4);
+  assert.ok(scene.getMeshByName('Hull scorch 4').material.emissiveTexture,'a fresh hit does');
+});
+
+test('a mark cut from the triangles in its box is the mark cut from the whole hull',t=>{
+  const {scene,root}=setup(t),hull=MeshBuilder.CreateSphere('fine plate',{diameter:80,segments:48},scene);
+  hull.parent=root;hull.scaling.set(1,.6,1.5);root.position.set(300,-40,900);root.rotation.set(.4,1.1,-.2);
+  hull.computeWorldMatrix(true);
+  const contact=Vector3.TransformCoordinates(new Vector3(40*Math.cos(.7),0,40*Math.sin(.7)),hull.getWorldMatrix());
+  const normal=contact.subtract(root.position).normalize(),size=new Vector3(9,7,6),options={position:contact,normal,size,angle:.6,localMode:true};
+  const whole=CreateDecal('whole',hull,options),all=hull.getIndices(),near=trianglesInMark(hull,options);
+  assert.ok(near.length>0&&near.length<whole.getTotalVertices()*1.5&&near.length<all.length/10);
+  hull.getIndices=()=>near;
+  const part=CreateDecal('part',hull,options);
+  delete hull.getIndices;
+  assert.ok(whole.getTotalVertices()>0);
+  assert.deepEqual([...part.getVerticesData('position')],[...whole.getVerticesData('position')]);
+  assert.ok(hull.getIndices().length===all.length);
 });

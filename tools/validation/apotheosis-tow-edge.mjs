@@ -1,4 +1,4 @@
-// 4.1's tow on film: the pilot beats the looters, takes Night Scale's line and brings her to the gate while Ventari burns behind them.
+// 4.1's tow on film: the pilot beats the raiders, takes Night Scale's line and brings her to the gate while Ventari burns behind them.
 // Headless Edge at 1280x720, one filmstrip per moment. The server flies, by the objective marker.
 // Usage: node tools/validation/apotheosis-tow-edge.mjs <port> [outDir]
 import {join, resolve} from 'node:path';
@@ -18,22 +18,22 @@ try {
   secrets.push(...staging.secrets);
   c('joined', await joinAsPilot(page, staging.url, 'Tow check', {focus: true}));
   let state = (await staging.command('setup', {loadout: 'white-star-ranger'})).state;
-  for (let i = 0; i < 30 && state?.node !== 'gate'; i++) { await staging.command('advance'); await sleep(900); state = (await staging.command('report')).state; }
-  c('reached the climb', state?.node === 'gate', JSON.stringify(state));
+  for (let i = 0; i < 120 && state?.node !== 'eclipse'; i++) { await staging.command('advance'); await sleep(900); state = (await staging.command('report')).state; }
+  c('reached the lift', state?.node === 'eclipse', JSON.stringify(state));
   await staging.command('tow', {});
   film = await startFilmstrip(page, {outDir: join(outDir, 'filmstrips'), secrets});
   const seen = new Set(), once = async (key, label, extra) => { if (seen.has(key)) return; seen.add(key); film.moment(label); await extra?.(); };
   let held = 0, drops = 0, hud = '';
   for (let i = 0; i < 200; i++) {
     const s = (await staging.command('report')).state, t = s?.elapsed; log.push(s);
-    if (!s || !['gate', 'burn'].includes(s.node)) { await sleep(500); if (s?.node === 'strike') { await once('strike', 'the count'); await sleep(7000); } break; }
-    if (s.node === 'burn') {
+    if (!s || !['eclipse', 'shot', 'run'].includes(s.node)) { await sleep(500); if (s?.node === 'tally') { await once('strike', 'the count'); await sleep(7000); } break; }
+    if (['shot', 'run'].includes(s.node)) {
       const by = !!s.tow?.by; if (by) held++; drops = s.tow?.drops ?? drops;
-      if (t >= 27) await once('dead', 'the drive dies', async () => { hud = await page.js('document.body.innerText'); });
+      await once('dead', 'the drive dies', async () => { hud = await page.js('document.body.innerText'); });
       if (by) await once('line', 'on the line', async () => { await sleep(3500); await page.shot('line-from-astern'); hud += await page.js('document.body.innerText'); });
-      if (by && t >= 53) await once('look', 'looking back at Ventari', async () => { await page.keyDown('Semicolon'); await sleep(4000); await page.shot('looking-back'); });
-      if (seen.has('look') && t >= 67) await once('front', 'Ventari has broken; from ahead of her', async () => { await page.shot('looking-back-after'); await page.keyUp('Semicolon'); await staging.command('tow', {lead: true}); });
-      if (t >= 82) await once('late', 'nearly at the gate', async () => { await page.shot('late'); });
+      if (by && s.node === 'shot' && t >= 15) await once('look', 'looking back at Ventari', async () => { await page.keyDown('Semicolon'); await sleep(4000); await page.shot('looking-back'); });
+      if (seen.has('look') && s.node === 'run') await once('front', 'Ventari has broken; from ahead of her', async () => { await page.shot('looking-back-after'); await page.keyUp('Semicolon'); await staging.command('tow', {lead: true}); });
+      if (s.node === 'run' && t >= 15) await once('late', 'nearly at the gate', async () => { await page.shot('late'); });
       if (s.ships.find((row) => row.name.endsWith('Night Scale'))?.through) await once('home', 'Night Scale goes through');
     }
     await sleep(700);

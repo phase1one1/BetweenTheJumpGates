@@ -97,11 +97,9 @@ function approach(pilot,target) {
   else if(Math.hypot(yaw,pitch)>.2){thrust=0;brake=pilot.speed>15;}
   return {turn:clamp(yaw*2.6,-1,1),look:clamp(pitch*3,-1,1),thrust,brake};
 }
-// Fly by the green marker: the bearing of hyper.transmission. When the marker is another site's (the nearest one), the chosen site's own bearing
-// is used instead, which is the same kind of bearing.
+// A pilot who has seen the ship's light flies at it.
 const steer=(r,siteId)=>{
-  const tm=view(r)?.transmission,site=sitesOf(r.instance).find(s=>s.id===siteId);
-  if(tm?.id===siteId)return byBearing(tm);
+  const site=sitesOf(r.instance).find(s=>s.id===siteId);
   const m=r.pilot.hyper;
   return byBearing(bearingOf(m.ship,{x:m.u,y:m.v,z:m.ship.z},site));
 };
@@ -137,13 +135,12 @@ const guardsOf=world=>world.raiders.filter(s=>s.ambush);
 const wreckAt=(r,site)=>laneOf(r)?.traffic.find(s=>s.siteWreck && s.siteId===site.id);
 const guardsAt=(r,site)=>laneOf(r)?.raiders.filter(s=>s.siteId===site.id) ?? [];
 
-test('a loot site on the lane: the marker leads to it, the snapshot keeps the pilot flying, and the boarding order, the loot order and the save all work through lawOrder',()=>{
+test('a loot site on the lane: its light is in the snapshot, which keeps the pilot flying, and the boarding order, the loot order and the save all work through lawOrder',()=>{
   const r=launch();
   try {
     const seat=r.pilot,start=structuredClone(seat.account);
     const site=nearest(sitesOf(r.instance).filter(s=>s.kind==='loot' && !s.guarded && s.tier!=='capital'));
     assert.ok(site,'the seeded lane has an unguarded loot site');
-    assert.ok(run(r,600,()=>view(r)?.transmission),'a green marker appears');
     assert.ok(run(r,600,()=>wreckAt(r,site)),'the wreck exists before the pilot arrives');
     assert.ok(Math.hypot(site.x-seat.hyper.u,site.z-seat.hyper.ship.z)>siteDistanceFloor,'it was spawned well ahead of the pilot');
     const world=laneOf(r),wreck=wreckAt(r,site);
@@ -151,7 +148,7 @@ test('a loot site on the lane: the marker leads to it, the snapshot keeps the pi
     world.randomPrize=()=>0;// a certain roll: this test is about the path, not the odds
     // Fly by the marker to the wreck, then slow to boarding range.
     assert.ok(run(r,500,()=>Math.hypot(site.x-seat.hyper.u,site.z-seat.hyper.ship.z)<1500,()=>steer(r,site.id)),'flew by the marker to the site');
-    assert.equal(view(r).transmission?.id===site.id?view(r).transmission.stage:'distress','distress','inside 4 km the marker is the exact ship');
+    assert.equal(targetOf(snapshot(r).state,wreck.id)?.siteAdrift,true,'the client is told of the ship adrift, whose light it draws');
     assert.ok(run(r,160,()=>boardingDistance(laneSeat(r),wreck)<=BOARDING_RADIUS && laneSeat(r).speed<=BOARDING_SPEED,()=>approach(laneSeat(r),wreck)),'closed to boarding range');
     let {state,me}=snapshot(r);
     assert.equal(me.jump,null,'on the lane the pilot has no jump stamp (every client "not flying" gate reads it)');

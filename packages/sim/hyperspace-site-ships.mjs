@@ -9,7 +9,7 @@ import {groupAlert} from './npc-wing.mjs';
 import {unit} from './hyperspace-lane.mjs';
 import {callKinds,callShip,trapGuardCount} from './hyperspace-calls.mjs';
 import {attackerSpecs,rules as ambushRules} from './hyperspace-ambush.mjs';
-import {guardCountOf,hullOfSite,markSite,siteRules,sitesOf,siteStateOf} from './hyperspace-sites.mjs';
+import {guardCountOf,hullOfSite,largeSite,markSite,siteRules,sitesOf,siteStateOf} from './hyperspace-sites.mjs';
 
 // The ships of the loot sites (hyperspace-sites.mjs) in the instance's one lane world (hyperspace-lane-world.mjs). They exist from the
 // moment a pilot enters the leg before (owner 2026-12-05: "spawn them already based on random odds"), not when the pilot arrives. A guard
@@ -23,7 +23,7 @@ const awake=ship=>!ship.guardAsleep;
 const navyOf={hyperion:'earth',tloth:'narn',gquan:'narn',octurion:'centauri',sharlin:'minbari'};
 function wreckOf(instance,site,homeId,portId) {
   const hullId=hullOfSite(instance,site),fit=fleetFits[hullId],tier=wreckCrew[site.tier];
-  const ship={id:'site-wreck-'+instance.id+'-'+site.id,kind:'raider',hullId,name:'Wreck of the '+site.name,faction:'outlaw',siteId:site.id,siteLeg:site.leg,siteWreck:true,siteAdrift:true,...(site.tier==='capital' && {salvageOdds:siteRules.capitalOdds,salvageFaction:navyOf[hullId]}),
+  const ship={id:'site-wreck-'+instance.id+'-'+site.id,kind:'raider',hullId,name:'Wreck of the '+site.name,faction:'outlaw',siteId:site.id,siteLeg:site.leg,siteWreck:true,siteAdrift:true,...(largeSite(site) && {siteLarge:true}),...(site.tier==='capital' && {salvageOdds:siteRules.capitalOdds,salvageFaction:navyOf[hullId]}),
     motivation:'Drifting wreck',flightPlan:'None, dead in space',status:'Disabled',
     x:site.x,y:site.y,z:site.z,yaw:unit('site-yaw|'+instance.seed+'|'+site.id)*Math.PI*2,pitch:0,roll:0,vx:0,vy:0,vz:0,
     hull:fit.hull,maxHull:fit.hull,armor:fit.armor,maxArmor:fit.armor,shield:0,maxShield:fit.shield,aggressor:null,alertSeconds:0};
@@ -188,7 +188,7 @@ export function holdSleepers(world,pilots) {
   }
 }
 
-// A site is done when its wreck is gone or plundered (a Shadow or Psi site, when its ships are). Marks it so the marker moves on.
+// A site is done when its wreck is gone or plundered (a Shadow or Psi site, when its ships are). Marks it.
 export function updateSiteStates(world,instance) {
   const ships=siteShips(world);
   for(const site of sitesOf(instance)) {

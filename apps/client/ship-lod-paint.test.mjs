@@ -10,6 +10,7 @@ import {createWhiteStar} from './white-star.js';
 import {createVorlonTransport} from './vorlon-ships.js';
 import {createMaximus} from './maximus.js';
 import {createShipLod} from './ship-lod.js';
+import {blankCanvases} from './blank-canvas-support.mjs';
 import {distantPaint} from './ship-lod-paint.mjs';
 import {lodTextureColour} from './ship-lod-colours.mjs';
 
@@ -53,9 +54,7 @@ test('middle meshes bake distinct pearl and silver bands without extra passes or
 test('distant Vorlon transports reuse one body immediately without a GPU readback',t=>{
   const engine=new NullEngine(),scene=new Scene(engine);
   t.after(()=>engine.dispose());
-  engine.createCanvas=(width,height)=>({width,height,getContext:()=>({
-    createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),putImageData(){},
-  })});
+  blankCanvases(t,engine);
   const lod=createShipLod(scene,{position:{x:0,y:0,z:-8000},fov:.88});
   lod.setEnabled('mid');
   let reads=0;

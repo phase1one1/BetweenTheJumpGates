@@ -10,6 +10,10 @@ const portraits=new Set(readdirSync(new URL('./social/v2/portraits/',import.meta
   .filter(name=>name.endsWith('.webp')).map(name=>name.slice(0,-5)));
 const yearPortrait=year=>name=>missionScenePortrait({speaker:{name}},year,portraits)?.id;
 
+test('a lamp line stands under its own heading, whoever signals',()=>{
+  assert.equal(radioIdentity({speaker:'Kel’Rosh',lamp:true},{}).label,'Signal lamp');assert.equal(radioIdentity({speaker:'Kel’Rosh'},{}).label,'Open channel');
+});
+
 test('Babylon 5 control is case-insensitive and takes priority over the local region and named portraits',()=>{
   const options={...location('narn','Narn'),portrait:()=>assert.fail('Traffic Control is an anonymous shift operator')};
   for(const speaker of ['BABYLON 5 TRAFFIC CONTROL','Babylon 5 Traffic Control','b5 control']){

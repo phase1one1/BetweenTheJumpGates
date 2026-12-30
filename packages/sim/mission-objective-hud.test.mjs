@@ -101,16 +101,14 @@ test('clockFrom is validated: only arrival, only with a timeout',()=>{
   assert.throws(()=>initializeMissionSystem(createRegion(),withDefinition(bare)),/clockFrom/);
 });
 
-test('a named clock runs on across steps: 4.1’s climb and 4.2’s hold count down without a jump',()=>{
+test('a named clock says what it counts to: 4.1’s lift, and 4.2’s hold in two parts',()=>{
   const nodes=id=>missionDefinitions.find(d=>d.id===id).nodes;
-  const {gate,burn}=nodes('ch4-apotheosis'),at=(node,elapsed)=>shownClock(node,{elapsed,clockStart:0});
-  assert.deepEqual(at(gate,0),{clockLabel:'Debris reaches lane in',timeLeft:134});
-  // The run enters `burn` 30 s into `gate`: both clocks name the same moment.
-  assert.equal(gate.clock.seconds-burn.clock.seconds,30);assert.deepEqual(at(burn,0),at(gate,30));
+  const {warn,warnSilent}=nodes('ch4-apotheosis'),at=(node,elapsed)=>shownClock(node,{elapsed,clockStart:0});
+  for(const node of [warn,warnSilent]){assert.equal(at(node,0).timeLeft,node.clock.seconds);assert.equal(at(node,node.clock.seconds-1).timeLeft,1,'the transports lift as it runs out');assert.equal(node.objective.objectives?.at(-1).seconds??node.objective.seconds,node.clock.seconds);}
   const {screen}=nodes('ch4-into-the-fire');
   assert.deepEqual(at(screen,90),{clockLabel:'Hold for',timeLeft:60},'“one minute” is said at 90 s');
   assert.deepEqual(at(screen,160),{clockLabel:'Stop the leaders in',timeLeft:screen.timeout-160},'then the time left to finish');
   for(const clock of [{seconds:0,label:'x'},{seconds:10},{seconds:10,label:''}]){
-    const bad=structuredClone(missionDefinitions.filter(d=>d.id==='ch4-apotheosis'));bad[0].nodes.gate.clock=clock;assert.throws(()=>validateMissionDefinitions(bad),/clock/);
+    const bad=structuredClone(missionDefinitions.filter(d=>d.id==='ch4-apotheosis'));bad[0].nodes.warn.clock=clock;assert.throws(()=>validateMissionDefinitions(bad),/clock/);
   }
 });

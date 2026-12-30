@@ -107,6 +107,8 @@ test('whoever heard the compact broken remembers it, and nobody dead does',()=>{
   for(const after of [{year:2260,flags:{'canon.koshDead':true}},{year:2261,flags:{}}])assert.doesNotMatch(permitFacts('vorlon',after).breakCost.join(' '),/Kosh/);
 });
 test('a step that ends when a friend gets away or is lost asks the pilot to see her off, not to wait for her end',()=>{
-  const definition=missionDefinitions.find(row=>row.id==='ch4-apotheosis'),line=objectiveLine(definition,definition.nodes.burn.objective);
+  const definition=missionDefinitions.find(row=>row.id==='ch4-apotheosis'),line=objectiveLine(definition,definition.nodes.run.objective);
   assert.match(line,/^Wait for .*Night Scale to leave$/);
+  const left=objectiveLine(definition,definition.nodes.run.objective,null,undefined,{settled:group=>group!=='coop-night-scale'});
+  assert.equal(left,'Wait for Night Scale to leave','a ship that has gone or is lost is not waited for');
 });

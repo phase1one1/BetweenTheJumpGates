@@ -21,9 +21,14 @@ export function fire(t,stops=fireStops) {
   return stops.at(-1)[1];
 }
 
-// Two dynamic textures, painted once the photograph has loaded. Pass the scene that owns them.
+// Two dynamic textures, painted once the photograph has loaded. Pass the scene that owns them. The gates and the hyperspace lane ask for the
+// same pictures and get the same two; the gold set belongs to the ships' own jump points, which dispose of it themselves.
+const shared = new WeakMap();
 export function createVortexSpirals(scene, size = 512,{gold=false}={}) {
+  const known = gold || size !== 512 ? null : shared.get(scene);
+  if (known && Object.values(known).every(texture => texture.getInternalTexture())) return known;
   const textures = {};
+  if (!gold && size === 512) shared.set(scene, textures);
   for (const kind of Object.keys(vortexPalettes)) {
     textures[kind] = new DynamicTexture('vortex spiral '+kind,{width:size,height:size},scene,true);
     textures[kind].hasAlpha = true;

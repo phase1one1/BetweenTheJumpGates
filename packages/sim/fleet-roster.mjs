@@ -209,6 +209,12 @@ const baseFits={
   // The Earth President's ship (earthforce-one.mjs): NPC-only and unarmed; story copies spawn invulnerable and only a scripted loss ends one.
   // A free-floating freight crate: no drive and no crew. A mission anchors it and may have a pilot scan it.
   'cargo-crate':fit('Cargo crate',null,60,20,0),
+  // Buildings on a planet (ground-building.mjs): the first is drawn by its landing site.
+  'ground-building':fit('Building',null,220,60,0),
+  'roof-lamp':fit('Signal lamp',null,20,0,0),
+  'rescue-roof':fit('Roof with people on it',null,220,60,0),
+  'ground-house':fit('House',null,60,20,0),
+  'signal-mast':fit('Signal mast',null,150,60,0),
   // A drifting piece of a battlecrab (shadow-vessel.mjs): no drive, no crew, no guns. A mission has a pilot scan it.
   'shadow-wreck':fit('Shadow ship wreckage',null,600,400,0),
   // Torn pieces of an Earth ship (earth-wreck.mjs): no drive, no crew, no guns. A mission places them and may have a pilot scan them.
@@ -334,8 +340,9 @@ export function slotFor(wave,i) {
 const fighterLead=1.5; // moved here from faction-fleet.mjs (its only use is wingDelay)
 // departureAt + vortexSeconds, as faction-fleet.mjs derives it from the same traffic rules.
 export const waveDuration=trafficRules.visitSeconds+vortexSeconds;
-export function wingDelay(wave,craft) {
-  return wave.members.some(peer=>fighters.has(peer.hullId)) && !fighters.has(craft.hullId) ? fighterLead : 0;
+export const hasFighters=wave=>wave.members.some(peer=>fighters.has(peer.hullId));
+export function wingDelay(wave,craft,fighterWave=hasFighters(wave)) {
+  return fighterWave && !fighters.has(craft.hullId) ? fighterLead : 0;
 }
 
 export function npcShipCount(world,{includeIncoming=false}={}){
@@ -344,16 +351,25 @@ export function npcShipCount(world,{includeIncoming=false}={}){
   return new Set(ships.filter(ship=>ship && !ship.destroyed).map(ship=>ship.id)).size;
 }
 
-export const localOffset=(wave,craft)=>wingDelay(wave,craft)+(craft.routeDelay ?? 0);
+export const localOffset=(wave,craft,fighterWave)=>wingDelay(wave,craft,fighterWave)+(craft.routeDelay ?? 0);
 export const effectiveTime=(wave,i)=>wave.seconds-localOffset(wave,wave.members[i]);
 export const activeFleetContacts=world=>fleetContacts(world,false);
 // Same as activeFleetContacts but a ship destroyed this tick is still listed (observers such as combat telemetry need it to count the kill).
 export const fleetContactsWithWrecks=world=>fleetContacts(world,false,true);
 function fleetContacts(world,includeIncoming,includeDestroyed=false) {
   if(world.tradeRestricted || world.dockingClosed)return [];
-  return (world.fleetWaves ?? []).flatMap(wave=>wave.members.filter((craft,i)=>{
-    if(wave.standing)return includeDestroyed || !craft.destroyed;
-    const seconds=effectiveTime(wave,i);
-    return (includeIncoming||seconds>=0) && seconds<waveDuration && (includeDestroyed || !craft.destroyed);
-  }));
+  // Asked several times a tick in every system: whether a wave has fighters is looked up once, not once for each of its ships.
+  const contacts=[];
+  for(const wave of world.fleetWaves ?? []){
+    const fighterWave=!wave.standing && hasFighters(wave);
+    for(const craft of wave.members){
+      if(craft.destroyed && !includeDestroyed)continue;
+      if(!wave.standing){
+        const seconds=wave.seconds-localOffset(wave,craft,fighterWave);
+        if(!((includeIncoming||seconds>=0) && seconds<waveDuration))continue;
+      }
+      contacts.push(craft);
+    }
+  }
+  return contacts;
 }

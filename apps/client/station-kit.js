@@ -1,5 +1,6 @@
 import {Mesh} from '@babylonjs/core/Meshes/mesh.js';
 import {VertexData} from '@babylonjs/core/Meshes/mesh.vertexData.js';
+import {finish} from './build-queue.js';
 
 // Shared station kit (station models plan 2.1, showcase batch 2026-12-05). A merged-geometry builder and the parametric
 // station parts every archetype and hero recipe is built from. Built in game metres; local +Z is the berth face (the
@@ -147,18 +148,20 @@ export function makeStationBuilder(scene){
       quadIdx(g,idx[i][j],idx[i][j+1],idx[i+1][j+1],idx[i+1][j],vadd(vadd(N[i][j],N[i][j+1]),vadd(N[i+1][j],N[i+1][j+1])));
   }
   function stats(){let tris=0,groups=0;for(const byMat of frames.values())for(const g of byMat.values())if(g.i.length){tris+=g.i.length/3;groups++;}return {tris,groups};}
-  function build(){
+  // One mesh a step; build() makes them all at once.
+  function* buildSteps(){
     const meshes=[];
     for(const [frame,byMat] of frames)for(const [mat,g] of byMat){
       if(!g.i.length)continue;
       const data=new VertexData();data.positions=g.p;data.normals=g.n;data.uvs=g.uv;data.indices=g.i;
       const mesh=new Mesh(mat.name,scene);data.applyToMesh(mesh);
       mesh.material=mat;mesh.parent=frame;mesh.isPickable=false;meshes.push(mesh);
+      yield;
     }
     frames.clear();
     return meshes;
   }
-  return {hexa,box,radial,beam,lathe,slab,quad,fan,tris,grid,push,pop,at,stats,build};
+  return {hexa,box,radial,beam,lathe,slab,quad,fan,tris,grid,push,pop,at,stats,build:()=>finish(buildSteps()),buildSteps};
 }
 
 // Icosphere (subdivided icosahedron) as {pts, faces}, unit radius.

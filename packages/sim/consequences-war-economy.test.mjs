@@ -155,11 +155,11 @@ function marketDiff(region,year,flags,options){
  return changed;
 }
 const pinnedNoFlags={
- 2258:{cells:33,systems:'proxima:1 ragesh:2 narn:1 gorash:1'},
- 2259:{cells:41,systems:'proxima:1 ragesh:1 narn:2 gorash:1 zagros:2'},
- 2260:{cells:65,systems:'epsilon:1 proxima:1 ragesh:1 narn:2 gorash:2 zagros:2 brakir:1'},
- 2261:{cells:49,systems:'proxima:1 ragesh:1 narn:2 gorash:2 minbar:1 zagros:1'},
- 2262:{cells:41,systems:'proxima:1 ragesh:1 narn:2 gorash:2 zagros:1'},
+ 2258:{cells:41,systems:'proxima:1 ragesh:2 narn:1 gorash:1'},
+ 2259:{cells:49,systems:'proxima:1 ragesh:1 narn:2 gorash:1 zagros:2'},
+ 2260:{cells:73,systems:'epsilon:1 proxima:1 ragesh:1 narn:2 gorash:2 zagros:2 brakir:1'},
+ 2261:{cells:57,systems:'proxima:1 ragesh:1 narn:2 gorash:2 minbar:1 zagros:1'},
+ 2262:{cells:49,systems:'proxima:1 ragesh:1 narn:2 gorash:2 zagros:1'},
 };
 const allCanonFlags={'canon.b5Secession':true,'canon.narnSurrender':true,'canon.allianceFounded':true,'canon.proximaIndependence':true,'canon.gorashShadowStrike':true,'canon.zagrosBlockadeLifted':true};
 

@@ -24,7 +24,7 @@ import {dirname,join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {portById} from './port-services.mjs';
 import {observeBerth} from './port-intel.mjs';
-import {missionOrder,missionSystemView,advanceMissionSystem} from './mission-system.mjs';
+import {missionOrder,missionSystemView,advanceMissionSystem,initializeMissionSystem} from './mission-system.mjs';
 import {generateMissionContracts,contractIssuer} from './mission-contracts.mjs';
 import {missionDefinitions} from '../../content/missions/index.mjs';
 import {offerOf,sceneOf} from './mission-offers.mjs';
@@ -33,6 +33,11 @@ import * as support from './mission-autoplay-support.mjs';
 import {createRegion} from './regional.mjs';
 import {fleetDeliveryQuotes} from './fleet-transport.mjs';
 import {repairPrice} from './repair-price.mjs';
+import {effectivePrices} from './war-economy.mjs';
+import {setDistrict,siteDistricts,waitsForDistricts} from './ground-districts.mjs';
+
+// A landing site whose services wait for its districts is swept with all of them rebuilt.
+const rebuild=(graph,port)=>{for(const row of siteDistricts(port.id))setDistrict(graph,port.id,row.id,'repaired');};
 
 test('port sweep: a quoted fleet delivery settles through the real yard service',()=>{
   const region=createRegion(),world=region.get('epsilon');
@@ -52,7 +57,8 @@ const home='meridian-courier';
 const wrongReason=/unavailable|not available|dock at|declined|no longer|participating|requires a/i;
 
 function seat(port,loadout=home){
-  const world=createWorld(port.systemId);
+  let world=createWorld(port.systemId);
+  if(waitsForDistricts(port.id)){const region=support.newRegion();initializeMissionSystem(region,[]);rebuild(region.missionGraph,port);world=region.get(port.systemId);}
   addPilot(world,'p','Pilot',loadout);
   const pilot=world.pilots.get('p');
   Object.assign(pilot,{docked:true,portId:port.id});
@@ -100,7 +106,7 @@ for(const port of ports){
     // Trading post batch sale: two goods bought, then sold in one sellMarket order.
     if(svc.market){
       const {world,pilot,order}=seat(port);
-      const live=()=>commodityRows(port.id,world.marketStock?.[port.id]);
+      const live=()=>commodityRows(port.id,world.marketStock?.[port.id],effectivePrices(world));
       const goods=live().filter(row=>row.hold===1&&row.stock>1).slice(0,2);
       for(const row of goods)order('buyCommodity',{commodityId:row.id,quantity:1,portId:port.id,stock:live().find(r=>r.id===row.id).stock});
       const lines=goods.map(row=>{const now=live().find(r=>r.id===row.id);return {commodityId:row.id,quantity:1,stock:now.stock,quoteTotal:commodityTotal(now,'sell',1)};});
@@ -284,7 +290,8 @@ function assertClean(before){
 // Plan 4b: every port with a market has the Contracts terminal. It lists 3-5 generated contracts from the port's own issuer, only for
 // that berth, and never a story mission; accepting one through the terminal works.
 test('every Contracts terminal lists only generated contracts from its own issuer, never a story mission',()=>{
-  const board=generateMissionContracts('sweep',2258,0),definitions=[...missionDefinitions,...board],storyIds=new Set(missionDefinitions.map(definition=>definition.id));
+  const built={year:2258,flags:{}};for(const port of ports)rebuild(built,port);
+  const board=generateMissionContracts('sweep',2258,0,{graph:built}),definitions=[...missionDefinitions,...board],storyIds=new Set(missionDefinitions.map(definition=>definition.id));
   for(const port of ports){
     const hasMarket=!!port.services.market;
     assert.equal(!!port.services.missions,hasMarket,port.id+': the Contracts terminal belongs to ports with a market');
@@ -293,7 +300,7 @@ test('every Contracts terminal lists only generated contracts from its own issue
     const {world,pilot}=seat(port);
     observeBerth(world,pilot);
     assert.ok(pilot.account.portIntel[port.id].services.some(name=>/^Contracts terminal/.test(name)),port.id+' does not advertise the terminal');
-    const region=support.newRegion(),home=region.get(port.systemId);
+    const region=support.newRegion(),home=region.get(port.systemId);initializeMissionSystem(region,definitions);rebuild(region.missionGraph,port);
     addPilot(home,'ace','Ace');const ace=home.pilots.get('ace');ace.legalId='seat:ace';ace.account.credits=1e5;
     advanceMissionSystem(region,0,definitions);
     support.place(region,ace,port.systemId,{portId:port.id});

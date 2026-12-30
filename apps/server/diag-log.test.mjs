@@ -16,6 +16,8 @@ function setup(extra={}){
 test('growth, churn and client-hang records are kept with their fields, unchanged',()=>{
   const growth={kind:'growth',counter:'nodes',start:1000,end:1500,panel:'port:outfitter',source:'nodes',materials:12};
   assert.deepEqual(cleanClientRecord(growth),growth);
+  const stall={kind:'frame-gap',durationMs:900,busyMs:40,message:'build@main.js:9 40 ms',gpu:'ANGLE (NVIDIA)'};
+  assert.deepEqual(cleanClientRecord(stall),stall);
   const churn={kind:'churn',source:'port-desk:market',count:14,panel:'port:market',message:'account'};
   assert.deepEqual(cleanClientRecord(churn),churn);
   assert.equal(cleanClientRecord({kind:'client-hang',source:'press',panel:'flight',durationMs:5000}).panel,'flight');
@@ -100,6 +102,45 @@ test('rooms that step in one timer fire share one line, and a replay that takes 
     ['server-tick','epsilon',150,1,undefined],
     ['server-error','epsilon',undefined,undefined,undefined]
   ]);
+});
+
+test('a slow fire says which part of the steps took it, its longest step and the processor time it had',async t=>{
+  const {env,done}=setup();
+  t.after(done);
+  let time=0;
+  t.mock.method(performance,'now',()=>time);
+  const log=createDiagLog({env,room:'epsilon'}),tick=log.timeTick((region,save)=>{time+=region;log.phase('region');time+=save;log.phase('save');});
+  tick(30,0);tick(20,90);await nextFire();
+  time+=33;tick(120,0);log.phase('late');await nextFire();
+  const rows=await lines(log);
+  assert.deepEqual(rows.map(({longestStepMs,phases})=>[longestStepMs,phases]),[[110,{save:90,region:50}],[120,{region:120,save:0}]]);
+  assert.ok(rows.every(row=>Number.isFinite(row.cpuMs)));
+});
+
+test('a slow fire names the star systems and the parts of their step that took it, and how long memory was being cleared up',async t=>{
+  const {env,done}=setup();
+  t.after(done);
+  let time=0;
+  t.mock.method(performance,'now',()=>time);
+  const log=createDiagLog({env,room:'epsilon'});
+  const tick=log.timeTick(()=>{
+    for(const [system,part,ms] of [['narn','traffic',10],['narn','weapons',60],['brakir','traffic',40]]){time+=ms;log.part(system,part);}
+    log.phase('region');time+=20;log.phase('missions');
+  });
+  tick();log.part('narn','late');await nextFire();
+  const [row]=await lines(log);
+  assert.deepEqual(row.systems,{narn:70,brakir:40});assert.deepEqual(row.parts,{weapons:60,traffic:50});
+  assert.deepEqual(row.phases,{region:110,missions:20});assert.ok(Number.isFinite(row.gcMs));
+});
+
+test('time spent clearing up memory inside a slow fire is on its line',async t=>{
+  const {env,done}=setup();
+  t.after(done);
+  const log=createDiagLog({env,room:'epsilon'});let kept;
+  await nextFire();
+  log.timeTick(()=>{const end=performance.now()+130;while(performance.now()<end)kept=Array.from({length:20000},(_,i)=>({i,kept:kept?.[i]?.i}));})();await nextFire();
+  const [row]=await lines(log);
+  assert.ok(row.gcMs>0&&row.gcMs<row.durationMs,'gcMs '+row.gcMs);
 });
 
 test('a slow checkpoint records its phases and payload size, finite numbers only',async()=>{

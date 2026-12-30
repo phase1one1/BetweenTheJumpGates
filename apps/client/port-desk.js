@@ -24,6 +24,7 @@ import {layoutVenue} from './venue-slots.mjs';
 import {createPortReceipt} from './port-receipt.mjs';
 import {createAmmoRun} from './ammo-order.mjs';
 import {fineButton} from './outfitter-service-row.js';
+import {needsBuilding,rebuildDesk} from './rebuild-desk.js';
 import './port.css';
 const socialArt=import.meta.glob('./social/*.jpg',{eager:true,query:'?url',import:'default'});
 // v2 social art (docs/plans/social-art-plan.md): empty backgrounds and cut-out portraits, keyed by artId and portrait id.
@@ -101,7 +102,7 @@ export function createPortDesk(sendOrder,missionVenue,openBondedStorage,bondedSt
   function services(port) {
     if (state.emptyPort)return [];// an abandoned port (apart-flight.mjs): only the scene that waits here
     const svc=port.services;
-    const entries=[],news=['news','News feed','Port and regional wire'];
+    const entries=needsBuilding(port.id,state.groundLook)?[['rebuild','Rebuilding','What the city needs']]:[],news=['news','News feed','Port and regional wire'];
     if (state.tradeRestricted)return [...(state.testMode?[['shipyard','Shipyard','Test hulls'],['outfitter','Outfitter','Test equipment']]:[]),news];
     if (svc.bar) entries.push(['bar',svc.bar.name,'Social area']);
     if (stocked(svc.hangar,'shipyard')) entries.push(['shipyard','Shipyard','Hull sales & fleet']);
@@ -245,8 +246,9 @@ export function createPortDesk(sendOrder,missionVenue,openBondedStorage,bondedSt
         }
         desk.append(card);
       }
-    } else if(selected!=='market'&&selected!=='outfitter')line('h3',selected==='shipyard'?'Shipyard':svc.name);
-    if(selected==='missions') {
+    } else if(!['market','outfitter','rebuild'].includes(selected))line('h3',selected==='shipyard'?'Shipyard':svc.name);
+    if(selected==='rebuild'){if(needsBuilding(currentPort.id,state.groundLook))rebuildDesk(desk,currentPort.id,state.groundLook,pilot,submit);}
+    else if(selected==='missions') {
       missionVenue.renderDesk(desk);
     } else if(selected==='market') {
       // Docked player trade: the only entry point. Lists captains in this system; the server validates every request.
@@ -374,7 +376,7 @@ export function createPortDesk(sendOrder,missionVenue,openBondedStorage,bondedSt
       if(zoneIds && port.services.hangar)port={...port,services:{...port.services,hangar:{...port.services.hangar,zoneIds}}};
       const contactOutfitIds=Array.isArray(state.contactOutfitIds)?state.contactOutfitIds:[];
       if(port.services.hangar)port={...port,services:{...port.services,hangar:{...port.services.hangar,contactOutfitIds}}};
-      const directory=port.id+'|'+!!state.tradeRestricted+'|'+!!state.testMode+'|'+JSON.stringify(state.missionStock)+'|'+JSON.stringify(zoneIds);
+      const directory=port.id+'|'+Object.keys(port.services)+needsBuilding(port.id,state.groundLook)+'|'+!!state.tradeRestricted+'|'+!!state.testMode+'|'+JSON.stringify(state.missionStock)+'|'+JSON.stringify(zoneIds);
       currentPort=port;
       if (venuePort!==port.id) {venueSeen=new Set();venuePort=port.id;}
       if (directoryKey!==directory) {
@@ -384,7 +386,7 @@ export function createPortDesk(sendOrder,missionVenue,openBondedStorage,bondedSt
           closeSocialVenue(desk);
           containerOpening.finish();
           containerDialog.close();
-          selected=scenes[0]?.id??'news';
+          selected=scenes[0]?.id??(entries[0]?.[0]==='rebuild'?'rebuild':'news');
           scrollPositions.clear();
           scroller.scrollTop=0;
         }
@@ -394,6 +396,7 @@ export function createPortDesk(sendOrder,missionVenue,openBondedStorage,bondedSt
       const parts=portDeskParts({visibleReceipt,p,m,state,psi,zoneIds,selected});
       parts.push(contactOutfitIds,[containerOpening.failure?.text],p.account.missionStanding,state.commercialTerms,state.fleetDelivery);
       if(selected==='outfitter')parts.push(ammoRun.stuck(p));
+      if(selected==='rebuild')parts.push(state.groundLook);
       if(selected==='market')parts.push(state.marketIntel?.recordVersion);
       const key=stateKey(parts);
       if (key!==lastKey) {

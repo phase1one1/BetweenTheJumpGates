@@ -20,8 +20,8 @@
   "hash": "0c66bb2710631b19"
  },
  "ch2-twilight": {
-  "version": 68,
-  "hash": "480e36c2502d31b4"
+  "version": 69,
+  "hash": "62504e6676063b2e"
  },
  "ch3-severed-dreams": {
   "version": 49,
@@ -36,20 +36,20 @@
   "hash": "e26067a22f6521d2"
  },
  "ch4-apotheosis": {
-  "version": 32,
-  "hash": "2bf5fe30fd490f10"
+  "version": 38,
+  "hash": "5510d4b8937f713d"
  },
  "ch4-darkness-light": {
-  "version": 23,
-  "hash": "b7a2de99951015fa"
+  "version": 25,
+  "hash": "350d20044649463c"
  },
  "ch4-endgame": {
   "version": 31,
   "hash": "a3ea1d4a6eaffa34"
  },
  "ch4-into-the-fire": {
-  "version": 45,
-  "hash": "390fbe5030a7a2eb"
+  "version": 47,
+  "hash": "3fdb3dbc539f7303"
  },
  "ch4-long-night": {
   "version": 26,
@@ -64,8 +64,8 @@
   "hash": "406a90becb548a0d"
  },
  "ch5-movements": {
-  "version": 40,
-  "hash": "4757b9cb1a1af4be"
+  "version": 41,
+  "hash": "588bd75516e5546e"
  },
  "ch5-no-answer": {
   "version": 13,
@@ -132,8 +132,8 @@
   "hash": "1c17aa5ae9821a00"
  },
  "ranger-long-watch": {
-  "version": 15,
-  "hash": "2a99b37905c7f969"
+  "version": 16,
+  "hash": "9bd7ca02cd70da6a"
  },
  "ranger-quiet-cargo": {
   "version": 12,
@@ -158,6 +158,10 @@
  "side-foundry": {
   "version": 18,
   "hash": "2e32d0c6e72fa77b"
+ },
+ "side-kiln-street": {
+  "version": 1,
+  "hash": "8f50aa933901df8f"
  },
  "side-kindness": {
   "version": 19,
@@ -194,6 +198,10 @@
  "side-tuesday": {
   "version": 5,
   "hash": "ff4627fdba25e767"
+ },
+ "side-yedor-roof": {
+  "version": 1,
+  "hash": "a2a8f24a5cf947d6"
  },
  "sleeping-in-light": {
   "version": 8,

@@ -14,6 +14,7 @@ import {buildZhabarHero} from './station-hero-zhabar.js';
 import {buildBrakirHero} from './station-hero-brakir.js';
 import {buildVorlonHomeworldHero,buildVorlonApproachHero} from './station-hero-vorlon.js';
 import {buildZhadumHero} from './station-hero-zhadum.js';
+import {stepped} from './build-queue.js';
 
 // Hero recipes by the design's heroBuilder id (packages/sim/station-designs.mjs). Babylon 5 keeps station.js.
 export const HERO_BUILDERS={
@@ -32,12 +33,13 @@ const MIRROR_X=basis([-1,0,0],[0,1,0],[0,0,1]);
 
 // Spindle: aft reactor, lattice spine with tanks, a static rear hub carrying the fins, one rotating habitat drum, a
 // forward hub, and a docking head with a recessed lit bay on the berth face, flanked by berth arms.
-export function buildSpindle(scene,root,material,kitId,{seed=1201,roles=['trade'],m:mOver=null}={}){
+export const buildSpindle=stepped(function*(scene,root,material,kitId,{seed=1201,roles=['trade'],m:mOver=null}={}){
   const m=mOver||kitMaterials(scene,material,kitId),kit=KITS[kitId],st=kit.style,r=seeded(seed);
   const B=makeStationBuilder(scene),K={B,m,kit,r};
   const drum=new TransformNode('spindle rotating drum',scene);drum.parent=root;
   const RD=46,Z0=-12,Z1=72,bolted=st.rib!=='toothed';
 
+  yield;
   // ---- Rotating drum. ----
   B.lathe(drum,m.dark,[[Z0,26],[Z0,40]],48);
   B.lathe(drum,m.hull,[[Z0,40],[Z0+3,RD],[Z1-3,RD],[Z1,40]],96);
@@ -45,12 +47,14 @@ export function buildSpindle(scene,root,material,kitId,{seed=1201,roles=['trade'
   const bands=bolted?[[0,10],[40,47],[50,57]]:[[1,15],[44,58]];
   for(const [a,b] of bands)B.lathe(drum,m.accent,[[a,RD-.1],[a,RD+.45],[b,RD+.45],[b,RD-.1]],64);
   for(const z of [Z0+4.5,30,Z1-4.5])ribRing(K,drum,z,RD,{style:bolted?'bolted':'toothed',teeth:96,width:2.6,height:1.6,mat:m.hull});
+  yield;
   // Window rails: dark channels with lit strips, 24 around, in the two habitat zones between the ribs.
   for(let i=0;i<24;i++){const a=(i+.5)*2*Math.PI/24;
     for(const [z0,z1] of [[17,28],[33,42]]){
       B.radial(drum,m.dark,a,[RD-.1,RD+.5],[1.5,1.5],[z0,z1],undefined,0,true);
       B.radial(drum,m.glow,a,[RD+.45,RD+.6],[.45,.45],[z0+.4,z1-.4],undefined,0,true);
     }}
+  yield;
   // Hab blisters and service blocks, seeded (same seed family across kits: the same places, different faction parts).
   // Ordered hab modules: rings of blisters in the grey zones, regular spacing (no random scatter over the bands).
   for(const [z0,len,n] of [[Z0+16.5,5,16],[44.5,4,12],[60,6,16]])for(let i=0;i<n;i++){const a=(i+.5)*2*Math.PI/n;
@@ -62,18 +66,22 @@ export function buildSpindle(scene,root,material,kitId,{seed=1201,roles=['trade'
     const h=.8+r()*2.2,w=2+r()*4;
     B.radial(drum,r()<.55?m.dark:m.hull,a,[RD-.2,RD+h],[w,w*.8],[z,z+len],undefined,0,true);
   }
+  yield;
   // Recessed window bands: raised lips with a dark channel and a lit strip between them.
   for(const z of [22.5,37.5,Z0+11,Z1-11]){for(const dz of [-1.6,1.6])B.lathe(drum,m.hull,[[z+dz-.4,RD-.1],[z+dz-.4,RD+1.1],[z+dz+.4,RD+1.1],[z+dz+.4,RD-.1]],96);
     B.lathe(drum,m.dark,[[z-1.2,RD+.15],[z+1.2,RD+.15]],96);for(let i=0;i<120;i++){const a=i*Math.PI/60;B.radial(drum,m.glow,a,[RD+.1,RD+.4],[1.1,1.1],[z-.45,z+.45],undefined,0,true);}}
+  yield;
   // Longitudinal stringers between the window rails (relief on the drum skin).
   for(let i=0;i<24;i++){const a=i*2*Math.PI/24;for(const [z0,z1] of [[Z0+7,Z0+15.5],[17,28],[33,42],[Z1-15.5,Z1-7]])B.radial(drum,i%2?m.hull:m.dark,a,[RD-.1,RD+.9],[1,.7],[z0,z1],undefined,0,true);}
   if(!bolted)for(let i=0;i<8;i++){const a=i*Math.PI/4+.2;B.radial(drum,m.accent,a,[RD-.1,RD+2.6],[6,5],[48,55],undefined,0,true);}
+  yield;
   // Static bearing collars at both drum ends.
   for(const [za,zb] of [[Z0-7,Z0-.4],[Z1+.4,Z1+7]]){
     B.lathe(root,m.trim,[[za,30],[za,36],[zb,36],[zb,30]],48);
     for(let i=0;i<36;i++){const a=i*Math.PI/18;B.radial(root,m.dark,a,[35.6,37.2],[2.2,1.8],[za+.8,zb-.8],undefined,0,true);}
   }
 
+  yield;
   // ---- Rear hub (static), z -50 .. -19, faceted. ----
   B.lathe(root,m.hull,[[-64,12],[-62,20],[-58,30],[-24,30],[-21,28],[-19,22],[-19,14]],16);
   for(const z of [-56,-47])B.lathe(root,m.trim,[[z-.8,29.8],[z-.8,31],[z+.8,31],[z+.8,29.8]],16);
@@ -82,6 +90,7 @@ export function buildSpindle(scene,root,material,kitId,{seed=1201,roles=['trade'
     B.radial(root,i%3?m.dark:m.accent,a,[29.6,31.4+r()*1.4],[4+r()*3,4],[-45+r()*4,-39+r()*2],undefined,0,true);
     B.radial(root,m.dark,a,[29.6,30.8],[2.4,2.4],[-32,-25],undefined,0,true);
     B.radial(root,m.glow,a,[30.7,30.9],[1.6,1.6],[-31.5,-25.5],undefined,0,true);}
+  yield;
   // Fins: EarthForce collector pairs up and down (Babylon 5 and 4 language); Drazi forward-swept spars and a split crest.
   // Armour collars at both hub ends (Babylon 4 language): stepped rings carrying radial armour plates.
   for(const z of [-60,-40,-22,84]){B.lathe(root,m.trim,[[z-2,29.5],[z-2,32.5],[z-1,33.5],[z+1,33.5],[z+2,32.5],[z+2,29.5]],32);
@@ -118,6 +127,7 @@ export function buildSpindle(scene,root,material,kitId,{seed=1201,roles=['trade'
       B.box(root,m.beacon,[108,0,-25],[1.6,1.6,1.6]);
     });
   }
+  yield;
   // Turret pods (EarthForce grid) or work floods (Drazi) on the rear hub.
   for(let i=0;i<4;i++){const a=Math.PI/4+i*Math.PI/2;
     B.at(onHull(a),[Math.cos(a)*30,Math.sin(a)*30,-30],1,()=>{
@@ -125,6 +135,7 @@ export function buildSpindle(scene,root,material,kitId,{seed=1201,roles=['trade'
       else{B.box(root,m.dark,[0,1.2,0],[4,2.4,4]);B.box(root,m.glow,[0,2.2,2.1],[3,1.2,.3]);}
     });}
 
+  yield;
   // ---- Spine: lattice truss with a core, tanks and pipe runs, z -122 .. -50. ----
   B.lathe(root,m.dark,[[-124,6],[-50,6]],16);
   truss(K,root,[0,0,-122],[0,0,-51],22,8,{bar:1.3});
@@ -133,12 +144,14 @@ export function buildSpindle(scene,root,material,kitId,{seed=1201,roles=['trade'
     B.beam(root,m.trim,[Math.cos(a)*11,Math.sin(a)*11,-86],[Math.cos(a)*13,Math.sin(a)*13,-86],2,2,[0,0,1]);}
   for(const a of [.3,2.4,4.1])B.beam(root,m.trim,[Math.cos(a)*8,Math.sin(a)*8,-120],[Math.cos(a)*8,Math.sin(a)*8,-50],1.2,1.2);
   reactorEnd(K,root,-154,23);
+  yield;
   // Radiator stacks along the spine (Babylon 4 and Omega industrial look) and an antenna farm on the rear hub.
   for(const s of [-1,1])for(let k=0;k<7;k++){const z=-116+k*9;B.box(root,k%2?m.dark:m.trim,[s*16.5,0,z],[9,.6,6.4]);B.box(root,m.dark,[s*12,0,z],[2,2,1.2]);
     if(!bolted)B.box(root,m.collector,[s*16.5,.4,z],[8.4,.2,5.8]);}
   B.at(onHull(Math.PI/2+.5),[Math.cos(Math.PI/2+.5)*30,Math.sin(Math.PI/2+.5)*30,-50],1,()=>antennaFarm(K,root,8,5,seed+11));
   B.at(onHull(-Math.PI/2+.5),[Math.cos(-Math.PI/2+.5)*30,Math.sin(-Math.PI/2+.5)*30,-28],1,()=>antennaFarm(K,root,6,4,seed+13));
 
+  yield;
   // ---- Forward hub and neck (static), z 79 .. 110. ----
   B.lathe(root,m.hull,[[79,30],[80,40],[82,44],[90,44],[100,30],[104,22]],64);
   B.lathe(root,m.trim,[[89.6,43.9],[89.6,44.8],[91,44.8],[91,40]],32);
@@ -146,11 +159,13 @@ export function buildSpindle(scene,root,material,kitId,{seed=1201,roles=['trade'
   for(let i=0;i<8;i++){const a=i*Math.PI/4+Math.PI/8;B.radial(root,m.trim,a,[17.6,24],[2,1.4],[103,111],[104,107]);}
   if(st.greebles.includes('cube'))for(const z of [81,85.5,90])B.box(root,m.trim,[0,45.4,z],[5,4,3.4]); // cobra-bay launch cubes
   for(let i=0;i<10;i++){const a=r()*2*Math.PI;B.radial(root,r()<.5?m.dark:m.accent,a,[43.5,45+r()*1.5],[3+r()*3,3],[81.5,88],undefined,0,true);}
+  yield;
   // Armour plates and a window ring on the forward cone.
   for(let i=0;i<16;i++){const a=(i+.5)*Math.PI/8;B.radial(root,i%2?m.hull:(bolted?m.accent:m.dark),a,[30.5,43.2],[4.6,6.8],[99.3,100.5],[90.3,91.5],0,true);
     B.radial(root,m.glow,a+Math.PI/16,[36.5,38.5],[.6,.6],[95.5,95.9],[94.1,94.5],0,true);}
   for(let i=0;i<6;i++){const a=(i+.5)*Math.PI/3;conduit(K,root,[[Math.cos(a)*7.5,Math.sin(a)*7.5,-122],[Math.cos(a)*7.5,Math.sin(a)*7.5,-52]],{r:.8,every:6});}
 
+  yield;
   // ---- Docking head and the recessed bay on the berth face. ----
   const HZ0=111,HZ1=144,by=-3,wedge=st.head==='wedge',HW=wedge?28:30,HH=wedge?21:23;
   bayHead(K,root,{z0:HZ0,z1:HZ1,W:HW,H:HH,bw:wedge?12:15,bh:wedge?6.5:7.5,by,depth:10,chamfer:wedge?.34:.42,taper:wedge?0:.34});
@@ -171,6 +186,7 @@ export function buildSpindle(scene,root,material,kitId,{seed=1201,roles=['trade'
   for(const sd of [-1,1])conduit(K,root,[[sd*20,18,104],[sd*24,HH-1,HZ0+1]],{r:.7});
   for(let i=0;i<8;i++){const a=i*Math.PI/4;conduit(K,root,[[Math.cos(a)*38,Math.sin(a)*38,96],[Math.cos(a)*24,Math.sin(a)*24,103.5]],{r:.5,every:4});}
 
+  yield;
   // ---- Berth arms (trade role: liner moorings). EarthForce: one arm a side; Drazi: paired arms a side. ----
   const armYs=st.arms===2?[9,-12]:[-2];
   for(const side of [1,-1])for(const y of armYs)B.at(side>0?IDENT:MIRROR_X,[side*HW,y,HZ0+12],1,()=>{
@@ -182,28 +198,28 @@ export function buildSpindle(scene,root,material,kitId,{seed=1201,roles=['trade'
     }
   });
 
-  const meshes=B.build();
+  const meshes=yield* B.buildSteps();
   const turn=bolted?-1:1;
   return {meshes,rotating:[drum],animate(t){drum.rotation.z=turn*t*.06;m.blink(t);},
     detail:{target:[0,by,HZ1-2],dir:[.42,.18,1],dist:95},bounds:'see render stats'};
-}
+});
 
 // Build one port from its station design (packages/sim/station-designs.mjs): archetype recipe, kit, per-port tint and
 // weathering, roles, seed and form. Heroes with a builder use it; other heroes render on their fallback archetype.
 const RECIPES={ring:buildRing,cluster:buildCluster,yard:buildYard,spire:buildSpire};
-export function buildDesign(scene,root,material,design){
+export const buildDesign=stepped(function*(scene,root,material,design){
   const {archetype,kit,variant,weathering,roles,seed,form,heroBuilder}=design;
-  if(heroBuilder&&HERO_BUILDERS[heroBuilder])return HERO_BUILDERS[heroBuilder](scene,root,material);
+  if(heroBuilder&&HERO_BUILDERS[heroBuilder])return yield* HERO_BUILDERS[heroBuilder].steps(scene,root,material);
   const m={...portMaterials(scene,material,kit,variant,weathering)};
   if(roles.includes('mining')){m.rock=rockMaterial(scene,material);m.collector=m.accent;}
-  if(archetype==='spindle')return buildSpindle(scene,root,material,kit,{seed,roles,m});
+  if(archetype==='spindle')return yield* buildSpindle.steps(scene,root,material,kit,{seed,roles,m});
   const fn=RECIPES[archetype];if(!fn)throw new Error('no archetype recipe for '+archetype);
-  return fn(scene,root,{m,kit:KITS[kit],kitId:kit},{seed,roles,form});
-}
-export function buildPortDesign(scene,root,material,portId){
+  return yield* fn.steps(scene,root,{m,kit:KITS[kit],kitId:kit},{seed,roles,form});
+});
+export const buildPortDesign=stepped(function*(scene,root,material,portId){
   const d=stationDesignFor(portId);if(!d)throw new Error('unknown port '+portId);
-  const s=STATION_DESIGNS[portId];return {...buildDesign(scene,root,material,d),port:portId,name:portId,design:s};
-}
+  const s=STATION_DESIGNS[portId];return {...yield* buildDesign.steps(scene,root,material,d),port:portId,name:portId,design:s};
+});
 
 // Design registry for the render tool and the later wiring: '<archetype>:<kit>' or 'hero:<port>'.
 export const KIT_DESIGNS={

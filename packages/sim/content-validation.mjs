@@ -40,6 +40,7 @@ import {checkHyperspaceCompany,checkHyperspaceTrip,checkHyperspaceVoices,checkSh
 import launch40 from '../../content/systems/launch40.json' with {type:'json'};
 import bodyStrikes from '../../content/systems/body-strikes.json' with {type:'json'};
 import {groundLooks,GROUND_LOOKS} from './ground-look.mjs';
+import {groundSites} from './ground-districts.mjs';
 import stationLights from '../../content/systems/station-lights.json' with {type:'json'};
 import {checkStationLights} from './station-lights.mjs';
 import systemBodies from '../../content/systems/system-bodies.json' with {type:'json'};
@@ -195,6 +196,34 @@ function checkFlightStyles(r,data){
     const row=r.object(tiers[tier],'evasion.tiers.'+tier);
     fraction(row.chance,`evasion.tiers.${tier}.chance`);
     for(const key of ['reaction','rest'])r.number(row[key],`evasion.tiers.${tier}.${key}`,{positive:true});
+  }
+  if(evasion.missile!==undefined){
+    const missile=r.object(evasion.missile,'evasion.missile');
+    for(const key of ['breakSeconds','best','watch'])r.number(missile[key],'evasion.missile.'+key,{positive:true});
+    const rows=r.object(missile.tiers,'evasion.missile.tiers');
+    for(const tier of npcCaptains.tierOrder){
+      const row=r.object(rows[tier],'evasion.missile.tiers.'+tier);
+      fraction(row.chance,`evasion.missile.tiers.${tier}.chance`);r.number(row.spread,`evasion.missile.tiers.${tier}.spread`);
+    }
+  }
+  if(data.pairs!==undefined){
+    const pairs=r.object(data.pairs,'pairs');
+    for(const key of ['range','chaseRange','astern','extend'])r.number(pairs[key],'pairs.'+key,{positive:true});
+    fraction(pairs.chaseCosine,'pairs.chaseCosine');
+    const rows=r.object(pairs.tiers,'pairs.tiers');
+    for(const tier of npcCaptains.tierOrder){
+      const row=r.object(rows[tier],'pairs.tiers.'+tier);
+      fraction(row.chance,`pairs.tiers.${tier}.chance`);r.number(row.notice,`pairs.tiers.${tier}.notice`);
+    }
+  }
+  const HABIT_NUMBERS={fallBack:['shield','quiet','limit','restart','restore'],dash:['inside','seconds','rest'],feint:['every','short']};
+  for(const [id,row] of Object.entries(data.habits===undefined?{}:r.object(data.habits,'habits'))){
+    const path='habits.'+id;
+    if(!Object.hasOwn(HABIT_NUMBERS,row.kind)){r.error(path+'.kind',`'${row.kind}' is not a habit the mover knows`);continue;}
+    for(const key of HABIT_NUMBERS[row.kind])r.number(row[key],`${path}.${key}`,{positive:true});
+    if(!Array.isArray(row.tiers)||!row.tiers.length)r.error(path+'.tiers','needs at least one crew tier');
+    else for(const tier of row.tiers)r.ref(tier,new Set(npcCaptains.tierOrder),path+'.tiers','tier');
+    for(const hull of row.hulls??[])if(!Object.hasOwn(data.hulls??{},hull))r.error(path+'.hulls',`hull '${hull}' has no tactical profile`);
   }
   const styles=r.object(data.styles,'styles');
   if(!('steady' in styles))r.error('styles','needs the default style steady');
@@ -372,7 +401,8 @@ export function checkBodyStrikes(data,refs){
   const r=new Report('content/systems/body-strikes.json');
   const rows=r.array(data,'$');
   r.unique(rows.map(row=>row.systemId),'$','system');
-  rows.forEach((row,index)=>{r.ref(row.systemId,refs.systemIds,`[${index}].systemId`,'system');r.string(row.flag,`[${index}].flag`);if(row.name!==undefined)r.string(row.name,`[${index}].name`);});
+  rows.forEach((row,index)=>{r.ref(row.systemId,refs.systemIds,`[${index}].systemId`,'system');r.string(row.flag,`[${index}].flag`);if(row.name!==undefined)r.string(row.name,`[${index}].name`);
+    if(row.wound!==undefined&&!(Array.isArray(row.wound)&&row.wound.length===3&&row.wound.every(Number.isFinite)&&Math.abs(Math.hypot(...row.wound)-1)<.01))r.error(`[${index}].wound`,'must be a unit direction');});
   return r.problems;
 }
 
@@ -380,11 +410,41 @@ export function checkBodyStrikes(data,refs){
 export function checkGroundLooks(data,refs){
   const r=new Report('content/systems/ground-looks.json');
   r.array(data,'$').forEach((row,index)=>{
-    r.ref(row.systemId,refs.systemIds,`[${index}].systemId`,'system');r.string(row.flag,`[${index}].flag`);r.string(row.equals,`[${index}].equals`);
+    r.ref(row.systemId,refs.systemIds,`[${index}].systemId`,'system');
+    if(row.flag===undefined&&row.minYear===undefined)r.error(`[${index}]`,'needs a flag, a minYear or both');
+    if(row.flag!==undefined){r.string(row.flag,`[${index}].flag`);if(typeof row.equals!=='string'&&typeof row.equals!=='boolean')r.error(`[${index}].equals`,'must be a string or a boolean');}
+    if(row.minYear!==undefined)r.number(row.minYear,`[${index}].minYear`,{positive:true});
     if(!regionalPorts.ports.some(port=>port.id===row.portId&&port.systemId===row.systemId&&port.kind==='planet'))r.error(`[${index}].portId`,`'${row.portId}' is not a landing site of ${row.systemId}`);
     if(!GROUND_LOOKS.includes(row.look))r.error(`[${index}].look`,`unknown look '${row.look}'`);
     if(row.arrivalReport!==undefined)r.string(row.arrivalReport,`[${index}].arrivalReport`);
   });
+  return r.problems;
+}
+
+// The districts of a landing site and what each needs to be rebuilt (see ground-districts.mjs).
+export function checkGroundDistricts(data,refs){
+  const r=new Report('content/systems/ground-districts.json');
+  for(const [portId,site] of Object.entries(r.object(data,'$'))){
+    r.ref(site.systemId,refs.systemIds,portId+'.systemId','system');
+    if(!regionalPorts.ports.some(port=>port.id===portId&&port.systemId===site.systemId&&port.kind==='planet'))r.error(portId,'is not a landing site of '+site.systemId);
+    for(const key of ['title','intro','faction','standingName'])r.string(site[key],portId+'.'+key);
+    r.number(site.standing,portId+'.standing');r.numbers(r.object(site.pay,portId+'.pay'),portId+'.pay');
+    const ids=new Set(),rows=r.array(site.districts,portId+'.districts');
+    if(site.arrivals!==undefined&&site.arrivals.length!==rows.length+1)r.error(portId+'.arrivals','needs one line for each number of mended districts');
+    rows.forEach((row,index)=>{
+      const at=`${portId}.districts[${index}]`;
+      if(ids.has(row.id))r.error(at+'.id','is used twice');ids.add(row.id);
+      for(const key of ['id','name','opens','done'])r.string(row[key],at+'.'+key);
+      for(const key of ['x','z'])r.number(row[key],at+'.'+key,{negative:true});r.number(row.radius,at+'.radius',{positive:true});
+      if(row.service!==undefined&&!['market','bar','missions'].includes(row.service))r.error(at+'.service',`unknown service '${row.service}'`);
+      const goods=Object.entries(r.object(row.goods,at+'.goods'));if(!goods.length)r.error(at+'.goods','needs at least one good');
+      for(const [id,count] of goods){
+        if(!Object.hasOwn(commodities.goods,id))r.error(at+'.goods',`unknown good '${id}'`);
+        if(!Number.isSafeInteger(count)||count<1)r.error(at+'.goods.'+id,'must be a whole number above 0');
+        if(!(site.pay?.[id]>0))r.error(portId+'.pay',`has no price for '${id}'`);
+      }
+    });
+  }
   return r.problems;
 }
 
@@ -550,14 +610,12 @@ export function checkHyperspace(data,refs){
   // Loot sites (owner 2026-12-04): where they sit, how deep they pay, who guards them; and the nav beacon rules.
   const sites=r.object(data.sites,'sites');
   for(const key of ['perLeg','offsetM','nearOffsetM','alongFraction'])if(!isRange(sites[key]))r.error('sites.'+key,'must be [low, high]');
-  for(const key of ['sensorM','wakeM','distressM','jitterM','psiWing','disabledHullFraction','maxSites','maxShips','guardsMax','guardsPerExtraMember'])r.number(sites[key],'sites.'+key,{positive:true});
+  for(const key of ['wakeM','distressM','psiWing','disabledHullFraction','maxSites','maxShips','guardsMax','guardsPerExtraMember'])r.number(sites[key],'sites.'+key,{positive:true});
   // Guarded capitals: the share whose guards jump in once the boarding starts (the rest wait at the wreck), and how far out they arrive.
   r.number(sites.capitalAmbush,'sites.capitalAmbush',{max:1});
   if(!isNumber(sites.capitalAmbush)||sites.capitalAmbush<0)r.error('sites.capitalAmbush','must be 0 to 1');
   if(!isRange(sites.ambushArrivalM)||sites.ambushArrivalM[0]<=0)r.error('sites.ambushArrivalM','must be [low, high] metres, above 0');
   r.number(zones.lockM,'zones.lockM',{positive:true});
-  if(isNumber(sites.wakeM)&&isNumber(zones.lockM)&&sites.wakeM<zones.lockM)r.error('sites.wakeM','guards must wake no later than the lock range (zones.lockM)');
-  if(isNumber(sites.distressM)&&isNumber(sites.sensorM)&&sites.distressM>=sites.sensorM)r.error('sites.distressM','must be smaller than sites.sensorM');
   // Three tiers by distance from the beam (near, mid, far): further out is guarded more often and holds more champions and capitals.
   const tiers=r.object(sites.tiers,'sites.tiers');let before=null;
   for(const name of ['near','mid','far']) {
@@ -907,7 +965,7 @@ export const contentChecks=[
   ['bonded-storage',()=>bondedStorage,checkBondedStorage],['port-bulletins',()=>portBulletins,checkPortBulletins],
   ['epsilon-ports',()=>epsilonPorts,checkEpsilonPorts],['regional-ports',()=>regionalPorts,checkRegionalPorts],['commodities',()=>commodities,checkCommodities],
   ['loot-affixes',()=>lootAffixes,checkLootAffixes],['elite-uniques',()=>eliteUniques,checkEliteUniques],['chapter-uniques',()=>chapterUniques,checkChapterUniques],['signature-fx',()=>signatureFx,checkSignatureFx],['hyperspace',()=>hyperspace,checkHyperspace],
-  ['launch40',()=>launch40,checkLaunch40],['public-2258',()=>public2258,checkPublic2258],['flight-equipment',()=>flightEquipment,checkFlightEquipment],['patron-camps',()=>patronCamps,checkPatronCamps],['mission-art',()=>missionArtManifest,checkMissionArt],['social-venues',()=>({venues:socialVenues,rumours:venueRumours}),checkSocialVenues],['venue-word',()=>defaultWordCatalogue,(cat,refs)=>checkVenueWord(cat,{missions:refs?.missions??missionDefinitions})],['body-strikes',()=>bodyStrikes,checkBodyStrikes],['ground-looks',()=>groundLooks,checkGroundLooks],['station-lights',()=>stationLights,(data,refs)=>checkStationLights(data,refs,new Report('content/systems/station-lights.json'))],['system-bodies',()=>systemBodies,checkSystemBodies],['contract-variety',()=>contractVariety,checkContractVariety],
+  ['launch40',()=>launch40,checkLaunch40],['public-2258',()=>public2258,checkPublic2258],['flight-equipment',()=>flightEquipment,checkFlightEquipment],['patron-camps',()=>patronCamps,checkPatronCamps],['mission-art',()=>missionArtManifest,checkMissionArt],['social-venues',()=>({venues:socialVenues,rumours:venueRumours}),checkSocialVenues],['venue-word',()=>defaultWordCatalogue,(cat,refs)=>checkVenueWord(cat,{missions:refs?.missions??missionDefinitions})],['body-strikes',()=>bodyStrikes,checkBodyStrikes],['ground-looks',()=>groundLooks,checkGroundLooks],['ground-districts',()=>groundSites,checkGroundDistricts],['station-lights',()=>stationLights,(data,refs)=>checkStationLights(data,refs,new Report('content/systems/station-lights.json'))],['system-bodies',()=>systemBodies,checkSystemBodies],['contract-variety',()=>contractVariety,checkContractVariety],
 ];
 
 export function validateAllContent(refs=contentReferences()){

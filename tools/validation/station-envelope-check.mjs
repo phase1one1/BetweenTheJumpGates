@@ -42,15 +42,16 @@ import {Color3} from '@babylonjs/core/Maths/math.color.js';
 import {StandardMaterial} from '@babylonjs/core/Materials/standardMaterial.js';
 import {VertexBuffer} from '@babylonjs/core/Buffers/buffer.js';
 import {createStationPorts} from '../../../apps/client/station-ports.js';
+import {sceneBuilds} from '../../../apps/client/build-queue.js';
 import {createStationFinishes} from '../../../apps/client/surface-finishes.js';
 const engine=new Engine(document.getElementById('c'),true,{preserveDrawingBuffer:true});
 const scene=new Scene(engine);new FreeCamera('cam',Vector3.Zero(),scene);
 const material=(name,diffuse,emissive='#000000',specular='#28323d')=>{const m=new StandardMaterial(name,scene);
   m.diffuseColor=Color3.FromHexString(diffuse);m.emissiveColor=Color3.FromHexString(emissive);m.specularColor=Color3.FromHexString(specular);return m;};
 createStationFinishes(scene,material);
-const ports=createStationPorts(scene,material);
+const ports=createStationPorts(scene,material,{queue:sceneBuilds(scene)});
 window.measure=(site,cap)=>{
-  ports.sync(site,true);ports.animate(5);
+  ports.sync(site,true,{now:true});ports.animate(5);
   const root=scene.getTransformNodeByName('station '+site.id);root.computeWorldMatrix(true);
   const o=root.position,pts=[],min=[1e9,1e9,1e9],max=[-1e9,-1e9,-1e9];
   for(const m of root.getChildMeshes(false)){

@@ -13,7 +13,8 @@ import {systemBodies,systemStar} from '../../packages/sim/system-bodies.mjs';
 import {createEnvironmentLighting} from './environment-lighting.js';
 import {createWeaponGlow} from './weapon-glow.js';
 import {ECLIPSE_LIGHT_LAYER,SCENE_LAYERS,TARGET_MODEL_LAYER} from './render-layers.mjs';
-import {systemOcclusion} from './stellar-eclipse.mjs';
+import {hullAxes,hullOcclusion,systemOcclusion} from './stellar-eclipse.mjs';
+import {shipBoxes} from '../../packages/sim/ship-boxes.mjs';
 import {copyStaticMesh} from './hull-templates.js';
 import {registerTransitHull} from './gate-crossing.js';
 import {lightFragment} from '@babylonjs/core/Shaders/ShadersInclude/lightFragment.js';
@@ -144,6 +145,41 @@ test('limb exposure eases and restores the normal key when the pilot moves out o
   assert.equal(view.stats().exposure,1);
   assert.ok(pilot.hull.lightSources.includes(key));
   assert.equal(pilot.hull.layerMask&ECLIPSE_LIGHT_LAYER,0);
+});
+
+test('a very large hull hides the star from what lies behind it: full behind its middle, none beside it, none before it',()=>{
+  const sun=[0,0,1],boxes=shipBoxes({hullId:'vorlon-planet-killer'}),row={x:0,y:0,z:6000,axes:hullAxes(Math.PI/2,0,0),boxes};
+  const at=(x,y=0,z=0)=>hullOcclusion([row],{x,y,z},sun,.02);
+  assert.equal(at(0),1);assert.equal(at(9000),0);assert.equal(at(0,0,9000),0);
+  const edge=Array.from({length:200},(_,i)=>at(i*30));
+  assert.ok(edge.some(value=>value>.05&&value<.95),'soft at the edge');
+  // The part of a hull behind its jump mouth is not there.
+  assert.equal(hullOcclusion([{...row,cut:[1,0,0,1e5]}],{x:0,y:0,z:0},sun,.02),0);
+});
+
+test('a great hull darkens the ships behind it, never itself, and a small one darkens nobody',t=>{
+  const {view,frame,ship,key}=fixture(t),pilot=ship('pilot',9000),wing=ship('wing',9400),great=ship('great',9000);
+  great.root.position.addInPlace(direction('epsilon').scale(6000));great.root.metadata={hullId:'starfury'};
+  const toward=direction('epsilon');great.root.rotation.y=Math.atan2(toward.x,toward.z)+Math.PI/2;
+  for(let i=0;i<15;i++)frame(pilot);
+  assert.equal(view.stats().exposure,1);
+  great.root.metadata={hullId:'vorlon-planet-killer'};
+  for(let i=0;i<15;i++)frame(pilot);
+  assert.ok(view.stats().exposure<.25,'dark: '+view.stats().exposure);
+  assert.ok(!pilot.hull.lightSources.includes(key));assert.ok(!wing.hull.lightSources.includes(key));assert.ok(great.hull.lightSources.includes(key));
+  great.root.position.y+=20000;
+  for(let i=0;i<15;i++)frame(pilot);
+  assert.equal(view.stats().exposure,1);assert.ok(pilot.hull.lightSources.includes(key));
+});
+
+test('a great light tints the skylight on its own side and leaves it as it was',t=>{
+  const {view,ship,fill}=fixture(t),pilot=ship('pilot',9000),glow={x:0,y:1,z:0,r:1,g:.5,b:.2,level:.8};
+  const step=ride=>view.frame('epsilon',Vector3.ZeroReadOnly,pilot.root,.1,false,ride);
+  step();const up=fill.diffuse.clone(),down=fill.groundColor.clone();
+  for(let i=0;i<5;i++)step({glow});
+  assert.ok(fill.diffuse.r+fill.groundColor.r>up.r+down.r+.5);assert.ok(fill.diffuse.r-up.r>fill.diffuse.b-up.b);
+  step({glow:{...glow,level:0}});
+  assert.deepEqual(fill.diffuse.asArray(),up.asArray());assert.deepEqual(fill.groundColor.asArray(),down.asArray());
 });
 
 test('hyperspace or recovery clear tags immediately and a system change copies its own stellar key',t=>{

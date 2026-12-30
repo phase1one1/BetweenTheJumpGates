@@ -38,7 +38,7 @@ const sites={
  'side-proxima':{'welcome':'proxima/proxima-port'},'side-endgame':{'testimony':'epsilon/station'},
  'ch5-cheap-seats':{'mess':'epsilon/station'},'ch5-tragedy':{'caught':'epsilon/station','ashore':'wayfarer/wayfarer-port','ward':'wayfarer/wayfarer-port','handover':'epsilon/station'},'ch5-movements':{'registry':'selari_crossing/selari_crossing-port','settled':'selari_crossing/selari_crossing-port'},
  'ch5-objects-at-rest':{'frameLast':'epsilon/station'},'side-remembrance':{'night':'epsilon/station'},
- 'ch5-no-answer':{'report':'epsilon/station','family':'centauri_prime/centauri_prime-port'},'side-tuesday':{'crates':'epsilon/station'},'side-raider-yard':{'chair':'wayfarer/wayfarer-port'},'side-mars-air':{'board':'sol/sol-port'},'side-cradles':{'plates':'crestfall_estate/crestfall_estate-port'},
+ 'ch5-no-answer':{'report':'epsilon/station','family':'centauri_prime/centauri_prime-port'},'side-tuesday':{'crates':'epsilon/station'},'side-yedor-roof':{'closeList':'minbar/minbar-port','closeQuick':'minbar/minbar-port'},'side-kiln-street':{'closeWait':'epsilon/station','closeFire':'epsilon/station'},'side-raider-yard':{'chair':'wayfarer/wayfarer-port'},'side-mars-air':{'board':'sol/sol-port'},'side-cradles':{'plates':'crestfall_estate/crestfall_estate-port'},
  'culture-house':{'acknowledge':'copper_exchange/copper_exchange-port'},// 2026-12-04: the acknowledge card is a debrief at the giver's berth, so it settles there
  'corps-stand-down':{'terms':'copper_exchange/copper_exchange-port'},
  'convoy-clinic-stock':{'receipt':'copper_exchange/copper_exchange-port'},'convoy-zagros':{'delivered':'copper_exchange/copper_exchange-port'},'convoy-valens-ledger':{'answer':'copper_exchange/copper_exchange-port'},
@@ -65,7 +65,7 @@ function context(id,year,compact,noWord){
   // P5 compact scenes: a broker's gate (pull 12 or the lead from 2260), or the compact a break scene needs.
   if(target.kind==='compact'){p.account.pull={order:20,ambition:20};if(target.requirements.compact&&target.requirements.compact!=='none')(p.account.patrons??={}).compact=target.requirements.compact;}
  }
- state.year=year??target.requirements.minYear??2258;state.resolved=missionDefinitions.filter(row=>row.id!==id).map(row=>row.id);state.completed=[...(target.requirements.completed??[])];
+ state.year=year??target.requirements.minYear??2258;state.resolved=missionDefinitions.filter(row=>row.id!==id&&row.id!==target.requirements.when?.not?.resolved).map(row=>row.id);/* a job that closes once another mission is resolved */state.completed=[...(target.requirements.completed??[])];
  if(target.offer?.by==='Neris Quill')state.flags['canon.koshDead']=true;// she brokers the Vorlon compact only after Kosh's death
  assert.ok(missionOrder(region,pilots[0],{action:'accept',missionId:id,offerRevision:state.worldRevision},missionDefinitions),state.notice);const run=state.runs.at(-1);
  assert.ok(missionOrder(region,pilots[1],{action:'helpAndTrack',runId:run.id,runRevision:run.revision},missionDefinitions),state.notice);return {region,state,run,pilots,target};}

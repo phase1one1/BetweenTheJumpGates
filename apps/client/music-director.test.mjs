@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {BREAK} from './shatter-plan.mjs';
 import assert from 'node:assert/strict';
 import {createMusicDirector,hostilesInSensorRange,musicTags,musicView,scanWatching,threatIntensity} from './music/music-director.mjs';
 import {cues,quietCueFor} from './music/cues/index.mjs';
@@ -60,7 +61,8 @@ test('a visible planet strike drives critical music only during charge and firin
   const base=snap(),strike={kind:'shatter',age:3,charge:14,from:[1,2,3]};
   const view=bodyStrikes=>musicView({...base,bodyStrikes},'p1');
   assert.deepEqual(pick(createMusicDirector().update(view([strike]),0)),['critical',3]);
-  assert.equal(view([{...strike,age:18}]).missionMusic,undefined);
+  assert.ok(view([{...strike,age:14+BREAK-.5}]).missionMusic,'while the beam burns');
+  assert.equal(view([{...strike,age:14+BREAK}]).missionMusic,undefined);
   assert.equal(view([{...strike,kind:'bombard'}]).missionMusic,undefined);
   assert.equal(view([{...strike,age:NaN}]).missionMusic,undefined);
   assert.equal(view({}).missionMusic,undefined);

@@ -10,6 +10,7 @@ import {laneRadioFor} from './hyperspace-talk.mjs';
 import {earlierRouteCalls} from './clash-aid.mjs';
 import {routeChatterFor} from './route-chatter.mjs';
 import {clearRadio,nextInTurn,queueInTurn,takeTurn} from './hail-turns.mjs';
+import {deadRadio,heardBy} from './radio-silence.mjs';
 export {hailVisibleMs,announceMissionHail};
 
 // The run's pilots who can hear a transmission in this system: online, in flight there and fit to fly.
@@ -75,8 +76,9 @@ export function triggerMissionHails(region,run,node,commit,now=simNow(region)) {
   for(const hail of chosen){
     const id=run.id+':'+run.node+':'+hail.id,receipt=hail.slot!==undefined?run.id+':'+run.node+':slot:'+hail.slot:id;
     if(run.hailReceipts?.includes(receipt))continue;
-    const pilots=hailAudience(region,run,hail.systemId);
-    if(hail.trigger.kind==='presence')pilots.push(...laneAudience(region,run,hail.systemId));
+    // While the step's radio is dead a line reaches only those near its ship, or whoever sees the lamp (radio-silence.mjs); it waits for them.
+    const {pilots:heard,silent}=heardBy(run,hail.systemId,hailAudience(region,run,hail.systemId),{lamp:hail.lamp,ships:hail.speakerGroup?findMissionEntities(region,run,hail.speakerGroup).filter(proximityAnchor):[]}),pilots=[...heard];
+    if(hail.trigger.kind==='presence'&&!silent)pilots.push(...laneAudience(region,run,hail.systemId));
     if(!pilots.length)continue;
     if(hail.trigger.kind==='proximity'&&hail.trigger.position){
       // Near a place that has no ship to mark it (the end of a pier).
@@ -115,7 +117,7 @@ export function triggerMissionHails(region,run,node,commit,now=simNow(region)) {
       const said=livingSpeaker(region,run,hail);
       if(hail.inTurn){queueInTurn(run,{id,speaker:said.speaker,text:said.text,...(said.voice&&{voice:said.voice}),systemId:hail.systemId});return;}
       // Old run snapshots may carry the retired " · Original adaptation" suffix on a canon speaker (spec 3.5): drop it.
-      (run.hailEvents??=[]).push({id,speaker:String(said.speaker??'').replace(/ · Original adaptation$/,''),text:said.text,...(said.voice&&{voice:said.voice}),systemId:hail.systemId,expiresAt:now+hailVisibleMs,audience:pilots.map(p=>sessionDigest(p.id)),...(hail.urgent===true&&{urgent:true}),...(hail.interrupt===true&&{interrupt:true})});
+      (run.hailEvents??=[]).push({id,speaker:String(said.speaker??'').replace(/ · Original adaptation$/,''),text:said.text,...(said.voice&&{voice:said.voice}),systemId:hail.systemId,expiresAt:now+hailVisibleMs,audience:pilots.map(p=>sessionDigest(p.id)),...(hail.urgent===true&&{urgent:true}),...(hail.interrupt===true&&{interrupt:true}),...(silent&&{heard:true}),...(hail.lamp===true&&{lamp:true})});
       // The receipt is retained for once-only semantics; only recent payloads
       // are needed for delivery, keeping each persisted run bounded.
       run.hailEvents=run.hailEvents.filter(event=>event.expiresAt>now).slice(-8);
@@ -127,7 +129,7 @@ export function triggerMissionHails(region,run,node,commit,now=simNow(region)) {
 // The next line of those that wait their turn (hail-turns.mjs), in whatever step the run is by now, as soon as somebody can hear it.
 function sayInTurn(region,run,commit,now){
   const clock=region.missionGraph?.clock??0,line=nextInTurn(run,clock),pilots=line?hailAudience(region,run,line.systemId):[];
-  if(!pilots.length)return true;
+  if(!pilots.length||deadRadio(run)?.systemId===line.systemId)return true;
   try{missionTransaction(region,()=>{
     const said=takeTurn(run,clock);
     (run.hailEvents??=[]).push({...said,expiresAt:now+hailVisibleMs,audience:pilots.map(p=>sessionDigest(p.id))});
@@ -158,8 +160,9 @@ export function missionHailsFor(region,pilot,now=simNow(region)){
 function systemHailsFor(region,pilot,now){
   const can=hearing(region,pilot);if(!can)return [];
   const {world,passed}=can,mine=(region.missionGraph?.runs??[]).filter(run=>run.members?.some(m=>m.id===missionPilotKey(pilot)));
-  const hails=heardRunHails(region,pilot,can,now).map(({run,event:{id,speaker,text,expiresAt,urgent,interrupt,logOnly,automatic}})=>({id,speaker,text,expiresAt:clearRadio(run)&&!id.startsWith(run.id+':'+run.node+':')?0:expiresAt,...(urgent===true&&{urgent:true}),...(interrupt===true&&{interrupt:true}),...(logOnly===true&&{logOnly:true}),...(automatic===true&&{automatic:true})}));
-  if(passed.length)return hails;
+  const dead=!passed.length&&mine.some(run=>deadRadio(run)?.systemId===world.systemId);// nothing but what is heard without a radio
+  const hails=heardRunHails(region,pilot,can,now).map(({run,event:{id,speaker,text,expiresAt,urgent,interrupt,logOnly,automatic,heard,lamp}})=>({id,speaker,text,expiresAt:dead?(heard?expiresAt:0):clearRadio(run)&&!id.startsWith(run.id+':'+run.node+':')?0:expiresAt,...(lamp===true&&{lamp:true}),...(urgent===true&&{urgent:true}),...(interrupt===true&&{interrupt:true}),...(logOnly===true&&{logOnly:true}),...(automatic===true&&{automatic:true})}));
+  if(passed.length||dead)return hails;
   const encounter=pilot.encounterHail;
   if(!region.trainingReplay&&!pilot.replayBaseline){
     const chatter=routeChatterFor(world,pilot,now,mine.some(clearRadio)||hails.some(hail=>!hail.logOnly));

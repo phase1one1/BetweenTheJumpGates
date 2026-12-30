@@ -4,7 +4,7 @@ import {resolvePilotLoadoutSafe as resolvePilotLoadout} from './flight-content.m
 import {shipKeys,unit} from './hyperspace-lane.mjs';
 import {hyperLockRangeM} from './hyperspace-pull.mjs';
 import {worldGraph} from './consequences.mjs';
-import {markSite,siteRules,sitesOf,transmissionOf} from './hyperspace-sites.mjs';
+import {markSite,siteRules,sitesOf,distressNear} from './hyperspace-sites.mjs';
 import {hailCall,stepCalls} from './hyperspace-calls.mjs';
 import {flownOver,stepFlyover,stepGuide,stepHunters,stepPassing} from './hyperspace-company.mjs';
 import {stepTalk} from './hyperspace-talk.mjs';
@@ -115,13 +115,13 @@ const siteYearOf=(region,instance,pilots)=>{
   return Number.isFinite(graph?.year)?graph.year:null;
 };
 
-// A pilot's one hail for the transmission turning into an exact distress signal (once per site and pilot).
-function hailTransmission(region,instance,pilot) {
-  const member=pilot.hyper,view=transmissionOf(instance,member);
-  if(!view || view.stage!=='distress' || member.hailedSites?.[view.id] || flownOver(worlds.get(instance)))return;
-  (member.hailedSites ??= {})[view.id]=true;
-  if(hailCall(region,instance,pilot,sitesOf(instance).find(site=>site.id===view.id)))return;
-  member.hail={from:'Distress beacon',text:view.label+'. Bearing marked on your sensors.',left:8};
+// A pilot's one hail when a ship adrift is near enough to read its distress signal (once per site and pilot). It gives no bearing: her light does.
+function hailDistress(region,instance,pilot) {
+  const member=pilot.hyper,near=distressNear(instance,member);
+  if(!near || member.hailedSites?.[near.site.id] || flownOver(worlds.get(instance)))return;
+  (member.hailedSites ??= {})[near.site.id]=true;
+  if(hailCall(region,instance,pilot,near.site))return;
+  member.hail={from:'Distress beacon',text:'Automated distress signal · '+near.name+'. Look for her light.',left:8};
 }
 
 // Everybody on the lane who is not a wreck or its guard: the ships that call for help, the traffic on the beam, the guide of a lost pilot and the
@@ -176,7 +176,7 @@ export function stepLaneWorld(region,instance,hooks,dt) {
     tickWorld(world,dt);
     holdSleepers(world,pilots);
     updateSiteStates(world,instance);
-    for(const pilot of pilots)hailTransmission(region,instance,pilot);
+    for(const pilot of pilots)hailDistress(region,instance,pilot);
     if(world.shots.length>maxShots)world.shots.splice(0,world.shots.length-maxShots);
   } finally {
     undo();

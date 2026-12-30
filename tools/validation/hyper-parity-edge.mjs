@@ -1,4 +1,4 @@
-// Headless Edge evidence for hyperspace parity (owner 2026-12-05): labelled orbs and site contact on the lane, a ship targeted in a site world
+// Headless Edge evidence for hyperspace parity (owner 2026-12-05): labelled orbs on the lane, a ship targeted in a site world
 // with its target card and target view (no black box). Staging host: hyper-phase-b-host.mjs. Usage: node tools/validation/hyper-parity-edge.mjs <outDir> [port=4100]
 import {launchEdge, createChecks, sleep} from './lib/edge.mjs';
 import {buildClient, startStagingHost, joinAsPilot} from './lib/host.mjs';

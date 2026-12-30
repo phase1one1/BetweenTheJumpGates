@@ -19,6 +19,7 @@ const supplies=[];
 for(let epoch=0;epoch<12&&supplies.length<8;epoch++)for(const def of generateMissionContracts('compaction',2260,epoch))if(def.id.startsWith('contract-supply-')&&!supplies.some(s=>s.id===def.id))supplies.push(def);
 const defs=[...authored,...supplies];
 const size=region=>JSON.stringify(region.missionGraph).length;
+const storySize=c=>JSON.stringify(c.region.missionGraph.runs.find(run=>run.id===c.story.id)).length;
 
 function world(){
   const region=createRegion();attachMissionRewardAdapter(region);attachRewardLedger(region,Buffer.alloc(32,9));region.missionOnline=new Set();
@@ -69,7 +70,7 @@ function endStory(c){
 
 test('settled contracts and compact scenes shrink to summaries; the views, claims and resolved story stay the same',()=>{
   const c=played();endStory(c);
-  const before={p0:view(c,c.pilot),p1:view(c,c.hauler)},bytes=size(c.region);
+  const before={p0:view(c,c.pilot),p1:view(c,c.hauler)},bytes=size(c.region)-storySize(c);
   assert.ok(c.state.runs.length>=9,'five conversations, three contracts and a story');
   assert.equal(compactEndedRuns(c.region,c.state),0,'nothing is compacted inside the grace window');
   advanceMissionSystem(c.region,COMPACT_GRACE_SECONDS+31,defs);
@@ -90,7 +91,8 @@ test('settled contracts and compact scenes shrink to summaries; the views, claim
   const attempt=missionOrder(c.region,c.pilot,{action:'accept',missionId:'ch3-severed-dreams',offerRevision:c.region.missionGraph.worldRevision},defs);
   assert.equal(attempt,false);assert.match(c.region.missionGraph.notice,/already been resolved/);
   c.state=c.region.missionGraph;
-  assert.ok(size(c.region)<bytes*0.6,'the serialized graph shrinks: '+bytes+' -> '+size(c.region));
+  // The story run keeps its full record, so how long that mission is says nothing about compaction.
+  const left=size(c.region)-storySize(c);assert.ok(left<bytes*0.6,'the rest of the serialized graph shrinks: '+bytes+' -> '+left);
   // Idempotent: a second pass changes nothing.
   const frozen=JSON.stringify(c.region.missionGraph);
   assert.equal(compactEndedRuns(c.region,c.state),0);assert.equal(JSON.stringify(c.region.missionGraph),frozen);

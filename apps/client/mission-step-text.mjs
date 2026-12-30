@@ -31,7 +31,7 @@ function choiceText(row){
 function taskText(row){
   if(awayFromScene(row))return sceneWaitingText(row)+' Land at '+berthLabel(row.scene.systemId,row.scene.portId)+' to continue.';
   if(row.objectiveType==='choice')return choiceText(row);
-  return row.instruction||objectiveText(row)||(passiveWait(row)&&row.radio!=='clear'?'Stand by':'');
+  return row.instruction||objectiveText(row)||(passiveWait(row)&&!row.radio?'Stand by':'');
 }
 // {title, line, place}: `title` is empty when the line already says it, `place` when there is nowhere to go or the title names it.
 export function stepText(row){

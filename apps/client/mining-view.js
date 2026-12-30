@@ -56,9 +56,12 @@ export function createMiningScenery(scene) {
 
 // Whether the course panel offers ore: not while a mission wants something else of the pilot in this system. A rock he has selected and a job that
 // wants ore count as wanting it; without either, the mining panel in the flight actions still has everything.
+// A step that asks him to wait, that has an alert, a dead radio or ships to guard keeps the panel clear wherever its marker is.
 export function oreWanted(state,selected){
  const step=state.missionSystem?.active;
- if(selected || !step || step.joined===false || step.status!=='active' || step.systemId!==state.systemId)return true;
+ if(selected || !step || step.joined===false || step.status!=='active')return true;
+ if(step.alert || step.radio?.dead || step.guard?.ids?.length || step.objectiveType==='wait')return false;
+ if(step.systemId!==state.systemId)return true;
  return !!step.objectives?.some(row=>row.objectiveType==='supply' && (!row.commodityId || row.commodityId===tungstenId));
 }
 

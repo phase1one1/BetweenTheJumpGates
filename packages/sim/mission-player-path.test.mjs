@@ -21,7 +21,13 @@ const extra=[];
 for(const seed of ['path-a','path-b'])for(const year of [2258,2260,2262])for(let epoch=0;epoch<3;epoch++)for(const contract of generateMissionContracts(seed,year,epoch)){
   if(escortNodes(contract).length&&extra.filter(entry=>entry.contract.variant===contract.contract.variant).length<2&&!definitions.some(entry=>entry.id===contract.id))extra.push(contract);
 }
-const catalog=[...definitions,...extra];
+// A retired mission is never offered, but stored runs still finish on it: it is flown here as such a run is, so it is accepted like any other.
+const catalog=[...definitions,...extra].map(definition=>definition.retired?{...definition,retired:false}:definition);
+// A ward on an `independent` route that does not leave by the gate sails by itself and waits at the other end: there is nothing to join.
+const sailsItself=(definition,group)=>{
+  const spawns=Object.values(definition.nodes).flatMap(node=>[...node.enter??[],...(node.events??[]).flatMap(event=>event.effects??[])]).filter(effect=>effect.type==='spawn'&&effect.group===group);
+  return spawns.length>0&&spawns.every(effect=>effect.route?.independent&&!effect.route.gateDeparture);
+};
 const targets=catalog.filter(definition=>escortNodes(definition).length);
 const rows=[];
 
@@ -34,11 +40,15 @@ for(const definition of targets){
     for(const nodeId of escortNodes(definition)){
       if(seen.has(nodeId))continue;
       // A node behind a flag branch or a gated choice is found by rotating which choice is tried first (ranks 0 to 3).
+      // A node behind a branch on what the pilot did in earlier missions is found by taking the mission as a pilot who did that.
+      const gates=Object.values(definition.nodes).flatMap(from=>(from.branches??[]).filter(branch=>branch.next===nodeId&&branch.when).map(branch=>({when:branch.when})));
       let tracker,result,report,node;
-      for(const variant of [{rank:0},{rank:1},{rank:2},{rank:3},{compact:'vorlon'},{compact:'shadow'},{compact:'shadow',rank:1}]){
+      for(const variant of [{rank:0},{rank:1},{rank:2},{rank:3},{compact:'vorlon'},{compact:'shadow'},{compact:'shadow',rank:1},...gates]){
         if(node)break;
         tracker=createExperienceTracker({stallSeconds:STALL_LIMIT,deadAirSeconds:DEAD_AIR,definitions:catalog});
-        result=playFlown(definition,{definitions:catalog,path:{tracker,via:nodeId,...variant}});
+        const {when,...choices}=variant;
+        const taken=when?{...definition,requirements:{...definition.requirements,when:{all:[definition.requirements?.when,when].filter(Boolean)}}}:definition;
+        result=playFlown(taken,{definitions:catalog.map(entry=>entry===definition?taken:entry),path:{tracker,via:nodeId,...choices}});
         report=tracker.report().at(-1);node=report?.nodes.find(entry=>entry.nodeId===nodeId);
       }
       for(const entry of report?.nodes??[])seen.add(entry.nodeId);
@@ -57,7 +67,8 @@ for(const definition of targets){
       rows.push({join:node.joinSeconds,allowed:Math.round(allowed),node:label,verdict,flightSeconds:flight?Math.round(flight.seconds):null,stall:node.worstStall,unmarked:node.unmarked,deadAir:node.deadAirSeconds,firstContact:node.firstContactSeconds,jumps:flight?.jumps??0});
       if(todo[label])continue;
       if(node.worstStall>STALL_LIMIT)problems.push(label+' ward stalled '+node.worstStall+' s');
-      if(!flight?.lost&&(node.joinSeconds===null||node.joinSeconds>allowed))problems.push(label+' ward joined after '+node.joinSeconds+' s, allowed '+Math.round(allowed)+' s');
+      const joins=combatLeaves(definition.nodes[nodeId]).some(item=>item.type==='escort'&&!sailsItself(definition,item.group));
+      if(joins&&!flight?.lost&&(node.joinSeconds===null||node.joinSeconds>allowed))problems.push(label+' ward joined after '+node.joinSeconds+' s, allowed '+Math.round(allowed)+' s');
       if(node.unmarked)problems.push(label+' objective has no navigation target');
       if(stuck)problems.push(label+' ward never arrived ('+result.error+')');
     }

@@ -1,5 +1,6 @@
 import { ShaderMaterial } from '@babylonjs/core/Materials/shaderMaterial.js';
 import { Constants } from '@babylonjs/core/Engines/constants.js';
+import { dithered } from './dither.mjs';
 
 // Integrate the visible shell thickness on each camera ray. A ray grazing
 // the solid globe crosses more air than one looking straight at the ground.
@@ -46,6 +47,7 @@ export function atmosphereMaterial(scene, camera, sunlight, shellHeight) {
         vec3 normal = normalize(n);
         float mu = clamp(dot(normal,normalize(eye-p)),0.,1.);
         ${scattering}
+        ${dithered('gl_FragColor.a')}
       }`
   }, {attributes:['position','normal'],uniforms:['world','worldViewProjection','eye','sun','tint','density','detail'],needAlphaBlending:true});
   shader.alphaMode = Constants.ALPHA_ADD;

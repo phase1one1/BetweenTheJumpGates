@@ -37,7 +37,7 @@ const FAILURE_FLIES_ON=new Set(['ch5-fall','ch5-no-answer']);
 function satisfy(region,pilot,run,item,path='0'){
   switch(item.type){
     case 'all':item.objectives.forEach((child,i)=>satisfy(region,pilot,run,child,path+'.'+i));return;
-    case 'any':satisfy(region,pilot,run,item.objectives[0]);return;
+    case 'any':satisfy(region,pilot,run,item.objectives[0],leafObjectives(item.objectives[0]).length>1?path+'.0':path);return;
     case 'travel':place(region,pilot,item.systemId,{position:item.position});return;
     case 'defend':satisfyDefense(region,pilot,run,item);return;
     case 'dock':case 'deliver':case 'smuggle':{
@@ -83,10 +83,10 @@ function authoredEncounter(region,pilot,run,node){
   const finish=()=>run.stage!=='active'||run.node!==nodeId;
   const fired=id=>run.receipts.includes(run.id+':'+nodeId+':event:'+id);
   switch(run.definitionId+'/'+nodeId){
-    case 'ch4-apotheosis/burn': {
+    case 'ch4-apotheosis/run': {
       // Nobody tows Night Scale here: she is left behind and the mission goes on.
-      advanceUntil(region,run,node.objective.seconds+25,finish);
-      for(const id of ['drive-out','strike','left-behind'])assert.ok(fired(id),'Ventari missed '+id);
+      advanceUntil(region,run,node.timeout+5,finish);
+      for(const id of ['debris','left-behind'])assert.ok(fired(id),'Ventari missed '+id);
       assert.equal(run.node,node.onSuccess);
       return true;
     }

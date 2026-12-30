@@ -2,10 +2,10 @@
 // hull shader clips the unseen half, even when viewed from behind the disc.
 import {vortexPalettes,createVortexSpirals} from './vortex-art.js';
 import {createFunnel} from './vortex-funnel.js';
-import {vortexPlane} from './transit-plane.mjs';
+import {throatSeen,vortexPlane} from './transit-plane.mjs';
 import {registerTransitHull} from './gate-crossing.js';
 import {fadesAway} from './shadow-fade.js';
-import {VORTEX_HOLD_SECONDS,VORTEX_TAIL_SECONDS} from '../../packages/sim/jump-fx.mjs';
+import {vortexTiming} from '../../packages/sim/jump-fx.mjs';
 
 const OPEN_SECONDS=.7,CLOSE_SECONDS=.8;
 const clamp=value=>Math.max(0,Math.min(1,value));
@@ -35,10 +35,17 @@ export function createVortexFx(B,scene){
     const spiral=glow('own vortex spiral '+kind,spirals[kind],true);spiral.alpha=.82;
     sets[kind]={spiral,flash:glow('own vortex flash '+kind,flashTexture,true)};
   }
-  const live=new Map();
+  // A spent jump point's meshes wait here, switched off, for the next opening: no new geometry is uploaded mid-fight.
+  const live=new Map(),spare=[],SPARE_MAX=4;
 
   function build(id,kind){
-    const root=new B.TransformNode('own vortex '+id,scene),set=sets[kind];
+    const set=sets[kind],parts=spare.pop();
+    if(parts){
+      parts.root.name='own vortex '+id;parts.root.setEnabled(true);
+      parts.wall.material=set.spiral;parts.wisps.material=set.flash;parts.flash.material=set.flash;
+      return {...parts,kind};
+    }
+    const root=new B.TransformNode('own vortex '+id,scene);
     const disc=(name,material,order)=>{const mesh=B.MeshBuilder.CreateDisc(name,{radius:1,tessellation:48},scene);mesh.parent=root;mesh.material=material;mesh.isPickable=false;mesh.renderingGroupId=0;mesh.alphaIndex=order;return mesh;};
     return {root,kind,...createFunnel(B,scene,root,set),throat:disc('own vortex throat',throat,1),flash:disc('own vortex flash',set.flash,4)};
   }
@@ -51,23 +58,35 @@ export function createVortexFx(B,scene){
     }
     entry.hulls=hulls;
   }
-  function drop(id){const entry=live.get(id);if(!entry)return;bindHulls(entry,new Set());entry.root.dispose(false,false);live.delete(id);}
+  function drop(id){
+    const entry=live.get(id);if(!entry)return;
+    bindHulls(entry,new Set());live.delete(id);
+    const {root,wall,wisps,throat:hole,flash}=entry;
+    if(spare.length<SPARE_MAX){root.setEnabled(false);spare.push({root,wall,wisps,throat:hole,flash});}
+    else root.dispose(false,false);
+  }
   // age in seconds, advanced locally between snapshots so the picture does not step at the snapshot rate
   function clock(entry,age,now){
     if(!entry.seen||entry.seen.age!==age)entry.seen={age,at:now};
     return age+Math.min(.35,now-entry.seen.at);
   }
-  function look(kind,age){
-    if(kind==='arrive'){
-      const open=age<VORTEX_HOLD_SECONDS?ease(clamp(age/OPEN_SECONDS)):1-ease(clamp((age-VORTEX_HOLD_SECONDS)/VORTEX_TAIL_SECONDS));
-      return {open,flash:Math.max(0,1-Math.abs(age-.45)/.5)};
+  // A giant's mouth (`ease` on the row) opens over its whole opening and flashes, slowly, as the middle of the hull goes through.
+  function look(mouth,age){
+    const {open:opening,hold,tail}=vortexTiming(mouth),large=!!mouth.ease,arriving=mouth.kind==='arrive';
+    const over=large?opening:OPEN_SECONDS;
+    // Half the way through the crossing: early for a ship that comes out fast, late for one that gathers speed.
+    const middle=opening+(arriving?1-Math.SQRT1_2:Math.SQRT1_2)*(hold-opening),width=(hold-opening)/4;
+    if(arriving){
+      const open=age<hold?ease(clamp(age/over)):1-ease(clamp((age-hold)/tail));
+      return {open,flash:Math.max(0,1-(large?Math.abs(age-middle)/width:Math.abs(age-.45)/.5))};
     }
-    return {open:ease(clamp(age/OPEN_SECONDS)),flash:Math.max(0,1-Math.abs(age-VORTEX_HOLD_SECONDS)/.4)*.8};
+    return {open:ease(clamp(age/over)),flash:Math.max(0,1-(large?Math.abs(age-middle)/width:Math.abs(age-hold)/.4))*.8};
   }
   function place(entry,age,reduced,fade=1){
     // The sim radius is 80% of hull reach. Keep even a tall dorsal fin
     // inside the bright part of the feathered spiral as it crosses.
-    const {open:amount,flash}=look(entry.mouth.kind,age),open=amount*fade,radius=entry.mouth.radius*1.25*(.15+.85*open);
+    const {open:amount,flash}=look(entry.mouth,age),open=amount*fade,radius=entry.mouth.radius*1.25*(.15+.85*open);
+    entry.open=open;entry.reach=radius;
     const depth=(entry.kind==='blue'?-1:1)*radius*1.62;
     entry.throat.position.z=depth;entry.throat.scaling.setAll(radius*.265);
     entry.wall.scaling.set(radius*1.15,radius*1.15,depth);
@@ -76,8 +95,9 @@ export function createVortexFx(B,scene){
     entry.wall.rotation.z=turn;entry.wisps.rotation.z=turn*1.85;
     entry.flash.scaling.setAll(entry.mouth.radius*(.3+.6*flash)*(reduced?.6:1));
     entry.wall.visibility=open;entry.wisps.visibility=open*(reduced?.23:.45);
-    entry.throat.visibility=open;entry.flash.visibility=(reduced?.2:.56)*flash;
-    entry.throat.setEnabled(open>.01);entry.wall.setEnabled(open>.01);entry.wisps.setEnabled(open>.01);entry.flash.setEnabled(flash>.02);
+    const eye=scene.activeCamera?.globalPosition;
+    entry.throat.visibility=open*(eye?throatSeen(eye,entry.root.position,entry.cut,Math.abs(depth),radius*1.15):1);entry.flash.visibility=(reduced?.2:.56)*flash;
+    entry.throat.setEnabled(entry.throat.visibility>.01);entry.wall.setEnabled(open>.01);entry.wisps.setEnabled(open>.01);entry.flash.setEnabled(flash>.02);
   }
   return {
     sync(state,roots,seconds,reduced=false){
@@ -112,12 +132,21 @@ export function createVortexFx(B,scene){
         if(entry.mouth.kind==='arrive'){drop(id);continue;}
         bindHulls(entry,new Set());
         entry.closeAt??=now;
-        const closed=(now-entry.closeAt)/CLOSE_SECONDS;
+        const {hold,tail}=vortexTiming(entry.mouth),closing=entry.mouth.ease?tail:CLOSE_SECONDS;
+        const closed=(now-entry.closeAt)/closing;
         if(closed>=1){drop(id);continue;}
-        place(entry,VORTEX_HOLD_SECONDS+closed*CLOSE_SECONDS,reduced,1-ease(closed));
+        place(entry,hold+closed*closing,reduced,1-ease(closed));
       }
     },
+    /** The soft glow of a jump point's flash, 'orange' or 'blue'. Shared: use a mesh's visibility for its strength. */
+    flashOf:kind=>sets[kind].flash,
     liveCount:()=>live.size,
-    dispose(){for(const id of [...live.keys()])drop(id);for(const material of materials)material.dispose();for(const texture of textures)texture.dispose();for(const texture of Object.values(spirals))texture.dispose();},
+    spareCount:()=>spare.length,
+    // Appends each live mouth in world space, for the star lens.
+    mouths(into){
+      for(const {root,reach,open} of live.values())if(open>0)into.push({x:root.position.x,y:root.position.y,z:root.position.z,radius:reach,open});
+      return into;
+    },
+    dispose(){for(const id of [...live.keys()])drop(id);for(const parts of spare.splice(0))parts.root.dispose(false,false);for(const material of materials)material.dispose();for(const texture of textures)texture.dispose();for(const texture of Object.values(spirals))texture.dispose();},
   };
 }

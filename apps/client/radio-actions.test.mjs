@@ -372,6 +372,21 @@ test('a step that asks for silence keeps a relayed mayday off the screen until i
   update();assert.equal(card.dataset.channel,'distress');
 });
 
+test('a dead radio says so when nobody signals, and for a few seconds after it the box says that it works again, over the first call or alone',t=>{
+  t.mock.timers.enable({apis:['Date','setTimeout'],now:10000});
+  const {state,find,update}=cockpit(t),wait=ms=>{t.mock.timers.tick(ms);update();},dead={dead:true,label:'Radio dead'};
+  state.missionSystem={active:{radio:dead}};
+  state.missionHails=[{id:'lamp',speaker:'Kel’Rosh',lamp:true,text:'I’ve got a lamp.',expiresAt:18000}];
+  update();assert.equal(find('radio-speaker').textContent,'Kel’Rosh');
+  state.missionHails=[];wait(20000);assert.equal(find('radio-speaker').textContent,'Radio dead');
+  state.missionSystem.active.radio='clear';
+  state.missionHails=[{id:'beacon',speaker:'Ventari beacon',text:'Scale and dock are open.',expiresAt:50000}];
+  wait(200);assert.equal(find('radio-speaker').textContent,'Ventari beacon');assert.equal(find('radio-title').textContent,'Radio back');assert.equal(find('radio-title').hidden,false);
+  wait(7000);assert.equal(find('radio-title').hidden,true,'only for a few seconds');
+  state.missionHails=[];state.missionSystem.active.radio=dead;wait(30000);
+  state.missionSystem.active.radio='clear';wait(200);assert.equal(find('radio-speaker').textContent,'Radio back');
+});
+
 test('turning battle chatter off leaves mission, distress and directed replies available',t=>{
   t.mock.timers.enable({apis:['Date','setTimeout'],now:10000});
   const {radio,state,card,find,update,played}=cockpit(t,()=> 'off');

@@ -9,6 +9,7 @@ test('the course panel offers ore when nothing else is wanted of the pilot in th
   assert.equal(oreWanted({systemId:'epsilon'}),true,'no mission');
   assert.equal(oreWanted(state({objectiveType:'wait'})),false);
   assert.equal(oreWanted(state({objectiveType:'wait'},{systemId:'narn'})),true,'the mission is in another system');
+  for(const urgent of [{alert:'If she is lost, the job fails.'},{radio:{dead:true,label:'Radio dead'}},{guard:{ids:['ward']}},{objectiveType:'wait'}])assert.equal(oreWanted(state({objectiveType:'wait'},{systemId:'narn',...urgent})),false,JSON.stringify(urgent));
   assert.equal(oreWanted(state({objectiveType:'wait'},{joined:false})),true,'the wing’s mission, not his');
   assert.equal(oreWanted(state({objectiveType:'wait'}),{oreRock:true,id:'rock'}),true,'he has picked a rock himself');
 });

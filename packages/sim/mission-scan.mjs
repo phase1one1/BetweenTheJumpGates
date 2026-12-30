@@ -29,13 +29,22 @@ export function scanSpot(region,run,item,pilot){
 }
 
 // Why this pilot cannot scan this contact right now: null when ready, otherwise 'left' (docked, jumping, disabled, away or gone),
-// 'range' or 'speed'.
+// 'range', 'view' or 'speed'. `view:true` on a scan objective: the pilot must keep the contact ahead of the ship, on screen, for as long as the
+// scan runs (filming it); it works at any speed unless the objective sets one, and from up to SCAN_VIEW_RADIUS.
+export const SCAN_VIEW_RADIUS=10000;
+const VIEW_COS=Math.cos(35*Math.PI/180);// about as far off the nose as the flight view shows
+const speedLimit=item=>item.maxSpeed??(item.view?undefined:25);
+function inView(pilot,[x,y,z]){
+  const dx=x-pilot.x,dy=y-pilot.y,dz=z-pilot.z,away=Math.hypot(dx,dy,dz),yaw=pilot.yaw??0,pitch=pilot.pitch??0;
+  return !(away>0)||(dx*Math.sin(yaw)*Math.cos(pitch)+dy*Math.sin(pitch)+dz*Math.cos(yaw)*Math.cos(pitch))/away>=VIEW_COS;
+}
 export function scanBlock(region,run,item,pilot){
   if(!pilot||pilot.docked||pilot.jump||pilot.disabled||pilot.trainingRecoverySeconds||pilot.destroyed||pilot.hull<=0)return 'left';
   const {position,systemId}=scanSpot(region,run,item,pilot);
   if(!position||pilotSystemId(region,pilot)!==systemId)return 'left';
   if(gap(pilot,position)>item.radius)return 'range';
-  return pilot.speed>(item.maxSpeed??25)?'speed':null;
+  if(item.view&&!inView(pilot,position))return 'view';
+  return pilot.speed>speedLimit(item)?'speed':null;
 }
 
 // A finished main scan ends the node and cuts off an unfinished optional objective at the same contact or place (the far-side survey:
@@ -66,7 +75,7 @@ export function stopScan(run,scan,reason,item){if(!item?.keeps)scan.elapsed=0;sc
 export function scanRow(region,run,node,{item,path},pilot,key,subject){
   const scan=run.scans?.[path],{position,systemId}=scanSpot(region,run,item,pilot);
   if(!pilot||pilot.docked||pilot.jump||pilot.disabled||pilot.trainingRecoverySeconds||!position||pilotSystemId(region,pilot)!==systemId)return null;
-  const base={id:path,kind:'scan',...(path==='optional'&&{optional:true}),subject,...(item.task&&{task:item.task.doing}),duration:item.duration,radius:item.radius,maxSpeed:item.maxSpeed??25},elapsed=Math.min(item.duration,scan?.elapsed??0);
+  const base={id:path,kind:'scan',...(path==='optional'&&{optional:true}),subject,...(item.task&&{task:item.task.doing}),duration:item.duration,radius:item.radius,...(item.view&&{view:true}),...(speedLimit(item)!==undefined&&{maxSpeed:speedLimit(item)})},elapsed=Math.min(item.duration,scan?.elapsed??0);
   if(elapsed>=item.duration)return {...base,state:'complete',elapsed};
   if(path==='optional'&&run.optionalProgress?.status)return null;
   if(scan&&!scan.interrupted)return {...base,state:'scanning',elapsed,mine:scan.actor===key};

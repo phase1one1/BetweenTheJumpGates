@@ -5,10 +5,13 @@ import {warmFleetShaders} from './fleet-shader-warmup.js';
 import {drawRadarScope} from './cockpit-radar.mjs';
 import {registerTransitHull,clipTransitHull} from './gate-crossing.js';
 import {createPlanetBody,sceneTerrains} from './planet-body.js';
-import {createArrivalPreload,systemTerrain} from './arrival-preload.js';
+import {cityLightsOf,createArrivalPreload,portSites,systemTerrain} from './arrival-preload.js';
+import {AHEAD,sceneBuilds} from './build-queue.js';
+import {greyAlbedos,greyMoons} from './grey-albedo.js';
 import {updateHullReflection} from './hull-finish.js';
 import {createVortexFx} from './vortex-fx.js';
 import {createBodyStrikeView} from './body-strike-view.js';
+import {createHullVeil} from './hull-veil.js';
 import {createChargeBeamView} from './charge-beam-view.js';
 import {createMissionSceneryView} from './mission-scenery-view.js';
 import {createCrippleView} from './cripple-view.js';
@@ -48,7 +51,7 @@ import {BOARDING_CHANNEL_MS} from '../../packages/sim/boarding.mjs';
 import { buildBabylonStation } from './station.js';
 import {createGroundSites} from './ground-sites.js';
 import {createEnvironmentLighting} from './environment-lighting.js';
-import {createStationPorts} from './station-ports.js';
+import {createStationPorts,portHasDesign} from './station-ports.js';
 import {createStationFinishes} from './surface-finishes.js';
 import {syncFreightLoad} from './fleet-hulls.js';
 import { civilExterior } from './civil-ships.js';
@@ -71,13 +74,12 @@ import {distantPixel,sizePulse,viewPixel} from './beam-range.mjs';
 import {createPropulsionWash} from './propulsion-wash.js';
 import {createDriveRefraction} from './propulsion-refraction.js';
 import {createSpaceDust} from './space-dust.js';
-import {impactsInLaneFrame,laneOriginOf,radarRangeOf,selectableRangeOf,toLaneFrame} from './lane-origin.mjs';
-import {projectLaneContact} from './hyper-site-nav.mjs';
+import {impactsInLaneFrame,laneOriginOf,projectLaneContact,radarRangeOf,selectableRangeOf,toLaneFrame} from './lane-origin.mjs';
 import {laneMates} from './friend-chips.mjs';
 
 import { createJumpgateFactory } from './jumpgate-view.js';
 import {createGateRouteView} from './gate-route-view.js';
-import {transitVisual} from './transit-visual.mjs';
+import {keepStretchShader,transitVisual} from './transit-visual.mjs';
 import {gateApproachDistance,gateClipZ,vortexSeconds} from '../../packages/sim/jump-timing.mjs';
 import {gateLocal,gatePoint,gateYawOf} from '../../packages/sim/gate-frame.mjs';
 import {impactShot} from './impact-shot.mjs';
@@ -85,7 +87,8 @@ import {createFrameShot} from './frame-shot.mjs';
 import {createMissionSky} from './mission-sky.js';
 import {missionSkyName} from '../../packages/sim/mission-skies.mjs';
 import {primaryBody} from '../../packages/sim/system-bodies.mjs';
-import {createHyperspaceScene} from './hyperspace-scene.js';
+import {buildHyperspaceScene} from './hyperspace-scene.js';
+import {createHyperspacePreparer,rideAhead} from './hyperspace-prepare.mjs';
 import {hyperSceneWanted} from './hyper-backdrop.mjs';
 import { SceneInstrumentation } from '@babylonjs/core/Instrumentation/sceneInstrumentation.js';
 import { Engine } from '@babylonjs/core/Engines/engine.js';
@@ -93,6 +96,8 @@ import { Scene } from '@babylonjs/core/scene.js';
 import { Color3, Color4 } from '@babylonjs/core/Maths/math.color.js';
 import { Vector3, Matrix, Quaternion } from '@babylonjs/core/Maths/math.vector.js';
 import { FxaaPostProcess } from '@babylonjs/core/PostProcesses/fxaaPostProcess.js';
+import {leanMeshWalk} from './still-world.js';
+import {createVortexLens} from './vortex-lens.mjs';
 import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera.js';
 import { DirectionalLight } from '@babylonjs/core/Lights/directionalLight.js';
 import { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight.js';
@@ -148,8 +153,10 @@ function guardFlightView(engine, canvas, diag) {
 export async function createFlightScene(canvas, onFrame, readRadarContacts, diag, readBattleCue) {
   let assistAim=null,assistBeam=null;
   const targetView=createTargetView();
-  const engine = new B.Engine(canvas, true, { preserveDrawingBuffer: false, stencil: false, adaptToDeviceRatio: false });
+  const engine = new B.Engine(canvas, true, { preserveDrawingBuffer: false, stencil: false, adaptToDeviceRatio: false, powerPreference: 'high-performance' });
   const scene = new B.Scene(engine);
+  scene.skipPointerMovePicking=true; // nothing is picked through Babylon on a pointer move
+  leanMeshWalk(scene);
   guardFlightView(engine, canvas, diag);
   const miningScenery=createMiningScenery(scene);
   const ordnancePlumes=createOrdnancePlumes(scene);
@@ -194,6 +201,7 @@ export async function createFlightScene(canvas, onFrame, readRadarContacts, diag
     m.rotation.x = Math.PI / 2; m.position.z = z; m.material = material; m.parent = parent; return m;
   }
   const stars=createFlightStarfield(B,scene);
+  const vortexLens=createVortexLens(stars),mouths=[];
 
   // The main planet comes from the same builder as every other body (planet-body.js); its terrain and tint are set per system below.
   const planetBodyView=createPlanetBody(B,scene,{engine,camera,key,name:'planet surface',radius:planetBody.radius,position:planetBody,segments:144,diffuse:color('#a1bcc5'),terrain:'desert',
@@ -207,6 +215,7 @@ export async function createFlightScene(canvas, onFrame, readRadarContacts, diag
     onShake:trauma=>{if(feelSettings.cameraMotion)cameraFeel={trauma:Math.min(.7,(cameraFeel.trauma??0)+trauma),fov:cameraFeel.fov??0,seconds:Math.max(cameraFeel.seconds??.2,.9)};}});
   const stationBreakups=createStationBreakupView(B,scene,{rootFor:id=>id==='station'?stationRoot:stationPorts.current()===id?stationPorts.root():null,modelFor:id=>traffic.get(id)??ships.get(id),
     shared:{tiles:()=>impactEffects.tiles(),sparks:sparkGeometry},reduced:()=>reducedTransit(),onShake:trauma=>{cameraFeel={...cameraFeel,trauma:Math.min(.7,(cameraFeel.trauma??0)+trauma),seconds:Math.max(cameraFeel.seconds??.2,.9)};}});
+  const hullVeil=createHullVeil(scene);// the star's rim and a weapon's charge on a very large hull
   const chargeBeams=createChargeBeamView(B,scene,{body:planetBody,modelFor:id=>traffic.get(id)});
   const shrouds=createShroudView(scene,{modelFor:id=>traffic.get(id)});// the shroud look (chapter 5): faint shimmering silhouette for traffic rows with `shrouded`
   const cripples=createCrippleView(B,scene,{modelFor:id=>traffic.get(id)});// scripted ship lights and beams, physical damage uses hull scorches
@@ -220,7 +229,8 @@ export async function createFlightScene(canvas, onFrame, readRadarContacts, diag
   const stationFinish=createStationFinishes(scene,mat);
   const station = buildBabylonStation(scene, stationRoot, mat,stationFinish);
   stationRoot.scaling.setAll(babylonScale);
-  const groundSites=createGroundSites(scene,mat,stationFinish);
+  const builds=sceneBuilds(scene,{onError:(error,key)=>diag?.error(error,'build of '+key)}); // everything built in slices shares its time
+  const groundSites=createGroundSites(scene,mat,stationFinish,{queue:builds});
   const fieldBeacons=new Map();
   function updateFieldBeacons(sites) {
     const visible=new Set();
@@ -249,11 +259,11 @@ export async function createFlightScene(canvas, onFrame, readRadarContacts, diag
   }
 
   // Orbital ports: one model per port from its station design (station-ports.js), separate from Babylon 5.
-  const stationPorts=createStationPorts(scene,mat);
+  const stationPorts=createStationPorts(scene,mat,{queue:builds});
   let planetSystem,planetTerrain;
   const gates = new Map();
   const makeGate=createJumpgateFactory(B,scene,mat);
-  const gateRoute=createGateRouteView(B,scene);
+  const gateRoute=createGateRouteView(B,scene,{flashOf:vortexFx.flashOf});
   // Set by main.js each frame of state: {text, lane}. Visual only.
   let gateRouteText='';
   const transitBase=new WeakMap();
@@ -280,8 +290,9 @@ export async function createFlightScene(canvas, onFrame, readRadarContacts, diag
     }
     return {kind,prime,reduced:reducedTransit()};
   }
-  // Hyperspace look (phase H1): built the first time the pilot enters hyperspace, drawn through its own camera on a private layer.
+  // Hyperspace look (phase H1): built in small steps before the first ride (hyperspace-prepare.mjs), drawn on a private layer.
   let hyperScene=null;
+  const hyperPreparer=createHyperspacePreparer({start:()=>buildHyperspaceScene(scene,{quality:feelSettings.quality}),onError:error=>diag?.error(error,'hyperspace preparation')});
   const hyperAnchor=V(),zeroAnchor=V(),arrivalCamera=V(),arrivalAim=V();
   const ease01=value=>{const t=Math.max(0,Math.min(1,value));return t*t*(3-2*t);};
   // True while a hyperspace ambush is being fought: the snapshot is then a normal flight snapshot of a temporary combat world (see
@@ -312,7 +323,7 @@ export async function createFlightScene(canvas, onFrame, readRadarContacts, diag
   cylinder('breaching collar',2.25,.55,orange,boardingPod,1.9);
   cylinder('launch thruster',1.35,.6,blue,boardingPod,-2.1);
   boardingPod.setEnabled(false);
-  const hullScorches=createHullScorches(scene);
+  const hullScorches=createHullScorches(scene,{queue:builds,paceMs:4});
   const fleetBatteryEffects=createFleetBatteryEffects(scene);
   // Release C weapon feel: glow limited to shots/plumes/impacts, a shared
   // discharge system for every weapon, and bounded own-shot camera motion.
@@ -420,7 +431,10 @@ export async function createFlightScene(canvas, onFrame, readRadarContacts, diag
   }
   const targetModel=createTargetModel(scene,document.getElementById('targetModel'),readRadarContacts,contactRoots,camera);
   const chaseRadar=document.getElementById('chaseRadar').getContext('2d');
-  function radarTracks(battleMembers,laneZ=0) {
+  // The scope is redrawn at about 30 Hz, and at once when another contact is selected.
+  const RADAR_MS=1000/30-2;
+  let radarDrawnAt=-Infinity,radarSelected;
+  function radarTracks(battleMembers,laneZ,radar) {
     const tracks=[];
     for(const site of current.sites ?? []) {
       if(site.kind==='port' || site.kind==='gate') {
@@ -439,7 +453,7 @@ export async function createFlightScene(canvas, onFrame, readRadarContacts, diag
       tracks.push({x:planet.position.x,y:planet.position.y,z:planet.position.z,type:'planet',fixed:true});
       for(const body of systemSky.extraBodies())tracks.push({x:body.x,y:body.y,z:body.z,type:'planet',fixed:true});
     }
-    const {contacts=[],selectedKey}=readRadarContacts?.() ?? {};
+    const {contacts=[],selectedKey}=radar ?? {};
     let drawn=null; // ids of marked contacts already on the scope; most frames have none
     const marks=current.marks,anyMarks=marks?.length>0;
     for(const {entity,group,key,hostile,role,friend} of contacts) {
@@ -469,8 +483,8 @@ export async function createFlightScene(canvas, onFrame, readRadarContacts, diag
   }
   const worldPoint=V(), cameraPoint=V();
   let viewWidth=canvas.clientWidth, viewHeight=canvas.clientHeight;
-  // A hyperspace site contact (entity.laneContact) is a point in the lane frame, seen from the hyper camera: the same pinhole the chase view
-  // uses, from the local pose's yaw and pitch (hyper-site-nav.mjs). Everything else projects through the flight camera as before.
+  // A friend on the lane (entity.laneContact) is a point in the lane frame, seen from the hyper camera: the same pinhole the chase view
+  // uses, from the local pose's yaw and pitch (lane-origin.mjs). Everything else projects through the flight camera as before.
   let lanePose;
   function projectContact(entity, group) {
     if (entity.laneContact) return projectLaneContact(entity, lanePose, hyperScene?.camera.fov ?? .92, viewWidth, viewHeight);
@@ -512,7 +526,7 @@ export async function createFlightScene(canvas, onFrame, readRadarContacts, diag
   const propulsionWash=createPropulsionWash(scene);
   const spaceDust=createSpaceDust(scene,{diag});
   const driveRefraction=createDriveRefraction(stars);
-  const mountShipEffects=createShipEffects(scene,{wash:propulsionWash,refraction:driveRefraction,quality:()=>feelSettings.quality});
+  const mountShipEffects=createShipEffects(scene,{wash:propulsionWash,refraction:driveRefraction,quality:()=>feelSettings.quality,paceMs:3});
   const shipEffects=new WeakMap();
   const beamStart=V(),beamEnd=V(),beamAxis=V();
   const pulseHulls=new WeakMap();
@@ -575,17 +589,22 @@ export async function createFlightScene(canvas, onFrame, readRadarContacts, diag
   const fitCache=new Map();
   const fitOf=id=>{let fit=fitCache.get(id);if(fit===undefined){fit=displayLoadout(id);fitCache.set(id,fit);}return fit;};
   const attitudeMatrix=new B.Matrix(),shotIds=new Set();
-  const {templates:hullTemplates,build,prepare:prepareHull}=createNpcHulls(scene,{traffic,box,steel,pale,dark,orange,red,
-    makeShip,ownHullFinishes,shipLod,shipEffects,mountShipEffects,onAttach,weaponGlow});
-  const arrivalPreload=createArrivalPreload({images:sceneTerrains(scene),prepareHull,skyTerrains,onError:error=>diag?.error(error,'arrival preload')});
+  const {templates:hullTemplates,build,prepare:prepareHull,missing:missingHull}=createNpcHulls(scene,{traffic,box,steel,pale,dark,orange,red,
+    makeShip,ownHullFinishes,shipLod,shipEffects,mountShipEffects,onAttach,weaponGlow,queue:builds});
+  const prepareMoons=system=>{const jobs=greyMoons(system,skyTerrains(system)).map(greyAlbedos(scene).prepare).filter(Boolean);return !!jobs.length&&Promise.all(jobs);};
+  const arrivalPreload=createArrivalPreload({images:sceneTerrains(scene),prepareHull:id=>prepareHull(id,{rank:AHEAD}),skyTerrains,
+    first:[prepareMoons,system=>stationPorts.prepare(portSites(system).find(portHasDesign))],last:[system=>groundSites.prepare(portSites(system).find(site=>site.surface))],
+    forget:()=>stationPorts.prepare(null),onError:error=>diag?.error(error,'arrival preload')});
   let npcGate;
-  const attachments=createNpcAttachments(scene,{build,update(roots,root,t){
+  const attachments=createNpcAttachments(scene,{build,missing:missingHull,prepare:prepareHull,queue:builds,update(roots,root,t){
     syncFreightLoad(root,t);
     if(shipLod.isNear(root))hullScorches.sync(root,t.hullScars,t,elapsed);
     const open=current.gateActivity?.phase==='open';
     if(roots===traffic)clipTransitHull(root,open?(t.id==='evacuation-transport'?'departing':t.phase):null,npcGate);
     else if(t.escortRaider)clipTransitHull(root,t.withdrawal==='transit' && !t.disabled && open?'departing':null,npcGate);
   }});
+  /** The system the pilot is in cannot be shown yet: its station, its planet's images or the hull of a ship close by is still to come. */
+  function arrivalPending() {return stationPorts.pending()||planetBodyView.pending()||attachments.nearPending(camera.position);}
   function syncEntities() {
     impactEffects.sync(impactsInLaneFrame(current,localId),elapsed);
     for(const event of hitFeedback.sync(current,localId)){
@@ -632,6 +651,7 @@ export async function createFlightScene(canvas, onFrame, readRadarContacts, diag
     attachments.sync(targets,visibleTargets,priorities);
     const system=current.systemId || 'epsilon', epsilon=system === 'epsilon';
     const palettes={epsilon:['#a1bcc5','#183d5b','#153553'],new_harbor:['#bb9b79','#654d3c','#402f28'],meridian_spur:['#7b98a4','#304554','#203345']};
+    const unseen={now:portCoversScene||!planetSystem}; // no frame of the flight is on screen, so nothing is worth slicing
     if(planetSystem!==system) {
       const profile=current.systemProfile;
       const palette=palettes[system] || [profile?.backdrop || '#a3bcc5',profile?.backdrop || '#354c5d','#253344'];
@@ -640,6 +660,7 @@ export async function createFlightScene(canvas, onFrame, readRadarContacts, diag
       const terrain=systemTerrain(system,profile?.culture);
       const offset=epsilon?0:Array.from(system).reduce((sum,c)=>sum*31+c.charCodeAt(0)>>>0,0)%100/100;
       updatePlanetSurface(terrain,offset);
+      planetBodyView.setCityLights(cityLightsOf(system,profile?.culture));
       planet.rotation.set(...primaryBody(system).turn??[0,0,0]); // which face of the painted globe the system's sites stand on
       planetTerrain=terrain;
       stars.setSystem(system,profile?.culture);
@@ -655,21 +676,19 @@ export async function createFlightScene(canvas, onFrame, readRadarContacts, diag
     }
     const portSite=(current.sites||[]).find(s => s.id === 'harbor' || s.id === 'spur' || s.kind === 'port');
     const inHyperspace=!!hyperViewNow(); // no port or station scenery in hyperspace, a fight or a site (owner 2026-12-04)
-    stationPorts.sync(epsilon?null:portSite,!inHyperspace);
-    const activeGates=new Set();
-    for (const site of current.sites || []) {
-      if (site.kind !== 'gate') continue;
-      activeGates.add(site.id);
+    stationPorts.sync(epsilon?null:portSite,!inHyperspace,unseen);
+    const gateSites=(current.sites || []).filter(site=>site.kind==='gate'),activeGates=new Set(gateSites.map(site=>site.id));
+    for (const [id,gate] of gates) if (!activeGates.has(id)) {gate.release(); gates.delete(id);} // first, so that the next gate can be the same one
+    for (const site of gateSites) {
       let gate=gates.get(site.id);
       if (!gate) {gate=makeGate(site.id); gates.set(site.id,gate);}
       gate.root.position.set(site.x,site.y,site.z);gate.root.rotation.y=gateYawOf(site);
     }
-    for (const [id,gate] of gates) if (!activeGates.has(id)) {gate.root.dispose(); gates.delete(id);}
     gateRoute.sync(beatShot?.cinematic?null:current.sites?.find(site=>site.kind==='gate'),gateRouteText);
     vortexFx.sync(current,traffic,elapsed,reducedTransit());bodyStrikes.sync(current,elapsed,reducedTransit());chargeBeams.sync(current,elapsed);stationBreakups.sync(current,elapsed);cripples.sync(current,elapsed);shrouds.sync(current,elapsed);missionScenery.sync(current,elapsed);
     gateRoute.prune(new Set((current.pilots||[]).map(pilot=>pilot.id)));
     const surfaceSite=current.sites?.find(s=>s.surface);
-    groundSites.place(surfaceSite||null,current.groundLook);
+    groundSites.place(surfaceSite||null,current.groundLook,unseen);
     preview.setEnabled(!current.pilots?.length);
   }
   function resize() {
@@ -700,6 +719,7 @@ export async function createFlightScene(canvas, onFrame, readRadarContacts, diag
     diag?.frame();
     if(portCoversScene)return;
     loopStart=performance.now();
+    const radar=readRadarContacts?.(); // the HUD's contacts, read once for the whole frame
     const dt=Math.min(engine.getDeltaTime()/1000, .1); elapsed+=dt;
     const now=performance.now();
     blindSpecNow=null;
@@ -744,6 +764,7 @@ export async function createFlightScene(canvas, onFrame, readRadarContacts, diag
       root.position.set(p.x,p.y,p.laneFlight?0:p.z-(id===localId?0:pilotLaneZ));
       root.rotationQuaternion ??= B.Quaternion.Identity();
       B.Quaternion.RotationYawPitchRollToRef(p.yaw,-p.pitch,-(p.roll || 0),root.rotationQuaternion);
+      keepStretchShader(root.scaling);
       if(blindHold && id===localId){
         // The ship holds its heading and is drawn into the vortex ahead of it; the hull is gone once it is inside the throat.
         const hold=blindHold,start=hold.start??={x:root.position.x,y:root.position.y,z:root.position.z,yaw:p.yaw,pitch:p.pitch,quat:root.rotationQuaternion.clone()};
@@ -765,7 +786,7 @@ export async function createFlightScene(canvas, onFrame, readRadarContacts, diag
         if(!base){base=root.scaling.clone();transitBase.set(root,base);}
         root.scaling.set(base.x*look.squeeze,base.y*look.squeeze,base.z*look.stretch);
         if(!look.phase)transitBase.delete(root);
-        if(frameGate)gateRoute.flash(id,p.x,p.y,frameGate,look.flash,look.phase==='exit'?'exit':'entry',p.z);
+        gateRoute.flash(id,p.x,p.y,frameGate,frameGate?look.flash:0,look.phase==='exit'?'exit':'entry',p.z);
       }
       const inactive=root.metadata.docked || root.metadata.trainingRecoverySeconds || transit;
       const crossing=transit?.phase==='hyperspace' || transit?.phase==='aligning' || transit?.phase==='crossing' || transit?.phase==='arriving' || transit?.phase==='passing';
@@ -786,11 +807,11 @@ export async function createFlightScene(canvas, onFrame, readRadarContacts, diag
       if(id!==localId && powered && !inactive && !p.shrouded)fx.distant(thrust,p.maneuver ?? [0,0,0,0,0],viewPixel(scene,root.position),
         driveSeen(B.Vector3.Distance(root.position,camera.position)));
     }
-    const capSelected=readRadarContacts?.()?.selected?.entity?.id;
+    const capSelected=radar?.selected?.entity?.id;
     if(attachments.frame(camera.position,capSelected,beatShot?.focus?.entityIds)){
       vortexFx.sync(current,traffic,elapsed,reducedTransit());
     }
-    arrivalPreload.frame(current,localId,performance.now(),engine.getDeltaTime());
+    builds.frame({ahead:arrivalPreload.frame(current,localId,performance.now(),engine.getDeltaTime())});
     const closest=nearestCut(npcGroups,camera.position,nearest);
     const crowded=traffic.size+targets.size>12;
     const halfHeight=Math.tan(camera.fov/2),halfWidth=halfHeight*viewWidth/Math.max(1,viewHeight);
@@ -889,7 +910,7 @@ export async function createFlightScene(canvas, onFrame, readRadarContacts, diag
       q.multiplyInPlace(bankRotation);
     }else chaseSubject=undefined;
     const matrix=attitudeMatrix; cameraAttitude.toRotationMatrix(matrix);
-    B.Vector3.TransformNormalToRef(V(0,0,1),matrix,forward); B.Vector3.TransformNormalToRef(V(0,1,0),matrix,up);
+    B.Vector3.TransformNormalToRef(forwardAxis,matrix,forward); B.Vector3.TransformNormalToRef(worldUp,matrix,up);
     let targetViewTransition=false;
     if (local === preview) {
       // Compose the chosen hull in the lower right and the system's port behind it (home-framing.mjs).
@@ -915,10 +936,10 @@ export async function createFlightScene(canvas, onFrame, readRadarContacts, diag
       if(localDefeat && !Number.isFinite(localDefeat.detonateTick))targetGoal.addInPlace(V(localDefeat.vx,localDefeat.vy,localDefeat.vz).scale(drift*.7));
     } else {
       const chase=chaseOffsets(local.metadata); // per hull, from its collision bounds (chase-camera.mjs)
-      cameraGoal.copyFrom(local.position).subtractInPlace(forward.scale(chase.back)).addInPlace(up.scale(chase.up));
-      targetGoal.copyFrom(local.position).addInPlace(forward.scale(chase.aimForward)).addInPlace(up.scale(chase.aimUp));
+      cameraGoal.copyFrom(local.position);forward.scaleAndAddToRef(-chase.back,cameraGoal);up.scaleAndAddToRef(chase.up,cameraGoal);
+      targetGoal.copyFrom(local.position);forward.scaleAndAddToRef(chase.aimForward,targetGoal);up.scaleAndAddToRef(chase.aimUp,targetGoal);
       if(local===preview || (local.metadata?.jump && !fight) || local.metadata?.docked || local.metadata?.trainingRecoverySeconds)targetView.reset();
-      const selected=readRadarContacts?.()?.selected;
+      const selected=radar?.selected;
       const root=selected && contactRoots[selected.group]?.get(selected.entity.id);
       const view=targetView.frame({position:local.position,forward,up,selected,target:root?.isEnabled()?root.getAbsolutePosition():null,offsets:chase,dt});
       targetViewTransition=!!view;
@@ -983,7 +1004,7 @@ export async function createFlightScene(canvas, onFrame, readRadarContacts, diag
       if(yaw||pitch||roll){
         camera.rotationQuaternion.multiplyInPlace(B.Quaternion.RotationYawPitchRoll(yaw,pitch,roll));
       }
-      camera.fov=flightFov+fov;
+      camera.fov=flightFov+fov+transitVisual(local.metadata?.jump,reducedTransit()).fov;
     }
     // Ship-model recoil: the displayed hull kicks back along its bore and returns on a spring. Off with reduced motion.
     if(recoil.offset || recoil.speed){
@@ -1097,9 +1118,10 @@ export async function createFlightScene(canvas, onFrame, readRadarContacts, diag
     stationRoot.setEnabled((current.systemId || 'epsilon') === 'epsilon' && !fight);
     const pilotPose=poses.local ?? (local===preview ? null : local.metadata);
     if(pilotPose && !pilotPose.trainingRecoverySeconds && !local.metadata?.docked) {
-      if(frameMode==='chase'){
+      if(frameMode==='chase' && (now-radarDrawnAt>=RADAR_MS || radar?.selectedKey!==radarSelected)){
+        radarDrawnAt=now;radarSelected=radar?.selectedKey;
         chaseRadar.clearRect(0,0,352,352);
-        drawRadarScope(chaseRadar,pilotPose,radarTracks(battle?.radar,laneOriginOf(poses.local)),radarRangeOf(current.hyper));
+        drawRadarScope(chaseRadar,pilotPose,radarTracks(battle?.radar,laneOriginOf(poses.local),radar),radarRangeOf(current.hyper));
       }
     }
     assistAim=null;assistBeam=null; // aim-assist: set below from the same lead / beam target the reticle shows, read by main.js through aimAssistAims()
@@ -1117,7 +1139,7 @@ export async function createFlightScene(canvas, onFrame, readRadarContacts, diag
       const leadMount=leadWeapon(fit,pilotPose,winding);
       let lead;
       if(leadMount){
-        const {selected,velocity,part}=readRadarContacts?.() ?? {};
+        const {selected,velocity,part}=radar ?? {};
         if(selected && !selected.entity.oreRock && selected.group!=='chunks'){
           const shown=poses.remote(selected.group,selected.entity.id);
           // The drawn ship is already at the present (flight-motion remote()); solve the intercept from there.
@@ -1138,7 +1160,7 @@ export async function createFlightScene(canvas, onFrame, readRadarContacts, diag
       if(beamMount) {
         const muzzle=fixedSightFrame(fit,pilotPose,beamMount);
         {
-          const contacts=readRadarContacts?.()?.contacts ?? [];
+          const contacts=radar?.contacts ?? [];
           const hulls=[];
           for(const {entity,group} of contacts){
             if(entity.oreRock){
@@ -1155,14 +1177,14 @@ export async function createFlightScene(canvas, onFrame, readRadarContacts, diag
           }
           // The drawn boresight belongs to the trigger's main weapon; a beam fitted beside a projectile gun only adds its assist.
           if(beamMount===mount)boresight=projectContact(laserSightPoint(muzzle,beamMount,hulls));
-          const picked=readRadarContacts?.()?.selected,hull=picked && hulls.find(h=>h.id===picked.entity.id);
+          const picked=radar?.selected,hull=picked && hulls.find(h=>h.id===picked.entity.id);
           // The beam rule (slight pull, only over the hull) is kept apart from the lead rule: a beam beside a projectile
           // gun shows the projectile's lead marker, and the beam still gets its own hull assist.
-          const aimed=hull&&partPose(hull,picked.entity,readRadarContacts().part,pilotPose);
+          const aimed=hull&&partPose(hull,picked.entity,radar.part,pilotPose);
           if(hull)assistBeam={aim:aimed,group:picked.group,radius:aimed===hull?hull.radius??12:12,weapon:beamMount,from:muzzle,pilot:pilotPose};
         }
       }
-      const chosen=readRadarContacts?.();
+      const chosen=radar;
       if(chosen?.part && chosen.selected){
         const shown=poses.remote(chosen.selected.group,chosen.selected.entity.id);
         const pose=shown && projectTargetToNow(shown,chosen.velocity,poses.renderLagMs,{projected:alreadyProjected(shown)});
@@ -1184,20 +1206,22 @@ export async function createFlightScene(canvas, onFrame, readRadarContacts, diag
     impactEffects.frame(elapsed);
     stars.position.copyFrom(camera.position);
     if(cloak.active()||current.scriptedStrikes?.length)cloak.frame(!inHyper&&!fight?current.scriptedStrikes:null,camera,elapsed,reducedTransit());
-    systemSky.frame(!fight);
+    systemSky.frame(!fight,feelSettings.quality==='low'?0:environmentLighting.cover().level);
+    mouths.length=0;vortexFx.mouths(mouths);for(const gate of gates.values()){const mouth=gate.mouth();if(mouth)mouths.push(mouth);}
+    vortexLens.frame({mouths,camera,seconds:elapsed,off:inHyper||fight||reducedTransit()||feelSettings.quality==='low',cloaked:cloak.active()});
     updateHullReflection(scene,camera.position,planetBody,
       !fight && !inHyper && local!==preview && feelSettings.quality!=='low'?planetTerrain:null);
     // The home system's sky, planet and port scenery stay out of an ambush or a site.
     if(fight && !fightHidden){fightHidden=[[stars,stars.isEnabled()],[planet,planet.isEnabled()],[atmosphere,atmosphere.isEnabled()]];for(const [mesh] of fightHidden)mesh.setEnabled(false);}
     else if(!fight && fightHidden){for(const [mesh,was] of fightHidden)mesh.setEnabled(was);fightHidden=null;}
     if(inHyper){
-      hyperScene??=createHyperspaceScene(scene,{quality:feelSettings.quality});hyperScene.setQuality(feelSettings.quality);
+      hyperScene??=hyperPreparer.take();hyperScene.setQuality(feelSettings.quality);
       if(!hyperScene.active)hyperScene.setActive(true,{shipRoot:fight?null:local});
       const view=hyperViewNow();
       hyperScene.setBlindExit(blindSpecNow);
       if(fight){
         const attackers=(current.traffic??[]).filter(t=>String(t.id).startsWith('ambush-')).map(t=>({id:t.id,x:t.x,y:t.y,z:t.z}));
-        const wrecks=(current.traffic??[]).filter(t=>t.siteAdrift&&!t.destroyed&&traffic.has(t.id)).map(t=>{const at=traffic.get(t.id).position;return {id:t.id,x:at.x,y:at.y,z:at.z,heightM:hullBound(shipBoxes(t))*.35};});
+        const wrecks=(current.traffic??[]).filter(t=>t.siteAdrift&&!t.destroyed&&traffic.has(t.id)).map(t=>{const at=traffic.get(t.id).position;return {id:t.id,x:at.x,y:at.y,z:at.z,heightM:hullBound(shipBoxes(t))*.35,large:!!t.siteLarge};});
         const shades=(current.traffic??[]).filter(t=>t.hullId==='shadow-vessel'&&!t.destroyed&&traffic.has(t.id)).map(t=>traffic.get(t.id).position);
         hyperScene.update({dt,view,anchor:zeroAnchor,travelZ:pilotPose?.z,reduced:reducedTransit(),backdrop:{camera,attackers,wrecks,shades}});camera.fov+=hyperScene.fovPush||0;
         scene.activeCamera=camera;
@@ -1209,9 +1233,13 @@ export async function createFlightScene(canvas, onFrame, readRadarContacts, diag
     }else if(hyperScene?.active){
       hyperScene.setActive(false);scene.activeCamera=camera;
     }
+    if(!inHyper){hyperScene?.frameCover(dt,!arrivalPending());if(!fight)hyperPreparer.frame(rideAhead(current,localId),now,engine.getDeltaTime());}
     const eclipseSubject=local!==preview && !hyperViewNow() && !local.metadata?.trainingRecoverySeconds && local.isEnabled() ? local : null;
     driveRefraction.end(camera,!inHyper&&!fight,reducedTransit());
-    environmentLighting.frame(current.systemId || 'epsilon',camera.position,eclipseSubject,dt,inHyper);
+    environmentLighting.frame(current.systemId || 'epsilon',camera.position,eclipseSubject,dt,inHyper,inHyper?{glow:hyperScene.hullGlow,destination:current.hyper?.exit?.id??current.hyper?.destinationId}:{glow:bodyStrikes.glow()});
+    const cover=environmentLighting.cover(),firing=bodyStrikes.hullLight(),firingHull=firing&&traffic.get(firing.ship),veiled=inHyper||fight?null:firingHull??cover.root;
+    hullVeil.prepare(veiled);
+    hullVeil.frame(veiled,{eye:camera.position,key,rim:cover.root===veiled?cover.level:0,charge:firingHull?firing.charge:0,flow:firing?.flow??0,seconds:reducedTransit()?elapsed*.25:elapsed});
     hullLights.frame({high:feelSettings.quality==='high',groups:[[current.pilots,ships],[current.traffic,traffic],[current.targets,targets]],camera:scene.activeCamera,seconds:elapsed,reduced:reducedTransit()});
     spaceDust.frame(dt,{camera,quality:feelSettings.quality,reduced:reducedTransit(),ownShip:local!==preview && !phase,pose:poses.local,world:current,sun:key.diffuse,
       docked:local.metadata?.docked,jumping:!!local.metadata?.jump,recovering:local.metadata?.trainingRecoverySeconds,hyper:inHyper||fight,
@@ -1230,7 +1258,7 @@ export async function createFlightScene(canvas, onFrame, readRadarContacts, diag
     diagProbe(){
       const sys=scene.particleSystems?.length??0;
       return {activeMeshes:scene.getActiveMeshes().length,totalMeshes:scene.meshes.length,materials:scene.materials?.length,textures:scene.textures?.length,particleSystems:sys,
-        activeParticleSystems:(scene.particleSystems??[]).filter(p=>p.isStarted?.()).length,asteroidMeshes:outerAsteroids.roots.size};
+        activeParticleSystems:(scene.particleSystems??[]).filter(p=>p.isStarted?.()).length,asteroidMeshes:outerAsteroids.roots.size,gpu:engine.getInfo?.().renderer};
     },
     /** Read-only soak diagnostics (tools/validation/client-soak-edge.mjs via globalThis.b5SoakStats): scene object counts, observer counts, local map sizes. */
     soakStats(){
@@ -1388,6 +1416,7 @@ export async function createFlightScene(canvas, onFrame, readRadarContacts, diag
       scene.metadata.cinematicFlight=!!feelSettings.cinematic && feelSettings.quality==='high';
       scene.metadata.transitLighting=feelSettings.quality!=='low';
       scene.metadata.celestialDetail=feelSettings.quality==='high';
+      scene.metadata.quality=feelSettings.quality;
       stars.setDetail(scene.metadata.celestialDetail);
       if(scene.metadata.cinematicFlight){
         edgeSmoothing??=new FxaaPostProcess('Flight edge smoothing',1,camera);
@@ -1401,7 +1430,7 @@ export async function createFlightScene(canvas, onFrame, readRadarContacts, diag
     // Diagnostics for validation: live discharge particles, glow-tracked meshes and camera impulse.
     weaponFeelStats() {return {stationBreakup:stationBreakups.stats(),particles:discharge.liveParticles,glowMeshes:weaponGlow.active,glowRegistered:weaponGlow.tracked,glowOccluders:weaponGlow.occluders,glowEnabled:weaponGlow.enabled,trauma:cameraFeel.trauma,fovKick:cameraFeel.fov,quality:feelSettings.quality,trail:discharge.liveTrail,shells:shieldShells.live,recoil:recoil.offset,scorches:hullScorches.stats(),shipBreakup:impactEffects.shortBreakupStats(),propulsionWash:propulsionWash.stats,spill:discharge.spillStats,stellarLighting:environmentLighting.stats(),sunShadows:sunShadows.stats()};},
     setResolution(value) { if ([0,720,1080].includes(value)) {resolution=value;resize();} },
-    dispose() { window.removeEventListener('resize',resize); engine.stopRenderLoop();arrivalPreload.dispose();driveRefraction.dispose();propulsionWash.dispose();spaceDust.dispose();vortexFx.dispose();bodyStrikes.dispose();chargeBeams.dispose();stationBreakups.dispose();cripples.dispose();cloak.dispose();shrouds.dispose();missionScenery.dispose();hullLights.dispose();presentDefeat(undefined);targetModel.dispose();sunShadows.dispose();scene.dispose();engine.dispose(); }
+    dispose() { window.removeEventListener('resize',resize); engine.stopRenderLoop();arrivalPreload.dispose();driveRefraction.dispose();propulsionWash.dispose();spaceDust.dispose();vortexFx.dispose();bodyStrikes.dispose();hullVeil.dispose();chargeBeams.dispose();stationBreakups.dispose();cripples.dispose();cloak.dispose();shrouds.dispose();missionScenery.dispose();hullLights.dispose();presentDefeat(undefined);targetModel.dispose();sunShadows.dispose();scene.dispose();engine.dispose(); }
   };
   return sceneApi;
 }

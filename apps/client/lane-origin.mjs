@@ -7,10 +7,10 @@ export const laneOriginOf=pose=>pose?.laneFlight===true && Number.isFinite(pose.
 // The radar's reach (metres) given the lane view: shorter the further the ship is from the beam (hyper.zone.radarRange, owner 2026-12-04).
 export const radarRangeOf=(hyper,base=6000)=>Number.isFinite(hyper?.zone?.radarRange) && hyper.zone.radarRange>0?base*hyper.zone.radarRange:base;
 
-// How far a ship can be selected and locked (owner 2026-12-05: 3 km in clear space, the same rule for the sim, guards and the HUD; B owns the
-// sim side, hyperspace-pull.mjs hyperLockRangeM). Scaled by the zone's radar factor, so it shrinks in the fringe and storms. A server value
+// How far a ship can be selected and locked (5 km in clear space, the same rule for the sim, guards and the HUD; the
+// sim's side is hyperspace-pull.mjs hyperLockRangeM). Scaled by the zone's radar factor, so it shrinks in the fringe and storms. A server value
 // (hyper.lockRangeM) wins when the view carries one. Without a hyperspace view there is no cap (normal space).
-export const HYPER_LOCK_RANGE_M=3000;
+export const HYPER_LOCK_RANGE_M=5000;
 export const selectableRangeOf=hyper=>{
   if(!hyper)return Infinity;
   if(Number.isFinite(hyper.lockRangeM) && hyper.lockRangeM>0)return hyper.lockRangeM;
@@ -33,4 +33,16 @@ export function impactsInLaneFrame(state,localId) {
   const origin=laneOriginOf(state?.pilots?.find(pilot=>pilot.id===localId));
   if(!origin || !state.impacts?.length)return state;
   return {...state,impacts:state.impacts.map(hit=>Number.isFinite(hit.z)?{...hit,z:hit.z-origin}:hit)};
+}
+
+// Screen point of a lane-frame entity for a ship at `pose` (yaw, pitch; +Z forward, +X right): pinhole with vertical fov `fov` (radians).
+// Returns {x,y,behind} like the flight camera projection; null with no pose.
+export function projectLaneContact(entity,pose,fov,width,height) {
+  if(!pose || ![entity.x,entity.y,entity.z,pose.x,pose.y,pose.z].every(Number.isFinite))return null;
+  const dx=entity.x-pose.x,dy=entity.y-pose.y,dz=entity.z-pose.z,yaw=pose.yaw ?? 0,pitch=pose.pitch ?? 0;
+  const along=dx*Math.sin(yaw)+dz*Math.cos(yaw),right=dx*Math.cos(yaw)-dz*Math.sin(yaw);
+  const up=dy*Math.cos(pitch)-along*Math.sin(pitch),forward=along*Math.cos(pitch)+dy*Math.sin(pitch);
+  const focal=(height/2)/Math.tan(fov/2);
+  if(forward<=1e-3)return {x:width/2+Math.sign(right||1)*width*4,y:height/2-Math.sign(up||0)*height*4,behind:true};
+  return {x:width/2+focal*right/forward,y:height/2-focal*up/forward,behind:false};
 }

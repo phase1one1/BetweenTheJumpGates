@@ -7,7 +7,7 @@ import {initializeMissionSystem} from './mission-system.mjs';
 import {placeAtSlot} from './gate-test-support.mjs';
 import {exportMember,exportRegionHyper,inHyper} from './hyperspace.mjs';
 import {forceAmbush} from './hyperspace-ambush.mjs';
-import {bandOf,captainOf,depthOf,forceSites,guardCountOf,siteRules,sitesOf,siteStateOf,transmissionOf} from './hyperspace-sites.mjs';
+import {bandOf,captainOf,depthOf,forceSites,guardCountOf,siteRules,sitesOf,siteStateOf,distressNear} from './hyperspace-sites.mjs';
 import {laneWorldOf,withLanePilot} from './hyperspace-lane-world.mjs';
 import {findLock} from './player-fire.mjs';
 import {lockCapOf} from './lock-cap.mjs';
@@ -258,7 +258,7 @@ test('guards wait idle at their wreck until a pilot is within 3 km or fires on t
   assert.equal(guard.guardAsleep,false,'hit, so awake');
 });
 
-test('lock range on the lane: refused at 3.5 km, allowed at 2.5 km in clear space, shrinking with the zone; NPC missiles follow the same rule',()=>{
+test('lock range on the lane: refused beyond 5 km, allowed inside it in clear space, shrinking with the zone; NPC missiles follow the same rule',()=>{
   const r=rig({sites:'loot'});tickN(r.region,.2);
   const world=laneOf(r);
   const weapon={range:7500,armingRange:0,acquisitionCos:.5};
@@ -268,14 +268,17 @@ test('lock range on the lane: refused at 3.5 km, allowed at 2.5 km in clear spac
       const target=lane.traffic.find(s=>s.siteWreck);
       Object.assign(pilot,{x:target.x,y:target.y,z:target.z-distance,yaw:0,pitch:0});
       const from={x:pilot.x,y:pilot.y,z:pilot.z},axis={x:0,y:0,z:1};
-      return {lock:findLock(lane,from,axis,weapon,[target.id],lockCapOf(pilot)),cap:lockCapOf(pilot),pilot,lane};
+      const lock=findLock({...lane,traffic:[target],raiders:[]},from,axis,weapon,[target.id],lockCapOf(pilot));
+      return {lock,cap:lockCapOf(pilot),pilot,lane};
     });
   };
   assert.ok(world.traffic.some(s=>s.siteWreck));
-  assert.equal(probe(3500).lock,null,'no lock at 3.5 km');
-  assert.ok(probe(2500).lock,'lock at 2.5 km');
+  const reach=hyperLockRangeM({zone:'clear'});
+  assert.equal(reach,5000);assert.ok(reach>siteRules.wakeM,'a pilot can lock on to a sleeping guard');
+  assert.equal(probe(reach+500).lock,null,'no lock beyond it');
+  assert.ok(probe(reach-500).lock,'lock inside it');
   assert.ok(probe(2500).cap===hyperLockRangeM({zone:'clear'}) && hyperLockRangeM({zone:'lost'})<hyperLockRangeM({zone:'fading'}) && hyperLockRangeM({zone:'fading'})<hyperLockRangeM({zone:'clear'}));
-  assert.equal(probe(2500,'lost').lock,null,'the zone shortens the range');
+  assert.equal(probe(reach-500,'lost').lock,null,'the zone shortens the range');
   // NPC guided launch: refused beyond the same range, flown inside it.
   r.member.zone='clear';
   const npc=distance=>withLanePilot(r.region,r.source,r.pilot,(lane,pilot)=>{
@@ -286,8 +289,8 @@ test('lock range on the lane: refused at 3.5 km, allowed at 2.5 km in clear spac
     fireTrafficWeapon(lane,craft,pilot,weaponProfile);
     return lane.shots.length-shots;
   });
-  assert.equal(npc(3500),0,'an NPC cannot launch a guided missile at 3.5 km');
-  assert.ok(npc(2500)>0,'it can at 2.5 km');
+  assert.equal(npc(reach+500),0,'an NPC cannot launch a guided missile beyond it');
+  assert.ok(npc(reach-500)>0,'it can inside it');
 });
 
 test('the lane world ticks the ordinary world: the pilot is fired on by an awake guard, and the guard is a real ship (validateShip)',()=>{
@@ -327,35 +330,24 @@ test('caps hold over a whole trip: at most 9 sites with ships and 30 site ships,
   assert.ok(peakShips<=siteRules.maxShips && peakShips>0,'ships '+peakShips);
 });
 
-test('a distress beacon: the green marker is the rough area far out and the exact ship inside 4 km, with one hail',()=>{
+test('a distress signal is read once, within 4 km, and gives no bearing; a Shadow or Psi site sends none',()=>{
   const r=rig({sites:'loot'});tickN(r.region,.2);
-  const site=sitesOf(r.instance).find(s=>siteStateOf(r.instance,s.id)==='live' && s.leg===r.member.node);
-  flyTo(r,site,standoff(r,site,siteRules.distressM+2500));
-  r.member.zone='clear';
-  const far=transmissionOf(r.instance,r.member);
-  assert.equal(far.stage,'transmission');
-  assert.match(far.label,/^(Large|Small) ship$/,'the size, not yet the ship');
-  const shown=sitesOf(r.instance).find(s=>s.id===far.id);
-  assert.ok(Math.hypot(far.x-shown.x,far.z-shown.z)>0 && Math.hypot(far.x-shown.x,far.y-shown.y,far.z-shown.z)<=siteRules.jitterM+1,'the area is the site moved by the jitter');
-  assert.deepEqual(transmissionOf(r.instance,r.member).x,far.x,'the jitter is deterministic');
-  assert.ok(Number.isFinite(far.azimuth) && Number.isFinite(far.distanceM));
-  const hyper=regionalState(r.region,'p').hyper;
-  assert.equal(hyper.transmission.stage,'transmission');
-  assert.equal(hyper.sites,undefined,'the old per-site rows are gone');
-  assert.ok(hyper.lockRangeM>0);
+  const site=sitesOf(r.instance).find(s=>siteStateOf(r.instance,s.id)==='live' && s.leg===r.member.node),hail=()=>regionalState(r.region,'p').hyper.hail?.text ?? '';
+  flyTo(r,site,standoff(r,site,siteRules.distressM+2500));r.member.hail=null;tickN(r.region,.3);
+  if(!distressNear(r.instance,r.member))assert.doesNotMatch(hail(),/distress/i);
   flyTo(r,site,standoff(r,site,siteRules.distressM-500));
-  tickN(r.region,.3);
-  const near=transmissionOf(r.instance,r.member);
-  assert.equal(near.stage,'distress');
-  assert.match(near.label,/^Automated distress signal · /);
-  const exact=sitesOf(r.instance).find(s=>s.id===near.id);
-  assert.deepEqual([near.x,near.y,near.z],[exact.x,exact.y,exact.z],'the exact ship');
-  assert.match(regionalState(r.region,'p').hyper.hail?.text ?? '',/distress signal/i);
+  const near=distressNear(r.instance,r.member);assert.ok(near);
+  r.member.hail=null;(r.member.hailedSites ??= {})[near.site.id]=false;tickN(r.region,.3);
+  assert.equal(hail(),'Automated distress signal · '+near.name+'. Look for her light.');
   r.member.hail=null;tickN(r.region,.5);
   assert.equal(r.member.hail ?? null,null,'the hail is sent once per site');
-  // Out of the sensor reach (the haze shortens it): no marker.
-  flyTo(r,site,{dx:siteRules.sensorM*1.5,dz:0});
-  assert.equal(transmissionOf(r.instance,r.member)?.id===site.id,false);
+  const hyper=regionalState(r.region,'p').hyper;
+  assert.equal(hyper.transmission,undefined);assert.equal(hyper.sites,undefined);assert.ok(hyper.lockRangeM>0);
+  for(const kind of ['shadow','psi']) {
+    const dark=rig({sites:kind});tickN(dark.region,.2);
+    const place=sitesOf(dark.instance).find(s=>siteStateOf(dark.instance,s.id)==='live');assert.ok(place,kind);
+    assert.equal(distressNear(dark.instance,{u:place.x,v:place.y,ship:{x:place.x,y:place.y,z:place.z},s:Math.floor(place.z/metresPerMilli),carry:0}),null,kind);
+  }
 });
 
 test('parity: the HUD header names the route, not the system the pilot left',()=>{

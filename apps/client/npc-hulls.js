@@ -4,6 +4,7 @@ import {createFleetHull,isFleetHull} from './fleet-hulls.js';
 import {createHullTemplates} from './hull-templates.js';
 import {createStarfury} from './starfury.js';
 import {createFactionFighter} from './faction-fighters.js';
+import {createNial} from './nial.js';
 import {civilExterior} from './civil-ships.js';
 import {createRangeDrone} from './range-drone.js';
 import {createFleetBatteryFactory} from './fleet-battery-model.js';
@@ -12,17 +13,25 @@ import {registerTransitHull} from './gate-crossing.js';
 // The frame budget controls when these factories run. A template owns its
 // finishes and geometry. A live hull owns its effects, decals and animation.
 export function createNpcHulls(scene,{traffic,box,steel,pale,dark,orange,red,makeShip,ownHullFinishes,
-  shipLod,shipEffects,mountShipEffects,onAttach,weaponGlow}){
+  shipLod,shipEffects,mountShipEffects,onAttach,weaponGlow,queue}){
   const mountFleetBattery=createFleetBatteryFactory(scene);
-  const templates=createHullTemplates(scene,createFleetHull);
+  const templates=createHullTemplates(scene,createFleetHull,queue);
   const {copyHull,fleetHull}=templates;
   const fighters={aurora:()=>createStarfury(scene,'Starfury template'),
     'psi-starfury':()=>createStarfury(scene,'Psi Corps Starfury template',{livery:'psi'})};
   for(const id of ['nial','frazi','sentri','flyer','sky_serpent'])fighters[id]=()=>createFactionFighter(scene,id,id+' template');
-  // Builds what the first ship of this hull would have to wait for. Hulls that own their builder state have nothing to share.
-  function prepare(hullId){
-    const id=hullId==='starfury'?'aurora':hullId;
-    return Object.hasOwn(fighters,id)?templates.prepare(id,fighters[id]):templates.prepareFleet(id);
+  fighters.nial.steps=()=>createNial.steps(scene,'nial template');
+  // Builds, in slices, what the first ship of this hull would have to wait for. Hulls that own their builder state have nothing to share.
+  // `want`: {rank, budget} in the queue. A promise of whether it could be built, or false when there is nothing to build.
+  const templateOf=hullId=>hullId==='starfury'?'aurora':hullId;
+  function prepare(hullId,want){
+    const id=templateOf(hullId);
+    return Object.hasOwn(fighters,id)?templates.prepareLater(id,fighters[id],want):templates.prepareFleetLater(id,want);
+  }
+  /** This contact's hull still has to be built before a copy of it can be attached. */
+  function missing(t){
+    const id=templateOf(t.hullId??(t.kind==='patrol'?'aurora':undefined));
+    return t.kind!=='salvage' && (Object.hasOwn(fighters,id)?!templates.has(id):templates.missing(id));
   }
   function buildTraffic(t){
     let root;
@@ -74,5 +83,5 @@ export function createNpcHulls(scene,{traffic,box,steel,pale,dark,orange,red,mak
     root.metadata={...root.metadata,hullId:t.hullId,raider:!!t.escortRaider,keepDrawn:!!t.missionEntity};
     return root;
   }
-  return {templates,prepare,build:(roots,t)=>roots===traffic?buildTraffic(t):buildTarget(t)};
+  return {templates,prepare,missing,build:(roots,t)=>roots===traffic?buildTraffic(t):buildTarget(t)};
 }

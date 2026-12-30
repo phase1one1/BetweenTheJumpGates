@@ -26,13 +26,42 @@ export function tileWave(size,phase){
   return i=>table[i&mask];
 }
 
-// paint(ctx,w,h) runs on a scratch canvas; the result is copied into a new DynamicTexture. invertY is the flag
-// passed to tex.update (the default, true, is the right one for every wrapped or clamped hull texture so far).
+// Paint that waits. A build in slices (build-queue.js) makes its textures at once and paints them in later steps. Whatever asks for
+// such a texture sooner (a material about to be drawn, another painter) gets it painted on the spot, so an empty one is never seen.
+const waiting=new WeakMap(); // texture -> the rest of its painting
+let later=null; // the list that takes the textures of the build now running
+/** Run `build`; the textures it makes with canvasTexture go into `list` unpainted. */
+export function paintLater(list,build){
+  const outer=later;later=list;
+  try{return build();}finally{later=outer;}
+}
+/** What is left of a texture's painting, in steps. */
+export function* paintSteps(texture){while(paintOn(texture))yield;}
+function paintOn(texture){
+  const steps=waiting.get(texture);
+  if(!steps)return false;
+  if(!steps.next().done)return true;
+  waiting.delete(texture);delete texture.isReady;delete texture.getContext;
+  return false;
+}
+function* painting(tex,w,h,paint,invertY){
+  const scratch=scratchLayer(w,h),steps=paint(scratch.ctx,w,h);
+  if(steps?.next)while(!steps.next().done)yield;
+  yield;
+  const ctx=DynamicTexture.prototype.getContext.call(tex);ctx.clearRect(0,0,w,h);ctx.drawImage(scratch.canvas,0,0);tex.update(invertY);
+}
+
+// paint(ctx,w,h) runs on a scratch canvas; the result is copied into a new DynamicTexture. A long paint can be a generator that yields
+// between its parts. invertY is the flag passed to tex.update (the default, true, is the right one for every wrapped or clamped hull
+// texture so far).
 export function canvasTexture(scene,label,w,h,paint,wrap,invertY=true){
   const tex=new DynamicTexture(label,{width:w,height:h},scene,true);
-  const scratch=scratchLayer(w,h);
-  paint(scratch.ctx,w,h);
-  const ctx=tex.getContext();ctx.clearRect(0,0,w,h);ctx.drawImage(scratch.canvas,0,0);tex.update(invertY);
   tex.wrapU=tex.wrapV=wrap?Texture.WRAP_ADDRESSMODE:Texture.CLAMP_ADDRESSMODE;
+  waiting.set(tex,painting(tex,w,h,paint,invertY));
+  const now=()=>{while(paintOn(tex));};
+  if(!later){now();return tex;}
+  tex.isReady=()=>{now();return tex.isReady();};
+  tex.getContext=()=>{now();return tex.getContext();};
+  later.push(tex);
   return tex;
 }

@@ -3,11 +3,17 @@ import {RawTexture} from '@babylonjs/core/Materials/Textures/rawTexture.js';
 import {Texture} from '@babylonjs/core/Materials/Textures/texture.js';
 import {Mesh} from '@babylonjs/core/Meshes/mesh.js';
 import {VertexData} from '@babylonjs/core/Meshes/mesh.vertexData.js';
+import {BaseTexture} from '@babylonjs/core/Materials/Textures/baseTexture.js';
+import {EffectRenderer,EffectWrapper} from '@babylonjs/core/Materials/effectRenderer.js';
+import {Constants} from '@babylonjs/core/Engines/constants.js';
 import {Matrix,Vector2} from '@babylonjs/core/Maths/math.vector.js';
+import {ditherNoise} from './dither.mjs';
 
 // The hyperspace sky, after the series: a crimson, clotted space with black holes in it, swirls of finer grain, and light that flares
 // somewhere deep inside the clouds. It is seen from the camera's own direction, pixel by pixel, so it stands still in space: turn the ship and the
 // clouds turn past, stop it and they stop. The clouds churn slowly in place and never slide one way.
+// Below High quality the clouds are painted at half the width and height, then stretched over the screen: they are soft, and the finest grain
+// drawn there is still many pixels wide. The mesh that covers the screen is the same one in both cases, so ships and mist never notice.
 export const SKY_FLASHES=4; // the last one is the glow behind a Shadow vessel (hyperspace-scene.js)
 
 // One 256 x 256 texture holds two slices of a 3D noise lattice (the slice z and z + 1, 37 and 239 texels apart), so 3D noise costs one fetch.
@@ -23,6 +29,9 @@ export function noisePixels(size=256){
   }
   return pixels;
 }
+
+// Half a step of 8-bit colour either way, the same at every frame: too small to see, and enough to break the steps in a dark gradient.
+const dither=`${ditherNoise} / 255.`;
 
 const fragmentSource=`precision highp float;
   varying vec2 screen;
@@ -68,45 +77,103 @@ const fragmentSource=`precision highp float;
       float glow = pow(near, 26.) * .55 + pow(near, 150.) * .75;
       red += flashes[i].w * glow * (.12 + cloud * (.55 + .9 * grain)) * vec3(1., .47, .36);
     }
-    gl_FragColor = vec4(red * (1. - .82 * dark), 1.);
+    red *= 1. - .82 * dark;
+    #ifdef HALF_SIZE
+      gl_FragColor = vec4(sqrt(red), 1.); // finer steps in the dark, where the clouds are
+    #else
+      gl_FragColor = vec4(red + ${dither}, 1.);
+    #endif
   }`;
+const stretchSource=`precision highp float;
+  varying vec2 screen;
+  uniform sampler2D clouds;
+  void main() {
+    vec3 red = texture2D(clouds, screen * .5 + .5).rgb;
+    gl_FragColor = vec4(red * red + ${dither}, 1.);
+  }`;
+const vertexSource=`precision highp float;
+  attribute vec3 position;
+  varying vec2 screen;
+  void main() {
+    screen = position.xy;
+    #ifdef USE_REVERSE_DEPTHBUFFER
+      gl_Position = vec4(screen, -1., 1.);
+    #else
+      gl_Position = vec4(screen, 1., 1.);
+    #endif
+  }`;
+const uniforms=['phase','dark','detail','facing','lens','flashes'];
 
-export function createHyperspaceSky(scene) {
-  const mesh = new Mesh('hyper red sky', scene);
+export function createHyperspaceSky(scene, {quality = 'high'} = {}) {
+  const engine = scene.getEngine(), mesh = new Mesh('hyper red sky', scene);
   const data = new VertexData();
   // A full-screen triangle at the far plane. Depth testing protects opaque
   // hulls regardless of draw order, and transparent effects draw over the sky.
   data.positions = [-1, -1, 0, 3, -1, 0, -1, 3, 0];
   data.indices = [0, 1, 2];
   data.applyToMesh(mesh);
-  const material = new ShaderMaterial('hyper red sky', scene, {
-    vertexSource: `precision highp float;
-      attribute vec3 position;
-      varying vec2 screen;
-      void main() {
-        screen = position.xy;
-        #ifdef USE_REVERSE_DEPTHBUFFER
-          gl_Position = vec4(screen, -1., 1.);
-        #else
-          gl_Position = vec4(screen, 1., 1.);
-        #endif
-      }`,
-    fragmentSource,
-  }, {attributes: ['position'], uniforms: ['phase', 'dark', 'detail', 'facing', 'lens', 'flashes'], samplers: ['noiseMap']});
-  material.backFaceCulling = false;
-  material.disableDepthWrite = true;
-  material.fogEnabled = false;
+  const backdrop = (name, fragment, options) => {
+    const material = new ShaderMaterial(name, scene, {vertexSource, fragmentSource: fragment}, {attributes: ['position'], ...options});
+    material.backFaceCulling = false;
+    material.disableDepthWrite = true;
+    material.fogEnabled = false;
+    return material;
+  };
+  const material = backdrop('hyper red sky', fragmentSource, {uniforms: [...uniforms], samplers: ['noiseMap']});
   const noise = RawTexture.CreateRGBATexture(noisePixels(), 256, 256, scene, false, false, Texture.BILINEAR_SAMPLINGMODE);
   noise.anisotropicFilteringLevel = 1; // the lattice jumps between cells: anisotropic sampling draws hairlines along the jumps
   noise.wrapU = noise.wrapV = Texture.WRAP_ADDRESSMODE;
   material.setTexture('noiseMap', noise);
   const facing = new Matrix(), turn = new Matrix(), lens = new Vector2(), flashes = new Array(SKY_FLASHES * 4).fill(0);
-  material.setMatrix('facing', facing).setVector2('lens', lens).setArray4('flashes', flashes);
-  material.setFloat('phase', 0).setFloat('dark', 0).setFloat('detail', 1);
+  const now = {phase: 0, dark: 0, detail: 1};
+  const send = to => to.setMatrix('facing', facing).setVector2('lens', lens).setArray4('flashes', flashes)
+    .setFloat('phase', now.phase).setFloat('dark', now.dark).setFloat('detail', now.detail);
+  send(material);
   mesh.material = material;
-  mesh.onDisposeObservable.add(() => noise.dispose());
+
+  // --- the half-size picture (Low and Medium) ---
+  let half = null, target = null, clouds = null, failed = false;
+  function dropTarget() { clouds?.dispose(); target?.dispose(); clouds = target = null; }
+  function makeHalf() {
+    if (half || failed || !(engine.webGLVersion > 1)) return;
+    try {
+      const brush = new EffectRenderer(engine);
+      const picture = new EffectWrapper({engine, name: 'hyper half sky', vertexShader: vertexSource, fragmentShader: fragmentSource,
+        uniformNames: [...uniforms], samplerNames: ['noiseMap'], defines: '#define HALF_SIZE'});
+      picture.onApplyObservable.add(() => { send(picture.effect); picture.effect.setTexture('noiseMap', noise); });
+      half = {brush, picture, stretch: backdrop('hyper half sky', stretchSource, {uniforms: [], samplers: ['clouds']})};
+    } catch (error) { failed = true; console.warn('Hyperspace is drawn at full size', error); }
+  }
+  function sizeTarget() {
+    const width = Math.max(1, Math.ceil(engine.getRenderWidth(true) / 2)), height = Math.max(1, Math.ceil(engine.getRenderHeight(true) / 2));
+    if (target?.width === width && target.height === height) return;
+    dropTarget();
+    target = engine.createRenderTargetTexture({width, height}, {generateMipMaps: false, generateDepthBuffer: false, generateStencilBuffer: false,
+      type: Constants.TEXTURETYPE_UNSIGNED_BYTE, samplingMode: Constants.TEXTURE_BILINEAR_SAMPLINGMODE});
+    clouds = new BaseTexture(scene, target.texture);
+    clouds.wrapU = clouds.wrapV = Texture.CLAMP_ADDRESSMODE;
+    half.stretch.setTexture('clouds', clouds);
+  }
+  function paintHalf() {
+    makeHalf();
+    if (!half?.picture.isReady()) return false; // until its shader is there the full-size sky stands in
+    sizeTarget();
+    engine.setAlphaMode(Constants.ALPHA_DISABLE);
+    half.brush.render(half.picture, target);
+    scene.resetCachedMaterial();
+    return true;
+  }
+  let wanted = quality;
+  mesh.onDisposeObservable.add(() => {
+    noise.dispose(); dropTarget(); material.dispose();
+    half?.picture.dispose(); half?.brush.dispose(); half?.stretch.dispose();
+  });
   return {
     mesh, material,
+    setQuality(next) { wanted = next; if (next === 'high') dropTarget(); },
+    /** The materials to compile ahead of time for the chosen quality. */
+    prepare() { if (wanted === 'high') return [material]; makeHalf(); if (half) { sizeTarget(); return [half.stretch]; } return [material]; },
+    get halfSize() { return !!half && mesh.material === half.stretch; },
     // camera: whichever one draws this frame; yaw: how far the beam has turned the ship since the ride began.
     frame({camera, aspect, phase, dark, yaw = 0, detail = 1, lights}) {
       camera.computeWorldMatrix();
@@ -115,8 +182,10 @@ export function createHyperspaceSky(scene) {
       const tall = Math.tan(camera.fov / 2);
       lens.set(tall * aspect, tall);
       lights.forEach((light, i) => { flashes[i * 4] = light.x; flashes[i * 4 + 1] = light.y; flashes[i * 4 + 2] = light.z; flashes[i * 4 + 3] = light.level; });
-      material.setMatrix('facing', facing).setVector2('lens', lens).setArray4('flashes', flashes);
-      material.setFloat('phase', phase).setFloat('dark', dark).setFloat('detail', detail);
+      now.phase = phase; now.dark = dark; now.detail = detail;
+      if (wanted !== 'high' && paintHalf()) { mesh.material = half.stretch; return; }
+      send(material);
+      mesh.material = material;
     },
   };
 }

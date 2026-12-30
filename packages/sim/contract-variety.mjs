@@ -6,7 +6,7 @@ import {storyRowApplies} from './story-conditions.mjs';
 import {seedHash,seedRoll,seedShuffle} from './seed-roll.mjs';
 
 export const varietyContent=content;
-export const contractFamilies=['shakedown','lair','bounty','strike','convoy','delivery','observation','supply','favour','operation','rival'];
+export const contractFamilies=['shakedown','lair','bounty','strike','convoy','delivery','observation','supply','favour','operation','defence','rival'];
 // Keep a step ahead that shares no factor with the list, so every row comes up before any repeats.
 const gcd=(a,b)=>b?gcd(b,a%b):a;
 function stride(length){

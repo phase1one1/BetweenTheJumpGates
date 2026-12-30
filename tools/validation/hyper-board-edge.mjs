@@ -41,22 +41,21 @@ try {
   await sleep(1500);
   console.log('arm', JSON.stringify(await host.command('arm', {minOffset: 4300})));
   await shot('01-on-the-beam');
-  // Follow the green marker (hyper.transmission) to the site.
+  // Nothing marks the site: fly at the nearest ship adrift, whose light the client draws.
   await botOn(page, true);
-  const seen = {transmission: false, distress: false}; let wake = null, t0 = Date.now(), lastDist = null;
+  let near = null; const t0 = Date.now();
   while (Date.now() - t0 < 300000) {
-    const st = await gameState(page), me = st?.pilots?.find((p) => p.account), t = st?.hyper?.transmission;
-    if (!me || !t) { await sleep(300); continue; }
-    if (t.stage === 'transmission' && !seen.transmission) { seen.transmission = true; await sleep(300); await shot('02-unidentified-transmission'); moment('unidentified transmission'); notes.transmission = t; }
-    if (t.stage === 'distress' && !seen.distress) { seen.distress = true; await sleep(300); await shot('03-automated-distress-signal'); moment('automated distress signal'); notes.distress = t; }
-    lastDist = t.distanceM;
-    if (seen.distress && t.distanceM < 2400) break;
+    const st = await gameState(page), me = st?.pilots?.find((p) => p.account);
+    if (!me) { await sleep(300); continue; }
+    const gap = (s) => Math.hypot(s.x - me.x, s.y - me.y, s.z - me.z), t = (st.traffic ?? []).filter((s) => s.siteAdrift).sort((a, b) => gap(a) - gap(b))[0];
+    if (!t) { await sleep(300); continue; }
+    if (gap(t) < 3900 && !near) { near = {id: t.id, hail: st.hyper?.hail?.text}; await sleep(300); await shot('02-distress-light'); moment('distress light'); }
+    if (gap(t) < 2400) break;
     await steer(me, t, 400); await sleep(90);
   }
-  checks.check('saw "Unidentified transmission"', seen.transmission, JSON.stringify(notes.transmission));
-  checks.check('saw "Automated distress signal"', seen.distress, JSON.stringify(notes.distress));
+  notes.near = near; checks.check('came close to a ship adrift', !!near, JSON.stringify(near));
   const shown = await page.js(`(()=>{const e=document.getElementById('missionCue');return e&&!e.hidden?e.textContent:null})()`);
-  console.log('cue', JSON.stringify(shown)); notes.cue = shown;
+  notes.cue = shown; checks.check('no marker on the lane', !shown, String(shown));
   // Guards wake inside 3 km while the server bot takes over the fight.
   await botOn(page, false);
   await host.command('roll'); await host.command('hunt');

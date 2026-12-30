@@ -1,7 +1,6 @@
 // Which marks the flight screen shows, and which one owns the bearing line.
 // Pure: main.js draws from this, and the playtest harness (tools/playtest) reads the same marks a player sees.
 import {findNavigationContact,missionNavigationEntity,missionNavigationDestination} from './mission-navigation.mjs';
-import {hyperTransmissionTarget} from './hyper-site-nav.mjs';
 import {interactionPoint} from '../../packages/sim/site-range.mjs';
 import {wayRound,worldBodies} from '../../packages/sim/planet-flight.mjs';
 
@@ -52,8 +51,8 @@ export function flightMarks({state,systemId,pilot,sites,focus,hop,plotted,lane})
   const gateMark=gate?{...interactionPoint(gate),objectiveLabel:'Gate to '+(step?.objectives?.find(row=>row.systemId===hop && row.place)?.place ?? state.routes.find(route=>route.destination===hop)?.name)}:undefined;
   // A ship to fight keeps its own name when the step can also be finished through a gate; the gate itself says where it leads.
   if(missionTarget)missionTarget={...missionTarget,objectiveLabel:hop&&missionTarget.missionRole!=='target'?'Gate to '+state.routes.find(route=>route.destination===hop)?.name:missionTarget.name};
-  // The one green marker on the open lane: the sim's hyper.transmission (hyper-site-nav.mjs), drawn like any objective.
-  if(lane)missionTarget=hyperTransmissionTarget(lane) ?? missionTarget;
+  // Nothing is marked on the open lane: a ship adrift is found by its light.
+  if(lane)missionTarget=undefined;
   let chosen=missionNavigationDestination(plotted,missionTarget);
   if(!lane){const straight=missionTarget;missionTarget=roundPlanet(straight,state,systemId,pilot);if(chosen===straight)chosen=missionTarget;}
   // A running mission step with no place of its own shows none: an ordinary port would read as the way to go.

@@ -26,6 +26,7 @@ export function createPalaceSmoke(scene,parent,sources){
   const random=seeded(90),puffs=sources.flatMap(source=>Array.from({length:PUFFS},(_,k)=>({source,start:k/PUFFS,turn:random()*6.283,sway:random()*6.283,x:0,y:0,z:0,size:1,age:0,far:0})));
   const eye=new Vector3(),inverse=new Matrix(),spin=new Quaternion(),face=new Quaternion(),view=new Quaternion(),at=new Vector3(),scale=new Vector3(),matrix=new Matrix(),drop=new Vector3(),unit=new Vector3(1,1,1);
   return {
+    dispose(){mesh.dispose(false,true);},
     frame(seconds,camera){
       if(!camera)return;
       parent.getWorldMatrix().invertToRef(inverse);Vector3.TransformCoordinatesToRef(camera.globalPosition,inverse,eye);

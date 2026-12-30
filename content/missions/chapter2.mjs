@@ -292,7 +292,7 @@ export const chapterTwoMissions=[
     }
   },
   {
-    id:'ch2-twilight',version:68,kind:'campaign',chapter:2,resolutionYear:2260,
+    id:'ch2-twilight',version:69,kind:'campaign',chapter:2,resolutionYear:2260,
     canon:{event:'The Narn fleet is destroyed at Gorash 7 by Shadow ships; Narn is bombarded and surrenders; G’Kar is granted sanctuary; on the day of The Fall of Night, Kosh leaves his encounter suit',episode:'The Long, Twilight Struggle; The Fall of Night',year:2259},
     title:'2.3 · The Long, Twilight Struggle',
     contact:{name:'Mara Venn',role:'Red Sector dock coordinator',systemId:'epsilon',portId:'station'},
@@ -512,6 +512,10 @@ export const chapterTwoMissions=[
           {id:'reserve-attack',after:20,following:'reserve',unless:'warship-down',
             trigger:{kind:'pressure',group:'narn-cruiser',attackers:['centauri-wave-b'],distance:3000,atLeast:waveSizeB},
             effects:[{type:'retarget',group:'centauri-reserve',attackGroup:'narn-cruiser'}]},
+          // The same without the bounty: Alpha Wing's own four turn on the cruiser if nobody has thinned the strike by then, so the wing cannot win it alone.
+          {id:'strike-pressed',after:35,following:'wave',unless:'warship-down',when:{not:{flag:'ch2.sanctuaryBounty',equals:'taken'}},
+            trigger:{kind:'pressure',group:'narn-cruiser',attackers:['centauri-wave-b'],distance:3000,atLeast:waveSizeB-1},
+            effects:[{type:'retarget',group:'centauri-wave',attackGroup:'narn-cruiser'}]},
           // The crossing that the pilot fought for is seen: she runs into the gate, and it closes behind her.
           {id:'jump-out-sold',after:0,when:soldCruiser,trigger:{kind:'gateDeparture',group:'narn-cruiser'},effects:[],beat:{camera:'frame',focus:'narn-cruiser',from:'behind',seconds:11,
             line:{speaker:'Captain Na’Kal, Narn cruiser',text:'Babylon 5, Alpha Wing. The Centauri came straight to us. Someone told them where we were, and I will learn who. G’Quan keep those who stood with us. Jumping now.'}}},

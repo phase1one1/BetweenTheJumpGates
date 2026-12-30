@@ -12,7 +12,20 @@ export const siteWeights={
   strike:{'lane-shoulder':3,'gate-approach':3,'off-lane':2,moon:1,'deep-space':1,'asteroid-field':1},
   observation:{'planet-far-side':3,'off-lane':2,'deep-space':2,moon:2,'asteroid-field':2,'lane-shoulder':.5},
 };
+// The site follows from the arguments alone, and finding it scans the asteroid belts. The board is built again whenever a story flag changes, with
+// the same jobs in it, so the sites of the last few boards are kept. Every caller gets its own copy.
+const foundSites=new Map(),KEPT_SITES=600;
 export function contractSite(systemId,kind,seed,offsets={}){
+  const key=JSON.stringify([systemId,kind,seed,offsets]);
+  let site=foundSites.get(key);
+  if(site===undefined){
+    site=findSite(systemId,kind,seed,offsets);
+    if(foundSites.size>=KEPT_SITES)foundSites.delete(foundSites.keys().next().value);
+    foundSites.set(key,site);
+  }
+  return structuredClone(site);
+}
+function findSite(systemId,kind,seed,offsets){
   for(const id of seedOrder(siteWeights[kind],seed+':site')){
     try{const site=missionEncounter(systemId,[id],{seed:seedHash(seed+':'+id),spread:true,offsets});if(site)return site;}
     catch{/* nothing clear at this site in this system: take the next */}

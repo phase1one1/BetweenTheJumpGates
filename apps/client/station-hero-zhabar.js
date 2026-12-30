@@ -1,6 +1,7 @@
 import {TransformNode} from '@babylonjs/core/Meshes/transformNode.js';
 import {makeStationBuilder,seeded,IDENT,basis,rotZ,vadd,vsub,vscale,vunit,loft,hullSection,tank,truss,module,ribRing,mast,dish,reactorEnd,bayHead,conduit,antennaFarm,radiatorFin} from './station-kit.js';
 import {kitMaterials,KITS} from './station-kit-paint.js';
+import {stepped} from './build-queue.js';
 
 // Freehold Freight Anchorage (zhabar-port, plan 2.3; B3 2026-12-05). Drazi, in Sunhawk hull language: an armoured
 // bird-head hub whose hooked beak overhangs the docking bay on the berth face (+Z), a split dorsal crest, a rotating
@@ -11,16 +12,19 @@ import {kitMaterials,KITS} from './station-kit-paint.js';
 const MIRROR_X=basis([-1,0,0],[0,1,0],[0,0,1]);
 const SECS=[[-74,22,18],[-56,30,24],[-20,34,26],[10,34,25],[34,30,22],[50,24,20]];
 
-export function buildZhabarHero(scene,root,material,{seed=2267}={}){
+export const buildZhabarHero=stepped(function*(scene,root,material,{seed=2267}={}){
   const m=kitMaterials(scene,material,'drazi'),kit=KITS.drazi,r=seeded(seed);
   const B=makeStationBuilder(scene),K={B,m,kit,r,kitId:'drazi'};
   const drum=new TransformNode('zhabar hab drum',scene);drum.parent=root;
 
+  yield;
   // ---- Hub body and the bird head. ----
   loft(K,root,m.hull,SECS.map(([z,w,h])=>({z,pts:hullSection(w,h,12,3,0,1.1)})));
   for(const [z0,z1] of [[-60,-52],[26,32]])loft(K,root,m.accent,[z0,z1].map(z=>{const s=SECS.find(q=>q[0]>=z)||SECS.at(-1);return {z,pts:hullSection(s[1]+1.4,s[2]+1.4,12,3,0,1.1)};}));
+  yield;
   // Bolted rib bands over the hub.
   for(let z=-70;z<48;z+=7){const s=SECS.find(q=>q[0]>=z)||SECS.at(-1);B.box(root,m.trim,[0,s[2]*1.1+.4,z],[s[1]*1.1,1,1.4]);for(const x of [-1,1])B.box(root,m.dark,[x*s[1]*.45,s[2]*1.1+1,z],[.8,.6,.8]);}
+  yield;
   // Head: a raised brow block and the hooked beak overhanging the bay.
   B.hexa(root,m.hull,(sx,sy,sz)=>[sx*(sz<0?26:14),sz<0?(sy<0?2:24):(sy<0?6:20),sz<0?36:70]);
   B.hexa(root,m.accent,(sx,sy,sz)=>[sx*(sz<0?14:3),sz<0?(sy<0?6:20):(sy<0?-6:-1),sz<0?70:106]);
@@ -30,11 +34,13 @@ export function buildZhabarHero(scene,root,material,{seed=2267}={}){
   for(const s of [-1,1]){B.box(root,m.dark,[s*12,15,58],[3,3.4,8]);B.box(root,m.bay,[s*12,15,62.2],[2.2,1.4,.3]);} // eye floods
   B.box(root,m.beacon,[0,-6,107],[1.6,1.6,1.6]);
   bayHead(K,root,{z0:40,z1:78,W:24,H:14,bw:13,bh:6,by:-12,depth:10,chamfer:.34,sideModules:false});
+  yield;
   // Split crest: two angular blades leaning out over the hub.
   for(const s of [-1,1])B.at(rotZ(Math.PI/2+s*.3),[0,0,0],1,()=>{
     B.slab(root,m.accent,[[0,-50],[14,-50],[64,6],[66,14],[0,30]],2.6,(u,v,t)=>[24+u,t,-10+v]);
     B.beam(root,m.trim,[24,0,-62],[90,0,4],1.4,3.4);B.box(root,m.beacon,[89,0,8],[1.6,1.6,1.6]);});
 
+  yield;
   // ---- Rotating hab drum round the hub. ----
   const RD=40;
   B.lathe(drum,m.hull,[[-48,30],[-46,RD],[-16,RD],[-14,30]],64);
@@ -44,6 +50,7 @@ export function buildZhabarHero(scene,root,material,{seed=2267}={}){
   for(let i=0;i<12;i++){const a=i*Math.PI/6;B.radial(drum,m.hull,a,[RD,RD+2.4],[6,5],[-45,-40],undefined,0,true);}
   B.lathe(root,m.trim,[[-52,30],[-52,36],[-48.5,36],[-48.5,30]],32);B.lathe(root,m.trim,[[-13.5,30],[-13.5,36],[-10,36],[-10,30]],32);
 
+  yield;
   // ---- Aft: reactor, tanks, radiators, antenna farm. ----
   reactorEnd(K,root,-110,20,{vanes:6});B.lathe(root,m.dark,[[-82,10],[-74,12]],16);
   for(let i=0;i<6;i++){const a=(i+.5)*Math.PI/3;B.at(IDENT,[Math.cos(a)*24,Math.sin(a)*20,-88],1,()=>tank(K,root,6,22,{bands:3,mat:i%2?m.accent:m.hull}));}
@@ -51,6 +58,7 @@ export function buildZhabarHero(scene,root,material,{seed=2267}={}){
   B.at(IDENT,[-10,26,-30],1,()=>antennaFarm(K,root,8,6,seed+5));
   mast(K,root,[8,24,20],20);
 
+  yield;
   // ---- Paired berth spars, swept forward, with berth pods, docked freighters and race markers. ----
   const freighter=(p)=>{B.hexa(root,m.hull,(sx,sy,sz)=>[p[0]+sx*(sz<0?6:3),p[1]+sy*(sz<0?4:2.2),p[2]+(sz<0?-10:14)]);
     B.hexa(root,m.accent,(sx,sy,sz)=>[p[0]+sx*(sz<0?3:1),p[1]+(sy<0?2:3.4),p[2]+(sz<0?2:20)]);B.box(root,m.glow,[p[0],p[1],p[2]-10.2],[4,2,.3]);};
@@ -74,6 +82,6 @@ export function buildZhabarHero(scene,root,material,{seed=2267}={}){
     B.at(basis([0,0,-1],[0,1,0],[1,0,0]),[30,-2,10],1,()=>dish(K,root,5));
   });
 
-  const meshes=B.build();
+  const meshes=yield* B.buildSteps();
   return {meshes,rotating:[drum],animate(t){drum.rotation.z=-t*.06;m.blink(t);},detail:{target:[0,-12,76],dir:[.45,.2,1],dist:85}};
-}
+});

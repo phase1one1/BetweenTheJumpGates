@@ -695,6 +695,13 @@ export function restoreHardwarePreview(current,binding) {
   if(!limits.length)limits.push('The restored ship fit is not valid.');
   return {limits,restored};
 }
+/** The fit with the hull's own factory weapon back on an empty mount: {fit, outfitId}, or undefined when the mount is taken, was issued empty or the fit is not legal. */
+export function factoryWeaponFit(current,mountId){
+  const base=index.get(current?.baseFitId||current?.id),stock=base?.fit.find(item=>item.mount===mountId);
+  if(!stock||!equipment.outfits[stock.outfit]?.weapon||current.fit.some(item=>item.mount===mountId))return;
+  const fit=describeLoadout(fitId(base,[...current.fit,stock],current.retrofitMounts),current.capacityRanks);
+  return fit&&{fit,outfitId:stock.outfit};
+}
 export function retrofitLoadoutId(currentId,outfitId='frame',optionId='gun',mountId='retrofit-port'){
   const at=currentId.indexOf('@'),base=at<0?currentId:currentId.slice(0,at),entries=at<0?[]:currentId.slice(at+1).split(',').filter(v=>!retrofitMountId(v.split('=')[0]));
   entries.push(mountId+'='+optionId+':'+outfitId);

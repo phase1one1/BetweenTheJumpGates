@@ -254,7 +254,7 @@ test('a mission without the field gets no quiet way home, and the field is valid
 });
 
 test('the three missions reach their way home where the last fight ends',()=>{
-  const rows=[['ch4-apotheosis',['gate','burn'],['strike','home','count']],
+  const rows=[['ch4-apotheosis',['warn','eclipse','shot','run'],['tally','home','count','report']],
     ['ch4-into-the-fire',['screen'],['quiet']],['convoy-zagros',['reach','escort'],['delivered']]];
   for(const [id,before,after] of rows){
     for(const node of before)assert.equal(workLeft(find(id),node),true,id+' '+node);

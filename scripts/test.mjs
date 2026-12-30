@@ -64,6 +64,7 @@ const SLOW_FILES = [
   // measured 2026-12-02, WSL Linux Node, 2 jobs, other agents running (seconds)
   'packages/sim/mission-player-path.test.mjs', // 641 (plays missions from the port; a playthrough in all but name)
   'packages/sim/contract-twists-flown.test.mjs', // flies every twist and two operations (2026-12-22)
+  'packages/sim/chapter4-apotheosis-flown.test.mjs', // flies 4.1's lane once for each answer at the dock (2026-12-30)
   'packages/sim/sanctuary-battle-flown.test.mjs', // six whole battles, a minute each (2026-12-22)
   'packages/sim/convoy-station-stop.test.mjs', // 240 (flies whole convoys, 2026-12-19)
   'packages/sim/escort-needs-pilot.test.mjs', // 150 (flies 16 story escorts with a pilot who never fires, 4 seeds each, 2026-12-19)

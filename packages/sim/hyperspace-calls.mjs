@@ -32,7 +32,7 @@ export function callShip(instance,site,homeId,portId) {
   if(!voice)return null;
   const survey=site.kind==='explorer',hullId=survey?explorerRules.hullId:callRules.hulls[Math.floor(unit('call-hull|'+instance.seed+'|'+site.id)*callRules.hulls.length)];
   const fit=fleetFits[hullId],faction=survey?'earth':'civilian';
-  const ship={id:'site-call-'+instance.id+'-'+site.id,kind:survey?'escort':'freighter',hullId,name:voice.ship,faction,siteId:site.id,siteLeg:site.leg,siteCall:site.kind,siteAdrift:true,
+  const ship={id:'site-call-'+instance.id+'-'+site.id,kind:survey?'escort':'freighter',hullId,name:voice.ship,faction,siteId:site.id,siteLeg:site.leg,siteCall:site.kind,siteAdrift:true,...(survey && {siteLarge:true}),
     motivation:survey?'Find the beacon':'Wait for help',flightPlan:'Lost the beacon',status:survey?'Lost':'Adrift',
     x:site.x,y:site.y,z:site.z,yaw:unit('site-yaw|'+instance.seed+'|'+site.id)*Math.PI*2,pitch:0,roll:0,vx:0,vy:0,vz:0,speed:0,
     hull:fit.hull,maxHull:fit.hull,armor:fit.armor,maxArmor:fit.armor,shield:0,maxShield:fit.shield,aggressor:null,alertSeconds:0};
@@ -56,7 +56,7 @@ function reward(pilot,run,{credits=0,faction,standing=0}) {
 export function hailCall(region,instance,pilot,site) {
   const voice=callKinds.includes(site.kind) && voiceOfCall(instance,site);
   if(!voice)return false;
-  // A mission that speaks on this trip keeps the channel; the marker still names the call. The survey ship must say how to help her.
+  // A mission that speaks on this trip keeps the channel; the ship's light is still there. The survey ship must say how to help her.
   if(site.kind!=='explorer' && missionSpeaks(region,instance,pilot))return true;
   sayOnLane(region,pilot,'call:'+site.id,{speaker:voice.speaker,text:voice.call});
   if(site.kind==='explorer' && !beaconKit(pilot).carried)sayOnLane(region,pilot,'call2:'+site.id,{speaker:voice.speaker,text:voice.follow});

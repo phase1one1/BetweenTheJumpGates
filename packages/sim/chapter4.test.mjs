@@ -11,7 +11,7 @@ import {createRegion,regionalState} from './regional.mjs';
 import {missionBeatsFor} from './mission-beats.mjs';
 import {addPilot,setInput,tick} from './flight.mjs';
 import {initializeMissionSystem,missionOrder,advanceMissionSystem,missionSystemView} from './mission-system.mjs';
-import {findMissionEntities,markMissionDeparted,neededGroupNames} from './mission-scenarios.mjs';
+import {findMissionEntities,neededGroupNames} from './mission-scenarios.mjs';
 import {collectSharedRewards} from './mission-shared-rewards.mjs';
 import {attachMissionRewardAdapter} from '../../apps/server/mission-reward-adapter.mjs';
 import {attachRewardLedger} from '../../apps/server/reward-ledger.mjs';
@@ -51,7 +51,7 @@ const move=(c,pilot,systemId,{portId,position=[0,0,0]}={})=>{for(const w of c.re
   const site=portId&&c.region.get(systemId).sites.find(s=>s.id===portId);Object.assign(pilot,site?{docked:true,portId,x:site.x,y:site.y,z:site.z}:{docked:false,portId:null,x:position[0],y:position[1],z:position[2]},{speed:0});};
 const offer=(c,id)=>missionSystemView(c.region,c.pilot,missionDefinitions).offers.find(row=>row.id===id);
 test('the Ventari count acknowledges the actual fate of Night Scale',()=>{
-  const hails=missionDefinitions.find(m=>m.id==='ch4-apotheosis').nodes.strike.events.filter(h=>h.id.startsWith('count'));
+  const hails=missionDefinitions.find(m=>m.id==='ch4-apotheosis').nodes.tally.events.filter(h=>h.id.startsWith('count'));
   for(const destroyed of [true,false])for(const colony of ['listed','silent']){
     const run={groups:{'coop-night-scale':{ids:['ship'],outcomes:{ship:{destroyed,hull:destroyed?0:10,departed:!destroyed}}}}};
     assert.deepEqual(hails.filter(h=>testMissionPredicate(h.when,{flags:{'ch4.colony':colony}},run)).map(h=>h.id),[(destroyed?'count-lost':'count')+(colony==='silent'?'-half':'')]);
@@ -61,7 +61,7 @@ test('the Ventari manifest gives one line for each ship, and its numbers follow 
   const {voices}=missionDefinitions.find(m=>m.id==='ch4-apotheosis').nodes.count,transports=['coop-long-tare','coop-second-shift','coop-night-scale'];
   const shown=(colony,lost)=>{
     const run={groups:Object.fromEntries(transports.map(id=>[id,{ids:[id],outcomes:{[id]:{destroyed:id===lost,hull:id===lost?0:10,departed:id!==lost}}}]))},slots=new Set();
-    return voices.filter(voice=>{if(slots.has(voice.slot)||voice.when&&!testMissionPredicate(voice.when,{flags:{'ch4.colony':colony}},run))return false;slots.add(voice.slot);return true;}).map(voice=>voice.text);
+    return voices.filter(voice=>{if(!transports.includes(voice.slot)||slots.has(voice.slot)||voice.when&&!testMissionPredicate(voice.when,{flags:{'ch4.colony':colony}},run))return false;slots.add(voice.slot);return true;}).map(voice=>voice.text);
   };
   for(const [colonies,numbers] of [[['warned','relayed','listed','drill'],['Three hundred and eleven','Two hundred and eighty-three','Two hundred and six']],
     [['silent','jammed','paying'],['A hundred and fifty-five','A hundred and forty-two','A hundred and three']]])
@@ -69,6 +69,18 @@ test('the Ventari manifest gives one line for each ship, and its numbers follow 
       const lines=shown(colony,lost);assert.equal(lines.length,3);
       lines.forEach((line,i)=>{assert.ok(line.startsWith(numbers[i]+' aboard.'),colony+': '+line);assert.equal(/Did not land/.test(line),transports[i]===lost);});
     }
+});
+test('Sheridan has read the manifest: he thanks a captain without a word of the dead only when there are none',()=>{
+  const {voices}=missionDefinitions.find(m=>m.id==='ch4-apotheosis').nodes.report,transports=['coop-long-tare','coop-second-shift','coop-night-scale'];
+  const said=(colony,lost,filmed)=>{
+    const run={groups:Object.fromEntries(transports.map(id=>[id,{ids:[id],outcomes:{[id]:{destroyed:id===lost,hull:id===lost?0:10,departed:id!==lost}}}]))},slots=new Set();
+    return voices.filter(voice=>{if(slots.has(voice.slot)||voice.when&&!testMissionPredicate(voice.when,{flags:{'ch4.colony':colony,'ch4.filmed':filmed}},run))return false;if(voice.slot)slots.add(voice.slot);return true;}).map(voice=>voice.text);
+  };
+  const lostLine=/^I’ve read the manifest. We lost people/,half=/^I’ve read the manifest. Every ship/,film=/^There. See that/,thanks=/^You brought people home/,last=/^The Vorlon ambassador/;
+  for(const [colony,lost,filmed,wanted] of [['listed',undefined,false,[thanks,last]],['listed',undefined,true,[film,last]],['silent',undefined,false,[half,last]],['paying',undefined,true,[half,film,last]],
+    ['listed',transports[2],false,[lostLine,last]],['silent',transports[1],true,[lostLine,film,last]]]){
+    const lines=said(colony,lost,filmed);assert.equal(lines.length,wanted.length,JSON.stringify(lines));wanted.forEach((line,i)=>assert.match(lines[i],line));
+  }
 });
 const accept=(c,id)=>missionOrder(c.region,c.pilot,{action:'accept',missionId:id,offerRevision:c.state.worldRevision},missionDefinitions);
 const step=(c,dt=.05)=>advanceMissionSystem(c.region,dt,missionDefinitions);
@@ -155,70 +167,37 @@ test('chapter 4 offers: Sheridan, Ha’Rin, Ves’Tara, Ivanova and Delenn, each
   assert.notEqual(offer(world({resolved:afterDarkness}),'ch5-tragedy')?.eligible,true,'5.1 waits for 4.5');
 });
 
-test('4.1 every route and fork reaches success and writes its flags; noisy options fill the bunks',()=>{
+test('4.1 every route leads to its own fork, and each answer writes its flags',()=>{
   const cases=[[undefined,'order','decideN','list','listed','full'],[undefined,'order','decideN','paying','paying','half'],
     ['vorlon','orderV','decideV','silent','silent','half'],['vorlon','orderV','decideV','warn','warned','full'],
     ['shadow','orderS','decideS','jam','jammed','half'],['shadow','orderS','decideS','relay','relayed','full']];
   for(const [compact,order,decide,pick,colony,survivors] of cases){
     const c=world({compact,flags:pick==='jam'?{'secret.ch3.blackShipStopped':true}:{}});assert.ok(accept(c,'ch4-apotheosis'),c.state.notice);
     const before=c.pilot.account.credits;
-    // Night Scale is brought through on a tow (chapter4-pilot-acts.test.mjs flies it); here she has simply jumped when the climb ends.
-    const {run,visited}=play(c,{[decide]:pick},{burn:run=>{run.elapsed=Math.max(run.elapsed,90);for(const group of ['coop-long-tare','coop-second-shift','coop-night-scale'])for(const ship of findMissionEntities(c.region,run,group))markMissionDeparted(ship);}});
-    assert.equal(run.stage,'success',compact+'/'+pick);assert.ok(visited.indexOf('order')>=0&&visited.indexOf('order')<=visited.indexOf(order)&&visited.includes(decide),visited.join(','));
+    // The lane itself is flown for every answer in chapter4-apotheosis-flown.test.mjs.
+    const run=advanceTo(c,'cover',{[decide]:pick}),visited=run.history.filter(row=>row.node).map(row=>row.node);
+    assert.ok(visited.indexOf('order')>=0&&visited.indexOf('order')<=visited.indexOf(order)&&visited.includes(decide),visited.join(','));
     assert.equal(c.state.flags['ch4.colony'],colony);assert.equal(c.state.flags['ch4.coopSurvivors'],survivors);
-    const extra={jam:250+100,silent:240,paying:300}[pick]??0;// Sorel's fee and prior-service bonus; Quill's money; the fares
-    assert.equal(c.pilot.account.credits-before,720+extra,pick+' pays what its card says');
   }
 });
 
 test('Apotheosis presents the evacuation orders before Quill’s message and the two italic thoughts before Kel’Rosh speaks',()=>{
   const c=world({compact:'vorlon'});assert.ok(accept(c,'ch4-apotheosis'));
   const run=advanceTo(c,'decideV');
-  assert.deepEqual(run.history.filter(row=>row.node).map(row=>row.node),['call','order','orderV','belt','decideV']);
+  assert.deepEqual(run.history.filter(row=>row.node).map(row=>row.node),['order','orderV','belt','decideV']);
   const view=missionSystemView(c.region,c.pilot,missionDefinitions).active;
   const paragraphs=view.text.split('\n\n');
   assert.deepEqual(view.italicParagraphs,[1,2]);
   assert.match(paragraphs[0],/^Kel’Rosh is the cooperative’s weighmaster/);
   assert.equal(paragraphs[1],'The Vorlons are coming for Ventari. Sheridan sent me to get people out. Quill’s people already know where to board. Everyone else is still reporting for shift.');
-  assert.equal(paragraphs[2],'Kel’Rosh can warn the whole cooperative over the shift channel. More families would make it onto the ships, and every looter listening would know where to find them. If I keep quiet, we’ll have an easier escort and empty bunks.');
+  assert.equal(paragraphs[2],'Kel’Rosh can warn the whole cooperative over the shift channel. More families would make it onto the ships, and everyone listening would know where to find them. If I keep quiet, we’ll have an easier escort and empty bunks.');
   assert.match(paragraphs[3],/^Kel’Rosh: “You’ve got a face like a pilot with news/);
 });
 
 test('4.1 losing all three transports fails the evacuation',()=>{
   const c=world();assert.ok(accept(c,'ch4-apotheosis'));
-  const {run,visited}=play(c,{decideN:'paying'},{gate:run=>{for(const group of ['coop-long-tare','coop-second-shift','coop-night-scale'])destroyAll(c,run,group);}});
+  const {run,visited}=play(c,{decideN:'paying'},{calling:run=>{run.elapsed=6;step(c);},warn:run=>{run.elapsed=75;step(c);},eclipse:run=>{for(const group of ['coop-long-tare','coop-second-shift','coop-night-scale'])destroyAll(c,run,group);}});
   assert.ok(visited.includes('lost'));assert.equal(run.stage,'failure');assert.equal(c.state.flags['ch4.coopSurvivors'],'none');
-});
-
-test('4.1 the planet-killer sequence fires in order: arrival, second wave, strike and flag, then it leaves by its own jump point',()=>{
-  const c=world();assert.ok(accept(c,'ch4-apotheosis'));const run=c.state.runs.at(-1);
-  for(let i=0;i<40&&run.node!=='gate';i++){
-    const node=run.definitionSnapshot.nodes[run.node];
-    if(node.objective.type==='choice'){if(node.at)move(c,c.pilot,node.at.systemId,{portId:node.at.portId});
-      const choiceId=run.node==='decideN'?'list':node.choices[0].id;assert.ok(missionOrder(c.region,c.pilot,{action:'choose',runId:run.id,runRevision:run.revision,choiceId},missionDefinitions),c.state.notice);continue;}
-    achieve(c,run,node.objective);step(c);
-  }
-  assert.equal(run.node,'gate');
-  // The first two transports are made untouchable, so the clock and not the fight decides when the node ends. Night Scale is left behind.
-  for(const group of ['coop-long-tare','coop-second-shift'])for(const ship of findMissionEntities(c.region,run,group))ship.invulnerable=true;
-  const driver=createFlightDriver(c.region,missionDefinitions,[c.pilot]);
-  const seen={};const mark=(key,value)=>{if(value&&seen[key]===undefined)seen[key]=driver.seconds;};
-  while(run.stage==='active'&&run.node!=='home'&&driver.seconds<240){
-    driver.step([]);
-    mark('pk',run.groups.pk&&findMissionEntities(c.region,run,'pk').length>0);
-    mark('looters2',!!run.groups.looters2);
-    mark('strike',c.state.flags['canon.karDeshDestroyed']===true);
-    mark('strikeNode',run.node==='strike');
-    mark('pkGone',seen.pk!==undefined&&findMissionEntities(c.region,run,'pk').filter(ship=>!ship.destroyed).length===0);
-  }
-  assert.equal(run.node,'home',JSON.stringify(seen));
-  // The mission's own clock: `burn` starts when `gate`'s wait is over, and its events are timed from there.
-  const nodes=run.definitionSnapshot.nodes,burns=nodes.gate.objective.seconds,after=id=>burns+nodes.burn.events.find(event=>event.id===id).after;
-  assert.ok(seen.pk>=burns-1&&seen.pk<burns+5,'the planet-killer arrives as burn begins: '+seen.pk);
-  assert.ok(seen.looters2>=after('looters-two')-1&&seen.looters2<after('looters-two')+5,'the noisy option brings the second wave: '+seen.looters2);
-  assert.ok(seen.strike>=after('strike')-1&&seen.strike<=after('strike')+15,'the strike sets canon.karDeshDestroyed after its charge: '+seen.strike);
-  assert.ok(seen.pk<seen.looters2&&seen.looters2<seen.strike&&seen.strike<seen.strikeNode,JSON.stringify(seen));
-  assert.ok(seen.pkGone>seen.strike,'the planet-killer leaves after the strike: '+JSON.stringify(seen));
 });
 
 test('The Long Night: the picket variant follows Dar’Keth and the war lane; both registry forks reach success',()=>{
@@ -272,6 +251,22 @@ test('The Long Night: seized crates fail the run, and Narn is freed all the same
   const {run,visited}=play(c,{},{picket:seize,picketWatched:seize});
   assert.ok(visited.includes('seized'));assert.equal(run.stage,'failure');assert.equal(c.state.flags['canon.narnFreed'],true);
   assert.deepEqual(c.pilot.account.missionResult.dispatches.map(row=>row.id),['narn-liberation'],'the news is on this result');
+});
+
+test('4.2 the film from Ventari: Ivanova knows the sign and calls the charge sooner, once, and without the film as before',()=>{
+  const at={};
+  for(const filmed of [false,true]){
+    const c=world({resolved:after42,flags:filmed?{'ch4.filmed':true}:{}}),hooks=corianaHooks(c),fired=new Map();
+    move(c,c.pilot,'copper_exchange',{portId:'copper_exchange-port'});assert.ok(accept(c,'ch4-into-the-fire'),c.state.notice);
+    const {run}=play(c,{},{...hooks,challenge:run=>{
+      for(let i=0;i<20&&run.node==='challenge';i++){step(c,.5);for(const [key,time] of Object.entries(run.eventTimes??{}))if(/^challenge:killer-charge(?!.*~)/.test(key))fired.set(key.slice(10),time);}
+      hooks.challenge(run);
+    }});
+    assert.equal(run.stage,'success');assert.equal(fired.size,1,[...fired.keys()].join());
+    const [[id,time]]=fired,event=run.definitionSnapshot.nodes.challenge.events.find(row=>row.id===id);
+    at[filmed]=time;assert.equal(/your film/.test(event.hail.text),filmed);assert.equal(/your film/.test(event.beat?.line?.text??event.hail.text),filmed);
+  }
+  assert.ok(at.true<at.false,at.true+' before '+at.false);
 });
 
 test('4.2 every route and fork records the patron answer and the ancient fleets depart',()=>{

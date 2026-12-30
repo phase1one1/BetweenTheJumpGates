@@ -165,7 +165,7 @@ export function playStoryboardRun(definition,{definitions=sweepDefinitions,force
     const scanLeaves=leafObjectives(objective).filter(leaf=>leaf.type==='scan');
     if(objective?.type!=='wait'&&!scanLeaves.length)return;
     const lastEvent=Math.max(0,...(run().definitionSnapshot.nodes[nodeId]?.events??[]).map(event=>Number(event.after)||0));
-    const cap=objective.type==='wait'?objective.until&&run().definitionSnapshot.nodes[nodeId].timeout||Math.max(Number(objective.seconds)||0,lastEvent)+60:Math.max(...scanLeaves.map(leaf=>Number(leaf.duration)||0))+30;
+    const cap=objective.type==='wait'?objective.until&&run().definitionSnapshot.nodes[nodeId].timeout||Math.max(Number(objective.seconds)||0,lastEvent)+60:Math.max(...leafObjectives(objective).map(leaf=>Number(leaf.type==='scan'?leaf.duration:leaf.type==='wait'?leaf.seconds:0)||0))+30;// scans that a wait may end are waited out
     for(let t=0;t<cap&&run().stage==='active'&&run().node===nodeId;t+=DT){
       if(!pilot.docked){pilot.vx=pilot.vy=pilot.vz=0;pilot.speed=0;}
       advanceMissionSystem(region,DT,definitions);tickRegion(region,DT);

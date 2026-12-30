@@ -5,6 +5,9 @@
 //   flank   every remaining ship. It takes the side opposite the previous flanker (wingSide = +1 or -1), so circling ships come around from
 //           both sides and fighters start their strafing runs from opposite sides.
 // The movers read wingSide and wingStandoff (flight-traffic.mjs moveAlertTraffic, npc-strafe.mjs strafeStep); absent fields mean "no role".
+import npcTactics from '../../content/systems/npc-tactics.json' with {type:'json'};
+import {hash} from './npc-maneuver.mjs';
+
 export const WING_MIN=3;
 export const ANCHOR_STANDOFF=1.25;   // the flagship keeps this x its normal stand-off distance
 
@@ -53,6 +56,53 @@ export function provokedPilot(world,ship,pilots,damaged,seconds,dt){
   if(!target)delete ship.missionProvoked;
   return target;
 }
+
+// Two against one (spec 17.6 "Pairs"). When exactly two ships fight the same pilot, the one the pilot chases runs longer to hold the pilot's eye
+// and the other works round to the pilot's tail. The roles follow the pilot's nose, so turning on the one behind swaps them.
+// `craft.pair` is plain saved data: how long the present situation has lasted, the role taken and the pass the crew last decided on.
+const pairs=npcTactics.pairs;
+const PAIR_CHECK=.25;
+
+const apart=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
+const nose=ship=>{const c=Math.cos(ship.pitch ?? 0);return {x:Math.sin(ship.yaw ?? 0)*c,y:Math.sin(ship.pitch ?? 0),z:Math.cos(ship.yaw ?? 0)*c};};
+function chasedBy(pilot,ship){
+  const range=apart(pilot,ship),n=nose(pilot);
+  if(range>pairs.chaseRange||range<1)return -1;
+  return (n.x*(ship.x-pilot.x)+n.y*(ship.y-pilot.y)+n.z*(ship.z-pilot.z))/range;
+}
+
+/** The role of a ship fighting `pilot` beside one mate: 'bait', 'tail' or null. `mates` returns the other ships fighting the same pilot. */
+export function pairRole(craft,pilot,mates,dt){
+  if(!pairs||!pilot.account||!Number.isFinite(pilot.yaw)){delete craft.pair;return null;}
+  const state=craft.pair ??= {wait:0,held:0,want:null,role:null};
+  state.held+=dt;state.wait-=dt;
+  if(state.wait<=0){
+    state.wait=PAIR_CHECK;
+    const others=mates();
+    let want=null;
+    if(others.length===1&&apart(craft,others[0])<=pairs.range){
+      const mine=chasedBy(pilot,craft),theirs=chasedBy(pilot,others[0]);
+      if(mine>=pairs.chaseCosine&&mine>=theirs)want='bait';
+      else if(theirs>=pairs.chaseCosine)want='tail';
+    }
+    if(want!==state.want){state.want=want;state.held=0;}
+  }
+  const tier=pairs.tiers[craft.captainTier] ?? pairs.tiers.standard;
+  if(state.role!==state.want&&state.held>=tier.notice){
+    // One chance a pass to see it: a crew that misses it flies on alone until its next run.
+    const pass=craft.strafe?.passes ?? 0;
+    state.role=state.want&&hash(craft.id+':pair:'+pass)<tier.chance?state.want:null;
+  }
+  return state.role;
+}
+
+/** The place astern of the pilot that the 'tail' ship makes its run at. It carries the pilot's own motion and heading. */
+export function asternOf(pilot){
+  const n=nose(pilot),d=pairs.astern;
+  return {id:pilot.id,account:pilot.account,yaw:pilot.yaw,pitch:pilot.pitch,vx:pilot.vx,vy:pilot.vy,vz:pilot.vz,
+    x:pilot.x-n.x*d,y:pilot.y-n.y*d,z:pilot.z-n.z*d};
+}
+export const baitExtend=pairs?.extend ?? 1;
 
 function clearRoles(ships){for(const ship of ships){delete ship.wingRole;delete ship.wingSide;delete ship.wingStandoff;}}
 

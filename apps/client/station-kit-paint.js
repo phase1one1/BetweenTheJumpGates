@@ -104,9 +104,11 @@ function plateLayout(W,H,seed,pw,ph,windowRate){
 export function plateAtlas(rgb,seed,{pw,ph,seam,grime,style,windows=0,windowRgb=[255,220,170],patchRgb,patchColors}){
   let L=null;const lay=(W,H)=>L||(L=plateLayout(W,H,seed,pw,ph,windows));
   const winW=style==='centauri'?4:style==='narn'?12:style==='league'?7:5,winH=style==='centauri'?8:style==='narn'||style==='league'?2:3;
-  const diffuse=(ctx,W,H)=>{
+  const diffuse=function*(ctx,W,H){
     const {plates,windows:wins}=lay(W,H),r=seeded(seed+7),mott=layer(W,H),seams=[];
+    let laid=0;
     for(const p of plates){
+      if(laid++%64===0)yield;
       const base=p.patch?(patchColors?patchColors[Math.floor(p.detail*patchColors.length)%patchColors.length]:patchRgb||rgb.map(v=>v*.84)):rgb;
       if(style==='stone'&&p.detail<.5)for(let i=0;i<p.w*p.h/40;i++){mott.fillStyle=css(base,.8+r()*.4,.25);mott.fillRect(p.x+r()*p.w,p.y+r()*p.h,1+r()*3,1+r()*3);}
       if(style==='league'&&p.detail<.2)seams.push(['rgba(255,255,255,.18)',p.x+2,p.y+p.h-6,p.w-4,3]);

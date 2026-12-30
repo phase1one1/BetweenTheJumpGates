@@ -32,6 +32,7 @@ import {worldClockMs} from './tick-rate.mjs';
 import {recordPlayerHit} from './space-law.mjs';
 import {psiDockDenied,psiOnDock} from './psi-pursuit.mjs';
 import {returnRangerShip} from './ship-shop.mjs';
+import {finishCompactWithdrawal} from './compact-break.mjs';
 import {moveWithdrawingRaiders} from './gate-withdrawal.mjs';
 import {neighbors,systemNames,gateDistanceMeters} from './galaxy-sortie.mjs';
 export {neighbors,systemNames};
@@ -641,6 +642,7 @@ function advanceObjective(world, pilot) {
     setDocked(world, pilot, true, port);
     psiOnDock(world, pilot, port);
     returnRangerShip(pilot); // a pending White Star return completes at this berth (ship-shop.mjs; never throws)
+    finishCompactWithdrawal(pilot); // so does a compact its patron has ended (compact-break.mjs; never throws)
     world.claimLoot?.(pilot);
     finishHireDay(world,pilot);
   }
@@ -699,7 +701,8 @@ function applyCollisionDamage(world,ship,strength,other,hostility,rammed,spent,a
   return Math.ceil(before-ship.shield-ship.armor-ship.hull);
 }
 
-export function tick(world, dt) {
+/** note(part), optional: called as each part of the step ends, for a host that times them (apps/server/diag-log.mjs). */
+export function tick(world, dt, note) {
   if (!Number.isFinite(dt) || dt <= 0 || dt > 1) return;
   pruneNuclearLaunches(world);
   syncHiredFlight(world);
@@ -711,6 +714,7 @@ export function tick(world, dt) {
   advanceAmbientTraffic(world,dt);
   advanceTraffic(world,dt);
   advanceHiredFlight(world,dt);
+  note?.('traffic');
   for (const pilot of world.pilots.values()) {
     tickPilotSides(pilot,dt);// the recent-attack memory and contract side fade (npc-engagement.mjs)
     ageLawNotice(pilot,dt);// one-shot law and boarding notices clear after a while (law-notice.mjs)
@@ -772,6 +776,7 @@ export function tick(world, dt) {
     // draw from the remaining capacitor, and releasing the trigger restores recharge.
     rechargeWeapons(pilot,dt);
   }
+  note?.('pilots');
   rechargeNpcs(world,dt);
   maneuverChampions(world,dt);
   for (const craft of world.routePlacements ?? []) starts.delete(craft.id);
@@ -790,6 +795,7 @@ export function tick(world, dt) {
     for(const pilot of world.pilots.values())constrainSystemFlight(pilot);
     for(const ship of ships)if(!ship.inTransit&&!ship.darkContact)constrainSystemFlight(ship);
   }
+  note?.('movement');
   stepHeatHazards(world,world.targets,traffic,starts,dt);
   collectOreChunks(world,starts);
   const serialBeforePilotFire=world.serial;
@@ -806,6 +812,7 @@ export function tick(world, dt) {
   trainingResponse(world,dt);
   advanceShipBlasts(world,dt,detonateShip);
   settleHiredFlight(world);
+  note?.('weapons');
   if(world.frontierEncounter?.type==='distress' && stepDistress(world,world.frontierEncounter,dt))releaseFrontierEncounter(world);
   // Scripted firing passes can update facing after the collision step.
   for(const ship of ships) limitTrafficAttitude(ship,starts.get(ship.id),dt);

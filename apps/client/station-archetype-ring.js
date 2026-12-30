@@ -1,18 +1,20 @@
 import {TransformNode} from '@babylonjs/core/Meshes/transformNode.js';
 import {makeStationBuilder,seeded,IDENT,reactorEnd,vadd,vscale,radiatorFin} from './station-kit.js';
 import {accentModule,crystalKeel,onHull,MIRROR_X,placeRoles,factionHead,formOf,module,mast,conduit,antennaFarm,dockArm,loft,collectorFin,sweep,bez,seededPort} from './station-roles.js';
+import {stepped} from './build-queue.js';
 
 // Ring archetype (plan 2.2: Stanford torus; Vree disc stack; Markab sphere hab; Minbari crystal arcs). A static axial hub
 // along Z carries a rotating habitat ring on spokes, a docking head on the berth face (+Z), berth arms for trade, a
 // service end aft and role modules on the aft hub. The seed sets ring radius, spoke count, section and greebles.
 // K = {m: port materials, kit}. Rotating frame uses at most 4 materials (hull, accent, dark, glow).
-export function buildRing(scene,root,K0,{seed=1,roles=[],form=null}={}){
+export const buildRing=stepped(function*(scene,root,K0,{seed=1,roles=[],form=null}={}){
   const r=seededPort(seed),B=makeStationBuilder(scene),K={...K0,B,r},m=K.m,kf=formOf(K);
   const spin=new TransformNode('ring habitat (rotating)',scene);spin.parent=root;
   const crystal=kf==='crystal'||form==='crystal',disc=form==='disc',sphere=form==='sphere';
   const R=disc?70+r()*10:sphere?92+r()*8:100+r()*16,HW=disc?5:crystal?8:10+r()*3,HH=disc?6:crystal?11:11+r()*4,spokes=crystal?3:3+Math.floor(r()*3);
   const HUB=disc?18:26;
 
+  yield;
   // ---- Static hub: stepped lathe with collars, plating, window bands. ----
   if(sphere){B.lathe(root,m.accent,Array.from({length:17},(_,i)=>{const a=-Math.PI/2+i*Math.PI/16;return [Math.sin(a)*46,Math.max(.01,Math.cos(a)*46)];}),48,{tile:6});
     for(const z of [-20,0,20])B.lathe(root,m.trim,[[z-1,Math.sqrt(46*46-z*z)-.3],[z-1,Math.sqrt(46*46-z*z)+.8],[z+1,Math.sqrt(46*46-z*z)+.8],[z+1,Math.sqrt(46*46-z*z)-.3]],48);
@@ -50,6 +52,7 @@ export function buildRing(scene,root,K0,{seed=1,roles=[],form=null}={}){
       B.hexa(root,m.collector,(sx,sy,sz)=>{const rr=sy<0?24:24+h,w=sy<0?3:.4;return [rr*c-sx*w*s,rr*s+sx*w*c,(sy<0?-12:-20)+sz*w];});}
   }
 
+  yield;
   // ---- Rotating ring (or disc stack): torus section via lathe, frames, window rails, blisters, inner glazing. ----
   const arcs=crystal?[[0,2*Math.PI/3-.5],[2*Math.PI/3,4*Math.PI/3-.5],[4*Math.PI/3,2*Math.PI-.5]].map(([a,b])=>[a+.25,b+.25]):[[0,2*Math.PI]];
   for(const arc of arcs){const seg=crystal?64:96;
@@ -91,6 +94,7 @@ export function buildRing(scene,root,K0,{seed=1,roles=[],form=null}={}){
       B.radial(spin,m.glow,a,[R+HW+3.1,R+HW+3.3],[w*.6,w*.6],[-.3,.3],undefined,0,true);
       B.radial(spin,m.dark,a+Math.PI/nb,[R-HW-3,R-HW+.2],[5,5],[-4,4],undefined,0,true);B.radial(spin,m.glow,a+Math.PI/nb,[R-HW-3.2,R-HW-2.9],[3,3],[-2,2],undefined,0,true);}
   }
+  yield;
   // Spokes: tube with an elevator car and a truss alongside; Minbari: thick swept blade spokes.
   for(let i=0;i<spokes;i++){const a=i*2*Math.PI/spokes+(crystal?.25+Math.PI/3-.25:0),c=Math.cos(a),s=Math.sin(a),r0=(hubProf?HUB+6:28),r1=R-HW-(disc?R*.55-HW:0);
     if(crystal){const P=bez([c*r0,s*r0,-6],[c*(r0+r1)/2,s*(r0+r1)/2,10],[c*(r1+HW*.5),s*(r1+HW*.5),0],10),side=[-s,c,0];
@@ -106,16 +110,19 @@ export function buildRing(scene,root,K0,{seed=1,roles=[],form=null}={}){
     for(let k=0;k<6;k++){const rr=r0+(r1-r0)*(k+.5)/6;B.beam(spin,m.dark,[c*rr-s*7,s*rr+c*7,0],[c*(rr+(r1-r0)/6)+s*7,s*(rr+(r1-r0)/6)-c*7,0],.6,.6,[0,0,1]);}
     B.radial(spin,m.glow,a,[r0+2,r1-2],[.4,.4],[-4.1,-4.3],undefined,0,true);
   }
+  yield;
   // Ring hub (rotates with the ring).
   if(hubProf&&!disc)B.lathe(spin,m.dark,[[-6,HUB+6],[-6,HUB+10],[6,HUB+10],[6,HUB+6]],32);
   if(disc)B.lathe(spin,m.dark,[[-14,HUB+.5],[-14,R*.36],[14,R*.36],[14,HUB+.5]],32);
 
+  yield;
   // ---- Service end aft (plated kits): reactor, radiators, antenna farm. ----
   if(!crystal){reactorEnd(K,root,-104,16,{vanes:6});
     B.lathe(root,m.dark,[[-76,8],[-104+30,8]],12);
     for(const a of [0,Math.PI])radiatorFin(K,root,a,[HUB+2,HUB+48],[-70,-56],{taper:.8});
     B.at(onHull(Math.PI/2),[0,HUB,-36],1,()=>antennaFarm(K,root,7,5,seed+3));}
 
+  yield;
   // ---- Docking head and berth arms. ----
   const z0=crystal?44:46,z1=crystal?84:80;
   factionHead(K,root,{z0,z1,W:crystal?20:24,H:crystal?16:18});
@@ -126,10 +133,11 @@ export function buildRing(scene,root,K0,{seed=1,roles=[],form=null}={}){
     B.hexa(root,m.hull,(sx,sy,sz)=>[s*(20+(sy<0?0:36)),sx*(sy<0?6:2),z0+20+sz*(sy<0?6:2.5)]);B.box(root,m.bay,[s*57,0,z0+20],[1,1.6,1.6]);}
   if(!crystal)mast(K,root,[8,18,z0+8],14);
 
+  yield;
   // ---- Role modules on the aft hub (plated) or keel (crystal). ----
   const sites=[0,1,2].map(k=>{const a=-Math.PI/2+(k-1)*Math.PI*.6;return {rot:onHull(a),at:[Math.cos(a)*(hubProf?HUB:20),Math.sin(a)*(hubProf?HUB:20),crystal?-82:-46],scale:crystal?.8:.85};});
   placeRoles(K,root,roles,sites,{seed});
 
-  const meshes=B.build(),turn=(seed%2?1:-1)*.05;
+  const meshes=yield* B.buildSteps(),turn=(seed%2?1:-1)*.05;
   return {meshes,rotating:[spin],animate(t){spin.rotation.z=turn*t;m.blink?.(t);},detail:{target:[0,-2,z1-2],dir:[.42,.18,1],dist:80}};
-}
+});

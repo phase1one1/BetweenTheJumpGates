@@ -490,7 +490,7 @@
       "outcomes": [
         {
           "id": "count",
-          "terminal": "count/count",
+          "terminal": "report/report",
           "file": "ch4-apotheosis/outcome-count.webp"
         }
       ],
@@ -707,6 +707,24 @@
       "failures": {
         "lost/close": "ward-lost"
       }
+    },
+    "side-yedor-roof": {
+      "chapter": 4,
+      "brief": null,
+      "outcomes": [
+        {"id": "list", "terminal": "closeList/done", "file": "side-yedor-roof/outcome-beds.webp"},
+        {"id": "quick", "terminal": "closeQuick/done", "file": "side-body/outcome-farewell.webp"}
+      ],
+      "failures": {"lostRoof/close": "ward-lost", "lostClimb/close": "ward-lost"}
+    },
+    "side-kiln-street": {
+      "chapter": 3,
+      "brief": null,
+      "outcomes": [
+        {"id": "wait", "terminal": "closeWait/done", "file": "side-kiln-street/outcome-radio.webp"},
+        {"id": "fire", "terminal": "closeFire/done", "file": "side-kiln-street/outcome-radio.webp"}
+      ],
+      "failures": {"lostHouse/close": "ward-lost", "lostShip/close": "ward-lost"}
     },
     "ch5-no-answer": {
       "chapter": 5,

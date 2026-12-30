@@ -1,12 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {NullEngine} from '@babylonjs/core/Engines/nullEngine.js';
+import {blankCanvases} from './blank-canvas-support.mjs';
 import {Scene} from '@babylonjs/core/scene.js';
 import {createHullTemplates} from './hull-templates.js';
 import {cloneWreckTree} from './capital-breakup.js';
 import {clipSectionMaterials} from './hull-section-clips.js';
 import {createVorlonTransport,createVorlonFighter} from './vorlon-ships.js';
 import {createWhiteStar} from './white-star.js';
+import {createOmega} from './omega.js';
 import {registerTransitHull} from './gate-crossing.js';
 import {createWeaponGlow} from './weapon-glow.js';
 import {CreateBox} from '@babylonjs/core/Meshes/Builders/boxBuilder.js';
@@ -18,9 +20,7 @@ test('static fleet copies share geometry, retain scaled bounds and leave each ot
   engine.getCaps().instancedArrays=true;
   t.after(()=>engine.dispose());
   // Exercise actual hull builders without rasterizing their painted textures.
-  engine.createCanvas=(width,height)=>({width,height,getContext:()=>({
-    createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),putImageData(){},
-  })});
+  blankCanvases(t,engine);
   const builders={'vorlon-transport':createVorlonTransport,'vorlon-fighter':createVorlonFighter};
   const createFleetHull=(scene,id,name)=>builders[id](scene,name);
   const templates=createHullTemplates(scene,createFleetHull);
@@ -118,8 +118,29 @@ test('stateful hulls keep their own builders and do not enter the template cache
   const engine=new NullEngine(),scene=new Scene(engine);
   t.after(()=>engine.dispose());
   const templates=createHullTemplates(scene,(_,id,name)=>({id,name}));
-  for(const id of ['omega','omega-hybrid','cargo','salt-jackal','vorlon-planet-killer','shadow-planet-killer']){
+  for(const id of ['cargo','salt-jackal','vorlon-planet-killer','shadow-planet-killer']){
     assert.deepEqual(templates.fleetHull(id,'test'),{id,name:'test'});
   }
   assert.equal(templates.size,0);
+});
+
+test('Omega copies share their geometry and each turns its own habitat drum',t=>{
+  const engine=new NullEngine(),scene=new Scene(engine);
+  engine.getCaps().instancedArrays=true;
+  t.after(()=>engine.dispose());
+  blankCanvases(t,engine);
+  const templates=createHullTemplates(scene,(scene,id,name)=>createOmega(scene,name,id==='omega-hybrid'));
+  const a=templates.fleetHull('omega','a'),b=templates.fleetHull('omega','b');
+  const drum=root=>root.getDescendants(false).find(node=>node.name==='habitat axle');
+  assert.ok(a.getChildMeshes().every((mesh,i)=>mesh.geometry===b.getChildMeshes()[i].geometry));
+  assert.ok(drum(a).getChildMeshes().length>0&&drum(a)!==drum(b));
+  engine.getDeltaTime=()=>50;
+  scene.onBeforeRenderObservable.notifyObservers(scene);
+  const turned=drum(a).rotation.z;
+  assert.ok(turned>0&&drum(b).rotation.z===turned);
+  const observers=scene.onBeforeRenderObservable.observers.length;
+  a.dispose(false,false);
+  scene.onBeforeRenderObservable.notifyObservers(scene);
+  assert.ok(drum(b).rotation.z>turned);
+  assert.ok(scene.onBeforeRenderObservable.observers.filter(o=>!o._willBeUnregistered).length<observers,'a copy that is gone turns nothing');
 });

@@ -2,6 +2,7 @@ import {Mesh} from '@babylonjs/core/Meshes/mesh.js';
 import {TransformNode} from '@babylonjs/core/Meshes/transformNode.js';
 import {loft, rod, shell} from './hull-kit.js';
 import {sunHawkFinishes} from './sun-hawk-finishes.js';
+import {stepped} from './build-queue.js';
 import {sunHawkKeel, sunHawkNacelle, sunHawkPod, sunHawkProngs} from '../../packages/sim/sun-hawk.mjs';
 
 // Original procedural Drazi Sun-Hawk. The two owner-supplied model studies
@@ -25,10 +26,11 @@ function hullParts(scene) {
       if (!surfaces.has(role)) surfaces.set(role, shell());
       return surfaces.get(role);
     },
-    finish(root) {
+    *finish(root) {
       const materials = sunHawkFinishes(scene);
       for (const [role, surface] of surfaces) add(role, surface.mesh(scene, role));
       for (const [role, meshes] of groups) {
+        yield;
         const mesh = meshes.length === 1 ? meshes[0] : Mesh.MergeMeshes(meshes, true, true);
         mesh.name = root.name + ' ' + role;
         mesh.material = materials[role];
@@ -420,20 +422,17 @@ function keel(paint) {
   }
 }
 
-export function createSunHawk(scene, name = 'Sun-Hawk') {
+export const createSunHawk = stepped(function* (scene, name = 'Sun-Hawk') {
   const root = new TransformNode(name, scene), paint = hullParts(scene);
-  forebody(paint);
-  bridge(paint);
-  aftAssembly(paint);
-  sweptWings(paint);
-  wingDrives(paint);
-  artillery(paint);
-  keel(paint);
-  paint.finish(root);
+  for (const part of [forebody, bridge, aftAssembly, sweptWings, wingDrives, artillery, keel]) {
+    part(paint);
+    yield;
+  }
+  yield* paint.finish(root);
   root.metadata = {
     driveSockets: [[0, 0, -46.6, 2.6], ...sides.flatMap(s => [[s * NX, NY, NB - 2.6, 2], [s * PX, PY, PB - 1.1, 1.6]])],
     brakeSockets: [[-4, 1, 44, 1], [4, 1, 44, 1]],
     maneuverBanks: [[-7.8, 0, 17, 1.4], [7.8, 0, 17, 1.4], [-10.4, 0, -14, 1.4], [10.4, 0, -14, 1.4]],
   };
   return root;
-}
+});

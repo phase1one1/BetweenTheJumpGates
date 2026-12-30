@@ -82,7 +82,7 @@ test('the six canon milestone flags are set by authored campaign missions at the
     // Who is away from the venues (the `away` rows in canon-speakers.json): every ending of 3.3 loses Sheridan and Garibaldi, 4.1 opens with both
     // back, and 4.3 opens with Garibaldi gone to Mars, until Earth is free.
     'canon.captainAndChiefMissing':['civilianDebrief','civilianLostDebrief','lineLost','mercyLost','nafter','packageLostDebrief','podsLost','sorelDebrief','sorelLostDebrief','sorelRecoveryDebrief','vafter'].map(node=>'ch3-shadow-dancing/'+node),
-    'canon.captainAndChiefReturned':['ch4-apotheosis/call'],
+    'canon.captainAndChiefReturned':['ch4-apotheosis/order'],
     'canon.garibaldiOnMars':['side-proxima/call'],
     // Chapters 4-5 (2026-12-03): the Giants and Witness missions are merged into 4.3 and 5.1, which now write the flags they wrote.
     'canon.proximaIndependence':['ch4-into-the-fire/quiet','ch4-into-the-fire/relieved'],
@@ -143,7 +143,7 @@ const arcIds=['corps-stand-down','convoy-clinic-stock','convoy-zagros','convoy-v
 test('the four remaining arcs are refusable at every step, and any definition that declares a chapter obeys the fork and canon-grounding rules',()=>{
   const ids=arcIds;
   assert.equal(authored.filter(item=>ids.includes(item.id)).length,4);
-  assert.deepEqual(authored.filter(item=>item.chapter===3).map(item=>item.id),['compact-vorlon-quill','compact-vorlon-quill-break','ch3-severed-dreams','ch3-ship-of-tears','ch3-shadow-dancing','side-pier','ranger-quiet-cargo','ranger-long-watch','side-quiet-road']);
+  assert.deepEqual(authored.filter(item=>item.chapter===3).map(item=>item.id),['compact-vorlon-quill','compact-vorlon-quill-break','ch3-severed-dreams','ch3-ship-of-tears','ch3-shadow-dancing','side-pier','ranger-quiet-cargo','ranger-long-watch','side-quiet-road','side-kiln-street']);
   assert.deepEqual(authored.filter(item=>item.chapter===1).map(item=>item.id),['ch1-firing-line','ch1-mind-war','ch1-chrysalis','side-foundry','side-elder','side-raider-yard']);
   assert.deepEqual(authored.filter(item=>item.chapter===2).map(item=>item.id),['ch2-geometry','ch2-coming-of-shadows','ch2-twilight','side-missing','side-body','side-kindness','compact-vorlon','compact-vorlon-break','compact-shadow','compact-shadow-break']);
   // Every arc opens with a choice node that can be declined or refused, or is a plain objective with no penalty for walking away.

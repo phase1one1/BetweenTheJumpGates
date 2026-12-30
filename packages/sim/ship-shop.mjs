@@ -2,7 +2,7 @@ import {storageChangeAllowed,storageStatus,canStore,storageRequirement} from './
 import {authorizedLocation} from './location-access.mjs';
 import {ELITE_RARITY,eliteDesignOfItem,eliteDesign,eliteDesigns} from './elite-uniques.mjs';
 import {eliteInstanceForBase} from './elite-instances.mjs';
-import {defaultLoadoutId,describePilotFit,factoryOutfits,getFittingOutfit,outfitStock,replacementFit,resolvePilotLoadout,restoreHardwarePreview,isRetrofitMountId,isWeaponMount,yardShipSales,testShipSales} from './flight-content.mjs';
+import {defaultLoadoutId,describePilotFit,factoryOutfits,factoryWeaponFit,getFittingOutfit,outfitStock,replacementFit,resolvePilotLoadout,restoreHardwarePreview,isRetrofitMountId,isWeaponMount,yardShipSales,testShipSales} from './flight-content.mjs';
 import {stocked,outfitAvailable,dealerLots,dealerHonorLots} from './faction-dealer.mjs';
 export {stocked,outfitAvailable,outfitSellable,dealerLots,rareConsignment} from './faction-dealer.mjs';
 import {bindHardware,gradeOfOutfit,hardwareGrades,hardwareInstalled,hardwareInstance,retailInstance} from './hardware-inventory.mjs';
@@ -40,9 +40,19 @@ export function coreSlotRefusal(name,mount){
 export function unfitLockerRefusal(item,overKg){
   return 'The ship locker is full. Free '+Number(overKg.toFixed(1))+' kg before removing '+item.name+'.';
 }
-// Breaking a compact (mission plan E2, owner answer 3): equipment that needs the broken compact leaves the pilot. Fitted pieces come off
-// their hardpoints first (the hardpoint is left empty, as unfitting always does); a piece whose fit record cannot be restored stays
-// mounted and is reported in `stuck`. Loose pieces in the locker are destroyed. Returns {removed, stuck}.
+// The hull's own factory weapon goes back on a mount a permit weapon was taken from, so no ship is left unarmed. A factory weapon of this
+// ship that lies loose in the locker is the one put back; a sold one is replaced. Nothing when the hull was issued without a weapon there.
+function refitFactoryWeapon(pilot,mountId){
+  const a=pilot.account,refit=factoryWeaponFit(resolvePilotLoadout(pilot),mountId);
+  if(!refit)return false;
+  assignFit(pilot,refit.fit);
+  const loose=a.items?.findIndex(item=>item.factoryIssue===true&&item.outfitId===refit.outfitId&&item.id.startsWith('factory-'+shipKey(pilot)+'-'+mountId+'-')&&!hardwareInstalled(a,item.id))??-1;
+  if(loose>=0)a.items=a.items.filter((item,i)=>i!==loose);
+  return true;
+}
+// Breaking a compact (mission plan E2, owner answer 3) or its withdrawal by the patron: equipment that needs that compact leaves the pilot.
+// Fitted pieces come off first: a weapon mount gets the hull's factory weapon back, a system its last part; a piece whose fit record cannot
+// be restored stays mounted and is reported in `stuck`. Loose pieces in the locker are destroyed. Returns {removed, stuck}.
 export function revokeCompactGear(pilot,compact){
   const a=pilot.account,removed=[],stuck=[];
   const permitted=item=>item?.permit===compact;
@@ -53,6 +63,7 @@ export function revokeCompactGear(pilot,compact){
     if(!fit)continue;
     assignFit(pilot,fit);delete a.hardwareMounts[binding.mount];
     if(a.activeRetrofit)a.activeRetrofit={...a.activeRetrofit,fitId:fit.id,revision:a.activeRetrofit.revision+1,...(binding.mount===a.activeRetrofit.mountId&&{itemId:null})};
+    if(restore.emptied&&refitFactoryWeapon(pilot,binding.mount)&&a.activeRetrofit)a.activeRetrofit={...a.activeRetrofit,fitId:pilot.loadoutId};
   }
   for(const item of [...(a.items??[])]){
     if(!permitted(item))continue;

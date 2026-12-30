@@ -65,7 +65,18 @@ function maneuverPortLevel({force,torque},motion) {
 // The distance model hides a plume without disabling it.
 const drawn=plume=>!!plume?.isEnabled() && plume.isVisible;
 
-export function createShipEffects(scene,{wash,refraction,quality=()=>'high'}={}) {
+/** `paceMs`: the time a frame may take to fit nozzles to NPC ships; the rest get theirs in the next frames. */
+export function createShipEffects(scene,{wash,refraction,quality=()=>'high',paceMs=Infinity}={}) {
+  let pacedFrame=-1,spent=0;
+  // Fits a part when this frame still has time for it.
+  function mountInTime(build) {
+    const frame=scene.getFrameId(),start=performance.now();
+    if(frame!==pacedFrame){pacedFrame=frame;spent=0;}
+    if(spent>=paceMs)return null;
+    const made=build();
+    spent+=performance.now()-start;
+    return made;
+  }
   const finish=new StandardMaterial('flight socket alloy',scene);
   finish.diffuseColor=Color3.FromHexString('#364955');
   finish.specularColor=Color3.FromHexString('#293845');
@@ -289,9 +300,11 @@ export function createShipEffects(scene,{wash,refraction,quality=()=>'high'}={})
     const update=(thrust,dt,motion=idleManeuver,charge=0,weaponControls,overdrive=false,detail=FULL,powered=true)=>{
       if(detail===OFF && update.detail===OFF)return;
       if(!channels || (detail===FULL && !ports)){
-        channels??=buildDrives();
-        if(detail===FULL)ports??=addManeuverNozzles(root,layout,getPorts(),phase,palette);
-        onAttach(root);
+        const fitted=channels?1:0;
+        channels??=mountInTime(buildDrives);
+        if(!channels)return;
+        if(detail===FULL)ports??=mountInTime(()=>addManeuverNozzles(root,layout,getPorts(),phase,palette));
+        if(!fitted||ports)onAttach(root);
       }
       const previous=update.detail;
       update.detail=detail;

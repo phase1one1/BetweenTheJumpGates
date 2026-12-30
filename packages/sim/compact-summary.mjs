@@ -102,12 +102,19 @@ export function factRows(facts){
   return rows;
 }
 
-// The pilot's own summary: {compact, haven, broken, brokenFrom}. Either section is null when not held.
+// The patron ended it (compact-break.mjs withdrawCompact): what the pilot reads at the berth and on the result screen.
+export function withdrawalText(patron,{pending=false}={}){
+  const who=cap(patronNames[patron]??'the patron');
+  return pending?who+' have ended your compact. Its equipment and its road go at your next dock.'
+    :who+' have ended your compact. Its equipment is withdrawn and its road is closed. Standard guns are fitted where a weapon was taken.';
+}
+// The pilot's own summary: {compact, haven, broken, brokenFrom, withdrawn}. Either section is null when not held; `withdrawn` lists the patrons
+// who ended a compact themselves.
 export function compactSummary(account,options={}){
   const patrons=account?.patrons??{};
   const compact=patrons.compact==='vorlon'||patrons.compact==='shadow'?permitFacts(patrons.compact,options):null;
   const haven=patrons.haven===true?permitFacts('haven',options):null;
-  return {compact,haven,broken:patrons.broken===true,...(patrons.brokenFrom&&{brokenFrom:patrons.brokenFrom})};
+  return {compact,haven,broken:patrons.broken===true,...(patrons.brokenFrom&&{brokenFrom:patrons.brokenFrom}),...(patrons.withdrawn?.length&&{withdrawn:[...patrons.withdrawn]})};
 }
 
 // The consequence card of the signing or breaking scene. action: 'signed' | 'broken'.

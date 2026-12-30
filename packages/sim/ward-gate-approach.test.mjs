@@ -109,4 +109,8 @@ test('the schema: only a waypoint may be silent, and a reroute takes a stop, in 
   assert.throws(()=>check(reroute({seconds:5})),'a ship that waits must say why');
   assert.throws(()=>check(reroute({seconds:-1})));assert.throws(()=>check(reroute({position:[1,2]})));
   assert.throws(()=>check((node,ward)=>{ward.route.stop.seconds=10;}));
+  // The gate's own run, on a route that goes on without the pilot; `pace` only with it.
+  const leg=more=>node=>{reroute({})(node);Object.assign(node.events.at(-1).effects[0],more);};
+  check(leg({independent:true,gateDeparture:true}));check(leg({independent:true,gateDeparture:true,pace:true}));
+  for(const bad of [{gateDeparture:true},{independent:true,gateDeparture:false},{independent:true,pace:true},{independent:true,gateDeparture:true,pace:1}])assert.throws(()=>check(leg(bad)),JSON.stringify(bad));
 });

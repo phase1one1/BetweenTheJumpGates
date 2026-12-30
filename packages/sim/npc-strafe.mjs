@@ -50,7 +50,8 @@ function turnHeading(h,goal,step,side){
 // options.speed is the speed asked for, options.turnRate the nose limit (rad/s) and options.accel the ship's acceleration (m/s2): the ship passes
 // them from its hull (npc-performance.mjs), so a fighter and a capital fly the same loop at their own pace. Without them the old STRAFE figures apply.
 // options.style is the flight style, options.mates returns the ships fighting beside it, options.slip is the direction of an evasive slip under way.
-export function strafeStep(craft,target,dt,{speed=STRAFE.speed*shipSpeedScale,turnRate=STRAFE.turnRate,accel,maxSpeed,weave=1,world,face=true,style,mates,slip}={}){
+// options.reach scales the length of the next leg out for a pass number (a pair's bait runs longer, a champion's feint turns back early).
+export function strafeStep(craft,target,dt,{speed=STRAFE.speed*shipSpeedScale,turnRate=STRAFE.turnRate,accel,maxSpeed,weave=1,world,face=true,style,mates,slip,reach}={}){
   const dx=target.x-craft.x,dy=target.y-craft.y,dz=target.z-craft.z,range=Math.max(1,Math.hypot(dx,dy,dz)),los=[dx/range,dy/range,dz/range];
   let s=craft.strafe;
   // The break-off distance grows with the ship's own speed (passSeconds of flight), so a fast hull still makes a long, readable pass
@@ -74,7 +75,7 @@ export function strafeStep(craft,target,dt,{speed=STRAFE.speed*shipSpeedScale,tu
     s.h=unit(-los[0]*.55+acrossX*side*.85,-los[1]*.55+.3*side,-los[2]*.55+acrossZ*side*.85);
     if(style){
       const plan=breakPlan(craft,target,style,los,s.passes,speed,mates);
-      s.standoff*=plan.spread;
+      s.standoff*=plan.spread*(reach?.(s.passes) ?? 1);
       // A pursuer who keeps pace never lets the range open: after this long the crew turns on them, or breaks the other way.
       s.out=s.standoff/Math.max(1,speed)+2;
       // A drag lasts until the ship is past its wingman, however close the pursuer stays.

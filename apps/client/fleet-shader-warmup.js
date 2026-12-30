@@ -25,6 +25,7 @@ export async function warmFleetShaders(flight,glow,diag){
     warm=new Scene(engine,{virtual:true});
     flight.onDisposeObservable.addOnce(()=>warm.dispose());
     warm.detachControl();
+    warm.fogMode=flight.fogMode; // part of every shader's key (environment-lighting.js)
     warm.activeCamera=new FreeCamera('shader probe',Vector3.Zero(),warm);
     const key=new DirectionalLight('sun',Vector3.Down(),warm);
     new HemisphericLight('fill',Vector3.Up(),warm);

@@ -274,8 +274,9 @@ test('authored and ambient raids clear the busy Narn gate',()=>{
       narn.clash.timer=0;narn.watchSeconds=100;tickRegion(region,.5);
     }
     const raid=narn.fleetWaves.find(w=>w.clashId!==undefined&&w.faction==='narn');assert.ok(raid,mode);
-    const first=raid.members[0];
-    for(let i=0;i<1200&&!first.departed;i++)tickRegion(region,.5);
-    assert.equal(first.departed,true,mode+' raid departs despite busy service traffic');
+    // A raider that was disabled before it was destroyed goes with its wave and never counts as departed.
+    const first=raid.members[0],gone=()=>!!first.departed||!narn.fleetWaves.includes(raid);
+    for(let i=0;i<1200&&!gone();i++)tickRegion(region,.5);
+    assert.ok(gone(),mode+' raid departs despite busy service traffic');
   }
 });

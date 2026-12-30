@@ -30,7 +30,7 @@ export function bench({skill='average',seed=1,overrides=null,loadout='meridian-c
     Object.assign(pilot,{x:o.x,y:o.y,z:o.z,docked:false,portId:null,yaw:0,pitch:0,roll:0,vx:0,vy:0,vz:speed,speed,legalId:'seat:p'});
     const run={id:'bench',stage:'active',title:'Bench',members:[{id:'seat:p'}],groups:{},receipts:[]};
     for(const group of groups){
-      applyMissionEffect(region,{},run,{type:'spawn',group:group.name,systemId:'epsilon',position:at(group.position),ships:[{hullId:group.hullId,name:group.name,count:group.count??1}],hostile:group.hostile!==false&&!group.passive,...(group.attackGroup?{attackGroup:group.attackGroup}:{})},group.name);
+      applyMissionEffect(region,{},run,{type:'spawn',group:group.name,systemId:'epsilon',position:at(group.position),ships:[{hullId:group.hullId,name:group.name,count:group.count??1,...(group.tier&&{tier:group.tier}),...(group.faction&&{faction:group.faction})}],hostile:group.hostile!==false&&!group.passive,...(group.attackGroup?{attackGroup:group.attackGroup}:{})},group.name);
     }
     const ships=name=>findMissionEntities(region,run,name);
     const hostiles=groups.filter(g=>g.hostile!==false).flatMap(g=>ships(g.name)),wards=wardGroup?ships(wardGroup):[];

@@ -7,10 +7,11 @@ import {Scene} from '@babylonjs/core/scene.js';
 import {createVorlonTransport} from './vorlon-ships.js';
 import {createHullTemplates} from './hull-templates.js';
 import {createShroudView} from './shroud-look.js';
+import {blankCanvases} from './blank-canvas-support.mjs';
 
 test('a masked ship is drawn in the shroud material while its sister ship is not, and it is whole again once it is unmasked',t=>{
   const engine=new NullEngine(),scene=new Scene(engine);engine.getCaps().instancedArrays=true;t.after(()=>engine.dispose());
-  engine.createCanvas=(width,height)=>({width,height,getContext:()=>({createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),putImageData(){}})});
+  blankCanvases(t,engine);
   // The dark ship's own builder needs the bundler, so a real hull that loads here stands in: what matters is the sharing.
   const templates=createHullTemplates(scene,(scene,id,name)=>createVorlonTransport(scene,name)),ships={masked:templates.fleetHull('dark-ship','masked'),plain:templates.fleetHull('dark-ship','plain')};
   const drawn=root=>root.getChildMeshes().filter(mesh=>mesh.isEnabled()&&mesh.isVisible&&mesh.getTotalVertices()>0),before=drawn(ships.masked).map(mesh=>mesh.material.name);

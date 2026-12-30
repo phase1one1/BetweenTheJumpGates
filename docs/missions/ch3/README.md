@@ -12,6 +12,7 @@ The year the captain has to stand somewhere. Clark declares martial law, Nightwa
 |---|---|---|---|---|
 | side | [`side-pier`](side-pier.md) | Joss Harrow, bar | New Harbor Exchange | 2.3 resolved, 2260-2261 (best before 3.1) |
 | side | [`side-quiet-road`](side-quiet-road.md) | Colm Ridley, bar | Procyon | the case `quiet-road` solved (open once 3.1 is resolved), 2260-2261 |
+| side | [`side-kiln-street`](side-kiln-street.md) | Ta'Ren, Blue Sector | Narn | `ch2-twilight` resolved, 2260 |
 | 3.1 | [`ch3-severed-dreams`](ch3-severed-dreams.md) | Dr. Franklin, in person | Babylon 5 Red Sector clinic | 2.3 resolved, year 2260 |
 | 3.2 | [`ch3-ship-of-tears`](ch3-ship-of-tears.md) | Garibaldi (Bester in his chair) | Babylon 5 security office | 3.1 resolved |
 | 3.3 | [`ch3-shadow-dancing`](ch3-shadow-dancing.md) | Sheridan, in person | Babylon 5 Blue Sector | 3.2 resolved; branches by compact (V, S, none) |

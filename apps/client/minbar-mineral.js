@@ -50,10 +50,11 @@ void main(){
 
 // Colour channels store independent cleavage planes, diffused colour pockets and
 // narrow chips. All marks wrap at the tile edge, including the large buried planes.
-function inclusions(ctx,w,h){
+function* inclusions(ctx,w,h){
   const r=seeded(15804);
   ctx.fillStyle='#595808';ctx.fillRect(0,0,w,h);
   for(let i=0;i<2700;i++){
+    if(i%450===0)yield;
     const x=r()*w,y=r()*h,L=(i<160?120+i%8*38:i<690?30+r()*120:5+r()*52);
     const a=[-.93,.49,-.34,1.29][i%4]+(r()-.5)*.6;
     const dx=L*Math.cos(a),dy=L*Math.sin(a),s=(.025+r()**2*.58)*(r()>.5?1:-1);

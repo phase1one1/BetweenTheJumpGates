@@ -3,14 +3,30 @@
 //     The vortex then collapses for VORTEX_TAIL_SECONDS while the ship flies on;
 //   - route flag `jumpOut:true` (with `independent`): at the end of its route the ship opens a jump point ahead of it, flies into it
 //     and is removed after VORTEX_HOLD_SECONDS through the same removal as a `departs` route (`markMissionDeparted` below).
+// A mouth wider than LARGE_VORTEX_RADIUS, opened by one ship for itself, takes longer the wider it is and eases that ship through it.
+// Its timing is stored on the vortex (`ease`); a vortex without one, including every saved by earlier code, keeps the constants below.
 // The sim only marks the ship (`missionVortex`) and the snapshot carries `vortex` for the client (apps/client/vortex-fx.js).
 import {shipBoxes} from './ship-boxes.mjs';
 import {hullExtents} from './compound-sweep.mjs';
+import {FADING_HULLS} from './mission-transit.mjs';
 
 export const VORTEX_HOLD_SECONDS=3;
 export const VORTEX_TAIL_SECONDS=1;
 export const OPEN_SECONDS=1.2;
+// Every ordinary warship is below the first radius; the second takes the longest timing (both planet-killers lie above the first).
+export const LARGE_VORTEX_RADIUS=250;
+const FULL_RADIUS=1900,LARGE_OPEN=3,LARGE_CROSSING=10,LARGE_TAIL=2;
 const finite=value=>Number.isFinite(value)?value:0;
+const plainTiming=Object.freeze({open:OPEN_SECONDS,hold:VORTEX_HOLD_SECONDS,tail:VORTEX_TAIL_SECONDS});
+// The timing of a vortex or of its wire row: seconds until the mouth is open, until the ship is through, and to close.
+export const vortexTiming=fx=>fx?.ease??plainTiming;
+function largeTiming(radius){
+  if(!(radius>LARGE_VORTEX_RADIUS))return null;
+  const x=Math.min(1,(radius-LARGE_VORTEX_RADIUS)/(FULL_RADIUS-LARGE_VORTEX_RADIUS)),grow=x*x*(3-2*x);
+  const blend=(from,to)=>Math.round((from+(to-from)*grow)*100)/100;
+  const open=blend(OPEN_SECONDS,LARGE_OPEN),crossing=blend(VORTEX_HOLD_SECONDS-OPEN_SECONDS,LARGE_CROSSING);
+  return {open,hold:Math.round((open+crossing)*100)/100,tail:blend(VORTEX_TAIL_SECONDS,LARGE_TAIL)};
+}
 
 // The client opens to 1.25 times this radius. Include angled fins and
 // off-axis corners as well as the axial reach used for the crossing.
@@ -30,7 +46,8 @@ const aheadOf=(ship,offset)=>{
 
 export function beginVortexArrival(ship){
   const radius=vortexRadius(ship),distance=clearance(radius);
-  ship.missionVortex={kind:'arrive',age:0,radius,anchor:aheadOf(ship,-distance)};
+  const ease=largeTiming(radius);
+  ship.missionVortex={kind:'arrive',age:0,radius,anchor:aheadOf(ship,-distance),...(ease&&{ease})};
   [ship.x,ship.y,ship.z]=aheadOf(ship,-2*distance);
   ship.inTransit=true;
   ship.speed=ship.vx=ship.vy=ship.vz=0;
@@ -55,7 +72,18 @@ export function beginJumpOut(ship){
   if(ship.missionVortex?.kind==='depart'||ship.destroyed)return;
   if(ship.missionVortex?.kind==='arrive')delete ship.inTransit;
   const radius=vortexRadius(ship);
-  ship.missionVortex={kind:'depart',age:0,radius,anchor:aheadOf(ship,clearance(radius))};
+  // A ship that only fades from sight (FADING_HULLS) shows no mouth to be drawn into, so nothing about it takes longer.
+  const timing=FADING_HULLS.has(ship.hullId)?null:largeTiming(radius);
+  let ahead=clearance(radius),ease;
+  if(timing){
+    // It keeps the way it has on while the mouth opens, so the mouth forms that much farther off. Capped at the crossing's mean speed,
+    // above which it would have to slow down inside.
+    const [dx,dy,dz]=forward(ship),along=finite(ship.vx*dx+ship.vy*dy+ship.vz*dz);
+    const speed=Math.max(0,Math.min(2*ahead/(timing.hold-timing.open),along));
+    ahead+=speed*timing.open;
+    ease={...timing,speed};
+  }
+  ship.missionVortex={kind:'depart',age:0,radius,anchor:aheadOf(ship,ahead),...(ease&&{ease})};
   ship.aggressor=null;ship.npcTarget=null;ship.alertSeconds=0;ship.missionHoldFire=true;
   ship.status='Opening a jump point';
 }
@@ -69,6 +97,29 @@ export function markMissionDeparted(ship,kind='cleanup',target){
   ship.missionDeparted=true;ship.destroyed=true;ship.despawned=true;
 }
 
+// Where a ship with an eased crossing is at this age, measured from the mouth along its heading. It depends on the age alone, so a
+// save or a long tick in the middle changes nothing. Leaving, it gathers speed from what it had; arriving, it comes through fast and
+// settles to rest.
+function placeEased(ship,fx,arriving){
+  const {open,hold}=fx.ease,speed=finite(fx.ease.speed),span=hold-open,distance=clearance(fx.radius),length=2*distance;
+  const age=Math.min(hold,fx.age),u=Math.max(0,age-open)/span;
+  let along,rate;
+  if(arriving){
+    along=-distance+length*u*(2-u);
+    rate=age>open?2*length*(1-u)/span:0;
+  }else if(age<=open){
+    along=-distance-speed*(open-age);
+    rate=speed;
+  }else{
+    const gain=length-speed*span;
+    along=-distance+speed*(age-open)+gain*u*u;
+    rate=speed+2*gain*u/span;
+  }
+  const [dx,dy,dz]=forward(ship),[x,y,z]=fx.anchor;
+  ship.x=x+dx*along;ship.y=y+dy*along;ship.z=z+dz*along;
+  ship.vx=dx*rate;ship.vy=dy*rate;ship.vz=dz*rate;ship.speed=rate;
+}
+
 // Advance the ship's own jump point. Returns true when it owns this tick (the ship does nothing else), false when it carries on.
 export function stepMissionVortex(ship,dt){
   const fx=ship.missionVortex;
@@ -77,19 +128,22 @@ export function stepMissionVortex(ship,dt){
     if(fx.kind==='arrive')delete ship.inTransit;
     delete ship.missionVortex;return false;
   }
+  if(fx.ease!==undefined&&!(fx.ease?.open>0&&fx.ease.hold>fx.ease.open&&fx.ease.tail>0&&Number.isFinite(fx.ease.hold)&&Number.isFinite(fx.ease.tail)))delete fx.ease;
+  const {open,hold,tail}=vortexTiming(fx);
   const previous=fx.age,arriving=fx.kind==='arrive';
   fx.age=Math.min(60,fx.age+dt);
-  if(arriving&&previous>=VORTEX_HOLD_SECONDS){
-    if(fx.age>=VORTEX_HOLD_SECONDS+VORTEX_TAIL_SECONDS)delete ship.missionVortex;
+  if(arriving&&previous>=hold){
+    if(fx.age>=hold+tail)delete ship.missionVortex;
     return false;
   }
   const [x,y,z]=fx.anchor;
-  ship.status=arriving?'Emerging from a jump point':fx.age<=OPEN_SECONDS?'Opening a jump point':'Entering the jump point';
+  ship.status=arriving?'Emerging from a jump point':fx.age<=open?'Opening a jump point':'Entering the jump point';
   ship.aggressor=null;ship.npcTarget=null;
   // Legacy arrivals waited at their authored spawn without entering transit.
   const held=arriving&&!ship.inTransit;
-  const startAt=fx.shared?.start??OPEN_SECONDS,endAt=fx.shared?.end??VORTEX_HOLD_SECONDS;
-  if(fx.age<=startAt||held||previous>=endAt)ship.speed=ship.vx=ship.vy=ship.vz=0;
+  const startAt=fx.shared?.start??open,endAt=fx.shared?.end??hold;
+  if(fx.ease&&!fx.shared)placeEased(ship,fx,arriving);
+  else if(fx.age<=startAt||held||previous>=endAt)ship.speed=ship.vx=ship.vy=ship.vz=0;
   else{
     // Resume from the saved position, including departures staged at an older
     // distance. Clamp movement to the crossing window even on a long tick.
@@ -106,12 +160,12 @@ export function stepMissionVortex(ship,dt){
     }
   }
   if(arriving&&fx.shared&&fx.age>=endAt)ship.speed=ship.vx=ship.vy=ship.vz=0;
-  if(fx.age>=(arriving?VORTEX_HOLD_SECONDS:endAt)){
+  if(fx.age>=(arriving?hold:endAt)){
     if(!arriving)markMissionDeparted(ship,'jump');
     else{
       delete ship.inTransit;
       ship.speed=ship.vx=ship.vy=ship.vz=0;
-      if(fx.age>=VORTEX_HOLD_SECONDS+VORTEX_TAIL_SECONDS)delete ship.missionVortex;
+      if(fx.age>=hold+tail)delete ship.missionVortex;
       return false;// resume orders on the authored release tick, including in pinned runs
     }
   }
@@ -124,5 +178,6 @@ export function vortexView(ship){
   if(!fx)return null;
   const [x,y,z]=fx.anchor;
   return {kind:fx.kind,age:Math.round(finite(fx.age)*100)/100,radius:fx.radius,x:Math.round(x),y:Math.round(y),z:Math.round(z),
+    ...(fx.ease&&{ease:{open:fx.ease.open,hold:fx.ease.hold,tail:fx.ease.tail}}),
     ...(fx.shared&&{shared:fx.shared.id,yaw:fx.shared.yaw,pitch:fx.shared.pitch})};
 }

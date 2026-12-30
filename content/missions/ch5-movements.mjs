@@ -34,7 +34,7 @@ const virCounts=[
 const homeEpilogue='The raiders had no crews. Somebody grew a thing to steer them and set three peoples at each other’s throats with it. You carried Vir’s message to the palace of the Centauri, and the doors were locked. Centauri Prime is on fire. And while you were away, Delenn left Babylon 5 with Lennier, and nobody has heard from their ship since.';
 
 export const movements={
-  id:'ch5-movements',version:40,kind:'campaign',chapter:5,
+  id:'ch5-movements',version:41,kind:'campaign',chapter:5,
   canon:{event:'The Drazi hide Centauri warships that have no crews; Franklin and Lyta find out why at the Drazi homeworld; the Regent sends the guard fleet away and switches off the defence grid, and Narn and Drazi fleets begin to bombard Centauri Prime',episode:'Movements of Fire and Shadow',year:2262},
   title:'5.5 · Movements of Fire and Shadow',
   contact:{name:'Vir Cotto',role:'Speaks for the Centauri Republic',systemId:'epsilon',portId:'station'},

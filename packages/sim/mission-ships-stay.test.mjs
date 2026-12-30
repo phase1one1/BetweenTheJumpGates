@@ -16,7 +16,9 @@ function before(definition,step){
 }
 const lastWord=name=>name?.split(' ').at(-1)??'';
 /** Does the text send the pilot to this ship? Something that belongs to her ("the Neshara’s lifeboats") is another ship. */
-const names=(text,name)=>lastWord(name).length>=5&&text.replaceAll(lastWord(name)+'’s','').includes(lastWord(name));
+const letter=/[\p{L}’]/u;
+// A whole word: "the fighters" are not the ship called "Shadow fighter".
+const names=(text,name)=>{const word=lastWord(name);return word.length>=5&&text.replaceAll(word+'’s','').split(word).slice(1).some(rest=>!letter.test(rest[0]??''));};
 
 export function leftTooEarly(definition){
   return Object.entries(definition.nodes).flatMap(([id,node])=>{

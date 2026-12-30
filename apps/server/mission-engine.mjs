@@ -3,7 +3,8 @@ import {validateMissionDefinitions} from '../../packages/sim/mission-graph.mjs';
 import {keptPagesView} from '../../packages/sim/kept-pages.mjs';
 import {applyCampaignZones} from '../../packages/sim/campaign-era.mjs';
 import {advanceMissionSystem,initializeMissionSystem,missionOrder,missionSystemView,autoJoinMissions} from '../../packages/sim/mission-system.mjs';
-import {emergencySupplyOrders,generateMissionContracts} from '../../packages/sim/mission-contracts.mjs';
+import {emergencySupplyOrders,missionContractBatches} from '../../packages/sim/mission-contracts.mjs';
+import {districtRecords} from '../../packages/sim/ground-districts.mjs';
 import {locate} from '../../packages/sim/regional.mjs';
 import {canStore} from '../../packages/sim/outfit-storage.mjs';
 import {influenceView,pilotContactsView,contactTrustGates,pilotAccessView} from '../../packages/sim/consequences.mjs';
@@ -89,26 +90,59 @@ export function pilotPsiFor(region,pilot,currentSystemId){
   return psiView(pilot.account,{systemId:currentSystemId,portId:pilot.docked?pilot.portId:null,docked:!!pilot.docked,year:graph?.year??2258,flags:graph?.flags??{},portIds});
 }
 
+const PORTS_PER_TICK=2;
+// Definitions that passed validation in this process. Every room and every replay is given the same authored ones.
+const passed=new WeakSet();
+/** New postings, with the old object for each one that has not changed, so that only those that differ are validated. */
+function keepUnchanged(postings,before){
+  const old=new Map(before.map(definition=>[definition.id,definition]));
+  return postings.map(definition=>{const was=old.get(definition.id);return was&&JSON.stringify(was)===JSON.stringify(definition)?was:definition;});
+}
 export function attachMissionEngine(room,authored,checkpoint){
   const region=room.region,state=initializeMissionSystem(region,authored);
   const seed=region.get('epsilon').incidentSeed || 'epsilon';
   // The per-port board is rebuilt from the campaign state and never saved.
   // An accepted contract lives on in its run (definitionSnapshot); the graph keeps only localEffects, and accounts keep contractsDone.
-  const board=()=>{const graph=region.missionGraph;return generateMissionContracts(seed,graph.year,graph.contractEpoch??0,{flags:graph.flags,graph});};
-  const boardKey=()=>{const graph=region.missionGraph;return JSON.stringify([graph.year,graph.contractEpoch??0,graph.flags,emergencySupplyOrders(graph)]);};
+  const batches=()=>{const graph=region.missionGraph;return missionContractBatches(seed,graph.year,graph.contractEpoch??0,{flags:graph.flags,graph});};
+  const boardKey=()=>{const graph=region.missionGraph;return JSON.stringify([graph.year,graph.contractEpoch??0,graph.flags,emergencySupplyOrders(graph),districtRecords(graph)]);};
   if(state.generated||state.contractsBoard!==undefined||state.contractsYear!==undefined)
     missionTransaction(region,()=>{delete region.missionGraph.generated;delete region.missionGraph.contractsBoard;delete region.missionGraph.contractsYear;},checkpoint);
-  let builtKey=boardKey(),definitions=[...authored,...board()];
-  validateMissionDefinitions(definitions);applyCampaignZones(region);
+  let builtKey=boardKey(),definitions=[...authored,...[...batches()].flat()],pending=null;
+  validateMissionDefinitions(definitions,{passed});applyCampaignZones(region);
   // Node voices follow the canon speaker rules (registered, in year, labelled, phrases once per mission), and pivot lines
   // (spec 3.6) may stand in any authored text, so every authored definition is checked once.
   validateCanonVoices(authored);
   // Per-pilot comms log (in memory, owner-only); shared with flight-comms through the room.
   const commsLog=room.commsLog??=createCommsLog(),commsSent=new WeakMap();
-  const dispatchSeen=new Map();
+  // A new board takes a few ports a tick, so the tick that ends a contract or a story step does not wait for all of them; the old one stands until
+  // the new one is whole. A pilot who takes a posting meanwhile gets the new board first, so no posting of the old one can be taken.
+  function advanceBoard(ports){
+    const key=boardKey();
+    if(!region.missionGraph.contractRefresh&&builtKey===key){pending=null;return;}
+    if(pending?.key!==key)pending={key,batches:batches(),rows:[]};
+    const {rows}=pending;
+    try{
+      for(let n=0;n<ports;n++){
+        const batch=pending.batches.next();
+        if(!batch.done){
+          const postings=keepUnchanged(batch.value,definitions);
+          validateMissionDefinitions([...authored,...postings],{passed});rows.push(...postings);continue;
+        }
+        pending=null;
+        const next=[...authored,...rows];validateMissionDefinitions(next,{passed});
+        try{
+          missionTransaction(region,()=>{region.missionGraph.worldRevision++;delete region.missionGraph.contractRefresh;},checkpoint);
+          definitions=next;builtKey=boardKey();
+        }catch(error){region.missionGraph.notice='New contracts could not be saved. Existing rewards remain safe.';}
+        return;
+      }
+    }catch(error){pending=null;throw error;}
+  }
+  const dispatchSeen=new Map(),stories=new Set(authored.map(definition=>definition.id));
   room.onMessage('missionOrder',(client,order)=>{
     const world=locate(region,client.sessionId),pilot=world?.pilots.get(client.sessionId);
     if(!pilot)return;
+    if(order?.action==='accept'&&!stories.has(order.missionId))try{advanceBoard(Infinity);}catch(error){try{region.onError?.(error,{contractBoard:true});}catch{}}
     missionOrder(region,pilot,order,definitions,checkpoint);
   });
   const influenceSent=new WeakMap(),contactsSent=new WeakMap(),accessSent=new WeakMap(),warSent=new WeakMap(),psiSent=new WeakMap(),stanceSent=new WeakMap(),missionSent=new WeakMap(),pagesSent=new WeakMap();
@@ -144,13 +178,7 @@ export function attachMissionEngine(room,authored,checkpoint){
     tick(dt){
       advanceMissionSystem(region,dt,definitions,checkpoint);
       try{wordTick(region,dt,{commit:checkpoint,onError:(error,info)=>region.onError?.(error,info)});}catch(error){try{region.onError?.(error,{wordTick:true});}catch{}}
-      if(region.missionGraph.contractRefresh||builtKey!==boardKey()){
-        const next=[...authored,...board()];validateMissionDefinitions(next);
-        try{
-          missionTransaction(region,()=>{region.missionGraph.worldRevision++;delete region.missionGraph.contractRefresh;},checkpoint);
-          definitions=next;builtKey=boardKey();
-        }catch(error){region.missionGraph.notice='New contracts could not be saved. Existing rewards remain safe.';}
-      }
+      advanceBoard(PORTS_PER_TICK);
     },
     project(pilot,snapshot){
       const hails=missionHailsFor(region,pilot);

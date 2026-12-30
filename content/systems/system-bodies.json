@@ -255,7 +255,7 @@
      "gate":{"yaw":1.204,"position":[3361,0,1290]},
      "star":{"name":"Coriana","spectralClass":"K5V","temperatureK":4350,"radiusSolar":0.68,"distanceAu":0.75,"direction":[-0.428,-0.2,-0.881],"basis":"fictional; amber dwarf"},
      "bodies":[
-      {"id":"coriana-primary","name":"Coriana","kind":"planet","primary":true,"x":-2312,"y":-1709,"z":6868,"radius":3800,"clearance":78,"look":"system"}
+      {"id":"coriana-primary","name":"Coriana","kind":"planet","primary":true,"x":-2312,"y":-1709,"z":6868,"radius":3800,"clearance":78,"look":"system","turn":[-0.1107,-0.0252,0.0221]}
      ]}
   ]
 }

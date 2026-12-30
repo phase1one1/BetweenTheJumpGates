@@ -7,7 +7,8 @@
 // 4.1 and 4.2 are single definitions whose route follows the pilot's compact (branches on a node, as 3.3 does). A definition has one offer,
 // so 4.1 is offered by Sheridan in Command and the patron's order reaches a sworn pilot as a message there.
 // Morden is registered only to 2260 (his Zócalo presence keys on that entry), so his 2261 messages are hails, never scene voices.
-import {gateStop,landmarkPoint} from '../../packages/sim/mission-routes.mjs';
+import {landmarkPoint} from '../../packages/sim/mission-routes.mjs';
+import {fallingTowardApotheosis} from './ch4-apotheosis.mjs';
 import {intoTheFire} from './coriana.mjs';
 import {systemBodies} from '../../packages/sim/system-bodies.mjs';
 import {favour,greatFavour,reputation,wronged} from './standing.mjs';
@@ -20,67 +21,8 @@ const at=(systemId,portId)=>({systemId,portId});
 const continueTo=(id,next,label,consequence,extra={})=>({id,label,consequence,next,...extra});
 const elapsed=(id,after,effects,hail,extra={})=>({id,after,trigger:{kind:'elapsed'},effects,...(hail&&{hail}),...extra});
 const presence=(id,speaker,text,systemId,extra={})=>({id,speaker,text,systemId,trigger:{kind:'presence'},...extra});
-const anyOf=(key,values)=>({any:values.map(value=>({flag:key,equals:value}))});
-// Geometry around the shared planet body (planet-flight.mjs): points on a lane that leaves the planet's limb, in whole metres.
-const round=p=>p.map(Math.round);
-const unit=v=>{const n=Math.hypot(...v);return v.map(x=>x/n);};
+const round=p=>p.map(Math.round),unit=v=>{const n=Math.hypot(...v);return v.map(x=>x/n);};
 const along=(origin,...terms)=>round(terms.reduce((p,[dir,len])=>p.map((x,i)=>x+dir[i]*len),origin));
-
-// ---------------- 4.1 Falling Toward Apotheosis (Ventari) ----------------
-// The transports climb a long tangent lane to the gate at their own 200 m/s (10, 14 and 13 km). Long Tare and Second Shift jump about 74 and 93 s after
-// the first lift, the gate's own lane and jump included. Night Scale, the last, loses her drive 42 s in and moves on only under a pilot's tow, as the
-// planet-killer lights up off her bow at 80 s.
-const karGate=[-150,32,3114],karTangent=unit([0.804,0,0.463]);
-const coopStart={'coop-long-tare':along(karGate,[karTangent,11000]),'coop-second-shift':along(karGate,[karTangent,15000]),
-  // Higher than the other two, so a wreck of theirs at the gate's outer mark does not stand in her way.
-  'coop-night-scale':along(karGate,[karTangent,14100],[[0,1,0],1800])};
-const liftLane=along(karGate,[karTangent,7500],[[0,1,0],250]);
-const coopNames={'coop-long-tare':'Cooperative transport Long Tare','coop-second-shift':'Cooperative transport Second Shift','coop-night-scale':'Cooperative transport Night Scale'};
-const coopSpawn=group=>({type:'spawn',group,systemId:'kar_desh_belt',position:coopStart[group],ships:[{hullId:'cargo',name:coopNames[group],role:'passenger-ferry',faction:'narn'}],
-  route:{destination:gateStop('kar_desh_belt'),independent:true,gateDeparture:true},hostile:false,formation:'loose'});
-const coopGroups=Object.keys(coopStart);
-const flying=group=>({not:{any:[{groupDown:group},{groupDeparted:group}]}}),nightScale='coop-night-scale',nightScaleFlying=flying(nightScale);
-const nightScaleTow={type:'reroute',group:nightScale,destination:gateStop('kar_desh_belt'),speed:150,
-  tow:{distance:350,taken:'We feel you. Slowly. She’s old. Slowly.',lost:'We’ve lost you! Come back, come back!'}};
-const looterShips=count=>[{hullId:'salt-jackal',name:'Belt looter',role:'attacker',count,tier:'standard'}];
-// The planet-killer comes out of its own jump point beyond the limb, crosses slowly to its firing station and leaves through another at the
-// end of its route (contract items 3 and 4), a few seconds into `strike`.
-const pkArrive=[-7300,-800,-1900],pkStation=[-5714,-1709,750];
-const pkArrives={speaker:'Ventari traffic',text:'Something just came through a jump point of its own, right above us. It’s enormous, and it isn’t answering. All transports, keep climbing!',systemId:'kar_desh_belt'};
-// Seen from behind and above, with Ventari ahead of it.
-const pkSeenFrom=[-.35,.4,-.85];
-const probeAt=[-8000,300,2000];
-const probeScan={id:'probe-logged',after:0,trigger:{kind:'proximity',group:'probe',distance:600},effects:[flag('secret.ch4.probeScanned',true)],
-  hail:{speaker:'Your sensor log',text:'Unregistered probe, outer belt. Hull material unmatched. Emitting on a band nobody uses. Logged.',systemId:'kar_desh_belt'}};
-// Looters move down the line: when their transport jumps, dies or is left without power, they turn on the next one (contract item 2 `departed`).
-// The line's events for one node (8): each hand-off, and each loss halving the bunks. Hails only where the node passes them.
-const lineEvents=({nightScaleHail}={})=>[
-  {id:'long-tare-departed',after:0,trigger:{kind:'departed',group:'coop-long-tare'},effects:[{type:'retarget',group:'looters',attackGroup:'coop-second-shift'}]},
-  {id:'long-tare-destroyed',after:0,trigger:{kind:'down',group:'coop-long-tare'},effects:[{type:'retarget',group:'looters',attackGroup:'coop-second-shift'}]},
-  // The count is its own event: a retarget is skipped once the first looters are gone, and the second pair can still take a ship.
-  {id:'long-tare-lost',after:0,trigger:{kind:'down',group:'coop-long-tare'},effects:[flag('ch4.coopSurvivors','half')],hail:{speaker:'Ventari traffic',text:'Escort, traffic. The looters got Long Tare. She’s drifting, and nobody aboard is answering.',systemId:'kar_desh_belt'}},
-  {id:'second-shift-lost',after:0,trigger:{kind:'down',group:'coop-second-shift'},effects:[flag('ch4.coopSurvivors','half')],hail:{speaker:'Ventari traffic',text:'Second Shift’s stopped answering. She’s drifting. Escort, stay with whoever’s left.',systemId:'kar_desh_belt'}},
-  {id:'second-shift-departed',after:0,trigger:{kind:'departed',group:'coop-second-shift'},effects:[{type:'retarget',group:'looters',attackGroup:'coop-night-scale'}]},
-  {id:'second-shift-destroyed',after:0,trigger:{kind:'down',group:'coop-second-shift'},effects:[{type:'retarget',group:'looters',attackGroup:'coop-night-scale'}]},
-  {id:'night-scale-destroyed',after:0,trigger:{kind:'down',group:'coop-night-scale'},effects:[flag('ch4.coopSurvivors','half')]},
-  ...(nightScaleHail?[{id:'night-scale-departed',after:0,trigger:{kind:'departed',group:'coop-night-scale'},effects:[],hail:nightScaleHail}]:[])];
-// Word of mouth: the third answer on every route (Va’Leth at G’Thar tells how a Narn dock was emptied under the occupation). Nothing goes
-// out on the open band, so the second looters never come.
-const leakDrill=(pull,extra='')=>({id:'drill',label:'Ask Kel’Rosh to call a leak drill',pull,
-  consequence:'The whole colony walks to the ships with a bag each, as it does every month. Every bunk fills, and looters listening in hear only a drill. No extra pay.'+extra,
-  when:{word:'leak-drill'},requirement:'The clinic runner at G’Thar Relief Platform in Quadrant 14, one jump from Ventari, has emptied a Narn dock without raising an alarm. You can leave and come back.',
-  next:'cover',effects:[flag('ch4.colony','drill'),flag('ch4.coopSurvivors','full'),flag('ch4.leakDrill',true),remember('kel_rosh'),...favour('narn')]});
-const noisy=anyOf('ch4.colony',['warned','relayed','listed']);
-// What was aboard follows the answer at the dock, not `ch4.coopSurvivors`: a ship lost on the way halves that flag, and nobody left the others.
-const halfEmpty=anyOf('ch4.colony',['silent','jammed','paying']);
-const landed=(group,speaker,full,half)=>[
-  {slot:group,speaker,text:half+' aboard. Did not land.',when:{all:[halfEmpty,{groupDown:group}]}},
-  {slot:group,speaker,text:full+' aboard. Did not land.',when:{groupDown:group}},
-  {slot:group,speaker,text:half+' aboard. Half her bunks were empty. All landed.',when:halfEmpty},
-  {slot:group,speaker,text:full+' aboard. Every bunk was full. All landed.'}];
-const weighmasterAtWork='Kel’Rosh is the cooperative’s weighmaster, and he can speak to every shift at once over the shift channel. He is weighing ore when you walk in, and he doesn’t stop.';
-const weighmasterQuestion='Kel’Rosh: “You’ve got a face like a pilot with news. Say it or buy something.”';
-const decideText=weighmasterAtWork+'\n\n'+weighmasterQuestion;
 
 // ---------------- The Long Night (Narn), story arc ----------------
 const nightSide=landmarkPoint('narn','narn-port',{across:-1500,up:-182,along:1060});
@@ -194,242 +136,13 @@ const outwardSeconds=18,inwardSeconds=142;
 const canonEndgame=[flag('canon.earthLiberated',true),flag('canon.clarkDead',true),flag('canon.marcusDied',true)];
 // Sheridan is taken between 4.3 and 4.4: it closes every ending of 4.3, won or lost. Who gave him up is the first scene of 4.4 (`taken`).
 const sheridanTaken='\n\nWeeks later there is news from Mars. President Clark’s people have captured Sheridan. Ivanova is asking for you at Babylon 5.';
-// The two reports that reach a pilot on the long way home from Sol (4.4).
-const solNews=[presence('sheridan-free','Sheridan, by message','I’m out, Captain. Garibaldi, Franklin and Lyta walked into Clark’s prison and got me. When Garibaldi turned me in, he wasn’t himself. Bester, the Psi Corps telepath, got into his head and changed it, and he thought it was his own idea. Don’t hold it against him. Now, tell me how Susan is.','proxima')];
+// What every ship hears on the long way home from Sol (4.4). What Bester did to Garibaldi is told behind a closed door, in `home`.
+const solNews=[presence('sheridan-out','Lt. Corwin, Babylon 5 control','Babylon 5 to all ships. Captain Sheridan is out. He’s off Mars, he’s alive, and he’s on his way back to the fleet. I was told to keep this short and professional. … He’s out!','proxima')];
 // A pilot whose 4.4 failed never flies home through those reports, so both failed endings tell the same news.
 const sheridanFreed='\n\nMarcus Cole brought Commander Ivanova home critically wounded. The same day, Garibaldi, Franklin and the telepath Lyta got Sheridan out of Clark’s prison on Mars. Garibaldi had not been himself when he handed Sheridan over: Bester, a Psi Corps telepath, had got into his head and changed it, and Garibaldi believed it was all his own idea.';
 const vigil=elapsed('marcus-vigil',35,[],{speaker:'Marcus, by message',text:'The Commander’s alive. The doctors keep using the word “critical”. The fleet will want me on a bridge when it leaves for Earth. Until then, I’m sitting with her.',systemId:'sol'},{when:{not:{flag:'canon.marcusDied',equals:true}}});
-// The evacuation lane is an authored site at the planet's limb; the pacing sweep checks hostile spawns against it.
 export const chapterFourMissions=[
-  {
-    id:'ch4-apotheosis',version:32,kind:'campaign',chapter:4,side:'narn',quietReturn:true,
-    canon:{event:'The Vorlons destroy worlds touched by the Shadows and the Shadows strike back; the Vorlon ambassador is destroyed on Babylon 5',episode:'Falling Toward Apotheosis; The Long Night',year:2261},
-    title:'4.1 · Falling Toward Apotheosis',
-    contact:{name:'John Sheridan',role:'Babylon 5 commanding officer',systemId:'epsilon',portId:'station'},
-    offer:{systemId:'epsilon',portId:'station',zone:'command',by:'John Sheridan',approach:'person'},
-    premise:'The Vorlons have stopped pretending. Worlds the Shadows have touched are being burned, and a Narn cooperative world in Ventari is on the list.',
-    brief:{job:'Reach the Ventari cooperative and cover its transports out of the system.',success:'At least one transport clears the jump gate.',failure:'All three transports are lost.',
-      risks:['armed-opposition','escort-at-risk','war-lane','lasting-choices','faction-standing'],recommend:'Combat-capable ship recommended'},
-    stakes:'The gate course to Ventari, a hold over the transport lane and a return to Babylon 5. 720 cr for each eligible pilot on success, and Narn regard if you help fill every bunk.',
-    requirements:{resolved:['ch3-shadow-dancing'],minYear:2261,maxYear:2261,when:{not:{flag:'canon.ancientsDeparted',equals:true}}},
-    start:'call',
-    rewards:{credits:720,failureCredits:0,poolFrom:'Babylon 5 Command',
-      pool:[{outfit:'regimePlating',grade:'Rare',odds:30},{outfit:'regimeMarines',grade:'Rare',odds:20},{outfit:'regimePlating',grade:'Unique',odds:25},{outfit:'railgun',grade:'Rare',odds:25}]},
-    nodes:{
-      call:{
-        title:'Word about Ventari',
-        instruction:'Dock at Babylon 5 and report to Command for the Ventari evacuation.',
-        text:'Sheridan is back aboard Babylon 5. Report to Command for the Ventari evacuation.',
-        // The Summoning (S4): Garibaldi is found and Sheridan walks back in. Both are in the station's venues again.
-        enter:[flag('canon.captainAndChiefReturned',true)],
-        objective:{type:'dock',systemId:'epsilon',portId:'station'},
-        onSuccess:'order'
-      },
-      order:{
-        title:'Children first',
-        departLine:'Sheridan is already turning back to the map. “Children, then the sick, then everyone else. Don’t let them argue about it.”',
-        text:'Sheridan is back from Z’ha’dum, the Shadows’ own world, where everyone thought he had died. Lorien stands beside him in Command, watching the Ventari survey on the wall. He is older than any people alive, and he came back with Sheridan. Garibaldi is back too. He was found in a life pod after two weeks, and he can’t remember where he was.\n\nSheridan: “The Vorlons were supposed to be on our side. Lorien says they’ve stopped pretending. They’re killing whole worlds now, anywhere their old enemies the Shadows have touched. Ventari is next and I can’t stop it.” He hands you a slate. “I can get people off. Children first, then the sick, then everyone else. That’s the list.”',
-        objective:{type:'choice'},
-        choices:[continueTo('go','belt','Take the evacuation orders','Get the people at Ventari Cooperative to their transports.')],
-        // The Shadow broker's payment for stopping the black ship is sent with his private instructions.
-        branches:[{when:{compact:'vorlon'},next:'orderV'},{when:{all:[{compact:'shadow'},{flag:'secret.ch3.blackShipStopped',equals:true}]},next:'orderS',effects:[credits(100)]},{when:{compact:'shadow'},next:'orderS'}]
-      },
-      orderV:{
-        title:'Quill’s orders',
-        departLine:'Quill’s message is still open on your screen. “Say nothing to the others, Captain. That’s the job.”',
-        text:'A message from Neris Quill, who speaks for the Vorlons, waits at your berth.\n\nNeris Quill: “The Shadows have been on Ventari, so the Vorlons are going to destroy it. A few of the people there work for us, and they’ll be told in time. The others won’t. When you land, say nothing to them about what is coming. That’s the job.”',
-        voices:[{speaker:'Neris Quill',text:'You held your place at Sector 83 while the hospital ship Third Mercy burned. The Vorlons noticed that you obeyed.',when:{flag:'ch3.patronRoute',equals:'formation'}}],
-        objective:{type:'choice'},
-        choices:[continueTo('go','belt','Fly to Ventari','Take the gate course to Ventari Cooperative.')]
-      },
-      orderS:{
-        title:'A quiet lane',
-        departLine:'The recording loops back to the code chit sliding across the bar. Someone at Gorash wants it used.',
-        text:'A recording from the Gorash anchorage bar waits at your berth. A code chit lies on the bar in front of the camera.',
-        voices:[{speaker:'Hadrik Sorel, by message',text:'The Shadows left a probe in the Ventari belt. The Vorlons found it, so now they’re going to burn the place down to the rock. The cooperative’s distress beacon is calling for help, and every looter in the sector can hear it. Jam it, and you’ll have fewer of them to fight.',when:{not:{flag:'ch3.blackGlassLost',equals:true}}},
-          {speaker:'Hadrik Sorel, by message',text:'You carried a case for us once and didn’t ask what was in it. That’s worth more to me than good flying.',when:{all:[{flag:'ch3.mordenCase',equals:'carried'},{not:{flag:'ch3.blackGlassLost',equals:true}}]}},
-          {speaker:'Hadrik Sorel, by message',text:'You’re the pilot who wouldn’t carry Morden’s case to me. He took it well, and he found somebody else. I’m giving you a second chance to be useful to us.',when:{all:[{flag:'ch3.mordenCase',equals:'refused'},{not:{flag:'ch3.blackGlassLost',equals:true}}]}},
-          {speaker:'Hadrik Sorel, by message',text:'Our friends noticed what you did to one of their ships. They aren’t angry. They’re interested.',when:{all:[{flag:'secret.ch3.blackShipStopped',equals:true},{not:{flag:'ch3.blackGlassLost',equals:true}}]}},
-          {speaker:'Gorash relay',text:'Hadrik Sorel left this recording. The Vorlons have found our probe in the Ventari belt, and they will destroy the place. The cooperative’s distress beacon is calling every looter in the sector. Jam it when you arrive. The codes are attached.',when:{flag:'ch3.blackGlassLost',equals:true}}],
-        objective:{type:'choice'},
-        choices:[continueTo('go','belt','Fly to Ventari','Take the gate course to Ventari Cooperative.')]
-      },
-      belt:{
-        title:'The Ventari Cooperative',
-        instruction:'Jump to Ventari and dock at the Ventari Belt Cooperative.',
-        text:'Take the gate course to Ventari and dock at the cooperative station.',
-        enterOnArrival:'kar_desh_belt',
-        hails:[presence('traffic','Ventari traffic','Ventari lane’s open. Busy, though. Everybody’s going the other way.','kar_desh_belt'),
-          presence('morden-want','Morden, by message','Captain. Forgive my appearance. I was on Z’ha’dum when Sheridan’s ship came down on it. You told me once what you wanted. My associates haven’t forgotten. Do you still want it?','epsilon',{when:{all:[{compact:'shadow'},{flag:'ch1.mordenAnswer',equals:'want'}]}}),
-          presence('morden-duty','Morden, by message','Captain. Forgive my appearance. I was on Z’ha’dum when Sheridan’s ship came down on it. You told me once that you only wanted to do your job. My associates have given you one at Ventari. Will you do it?','epsilon',{when:{all:[{compact:'shadow'},{flag:'ch1.mordenAnswer',equals:'duty'}]}})],
-        enter:[{type:'spawn',group:'probe',systemId:'kar_desh_belt',position:probeAt,ships:[{hullId:'cargo',name:'Unregistered probe',role:'set-piece',invulnerable:true}],hostile:false,formation:'loose'}],
-        events:[probeScan],
-        objective:{type:'dock',systemId:'kar_desh_belt',portId:'kar_desh_belt-port'},
-        branches:[{when:{compact:'vorlon'},next:'decideV'},{when:{compact:'shadow'},next:'decideS'}],
-        onSuccess:'decideN'
-      },
-      decideV:{
-        title:'Do you warn the colony?',at:at('kar_desh_belt','kar_desh_belt-port'),
-        departLine:'Kel’Rosh calls after you without looking up from the scale. “You came in here with news, pilot. If it’s about my people, I want to hear it before you go.”',
-        text:[weighmasterAtWork,
-          'The Vorlons are coming for Ventari. Sheridan sent me to get people out. Quill’s people already know where to board. Everyone else is still reporting for shift.',
-          'Kel’Rosh can warn the whole cooperative over the shift channel. More families would make it onto the ships, and every looter listening would know where to find them. If I keep quiet, we’ll have an easier escort and empty bunks.',
-          weighmasterQuestion].join('\n\n'),
-        italicParagraphs:[1,2],
-        objective:{type:'choice'},
-        choices:[
-          {id:'silent',label:'Keep silent, as Quill ordered',pull:'order',consequence:'Quill pays 240 cr. The relief office staff board and the shift goes on. Half the bunks fill. Kel’Rosh will count the empty ones and learn what you knew.',
-            next:'cover',effects:[flag('ch4.colony','silent'),flag('ch4.coopSurvivors','half'),credits(240),remember('valens_relief_intermediary'),...wronged('narn','Kel’Rosh learned what you knew.')]},
-          {id:'warn',label:'Warn the colony',pull:'ambition',consequence:'Every bunk fills. The noise will bring more looters, and Quill will know before you leave the dock.',
-            next:'cover',effects:[flag('ch4.colony','warned'),flag('ch4.coopSurvivors','full'),remember('kel_rosh'),...favour('narn')]},
-          leakDrill('ambition',' Quill will work out afterwards what you did.')
-        ]
-      },
-      decideS:{
-        title:'The beacon',at:at('kar_desh_belt','kar_desh_belt-port'),
-        departLine:'Kel’Rosh calls after you without looking up from the scale. “You came in here with news, pilot. If it’s about my people, I want to hear it before you go.”',
-        text:decideText+'\n\nThe cooperative’s distress beacon blinks on your board, broadcasting on every band.',
-        objective:{type:'choice'},
-        choices:[
-          {id:'jam',label:'Jam the beacon, as Sorel ordered',pull:'ambition',consequence:'A quiet lane and fewer looters. The transports go out half full. 250 cr. Kel’Rosh’s logs will show who jammed the beacon.',
-            next:'cover',effects:[flag('ch4.colony','jammed'),flag('ch4.coopSurvivors','half'),credits(250),remember('gorash_supply_broker'),...wronged('narn','Kel’Rosh’s logs show who jammed the beacon.')]},
-          {id:'relay',label:'Pass the distress call on to other ships',pull:'order',consequence:'Two League freighters answer and take the overflow. So do more looters.',
-            next:'cover',effects:[flag('ch4.colony','relayed'),flag('ch4.coopSurvivors','full'),remember('kel_rosh'),...favour('narn')]},
-          leakDrill('order')
-        ]
-      },
-      decideN:{
-        title:'Sheridan’s list',at:at('kar_desh_belt','kar_desh_belt-port'),
-        departLine:'Kel’Rosh calls after you without looking up from the scale. “You came in here with news, pilot. If it’s about my people, I want to hear it before you go.”',
-        text:decideText+'\n\nFamilies are sitting on their bags along the dock. A man is waving a credit chit, asking for berths for his whole crew.',
-        objective:{type:'choice'},
-        choices:[
-          {id:'list',label:'Board by Sheridan’s list',pull:'order',consequence:'The list boards in order, slowly. Every bunk fills, and the noise brings more looters.',
-            next:'cover',effects:[flag('ch4.colony','listed'),flag('ch4.coopSurvivors','full'),remember('canon_sheridan'),...favour('narn')]},
-          {id:'paying',label:'Paying passengers first',pull:'ambition',consequence:'Paying crews board fast and quietly. Half the bunks fill. 300 cr. Narn families without the fare stay on the dock.',
-            next:'cover',effects:[flag('ch4.colony','paying'),flag('ch4.coopSurvivors','half'),credits(300),remember('kel_rosh'),...wronged('narn','Families without the fare were left on the dock.')]},
-          leakDrill('order')
-        ]
-      },
-      cover:{
-        title:'Over the lift lane',
-        instruction:'Undock and fly into the marked ring over the transport lane.',
-        text:'Undock and take station over the transport lane, inside the marked ring. The transports will climb past you to the gate.',
-        events:[probeScan],
-        objective:{type:'travel',systemId:'kar_desh_belt',position:liftLane,radius:1500},
-        onSuccess:'gate'
-      },
-      gate:{
-        title:'Hold the lane',
-        instruction:'Keep the looters off the three transports until the last one jumps.',
-        text:'Three transports are climbing from the lift to the gate, and they won’t wait for you. Keep the looters off them until the last one jumps.',
-        alert:'If all three transports are lost, the evacuation fails.',
-        enter:[...coopGroups.map(coopSpawn),
-          {type:'spawn',group:'looters',systemId:'kar_desh_belt',position:landmarkPoint('kar_desh_belt','gate',{across:195,up:420,along:5130}),ships:looterShips(2),hostile:true,attackGroup:'coop-long-tare',escortGraceSeconds:15,formation:'loose'}],
-        hails:[presence('long-tare-up','Kel’Rosh','Long Tare’s up. Three hundred and eleven aboard. Second Shift, stop arguing and close your hatch.','kar_desh_belt',{when:{not:halfEmpty}}),
-          presence('long-tare-half','Kel’Rosh','Long Tare’s up. A hundred and fifty-five aboard, and half her bunks empty. Second Shift, stop arguing and close your hatch.','kar_desh_belt',{when:halfEmpty})],
-        // The climb is two nodes: `gate` (0-30 s) and `burn` (30-134 s); each has a timeout past its wait so a failed node resolves. Group triggers read state, so
-        // `burn` repeats the hand-offs without hails (an event whose condition already holds fires again on entry).
-        events:[
-          elapsed('contacts',1,[],{speaker:'Ventari traffic',text:'Escort, traffic. Two contacts off the belt, low, not squawking.',systemId:'kar_desh_belt'}),
-          ...lineEvents()
-        ],
-        // One clock for both halves: it runs to the last jump, not to each node's own limit.
-        objective:{type:'wait',seconds:30},clock:{seconds:134,label:'Debris reaches lane in'},timeout:60,
-        failWhen:{all:coopGroups.map(group=>({groupDown:group}))},
-        onSuccess:'burn',onFailure:'lost'
-      },
-      burn:{
-        title:'Hold the lane',
-        instruction:'Stay with the transports until the last one jumps.',
-        instructions:[{when:{all:[eventFired('drive-out'),nightScaleFlying]},text:'Tow Night Scale to the gate: stay within 350 m of her, and keep the looters off.'},
-          {when:{any:[{not:{groupDown:'looters'}},{all:[noisy,{not:{groupDown:'looters2'}}]}]},text:'Keep the looters off the transports until the last one jumps.'}],
-        text:'Something has come out of nowhere above Ventari. Stay with the transports until the last one jumps.',
-        alert:'If all three transports are lost, the evacuation fails.',
-        enter:[{type:'spawn',group:'pk',systemId:'kar_desh_belt',position:pkArrive,arrival:'vortex',ships:[{hullId:'vorlon-planet-killer',name:'Vorlon planet-killer',role:'set-piece',invulnerable:true,faction:'vorlon'}],
-          route:{destination:pkStation,speed:32,independent:true},hostile:false,formation:'loose'}],
-        nameTags:['pk'],
-        hails:[
-          // A hail of its own: the hand-off event above never fires once the looters are down, and the line must play either way.
-          presence('long-tare-through','Kel’Rosh','Long Tare’s through.','kar_desh_belt',{when:{groupDeparted:'coop-long-tare'}}),
-          presence('second-shift-through','Kel’Rosh','Second Shift’s through. That leaves Night Scale. I’ll wait for her.','kar_desh_belt',{when:{all:[{groupDeparted:'coop-second-shift'},nightScaleFlying]}})],
-        events:[
-          // One look at it, named, before the drive dies. Kel’Rosh waits until the traffic desk has been heard.
-          elapsed('pk-arrive',1,[],{...pkArrives,logOnly:true},{beat:{camera:'frame',focus:'pk',from:pkSeenFrom,label:true,seconds:5,cue:'critical',line:{speaker:pkArrives.speaker,text:pkArrives.text}}}),
-          elapsed('pk-climb',8,[],{speaker:'Kel’Rosh',text:'Keep climbing. Don’t look at it. Climb.',systemId:'kar_desh_belt'}),
-          ...lineEvents({nightScaleHail:{speaker:'Kel’Rosh',text:'Night Scale’s through. That’s the last of them.',systemId:'kar_desh_belt'}}),
-          elapsed('looters-two',20,[{type:'spawn',group:'looters2',systemId:'kar_desh_belt',position:landmarkPoint('kar_desh_belt','gate',{across:-1400,up:900,along:6600}),ships:looterShips(2),hostile:true,attackGroup:'coop-night-scale',escortGraceSeconds:15,formation:'loose'}],
-            {speaker:'Ventari traffic',text:'Two more. They heard the beacon too.',systemId:'kar_desh_belt'},{when:noisy}),
-          // The charge is the warning: traffic calls it, the client shows the strike alert and the planet's bearing, and the planet breaks 18 s later.
-          elapsed('strike',50,[{type:'bodyStrike',systemId:'kar_desh_belt',kind:'shatter',by:'pk',chargeSeconds:14,flag:'canon.karDeshDestroyed'}],
-            {speaker:'Ventari traffic',text:'It’s stopped over the planet. It’s lighting up. All transports, burn for the gate and don’t look back.',systemId:'kar_desh_belt'}),
-          // The last transport's drive dies. She moves only under tow (ward-tow.mjs says her two lines) and is lost with Ventari if nobody brings her to the gate.
-          elapsed('drive-out',12,[nightScaleTow],{speaker:'Kel’Rosh',text:'Night Scale’s stopped. The drive’s gone. Pilot, fly in close and tow her to the gate. She can’t move without you.',systemId:'kar_desh_belt',urgent:true},{when:nightScaleFlying}),
-          {id:'line-on',after:12,trigger:{kind:'proximity',group:nightScale,distance:350},when:eventFired('drive-out'),effects:[]},
-          elapsed('light-behind',15,[],{speaker:coopNames[nightScale],text:'There’s a light on the windows. I’ve told them all to look at the floor.',systemId:'kar_desh_belt'},
-            {following:'line-on',unless:'ventari-breaks',when:{all:[eventFired('strike'),nightScaleFlying]}}),
-          // Ventari breaks at 64 s; nobody speaks of the light after that. The next line is true on the line or off it, and splits the quiet before she jumps.
-          elapsed('ventari-breaks',64,[],null),
-          elapsed('light-gone',79,[],{speaker:coopNames[nightScale],text:'The light’s stopped. I can’t find Ventari on the plot. I keep looking for it.',systemId:'kar_desh_belt'},{when:nightScaleFlying}),
-          // The clock is out. A ship still under her own power flies on; one without a drive is lost.
-          elapsed('debris',104,[],null),
-          elapsed('left-behind',104,[{type:'cripple',group:nightScale,fatal:true},flag('ch4.coopSurvivors','half')],null,{when:nightScaleFlying})
-        ],
-        objective:{type:'wait',seconds:84,until:{any:[{all:coopGroups.map(group=>flying(group).not)},eventFired('debris')]}},clock:{seconds:104,label:'Debris reaches lane in'},timeout:114,
-        failWhen:{all:coopGroups.map(group=>({groupDown:group}))},
-        onSuccess:'strike',onFailure:'lost'
-      },
-      strike:{
-        title:'Ventari is gone',nameTags:['pk'],
-        instruction:'Stay clear until the thing that destroyed Ventari has gone.',
-        text:'The thing that killed Ventari turns, slowly, opens a hole in space, and goes.',
-        // It goes near the end of the step, so nobody waits for a ship that has already gone. His count comes a few seconds in: his line as she jumps is read first.
-        events:[elapsed('pk-goes',12,[{type:'jumpOut',group:'pk'}],null),elapsed('count',6,[],{speaker:'Kel’Rosh',text:'…two hundred and six. Two hundred and six on Night Scale.',systemId:'kar_desh_belt'},{when:{not:{any:[halfEmpty,{groupDown:'coop-night-scale'}]}}}),
-          elapsed('count-half',6,[],{speaker:'Kel’Rosh',text:'…a hundred and three. A hundred and three on Night Scale.',systemId:'kar_desh_belt'},{when:{all:[halfEmpty,{not:{groupDown:'coop-night-scale'}}]}}),
-          elapsed('count-lost',6,[],{speaker:'Kel’Rosh',text:'We’ve lost Night Scale. Two hundred and six. I weighed their bags myself.',systemId:'kar_desh_belt'},{when:{all:[{not:halfEmpty},{groupDown:'coop-night-scale'}]}}),
-          elapsed('count-lost-half',6,[],{speaker:'Kel’Rosh',text:'We’ve lost Night Scale. A hundred and three. I weighed their bags myself.',systemId:'kar_desh_belt'},{when:{all:[halfEmpty,{groupDown:'coop-night-scale'}]}})],
-        objective:{type:'wait',seconds:20},
-        onSuccess:'home'
-      },
-      home:{
-        title:'Home',
-        instruction:'Jump to Epsilon and dock at Babylon 5 for the passenger count.',
-        text:'The relief cutters are meeting the transports at Tau Ceti. Take the gate course to Epsilon and dock at Babylon 5 for the passenger count.',
-        events:[elapsed('kel-rosh-leaves',12,[],{speaker:'Kel’Rosh',text:'I got off on the last cutter, pilot. I left the scale behind. I brought the list of everybody who got aboard.',systemId:'kar_desh_belt'},{when:{not:{flag:'ch4.colony',equals:'silent'}}}),
-          elapsed('kel-rosh-knows',12,[],{speaker:'Kel’Rosh',text:'I got off on the last cutter, pilot. I counted the empty bunks on the way. You stood at my scale, and you knew what was coming, and you said nothing.',systemId:'kar_desh_belt'},{when:{flag:'ch4.colony',equals:'silent'}}),
-          elapsed('station-stands',25,[],{speaker:'Kel’Rosh',text:'The station’s still up. It’ll take your ore and give you a berth. Nobody who worked there is going to sleep in it.',systemId:'kar_desh_belt'})],
-        // The messages come on the way, at Tau Ceti and New Harbor, so the flight home is not empty.
-        hails:[presence('kessa','Kessa Dorn, by relay','My cutters met your transports at Tau Ceti. We’ve got blankets. We’ve got not enough blankets.','wayfarer',{when:anyOf('side.elder',['custom','passage'])}),
-          presence('cutters','Tau Ceti relief control','Your transports are alongside. We’re counting heads as they come down the ramps. The station will have the list when you dock.','wayfarer',{when:{not:anyOf('side.elder',['custom','passage'])}}),
-          presence('quill-silent','Neris Quill, by message','The Vorlons have destroyed Ventari. You didn’t warn the colony, as we agreed, and you’ve been paid. You never asked me how many people were still down there.','new_harbor',{when:{flag:'ch4.colony',equals:'silent'}}),
-          presence('quill-warned','Neris Quill, by message','The Vorlons have destroyed Ventari, Captain. I told you not to warn the colony, and you warned them. I won’t forget it.','new_harbor',{when:{flag:'ch4.colony',equals:'warned'}}),
-          presence('quill-drill','Neris Quill, by message','Ventari is gone. I’m told that the whole colony had walked to the ships for a leak drill. There was no leak, Captain. You found a way to warn them.','new_harbor',{when:{all:[{compact:'vorlon'},{flag:'ch4.colony',equals:'drill'}]}}),
-          presence('sorel','Hadrik Sorel, by message','The Vorlons have burned a whole world. Nobody’s going to call them the good side now. That suits my employers.','new_harbor',{when:{all:[{compact:'shadow'},{not:{flag:'ch3.blackGlassLost',equals:true}}]}}),
-          presence('relay','Gorash relay','Recorded message from Hadrik Sorel. The Ventari job is finished. Go home and wait to be called.','new_harbor',{when:{all:[{compact:'shadow'},{flag:'ch3.blackGlassLost',equals:true}]}}),
-          presence('sheridan','Sheridan, by message','Captain, I hear you got people off that colony. I don’t need to know how right now. Just get them home safe.','new_harbor',{when:{any:[anyOf('ch4.colony',['listed','paying']),{all:[{flag:'ch4.colony',equals:'drill'},{not:{compact:'vorlon'}},{not:{compact:'shadow'}}]}]}})],
-        objective:{type:'dock',systemId:'epsilon',portId:'station'},
-        onSuccess:'count'
-      },
-      count:{
-        title:'The count',at:at('epsilon','station'),
-        departLine:'The dock clerk is still reading the Tau Ceti manifest when you go. She doesn’t look up from the names.',
-        text:'The Tau Ceti relief manifest is on the dock board. Somebody has written the transports’ names above it by hand.',
-        // One line for each ship, so the count is right whoever was left on the dock and whichever ship was lost: 800 with every bunk full, 400 with half.
-        voices:[...landed('coop-long-tare','Manifest, Long Tare','Three hundred and eleven','A hundred and fifty-five'),
-          ...landed('coop-second-shift','Manifest, Second Shift','Two hundred and eighty-three','A hundred and forty-two'),
-          ...landed(nightScale,'Manifest, Night Scale','Two hundred and six','A hundred and three')],
-        objective:{type:'choice'},
-        choices:[continueTo('count','success','Read the manifest','See who landed.',{epilogue:'Ventari is gone. The transports that cleared the gate reached Tau Ceti with everyone they carried.'})]
-      },
-      lost:{
-        title:'None of them cleared the belt',
-        text:'None of the transports cleared the belt. The cooperative’s beacon is still calling.',
-        objective:{type:'choice'},
-        choices:[continueTo('lost','failure','Go home','No fee.',{effects:[flag('ch4.coopSurvivors','none')],
-          epilogue:'None of the transports cleared the belt. The cooperative’s beacon kept calling after there was nobody left to answer it.'})]
-      }
-    }
-  },
+  fallingTowardApotheosis,
   {
     id:'ch4-long-night',version:26,kind:'arc',chapter:4,side:'narn',
     canon:{event:'Emperor Cartagia dies on Narn, where he has come to watch G’Kar executed; the occupation forces withdraw and Narn is free',episode:'The Long Night',year:2261},
@@ -886,12 +599,12 @@ export const chapterFourMissions=[
   // Plan docs/plans/chapters/ch4-civil-war.md. The lead pair holds for Ivanova's challenge. Their first shot takes White Star Six
   // out of the fight. The rear pair comes in after the lead ships are down, and the last hybrid is crippled into a derelict.
   {
-    id:'ch4-darkness-light',version:23,kind:'campaign',chapter:4,
+    id:'ch4-darkness-light',version:25,kind:'campaign',chapter:4,
     canon:{event:'Ivanova leads the White Star fleet against Earthforce destroyers built with Shadow technology; her White Star is crippled and she is gravely wounded; Sheridan is freed from Clark’s people the same day',episode:'Between the Darkness and the Light',year:2261},
     title:'4.4 · Between the Darkness and the Light',
     contact:{name:'Susan Ivanova',role:'Babylon 5 executive officer',systemId:'epsilon',portId:'station'},
     offer:{systemId:'epsilon',portId:'station',zone:'command',by:'Susan Ivanova',approach:'person'},
-    premise:'The Mars Resistance is moving to free Sheridan. Clark has set an ambush for the fleet advancing on Earth, and Ivanova is taking the White Stars to Sol to hit it first.',
+    premise:'The Mars Resistance is moving to free Sheridan. Clark knows where the fleet will gather before the attack on Earth, and Ivanova is taking the White Stars to Sol to break his ambush first.',
     brief:{job:'Hold a scan lock on a destroyer for six seconds to mark it for the fleet. Then cover Ivanova’s flagship on its way out.',success:'The enemy line breaks and Ivanova’s ship jumps clear.',failure:'The fleet line breaks or Ivanova’s ship comes under too much fire.',
       risks:['armed-opposition','war-lane','lasting-choices','faction-standing'],recommend:'Combat-capable ship recommended'},
     stakes:'The gate course to Sol, a fleet battle beyond the gate, and home. 1000 cr for each eligible pilot on success, and Minbari and Earth regard.',
@@ -902,8 +615,8 @@ export const chapterFourMissions=[
     nodes:{
       taken:{
         title:'The man who called',at:at('epsilon','station'),
-        departLine:'Ivanova is still looking at the dark screen. “Don’t go far, Civilian. I need you.”',
-        text:'The big screen in C&C is showing Earth’s news with the sound off. Two soldiers hold Captain Sheridan up between them. His face is bruised, and he can’t lift his head. The caption says that the traitor Sheridan has been captured on Mars.\n\nIvanova: “President Clark’s people arrested his father. Then somebody called and offered to help get him out. All the Captain had to do was come to a bar on Mars, alone. I told him it was a trap. He told me who was asking.”\n\nShe turns the sound up. The announcer thanks the loyal citizen who made the arrest possible: Mr. Michael Garibaldi, formerly of Babylon 5.\n\nIvanova turns it off. “He was our head of security. He stood in this room every morning for three years. He knew the Captain would come, because he was the one who called.”',
+        departLine:'Ivanova is still looking at the dark screen. “Don’t go far, Civilian. I’m about to ask you for something unreasonable.”',
+        text:'The big screen in C&C is showing Earth’s news with the sound off. Two soldiers hold Captain Sheridan up between them. His face is bruised, and he can’t lift his head. The caption says that the traitor Sheridan has been captured on Mars.\n\nIvanova: “Clark had his father arrested. Then somebody called and said he could help get him out, and all the Captain had to do was walk into a bar on Mars by himself. I told him it was a trap. I told him several times, and not quietly. But he knew the man who called, so he went.”\n\nShe turns the sound up. The announcer thanks the loyal citizen who made the arrest possible: Mr. Michael Garibaldi, formerly of Babylon 5.\n\nIvanova turns it off. “He was our head of security. For three years he stood right there every morning and told us who not to trust.”',
         voices:[
           // Who heard about the message of lights (content/systems/word/ch4.mjs, light-message). One person was told, so only one can apply.
           {speaker:'Ivanova',text:'You told me Garibaldi got a message that was nothing but coloured lights, the day before he quit. I searched the records and it was already gone, so I let it go. I shouldn’t have. Somebody had got to him, and you’d told me.',when:{all:[{wordTold:{id:'light-message',to:'Susan Ivanova'}},{not:{flag:'canon.ivanovaWounded',equals:true}}]}},
@@ -913,10 +626,10 @@ export const chapterFourMissions=[
       },
       muster:{
         title:'Clark’s ambush',at:at('epsilon','station'),
-        departLine:'Ivanova is already calling the roster. “White Star Two, you’re with me. Everybody else, pairs. Civilian, don’t be late.”',
-        text:'The chart in C&C has two pins. One is on Mars. The other sits on the liberation fleet’s approach to Earth.\n\nIvanova: “The Mars Resistance is going in to get him out. We’re not. We have this.”\n\nShe taps the second pin. “We pulled an officer out of an escape pod at Beta Nine. He says Clark knows where the fleet’s meeting. New destroyers. Shadow technology. Our allies’ ships haven’t got the speed to fight those things. The White Stars have. We get there first, his trap closes on us.”\n\nShe pushes the flight plan across the table. “Civilian, fly out from the Sol gate with us. Select a destroyer. Keep it in front of you and hold the lock for six seconds. My ships will hit the weak point you mark. When we pull out, you cover my White Star.”',
-        voices:[{speaker:'Ivanova',text:'You held the line with us when Earth attacked Babylon 5. Same job. Bigger line.',when:{all:[{flag:'ch3.lane',equals:'held'},{not:{flag:'canon.ivanovaWounded',equals:true}}]}},
-          {speaker:'Ivanova',text:'There\'s always a boom tomorrow. Today, actually. Fuel up, Civilian. I want your ship ready before the dock crew thinks of another form for you to sign.',when:{not:{flag:'canon.ivanovaWounded',equals:true}}}],
+        departLine:'Ivanova is already calling the roster. “All White Star captains, we leave in twenty minutes. If you can’t be ready in twenty minutes, be ready in fifteen.”',
+        text:'The chart in C&C has two pins. One is on Mars. The other is where every ship that has turned against Clark is due to gather before the attack on Earth.\n\nIvanova: “The Resistance on Mars is going in after the Captain. I’d give my right arm to be with them, and I can’t, because of this.”\n\nShe taps the second pin. “We took an officer off one of the destroyers we disabled, and he felt like talking. Some of the ships that came over to us never really did. They told Clark where we’re meeting. So he’s sent a welcoming committee: brand new destroyers, with Shadow technology built into the hulls. Our Earthforce ships wouldn’t last five minutes, and there’s no time to tell them all to meet somewhere else. So the White Stars get there first, and we clear the place out before anyone else shows up.”\n\nShe pushes the flight plan across the table. “This is where you come in, Civilian. Those hulls shrug off nearly everything we’ve got, but they do have weak points. Pick a destroyer, keep it in front of you and hold your scanner on it for six seconds. That tells my gunners where to aim. And when we pull out, you stay with my White Star until I’m gone. Any questions? Good.”',
+        voices:[{speaker:'Ivanova',text:'You held the line with us when Earth attacked Babylon 5. This is the same job, except that there are more of them and I’ve had less sleep.',when:{all:[{flag:'ch3.lane',equals:'held'},{not:{flag:'canon.ivanovaWounded',equals:true}}]}},
+          {speaker:'Ivanova',text:'There\'s always a boom tomorrow. I’ve moved it up. Get your ship fueled before the dock crew finds another form for you to sign.',when:{not:{flag:'canon.ivanovaWounded',equals:true}}}],
         objective:{type:'choice'},
         choices:[continueTo('go','leg','Fly with the fleet','The gate course to Sol, then out past the gate to the staging point.')]
       },
@@ -951,12 +664,12 @@ export const chapterFourMissions=[
             {speaker:'Marcus, fleet channel',text:'White Star Six is gone. The near one is the Dauntless, the far one’s the Marathon. Six seconds on either, Captain. I’d rather we all shot at the same one.',systemId:'sol'},{following:'hybrid-reveal'}),
           {id:'screen-clear',after:8,trigger:{kind:'down',group:'wing'},effects:[{type:'retarget',group:'fleet',attackGroup:'hybrids'}]},
           {id:'marked',after:8,trigger:{kind:'designated',group:'hybrids'},effects:[{type:'retarget',group:'fleet',attackGroup:'hybrids'}],
-            hail:{speaker:'Ivanova, fleet channel',text:'I have your mark. White Stars, in pairs. Hit it.',systemId:'sol'}},
+            hail:{speaker:'Ivanova, fleet channel',text:'I see your mark, Civilian. All White Stars, that’s your target. Give it everything you have.',systemId:'sol'}},
           elapsed('no-mark',45,[],{speaker:'Marcus, fleet channel',text:'We’re hitting them, Captain, and they don’t seem to have noticed. We need a weak point to aim at. Keep one of them in front of you, if you’d be so kind.',systemId:'sol'},{unless:'marked'}),
           elapsed('second-wing',90,[{type:'spawn',group:'wing2',systemId:'sol',position:stagingLine.points.wing2,ships:[{hullId:'starfury',name:'Clark-loyal Thunderbolt',role:'attacker',count:3,faction:'earth',tier:'green'}],hostile:true,attackGroup:'flagship',awake:true,formation:'loose'}],
             {speaker:'Marcus, fleet channel',text:'Three more fighters off the buoy. Persistent, you have to give them that.',systemId:'sol'}),
           elapsed('burning',0,[],{speaker:'Marcus, fleet channel',text:'The line’s taking hits. Captain, we’d be grateful for another mark.',systemId:'sol'},{when:{battleBelow:{side:'allies',fraction:.75}}}),
-          elapsed('losing',0,[],{speaker:'Ivanova, fleet channel',text:'We’re losing hulls. Mark faster, Civilian, or I start taking it personally.',systemId:'sol'},{when:{battleBelow:{side:'allies',fraction:.5}}})],
+          elapsed('losing',0,[],{speaker:'Ivanova, fleet channel',text:'We’re losing ships. I need another mark, Civilian, and I needed it a minute ago.',systemId:'sol'},{when:{battleBelow:{side:'allies',fraction:.5}}})],
         // `down`, not `destroy`: the White Stars disable destroyers and then stop firing on them, so a destroy objective sat on two
         // disabled hulks until the timeout broke the line (storyboard 2026-12-05, White Star fit).
         objective:{type:'all',objectives:[{type:'down',group:'hybrids'},{type:'wait',seconds:10}]},
@@ -1088,7 +801,7 @@ export const chapterFourMissions=[
       home:{
         title:'Fewer than they left',at:at('epsilon','station'),
         departLine:'The news crawl has started over from the top. Somebody in the corridor is cheering; somebody else is telling them to shut up.',
-        text:'The White Stars broke Clark’s ambush at Sol. White Star Six and her crew were lost. A hybrid beam crippled the flagship and critically wounded Commander Susan Ivanova. Marcus took command and brought the surviving ships home while you covered their withdrawal. Ivanova is in Medlab.\n\nWhile the White Stars were fighting at Sol, Garibaldi, Franklin and Lyta got Sheridan out of Clark’s prison on Mars.',
+        text:'The White Stars broke Clark’s ambush at Sol. White Star Six and her crew were lost. A hybrid beam crippled the flagship and critically wounded Commander Susan Ivanova. Marcus took command and brought the surviving ships home while you covered their withdrawal. Ivanova is in Medlab.\n\nZack Allan is waiting at your airlock. He has run station security since Garibaldi quit. He walks you to the office that used to be Garibaldi’s and shuts the door.\n\nZack: “Doc Franklin called from Mars, and he said I could tell you. You saw the news, so you know who turned the Captain in. Well, it wasn’t him. I mean, it was him, he made the call. But you remember those two weeks he was missing? Bester had him. The Psi Corps guy. He got inside his head and moved things around, so Mr. Garibaldi would sell out his best friend and think it was his own idea.”\n\nHe looks at the empty chair. “Lyta looked in there and found it. And the minute he knew, he walked into that prison with her and the Doc, and they got the Captain out.”\n\n“I called him a traitor. I said it in front of my whole shift. So now I’ve got to go tell my whole shift. I figured I’d practice on you.”',
         voices:[{speaker:'Medlab orderly',text:'The telepath you cut out of the Cadiz is in Medlab. She’s breathing without the ship. Doctor Franklin will take over when he’s back from Mars.',when:{flag:'ch4.darkness',equals:'franklin'}},
           {speaker:'Dock clerk',text:'The Psi Corps transport Ninth Hour left Sol with the telepath from the hybrid destroyer. Bester’s signed for her.',when:{flag:'ch4.darkness',equals:'corps'}}],
         objective:{type:'choice'},

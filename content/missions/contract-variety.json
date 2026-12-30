@@ -383,6 +383,11 @@
       {"id":"no-more-funerals","title":"An end to {gang}","premise":"The crew of a passenger ship died near {work} last week. {captain} gave the order. Families in {here} are paying for a pilot who will finish {gang}.","job":"Destroy the patrol and the hideout, then find {captain}."},
       {"id":"one-pilot-plan","title":"One pilot, three fights","premise":"Patrol ships are too easy to see coming. {gang} always scatter before one arrives near {work}. The port believes that a single hired pilot could reach {captain}.","job":"Hit the patrol, the hideout and then {captain}, before they can scatter."}
     ],
+    "defence": [
+      {"id":"smoke-by-morning","title":"Raiders over {work}","premise":"{gang} have told {place} to pay or burn. The people there have nothing to pay with, and no guns that can reach a ship.","job":"Fly to {place} and destroy the raiders."},
+      {"id":"second-visit","title":"They are coming back","premise":"{gang} robbed {place} last month and promised to come back for the rest. A lookout has just seen their engines. The people have nowhere to go.","job":"Defend {place} against {gang}."},
+      {"id":"nobody-else-near","title":"Nobody else is near enough","premise":"{place} is calling for help and the nearest patrol is hours away. {gang} are already overhead. {here} will pay any pilot who can get there first.","job":"Reach {place} and drive off {gang}."}
+    ],
     "rival": [
       {"id":"seen-again","title":"{captain} is back","premise":"You drove off {captain} at {last}. The {ship} has been repaired and has robbed two ships near {work}. The port asked for you by name.","job":"Finish it. Destroy {captain} and the whole flight near {work}."},
       {"id":"asking-for-you","title":"Unfinished at {last}","premise":"{captain} is telling every crew near {work} about a pilot who let the {ship} escape at {last}. The new escort is better than the last one. So is the reward.","job":"Find {captain} near {work}. Destroy that ship and every raider with it."},
@@ -551,6 +556,18 @@
       {"text":"{port} to pilot. We’ve checked the site and it’s empty. Raids near {work} should be rarer for a while. Your pay is on its way."},
       {"text":"{port} here. Two freighters have already asked if they can go back to flying past {work}. I’m glad to tell them yes. Good work."},
       {"text":"Pilot, {port}. The raiders are off our scopes. We can move patrols back to {work}, and people there will notice. Thank you."}
+    ],
+    "defenceCall": [
+      {"text":"This is {place}! They’re coming down on us now. We’ve got everybody indoors. Please, keep them off the roofs!"},
+      {"text":"To the ship up there, this is {place}. We can see them from the pad. They always shoot at the buildings first. Hurry!"}
+    ],
+    "defenceLost": [
+      {"text":"They’ve hit one of our buildings and it’s on fire. Everybody got out. We can’t lose the others!"},
+      {"text":"We’ve lost a building. The fire crew is there now. Please, stop them before they turn round again!"}
+    ],
+    "defenceThanks": [
+      {"text":"This is {place}. They’ve gone, and everybody is alive. People are coming out to look at the sky. Thank you, Captain."},
+      {"text":"{place} here. We’ve counted heads twice, and nobody is missing. Land if you like. There’s hot food, and it’s free for you."}
     ],
     "operationThanks": [
       {"text":"{port} to pilot. {captain} is dead and the hideout is empty. Crews are lining up to fly past {work} again. I haven’t seen that this year. Thank you."},

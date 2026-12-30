@@ -79,7 +79,7 @@ test('ship selection in hyperspace is capped by the zone reach: inside it a ship
   const snap=regionalState(r.region,'p');
   const own=snap.pilots.find(p=>p.id==='p');
   const at=distance=>({...own,x:wreck.x,y:wreck.y,z:wreck.z-distance});// the pose handed to the selection rule
-  const clearReach=selectableRangeOf(snap.hyper);assert.equal(clearReach,3000*snap.hyper.zone.radarRange,"3 km in clear space, scaled by the zone");
+  const clearReach=selectableRangeOf(snap.hyper);assert.equal(clearReach,5000*snap.hyper.zone.radarRange,"5 km in clear space, scaled by the zone");
   assert.equal(snap.hyper.zone.radarRange,zones.zones.radarRange[snap.hyper.zone.id],'the real view carries its zone reach');
   assert.ok(selectableShips([wreck],at(clearReach-100),snap.hyper).length===1,'inside the zone reach');
   assert.ok(selectableShips([wreck],at(clearReach+100),snap.hyper).length===0,'beyond it');

@@ -22,8 +22,8 @@ export const ESCORTS=[
   {id:'ch3-shadow-dancing',node:'coverSorel',start:'launchConvoy',flags:{'ch3.patronRoute':'delivered'},ward:['sorel-courier'],systemId:'gorash'},
   {id:'ch3-shadow-dancing',node:'coverCivilians',start:'launchConvoy',flags:{'ch3.patronRoute':'turned'},ward:['last-light'],systemId:'gorash'},
   {id:'ch3-shadow-dancing',node:'rescue',start:'field',picks:['rescue'],ward:['pods','last-boat'],systemId:'silent_spire'},
-  // Night Scale needs a tow: the idle pilot gives none, and the one who has beaten the looters does.
-  {id:'ch4-apotheosis',node:'burn',start:'gate',flags:{'ch4.colony':'silent'},tow:250,ward:['coop-long-tare','coop-second-shift','coop-night-scale'],systemId:'kar_desh_belt'},
+  // Night Scale needs a tow: the idle pilot gives none, and the debris has her; the one who has beaten the raiders tows her. The other two are for chapter4-apotheosis-flown.test.mjs.
+  {id:'ch4-apotheosis',node:'run',start:'calling',flags:{'ch4.colony':'listed'},tow:250,ward:['coop-night-scale'],systemId:'kar_desh_belt'},
   // No escort order, but a ship to keep alive, so the same rule holds. The army comes with the jump in.
   {id:'ch4-into-the-fire',node:'screen',start:'convergence',after:'lift',scatter:400,flags:{'ch4.coriana':'vorlonFlank','ch4.patronAnswer':'obeyed'},ward:['white-two'],systemId:'coriana'},
   {id:'side-proxima',node:'rescue',ward:['rescue-cutter'],systemId:'proxima'},

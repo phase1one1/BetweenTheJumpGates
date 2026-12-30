@@ -1,6 +1,7 @@
 import {systemProfiles} from './galaxy-sortie.mjs';
 import {kiloGroundFrame,kiloCollisionBoxes} from './kilo-site.mjs';
 import {palaceCollisionBoxes} from './palace-site.mjs';
+import {siteBoxes} from './site-layouts.mjs';
 import {stationDesignFor} from './station-designs.mjs';
 import {gateMouthScale,gateRailStretch,gateTilt,gateScale} from './jump-timing.mjs';
 import {diplomaticBlades,hasPromenade,promenade} from './station-structures.mjs';
@@ -121,7 +122,7 @@ for (let i=0;i<4;i++) {
     gate.push(box((radius+6*gateScale)*Math.cos(a),(radius+6*gateScale)*Math.sin(a),z,22.42*gateMouthScale,3.54*gateMouthScale,5*gateRailStretch,0,0,roll));
   }
 }
-const kilo=kiloCollisionBoxes(),groundForms={palace:palaceCollisionBoxes()};// a landing site's buildings by its design form
+const kilo=kiloCollisionBoxes(),groundForms={palace:palaceCollisionBoxes(),...Object.fromEntries(Object.entries(siteBoxes).map(([form,make])=>[form,make()]))};// a landing site's buildings by its design form
 const portBase=[box(0,0,0,35,24,75),box(0,0,0,12,42,95)];
 for (const z of [-30,30]) {
   portBase.push(box(0,0,z,74,4,4));

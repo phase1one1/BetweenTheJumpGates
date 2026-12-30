@@ -1,4 +1,4 @@
-import {predictContacts,collisionAlert,contactSide,warningWindow,harmful,RED_SECONDS,LOOK_AHEAD} from '../../packages/sim/collision-warning.mjs';
+import {predictContacts,collisionAlert,contactSide,warningWindow,harmful,unavoidable,RED_SECONDS,LOOK_AHEAD} from '../../packages/sim/collision-warning.mjs';
 
 // Collision warning, the model (no DOM): every 0.1 s it asks the sim's predictor (packages/sim/collision-warning.mjs, the collision
 // step's own hit boxes) whether the pilot's ship will touch something harmful soon enough that acting now matters, and turns the answer
@@ -13,6 +13,7 @@ export const HOLD=.7;              // seconds a warning stays up after the sim s
 export const QUIET=2;              // seconds with no warning before a new one may sound its tone again
 export const SLOW_CLOSING=40;      // m/s: below this a bump into a wreck is "too close", not a crash
 const STILL=5;                     // m/s: below this the pilot has nothing left to brake, the other ship is the one that moves
+const STILL_SHARE=.2;              // and so it is while less than this share of the closing speed is his own: a ship from behind or from the side
 const EXIT_RED=2;                  // seconds: red turns amber again only above this
 const EXIT_STRETCH=1.3;            // a showing warning survives to 1.3x its entry window
 
@@ -75,8 +76,9 @@ export function createCollisionWarning({brakeKey='B',tone=()=>{}}={}) {
     const horizon=Math.min(LOOK_AHEAD,window*EXIT_STRETCH+.5);
     const contacts=predictContacts(viewOf(state),pilot,ships,{horizon});
     // A warning that is already up is kept for the same body a little past its entry window, so it cannot flicker at the edge.
-    const keep=shown && contacts.find(hit=>hit.id===shown.id && harmful(hit) && hit.seconds<=window*EXIT_STRETCH+.5);
-    const hit=collisionAlert(pilot,contacts,{window}) ?? keep ?? null;
+    const beside=hit=>staysWith(state,pilot,hit.id);
+    const keep=shown && contacts.find(hit=>hit.id===shown.id && harmful(hit) && (beside(hit)?unavoidable(pilot,hit,EXIT_STRETCH):hit.seconds<=window*EXIT_STRETCH+.5));
+    const hit=collisionAlert(pilot,contacts,{window,beside}) ?? keep ?? null;
     if (!hit) {
       if (shown && at-lastSeen>HOLD) {shown=null;display=hidden;}
       return display;
@@ -92,7 +94,7 @@ export function createCollisionWarning({brakeKey='B',tone=()=>{}}={}) {
     if (!shown) {if (at-lastTone>=QUIET) {tone(red?'red':'first');lastTone=at;}}
     else if (red && !wasRed) {tone('red');lastTone=at;}
     shown={id:hit.id,red};
-    const alongside=staysWith(state,pilot,hit.id),still=Math.hypot(pilot.vx??0,pilot.vy??0,pilot.vz??0)<STILL,{line,hint}=warningText(hit,{brakeKey,alongside,still});
+    const alongside=staysWith(state,pilot,hit.id),still=Math.hypot(pilot.vx??0,pilot.vy??0,pilot.vz??0)<STILL||hit.own<STILL_SHARE*hit.closing,{line,hint}=warningText(hit,{brakeKey,alongside,still});
     // The screen reader hears one message per warning and one when it turns red, never the counting seconds.
     const spoken=(red?'Collision imminent. ':'Collision warning. ')+hit.name+' '+(hit.disabled && hit.closing<SLOW_CLOSING?'too close.':hit.side+'.')+(alongside?' Steer away.':still?' Fly clear.':' Brake.');
     display={visible:true,level:red?'red':'amber',line,hint,name:hit.name,spoken,key:hit.id+'|'+(red?'red':'amber')};

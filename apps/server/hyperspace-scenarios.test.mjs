@@ -127,7 +127,7 @@ function rideToExit(r,seconds=400) {
 }
 
 // The site scenarios (find a site, board it, fight its guards) moved to hyperspace-boarding.test.mjs: sites live in the one lane world now (plan 3(4)),
-// and that suite flies them by the green marker and through the real lawOrder.
+// and that suite flies them through the real lawOrder.
 
 test('a nav beacon: launched on the lane, shown in the view, keeps the pilot Clear far off the beam; the beam ride arrives',()=>{
   const r=launch({launcher:true,beacons:5});

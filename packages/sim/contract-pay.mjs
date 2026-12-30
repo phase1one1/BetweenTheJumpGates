@@ -8,11 +8,13 @@ export const CREDITS_PER_MINUTE=38;
 export const allowance={start:.75,jump:.75,fight:2,dock:.5,look:.75,mineUnit:.35};
 const CRUISE=200*shipSpeedScale*60;// metres a working pilot covers in a minute
 /** What the work itself is worth against plain flying. A favour is the rare good payer, a strike is a fight against a navy, an operation is three fights that have to be won in a row. */
-const premium={intercept:1,strike:1.4,convoy:1,recovery:1.4,delivery:1,observation:1.2,supply:1,favour:3.2,operation:1.25};
+const premium={intercept:1,strike:1.4,convoy:1,recovery:1.4,delivery:1,observation:1.2,supply:1,favour:3.2,operation:1.25,defence:1.1};
 /** Combat pay never falls below what the board paid before the time rule: [flat, per gate jump]. */
-const combatFloor={intercept:[110,20],strike:[150,25],convoy:[90,30],recovery:[165,0],favour:[330,0],operation:[420,20]};
+const combatFloor={intercept:[110,20],strike:[150,25],convoy:[90,30],recovery:[165,0],favour:[330,0],operation:[420,20],defence:[120,20]};
 /** What one saved freighter adds at level 0 (it is scaled like the pay). */
 export const SURVIVOR_CREDITS=30;
+/** What one building that still stands adds at the end of a defence. */
+export const BUILDING_CREDITS=40;
 
 /** Fleet battles: the least a real contribution pays, and the most one battle pays. */
 export const BATTLE_PAY_MIN=40,BATTLE_PAY_MAX=330;

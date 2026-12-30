@@ -1,6 +1,7 @@
 import {locate,pilotSystemId} from './regional.mjs';
 import {travelAuthorized} from './location-access.mjs';
 import {withdrawRangerCommission} from './ship-shop.mjs';
+import {applyCompactEnds} from './compact-break.mjs';
 import {rangerWithdrawalText} from './compact-summary.mjs';
 import {canStore,itemMass,storageRequirement} from './outfit-storage.mjs';
 import {gradeOfOutfit,hardwareInstance} from './hardware-inventory.mjs';
@@ -212,6 +213,8 @@ function personalReward(region,run,pilot,claim,changes){
       const given=applyGrants(pilot,claim.workerData?.consequences,{runId:run.id,title:run.title,region});
       if(given.length)claim.granted=given;
     }
+    const ended=applyCompactEnds(pilot,claim.workerData?.consequences);// whatever the outcome: it was the pilot's act
+    if(ended)claim.warning=[claim.warning,ended].filter(Boolean).join(' ');
     receipt={runId:run.id,missionId:run.definitionId,title:run.title,outcome:run.stage,credits:0,sharedCredits:claim.credits,...(!pullIsEmpty(claim.pullApplied)&&{pull:copy(claim.pullApplied)}),
       choices:copy(run.rewardV2.frozen.choices),...(run.epilogue&&{epilogue:run.epilogue}),...(claim.permitsDone.length&&{permitsGranted:copy(claim.permitsDone)}),...grantMark(claim.granted??[]),qualificationOnly:true,policyVersion:2,worker:true};
     (account.missionReceipts??=[]).push(receipt);claim.personalDone=true;changed=true;

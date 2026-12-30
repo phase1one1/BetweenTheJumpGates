@@ -1,5 +1,5 @@
-// Flythrough evidence for 4.1's transport climb (ward pacing): the three cooperative transports climb the Ventari lift lane and jump about
-// 45 s apart, and a transport that has jumped is no longer drawn in the gate. Headless Edge at 1280x720, frames every 10 s over the hold.
+// Flythrough evidence for 4.1's transport climb (ward pacing): the three cooperative transports climb the Ventari lift lane and jump one
+// after another, and a transport that has jumped is no longer drawn in the gate. Headless Edge at 1280x720, frames every 10 s over the hold.
 // Usage: node tools/validation/apotheosis-lane-edge.mjs <port> [outDir]
 import {join, resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
@@ -11,7 +11,7 @@ if (!port) throw new Error('Pass a port from your assigned range.');
 const outDir = resolve(process.argv[3] ?? '.tmp/apotheosis-lane');
 const secrets = [], checks = createChecks(secrets), c = checks.check;
 const root = await buildClient(join(outDir, 'client'));
-// Beside the lane near the gate, nose down the lane toward the farthest transport (content/missions/chapter4.mjs karGate, karTangent).
+// Beside the lane near the gate, nose down the lane toward the farthest transport (content/missions/ch4-apotheosis.mjs).
 const gate = [-150, 32, 3114], tangent = [0.866, 0, 0.499];
 const at = gate.map((v, i) => Math.round(v + tangent[i] * 600 + [0, 450, 0][i] + [-0.499, 0, 0.866][i] * 700));
 const toward = gate.map((v, i) => Math.round(v + tangent[i] * 3500));
@@ -25,8 +25,8 @@ try {
   const s = await staging.command('setup');
   c('accepted 4.1', s.outcome.ok, JSON.stringify(s.outcome));
   let state = s.state;
-  for (let i = 0; i < 30 && state?.node !== 'gate'; i++) { await staging.command('advance'); await sleep(900); state = (await staging.command('report')).state; }
-  c('reached the gate node', state?.node === 'gate', JSON.stringify(state));
+  for (let i = 0; i < 120 && state?.node !== 'eclipse'; i++) { await staging.command('advance'); await sleep(900); state = (await staging.command('report')).state; }
+  c('reached the lift', state?.node === 'eclipse', JSON.stringify(state));
   await staging.command('watch', {at, toward});
   for (let i = 0; i < 15; i++) {
     const r = await staging.command('report'); log.push(r.state);

@@ -14,6 +14,7 @@ const active=ship=>!ship.docked && !ship.jump && !ship.inTransit && !ship.destro
 const openWithdrawal=ship=>ship.withdrawal==='transit' && ship.gateTime>=gateChargeSweep;
 const axes=['x','y','z'];
 const SIZE_YIELD=2.5; // an NPC whose hull reach is this many times smaller yields fully in NPC-NPC contact
+const GIANT_HULL=1000; // metres from centre to furthest corner
 // One contact hurts once, for pilots and NPCs alike. A ship held against a hull of many boxes touches it again and again, a fraction of a
 // second apart (owner playtest 2026-12-25: a Meridian leaning on a Sharlin drained to nothing in 12 s). Touches of the same two bodies
 // belong to one contact until they have been clear of each other this long, and a harder touch adds only what it has over the hardest so far.
@@ -90,6 +91,7 @@ function resolvePair(world,a,b,starts,b0,dt,damage,npcContact,memory) {
   if (!a0) return;
   const hit=contact(a0,a,b0,b);
   if(!hit) return;
+  if(npcContact && b.oreRock && hullBound(shipBoxes(a))>GIANT_HULL)return; // the size rule below, for rocks: a belt stone does not stop a hull kilometres long
   const {time,normal}=hit;
   const peer=world.pilots.get(b.id)===b;
   const velocityA=axes.map(k=>npcContact ? (a[k]-a0[k])/dt : a['v'+k]);

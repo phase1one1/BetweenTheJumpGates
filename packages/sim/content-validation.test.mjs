@@ -10,7 +10,7 @@ test('the shipped content has no validation problems',()=>{
 });
 
 test('every runtime content file with no other validator is covered',()=>{
-  assert.deepEqual(contentChecks.map(([name])=>name).sort(),['belligerents','body-strikes','bonded-storage','chapter-uniques','commodities','contract-variety','elite-uniques','epsilon-ports','flight-equipment','ground-looks','hyperspace','hyperspace-company','hyperspace-voices','launch40','loot-affixes','loot-sources','mission-art','npc-captains','npc-hull-performance','npc-loadouts','npc-tactics','npc-traffic','outfit-catalog','patron-camps','port-bulletins','psi','public-2258','regional-ports','road','shadow-passers','signature-fx','social-venues','station-lights','system-bodies','venue-word']);
+  assert.deepEqual(contentChecks.map(([name])=>name).sort(),['belligerents','body-strikes','bonded-storage','chapter-uniques','commodities','contract-variety','elite-uniques','epsilon-ports','flight-equipment','ground-districts','ground-looks','hyperspace','hyperspace-company','hyperspace-voices','launch40','loot-affixes','loot-sources','mission-art','npc-captains','npc-hull-performance','npc-loadouts','npc-tactics','npc-traffic','outfit-catalog','patron-camps','port-bulletins','psi','public-2258','regional-ports','road','shadow-passers','signature-fx','social-venues','station-lights','system-bodies','venue-word']);
 });
 
 // One seeded mistake per check: [check name, mutate(clone), expected path fragment].
@@ -32,6 +32,8 @@ const mistakes=[
   ['body-strikes',d=>{d[0].systemId='nowhere';},'systemId'],
   ['ground-looks',d=>{d[0].portId='centauri_prime-port';},'portId'],// a station is no landing site
   ['ground-looks',d=>{d[0].look='haunted';},'look'],
+  ['ground-districts',d=>{d['narn-surface'].districts[0].goods={'no-such-good':1};},'goods'],
+  ['ground-districts',d=>{d['narn-surface'].arrivals.pop();},'arrivals'],
   ['outfit-catalog',d=>{d.pulseHead.weapon='noSuchWeapon';},'pulseHead.weapon'],
   ['outfit-catalog',d=>{d.laserHead.price=-5;},'laserHead.price'],
   ['outfit-catalog',d=>{d.laserHead.weaponProfile.damage=Number.NaN;},'laserHead.weaponProfile.damage'],
