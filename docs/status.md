@@ -1,4 +1,11 @@
-﻿### 2026-12-30: Outfitter: “Reload all” stands on the ship picture
+﻿### 2026-12-30: The star chart no longer offers a homeworld road that has closed
+
+- **Why (owner):** a course to the Vorlon Homeworld, set in 2262, only ever jumped to the next system.
+- **Cause:** the roads to the Vorlon Homeworld and Z'ha'dum close when 4.2 ends. The server refused the course ("No charted gate route to that system"), but the chart still drew the road and planned a route over it from the pilot's compact, so only the ordinary one-hop jump was left.
+- **Changed:** `chart-routes.mjs` leaves out a road whose compact facts say it is closed: no line, no diamond, no destination, no route. The haven road stays. The compact panel still says why the road closed.
+- **Checked:** a new test covers both homeworlds and the haven road, with the focused chart and patron tests. Not checked in a browser.
+
+### 2026-12-30: Outfitter: “Reload all” stands on the ship picture
 
 - **Why (owner):** a reload button inside the box with the ship's layout, with the total cost; after the mock-up, "move the button to the right side of the box and build it."
 - **Changed:** “Restock all” under the picture, easy to miss, is now “Reload all” in the picture's top right corner with the total price under it. Same plan, order and answer line. It is dimmed, with the reason in its tooltip, when credits are short or a warrant blocks it, and absent when the ship is full. No slot is drawn in that corner on any hull, whether the button shows or not; only the Sky Serpent's right column had to move.
@@ -39,6 +46,7 @@
 - **After the merge (owner: "yes" to both).** Sheridan has read the manifest (4.1 v37): one new line when a transport was lost, one when all came through with half the bunks empty, each before the film line; “You brought people home” is left for full ships that all landed. The slow check of the 1.1 trader escort asks only that the fight takes place and can be won, since how hard it is is the owner's to say. 395 of 395 tests in 6 files pass, with a new one for which line is heard.
 - **The full `fast` run after the merge** (936 files, 6,746 of 6,763 tests, 8 failures in 7 files, 9 skipped). Three files wanted the generated hashes and guide, since refreshed. One was a fault: the ore barge made for a point 60 m above Ventari, inside the 78 m ships keep clear; it is now 100 m up (4.1 v38), and so is the point beside it where a pair of Shadow fighters appears, which was as low. Three test rules learned what 4.1 does on purpose: a wait of a few seconds in which somebody speaks, a ship that arrives banked, and "the fighters" not being a ship called "Shadow fighter". All seven files pass, and the save corpus.
 - **The second full run, on that version:** `fast` 6,756 of 6,765 with no failures and 9 skipped; `slow` 194 of 202 with 2 failures and 6 marked to do. Both failures were flights of 4.1 in which the scripted pilot lost Night Scale. The moved point had not made it harder: over 56 flights he brings her in 50 times, against 51 before. The test judged each answer by one flight, which a few metres can turn; it now wants two of up to three.
+- **Two lamp lines rewritten (4.1 v39),** chosen by the owner from drafts: Kel’Rosh says that he is being jammed and what he has tried, and asks a silent captain outright what he knows. The captain who warns people hears a matching first line. Wording only: content check, no flights.
 
 ### 2026-12-29: Fitting a locker part works at once; slow server steps say which system and what work
 

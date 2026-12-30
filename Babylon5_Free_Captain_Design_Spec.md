@@ -5295,7 +5295,7 @@ Afterwards the broker radios directions on the pilot's next flight. The "Your co
 
 - These systems appear only on the star chart of a pilot who holds the permit, as a short line from their public start.
 - The server checks the permit when the pilot asks to jump and again when they arrive.
-- When mission 4.2 ends, the Vorlons and the Shadows leave the galaxy. Both roads close for everyone, and a pilot still inside one is moved out at once. They arrive docked at the port of the road's public start, or, if no berth there is open, at rest 650 m in front of its gate. A pilot who is jumping, flying a hyperspace lane or being recovered is left alone until that ends and is then moved in the same way. A jump into the closed road that has not left its gate yet is refused ("Clearance withdrawn"). Everything the pilot owns stays theirs.
+- When mission 4.2 ends, the Vorlons and the Shadows leave the galaxy. Both roads close for everyone and leave the star chart, and a pilot still inside one is moved out at once. They arrive docked at the port of the road's public start, or, if no berth there is open, at rest 650 m in front of its gate. A pilot who is jumping, flying a hyperspace lane or being recovered is left alone until that ends and is then moved in the same way. A jump into the closed road that has not left its gate yet is refused ("Clearance withdrawn"). Everything the pilot owns stays theirs.
 - The haven road never closes.
 
 Each road is a chain of small restricted systems, each with one port. They are quiet and strange: coded answers, living surfaces, no public traffic.
@@ -10448,7 +10448,7 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Time limit: 80 s.
    - Clock shown: “Time left to signal”, 75 s; after it, the time limit.
    - The radio is dead in Ventari, shown as “Radio dead”: a ship is heard within 600 m, and signal lamps are seen.
-   - Event `no-radio`, at 3 s: hail, Kel’Rosh [Ventari] [by signal lamp]: “Every band’s gone, all at once.”
+   - Event `no-radio`, at 3 s: hail, Kel’Rosh [Ventari] [by signal lamp]: “Nothing but static on every channel, and I’ve tried the backup set.”
    - Event `loading`, at 27 s: hail, Kel’Rosh [Ventari] [by signal lamp]: “Long Tare’s loading.”
    - Event `second-shift-queue`, at 51 s, if NOT `ch4.leakDrill`: hail, Kel’Rosh [Ventari] [by signal lamp]: “Second Shift’s still arguing about who goes in first.”
    - Event `second-shift-drill`, at 51 s, if `ch4.leakDrill`: hail, Kel’Rosh [Ventari] [by signal lamp]: “Second Shift’s at the hatch already.”
@@ -10467,7 +10467,7 @@ This appendix is generated from the mission definitions by `node tools/reports/w
    - Named on the screen: `clinic`, `barge` and `school`.
    - Event `no-radio`, as in step 10.
    - Event `loading`, at 22 s: hail, Kel’Rosh [Ventari] [by signal lamp]: “Long Tare’s loading.”
-   - Event `on-shift`, at 41 s: hail, Kel’Rosh [Ventari] [by signal lamp]: “Half of them are still down on shift.”
+   - Event `on-shift`, at 41 s: hail, Kel’Rosh [Ventari] [by signal lamp]: “Half my people are still down the mine, and the radio was how I’d call them up.”
    - Event `told-clinic`, when a pilot is within 400 m of `clinic`: `ch4.told.clinic` = true; reroute `clinic` to (2752, 0, 988), on its own, leaves by the gate; `ch4.warnedInFlight` = true; the Vorlon compact of the pilot whose act this is ends when the mission is settled, whatever its outcome; hail, Nurse Sho’Rel [Ventari] [said by `clinic`, ends if they are destroyed]: “I see your lights. Eleven of mine can’t be moved fast.”
    - Event `told-barge`, when a pilot is within 400 m of `barge`: `ch4.told.barge` = true; reroute `barge` to (2752, 0, 988), on its own, leaves by the gate; `ch4.warnedInFlight` = true; the Vorlon compact of the pilot whose act this is ends when the mission is settled, whatever its outcome; hail, Foreman Ta’Gar [Ventari] [said by `barge`, ends if they are destroyed]: “Leave my ore? Two months’ digging!”
    - Event `told-school`, when a pilot is within 400 m of `school`: `ch4.told.school` = true; reroute `school` to (2752, 0, 988), on its own, leaves by the gate; `ch4.warnedInFlight` = true; the Vorlon compact of the pilot whose act this is ends when the mission is settled, whatever its outcome; hail, Teacher Mi’Ral [Ventari] [said by `school`, ends if they are destroyed]: “Children, this pilot is showing us a new game.”

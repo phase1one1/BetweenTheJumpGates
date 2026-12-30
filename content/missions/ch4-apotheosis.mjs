@@ -140,7 +140,7 @@ const decideText=weighmasterAtWork+'\n\n'+weighmasterQuestion;
 const callsAfterYou='Kel’Rosh calls after you without looking up from the scale. “You came in here with news, pilot. If it’s about my people, I want to hear it before you go.”';
 
 export const fallingTowardApotheosis={
-    id:'ch4-apotheosis',version:38,kind:'campaign',chapter:4,side:'narn',quietReturn:true,
+    id:'ch4-apotheosis',version:39,kind:'campaign',chapter:4,side:'narn',quietReturn:true,
     canon:{event:'The Vorlons destroy worlds touched by the Shadows and the Shadows strike back; the Vorlon ambassador is destroyed on Babylon 5',episode:'Falling Toward Apotheosis; The Long Night',year:2261},
     title:'4.1 · Falling Toward Apotheosis',
     contact:{name:'John Sheridan',role:'Babylon 5 commanding officer',systemId:'epsilon',portId:'station'},
@@ -268,7 +268,7 @@ export const fallingTowardApotheosis={
         title:'The radio is dead',radio:deadRadio,
         instruction:'Fly within 400 m of each ship and signal with your lights.',
         text:'Every band went dead at once. Three ships are out past the belt and don’t know what is coming. Fly up to them and signal with your lights before the transports lift.',
-        events:[elapsed('no-radio',3,[],lamp('Every band’s gone, all at once. That’s nothing I did. I’ve got a lamp, and so have you. Go and tell them to come in.')),
+        events:[elapsed('no-radio',3,[],lamp('Nothing but static on every channel, and I’ve tried the backup set. This isn’t a fault, pilot. We’re being jammed. Those three ships are too far out to see my lamp. Fly out and signal them with your lights. Bring them in.')),
           elapsed('loading',27,[],lamp('Long Tare’s loading. Be back over the lane when she lifts.')),
           elapsed('second-shift-queue',51,[],lamp('Second Shift’s still arguing about who goes in first. They argue about everything.'),{when:not(drilled)}),
           elapsed('second-shift-drill',51,[],lamp('Second Shift’s at the hatch already. Somebody’s brought the bell with them.'),{when:drilled}),
@@ -283,9 +283,9 @@ export const fallingTowardApotheosis={
         instruction:'You could still warn the ships: fly within 400 m of one. That would end your compact.',
         nameTags:boatGroups,
         text:'Every band went dead at once. Three ships are out past the belt and don’t know what is coming. If you fly within 400 m of one, your lights will tell her. That would end your Vorlon compact when you dock at Babylon 5, and their fighters would not spare you today.',
-        events:[elapsed('no-radio',3,[],lamp('Every band’s gone, all at once. That’s nothing I did. I’ve only got a lamp. Can you see those three ships, pilot? I can’t raise them.')),
+        events:[elapsed('no-radio',3,[],lamp('Nothing but static on every channel, and I’ve tried the backup set. This isn’t a fault, pilot. We’re being jammed. I had three ships on their way in, and now I can’t reach any of them.')),
           elapsed('loading',22,[],lamp('Long Tare’s loading. Her captain’s asking why the radio’s dead. I said the pilot might know.')),
-          elapsed('on-shift',41,[],lamp('Half of them are still down on shift. They’ll come up when they hear from me. They always have.')),
+          elapsed('on-shift',41,[],lamp('Half my people are still down the mine, and the radio was how I’d call them up. I’ve sent a runner. It’s a long way down. Pilot, if you know what this is, now would be the time to tell me.')),
           ...tell(group=>({kind:'proximity',group,distance:400}),[flag('ch4.warnedInFlight',true),{type:'withdrawCompact',patron:'vorlon'}])],
         objective:{type:'wait',seconds:60,label:'the transports to lift'},clock:{seconds:60,label:'Transports lift in'},timeout:65,
         onSuccess:'eclipse',onFailure:'eclipse'

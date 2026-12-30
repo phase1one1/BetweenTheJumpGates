@@ -32,6 +32,16 @@ test('an authorized destination is routable from Epsilon and on arrival at each 
   }
 });
 
+test('a homeworld road closed by the ancients’ departure is not drawn, marked or routed; the haven road stays',()=>{
+  for(const [compact,destination] of [['vorlon','vorlon_homeworld'],['shadow','zhadum']]){
+    const gone={missionSystem:{compact:compactSummary({patrons:{compact,haven:true}},{departed:true})}},links=compactLinks(gone);
+    assert.deepEqual(links.map(link=>link.to),['outer_veil','silent_archive']);
+    assert.deepEqual([...compactMarks(gone).keys()],['silent_archive']);
+    assert.deepEqual(itinerary('epsilon',destination,exits('epsilon'),links),[]);
+    assert.equal(itinerary('epsilon','silent_archive',exits('epsilon'),links).at(-1),'silent_archive');
+  }
+});
+
 test('the current system still uses server-provided exits',()=>{
   const links=compactLinks(state({compact:'shadow'}));
   assert.deepEqual(itinerary('sigma_957','zhadum',[],links),[]);

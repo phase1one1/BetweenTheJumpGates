@@ -2,9 +2,12 @@ import {neighbors,systemNames} from '../../packages/sim/galaxy-sortie.mjs';
 import {planLanes} from '../../packages/sim/lane-plan.mjs';
 import {privateRoads} from '../../packages/sim/mission-lanes.mjs';
 
-// Only the pilot's own snapshot includes the roads they are authorized to use.
+// Only the pilot's own snapshot includes the roads they are authorized to use. A homeworld road stays in it, marked closed, once the
+// ancients have left; the server refuses that road, so the chart must not draw it or route over it.
+const openRoads=state=>[state.missionSystem?.compact?.compact,state.missionSystem?.compact?.haven].filter(facts=>facts&&!facts.road.closed);
+
 export function compactLinks(state) {
-  return [state.missionSystem?.compact?.compact,state.missionSystem?.compact?.haven].filter(Boolean).flatMap(facts=>{
+  return openRoads(state).flatMap(facts=>{
     const points=[facts.road.from,...facts.road.steps];
     return points.slice(1).map((point,i)=>({from:points[i].systemId,to:point.systemId,fromName:points[i].name,toName:point.name}));
   });
@@ -16,7 +19,7 @@ export function roadLinks(state) {
 }
 
 export function compactMarks(state) {
-  return new Map([state.missionSystem?.compact?.compact,state.missionSystem?.compact?.haven].filter(Boolean).map(facts=>{
+  return new Map(openRoads(state).map(facts=>{
     const points=[facts.road.from,...facts.road.steps];
     return [facts.road.destination.systemId,{permit:facts.name,system:facts.road.destination.name,from:points.at(-2).name}];
   }));
