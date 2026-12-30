@@ -1,4 +1,12 @@
-﻿### 2026-12-30: Hyperspace: ships adrift are found by their lights, not by green markers; targeting to 5 km
+﻿### 2026-12-30: Outfitter: “Reload all” stands on the ship picture
+
+- **Why (owner):** a reload button inside the box with the ship's layout, with the total cost; after the mock-up, "move the button to the right side of the box and build it."
+- **Changed:** “Restock all” under the picture, easy to miss, is now “Reload all” in the picture's top right corner with the total price under it. Same plan, order and answer line. It is dimmed, with the reason in its tooltip, when credits are short or a warrant blocks it, and absent when the ship is full. No slot is drawn in that corner on any hull, whether the button shows or not; only the Sky Serpent's right column had to move.
+- **Extended:** `outfitter-service-row.js` (`reloadButton`), `restockPlan` (`priceText` for its label), `placeInternals` (`RELOAD_CORNER`).
+- **Checked:** 86 of 86 tests in 10 files. Real build at 1280x720 on White Star, Sky Serpent, Artemis, Omega and Frazi: no overlap, no page errors; a reload filled both weapons and took the 55 cr shown.
+- **Not checked in a browser:** the warrant block and dragging from the locker.
+
+### 2026-12-30: Hyperspace: ships adrift are found by their lights, not by green markers; targeting to 5 km
 
 - **Why (owner):** "I think we should lean into that and get rid of the green markers that say where disabled ships are. I still have not been able to find a capital ship using those markers"; "I'd raise missile lock to 5km too otherwise build it."
 - **What hid the capital ships:** the light ended at 9 km and was the same for every ship, though about a third of the capital ships on three-leg trips lie further off the beam; the marker began on the nearest signal, mostly a small ship, and could be 1.2 km off.

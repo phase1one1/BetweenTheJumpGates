@@ -246,7 +246,7 @@ export function shipView(parent,{fit,pilot,selection,storage,retrofit,onSlot,onR
     make(track,'span','ship-bar-fill').style.width=percent+'%';
   }
   return {
-    root,retrofitButton,
+    root,hull,retrofitButton,
     setFilter(id) {
       for(const slot of slots)slot.setAttribute('aria-pressed',String(slot.dataset.mountSlot===id));
       showGuide(id);

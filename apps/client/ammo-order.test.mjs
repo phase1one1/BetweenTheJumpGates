@@ -49,12 +49,13 @@ test('a reserve that covers it all costs nothing, whatever the pilot has',()=>{
   const ship=seat(),{pilot}=ship,[gun]=guns(pilot);load(pilot,gun,18);pilot.account.ammoReserve={[gun.ammo]:24};pilot.account.credits=0;
   const plan=fillPlan(pilot,hangar,gun.mountId);
   assert.equal(plan.label,'Load 12 from reserve · free');assert.equal(plan.note,'24 in your reserve');
-  assert.equal(restockPlan(pilot,hangar).label,'Restock all · free');
+  assert.equal(restockPlan(pilot,hangar).priceText,'free');
   send(ship,plan);assert.equal(held(pilot,gun.mountId),gun.rounds);assert.equal(pilot.account.ammoReserve[gun.ammo],12);assert.equal(pilot.account.credits,0);
 });
-test('too few credits: Fill buys what the pilot can afford, Restock all says what is missing',()=>{
+test('too few credits: Fill buys what the pilot can afford, Reload all says what is missing',()=>{
   const ship=seat(),{pilot}=ship,[gun]=guns(pilot);load(pilot,gun,18);pilot.account.credits=5;
   const some=fillPlan(pilot,hangar,gun.mountId),all=restockPlan(pilot,hangar);
+  assert.equal(all.priceText,all.price+' cr');
   assert.equal(some.label,'Buy 2 rounds · 4 cr');assert.equal(some.reason,'');assert.equal(all.reason,'You need 19 cr more');
   send(ship,some);assert.equal(held(pilot,gun.mountId),20);assert.equal(pilot.account.credits,1);
   const none=fillPlan(pilot,hangar,gun.mountId);
@@ -68,12 +69,13 @@ test('two racks of the same missile (Hyperion): own count and Fill, one shared r
   for(const gun of [one,two])assert.equal(fillPlan(pilot,hangar,gun.mountId).fromReserve,6);
   const plan=restockPlan(pilot,hangar);
   assert.deepEqual(plan.fills.map(fill=>[fill.slotId,fill.fromReserve,fill.buy]),[[one.mountId,6,0],[two.mountId,2,4]]);
-  assert.equal(plan.caption,'Fills 2 slots');assert.match(plan.list,new RegExp(one.mountId+': 6 .*; '+two.mountId+': 6 '));
+  assert.match(plan.list,new RegExp(one.mountId+': 6 .*; '+two.mountId+': 6 '));
+  assert.equal(plan.priceText,plan.price+' cr');assert.match(plan.summary,new RegExp('^Reloaded 2 slots for '+plan.price+' cr'));
   send(ship,plan);
   for(const gun of [one,two])assert.equal(held(pilot,gun.mountId),gun.rounds);
   assert.equal(pilot.account.ammoReserve[one.ammo],0);assert.equal(pilot.account.credits,5000-plan.price);
 });
-test('beacons fill at the launcher and join Restock all; stored ones are counted apart',()=>{
+test('beacons fill at the launcher and join Reload all; stored ones are counted apart',()=>{
   const ship=seat(),{pilot,world}=ship,[gun]=guns(pilot);
   serviceOrder(pilot,{id:1,action:'buyOutfit',outfitId:'navBeaconLauncher'},world);pilot.account.credits=5000;
   pilot.account.ammoReserve={navBeacon:2};load(pilot,gun,18);

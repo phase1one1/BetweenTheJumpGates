@@ -12,7 +12,7 @@ import {cardMount} from './outfit-mount-picker.js';
 import {slotMount} from './outfitter-install-plan.mjs';
 import {installedItem} from '../../packages/sim/loot-items.mjs';
 import {ammunitionRow} from './outfitter-magazine.js';
-import {serviceRow} from './outfitter-service-row.js';
+import {reloadButton,serviceRow} from './outfitter-service-row.js';
 import {createSlotPanel} from './outfitter-slot-panel.js';
 import {slotRow} from './outfitter-slot-list.mjs';
 import {fittedPlace} from '../../packages/sim/hardware-inventory.mjs';
@@ -380,7 +380,7 @@ export function outfitterWorkspace(root,currentPort,pilot,send,selection,warrant
   const keepKeys=event=>event.stopPropagation();
   workspace.onkeydown=keepKeys;
   const trackFocus=event=>{
-    const target=event.target,shipSlot=target.closest('[data-mount-slot]'),service=target.closest('.service-row [data-action]'),tab=target.closest('.outfitter-source-tabs [role="tab"]'),tile=target.closest('.eq-tile'),inspector=target.closest('.eq-inspector'),inspectorAction=target.closest('.eq-inspector [data-action]'),retrofitAction=target.closest('.outfitter-retrofit [data-action]'),serviceAction=target.closest('.service-fits [data-action],.service-fits-toggle');
+    const target=event.target,shipSlot=target.closest('[data-mount-slot]'),service=target.closest('.service-row [data-action],.ship-reload'),tab=target.closest('.outfitter-source-tabs [role="tab"]'),tile=target.closest('.eq-tile'),inspector=target.closest('.eq-inspector'),inspectorAction=target.closest('.eq-inspector [data-action]'),retrofitAction=target.closest('.outfitter-retrofit [data-action]'),serviceAction=target.closest('.service-fits [data-action],.service-fits-toggle');
     selection.focused=tab?{kind:'tab',panel:tab.getAttribute('aria-controls')}:
       tile?{kind:'tile',source:tile.closest('[data-source]')?.dataset.source,itemId:tile.dataset.itemId}:
       inspectorAction?{kind:'inspector',source:inspector?.closest('[data-source]')?.dataset.source,itemId:inspector?.dataset.itemId,action:inspectorAction.dataset.action}:
@@ -410,7 +410,8 @@ export function outfitterWorkspace(root,currentPort,pilot,send,selection,warrant
     if(!panel.hidden)panel.scrollIntoView({block:'nearest'});
   }
   view=shipView(fitted,{fit,pilot,selection,storage:storageStatus(pilot),retrofit,onSlot:openSlot,onRetrofitToggle:toggleRetrofit,onDrop:(itemId,slotId)=>bondedStorage?.fitFromLocker(itemId,slotId),retrofitOpen:selection.retrofitOpen});
-  services=serviceRow(fitted,{pilot,currentPort,fit,send,ammo,replay,terms,retrofit,retrofitOpen:selection.retrofitOpen,onRetrofitToggle:toggleRetrofit});
+  reloadButton(view.hull,{pilot,currentPort,fit,ammo,replay});
+  services=serviceRow(fitted,{pilot,currentPort,send,terms,retrofit,retrofitOpen:selection.retrofitOpen,onRetrofitToggle:toggleRetrofit});
   outfitterRetrofit(fitted,fit,currentPort,pilot,send,warrantControl);
   // Service loadouts opened by a credential permit; drawn only when this hull has any.
   serviceFitsPanel(fitted,{pilot,currentPort,send,warrantControl,selection});

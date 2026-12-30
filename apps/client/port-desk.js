@@ -189,7 +189,7 @@ export function createPortDesk(sendOrder,missionVenue,openBondedStorage,bondedSt
     const inspector=activeElement?.closest('.eq-inspector');
     const retrofitFocus=activeElement?.closest('.outfitter-retrofit [data-action]');
     const serviceFocus=activeElement?.closest('.service-fits [data-action],.service-fits-toggle');
-    const rowFocus=activeElement?.closest('.service-row [data-action]'),slotFocus=activeElement?.closest('[data-mount-slot]');
+    const rowFocus=activeElement?.closest('.service-row [data-action],.ship-reload'),slotFocus=activeElement?.closest('[data-mount-slot]');
     const liveFocus=tabFocus?{kind:'tab',panel:tabFocus.getAttribute('aria-controls')}:
       tileFocus?{kind:'tile',source:tileFocus.closest('[data-source]')?.dataset.source,itemId:tileFocus.dataset.itemId}:
       inspectorFocus?{kind:'inspector',source:inspector?.closest('[data-source]')?.dataset.source,itemId:inspector?.dataset.itemId,action:inspectorFocus.dataset.action}:
@@ -310,7 +310,7 @@ export function createPortDesk(sendOrder,missionVenue,openBondedStorage,bondedSt
     if(restoreFocus&&selected==='outfitter'&&mayRestoreFocus){
       const target=restoreFocus.kind==='tab'?desk.querySelector('.outfitter-source-tabs [aria-controls="'+CSS.escape(restoreFocus.panel)+'"]'):
         restoreFocus.kind==='slot'?desk.querySelector('[data-mount-slot="'+CSS.escape(restoreFocus.slot)+'"]'):
-        restoreFocus.kind==='row'?desk.querySelector('.service-row [data-action="'+CSS.escape(restoreFocus.action)+'"]:not(:disabled)')??desk.querySelector('.service-row button:not(:disabled)'):
+        restoreFocus.kind==='row'?desk.querySelector(':is(.service-row,.ship-hull)>[data-action="'+CSS.escape(restoreFocus.action)+'"]:not(:disabled)')??desk.querySelector('.service-row button:not(:disabled)'):
         // The slot list keeps the focus on its selected row, which may have changed with the part.
         restoreFocus.kind==='tile'&&restoreFocus.source!=='slot'?desk.querySelector('[data-source="'+CSS.escape(restoreFocus.source)+'"] .eq-tile[data-item-id="'+CSS.escape(restoreFocus.itemId)+'"]'):
         restoreFocus.kind==='service'?desk.querySelector('.service-fits [data-action="'+CSS.escape(restoreFocus.action)+'"]'+(restoreFocus.fitId?'[data-fit-id="'+CSS.escape(restoreFocus.fitId)+'"]':''))||desk.querySelector('.service-fits-toggle'):

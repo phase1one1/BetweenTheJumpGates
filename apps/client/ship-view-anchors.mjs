@@ -6,6 +6,8 @@ import {auxiliaryReactorSlot} from '../../packages/sim/systems-stock.mjs';
 export const SILHOUETTE={top:6,bottom:94,halfWidthScale:44,minHalfWidth:5,maxHalfWidth:38,fallbackHalfWidth:12};
 export const SLOT_BOX={halfWidth:6.5,halfHeight:6.5};
 export const SYSTEM_BOX={halfWidth:9.5,halfHeight:8};
+// The diagram's top right corner belongs to Reload all, whether or not it is showing, so no slot jumps when it comes and goes.
+export const RELOAD_CORNER={left:78,bottom:13};
 const columns={left:10,right:90};
 const ROW_YS=[10,26,42,58,74,90];
 
@@ -108,11 +110,15 @@ export function placeInternals({table,hullId,frame,ids}) {
     other.push(slot);
   }
   const count=Math.max(left.length,right.length);
-  const rows=count<=ROW_YS.length?ROW_YS:Array.from({length:count},(_,i)=>10+80*i/(count-1));
+  let rows=count<=ROW_YS.length?ROW_YS:Array.from({length:count},(_,i)=>10+80*i/(count-1));
+  // The right column starts under the corner; one too full for the rows left there is squeezed, both columns alike.
+  const top=RELOAD_CORNER.bottom+SYSTEM_BOX.halfHeight;
+  let clear=rows.filter(y=>y>=top);
+  if(right.length>clear.length)rows=clear=Array.from({length:count},(_,i)=>top+(ROW_YS.at(-1)-top)*i/(count-1));
   let placement=[],aligned=-1,best=Infinity;
-  for(const pairedRow of reactorPair?rows:[undefined]){
+  for(const pairedRow of reactorPair?clear:[undefined]){
     const port=columnPlans(left,rows,auxiliaryReactorSlot,pairedRow);
-    const starboard=columnPlans(right,rows,'reactor',pairedRow);
+    const starboard=columnPlans(right,clear,'reactor',pairedRow);
     for(const a of port)for(const b of starboard){
       const shared=a.entries.filter(slot=>b.entries.some(other=>other.y===slot.y)).length;
       const cost=a.cost+b.cost;

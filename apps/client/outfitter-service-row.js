@@ -1,5 +1,5 @@
-// The buttons under the ship in the Outfitter: Restock all, Repair, + Weapon mount, and Pay local fine when there is one.
-// The Shipyard uses the fine button too.
+// The ship's buttons in the Outfitter. Reload all sits in the top right corner of the ship diagram; under the diagram are
+// Repair, + Weapon mount, and Pay local fine when there is one. The Shipyard uses the fine button too.
 import {needsRepair,repairPrice} from '../../packages/sim/repair-price.mjs';
 import {warrantFine} from '../../packages/sim/port-services.mjs';
 import {restockPlan} from './ammo-order.mjs';
@@ -26,17 +26,27 @@ export function fineButton(row,{account,systemId,send}){
   if(fine)serviceButton(row,{action:'pay-fine',label:'Pay local fine · '+numeric(fine)+' cr',caption:'Clears the warrant here',reason:missing(fine,account.credits),onClick:()=>send({action:'settleWarrant'})});
 }
 
+/** Reload all, drawn into the ship diagram; nothing when no magazine or launcher needs loading. Its answer shows in the service line. */
+export function reloadButton(parent,{pilot,currentPort,fit,ammo,replay}){
+  const hangar=currentPort.services.hangar,plan=restockPlan(pilot,hangar,{fit,replay,slotName:mountName});
+  if(!plan)return;
+  const reason=!hangar.testMode&&warrantFine(pilot.account,currentPort.systemId)>0?'Blocked by local warrant':plan.reason;
+  const button=document.createElement('button'),price=document.createElement('span');
+  button.type='button';button.className='ship-reload';button.dataset.action='restock-all';button.dataset.resultAnchor='services';
+  price.textContent=plan.priceText;button.append('Reload all',price);
+  button.disabled=!!reason||ammo.waiting();
+  if(reason)button.dataset.blocked='';
+  button.title=(reason?reason+'. ':'')+plan.list;
+  button.setAttribute('aria-label','Reload all, '+plan.priceText+'. '+button.title);
+  button.onclick=event=>{if(event.detail<2&&ammo.start(plan))button.disabled=true;};
+  parent.append(button);
+  return button;
+}
+
 /** `retrofit`: {label,caption,title} of the weapon mount offer, or nothing on a hull without one. Returns {retrofitToggle}. */
-export function serviceRow(parent,{pilot,currentPort,fit,send,ammo,replay,terms,retrofit,retrofitOpen,onRetrofitToggle}){
+export function serviceRow(parent,{pilot,currentPort,send,terms,retrofit,retrofitOpen,onRetrofitToggle}){
   const {account}=pilot,hangar=currentPort.services.hangar,box=document.createElement('div'),row=document.createElement('div');
   box.className='service-box';box.dataset.resultAnchor='services';row.className='service-row';box.append(row);
-  const plan=restockPlan(pilot,hangar,{fit,replay,slotName:mountName});
-  if(plan){
-    const warrant=!hangar.testMode&&warrantFine(account,currentPort.systemId)>0;
-    const restock=serviceButton(row,{action:'restock-all',label:plan.label,caption:plan.caption,reason:warrant?'Blocked by local warrant':plan.reason,detail:plan.list,go:true,
-      onClick:event=>{if(event.detail<2&&ammo.start(plan))restock.disabled=true;}});
-    if(ammo.waiting())restock.disabled=true;
-  }
   if(Number.isFinite(hangar.repair)&&needsRepair(pilot)){
     const price=repairPrice(pilot,hangar.repair),union=hangar.unionDiscount;
     serviceButton(row,{action:'repair',label:'Repair ship · '+numeric(price)+' cr',reason:missing(price,account.credits),go:true,

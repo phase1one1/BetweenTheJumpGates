@@ -5,7 +5,7 @@ import table from './mount-art/internal-anchors.json' with {type:'json'};
 import equipment from '../../packages/sim/flight-equipment.json' with {type:'json'};
 import {describeLoadout,retrofitOptions} from '../../packages/sim/flight-content.mjs';
 import {shipViewSlots} from './ship-view-layout.mjs';
-import {anchorFor,leaderHitsBox,placeInternals,silhouette,SLOT_BOX,SYSTEM_BOX,visibleLeaderSegments} from './ship-view-anchors.mjs';
+import {anchorFor,leaderHitsBox,placeInternals,RELOAD_CORNER,silhouette,SLOT_BOX,SYSTEM_BOX,visibleLeaderSegments} from './ship-view-anchors.mjs';
 
 function placementFor(hullId,{retrofit=true}={}) {
   const loadout=equipment.loadouts.find(entry=>entry.hullId===hullId),fit=describeLoadout(loadout.id);
@@ -48,6 +48,18 @@ test('outside columns use shared rows across the fleet and mirror the two capita
       assert.equal(main.x+aux.x,100,hullId+' mirrored reactors');
     }
   }
+});
+
+test('the top right corner stays clear for Reload all on every hull, its guns and system slots alike',()=>{
+  const clears=(slot,box)=>slot.x+box.halfWidth<=RELOAD_CORNER.left||slot.y-box.halfHeight>=RELOAD_CORNER.bottom;
+  for(const hullId of Object.keys(equipment.hulls))for(const retrofit of [true,false]){
+    const {layout,placed}=placementFor(hullId,{retrofit});
+    for(const slot of placed)assert.ok(clears(slot,SYSTEM_BOX),`${hullId}: ${slot.id} is under the button`);
+    for(const weapon of layout.weapons)assert.ok(clears(weapon,SLOT_BOX),`${hullId}: weapon ${weapon.id} is under the button`);
+  }
+  // A right column too full for the rows under the corner is squeezed under it.
+  const ids=Array.from({length:12},(_,index)=>'extra-'+index);
+  for(const slot of placeInternals({table,hullId:'meridian',frame:frames.meridian,ids}))assert.ok(clears(slot,SYSTEM_BOX),slot.id);
 });
 
 test('revealed guides never pass under a slot or label, hull by hull',()=>{

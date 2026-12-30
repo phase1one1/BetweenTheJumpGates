@@ -64,7 +64,7 @@ export function fillPlan(pilot,hangar,slotId,{fit=describePilotFit(pilot),replay
 }
 
 /** Fills every weapon and the beacon launcher, in mount order; weapons that use the same rounds share the reserve in that order.
- *  Nothing when the ship is full. {orders,price,label,caption,list,reason}: `list` names each slot, `reason` says why it is blocked. */
+ *  Nothing when the ship is full. {orders,price,priceText,list,reason}: `list` names each slot, `reason` says why it is blocked. */
 export function restockPlan(pilot,hangar,{fit=describePilotFit(pilot),replay=false,credits=pilot.account.credits,slotName=id=>id}={}){
   const left={...pilot.account.ammoReserve},fills=[];
   const launcher=fit.installed.find(entry=>slotAmmo(fit,entry.mountId)===beaconAmmoId);
@@ -78,11 +78,10 @@ export function restockPlan(pilot,hangar,{fit=describePilotFit(pilot),replay=fal
   const sum=key=>fills.reduce((total,plan)=>total+plan[key],0),price=sum('price'),fromReserve=sum('fromReserve'),short=price-credits;
   const plural=plan=>plan.name+(plan.needed===1?'':'s');
   return {
-    fills,price,orders:fills.flatMap(plan=>plan.orders),targets:fills.flatMap(plan=>plan.targets),label:'Restock all · '+cost(price),
-    caption:fills.length===1?plural(fills[0])+' '+numeric(fills[0].needed):'Fills '+fills.length+' slots',
+    fills,price,priceText:cost(price),orders:fills.flatMap(plan=>plan.orders),targets:fills.flatMap(plan=>plan.targets),
     list:fills.map(plan=>slotName(plan.slotId)+': '+numeric(plan.needed)+' '+plural(plan)).join('; '),
     reason:short>0?'You need '+numeric(short)+' cr more':'',
-    summary:'Restocked '+(fills.length===1?'1 slot':fills.length+' slots')+(price?' for '+numeric(price)+' cr':'')+(fromReserve?', '+rounds(fromReserve)+' from your reserve':'')+'.',
+    summary:'Reloaded '+(fills.length===1?'1 slot':fills.length+' slots')+(price?' for '+numeric(price)+' cr':'')+(fromReserve?', '+rounds(fromReserve)+' from your reserve':'')+'.',
   };
 }
 
