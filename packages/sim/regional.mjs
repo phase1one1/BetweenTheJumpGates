@@ -42,6 +42,8 @@ import {worldRegions as regions} from './world-region.mjs';
 import {simNow} from './sim-random.mjs';
 import {advanceEliteClock} from './elite-state.mjs';
 import {bodyStrikeView} from './body-strike.mjs';
+import {syncBrokenPlanet} from './broken-planet.mjs';
+import {stepDebrisField} from './debris-harm.mjs';
 import {stationEffectView} from './station-breakup.mjs';
 import {stepCareer} from './pilot-career.mjs';
 import {groundLookView} from './ground-look.mjs';
@@ -552,7 +554,9 @@ export function tickRegion(region,dt,{note}={}) {
       prepareGateStaging(region,world,{resolvePath:revalidatePath,dt});
       for(const pilot of world.pilots.values())stepBattleIntercept(world,pilot,dt);
       note?.(world.systemId,'upkeep');
+      syncBrokenPlanet(region,world);
       tick(world,dt,note&&(part=>note(world.systemId,part)));
+      stepDebrisField(world);
       if(!region.trainingReplay)stepCareer(world.pilots.values(),dt,region.missionGraph?.year);
       for(const pilot of world.pilots.values()){
         observeBerth(world,pilot);

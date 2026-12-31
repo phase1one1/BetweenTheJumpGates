@@ -1,8 +1,9 @@
 import {shipBoxes} from './ship-boxes.mjs';
-import {asteroidSweep,compoundSweep,hullBound} from './compound-sweep.mjs';
-import {contact,collisionStrength} from './collision-contact.mjs';
+import {asteroidSweep,compoundSweep,hullBound,pointsAt} from './compound-sweep.mjs';
+import {contact,collisionStrength,isRock,isSphere} from './collision-contact.mjs';
 import {stationBodies} from './station-bodies.mjs';
 import {combatAsteroids,MAX_ASTEROID_SPEED} from './outer-asteroids.mjs';
+import {debrisBodies} from './broken-planet.mjs';
 import {rockBroken} from './asteroid-fracture.mjs';
 import {sweptContact} from './swept-contact.mjs';
 import {inThroat} from './gate-lane.mjs';
@@ -13,8 +14,8 @@ import {inThroat} from './gate-lane.mjs';
 // the client's snapshot, which carries the same sites, tick, belt clock, mining fractures and system profile) and changes nothing.
 //
 // Covered, as in resolveShipCollisions: other ships (targets, traffic, peers, wrecks), station, port and gate hulls, belt and ore
-// asteroids. Skipped, as there: docked, jumping, destroyed ships; an NPC inside the open gate throat; broken rocks.
-// Not covered, because the step does not collide with them either: planets.
+// asteroids, the crust and stones of a broken planet. Skipped, as there: docked, jumping, destroyed ships; an NPC inside the open gate throat; broken rocks.
+// Not covered, because the step does not collide with them either: whole planets.
 
 export const LOOK_AHEAD=6;       // seconds
 export const REACTION=1;         // seconds a pilot needs to notice and press brake, added to the stopping time
@@ -35,13 +36,22 @@ export function warningWindow(pilot) {
   return Math.min(LOOK_AHEAD,Math.max(MIN_WINDOW,speed/brake+REACTION));
 }
 
+// The crust is one shell for the whole hull: the side is the one it lies on.
+function crustSide(pose,hit,boxes) {
+  if (!hit) return 'ahead';
+  const [x,y,z]=pointsAt([[1,0,0],[0,1,0],[0,0,1]],pose).map(axis=>-axes.reduce((sum,_,i)=>sum+axis[i]*hit.normal[i],0));
+  if (Math.abs(z)>=Math.abs(x) && Math.abs(z)>=Math.abs(y)) return z>=0 ? 'ahead' : 'behind';
+  return Math.abs(x)>=Math.abs(y) ? x>0 ? 'right' : 'left' : y>0 ? 'up' : 'down';
+}
+
 // Which part of the pilot's own ship meets the body first, as a side. The ship's boxes are swept one by one, so a wing tip
 // that touches first reads "left" or "right" even when the nose is clear of the same hull.
 function sideOf(a0,a1,b0,b1,body,pilot) {
   const boxes=shipBoxes(pilot);
+  if (body.crust) return crustSide(a0,contact(a0,a1,b0,b1),boxes);
   let best,first=Infinity;
   for (const box of boxes) {
-    const hit=body.oreRock ? asteroidSweep(a0,a1,[box],b0,b1) : compoundSweep(a0,a1,[box],b0,b1,body.boxes ?? shipBoxes(body));
+    const hit=isSphere(body) ? asteroidSweep(a0,a1,[box],b0,b1) : compoundSweep(a0,a1,[box],b0,b1,body.boxes ?? shipBoxes(body));
     if (hit && hit.time<first) {first=hit.time;best=box;}
   }
   if (!best) return 'ahead';
@@ -66,6 +76,7 @@ function candidates(view,pilot,ships,a0,a1,reach) {
     if (piloted && body.id===gateId) continue;
     found.push({body,ship:false});
   }
+  for (const body of debrisBodies(view,pilot.id,{x:(a0.x+a1.x)/2,y:(a0.y+a1.y)/2,z:(a0.z+a1.z)/2},reach))found.push({body,ship:false});
   for (const rock of combatAsteroids(view,{x:(a0.x+a1.x)/2,y:(a0.y+a1.y)/2,z:(a0.z+a1.z)/2},reach,view.tick)) {
     if (rockBroken(view,rock)) continue;
     found.push({body:rock,ship:false});
@@ -84,7 +95,7 @@ export function predictContacts(view,pilot,ships,{horizon=LOOK_AHEAD}={}) {
   const found=[];
   for (const {body,ship} of candidates(view,pilot,ships,a0,a1,reach)) {
     const b0=pose(body),b1=later(body,velocityOf(body),horizon);
-    const bound=body.oreRock ? body.radius : hullBound(body.boxes ?? shipBoxes(body));
+    const bound=isRock(body) ? body.radius : hullBound(body.boxes ?? shipBoxes(body));
     if (!Number.isFinite(sweptContact(a0,a1,b0,b1,pilotReach+bound))) continue;
     const hit=contact(a0,a1,b0,b1);
     if (!hit) continue;

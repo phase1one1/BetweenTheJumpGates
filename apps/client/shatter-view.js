@@ -10,7 +10,7 @@ import {grainSteps} from './shatter-grain.js';
 import {createDebrisRocks} from './debris-rocks.js';
 import {buildBlast} from './shatter-blast-view.js';
 import {compileSteps,outOfSight,sceneBuilds} from './build-queue.js';
-import {BREAK,DRIFT,PIECES,cutCrust,layoutPuffs,pieceCourses,piecePose,unit} from './shatter-plan.mjs';
+import {BREAK,DRIFT,PIECES,coreSize as coreSizeAt,cutCrust,fieldTurn,layoutPuffs,pieceCourses,piecePose,unit} from './shatter-plan.mjs';
 
 const JOB='breaking planet',BEAM_WIDE=2.5; // the drawn tube over the beam's radius: its soft edge
 const PLUME=150,DUST=40,IDLE_SECONDS=30;
@@ -18,7 +18,7 @@ const clamp=v=>Math.max(0,Math.min(1,v)),dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2
 
 export function createShatterView(B,scene,{planet,atmosphere,centre,radius,sunDirection,onShake}){
   const builds=sceneBuilds(scene);
-  let parts=null,wound=null,rocks=null,spin=0,lastSeconds=null,last=null,idleSince=null;
+  let parts=null,wound=null,rocks=null,spin=0,last=null,idleSince=null;
   const turns=new Float32Array(PIECES*4),places=new Float32Array(PIECES*4),sun=new B.Vector3(),upward=new B.Vector3(0,1,0),away=new B.Vector3(),pose={};
   const glowing={x:0,y:1,z:0,r:0,g:0,b:0,level:0};
 
@@ -100,10 +100,11 @@ export function createShatterView(B,scene,{planet,atmosphere,centre,radius,sunDi
     for(const texture of made.textures)texture.dispose();
   }
   const all=made=>[...made.meshes,...made.blast.meshes];
-  const near=way=>wound&&dot(wound,way)>.995;
-  function prepare(direction,{rank=2}={}){
+  // exact: the server has said where the beam struck, and the solid pieces are cut for that very direction.
+  const near=(way,exact)=>wound&&dot(wound,way)>(exact?1-1e-9:.995);
+  function prepare(direction,{rank=2,exact=false}={}){
     const way=unit(direction);
-    if(near(way))return;
+    if(near(way,exact))return;
     builds.cancel(JOB);wound=way;
     builds.add(JOB,outOfSight(scene,construct(way),ready),{rank,done(made){if(parts)discard(parts);parts=made;}});
   }
@@ -133,10 +134,8 @@ export function createShatterView(B,scene,{planet,atmosphere,centre,radius,sunDi
    * state: from shatterAt or settled. muzzle: [x,y,z] where the beam leaves the ship, if it fires; mark: an object of the strike's own (the shake runs once).
    */
   function show(state,seconds,{muzzle=null,reduced=false,mark={}}={}){
-    const dt=lastSeconds===null?0:clamp(seconds-lastSeconds);lastSeconds=seconds;
     const broken=state.pieces!==null,made=parts;last=state;idleSince=null;
-    // The field turns slowly, from nothing at the break.
-    if(!broken)spin=0;else spin+=dt*.012*Math.min(1,state.pieces*1.5);
+    spin=broken?fieldTurn(state.t-BREAK):0; // the sim turns the solid pieces by the same rule
     if(broken){const s=stones();s.root.rotation.y=spin;s.show(state.pieces,seconds,{reduced});}else rocks?.hide();
     const split=state.bulge>0&&!!made;
     planet.isVisible=!split&&!broken;atmosphere.isVisible=!broken;
@@ -154,7 +153,7 @@ export function createShatterView(B,scene,{planet,atmosphere,centre,radius,sunDi
     for(const material of [skin,materials.crust,materials.core]){material.setVector3('eye',eye);material.setVector3('sun',sun);material.setFloat('time',time);material.setFloat('heat',state.heat);material.setFloat('flash',state.flash);}
     materials.crust.setFloat('lift',1);skin.setFloat('lift',alone?1:split||broken?1.0002:1.0012); // the whole globe is a coarser ball than the pieces
     skin.setFloat('detail',grade);skin.setVector4('state',{x:state.wound,y:state.crack,z:state.pieces??0,w:state.beam});
-    const gone=state.pieces??0,sunk=clamp(gone/.3),coreSize=.985+(.71-.27*gone-.985)*sunk*sunk*(3-2*sunk); // it fills the cracks until the pieces part, then sinks
+    const gone=state.pieces??0,sunk=clamp(gone/.3),coreSize=coreSizeAt(gone);
     materials.crust.setFloat('fresh',1-clamp((gone-.05)*1.3));materials.crust.setVector3('coreAt',centre);materials.crust.setFloat('coreLight',.9*state.heat**2);materials.crust.setColor3('rock',made.rock??=new B.Color3(.56,.40,.28));
     materials.core.setFloat('lumps',(.1+.32*gone)*sunk);made.core.scaling.setAll(radius*coreSize);made.core.rotation.y=spin*1.6;
     // The beam.
@@ -218,7 +217,7 @@ export function createShatterView(B,scene,{planet,atmosphere,centre,radius,sunDi
     hide(seconds=0,idle=false){
       idleSince=idle&&wound?idleSince??seconds:null;
       if(idleSince!==null&&seconds-idleSince>IDLE_SECONDS){builds.cancel(JOB);if(parts)discard(parts);parts=null;wound=null;idleSince=null;}
-      glowing.level=0;rocks?.hide();lastSeconds=null;last=null;spin=0;
+      glowing.level=0;rocks?.hide();last=null;spin=0;
       if(parts)for(const mesh of all(parts))mesh.setEnabled(false);
     },
     frame(seconds){rocks?.frame(seconds);},

@@ -4,7 +4,7 @@ import {shipBoxes} from './ship-boxes.mjs';
 import {hullExtents,hullDistance,hullBound,projectileSweep,compoundSweep} from './compound-sweep.mjs';
 import {stationBodies} from './station-bodies.mjs';
 import {launchFrame} from './combat-vectors.mjs';
-import {worldBodies} from './planet-flight.mjs';
+import {worldBodies,worldGlobes} from './planet-flight.mjs';
 import {combatAsteroids} from './outer-asteroids.mjs';
 import {rockBroken} from './asteroid-fracture.mjs';
 import {hullClass} from './formations.mjs';
@@ -150,7 +150,7 @@ export function clearLaunch(world,carrier,point,velocity,seconds,hullId){
     if(Number.isFinite(projectileSweep(point,end,other,coast(other,seconds),shipBoxes(other),r)))return false;
   }
   const length=separation(point,end);
-  for(const body of [...rocks(world,point,length+r),...(worldBodies(world)??[])]){
+  for(const body of [...rocks(world,point,length+r),...(worldGlobes(world)??[])]){
     const dx=end.x-point.x,dy=end.y-point.y,dz=end.z-point.z;
     const t=Math.max(0,Math.min(1,((body.x-point.x)*dx+(body.y-point.y)*dy+(body.z-point.z)*dz)/(length*length||1)));
     if(Math.hypot(point.x+dx*t-body.x,point.y+dy*t-body.y,point.z+dz*t-body.z)<body.radius+(body.clearance??0)+r)return false;

@@ -30,7 +30,7 @@ function holdReached(step,pilot,focus){
 
 // While a planet stands in the way, the mission's mark leads round its edge. The ship or place itself takes the mark again once the way to it is clear.
 function roundPlanet(target,state,systemId,pilot){
-  const way=target&&pilot&&wayRound(pilot,target,worldBodies({systemId,combatSpace:state.combatSpace,hyper:state.hyper}));
+  const way=target&&pilot&&wayRound(pilot,target,worldBodies({systemId,combatSpace:state.combatSpace,hyper:state.hyper,...(state.systemId===systemId&&{bodyStrikes:state.bodyStrikes,bodyShattered:state.bodyShattered})},pilot.id));
   return way?{...way,id:'way-round',kind:'mission',radius:100,name:'Round the planet · '+target.name,objectiveLabel:'Round the planet · '+(target.objectiveLabel??target.name)}:target;
 }
 

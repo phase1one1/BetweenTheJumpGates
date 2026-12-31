@@ -7,7 +7,7 @@
 import {applyHit} from './combat-strike.mjs';
 import {simRandom} from './sim-random.mjs';
 import {keepPage} from './kept-pages.mjs';
-import {stepDebrisFront} from './debris-front.mjs';
+import {debrisLies,stepDebrisFront} from './debris-front.mjs';
 import {pilotSystemId} from './regional.mjs';
 import {FALL_AFTER,FALL_BOTTOM,FALL_HIT,FALL_TOP,MAX_FALLING} from './scenery-rules.mjs';
 
@@ -51,7 +51,7 @@ const flying=pilot=>!pilot.docked&&!pilot.jump&&!pilot.disabled&&!pilot.training
 export function stepScenery(region,run,node,online,dt){
   if(node.page)keepPage(region.missionGraph,run,node,online);
   const wing=systemId=>online.filter(pilot=>flying(pilot)&&pilotSystemId(region,pilot)===systemId);
-  if(node.debrisFront||run.debrisFront)stepDebrisFront(region,run,node,wing(node.debrisFront?.systemId),dt);
+  if(node.debrisFront||run.debrisFront||debrisLies(run))stepDebrisFront(region,run,node,wing,dt);
   if(!node.fallingFire&&!run.fallingFire)return;
   const {systemId}=node.fallingFire??{};
   stepFallingFire(run,node.fallingFire,region.get(systemId),wing(systemId),dt);

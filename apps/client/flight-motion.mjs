@@ -1,4 +1,6 @@
 import { latchedInput, stepPilotMotion } from '../../packages/sim/flight.mjs';
+import {holdAtDebris} from '../../packages/sim/flight-collisions.mjs';
+import {brokenField,solidBodies} from '../../packages/sim/broken-planet.mjs';
 import {constrainSystemFlight} from '../../packages/sim/system-boundary.mjs';
 import {gateOfStage,stagingHelm,steeringInput} from '../../packages/sim/gate-staging.mjs';
 import {interceptHelm} from '../../packages/sim/route-intercept-helm.mjs';
@@ -37,7 +39,7 @@ export function createFlightMotion() {
   let localId, base, baseAt, baseSeq, baseInput, correction;
   let lastArrival, tickOrigin, spacing, lastTick, measuredRTT, lead, timeline;
   let inputs, frames;
-  let flightFrame,laneBoost,systemId;
+  let flightFrame,laneBoost,systemId,debris;// debris: what the snapshot says of a broken planet, while there is one
 
   function reset() {
     localId=base=correction=lastArrival=tickOrigin=lastTick=flightFrame=laneBoost=undefined;
@@ -91,7 +93,9 @@ export function createFlightMotion() {
         const mate=pull && !pull.forced && laneBoost.follow?.lead,late=(time-baseAt)/1000;
         if(mate && !steeringInput(manual))applyWingFlight(result,{...mate,x:mate.x+mate.vx*late,y:mate.y+mate.vy*late,z:mate.z+mate.vz*late},step/1000);
         else {
-        stepPilotMotion(result,step/1000,laneBoost,systemId);
+        const start=debris&&!laneBoost?{x:result.x,y:result.y,z:result.z,yaw:result.yaw,pitch:result.pitch,roll:result.roll}:null;
+        stepPilotMotion(result,step/1000,laneBoost,systemId,debris?solidBodies(debris,localId):undefined);
+        if(start)holdAtDebris(debris,result,start);
         if (pull) applyBeamPull(result,result.input,step/1000,{...pull,cruiseMult:pull.cruiseMult});
         }
         result.input=manual;
@@ -124,6 +128,8 @@ export function createFlightMotion() {
     localId=id;
     flightFrame=frame;
     systemId=snapshot.systemId; // whose bodies the prediction keeps out of
+    const {bodyStrikes,bodyShattered,hyper,combatSpace}=snapshot,planet={systemId,bodyStrikes,bodyShattered,hyper,combatSpace};
+    debris=(bodyStrikes||bodyShattered)&&brokenField(planet,id)?planet:null;
     const tick=snapshot.tick;
     if (Number.isFinite(tick) && lastTick!==undefined && tick<=lastTick) return;
     const prevLast=lastArrival;

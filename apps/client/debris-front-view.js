@@ -6,8 +6,9 @@
 import '@babylonjs/core/Meshes/thinInstanceMesh.js';
 import {buildRock,createBeltRockMaterial,rockProfileCount} from './outer-asteroid-view.js';
 import {seeded} from './body-strike-layout.js';
+import {FRONT_DEPTH,FRONT_LINGER} from '../../packages/sim/scenery-rules.mjs';
 
-const ROCKS=1100,KINDS=3,DUST=30,DEPTH=2600,LINGER=40,SETTLE=12;// DEPTH: how far back from the front the picture reaches; seconds it stays after the step, and in which its dust goes
+const ROCKS=1100,KINDS=3,DUST=30,DEPTH=FRONT_DEPTH,LINGER=FRONT_LINGER,SETTLE=12;// the sim hurts whoever is in the wall as far and as long as it is drawn; SETTLE: seconds in which its dust goes
 const WIDE=3000;// a front of this radius has rocks of ordinary size; a wider one has bigger ones, so that it is a wall as well
 export function createDebrisFrontView(B,scene){
   let kit,row,at=0,home,over;

@@ -1,5 +1,5 @@
 // A planet strike (packages/sim/body-strike.mjs), drawn on the system's planet. Two inputs from the pilot's own snapshot:
-//   state.bodyStrikes   [{id, kind:'shatter'|'bombard', charge, age, from?, city?}]  a strike under way, only for the run's members in the system
+//   state.bodyStrikes   [{id, kind:'shatter'|'bombard', charge, age, from?, wound?, city?}]  a strike under way, only for the run's members in the system
 //   state.bodyShattered {name, wound?}                                        a debris field, for a pilot whose flags list the system
 //   state.bodyStrikeAhead [x,y,z]                                            the pilot's mission will shatter the planet: build the scene now, in idle time
 // A shatter is drawn by shatter-view.js: the charge, the beam, the crust failing, the break, and the field that stays. Bombard: the beam charges,
@@ -145,8 +145,10 @@ export function createBodyStrikeView(B,scene,{planet,atmosphere,body,sunDirectio
     }
   }
   function shatter(strike,age,seconds,reduced,mark){
-    if(!mark.way||strike.age<strike.charge)mark.way=impactDirection(strike.from); // the wound stays where the beam struck, whatever the ship does later
-    breaking.prepare([mark.way.x,mark.way.y,mark.way.z],{rank:0});
+    if(strike.wound)mark.way=B.Vector3.FromArray(strike.wound).normalize();
+    else if(!mark.way||strike.age<strike.charge)mark.way=impactDirection(strike.from); // the wound stays where the beam struck, whatever the ship does later
+    // While the ship charges, the server already names the wound: the planet is cut once, before the beam, and not again as it breaks.
+    breaking.prepare(strike.wound??[mark.way.x,mark.way.y,mark.way.z],{rank:0,exact:!!strike.wound&&strike.age>=strike.charge});
     const left=strike.charge+BREAK-age,muzzle=strikeMuzzle(strike.from,state.traffic,body,planetKillerFocus[2]);
     setAlert(left>0?'PLANET STRIKE · '+(strike.name??'planet')+' · '+Math.ceil(left)+' s':null);
     const now=shatterAt(age,strike.charge,{still:reduced});
@@ -180,7 +182,7 @@ export function createBodyStrikeView(B,scene,{planet,atmosphere,body,sunDirectio
       for(const id of [...seen.keys()])if(!live.has(id))seen.delete(id);
       if(!drawn&&shattered){
         if(built)hideBeam();
-        breaking.prepare(shattered.wound??DEFAULT_WOUND,{rank:0});breaking.show(settled(),seconds,{reduced});setAlert(null);
+        breaking.prepare(shattered.wound??DEFAULT_WOUND,{rank:0,exact:true});breaking.show(settled(),seconds,{reduced});setAlert(null);
       }
       else if(!strikes.some(strike=>strike.kind==='bombard'))for(const spark of pool)spark.disc.setEnabled(false);
       tickSparks(seconds);

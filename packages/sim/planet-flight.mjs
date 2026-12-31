@@ -1,6 +1,7 @@
 // Shared by the rendered globes, orbital protection, traffic and encounter placement.
 // The offset leaves the gate corridor and previously issued far-side contracts in space.
-import {LEGACY_PLANET,systemBodies} from './system-bodies.mjs';
+import {LEGACY_PLANET} from './system-bodies.mjs';
+import {fieldWall,solidBodies,steeringBodies} from './broken-planet.mjs';
 
 /** @deprecated The legacy planet, which is every system's primary body. Use systemBodies(systemId) / primaryBody(systemId) (system-bodies.mjs). */
 export const planetBody = LEGACY_PLANET;
@@ -80,15 +81,18 @@ function protectBody(p, start, dt, planetBody) {
 // Planets are solid (owner 2026-12-03): ships cannot pass through the globe, weapons stop at its surface, and NPCs steer around it.
 // Every flight world has its system's bodies (Sol: Earth, Luna, Mars), except a hyperspace lane and an ambush's combat space (they have none).
 export const planetSolid=world=>!world?.combatSpace && !world?.hyper;
-/** The solid bodies of a world's system, or null where the world has none (a hyperspace lane, a combat space). Pass as flyToward's avoidPlanet. */
-export const worldBodies=world=>planetSolid(world)?systemBodies(world?.systemId):null;
+/** The bodies of a world's system as ships steer round them, or null where the world has none (a hyperspace lane, a combat space). Pass as flyToward's
+ * avoidPlanet. A broken planet counts as the ball round all of its pieces (`field:true`). */
+export const worldBodies=(world,id)=>planetSolid(world)?steeringBodies(world,id):null;
+/** The same, as solid globes: a broken planet has only its core left, and its pieces are solid by themselves (broken-planet.mjs). */
+export const worldGlobes=(world,id)=>planetSolid(world)?solidBodies(world,id):null;
 const shellOf=body=>body.radius+body.clearance;
 
-/** Distance along the unit `axis` from `from` to the nearest body's surface when the ray enters one within `limit`, else null. */
+/** Distance along the unit `axis` from `from` to the nearest body's surface, or a piece of a broken planet, when the ray enters one within `limit`, else null. */
 export function planetWall(world,from,axis,limit) {
-  const bodies=worldBodies(world);
+  const bodies=worldGlobes(world);
   if(!bodies)return null;
-  let hit=null;
+  let hit=fieldWall(world,from,axis,limit);
   for(const body of bodies) {
     const x=from.x-body.x,y=from.y-body.y,z=from.z-body.z;
     const b=x*axis.x+y*axis.y+z*axis.z,c=x*x+y*y+z*z-body.radius*body.radius;
@@ -146,6 +150,7 @@ function detourAround(planetBody,from,to,margin) {
   const px=from.x-planetBody.x,py=from.y-planetBody.y,pz=from.z-planetBody.z;
   const dx=to.x-from.x,dy=to.y-from.y,dz=to.z-from.z,span=dx*dx+dy*dy+dz*dz;
   if(!(span>0))return null;
+  if(planetBody.field && Math.hypot(to.x-planetBody.x,to.y-planetBody.y,to.z-planetBody.z)<wayRadius)return null; // a place in the debris is flown to directly
   const t=-(px*dx+py*dy+pz*dz)/span;
   if(t<=0)return null; // already moving away from the closest approach
   const k=Math.min(1,t),cx=px+dx*k,cy=py+dy*k,cz=pz+dz*k;
@@ -167,7 +172,7 @@ function detourAround(planetBody,from,to,margin) {
 
 /** Keeps an NPC ship out of the planet after it has moved from `start` (the player's rule: protectOrbit). One failure stays local. */
 export function keepOutOfPlanet(world,ship,start,dt) {
-  const all=worldBodies(world);
+  const all=worldGlobes(world);
   if(!all || !start || !(dt>0) || ship.grounded)return;
   if(![ship.x,ship.y,ship.z,start.x,start.y,start.z].every(Number.isFinite))return;
   const travel=Math.hypot(ship.x-start.x,ship.y-start.y,ship.z-start.z);

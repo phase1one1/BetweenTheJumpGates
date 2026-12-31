@@ -1,12 +1,17 @@
 import {shipBoxes} from './ship-boxes.mjs';
+import {crustSweep} from './broken-planet.mjs';
 import {asteroidSweep,compoundSweep} from './compound-sweep.mjs';
 
 // The one hull-to-hull test of the collision step (flight-collisions.mjs) and of the collision warning
 // (collision-warning.mjs): a ship's real hit boxes swept from pose a0 to a against a body from b0 to b.
-// An ore rock is a sphere (asteroidSweep); everything else is a compound of boxes (its own `boxes`, or its hull's).
+// An ore rock and a stone of a broken planet are spheres (asteroidSweep), its crust is a shell (crustSweep); everything else is a compound of boxes (its own `boxes`, or its hull's).
 // The result is {time (fraction of the step), normal (points from b toward a), depth} or null.
+export const isSphere=body=>!!(body.oreRock||body.sphere);
+/** Solid scenery that nothing moves: a ship that meets it takes the whole push. */
+export const isRock=body=>!!(body.oreRock||body.debris);
 export function contact(a0,a,b0,b) {
-  return b.oreRock ? asteroidSweep(a0,a,shipBoxes(a),b0,b) :
+  if(b.crust)return crustSweep(a0,a,b0,b);
+  return isSphere(b) ? asteroidSweep(a0,a,shipBoxes(a),b0,b) :
     compoundSweep(a0,a,shipBoxes(a),b0,b,b.boxes ?? shipBoxes(b));
 }
 

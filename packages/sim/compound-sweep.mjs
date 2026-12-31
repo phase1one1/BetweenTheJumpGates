@@ -32,6 +32,32 @@ export function hullBound(boxes) {
   return radiusCache.get(boxes);
 }
 
+// Points on the faces of a hull's boxes, at most POINT_GAP metres apart, in the ship's own frame, as one group {center, radius, points} for each box: for a surface that is no box and no ball (the crust of a
+// broken planet, broken-planet.mjs). A hull of kilometres gets wider steps instead of thousands of points.
+const POINT_GAP=110,POINT_STEPS=6;
+const facePoints=new WeakMap();
+export function hullPoints(boxes){
+  let groups=facePoints.get(boxes);
+  if(groups)return groups;
+  groups=[];
+  for(const box of boxes){
+    const points=[];
+    const basis=frame(box),half=[box.hx,box.hy,box.hz],steps=half.map(h=>Math.min(POINT_STEPS,Math.max(1,Math.ceil(2*h/POINT_GAP))));
+    for(let i=0;i<=steps[0];i++)for(let j=0;j<=steps[1];j++)for(let k=0;k<=steps[2];k++){
+      if(![i,j,k].some((n,axis)=>n===0||n===steps[axis]))continue;
+      const turned=rotate([half[0]*(2*i/steps[0]-1),half[1]*(2*j/steps[1]-1),half[2]*(2*k/steps[2]-1)],basis);
+      const point=[box.x+turned[0],box.y+turned[1],box.z+turned[2]];
+      // A point well inside another box is no part of the outline.
+      if(!inHull(boxes).some((other,n)=>boxes[n]!==box&&other.frame.every((axis,a)=>Math.abs(dot(sub(point,other.center),axis))<other.half[a]-.5)))points.push(point);
+    }
+    if(points.length)groups.push({center:[box.x,box.y,box.z],radius:Math.hypot(...half),points});
+  }
+  facePoints.set(boxes,groups);
+  return groups;
+}
+/** Points of a ship's own frame at a pose, from her middle. */
+export function pointsAt(points,pose){const basis=frame(pose);return points.map(point=>rotate(point,basis));}
+
 const poseCache=new WeakMap(),localBoxes=new WeakMap();
 const inHull=boxes=>{
   let local=localBoxes.get(boxes);

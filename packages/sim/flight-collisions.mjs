@@ -1,7 +1,8 @@
 import {shipBoxes} from './ship-boxes.mjs';
 import {stationBodies} from './station-bodies.mjs';
 import {hullBound} from './compound-sweep.mjs';
-import {contact,collisionStrength} from './collision-contact.mjs';
+import {contact,collisionStrength,isRock} from './collision-contact.mjs';
+import {brokenField,debrisBodies} from './broken-planet.mjs';
 import {MAX_ASTEROID_SPEED,combatAsteroids} from './outer-asteroids.mjs';
 import {rockBroken} from './asteroid-fracture.mjs';
 import {admittedTargets} from './space-law.mjs';
@@ -15,6 +16,12 @@ const openWithdrawal=ship=>ship.withdrawal==='transit' && ship.gateTime>=gateCha
 const axes=['x','y','z'];
 const SIZE_YIELD=2.5; // an NPC whose hull reach is this many times smaller yields fully in NPC-NPC contact
 const GIANT_HULL=1000; // metres from centre to furthest corner
+const SHOVE=120; // m/s: a slab of a breaking planet starts out at up to a kilometre a second. It carries a ship before it, but throws it no harder than this
+const WEDGE_STEP=20; // m a step
+// The two numbers of every contact. closing: how fast the two came together along the normal. correction: how far the end pose lies behind the entry
+// plane. `moved`: how far each came in the step.
+const approach=(velocity,normal)=>velocity.reduce((sum,value,i)=>sum+value*normal[i],0);
+const behindPlane=(hit,movedA,movedB)=>Math.max(0,hit.depth+.015-approach(movedA.map((v,i)=>v-movedB[i]),hit.normal)*(1-hit.time));
 // One contact hurts once, for pilots and NPCs alike. A ship held against a hull of many boxes touches it again and again, a fraction of a
 // second apart (owner playtest 2026-12-25: a Meridian leaning on a Sharlin drained to nothing in 12 s). Touches of the same two bodies
 // belong to one contact until they have been clear of each other this long, and a harder touch adds only what it has over the hardest so far.
@@ -74,6 +81,10 @@ export function settleOverlap(a,b,moveBoth,share) {
   const radial=Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)||1;
   const away=axes.map(k=>(a[k]-b[k])/radial);
   if (radial<1e-6) away[1]=1;
+  if (b.crust) { // wedged between two slabs: out from between them, a little every step
+    if (contact(a,a,b,b)) {move(away,WEDGE_STEP);bleed(away);}
+    return;
+  }
   const reach=hullBound(shipBoxes(a))+hullBound(shipBoxes(b));
   for (let pass=0;pass<40 && contact(a,a,b,b);pass++) {
     move(away,Math.max(2,reach/40));
@@ -91,19 +102,18 @@ function resolvePair(world,a,b,starts,b0,dt,damage,npcContact,memory) {
   if (!a0) return;
   const hit=contact(a0,a,b0,b);
   if(!hit) return;
-  if(npcContact && b.oreRock && hullBound(shipBoxes(a))>GIANT_HULL)return; // the size rule below, for rocks: a belt stone does not stop a hull kilometres long
-  const {time,normal}=hit;
+  if(npcContact && isRock(b) && hullBound(shipBoxes(a))>GIANT_HULL)return; // the size rule below, for rocks: a belt stone does not stop a hull kilometres long
+  const {normal}=hit;
   const peer=world.pilots.get(b.id)===b;
   const velocityA=axes.map(k=>npcContact ? (a[k]-a0[k])/dt : a['v'+k]);
-  const velocityB=axes.map(k=>peer ? b['v'+k] : (b[k]-b0[k])/dt);
-  const approachA=-velocityA.reduce((sum,value,i)=>sum+value*normal[i],0);
-  const approachB=velocityB.reduce((sum,value,i)=>sum+value*normal[i],0);
+  const movedB=hit.carry ?? axes.map(k=>b[k]-b0[k]); // the crust of a broken planet moves piece by piece
+  const velocityB=axes.map((k,i)=>peer ? b['v'+k] : movedB[i]/dt);
+  const approachA=-approach(velocityA,normal),approachB=Math.min(b.debris ? SHOVE : Infinity,approach(velocityB,normal));
   const closing=Math.max(0,approachA+approachB);
   // Project the end positions back onto the entry-side contact plane. Preserve
   // tangential motion. Pilots yield to scripted traffic and solid scenery.
-  const remaining=axes.reduce((sum,k,i)=>sum+((a[k]-a0[k])-(b[k]-b0[k]))*normal[i],0)*(1-time);
-  const correction=Math.max(0,hit.depth+.015-remaining);
-  const moveBoth=peer || (npcContact && !b.oreRock);
+  const correction=behindPlane(hit,axes.map(k=>a[k]-a0[k]),movedB);
+  const moveBoth=peer || (npcContact && !isRock(b));
   let share=moveBoth ? .5 : 1;
   // A small ship never shoves a hull far larger than itself (owner playtest 2026-12-06, 2.3: a Starfury wedged on the Narn cruiser
   // dragged the ward's speed down to a crawl). The big hull keeps its course and speed; the small ship takes the whole push.
@@ -161,6 +171,20 @@ function resolvePair(world,a,b,starts,b0,dt,damage,npcContact,memory) {
   if(b.missionGroup&&damageToB>0)b.scraped=(b.scraped??0)+damageToB;
   a.lastCollision={tick:world.tick,name:b.name ?? 'Asteroid',closingSpeed:Math.round(closing),damage:damageToA};
   if (moveBoth) b.lastCollision={tick:world.tick,name:a.name,closingSpeed:Math.round(closing),damage:damageToB};
+}
+
+/** The same contact for a ship that a client flies ahead of the server (flight-motion.mjs): it stops at the debris of a broken planet. No harm is done here. */
+export function holdAtDebris(view,ship,start) {
+  if(!brokenField(view,ship.id))return;
+  const moved=axes.map(k=>ship[k]-start[k]),mid={x:(ship.x+start.x)/2,y:(ship.y+start.y)/2,z:(ship.z+start.z)/2};
+  for(const body of debrisBodies(view,ship.id,mid,Math.hypot(...moved)/2+hullBound(shipBoxes(ship)))) {
+    const hit=contact(start,ship,body,body);
+    if(!hit)continue;
+    const {normal}=hit,closing=Math.max(0,-approach(axes.map(k=>ship['v'+k]),normal)),correction=behindPlane(hit,axes.map(k=>ship[k]-start[k]),[0,0,0]);
+    for(const [i,k] of axes.entries()){ship[k]+=normal[i]*correction;ship['v'+k]+=normal[i]*closing*1.18;}
+    settleOverlap(ship,body,false,1);
+    ship.speed=Math.hypot(ship.vx,ship.vy,ship.vz);
+  }
 }
 
 // NPC ships move kinematically along their routes and pursuits. A giant asteroid is solid cover that none of those paths
@@ -240,6 +264,7 @@ export function resolveShipCollisions(world,traffic,starts,dt,damage) {
     const start=starts.get(a.id);
     const mid={x:(a.x+start.x)/2,y:(a.y+start.y)/2,z:(a.z+start.z)/2};
     const reach=Math.hypot(mid.x-start.x,mid.y-start.y,mid.z-start.z)+hullReach(a)+MAX_ASTEROID_SPEED*dt;
+    for (const b of debrisBodies(world,world.pilots.has(a.id) ? a.id : undefined,mid,reach))queueContact(a,b,b.crust ? b.crust.field.before ? {x:b.x,y:b.y,z:b.z} : b : b.before ?? b,!world.pilots.has(a.id));
     for (const b of combatAsteroids(world,mid,reach)) {
       if(rockBroken(world,b))continue;
       const b0=b.vx!==undefined ? {x:b.x-b.vx*dt,y:b.y-b.vy*dt,z:b.z-b.vz*dt} : b;

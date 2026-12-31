@@ -1,7 +1,7 @@
 // Bounded, purely scripted set-piece strikes. The victim alone is removed; there is no combat damage, loot or kill credit.
 import {hullRadius} from './formations.mjs';
 import {projectileSweep} from './compound-sweep.mjs';
-import {worldBodies} from './planet-flight.mjs';
+import {worldGlobes} from './planet-flight.mjs';
 import {BLAST_WARNING_SECONDS,enqueueShipBlast} from './ship-blast.mjs';
 import {shipBoxes} from './ship-boxes.mjs';
 const linger=BLAST_WARNING_SECONDS+9,MAX_ROWS=8;
@@ -12,7 +12,7 @@ const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
 // Refuse a blocked route rather than moving a ship or projectile through a planet.
 function clearPath(world,a,b){
   const d=b.map((v,i)=>v-a[i]),length2=d.reduce((n,v)=>n+v*v,0);
-  return (worldBodies(world)??[]).every(body=>{
+  return (worldGlobes(world)??[]).every(body=>{
     const c=[body.x,body.y,body.z],t=length2?Math.max(0,Math.min(1,c.reduce((n,v,i)=>n+(v-a[i])*d[i],0)/length2)):0;
     return Math.hypot(...a.map((v,i)=>v+d[i]*t-c[i]))>body.radius+body.clearance;
   });

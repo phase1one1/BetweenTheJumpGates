@@ -1,4 +1,5 @@
-import {systemBodies,primaryBody} from './system-bodies.mjs';
+import {systemBodies} from './system-bodies.mjs';
+import {steeringBodies} from './broken-planet.mjs';
 import {gateLayoutHalfLength} from './jump-timing.mjs';
 import {gatePoint} from './gate-frame.mjs';
 import {approachDepth,throatRadius,throatTail} from './gate-lane.mjs';
@@ -51,7 +52,7 @@ function orientation(forward){
 const transform=(basis,offset)=>add(add(mul(basis.right,offset[0]),mul(basis.up,offset[1])),mul(basis.forward,offset[2]));
 function hash(seed){let h=2166136261;for(const ch of String(seed))h=Math.imul(h^ch.charCodeAt(0),16777619);return (h>>>0)/4294967296;}
 function obstruction(world,points,segments,clearance){
-  const gate=world.gate,bodies=systemBodies(world.systemId);
+  const gate=world.gate,bodies=steeringBodies(world);
   const paths=[...points.map(p=>[p,p]),...segments];
   for(const [a,b] of paths){
     if(Math.max(norm(a),norm(b))+clearance>SYSTEM_RADIUS)return 'Encounter crosses system boundary';
@@ -193,14 +194,14 @@ const placements={
 const alwaysSeeded=new Set(['gate-approach','asteroid-field','deep-space','moon']);
 function seededSite(site,options){
   let problem='no clear position';
-  const {world,seed=0}=options,port=world.sites?.find(s=>s.kind==='port'&&s.id===site.portId),body=primaryBody(world.systemId);
+  const {world,seed=0}=options,port=world.sites?.find(s=>s.kind==='port'&&s.id===site.portId),body=steeringBodies(world)[0];// a broken planet is the ball round its pieces
   const gate=vec(gatePoint(world.gate,0,0,-gateLayoutHalfLength)),portPoint=port?vec(port):gate;
   const scene={world,gate,port:portPoint,body,moon:moonOf(world.systemId),basis:orientation(port?sub(portPoint,gate):sub(vec(body),gate))};
   const hugs=['planet-far-side','moon'].includes(site.anchor);
   for(let n=0;n<SITE_TRIES;n++){
     const at=placements[site.anchor]({...scene,roll:name=>seedRoll(seed+':'+site.id+':'+n+':'+name)});
     if(!at)continue;
-    if(!hugs&&systemBodies(world.systemId).some(row=>norm(sub(at,vec(row)))<row.radius+row.clearance+SITE_HEADROOM))continue;
+    if(!hugs&&steeringBodies(world).some(row=>norm(sub(at,vec(row)))<row.radius+row.clearance+SITE_HEADROOM))continue;
     try{return resolveEncounterSite({...site,anchor:{type:'point',position:at},hidden:site.anchor==='planet-far-side'},options);}
     catch(error){problem=error.message;}
   }
@@ -218,7 +219,7 @@ export function resolveEncounterSite(site,{world,seed=0,offsets={},routes=[],jit
   if(!port && (site.portId || (!pointAnchor && site.anchor!=='planet-far-side')))throw Error('Unknown encounter port');
   // A gate refit must not move saved encounter anchors. The obstruction
   // check above still uses the live clearance of the widened approach.
-  const planetBody=primaryBody(world.systemId),gate=vec(gatePoint(world.gate,0,0,-gateLayoutHalfLength)),portPoint=port?vec(port):gate;
+  const planetBody=steeringBodies(world)[0],gate=vec(gatePoint(world.gate,0,0,-gateLayoutHalfLength)),portPoint=port?vec(port):gate;
   const lane=port?sub(portPoint,gate):sub(vec(planetBody),gate);
   if(pointAnchor && (!Array.isArray(pointAnchor.position)||pointAnchor.position.length!==3||!pointAnchor.position.every(Number.isFinite)||
     (pointAnchor.yaw!==undefined&&!Number.isFinite(pointAnchor.yaw))))throw Error('Invalid point anchor');

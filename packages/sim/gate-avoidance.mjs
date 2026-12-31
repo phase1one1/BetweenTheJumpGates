@@ -1,6 +1,6 @@
 import {stationBodies} from './station-bodies.mjs';
 import {nearbyAsteroids} from './outer-asteroids.mjs';
-import {systemBodies} from './system-bodies.mjs';
+import {steeringBodies} from './broken-planet.mjs';
 import {hullBound} from './compound-sweep.mjs';
 import {shipBoxes} from './ship-boxes.mjs';
 import {rockBroken} from './asteroid-fracture.mjs';
@@ -19,13 +19,17 @@ const round=value=>Math.round(value);
 
 // Static keep-out spheres: station hulls, the planet. The gate is not here: the ship stages on
 // the near side of it, and a ship beyond the staging plane already swings out around it (stagingWaypoint).
-function fixedSpheres(world,clearance) {
+function fixedSpheres(world,pilot,clearance) {
   const spheres=[];
   for(const body of stationBodies(world)) {
     if(body.id==='gate')continue;
     spheres.push([body.x,body.y,body.z,hullBound(body.boxes)+clearance]);
   }
-  for(const body of systemBodies(world.systemId))spheres.push([body.x,body.y,body.z,body.radius+body.clearance+clearance]);
+  for(const body of steeringBodies(world,pilot.id)) {
+    const radius=body.radius+body.clearance+clearance;
+    // A pilot who is among the pieces of a broken planet is led out of them, not along them.
+    spheres.push([body.x,body.y,body.z,body.field ? Math.min(radius,Math.max(0,Math.hypot(pilot.x-body.x,pilot.y-body.y,pilot.z-body.z)-2)) : radius]);
+  }
   return spheres;
 }
 
@@ -91,7 +95,7 @@ function shipSpheres(world,pilot,stage,hull,extra) {
 
 export function stagingObstacles(world,pilot,extra=0,stage) {
   const hull=hullBound(shipBoxes(pilot)),clearance=baseClearance+hull+extra;
-  const spheres=fixedSpheres(world,clearance);
+  const spheres=fixedSpheres(world,pilot,clearance);
   spheres.push(...shipSpheres(world,pilot,stage,hull,extra));
   for(const rock of nearbyAsteroids(world,pilot,rockRange)) {
     if(rockBroken(world,rock))continue;

@@ -247,7 +247,7 @@ export function* buildBlast(B,scene,{seams,way,centre,radius,grain=null}){
     if(on('curtain',flash>.004||live&&since<RAY_LIFE,rays)){materials.curtain.setFloat('fewer',1/Math.sqrt(many*rays));materials.curtain.setFloat('since',Math.max(0,since??0));materials.curtain.setFloat('flash',flash);}
     if(on('embers',live&&since<EMBER_LIFE,.5+.5*grade))materials.embers.setFloat('since',since);
     if(on('fires',live&&since<FIRE_LIFE,.45+.55*grade)){materials.fires.setFloat('since',since);materials.fires.setVector3('sun',sun);materials.fires.setFloat('flash',flash);}
-    if(on('slabs',live,.6+.4*grade)){
+    if(on('slabs',live,1)){ // all of them, at every quality: they are solid
       const m=materials.slabs;meshes.slabs.rotation.y=spin;
       m.setFloat('gone',gone);m.setFloat('heat',heat);m.setFloat('flash',flash);m.setFloat('time',time);m.setVector3('sun',sun);m.setVector3('coreAt',centre);m.setColor3('rock',rock);
     }

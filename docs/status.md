@@ -1,4 +1,16 @@
-﻿### 2026-12-30: The star chart no longer offers a homeworld road that has closed
+﻿### 2026-12-30: The debris of a broken planet is solid and harmful
+
+- **Why (owner):** in 4.1 the owner flew through the planet's chunks unharmed: "I shouldn't be able to fly through the chunks. Why not re-use existing asteroid mechanics for those?" and "flying into the debris field should cause damage to your ship."
+- **Cause:** crust pieces, torn slabs, stones and the rocks of the debris front were only drawn by the client. Belt asteroids were already solid.
+- **Changed:** the 16 pieces, 150 slabs and 340 stones stop ships and shots where they are drawn, also while they fly out, through the collision step, warning, steering and prediction that asteroids use. Flying among them costs up to 3% of total health a second, never below a quarter of the hull, with a line on the flight screen. The debris front's wall goes on hurting, less and less, for the 40 s it stays, but not near a gate or port; its rocks are not solid one by one. The field comes to rest instead of turning for ever. All slabs are drawn at every quality.
+- **Extended:** collision step, collision warning, shot blocking, NPC steering, `bodyStrike` (sends the direction of its wound), `debrisFront`. **New:** `broken-planet.mjs`, because boxes and balls don't fit curved crust; `shatter-layout.mjs` and `debris-harm.mjs` are existing code moved to where sim and client share it.
+- **Review:** the client cut the planet a second time as the beam fired; the wound is now sent from the start of the charge and it is cut once.
+- **Checked:** 1,419 tests in 113 files, then 71 in 11 after the review fix. 24 flights of 4.1 on main and on this branch: Night Scale is through in the same 22 of 24. One real-build browser run in the settled field: held at a slab, health falls, warning shown, no page errors. A tick with 20 White Stars: 1.1–1.3 ms at a whole planet, 2.4–2.9 ms at a broken one.
+- **Full suite on `main` after the merge (1e4d9828):** `fast` 939 files, 6,781 tests, 6,772 pass, none fail, 9 skipped (152 files kept from earlier runs); `slow` 28 files, 202 tests, 196 pass, none fail, 6 marked `todo`.
+- **Not checked in a browser:** the break as it happens, the stopped wall, Low quality.
+- **Open, older than this:** in a rig of 20 pilots, starting a route battle froze one tick for 5–7 s on 4 of 12 seeds (`placeRouteClash`, the search for clear approach routes among asteroids). With 1 to 4 pilots the slowest of 30 starts took 88 ms.
+
+### 2026-12-30: The star chart no longer offers a homeworld road that has closed
 
 - **Why (owner):** a course to the Vorlon Homeworld, set in 2262, only ever jumped to the next system.
 - **Cause:** the roads to the Vorlon Homeworld and Z'ha'dum close when 4.2 ends. The server refused the course ("No charted gate route to that system"), but the chart still drew the road and planned a route over it from the pilot's compact, so only the ordinary one-hop jump was left.

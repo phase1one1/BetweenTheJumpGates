@@ -17,6 +17,7 @@ export {interactionPoint,interactionRadius,withinSiteRange} from './site-range.m
 import {endDockVisit,refuseStandingDock} from './dock-clearance.mjs';
 import {protectOrbit,keepOutOfPlanet} from './planet-flight.mjs';
 import {systemBodies,systemGate} from './system-bodies.mjs';
+import {solidBodies} from './broken-planet.mjs';
 import {limpFactor} from './drive-limp.mjs';
 import {PART_KINDS} from './capital-parts.mjs';
 import {constrainSystemFlight} from './system-boundary.mjs';
@@ -483,7 +484,8 @@ function rotateShip(p,dt) {
 
 // Shared by the authoritative room and the local visual prediction. This step
 // moves one ship. Resource admission, combat and docking run only in the room.
-export function stepPilotMotion(pilot, dt, laneBoost, systemId) {
+// `bodies`: the solid globes this pilot meets, where that is not simply the system's (a broken planet, broken-planet.mjs).
+export function stepPilotMotion(pilot, dt, laneBoost, systemId, bodies=systemBodies(systemId)) {
   const { input } = pilot;
   if (typeof input.flightAssist === 'boolean') pilot.flightAssist = input.flightAssist;
   pilot.flightAssist ??= true;
@@ -539,7 +541,7 @@ export function stepPilotMotion(pilot, dt, laneBoost, systemId) {
     // Scale the ship's own forward travel, never add forward motion to a stopped or reversing ship.
     pilot.z=start.z+Math.max(forward,Math.min(forward*multiplier,pilot.speedLimit*multiplier*dt));
   }
-  if(!laneBoost)protectOrbit(pilot,start,dt,systemBodies(systemId)); // the system's bodies; no id (older callers) = the primary planet
+  if(!laneBoost)protectOrbit(pilot,start,dt,bodies); // the system's bodies; no id (older callers) = the primary planet
   const [sideAfter,upAfter] = lateralMotion(pilot.vx,pilot.vy,pilot.vz,pilot.yaw,pilot.pitch,pilot.roll);
   const impulseScale = Math.max(1,pilot.ratedAcceleration)*dt;
   pilot.maneuver = [(sideAfter-side)/impulseScale,(upAfter-up)/impulseScale,...(pilot.fullMomentum ? [-input.look,input.turn,-input.roll] : [-input.look*pilot.pitchLimit,input.turn*pilot.yawLimit,-pilot.rollJet*1.5])];
@@ -770,7 +772,7 @@ export function tick(world, dt, note) {
       pilot.input=secondWindInput(pilot,manualInput,false);
     }
     stepEliteSystemTraits(world,pilot,dt);
-    (world.flyPilot ?? stepPilotMotion)(pilot, dt, undefined, world.systemId);
+    (world.flyPilot ?? stepPilotMotion)(pilot, dt, undefined, world.systemId, solidBodies(world,pilot.id));
     pilot.input=manualInput;
     // Holding a ready accelerator occupies the charger. Either weapon may still
     // draw from the remaining capacitor, and releasing the trigger restores recharge.

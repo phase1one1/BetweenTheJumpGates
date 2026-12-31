@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {validateMissionDefinitions} from './mission-graph.mjs';
 import {missionSystemView} from './mission-system.mjs';
 import {regionalState} from './regional.mjs';
-import {FRONT_HULL_LEFT} from './scenery-rules.mjs';
+import {FRONT_HULL_LEFT,FRONT_LINGER} from './scenery-rules.mjs';
 import {at,definition,rig,ships,spawn} from './fleet-battle-fixture.mjs';
 
 const step=(rigged,seconds,each)=>{for(let i=0;i<30*seconds;i++){each?.(i/30);rigged.driver.step(rigged.all.map(pilot=>[pilot,{}]));}};
@@ -60,6 +60,16 @@ test('debris front: it waits for its event, stands still with nobody there, goes
   assert.ok(gone()>before&&gone()<before+300,'it goes on from where it was');
   step(rigged,30,()=>spot(p,2500,0));
   assert.equal(run.node,'home');assert.equal(run.debrisFront,undefined);assert.equal(regionalState(region,p.id).debrisFront,undefined);
+});
+test('debris front: once the step is over the wall lies where it stopped, hurts less and less, and leaves the gate alone',()=>{
+  const def=mission({...runDef({},{objective:{type:'wait',seconds:22},onSuccess:'home'}).nodes,home:node()});
+  const rigged=rig(8,def),{region,run,p}=rigged,health=()=>p.hull+p.shield+(p.armor||0),heal=()=>Object.assign(p,{hull:p.maxHull,armor:p.maxArmor,shield:p.maxShield});
+  while(run.node==='run')step(rigged,.2,()=>spot(p,2500,0));
+  const cost=seconds=>{heal();const from=health();step(rigged,seconds,()=>spot(p,100,-600));return from-health();};
+  const early=cost(4);assert.ok(early>0);assert.match(panel(rigged).text,/you are in it, get clear/);assert.equal(run.debrisFront,undefined,'nothing of it is saved');
+  heal();const whole=health(),gate=region.get('sol').gate;step(rigged,4,()=>Object.assign(p,{x:gate.x,y:gate.y+300,z:gate.z,vx:0,vy:0,vz:0,speed:0}));assert.ok(health()>=whole,'the gate is clear');
+  step(rigged,16,()=>spot(p,2500,0));const late=cost(4);assert.ok(late<early,late+' < '+early);
+  step(rigged,FRONT_LINGER,()=>spot(p,2500,0));assert.equal(cost(3),0);assert.equal(panel(rigged),undefined);
 });
 test('debris front: wrong numbers, unknown groups and ships that cannot be lost are refused',()=>{
   const bad=(extra,text)=>assert.throws(()=>validateMissionDefinitions([runDef(extra)]),text);

@@ -33,6 +33,8 @@ import {gateActivationRange} from '../../packages/sim/jump-timing.mjs';
 import {planetAltitude} from '../../packages/sim/planet-flight.mjs';
 import {arrivalReportOf,openPort} from '../../packages/sim/ground-look.mjs';
 import {systemBodies} from '../../packages/sim/system-bodies.mjs';
+import {solidBodies} from '../../packages/sim/broken-planet.mjs';
+import {debrisFieldLine} from '../../packages/sim/debris-harm.mjs';
 import {SYSTEM_RADIUS} from '../../packages/sim/outer-asteroids.mjs';
 import {createOperations} from './operations.js';
 import {createMissionBeatView,LOOK_KEY} from './mission-beat-view.js';
@@ -1148,7 +1150,7 @@ function draw(state) {
   byId('dock').textContent = nearbySite?.kind==='port' ?
     (pilot.speed>contactSpeedLimit?'Brake to 50 m/s or less for '+nearbySite.name:'Request docking at '+nearbySite.name+' · X') : '';
   const localFlight=!pilot.docked && !jumping && !state.hyper;
-  const altitude=localFlight?planetAltitude(pilot,systemBodies(state.systemId)):Infinity;
+  const altitude=localFlight?planetAltitude(pilot,solidBodies(state,pilot.id)):Infinity;
   const systemRange=Math.hypot(pilot.x,pilot.y,pilot.z);
   const limitAdvice=byId('systemLimitAdvice');
   limitAdvice.hidden=!localFlight || systemRange<SYSTEM_RADIUS-1500;
@@ -1157,6 +1159,9 @@ function draw(state) {
       ' · '+(systemRange/1000).toFixed(1)+' / '+(SYSTEM_RADIUS/1000)+' km. Turn toward the system center.';
   }
   const closeToPlanet=altitude<650;
+  const inDebris=localFlight?debrisFieldLine(state,pilot):null;
+  byId('debrisWarning').hidden=!inDebris;
+  if(inDebris)setText(byId('debrisWarning'),inDebris);
   const surfacePort=localSites.find(s=>s.surface);
   byId('orbitAdvice').hidden=!closeToPlanet;
   if(closeToPlanet)setText(byId('orbitAdvice'),(pilot.orbitHold?'Orbit protection active':'Planet approach')+' · '+Math.round(altitude)+' m altitude. Turn away and thrust to climb. '+(surfacePort?'Landing site: '+surfacePort.name+'.':'No charted surface port in this system.'));

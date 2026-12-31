@@ -17,6 +17,11 @@ export function fallingFireProblem(fire){
 // Node field `debrisFront` (debris-front.mjs): a wall of debris that moves along a lane.
 export const FRONT_BITE=.5;// seconds between two hits on a pilot who is in it
 export const FRONT_HULL_LEFT=.25;// it never takes a pilot's hull below this share
+export const FRONT_DEPTH=2600;// metres back from the front that the wall is drawn
+export const FRONT_LINGER=40;// seconds the wall lies where it stopped once the step is over
+export const FRONT_ROOM=1500;// metres round a gate or a port that a wall which has stopped leaves alone
+// The field of a broken planet (broken-planet.mjs, debris-harm.mjs).
+export const FIELD_DAMAGE=.03,FIELD_LABEL='Debris field';// the share of a pilot's whole health that a second in the thick of it costs
 export function debrisFrontProblem(front,groupShips,events=[]){
   const known=['systemId','from','to','speed','radius','label','groups','damage','warnSeconds','following','after'],spot=value=>Array.isArray(value)&&value.length===3&&value.every(Number.isFinite);
   if(!front||typeof front!=='object'||Array.isArray(front)||Object.keys(front).some(key=>!known.includes(key)))return 'debrisFront is {'+known.join(', ')+'}';
